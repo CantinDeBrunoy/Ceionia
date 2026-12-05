@@ -3988,7 +3988,7 @@ export function drawPreview(canvas: HTMLCanvasElement, heights: ArrayLike<number
 /** La carte de la mesure d'audience : ce qui est mesuré et pourquoi (Crédits, et lien « Confidentialité » de l'accueil) */
 const privacyCard = () => `<section class="credCard">
       <h4>${ic('heart', 18, 2)}${tr('Statistiques anonymes')}</h4>
-      <p>${tr('Pour savoir combien de personnes jouent, combien de temps et jusqu’à quel âge elles vont, le jeu envoie à son serveur, pendant une partie, un petit signal par minute de jeu : un numéro tiré au hasard, l’âge du village, le mode, la difficulté, la langue et la version du jeu. Ni nom, ni empreinte du navigateur. Votre adresse IP sert un instant à bloquer les abus, elle n’est jamais enregistrée. Le numéro change au bout de 13 mois, et les chiffres de plus de 13 mois sont effacés. Ils servent seulement à améliorer le jeu. Les polices viennent aussi du serveur du jeu. Vous pouvez refuser dans Paramètres › Divers.')}</p>
+      <p>${tr('Pour savoir combien de personnes jouent, combien de temps et jusqu’à quel âge elles vont, le jeu envoie à son serveur, pendant une partie, un petit signal par minute de jeu : un numéro tiré au hasard, l’âge du village, le mode, la difficulté, la langue, la version du jeu et le nom de votre île. Jamais votre nom, ni d’empreinte du navigateur. Votre adresse IP sert un instant à bloquer les abus, elle n’est jamais enregistrée. Le numéro change au bout de 13 mois, et les chiffres de plus de 13 mois sont effacés. Ils servent seulement à améliorer le jeu. Les polices viennent aussi du serveur du jeu. Vous pouvez refuser dans Paramètres › Divers.')}</p>
     </section>`;
 
 /**

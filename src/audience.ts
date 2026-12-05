@@ -1,6 +1,6 @@
 /**
  * Mesure d'audience anonyme (voir docs/mesure-audience.md) : combien de joueurs différents, combien de temps, jusqu'à quel âge.
- * Un identifiant de joueur tiré au hasard (gardé dans le localStorage), un identifiant par partie lancée, et un signal à
+ * Un identifiant de joueur tiré au hasard (gardé dans le localStorage), un identifiant par partie lancée, le nom de l'île, et un signal à
  * `POST /api/ping` au lancement, à chaque passage d'âge et toutes les 60 s de jeu, onglet visible. Ni nom, ni empreinte.
  * Le temps ne compte qu'avec un geste du joueur dans les 2 dernières minutes. L'identifiant change au bout de 13 mois.
  * Le joueur peut la refuser (Paramètres › Divers) : l'identifiant est alors effacé. Rien ne part en développement ni dans les tests, sauf `?mesure` en
@@ -24,6 +24,8 @@ export interface AudienceState {
   mode(): AudienceMode;
   difficulty(): 'normal' | 'easy' | 'sandbox';
   lang(): 'fr' | 'en';
+  /** le nom de l'île, choisi avec le blason */
+  isle(): string;
 }
 /** `at` : création de l'identifiant (ms) ; refus : `{ off: true }` sans identifiant */
 interface Store { id?: string; at?: number; off?: boolean }
@@ -81,7 +83,7 @@ function wanted(): boolean {
 export function payload(player: string, session: string, kind: 'start' | 'tick' | 'age', seconds: number, st: AudienceState, launch?: 'new' | 'continue') {
   const o: Record<string, unknown> = {
     p: player, s: session, k: kind, t: Math.max(0, Math.round(seconds)), a: st.age(), m: st.mode(), d: st.difficulty(), l: st.lang(),
-    b: VERSION,
+    b: VERSION, n: st.isle(),
   };
   if (launch) o.r = launch;
   return JSON.stringify(o);

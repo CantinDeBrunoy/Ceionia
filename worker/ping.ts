@@ -30,6 +30,8 @@ export interface Ping {
   b: string;
   /** au lancement : partie neuve ou reprise */
   r?: 'new' | 'continue';
+  /** le nom de l'île, choisi par le joueur avec son blason (absent des premiers builds) */
+  n?: string;
 }
 
 /** taille maximale d'un signal, en octets */
@@ -39,6 +41,13 @@ export const MAX_SECONDS = 120;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const VERSION = /^[A-Za-z0-9._-]{1,32}$/;
+/** longueur maximale du nom de l'île (`ISLE_MAX`, src/sim/blason.ts) */
+export const ISLE_MAX = 22;
+/** Le nom de l'île nettoyé comme dans le jeu (`readIsleName`) : sans caractère de contrôle ni chevron, 22 caractères au plus ; vide : aucun */
+export function cleanIsle(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  return [...v.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim()].slice(0, ISLE_MAX).join('').trim();
+}
 const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => typeof v === 'string' && (list as readonly string[]).includes(v);
 
 /** Le signal lu d'un texte JSON, ou la raison du refus */
@@ -59,6 +68,9 @@ export function parsePing(text: string): Ping | string {
   if (o.r !== undefined && o.r !== 'new' && o.r !== 'continue') return 'lancement';
   const ping: Ping = { p: o.p, s: o.s, k: o.k, t: o.t, a: o.a, m: o.m, d: o.d, l: o.l, b: o.b };
   if (o.r) ping.r = o.r;
+  // (un nom illisible ne fait pas refuser le signal : il est seulement laissé de côté)
+  const n = cleanIsle(o.n);
+  if (n) ping.n = n;
   return ping;
 }
 

@@ -127,6 +127,8 @@ export function reportPage(r: Report): string {
   const color = (id: string) => playerColor(rank.get(id) ?? hash(id, 0) % 997);
   // une barre par âge, un morceau de la couleur de chaque joueur arrêté là
   const who = (id: string) => `${playerName(id)} (${id.slice(0, 8)})`;
+  // (le nom de l'île, tapé par le joueur : toujours échappé ; « – » avant la version 0.0.3, qui ne l'envoyait pas)
+  const isle = (n: string | null) => (n ? esc(n) : '–');
   // un clic sur un joueur le choisit (un lien, la page n'a pas de script) ; les autres pâlissent
   const focusId = r.focus?.player.id;
   // (un jour choisi : ses joueurs restent vifs, les autres pâlissent)
@@ -154,15 +156,15 @@ export function reportPage(r: Report): string {
   const mine = f ? r.ageTime.filter((x) => x.player === f.player.id) : [];
   const d = r.day;
   const dayPanel = !d ? '' : `<div class="focus"><h2>Le ${dayLabel(d.day)} : ${d.players.length} joueur(s), ${duration(d.players.reduce((s, x) => s + x.seconds, 0))} de jeu</h2>
-${d.players.length ? `<div class="scroll"><table><thead><tr><th>Joueur</th><th>Temps ce jour-là</th></tr></thead><tbody>
-${d.players.map((x) => `<tr><td><a class="who" href="${href(x.player)}"><i class="dot" style="background:${color(x.player)}"></i>${esc(playerName(x.player))}</a> <code class="id">${esc(x.player.slice(0, 8))}</code></td><td>${duration(x.seconds)}</td></tr>`).join('')}
+${d.players.length ? `<div class="scroll"><table><thead><tr><th>Joueur</th><th>Île</th><th>Temps ce jour-là</th></tr></thead><tbody>
+${d.players.map((x) => `<tr><td><a class="who" href="${href(x.player)}"><i class="dot" style="background:${color(x.player)}"></i>${esc(playerName(x.player))}</a> <code class="id">${esc(x.player.slice(0, 8))}</code></td><td>${isle(x.isle)}</td><td>${duration(x.seconds)}</td></tr>`).join('')}
 </tbody></table></div>` : '<div>Personne ce jour-là.</div>'}
 <p class="sub">${r.focus ? '' : 'Ces joueurs restent vifs dans les barres, les autres pâlissent. '}Un clic sur un nom montre sa fiche. <a href="/bo">Tout voir</a></p></div>`;
   const focusPanel = !f ? '' : `<div class="focus"><h2><i class="dot" style="background:${color(f.player.id)}"></i>${esc(playerName(f.player.id))} <code class="id">${esc(f.player.id.slice(0, 8))}</code></h2>
-<div>Venu le ${when(f.player.first_at)}, dernière visite le ${when(f.player.last_at)}. ${duration(f.player.seconds)} de jeu en ${f.player.sessions} partie(s), jusqu'à : ${ageName(f.player.max_age)}. Langue : ${esc(f.player.lang)}. Version : ${esc(f.player.version)}.</div>
+<div>Venu le ${when(f.player.first_at)}, dernière visite le ${when(f.player.last_at)}. ${duration(f.player.seconds)} de jeu en ${f.player.sessions} partie(s), jusqu'à : ${ageName(f.player.max_age)}. Île : ${isle(f.player.isle)}. Langue : ${esc(f.player.lang)}. Version : ${esc(f.player.version)}.</div>
 <div>${mine.length ? 'Temps par âge : ' + mine.map((x) => `${ageName(x.age)} ${duration(x.seconds)}`).join(', ') + '.' : 'Pas de temps compté hors bac à sable.'}</div>
-<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Lancée</th><th>Dernier signal</th><th>Temps</th><th>Âges</th><th>Mode</th><th>Difficulté</th><th>Lancement</th><th>Version</th></tr></thead><tbody>
-${f.sessions.map((x) => `<tr><td>${when(x.started_at)}</td><td>${when(x.last_at)}</td><td>${duration(x.seconds)}</td><td>${ageName(x.start_age)}${x.max_age > x.start_age ? ' → ' + ageName(x.max_age) : ''}</td><td>${esc(x.mode)}</td><td>${esc(x.difficulty)}</td><td>${x.launch === 'new' ? 'nouvelle partie' : x.launch === 'continue' ? 'sauvegarde reprise' : '–'}</td><td>${esc(x.version)}</td></tr>`).join('')}
+<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Lancée</th><th>Dernier signal</th><th>Temps</th><th>Âges</th><th>Mode</th><th>Difficulté</th><th>Lancement</th><th>Île</th><th>Version</th></tr></thead><tbody>
+${f.sessions.map((x) => `<tr><td>${when(x.started_at)}</td><td>${when(x.last_at)}</td><td>${duration(x.seconds)}</td><td>${ageName(x.start_age)}${x.max_age > x.start_age ? ' → ' + ageName(x.max_age) : ''}</td><td>${esc(x.mode)}</td><td>${esc(x.difficulty)}</td><td>${x.launch === 'new' ? 'nouvelle partie' : x.launch === 'continue' ? 'sauvegarde reprise' : '–'}</td><td>${isle(x.isle)}</td><td>${esc(x.version)}</td></tr>`).join('')}
 </tbody></table></div>
 <p class="sub">Ce joueur est mis en avant dans les barres, les autres pâlissent. <a href="/bo">Tout voir</a></p></div>`;
   const list = r.list, pages = Math.max(1, Math.ceil(r.players.total / PAGE));
@@ -193,8 +195,8 @@ ${card(duration(t.perSession.mean), 'moyen par partie')}${card(duration(t.perSes
 <div class="axis">${r.days.map((d, i) => `<span>${i % 5 === 4 || i === 29 ? dayLabel(d.day) : ''}</span>`).join('')}</div></div>
 
 <h2>Joueurs, du dernier venu au plus ancien (page ${r.page + 1} sur ${pages})</h2>
-<div class="scroll"><table><thead><tr><th>Joueur</th><th>Première visite</th><th>Dernière visite</th><th>Temps total</th><th>Parties</th><th>Âge max</th><th>Langue</th><th>Version</th></tr></thead><tbody>
-${list.map((p) => `<tr><td><a class="who" href="${href(p.id)}"><i class="dot" style="background:${color(p.id)}"></i>${esc(playerName(p.id))}</a> <code class="id">${esc(p.id.slice(0, 8))}</code></td><td>${when(p.first_at)}</td><td>${when(p.last_at)}</td><td>${duration(p.seconds)}</td><td>${p.sessions}</td><td>${p.max_age < 0 ? 'bac à sable' : esc(r.ages[p.max_age]?.name ?? String(p.max_age))}</td><td>${esc(p.lang)}</td><td>${esc(p.version)}</td></tr>`).join('')}
+<div class="scroll"><table><thead><tr><th>Joueur</th><th>Île</th><th>Première visite</th><th>Dernière visite</th><th>Temps total</th><th>Parties</th><th>Âge max</th><th>Langue</th><th>Version</th></tr></thead><tbody>
+${list.map((p) => `<tr><td><a class="who" href="${href(p.id)}"><i class="dot" style="background:${color(p.id)}"></i>${esc(playerName(p.id))}</a> <code class="id">${esc(p.id.slice(0, 8))}</code></td><td>${isle(p.isle)}</td><td>${when(p.first_at)}</td><td>${when(p.last_at)}</td><td>${duration(p.seconds)}</td><td>${p.sessions}</td><td>${p.max_age < 0 ? 'bac à sable' : esc(r.ages[p.max_age]?.name ?? String(p.max_age))}</td><td>${esc(p.lang)}</td><td>${esc(p.version)}</td></tr>`).join('')}
 </tbody></table></div>
 <div class="pages">${r.page > 0 ? `<a href="/bo?page=${r.page - 1}">← Page précédente</a>` : ''}${r.page + 1 < pages ? `<a href="/bo?page=${r.page + 1}">Page suivante →</a>` : ''}</div>`);
 }

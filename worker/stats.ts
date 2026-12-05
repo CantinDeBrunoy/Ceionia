@@ -16,6 +16,8 @@ export interface PlayerRow {
   lang: string;
   /** la version du jeu au dernier signal */
   version: string;
+  /** le nom de l'île au dernier signal ; null avant la version 0.0.3 */
+  isle: string | null;
   sessions: number;
 }
 export interface SessionRow {
@@ -28,6 +30,7 @@ export interface SessionRow {
   difficulty: string;
   launch: string | null;
   version: string;
+  isle: string | null;
 }
 export interface DayRow { day: string; players: number; seconds: number }
 
@@ -58,7 +61,7 @@ export interface Report {
   /** le joueur choisi d'un clic (`/bo?joueur=…`) : sa fiche et ses parties, de la plus récente à la plus ancienne ; null sinon */
   focus: { player: PlayerRow; sessions: SessionRow[] } | null;
   /** le jour choisi d'un clic (`/bo?jour=AAAA-MM-JJ`) : ses joueurs et leur temps ce jour-là, du plus long au plus court ; null sinon */
-  day: { day: string; players: { player: string; seconds: number }[] } | null;
+  day: { day: string; players: { player: string; seconds: number; isle: string | null }[] } | null;
 }
 
 /** Le jour `n` jours avant `day` (AAAA-MM-JJ) */
@@ -97,15 +100,16 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     db.prepare(medianSql('sessions')),
     db.prepare(`SELECT id AS player, ${REACHED_SQL} AS age FROM players p ORDER BY first_at, id`),
     db.prepare('SELECT day, COUNT(*) AS players, SUM(seconds) AS seconds FROM days WHERE day >= ?1 GROUP BY day').bind(first),
-    db.prepare(`SELECT id, first_at, last_at, seconds, ${REACHED_SQL} AS max_age, lang, version, (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id) AS sessions
+    db.prepare(`SELECT id, first_at, last_at, seconds, ${REACHED_SQL} AS max_age, lang, version, isle, (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id) AS sessions
       FROM players p ORDER BY last_at DESC LIMIT ?1 OFFSET ?2`).bind(PAGE, page * PAGE),
     db.prepare('SELECT player, age, seconds FROM player_ages WHERE seconds > 0 ORDER BY age, seconds DESC'),
     // (le joueur choisi : rien sans choix, la liste du batch reste la même)
-    db.prepare(`SELECT id, first_at, last_at, seconds, ${REACHED_SQL} AS max_age, lang, version, (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id) AS sessions
+    db.prepare(`SELECT id, first_at, last_at, seconds, ${REACHED_SQL} AS max_age, lang, version, isle, (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id) AS sessions
       FROM players p WHERE id = ?1`).bind(focus),
-    db.prepare(`SELECT started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version FROM sessions WHERE player = ?1
+    db.prepare(`SELECT started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle FROM sessions WHERE player = ?1
       ORDER BY started_at DESC LIMIT ?2`).bind(focus, PAGE),
-    db.prepare('SELECT player, seconds FROM days WHERE day = ?1 ORDER BY seconds DESC, player').bind(day),
+    db.prepare(`SELECT d.player, d.seconds, p.isle FROM days d LEFT JOIN players p ON p.id = d.player WHERE d.day = ?1
+      ORDER BY d.seconds DESC, d.player`).bind(day),
   ]);
   const one = <T>(r: { results: unknown[] }) => r.results[0] as T;
   const P = one<{ total: number; today: number; week: number; secs: number; idle: number }>(p);
@@ -139,7 +143,7 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     days: last30,
     list: list.results as PlayerRow[],
     page,
-    day: day ? { day, players: fd.results as { player: string; seconds: number }[] } : null,
+    day: day ? { day, players: fd.results as { player: string; seconds: number; isle: string | null }[] } : null,
     focus: fp.results.length ? { player: fp.results[0] as PlayerRow, sessions: fs.results as SessionRow[] } : null,
   };
 }

@@ -60,13 +60,15 @@ export async function recordPing(db: D1Database, ping: Ping, now: number): Promi
   // (le signal d'un changement d'âge porte le temps joué avant lui : il va à l'âge d'avant)
   const spentIn = age < 0 ? -1 : ping.k === 'age' && sess ? sess.max_age : age;
   await db.batch([
-    db.prepare(`INSERT INTO players (id, first_at, last_at, seconds, max_age, lang, version, sessions) VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6, ?7)
+    // (le nom de l'île : le dernier reçu, sur le joueur et sur la partie ; un signal sans nom garde l'ancien)
+    db.prepare(`INSERT INTO players (id, first_at, last_at, seconds, max_age, lang, version, sessions, isle) VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
       ON CONFLICT (id) DO UPDATE SET last_at = excluded.last_at, seconds = seconds + excluded.seconds, max_age = MAX(max_age, excluded.max_age),
-      lang = excluded.lang, version = excluded.version, sessions = sessions + excluded.sessions`)
-      .bind(ping.p, now, sec, age, ping.l, ping.b, sess ? 0 : 1),
-    db.prepare(`INSERT INTO sessions (id, player, started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version) VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?5, ?6, ?7, ?8, ?9)
-      ON CONFLICT (id) DO UPDATE SET last_at = excluded.last_at, seconds = seconds + excluded.seconds, max_age = MAX(max_age, excluded.max_age), mode = excluded.mode`)
-      .bind(ping.s, ping.p, now, sec, ping.a, ping.m, ping.d, ping.r ?? null, ping.b),
+      lang = excluded.lang, version = excluded.version, sessions = sessions + excluded.sessions, isle = COALESCE(excluded.isle, isle)`)
+      .bind(ping.p, now, sec, age, ping.l, ping.b, sess ? 0 : 1, ping.n ?? null),
+    db.prepare(`INSERT INTO sessions (id, player, started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle) VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?5, ?6, ?7, ?8, ?9, ?10)
+      ON CONFLICT (id) DO UPDATE SET last_at = excluded.last_at, seconds = seconds + excluded.seconds, max_age = MAX(max_age, excluded.max_age), mode = excluded.mode,
+      isle = COALESCE(excluded.isle, isle)`)
+      .bind(ping.s, ping.p, now, sec, ping.a, ping.m, ping.d, ping.r ?? null, ping.b, ping.n ?? null),
     db.prepare('INSERT INTO days (day, player, seconds) VALUES (?1, ?2, ?3) ON CONFLICT (day, player) DO UPDATE SET seconds = seconds + excluded.seconds')
       .bind(parisDay(now), ping.p, sec),
     // (le temps passé dans chaque âge, hors bac à sable : la répartition par âge du rapport)

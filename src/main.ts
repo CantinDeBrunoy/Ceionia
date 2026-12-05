@@ -1258,6 +1258,7 @@ class Game implements UIHost {
       mode: () => (this.world.sandbox ? 'sandbox' : this.mode === 'hell' ? 'hell' : this.isleCmd ? 'isle' : 'normal'),
       difficulty: () => this.world.difficulty,
       lang: getLang,
+      isle: () => this.world.isleName,
     }, this.launched);
   }
   toMenu() { this.saveNow(); this.running = false; location.reload(); }

@@ -14,7 +14,7 @@ import { audienceOff, ID_DAYS, payload, playerId, setAudienceOff, startAudience,
 // ---------- un faux D1 : la vraie base SQLite en mémoire, avec le schéma des migrations ----------
 function fakeD1(): D1Database & { sql: DatabaseSync } {
   const sql = new DatabaseSync(':memory:');
-  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
+  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql', '0004_nom_ile.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
   const stmt = (q: string, v: unknown[] = []): D1Statement & { exec(): unknown[] } => ({
     bind: (...b: unknown[]) => stmt(q, b),
     exec: () => sql.prepare(q).all(...(v as never[])).map((r) => ({ ...r })),
@@ -113,7 +113,7 @@ describe('mesure d’audience : enregistrement', () => {
     expect(row('SELECT COUNT(*) AS n FROM player_ages').n).toBe(0);
   });
   it('plafond des nouveaux joueurs par jour', async () => {
-    const ins = db.sql.prepare("INSERT INTO players VALUES (?, ?, ?, 0, -1, 'fr', 'x', 1)");
+    const ins = db.sql.prepare("INSERT INTO players VALUES (?, ?, ?, 0, -1, 'fr', 'x', 1, NULL)");
     for (let i = 0; i < MAX_NEW_PLAYERS_DAY; i++) ins.run(`j${i}`, NOW - 60, NOW - 60);
     expect(await recordPing(db, pingOf({ k: 'start', p: uuid(), s: uuid() }), NOW)).toBe('plafond');
     // un joueur déjà connu peut toujours lancer une partie
@@ -131,6 +131,39 @@ describe('mesure d’audience : enregistrement', () => {
     db.sql.exec("INSERT INTO player_ages VALUES ('parti', 0, 60)");
     await purge(db, NOW, 396);
     expect(row('SELECT COUNT(*) AS n FROM player_ages').n).toBe(0);
+  });
+});
+
+describe('mesure d’audience : le nom de l’île', () => {
+  it('nettoyé comme dans le jeu, jamais une raison de refuser le signal', () => {
+    expect(parsePing(js({ ...ok, n: '  Île <b>de</b>   Jade ' }))).toEqual({ ...ok, n: 'Île bde/b Jade' });
+    expect((parsePing(js({ ...ok, n: 'é'.repeat(40) })) as Ping).n).toBe('é'.repeat(22));
+    for (const n of [3, '', '   ', null, ['x']]) expect(parsePing(js({ ...ok, n }))).toEqual(ok);
+  });
+  it('gardé sur le joueur et la partie, le dernier reçu ; un signal sans nom garde l’ancien', async () => {
+    const db = fakeD1();
+    const row = (q: string) => ({ ...(db.sql.prepare(q).get() as object) });
+    await recordPing(db, pingOf({ k: 'start', t: 0, r: 'new', n: 'Ceionia' }), NOW);
+    await recordPing(db, pingOf({ k: 'tick', t: 60, n: 'Valombre' }), NOW + 60);
+    await recordPing(db, pingOf({ k: 'tick', t: 60 }), NOW + 120);
+    expect(row('SELECT isle FROM players')).toEqual({ isle: 'Valombre' });
+    expect(row('SELECT isle FROM sessions')).toEqual({ isle: 'Valombre' });
+  });
+  it('affiché dans la liste, la fiche, ses parties et le jour, échappé ; « – » sans nom', async () => {
+    const db = fakeD1();
+    await recordPing(db, pingOf({ k: 'start', t: 0, r: 'new', n: 'Val"&Co' }), NOW);
+    const q = Date.UTC(2026, 10, 26) / 1000;
+    const r = await loadReport(db, NOW, 0, P, parisDay(q));
+    expect(r.list[0].isle).toBe('Val"&Co');
+    expect(r.focus?.sessions[0].isle).toBe('Val"&Co');
+    expect(r.day?.players[0].isle).toBe('Val"&Co');
+    const h = reportPage(r);
+    expect(h).toContain('<th>Île</th>');
+    expect(h.split('Val&#34;&#38;Co').length - 1).toBe(4);
+    expect(h).not.toContain('Val"&Co');
+    const old = fakeD1();
+    await recordPing(old, pingOf({ k: 'start', t: 0, r: 'new' }), NOW);
+    expect((await loadReport(old, NOW)).list[0].isle).toBeNull();
   });
 });
 
@@ -328,12 +361,12 @@ describe('mesure d’audience : connexion GitHub', () => {
 describe('mesure d’audience : rapport calculé par la base', () => {
   it('joueurs du jour et de la semaine, temps, médianes, âges, 30 jours, pages', async () => {
     const db = fakeD1(), day = 86400;
-    const pl = db.sql.prepare('INSERT INTO players VALUES (?, ?, ?, ?, ?, ?, ?, 0)');
+    const pl = db.sql.prepare('INSERT INTO players VALUES (?, ?, ?, ?, ?, ?, ?, 0, NULL)');
     pl.run('a', NOW - day, NOW, 600, 1, 'fr', 'x');
     pl.run('b', NOW - 4 * day, NOW - 3 * day, 1200, 2, 'en', 'x');
     pl.run('c', NOW - 11 * day, NOW - 10 * day, 60, 0, '<b>', 'x');
     pl.run('d', NOW - 2 * day, NOW - 2 * day, 0, -1, 'fr', 'x');
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, 0, ?, 'normal', 'normal', 'new', 'x')");
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, 0, ?, 'normal', 'normal', 'new', 'x', NULL)");
     se.run('s1', 'a', NOW, NOW, 300, 1); se.run('s2', 'a', NOW - day, NOW - day, 300, 0); se.run('s3', 'b', NOW - 3 * day, NOW - 3 * day, 1260, 2);
     db.sql.exec("INSERT INTO days VALUES ('2026-11-26', 'a', 600), ('2026-11-23', 'b', 1260), ('2026-01-01', 'z', 9)");
     const r = await loadReport(db, NOW);
@@ -358,15 +391,15 @@ describe('mesure d’audience : rapport calculé par la base', () => {
   });
   it('âge atteint en jouant : rouvrir une vieille sauvegarde ne compte pas (cas réel, 27 nov. 2026)', async () => {
     const db = fakeD1();
-    db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 4269, 4, 'fr', 'x', 4)").run(NOW - 9000, NOW);
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, 'ami', ?, ?, ?, ?, ?, 'normal', 'normal', ?, 'x')");
+    db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 4269, 4, 'fr', 'x', 4, NULL)").run(NOW - 9000, NOW);
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, 'ami', ?, ?, ?, ?, ?, 'normal', 'normal', ?, 'x', NULL)");
     se.run('o1', NOW - 9000, NOW - 9000, 20, 4, 4, 'continue');
     se.run('o2', NOW - 8900, NOW - 8900, 53, 0, 0, 'new');
     se.run('o3', NOW - 8800, NOW - 7000, 1465, 0, 1, 'continue');
     se.run('o4', NOW - 7000, NOW, 2731, 1, 2, 'continue');
     // un autre joueur n'a fait que rouvrir une partie au Moderne : faute de mieux, cet âge
-    db.sql.prepare("INSERT INTO players VALUES ('vieux', ?, ?, 30, 4, 'fr', 'x', 1)").run(NOW - 100, NOW - 100);
-    db.sql.prepare("INSERT INTO sessions VALUES ('v1', 'vieux', ?, ?, 30, 4, 4, 'normal', 'normal', 'continue', 'x')").run(NOW - 100, NOW - 100);
+    db.sql.prepare("INSERT INTO players VALUES ('vieux', ?, ?, 30, 4, 'fr', 'x', 1, NULL)").run(NOW - 100, NOW - 100);
+    db.sql.prepare("INSERT INTO sessions VALUES ('v1', 'vieux', ?, ?, 30, 4, 4, 'normal', 'normal', 'continue', 'x', NULL)").run(NOW - 100, NOW - 100);
     const r = await loadReport(db, NOW);
     expect(r.ages.map((a) => a.players)).toEqual([0, 0, 1, 0, 1, 0]);
     expect(r.list.find((p) => p.id === 'ami')?.max_age).toBe(2);
@@ -374,9 +407,9 @@ describe('mesure d’audience : rapport calculé par la base', () => {
   it('temps par âge : la reprise des anciennes parties, un morceau coloré par joueur et par âge joué', async () => {
     const db = fakeD1();
     db.sql.exec('DELETE FROM player_ages');
-    db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 900, 2, 'fr', 'x', 2)").run(NOW - 900, NOW);
-    db.sql.prepare("INSERT INTO players VALUES ('bac', ?, ?, 600, -1, 'fr', 'x', 1)").run(NOW - 600, NOW);
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'x')");
+    db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 900, 2, 'fr', 'x', 2, NULL)").run(NOW - 900, NOW);
+    db.sql.prepare("INSERT INTO players VALUES ('bac', ?, ?, 600, -1, 'fr', 'x', 1, NULL)").run(NOW - 600, NOW);
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'x', NULL)");
     se.run('a1', 'ami', NOW, NOW, 600, 0, 2, 'normal', 'normal'); // 200 s dans chacun des trois âges
     se.run('a2', 'ami', NOW, NOW, 300, 2, 2, 'normal', 'normal');
     se.run('b1', 'bac', NOW, NOW, 600, 4, 4, 'sandbox', 'sandbox');
@@ -411,7 +444,7 @@ describe('mesure d’audience : rapport calculé par la base', () => {
     db.sql.exec("INSERT INTO days VALUES ('2026-11-26', 'bac', 600)");
     expect(html).toContain('href="/bo?jour=2026-11-26"');
     const j = await loadReport(db, NOW, 0, '', '2026-11-26');
-    expect(j.day).toEqual({ day: '2026-11-26', players: [{ player: 'bac', seconds: 600 }] });
+    expect(j.day).toEqual({ day: '2026-11-26', players: [{ player: 'bac', seconds: 600, isle: null }] });
     const jh = reportPage(j);
     expect(jh).toContain('Le 26/11 : 1 joueur(s), 10 min de jeu');
     expect(jh.split('class="dim"')).toHaveLength(4 + 1); // les quatre morceaux de « ami », pas celui de « bac »
@@ -425,7 +458,7 @@ describe('mesure d’audience : rapport calculé par la base', () => {
   it('médiane impaire et base vide, pagination', async () => {
     const db = fakeD1();
     expect((await loadReport(db, NOW)).time.perPlayer.median).toBe(0);
-    const pl = db.sql.prepare("INSERT INTO players VALUES (?, ?, ?, ?, 0, 'fr', 'x', 0)");
+    const pl = db.sql.prepare("INSERT INTO players VALUES (?, ?, ?, ?, 0, 'fr', 'x', 0, NULL)");
     for (let i = 0; i < PAGE + 5; i++) pl.run(`j${i}`, NOW - i, NOW - i, i);
     const r = await loadReport(db, NOW, 1);
     expect(r.time.perPlayer.median).toBe(52);
@@ -442,14 +475,14 @@ describe('mesure d’audience : rapport calculé par la base', () => {
 });
 
 describe('mesure d’audience : côté jeu', () => {
-  const st = { age: () => 3, mode: () => 'hell' as const, difficulty: () => 'normal' as const, lang: () => 'en' as const };
+  const st = { age: () => 3, mode: () => 'hell' as const, difficulty: () => 'normal' as const, lang: () => 'en' as const, isle: () => 'Port-Ébène' };
   const store = new Map<string, string>();
   (globalThis as any).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) };
   beforeEach(() => store.clear());
 
   it('le signal du jeu passe la validation du serveur', () => {
     const p = parsePing(payload(uuid(), uuid(), 'start', 0, st, 'continue'));
-    expect(p).toMatchObject({ k: 'start', a: 3, m: 'hell', l: 'en', r: 'continue' });
+    expect(p).toMatchObject({ k: 'start', a: 3, m: 'hell', l: 'en', r: 'continue', n: 'Port-Ébène' });
   });
   it('l’identifiant change au bout de 13 mois, le refus l’efface', () => {
     const t = Date.UTC(2026, 0, 1);
