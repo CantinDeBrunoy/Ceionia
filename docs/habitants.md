@@ -5,7 +5,7 @@
 > Voir aussi : [besoins-population.md](besoins-population.md), [routes.md](routes.md), [remparts.md](remparts.md), [expeditions.md](expeditions.md), [incidents.md](incidents.md), [armee-combat.md](armee-combat.md), [ciel-meteo.md](ciel-meteo.md), [chemin-de-fer.md](chemin-de-fer.md), [trafic.md](trafic.md), [rendu-modeles.md](rendu-modeles.md)
 
 ## En bref
-La population (`Sim.pop`, un nombre) n'est pas simulée une à une. `Agents` montre une fraction d'elle en passants instanciés qui sortent des maisons, vont à leur travail ou flânent, rentrent la nuit ou sous la pluie. Les mêmes objets servent d'équipes d'expédition et de voyageurs du train. Les patrouilles et sentinelles sont une simulation à part, purement décorative.
+La population (`Sim.pop`, un nombre) n'est pas simulée une à une. `Agents` montre une fraction d'elle en passants instanciés qui sortent des maisons, vont à leur travail ou flânent, rentrent la nuit ou sous la pluie. Les mêmes objets servent d'équipes d'expédition et de voyageurs du train. Les patrouilles et sentinelles sont une simulation à part, purement décorative. Damaris, qui joue avec son chien au pied du grand arbre, n'est pas un habitant : ni métier, ni place dans la population, sa fiche est à part (voir [grand-arbre.md](grand-arbre.md)).
 
 ## Règles du jeu
 **Combien on en voit** (`Agents.update`) :

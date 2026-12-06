@@ -57,6 +57,8 @@ import { eyeClick } from './homeButton';
 import { type Tutorial, menuToggle } from './tutorial';
 import { brief, shortStop } from './brief';
 import { citizenCard, missingText } from './citizenCard';
+import { giantCard } from './giantCard';
+import type { GiantTreeView } from '../render/giantTree';
 import { firstName, familyName } from '../sim/citizens';
 import { folkTraits } from '../render/folk';
 import { pic, hudPic, leadPic, withPic } from './pics';
@@ -175,6 +177,8 @@ export interface UIHost {
   /** l'habitant que suit la caméra (sa fiche, bouton « Suivre »), et le suivre ou le lâcher */
   citizenCam: number | null;
   followCitizen(id: number | null): void;
+  /** le grand arbre, Damaris et Captain : leurs fiches (identifiants négatifs, voir `ui/giantCard.ts`) */
+  giantView: GiantTreeView;
   /** incendies, malaises, cambriolages en cours, et la caméra qui en suit un */
   incidents(): { key: string; icon: string; title: string; status: string; progress: number; x: number; z: number }[];
   incidentCam: string | null;
@@ -1848,7 +1852,7 @@ export class UI {
 
   /** La fiche d'un habitant, dans la carte du bâtiment choisi (voir citizenCard.ts) ; il n'est plus montré : elle se ferme */
   private renderCitizen(box: HTMLElement, id: number) {
-    const h = this.host, tl = h.tools, card = citizenCard(h, id);
+    const h = this.host, tl = h.tools, card = id < 0 ? giantCard(h, id) : citizenCard(h, id);
     if (!card) { tl.select(null); return; }
     if (card.key === this.selKey) return;
     this.selKey = card.key;
@@ -1864,6 +1868,8 @@ export class UI {
       else if (act === 'exp' && el.dataset.m) { h.audio.sfxClick(); this.gotoMission(el.dataset.m); }
       else if (act === 'home') { const c = h.agents.citizen(id); if (c) this.goBuilding(c.home); }
       else if (act?.startsWith('go:')) this.goBuilding(+act.slice(3));
+      // (de Damaris au grand arbre, et retour)
+      else if (act?.startsWith('pick:')) tl.selectCitizen(+act.slice(5));
     }));
   }
 

@@ -63,6 +63,7 @@ Versions du générateur (`continent.ts`) : `GEN_FIXED = 1` (agencement fixe, d'
 7. `addDefaultDecor` : grottes (2 au plus, espacées de 30), failles (5, espacées de 20), épaves (3, espacées de 14), puis `addOilFields` (`OIL_FIELDS = 7` nappes dont `OIL_DRY = 3` d'abord en désert ou marais, `OIL_SPACING = 26`).
 8. `addPortalIsland` (si plan) : île du portail au large (voir [portail-ile.md](portail-ile.md)).
 9. Version 3 : `clearStart`.
+10. Version 3 : `placeGiantTree`, le grand arbre, loin du village, dans une prairie (voir [grand-arbre.md](grand-arbre.md)). Les versions 1 et 2, continents de référence des tests, ne le posent pas : le chargement s'en charge.
 
 ### L'archipel (version 4, `archipelago.ts`)
 Sur une carte de `ARCH_N` = 384 cases, une partie neuve prend la version `GEN_ARCH` = 4 (`main.ts` : `N >= ARCH_N`) ; les nouvelles parties restent à 192 (`MapDef.size`) tant que l'archipel n'est pas ouvert aux joueurs. `archLayout(seed)` (mis en cache par graine et taille) tire la place des îles, dans un repère où l'île principale est à l'ouest, puis le tourne ou le retourne (huit orientations) :
@@ -92,6 +93,7 @@ Le plan est un jeu de « contrées » `Zone { u, v, r, a, e }` (centre en part d
 ### Cases et emprises
 - `canPlace` (voir [placement-construction.md](placement-construction.md)) : refus sur `occ`, `road`, `decor`, `lake`, eau trop proche (`cellMin < 0.05`), pente (`mx - target > 0.85 * s * steep`).
 - `place` aplanit l'emprise à `flatTarget` (moyenne, ou hauteur des coins déjà tenus par un voisin) ; `vertexHeld` : un sommet partagé avec un autre bâtiment n'est pas touché. `removeBuilding` ne remet pas le relief d'origine.
+- Grand arbre : `giantCells` (disque `GIANT_R` = 3,3), marqué `VEG_GIANT` dans `decor` par `computeDecor`. Rien ne s'y pose, voir [grand-arbre.md](grand-arbre.md).
 - Grottes et failles : `decorCells` (disque `CAVE_R = 1,15` ; faille : sillon sinueux de 7 à 10 cases de long), `decorFits`, `setVeg`.
 
 ## Liens avec les autres systèmes

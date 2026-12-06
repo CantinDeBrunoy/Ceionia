@@ -157,6 +157,7 @@ a plus (l'âge moderne demande deux puits ; le joueur ne peut pas les effacer).
 - Expéditions vers une grotte et tanières d'ours : entrées des grottes et des ravins.
 
 ## Pièges et invariants
+- Le grand arbre (`decor` = `VEG_GIANT`) est intouchable : `locked` bloque les sommets voisins, `brushOnGiant` choisit le message du refus, la gomme et le bulldozer le sautent (voir [grand-arbre.md](grand-arbre.md)).
 - Le relief affiché est lissé : une marche de moins de ~1,5 sur une case fond presque entièrement. D'où `CLIFF_STEP = 2`.
 - Les décors uniques (grottes, ravins, lacs de lave) lisent `hAt` : ils doivent être refaits **après** le relief affiché
   (ordre de la boucle, `specialNear`).

@@ -1,3 +1,4 @@
+import { placeGiantTree } from './giantTree';
 import { World, N, SEA_FLOOR, VEG_FOREST, VEG_ROCKS, VEG_CAVE, VEG_WRECK, VEG_FISSURE, VEG_VOLCANO, MIN_H, MAX_H, TREE_LINE, MOUNTAIN_H, BIOME_TEMPERATE, BIOME_TAIGA, BIOME_DESERT, BIOME_TROPICAL, BIOME_MARSH, ISLET_MIN, CANYON } from './world';
 import { raiseVolcano } from './terraform';
 import { addPortalIsland } from './portal';
@@ -103,6 +104,7 @@ export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PL
   world.oil.fill(0);
   world.biomePaint.fill(0);
   world.decorDone = false;
+  world.giant = -1;
   world.computeBiomes();
   shapeBiomes(world, seed, plan ? plan.wind : null, v3);
   const canyonFloor = v3 ? carveCanyon(world, seed, mulberry32(seed + 61)) : [];
@@ -162,6 +164,9 @@ export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PL
   // la zone de chaque île rivale (concession, tête de pont), tout à la fin : les forêts, les étangs, le décor et l'île du
   // portail se tirent sur le relief d'avant, et rien d'autre ne bouge sur la carte (`World.zoneGen`, `world/concession.ts`)
   if (world.isles && world.zoneGen) shapeZones(world, seed, world.isles);
+  // le grand arbre, une fois tout le reste posé : un coin de prairie dégagé, loin de la place du village (`giantTree.ts`).
+  // Pas dans les générateurs d'avant la version 3, continents de référence des tests : le chargement l'y pose.
+  if (v3) placeGiantTree(world);
 }
 
 /** Pose la zone de chaque île dans le relief (son replat, sa limite), sans forêt ni rocher ni grotte dessus */

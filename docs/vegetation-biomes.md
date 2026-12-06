@@ -14,6 +14,7 @@ Chaque case a un **biome** (tempéré, taïga, désert, tropical, marais) dédui
 - Hauteur des arbres : plus d'arbres posés par le générateur au-dessus de `TREE_LINE = 5.8`. Neiges éternelles entre `SNOW_LINE = [7, 8.2]`. Les sapins remplacent les feuillus au-dessus de ~4,2 d'altitude (voir ci-dessous).
 - Saison : le printemps fleurit (cerisiers roses et blancs en bosquets), l'été est vert soutenu, l'automne orange, jaune et rouge, l'hiver neigeux et nu ; la neige ne tient que la première moitié de l'hiver (détail dans [saisons.md](saisons.md)). Les cultures sont rases l'hiver (`growth` 0,05) : champs vides sous 0,12.
 - Désert et tropiques ne voient presque pas la neige (facteurs de neige par biome).
+- **Grand arbre** : un vieux camphrier unique par partie, loin du village, dont la couronne suit la palette des feuillus tirée vers un vert persistant. Voir [grand-arbre.md](grand-arbre.md).
 
 ## Fonctionnement dans le code
 

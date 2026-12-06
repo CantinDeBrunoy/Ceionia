@@ -1442,7 +1442,7 @@ const DOG_COATS: Coat[] = [
  * `dog` : le chien de garde qu'on en a tiré, même charpente, sans les jarres hérissées de la crinière ; un collier de cuir
  * clouté et sa médaille, des yeux bruns, la tête portée haut et la queue qui remue en marchant
  */
-function wolf(c: Coat, dog = false): { rig: Rig; clips: ClipDef[] } {
+function wolf(c: Coat, dog = false, pal = false): { rig: Rig; clips: ClipDef[] } {
   const r = new Rig();
   const n0: V3 = [0, 0.148, 0.07], n1: V3 = [0, 0.166, 0.106];
   r.bone('hips', null, 0, 0.13, -0.05);
@@ -1471,19 +1471,32 @@ function wolf(c: Coat, dog = false): { rig: Rig; clips: ClipDef[] } {
   // crinière : collerette épaisse autour du cou et jarres hérissées du garrot
   r.add('neck', ell(0.03, 0.034, 0.03), [0, 0.15, 0.072], c.fur, [0.3, 0, 0], c.top);
   r.add('neck', ell(0.024, 0.026, 0.02), [0, 0.136, 0.09], c.cheek, [0.4, 0, 0]);
-  for (let i = 0; i < (dog ? 0 : 7); i++) {
+  for (let i = 0; i < (dog || pal ? 0 : 7); i++) {
     const z = 0.088 - i * 0.016, y = 0.178 - Math.abs(i - 2) * 0.003, b = i < 2 ? 'neck' : 'ribs';
     r.both((s) => r.put(b, seg([s * 0.008, y - 0.006, z], [s * 0.011, y + 0.008 - i * 0.0008, z - 0.012], 0.006, 0.0008, 4), c.saddle));
   }
   // jarres claires le long des flancs et sous le ventre
-  if (!dog) r.both((s) => {
+  if (!dog && !pal) r.both((s) => {
     for (let i = 0; i < 5; i++) {
       const z = 0.05 - i * 0.022, b = z > -0.01 ? 'ribs' : 'hips';
       r.put(b, seg([s * 0.026, 0.104, z], [s * 0.028, 0.092, z - 0.008], 0.006, 0.001, 4), c.fur);
     }
   });
   r.put('neck', seg(n0, n1, 0.02, 0.016, 7), c.fur, c.top);
-  if (dog) {
+  if (pal) {
+    // Captain : un foulard bleu noué autour du cou, sa pointe sur le poitrail, et la médaille dorée qui dépasse
+    const mid = along(n0, n1, 0.4);
+    r.add('neck', new THREE.TorusGeometry(0.021, 0.005, 4, 12), mid, c.scarf, [0.95, 0, 0], c.scarfTop);
+    r.add('neck', new THREE.ConeGeometry(0.017, 0.034, 3), [0, mid[1] - 0.026, mid[2] + 0.008], c.scarf, [Math.PI - 0.5, 0, 0], c.scarfTop);
+    r.add('neck', ell(0.006, 0.004, 0.004, 0), [0.004, mid[1] + 0.016, mid[2] - 0.014], c.scarfTop);
+    r.add('neck', new THREE.CylinderGeometry(0.005, 0.005, 0.0016, 8), [0.012, mid[1] - 0.02, mid[2] + 0.016], 0xe8c060, [1.35, 0, 0]);
+    // pelage long : jabot blanc sur le poitrail, culottes fournies, franges derrière les pattes avant
+    r.add('chest', ell(0.026, 0.036, 0.03), [0, 0.112, 0.066], c.belly, [0.3, 0, 0]);
+    r.both((s) => {
+      r.add('hips', ell(0.012, 0.022, 0.026), [s * 0.024, 0.11, -0.084], c.fur, [0.2, 0, 0], c.top);
+      r.put('chest', seg([s * 0.02, 0.1, 0.045], [s * 0.021, 0.07, 0.04], 0.006, 0.002, 4), c.belly);
+    });
+  } else if (dog) {
     // le collier de cuir rouge sombre, ses clous de laiton et la médaille qui pend sous la gorge
     const mid = along(n0, n1, 0.45);
     r.add('neck', new THREE.TorusGeometry(0.0205, 0.0042, 4, 12), mid, 0x7a2a1e, [0.95, 0, 0]);
@@ -1497,23 +1510,33 @@ function wolf(c: Coat, dog = false): { rig: Rig; clips: ClipDef[] } {
   r.put('head', seg([0, 0.176, 0.126], [0, 0.168, 0.166], 0.0065, 0.0035, 5), c.fur);
   r.add('head', ell(0.0062, 0.0052, 0.0055, 0), [0, 0.165, 0.173], 0x141010);
   r.both((s) => {
-    r.add('head', ell(0.0042, 0.0032, 0.003, 0), [s * 0.0118, 0.18, 0.13], dog ? 0x6a4020 : 0xd8a030, [0, s * 0.5, 0]);
+    r.add('head', ell(0.0042, 0.0032, 0.003, 0), [s * 0.0118, 0.18, 0.13], dog || pal ? 0x6a4020 : 0xd8a030, [0, s * 0.5, 0]);
     r.add('head', ell(0.0018, 0.0022, 0.0015, 0), [s * 0.0124, 0.18, 0.1325], 0x100c0a);
     // trait sombre au coin de l'œil
     r.put('head', seg([s * 0.011, 0.179, 0.126], [s * 0.016, 0.177, 0.118], 0.0016, 0.001, 3), c.saddle);
   });
   r.put('jaw', seg([0, 0.156, 0.13], [0, 0.155, 0.164], 0.0075, 0.0045, 5), c.belly);
+  // (Captain : une liste blanche du front à la truffe, et les sourcils feu)
+  if (pal) {
+    r.put('head', seg([0, 0.192, 0.112], [0, 0.172, 0.164], 0.004, 0.0068, 5), c.belly);
+    r.both((s) => r.add('head', ell(0.0032, 0.0018, 0.0022, 0), [s * 0.0105, 0.187, 0.127], c.brow));
+  }
   // (le chien halète : le bout de la langue rose dépasse)
-  if (dog) r.add('jaw', ell(0.0045, 0.0014, 0.009, 0), [0, 0.1505, 0.163], 0xd86a7a, [0.5, 0, 0]);
-  // oreilles pointues et dressées, intérieur clair
-  r.both((s, L) => {
+  if (dog || pal) r.add('jaw', ell(0.0045, 0.0014, 0.009, 0), [0, 0.1505, 0.163], 0xd86a7a, [0.5, 0, 0]);
+  // oreilles pointues et dressées, intérieur clair ; celles de Captain, dressées à la base, cassées vers l'avant au bout
+  if (pal) r.both((s, L) => {
+    r.add(`e${L}`, new THREE.ConeGeometry(0.011, 0.02, 4), [s * 0.0145, 0.197, 0.108], c.fur, [-0.15, 0, -s * 0.28], c.top);
+    r.add(`e${L}`, ell(0.0095, 0.004, 0.011, 0), [s * 0.0175, 0.207, 0.118], c.top, [0.7, 0, -s * 0.35]);
+    r.add(`e${L}`, new THREE.ConeGeometry(0.006, 0.013, 3), [s * 0.0145, 0.196, 0.1115], c.inner, [-0.15, 0, -s * 0.28]);
+  });
+  else r.both((s, L) => {
     const ek = dog ? 1.25 : 1;
     r.add(`e${L}`, new THREE.ConeGeometry(0.0095 * ek, 0.026 * ek, 4), [s * 0.0145, 0.199 + (ek - 1) * 0.012, 0.11], c.fur, [-0.12, 0, -s * 0.18], c.saddle);
     r.add(`e${L}`, new THREE.ConeGeometry(0.0055 * ek, 0.017 * ek, 3), [s * 0.0145, 0.197 + (ek - 1) * 0.012, 0.1135], c.inner, [-0.12, 0, -s * 0.18]);
   });
-  // queue touffue portée bas, bout noir
+  // queue touffue portée bas, bout noir (celle de Captain, en plumeau, au bout blanc)
   r.put('tail1', seg([0, 0.142, -0.098], [0, 0.116, -0.128], 0.01, 0.014, 6), c.fur, c.top);
-  r.add('tail2', ell(0.019, 0.046, 0.02), [0, 0.084, -0.142], c.fur, [0.32, 0, 0], c.top);
+  r.add('tail2', ell(pal ? 0.023 : 0.019, pal ? 0.05 : 0.046, pal ? 0.024 : 0.02), [0, 0.084, -0.142], c.fur, [0.32, 0, 0], c.top);
   r.add('tail2', ell(0.011, 0.016, 0.012, 0), [0, 0.046, -0.155], c.tip, [0.32, 0, 0]);
   // longues pattes fines : épaule et cuisse fournies, canons clairs, pieds serrés aux doigts sombres
   r.both((s, L) => {
@@ -1522,6 +1545,8 @@ function wolf(c: Coat, dog = false): { rig: Rig; clips: ClipDef[] } {
     r.put(`f${L}1`, seg([x, 0.09, 0.056], [x, 0.064, 0.058], 0.0085, 0.0065), c.fur);
     r.put(`f${L}2`, seg([x, 0.064, 0.058], [x, 0.01, 0.06], 0.006, 0.005), c.leg);
     r.add(`f${L}2`, ell(0.0075, 0.005, 0.011, 0), [x, 0.005, 0.066], c.paw);
+    // (Captain : des chaussettes blanches)
+    if (pal) { r.put(`f${L}2`, seg([x, 0.03, 0.059], [x, 0.008, 0.061], 0.0066, 0.0062, 5), c.sock); r.put(`h${L}2`, seg([hx, 0.03, -0.08], [hx, 0.008, -0.077], 0.0066, 0.0062, 5), c.sock); }
     r.add(`h${L}1`, ell(0.017, 0.034, 0.024), [hx, 0.11, -0.07], c.fur, [0.15, 0, 0], c.top);
     r.put(`h${L}1`, seg([hx, 0.094, -0.076], [hx, 0.068, -0.088], 0.0095, 0.0065), c.fur);
     r.put(`h${L}2`, seg([hx, 0.068, -0.088], [hx, 0.01, -0.078], 0.006, 0.005), c.leg);
@@ -1535,7 +1560,7 @@ function wolf(c: Coat, dog = false): { rig: Rig; clips: ClipDef[] } {
     neck: ['neck'], graze: [0.95], grazeHead: 0.35,
     lie: { drop: 0.078, f: [-1.42, 0.22], h: [-1.05, 2.15] },
     hook: (n, u, P) => {
-      if (n === 'Walk' && dog) {
+      if (n === 'Walk' && (dog || pal)) {
         // le chien au pied : tête haute, oreilles droites, la queue levée qui remue
         R(P, 'neck', -0.05); R(P, 'head', 0.05);
         R(P, 'tail1', 0.55); R(P, 'tail2', 0.2, 0.35 * sn(u, 2));
@@ -1616,6 +1641,87 @@ function wolf(c: Coat, dog = false): { rig: Rig; clips: ClipDef[] } {
     }],
   );
   return { rig: r, clips };
+}
+
+/**
+ * Captain : un berger au long poil fauve doré et au dos plus sombre, jabot, liste et chaussettes blancs, bout de la queue
+ * blanc, foulard bleu. Il tient du chien de garde (même charpente) et joue : assis à attendre la balle, la queue qui balaie
+ * le sol ; l'invitation au jeu, avant baissé et croupe en l'air ; les bonds autour de Damaris ; couché, tête levée ; et le
+ * geste de ramasser ce qu'il rapporte
+ */
+const CAPTAIN_COATS: Coat[] = [
+  { fur: 0xd08a3e, top: 0x8a5426, saddle: 0x6e4220, belly: 0xf4ece0, cheek: 0xe0a45a, muzzle: 0xf0e6d8, leg: 0xd8964a, paw: 0xf2eadc, inner: 0xe8c0a0,
+    tip: 0xf6f0e6, sock: 0xf4ece0, brow: 0xe8b060, scarf: 0x3a6ab0, scarfTop: 0x5a8ad0 },
+];
+
+function captain(c: Coat): { rig: Rig; clips: ClipDef[] } {
+  const { rig, clips } = wolf(c, false, true);
+  const sit = (P: Pose, k: number) => {
+    R(P, 'hips', -0.45 * k);
+    M(P, 'hips', 0, -0.06 * k, -0.012 * k);
+    for (const L of ['L', 'R']) { R(P, `f${L}1`, 0.5 * k); R(P, `h${L}1`, -0.85 * k); R(P, `h${L}2`, 1.5 * k); }
+    R(P, 'chest', -0.06 * k);
+  };
+  clips.push(
+    // assis, il attend qu'on lance : la tête penchée d'un côté puis de l'autre, il halète, la queue balaie le sol
+    ['Sit', 3, (u, P) => {
+      breathe(P, u, 6, 1.4);
+      sit(P, 1);
+      R(P, 'neck', -0.2, 0.1 * sn(u, 1, 0.1));
+      R(P, 'head', -0.05, 0, 0.28 * sn(u) * win(u, 0.1, 0.9, 0.12));
+      R(P, 'jaw', 0.16 + 0.06 * sn(u, 12));
+      ears(P, -0.1, 0.25 * blip(u, 0.3, 0.06));
+      R(P, 'tail1', 1.2, 0.5 * sn(u, 6)); R(P, 'tail2', 0.1, 0.4 * sn(u, 6, 0.15));
+    }],
+    // l'invitation au jeu : pattes avant allongées au sol, croupe en l'air, la queue haute qui fouette, petits rebonds
+    ['Bow', 1.2, (u, P) => {
+      breathe(P, u, 4, 1.2);
+      const b = pos(sn(u, 2)) * 0.5;
+      R(P, 'hips', 0.42 + 0.04 * b);
+      M(P, 'hips', 0, -0.012 + 0.006 * b, 0.01);
+      for (const L of ['L', 'R']) { R(P, `f${L}1`, -1.55); R(P, `f${L}2`, 0.25); R(P, `h${L}1`, -0.42); R(P, `h${L}2`, 0.15); }
+      R(P, 'neck', -0.55); R(P, 'head', -0.2, 0, 0.12 * sn(u));
+      R(P, 'jaw', 0.2 + 0.08 * sn(u, 6));
+      ears(P, -0.15, 0);
+      R(P, 'tail1', 1.4, 0.6 * sn(u, 4)); R(P, 'tail2', 0.2, 0.5 * sn(u, 4, 0.15));
+    }],
+    // il bondit autour d'elle : dressé sur l'arrière, les pattes avant repliées, il retombe et repart
+    ['Hop', 0.6, (u, P) => {
+      const up = pos(sn(u)), land = pos(-sn(u));
+      M(P, 'hips', 0, 0.07 * up - 0.01 * land, 0);
+      R(P, 'hips', -0.55 * up);
+      for (const L of ['L', 'R']) {
+        R(P, `f${L}1`, 0.7 * up - 0.3 * land); R(P, `f${L}2`, 1.1 * up);
+        R(P, `h${L}1`, 0.25 * up - 0.45 * land); R(P, `h${L}2`, 0.6 * land);
+      }
+      R(P, 'neck', -0.3 * up); R(P, 'head', 0.1 * up);
+      R(P, 'jaw', 0.25 * up);
+      ears(P, 0.3 * up, 0);
+      R(P, 'tail1', 1.2, 0.6 * sn(u, 2)); R(P, 'tail2', 0.2, 0.4 * sn(u, 2, 0.2));
+    }],
+    // couché, tête levée : il veille, et la queue tape le sol de temps en temps
+    ['Rest', 6, (u, P) => {
+      breathe(P, u, 3, 1.2);
+      M(P, 'hips', 0, -0.078, 0);
+      for (const L of ['L', 'R']) { R(P, `f${L}1`, -1.42); R(P, `f${L}2`, 0.22); R(P, `h${L}1`, -1.05); R(P, `h${L}2`, 2.15); }
+      const look = Math.sin(TAU * u) * win(u, 0.05, 0.95, 0.15);
+      R(P, 'neck', -0.1, 0.3 * look); R(P, 'head', 0.1, 0.3 * look);
+      R(P, 'jaw', 0.1 * pos(sn(u, 10)) * win(u, 0.5, 0.9, 0.05));
+      ears(P, 0.1, 0.3 * blip(u, 0.4));
+      R(P, 'tail1', 0.1, 0.5 * sn(u, 4) * win(u, 0.2, 0.45, 0.04));
+    }],
+    // il ramasse : la truffe au sol, la gueule s'ouvre et se referme sur la balle (ou le bâton)
+    ['Grab', 0.7, (u, P) => {
+      const k = win(u, 0, 1, 0.25);
+      R(P, 'neck', 0.95 * k); R(P, 'head', 0.35 * k);
+      R(P, 'chest', 0.08 * k);
+      R(P, 'jaw', 0.45 * win(u, 0.1, 0.55, 0.1));
+      for (const L of ['L', 'R']) R(P, `f${L}1`, -0.15 * k);
+      ears(P, -0.2 * k, 0);
+      R(P, 'tail1', 0.8, 0.5 * sn(u, 3));
+    }],
+  );
+  return { rig, clips };
 }
 
 // ---------- Reptiles ----------
@@ -3482,7 +3588,7 @@ function whitestag(c: Coat): { rig: Rig; clips: ClipDef[] } {
 
 // ---------- Catalogue ----------
 
-export type BeastKind = 'bear' | 'elephant' | 'mammoth' | 'giraffe' | 'camel' | 'moose' | 'wolf' | 'guarddog' | 'croc' | 'lizard' | 'turtle' | 'crab' | 'dragon' | 'sheep' | 'pig' | 'hen'
+export type BeastKind = 'bear' | 'elephant' | 'mammoth' | 'giraffe' | 'camel' | 'moose' | 'wolf' | 'guarddog' | 'captain' | 'croc' | 'lizard' | 'turtle' | 'crab' | 'dragon' | 'sheep' | 'pig' | 'hen'
   | 'rabbit' | 'duck' | 'duckling' | 'goose' | 'frog' | 'ibex' | 'whitestag';
 interface BeastDef { coats: Coat[]; build: (c: Coat) => { rig: Rig; clips: ClipDef[] }; yaw?: number }
 const DEFS: Record<BeastKind, BeastDef> = {
@@ -3496,6 +3602,8 @@ const DEFS: Record<BeastKind, BeastDef> = {
   wolf: { coats: WOLF_COATS, build: wolf },
   // le chien des gardes (expédition « Le loup des bois »), qui suit les patrouilles
   guarddog: { coats: DOG_COATS, build: (c) => wolf(c, true) },
+  // Captain, le chien de Damaris sous le grand arbre (`giantTree.ts`) : sa robe à lui, et ses jeux en plus
+  captain: { coats: CAPTAIN_COATS, build: captain },
   croc: { coats: CROC_COATS, build: croc },
   lizard: { coats: LIZARD_COATS, build: lizard },
   turtle: { coats: TURTLE_COATS, build: turtle },
