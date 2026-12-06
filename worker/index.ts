@@ -80,11 +80,28 @@ export async function recordPing(db: D1Database, ping: Ping, now: number): Promi
 
 const STATUS: Record<PingResult, number> = { ok: 204, conflit: 409, inconnue: 409, plafond: 429 };
 
+/** Une page qui peut envoyer des signaux : le site lui-même, ou le jeu servi par itch.io (html.itch.zone, html-classic…) */
+export function pingOrigin(origin: string, self: string): boolean {
+  return origin === self || /^https:\/\/[a-z0-9-]+\.itch\.zone$/.test(origin);
+}
+
 export async function ping(req: Request, env: Env, now = nowSec()): Promise<Response> {
-  if (req.method !== 'POST') return empty(405, { allow: 'POST' });
-  // (une page d'un autre site ne fait pas envoyer de signaux par ses visiteurs ; un script sans Origin passe par les limiteurs)
+  const res = await pingInner(req, env, now);
+  // (le jeu sur itch.io lit la réponse sans erreur dans la console)
   const origin = req.headers.get('origin');
-  if (origin && origin !== new URL(req.url).origin) return empty(403);
+  if (origin && origin !== new URL(req.url).origin && pingOrigin(origin, '')) {
+    const h = new Headers(res.headers); h.set('access-control-allow-origin', origin); h.set('vary', 'origin');
+    return new Response(res.body, { status: res.status, headers: h });
+  }
+  return res;
+}
+
+async function pingInner(req: Request, env: Env, now: number): Promise<Response> {
+  if (req.method !== 'POST') return empty(405, { allow: 'POST' });
+  // (une page d'un autre site ne fait pas envoyer de signaux par ses visiteurs, sauf le jeu hébergé sur itch.io ; un script
+  // sans Origin passe par les limiteurs)
+  const origin = req.headers.get('origin');
+  if (origin && !pingOrigin(origin, new URL(req.url).origin)) return empty(403);
   if (!(await allowed(env.PING_IP, ipKey(req)))) return empty(429);
   const text = await readBody(req.body, MAX_BODY * 2);
   if (text === null) return empty(413);

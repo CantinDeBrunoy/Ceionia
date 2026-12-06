@@ -68,7 +68,10 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
 - Contre les abus, dans l'ordre (`ping`) :
   1. méthode `POST` seulement (405) ;
   2. un en-tête `Origin` d'un autre site est refusé (403) : une page tierce ne peut pas faire envoyer de signaux par ses
-     visiteurs (un script sans `Origin` passe aux limites suivantes) ;
+     visiteurs (un script sans `Origin` passe aux limites suivantes). Seule exception, `pingOrigin` : le jeu servi par
+     itch.io (`https://<nom>.itch.zone`, par exemple html.itch.zone), qui reçoit en plus `access-control-allow-origin`.
+     Côté jeu, `pingUrl` envoie le signal à côté de la page sur le site et en développement, et vers `HOME` (le site)
+     depuis un portail ;
   3. 30 signaux par minute et par adresse IP (`PING_IP`, 429), la limite qui ne dépend pas du client ;
   4. corps lu en flux, coupé au-delà de 1 200 octets, même sans `content-length` (413, `readBody`) ;
   5. validation stricte (`parsePing` : UUID, listes fermées, entiers bornés, version `[A-Za-z0-9._-]{1,32}`, 400) ;

@@ -5,11 +5,11 @@ import { AGE_NAMES, creditedSeconds, MAX_NEW_PLAYERS_DAY, MAX_SECONDS, parisDay,
 import { dayBefore, duration, loadReport, PAGE, purge } from '../worker/stats';
 import { loginPage, playerColor, playerName, reportPage } from '../worker/bo';
 import { newSession, sessionValid, SESSION_DAYS, STATE_SECONDS } from '../worker/auth';
-import { backOffice, ping, recordPing, type Env } from '../worker/index';
+import { backOffice, ping, pingOrigin, recordPing, type Env } from '../worker/index';
 import type { D1Database, D1Statement, RateLimit } from '../worker/d1';
 import { AGES } from '../src/build/catalog';
 import { VERSION } from '../src/version';
-import { audienceOff, ID_DAYS, payload, playerId, setAudienceOff, startAudience, uuid } from '../src/audience';
+import { audienceOff, ID_DAYS, payload, pingUrl, playerId, setAudienceOff, startAudience, uuid } from '../src/audience';
 
 // ---------- un faux D1 : la vraie base SQLite en mémoire, avec le schéma des migrations ----------
 function fakeD1(): D1Database & { sql: DatabaseSync } {
@@ -181,6 +181,21 @@ describe('mesure d’audience : la requête /api/ping', () => {
     // la troisième requête de la même adresse dans la minute : refusée, quel que soit l'identifiant du joueur
     expect((await ping(req(js({ ...ok, k: 'start', p: uuid(), s: uuid() })), env)).status).toBe(429);
     expect((env.PING_IP as ReturnType<typeof limiter>).seen.every((k) => k === '203.0.113.7')).toBe(true);
+  });
+  it('le jeu hébergé sur itch.io envoie ses signaux au site', async () => {
+    expect(pingOrigin('https://html.itch.zone', 'https://ceionia.test')).toBe(true);
+    expect(pingOrigin('https://html-classic.itch.zone', 'https://ceionia.test')).toBe(true);
+    expect(pingOrigin('https://itch.zone.ailleurs.example', 'https://ceionia.test')).toBe(false);
+    expect(pingOrigin('http://html.itch.zone', 'https://ceionia.test')).toBe(false);
+    const env: Env = { DB: fakeD1(), PING_LIMIT: limiter(100) };
+    const res = await ping(req(start, { origin: 'https://html.itch.zone' }), env);
+    expect(res.status).toBe(204);
+    expect(res.headers.get('access-control-allow-origin')).toBe('https://html.itch.zone');
+    expect((await ping(req(start, { origin: 'https://ceionia.test' }), env)).headers.get('access-control-allow-origin')).toBeNull();
+    // côté jeu : à côté de la page sur le site et en développement, vers le site depuis itch.io
+    expect(pingUrl('https://ceionia.cantin-roquier.workers.dev/')).toBe('https://ceionia.cantin-roquier.workers.dev/api/ping');
+    expect(pingUrl('http://localhost:5173/?mesure')).toBe('http://localhost:5173/api/ping');
+    expect(pingUrl('https://html.itch.zone/html/123/index.html')).toBe('https://ceionia.cantin-roquier.workers.dev/api/ping');
   });
   it('par joueur aussi, et une partie inconnue est refusée', async () => {
     const env: Env = { DB: fakeD1(), PING_LIMIT: limiter(1) };

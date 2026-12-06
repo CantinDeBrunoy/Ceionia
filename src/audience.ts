@@ -89,11 +89,25 @@ export function payload(player: string, session: string, kind: 'start' | 'tick' 
   return JSON.stringify(o);
 }
 
+/** Le site du jeu, où vit le Worker de la mesure */
+export const HOME = 'https://ceionia.cantin-roquier.workers.dev/';
+
+/**
+ * Où part le signal : à côté de la page sur le site du jeu et en développement (Vite renvoie /api vers `wrangler dev`) ;
+ * depuis un portail (itch.io sert le jeu sur html.itch.zone), vers le Worker du site
+ */
+export function pingUrl(href: string): string {
+  const u = new URL(href);
+  const here = u.origin === new URL(HOME).origin || u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+  return here ? new URL('api/ping', href).href : new URL('api/ping', HOME).href;
+}
+
 function send(body: string) {
   try {
+    const url = pingUrl(location.href);
     // (texte brut : pas de requête préalable du navigateur ; aucune erreur visible si le serveur ne répond pas)
-    if (navigator.sendBeacon?.(new URL('api/ping', location.href).href, new Blob([body], { type: 'text/plain' }))) return;
-    void fetch('api/ping', { method: 'POST', body, keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
+    if (navigator.sendBeacon?.(url, new Blob([body], { type: 'text/plain' }))) return;
+    void fetch(url, { method: 'POST', body, keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
   } catch { /* rien */ }
 }
 
