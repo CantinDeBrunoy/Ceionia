@@ -5,7 +5,7 @@ import { GEN } from '../src/world/continent';
 import { placeGiantTree, villageHome, giantCenter, GIANT_FAR } from '../src/world/giantTree';
 import { sculpt } from '../src/world/terraform';
 import { KINDS } from '../src/build/catalog';
-import { giantTreeGeo, damarisLook } from '../src/render/giantTree';
+import { giantTreeGeo, damarisLook, DAMARIS_SKIN } from '../src/render/giantTree';
 import { folkTraits } from '../src/render/folk';
 
 /** Une partie neuve du continent (générateur des nouvelles parties), relief affiché calculé */
@@ -125,9 +125,9 @@ describe('son modèle, Damaris et Captain', () => {
     expect(g.seatR).toBeGreaterThan(0.5);
   });
 
-  it('Damaris est une femme, toujours la même', () => {
+  it('Damaris est une femme à la peau blanche bronzée, toujours la même', () => {
     const v = damarisLook();
-    expect(folkTraits(v, false).woman).toBe(true);
+    expect(folkTraits(v, false)).toMatchObject({ woman: true, old: false, skin: DAMARIS_SKIN });
     expect(damarisLook()).toBe(v);
   });
 });

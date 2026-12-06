@@ -52,10 +52,12 @@ const EVERGREEN = new THREE.Color(0x3f7a2c);
 /** Identifiants de fiche (`ToolController.citizen`) : Damaris et le grand arbre ne sont pas des habitants du village */
 export const DAMARIS_ID = -1951, GIANT_ID = -1952;
 
-/** Le tirage de l'allure de Damaris : une femme d'âge mûr, la même dans toutes les parties */
+/** teint de Damaris : peau blanche bronzée (`SKINS` de `folk.ts`, la quatrième) */
+export const DAMARIS_SKIN = 0xdeaa86;
+/** Le tirage de l'allure de Damaris : une femme, pas une ancienne, à la peau blanche bronzée, la même dans toutes les parties */
 let damarisV = -1;
 export function damarisLook(): number {
-  if (damarisV < 0) { let v = 5150; while (!folkTraits(v, false).woman || folkTraits(v, false).old) v++; damarisV = v; }
+  if (damarisV < 0) { let v = 5150; for (;;) { const t = folkTraits(v, false); if (t.woman && !t.old && t.skin === DAMARIS_SKIN) break; v++; } damarisV = v; }
   return damarisV;
 }
 

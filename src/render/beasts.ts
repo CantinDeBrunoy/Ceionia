@@ -1516,7 +1516,7 @@ function wolf(c: Coat, dog = false, pal = false): { rig: Rig; clips: ClipDef[] }
     r.put('head', seg([s * 0.011, 0.179, 0.126], [s * 0.016, 0.177, 0.118], 0.0016, 0.001, 3), c.saddle);
   });
   r.put('jaw', seg([0, 0.156, 0.13], [0, 0.155, 0.164], 0.0075, 0.0045, 5), c.belly);
-  // (Captain : une liste blanche du front à la truffe, et les sourcils feu)
+  // (Captain : une liste du front à la truffe et des sourcils, à peine plus clairs que sa robe noire)
   if (pal) {
     r.put('head', seg([0, 0.192, 0.112], [0, 0.172, 0.164], 0.004, 0.0068, 5), c.belly);
     r.both((s) => r.add('head', ell(0.0032, 0.0018, 0.0022, 0), [s * 0.0105, 0.187, 0.127], c.brow));
@@ -1534,7 +1534,7 @@ function wolf(c: Coat, dog = false, pal = false): { rig: Rig; clips: ClipDef[] }
     r.add(`e${L}`, new THREE.ConeGeometry(0.0095 * ek, 0.026 * ek, 4), [s * 0.0145, 0.199 + (ek - 1) * 0.012, 0.11], c.fur, [-0.12, 0, -s * 0.18], c.saddle);
     r.add(`e${L}`, new THREE.ConeGeometry(0.0055 * ek, 0.017 * ek, 3), [s * 0.0145, 0.197 + (ek - 1) * 0.012, 0.1135], c.inner, [-0.12, 0, -s * 0.18]);
   });
-  // queue touffue portée bas, bout noir (celle de Captain, en plumeau, au bout blanc)
+  // queue touffue portée bas, bout noir (celle de Captain, en plumeau, au bout de la couleur de `tip`)
   r.put('tail1', seg([0, 0.142, -0.098], [0, 0.116, -0.128], 0.01, 0.014, 6), c.fur, c.top);
   r.add('tail2', ell(pal ? 0.023 : 0.019, pal ? 0.05 : 0.046, pal ? 0.024 : 0.02), [0, 0.084, -0.142], c.fur, [0.32, 0, 0], c.top);
   r.add('tail2', ell(0.011, 0.016, 0.012, 0), [0, 0.046, -0.155], c.tip, [0.32, 0, 0]);
@@ -1545,7 +1545,7 @@ function wolf(c: Coat, dog = false, pal = false): { rig: Rig; clips: ClipDef[] }
     r.put(`f${L}1`, seg([x, 0.09, 0.056], [x, 0.064, 0.058], 0.0085, 0.0065), c.fur);
     r.put(`f${L}2`, seg([x, 0.064, 0.058], [x, 0.01, 0.06], 0.006, 0.005), c.leg);
     r.add(`f${L}2`, ell(0.0075, 0.005, 0.011, 0), [x, 0.005, 0.066], c.paw);
-    // (Captain : des chaussettes blanches)
+    // (Captain : des chaussettes, de la couleur de `sock`)
     if (pal) { r.put(`f${L}2`, seg([x, 0.03, 0.059], [x, 0.008, 0.061], 0.0066, 0.0062, 5), c.sock); r.put(`h${L}2`, seg([hx, 0.03, -0.08], [hx, 0.008, -0.077], 0.0066, 0.0062, 5), c.sock); }
     r.add(`h${L}1`, ell(0.017, 0.034, 0.024), [hx, 0.11, -0.07], c.fur, [0.15, 0, 0], c.top);
     r.put(`h${L}1`, seg([hx, 0.094, -0.076], [hx, 0.068, -0.088], 0.0095, 0.0065), c.fur);
@@ -1644,14 +1644,14 @@ function wolf(c: Coat, dog = false, pal = false): { rig: Rig; clips: ClipDef[] }
 }
 
 /**
- * Captain : un berger au long poil fauve doré et au dos plus sombre, jabot, liste et chaussettes blancs, bout de la queue
- * blanc, foulard bleu. Il tient du chien de garde (même charpente) et joue : assis à attendre la balle, la queue qui balaie
+ * Captain : un berger au long poil noir, aux reflets à peine plus clairs sur les joues et le ventre (demande de l'auteur,
+ * 6 déc. 2026), foulard bleu. Il tient du chien de garde (même charpente) et joue : assis à attendre la balle, la queue qui balaie
  * le sol ; l'invitation au jeu, avant baissé et croupe en l'air ; les bonds autour de Damaris ; couché, tête levée ; et le
  * geste de ramasser ce qu'il rapporte
  */
 const CAPTAIN_COATS: Coat[] = [
-  { fur: 0xd08a3e, top: 0x8a5426, saddle: 0x6e4220, belly: 0xf4ece0, cheek: 0xe0a45a, muzzle: 0xf0e6d8, leg: 0xd8964a, paw: 0xf2eadc, inner: 0xe8c0a0,
-    tip: 0xf6f0e6, sock: 0xf4ece0, brow: 0xe8b060, scarf: 0x3a6ab0, scarfTop: 0x5a8ad0 },
+  { fur: 0x1e1b1a, top: 0x141212, saddle: 0x0f0d0d, belly: 0x2c2726, cheek: 0x2a2523, muzzle: 0x302a28, leg: 0x1c1918, paw: 0x221e1d, inner: 0x4a3434,
+    tip: 0x262221, sock: 0x221e1d, brow: 0x2e2826, scarf: 0x3a6ab0, scarfTop: 0x5a8ad0 },
 ];
 
 function captain(c: Coat): { rig: Rig; clips: ClipDef[] } {
