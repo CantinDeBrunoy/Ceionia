@@ -54,10 +54,12 @@ export const DAMARIS_ID = -1951, GIANT_ID = -1952;
 
 /** teint de Damaris : peau blanche bronzée (`SKINS` de `folk.ts`, la quatrième) */
 export const DAMARIS_SKIN = 0xdeaa86;
-/** Le tirage de l'allure de Damaris : une femme, pas une ancienne, à la peau blanche bronzée, la même dans toutes les parties */
+/** ses cheveux : bruns (`HAIRS` de `folk.ts`) */
+export const DAMARIS_HAIR = 0x4a3020;
+/** Le tirage de l'allure de Damaris : une femme, pas une ancienne, à la peau blanche bronzée et aux cheveux bruns, la même dans toutes les parties */
 let damarisV = -1;
 export function damarisLook(): number {
-  if (damarisV < 0) { let v = 5150; for (;;) { const t = folkTraits(v, false); if (t.woman && !t.old && t.skin === DAMARIS_SKIN) break; v++; } damarisV = v; }
+  if (damarisV < 0) { let v = 5150; for (;;) { const t = folkTraits(v, false); if (t.woman && !t.old && t.skin === DAMARIS_SKIN && t.hair === DAMARIS_HAIR) break; v++; } damarisV = v; }
   return damarisV;
 }
 
