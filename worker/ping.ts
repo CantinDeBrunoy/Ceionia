@@ -32,6 +32,8 @@ export interface Ping {
   r?: 'new' | 'continue';
   /** le nom de l'île, choisi par le joueur avec son blason (absent des premiers builds) */
   n?: string;
+  /** au lancement : l'hôte du site d'où vient le joueur (`document.referrer`), s'il en vient d'un autre (« youtube.com ») */
+  f?: string;
 }
 
 /** taille maximale d'un signal, en octets */
@@ -47,6 +49,12 @@ export const ISLE_MAX = 22;
 export function cleanIsle(v: unknown): string {
   if (typeof v !== 'string') return '';
   return [...v.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim()].slice(0, ISLE_MAX).join('').trim();
+}
+/** Un hôte lisible (« youtube.com ») : minuscules, sans « www. » ; vide s'il ne ressemble pas à un nom de site */
+export function cleanHost(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  const h = v.trim().toLowerCase().replace(/^www\./, '');
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h) && h.length <= 64 ? h : '';
 }
 const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => typeof v === 'string' && (list as readonly string[]).includes(v);
 
@@ -71,6 +79,9 @@ export function parsePing(text: string): Ping | string {
   // (un nom illisible ne fait pas refuser le signal : il est seulement laissé de côté)
   const n = cleanIsle(o.n);
   if (n) ping.n = n;
+  // (de même pour le site d'où vient le joueur)
+  const f = cleanHost(o.f);
+  if (f) ping.f = f;
   return ping;
 }
 

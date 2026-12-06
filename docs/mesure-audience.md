@@ -32,6 +32,7 @@ Un signal (`POST /api/ping`, texte JSON de moins de 600 octets) contient :
 | `b` | version du jeu (`VERSION` de `src/version.ts`, par exemple `0.0.3`) |
 | `r` | au lancement : `new` ou `continue` |
 | `n` | le nom de l'île, choisi par le joueur avec son blason (`world.isleName`, « Ceionia » par défaut). Le Worker le nettoie comme le jeu (`cleanIsle`, 22 caractères, sans contrôle ni chevron). Facultatif : absent ou illisible, le signal passe sans lui |
+| `f` | au lancement : l'hôte du site d'où vient le joueur (`document.referrer`, sans « www. », par exemple `youtube.com`), seulement s'il vient d'un autre site que celui du jeu, jamais sur itch.io (`referrerHost`). Le Worker le nettoie (`cleanHost`). Facultatif, comme `n` |
 
 **Jamais** : le nom du joueur, une empreinte du navigateur, le contenu de la partie. Le nom de l'île est tapé par le joueur : il peut contenir n'importe quoi, le back-office l'échappe toujours. **L'adresse IP** n'est jamais écrite : elle sert seulement de
 clé aux limiteurs de Cloudflare, qui comptent en mémoire quelques secondes. Le jeu ne contacte aucun autre site : les polices
@@ -90,15 +91,17 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
 - **Un joueur choisi d'un clic** : son nom dans la liste et ses morceaux dans les barres sont des liens vers `/bo?joueur=<id>` (pas de script, la CSP les interdit). Le Worker n'accepte qu'un identifiant de chiffres hexadécimaux et de tirets (8 à 64), sinon il l'ignore. `loadReport` charge alors sa fiche et ses 100 dernières parties (`Report.focus`), affichées en haut. Dans les barres, les autres joueurs pâlissent. Les chiffres globaux ne changent pas.
 - **Un jour choisi d'un clic** : chaque barre de « Joueurs par jour » mène à `/bo?jour=AAAA-MM-JJ` (format vérifié par le Worker). Le rapport montre alors ses joueurs et leur temps ce jour-là (`Report.day`, table `days`), et la barre du jour passe en couleur. Dans les barres des âges, les joueurs absents ce jour-là pâlissent, sauf si un joueur est aussi choisi.
 - **La version du jeu** (`src/version.ts`) est la même pour le jeu (Crédits, champ `b` des signaux) et le back-office (en-tête, colonne « Version » de la liste et des parties). Bêta depuis le 27 nov. 2026 : 0.0.1, puis un cran de plus à chaque mise en ligne avec `npm run nouvelle-version` (src/version.ts et package.json). Avant, les signaux portaient « jour.commit » (par exemple `2026-11-27.1d8efb4`) : ces valeurs restent dans la base.
+- **La source du joueur** (demande de l'auteur du 6 déc. 2026) : le Worker la déduit de l'en-tête `Origin`, posé par le navigateur (`sourceOf`) : `itch` pour le jeu servi par itch.io (`*.itch.zone`), `site` pour le site, `site:<hôte>` quand le joueur arrive sur le site depuis un autre (champ `f`, par exemple `site:youtube.com`). Sans `Origin`, aucune. Gardée sur le joueur (la première connue, `COALESCE`) et sur chaque partie (colonne `source`, migration `0005_source.sql`). Le back-office montre « D'où jouent-ils ? » (joueurs par source, survol : leur temps), et une colonne « Source » dans la liste, la fiche et les parties. Comme elle vient de l'en-tête, les builds d'avant (0.0.7 sur itch) la donnent aussi, sauf `f`.
 - **Le nom de l'île** (champ `n`, demande de l'auteur du 5 déc. 2026) : le dernier reçu est gardé sur le joueur et sur la partie (`isle`, un signal sans nom garde l'ancien). Le back-office le montre dans la liste des joueurs, sur la fiche et pour chaque partie, et dans le panneau du jour. « – » : un joueur qui n'a pas joué depuis la version 0.0.3, la première à l'envoyer.
 - Les limiteurs (`ratelimits` de `wrangler.jsonc`) sont approximatifs et propres à chaque lieu de Cloudflare : ce sont des
   freins, pas des comptes exacts. Les plafonds par jour, eux, sont comptés dans la base.
 
 ### Schéma D1 (base `ceionia-audience`)
 - `players` : `id`, `first_at`, `last_at` (secondes Unix), `seconds`, `max_age` (hors bac à sable, -1 sinon), `lang`,
-  `version`, `sessions` (compteur gardé, le rapport compte les parties par `COUNT(*)`), `isle` (nom de l'île, migration 0004).
+  `version`, `sessions` (compteur gardé, le rapport compte les parties par `COUNT(*)`), `isle` (nom de l'île, migration 0004),
+  `source` (la première connue, migration 0005).
 - `sessions` : `id`, `player`, `started_at`, `last_at`, `seconds`, `start_age`, `max_age`, `mode` (le dernier), `difficulty`,
-  `launch` (`new` ou `continue`), `version`, `isle` (migration `0004_nom_ile.sql`).
+  `launch` (`new` ou `continue`), `version`, `isle` (migration `0004_nom_ile.sql`), `source` (migration `0005_source.sql`).
 - `days` : `day` (AAAA-MM-JJ, heure de Paris), `player`, `seconds`. Sert aux joueurs par jour.
 - `0002_index_rapport.sql` : index sur `last_at`, `first_at`, `started_at` et `seconds`, pour le rapport, les plafonds et la
   purge.

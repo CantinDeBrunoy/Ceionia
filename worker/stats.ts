@@ -18,6 +18,8 @@ export interface PlayerRow {
   version: string;
   /** le nom de l'île au dernier signal ; null avant la version 0.0.3 */
   isle: string | null;
+  /** d'où il joue : « itch », « site », « site:<hôte> » (venu d'un autre site) ; null avant la version 0.0.8 */
+  source: string | null;
   sessions: number;
 }
 export interface SessionRow {
@@ -31,6 +33,7 @@ export interface SessionRow {
   launch: string | null;
   version: string;
   isle: string | null;
+  source: string | null;
 }
 export interface DayRow { day: string; players: number; seconds: number }
 
@@ -49,6 +52,8 @@ export interface Report {
   /** joueurs par âge le plus haut atteint (indice de `AGE_NAMES`), et ceux qui n'ont joué qu'au bac à sable */
   ages: { name: string; players: number }[];
   sandboxOnly: number;
+  /** joueurs par source (la première connue de chacun), du plus grand nombre au plus petit ; `source` vide : inconnue */
+  sources: { source: string; players: number; seconds: number }[];
   /** l'âge le plus haut atteint, joueur par joueur (-1 : bac à sable seul), du premier venu au dernier : son rang donne sa couleur */
   reached: { player: string; age: number }[];
   /** le temps passé dans chaque âge (indice de `AGE_NAMES`), joueur par joueur : un joueur compte dans chaque âge joué */
@@ -92,7 +97,7 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
   const today = parisDay(now), midnight = parisMidnight(now);
   // (sept jours de calendrier, aujourd'hui compris ; une heure de jeu en plus ou en moins au changement d'heure : sans effet)
   const week = midnight - 6 * 86400, first = dayBefore(today, 29);
-  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd] = await db.batch([
+  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd, src] = await db.batch([
     db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(last_at >= ?1), 0) AS today, COALESCE(SUM(last_at >= ?2), 0) AS week,
       COALESCE(SUM(seconds), 0) AS secs, COALESCE(SUM(seconds = 0), 0) AS idle FROM players`).bind(midnight, week),
     db.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(started_at >= ?1), 0) AS today, COALESCE(SUM(seconds), 0) AS secs FROM sessions').bind(midnight),
@@ -100,16 +105,18 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     db.prepare(medianSql('sessions')),
     db.prepare(`SELECT id AS player, ${REACHED_SQL} AS age FROM players p ORDER BY first_at, id`),
     db.prepare('SELECT day, COUNT(*) AS players, SUM(seconds) AS seconds FROM days WHERE day >= ?1 GROUP BY day').bind(first),
-    db.prepare(`SELECT id, first_at, last_at, seconds, ${REACHED_SQL} AS max_age, lang, version, isle, (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id) AS sessions
+    db.prepare(`SELECT id, first_at, last_at, seconds, ${REACHED_SQL} AS max_age, lang, version, isle, source, (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id) AS sessions
       FROM players p ORDER BY last_at DESC LIMIT ?1 OFFSET ?2`).bind(PAGE, page * PAGE),
     db.prepare('SELECT player, age, seconds FROM player_ages WHERE seconds > 0 ORDER BY age, seconds DESC'),
     // (le joueur choisi : rien sans choix, la liste du batch reste la même)
-    db.prepare(`SELECT id, first_at, last_at, seconds, ${REACHED_SQL} AS max_age, lang, version, isle, (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id) AS sessions
+    db.prepare(`SELECT id, first_at, last_at, seconds, ${REACHED_SQL} AS max_age, lang, version, isle, source, (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id) AS sessions
       FROM players p WHERE id = ?1`).bind(focus),
-    db.prepare(`SELECT started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle FROM sessions WHERE player = ?1
+    db.prepare(`SELECT started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source FROM sessions WHERE player = ?1
       ORDER BY started_at DESC LIMIT ?2`).bind(focus, PAGE),
     db.prepare(`SELECT d.player, d.seconds, p.isle FROM days d LEFT JOIN players p ON p.id = d.player WHERE d.day = ?1
       ORDER BY d.seconds DESC, d.player`).bind(day),
+    db.prepare(`SELECT COALESCE(source, '') AS source, COUNT(*) AS players, COALESCE(SUM(seconds), 0) AS seconds FROM players
+      GROUP BY 1 ORDER BY players DESC, source`),
   ]);
   const one = <T>(r: { results: unknown[] }) => r.results[0] as T;
   const P = one<{ total: number; today: number; week: number; secs: number; idle: number }>(p);
@@ -138,6 +145,7 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     },
     ages: spread,
     sandboxOnly,
+    sources: src.results as Report['sources'],
     reached,
     ageTime: ageTime.results as { player: string; age: number; seconds: number }[],
     days: last30,
