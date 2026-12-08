@@ -4,7 +4,7 @@
  * (10 ms par requête dans l'offre gratuite). Testé dans tests/mesureAudience.test.ts (sur SQLite en mémoire)
  */
 import type { D1Database } from './d1';
-import { AGE_NAMES, parisDay, parisMidnight } from './ping';
+import { AGE_NAMES, parisDay, parisMidnight, TUTO_STEPS } from './ping';
 
 export interface PlayerRow {
   id: string;
@@ -34,6 +34,11 @@ export interface SessionRow {
   version: string;
   isle: string | null;
   source: string | null;
+  /** le dernier état du tutoriel reçu (étape, `done`, `skip:<étape>`, `off`) ; null : bac à sable, reprise sans état, avant 0.0.9 */
+  tuto: string | null;
+  /** les conditions de l'âge suivant remplies, et leur nombre, au dernier signal ; null avant 0.0.9 ou au dernier âge */
+  cond_met: number | null;
+  cond_total: number | null;
 }
 export interface DayRow { day: string; players: number; seconds: number }
 
@@ -67,6 +72,20 @@ export interface Report {
   focus: { player: PlayerRow; sessions: SessionRow[] } | null;
   /** le jour choisi d'un clic (`/bo?jour=AAAA-MM-JJ`) : ses joueurs et leur temps ce jour-là, du plus long au plus court ; null sinon */
   day: { day: string; players: { player: string; seconds: number; isle: string | null }[] } | null;
+  /** la source choisie (`/bo?source=…`) : l'entonnoir et le tutoriel ne comptent qu'elle ; vide : toutes */
+  source: string;
+  /**
+   * L'entonnoir du début de partie, joueur par joueur, parmi ceux dont la page ouverte est connue (signal `visit`, depuis
+   * 0.0.9) : pages ouvertes, parties lancées hors bac à sable, chaque étape du tutoriel atteinte (`steps[i]` : rang i atteint,
+   * dans l'ordre de `TUTO_STEPS`), tutoriel fini, Antiquité, Médiéval. `off` : tutoriel désactivé à l'accueil
+   */
+  funnel: { visits: number; played: number; steps: number[]; done: number; antiquity: number; medieval: number; off: number };
+  /**
+   * Le tutoriel, joueur par joueur (parties hors bac à sable qui en donnent l'état) : ceux qui l'ont passé au moins une fois,
+   * ceux qui l'ont suivi sans jamais le passer, ceux qui l'avaient désactivé, avec leur temps de jeu total ; et l'étape où il a
+   * été passé (joueurs différents par étape, dans l'ordre de `TUTO_STEPS`)
+   */
+  tuto: { skip: { players: number; seconds: number }; follow: { players: number; seconds: number }; off: { players: number; seconds: number }; skipAt: { step: string; players: number }[] };
 }
 
 /** Le jour `n` jours avant `day` (AAAA-MM-JJ) */
@@ -93,11 +112,27 @@ export const REACHED_SQL = `COALESCE(
   (SELECT MAX(s.max_age) FROM sessions s WHERE s.player = p.id AND s.mode != 'sandbox' AND s.difficulty != 'sandbox'),
   p.max_age)`;
 
-export async function loadReport(db: D1Database, now: number, page = 0, focus = '', day = ''): Promise<Report> {
+// une partie hors bac à sable
+const PLAYED = "s.mode != 'sandbox' AND s.difficulty != 'sandbox'";
+/** La colonne `col` (une source) correspond-elle à la source choisie `?N` (vide : toutes ; « site » compte aussi « site:<hôte> ») ? */
+const sourceIs = (col: string, n: number) => `(?${n} = '' OR ${col} = ?${n} OR (?${n} = 'site' AND ${col} LIKE 'site:%'))`;
+
+/** L'entonnoir du début de partie (voir `Report.funnel`), une ligne calculée par D1 ; `?1` : la source choisie */
+export const FUNNEL_SQL = `SELECT COUNT(*) AS visits, COALESCE(SUM(played), 0) AS played,
+  ${TUTO_STEPS.map((_, i) => `COALESCE(SUM(rank >= ${i}), 0) AS r${i}`).join(', ')}, COALESCE(SUM(rank >= ${TUTO_STEPS.length}), 0) AS done,
+  COALESCE(SUM(age >= 1), 0) AS antiquity, COALESCE(SUM(age >= 2), 0) AS medieval, COALESCE(SUM(off), 0) AS off
+  FROM (SELECT
+    EXISTS (SELECT 1 FROM sessions s WHERE s.player = v.player AND ${PLAYED}) AS played,
+    (SELECT MAX(s.tuto_rank) FROM sessions s WHERE s.player = v.player AND ${PLAYED}) AS rank,
+    EXISTS (SELECT 1 FROM sessions s WHERE s.player = v.player AND ${PLAYED} AND s.tuto = 'off') AS off,
+    (SELECT ${REACHED_SQL} FROM players p WHERE p.id = v.player) AS age
+    FROM visits v WHERE ${sourceIs('v.source', 1)})`;
+
+export async function loadReport(db: D1Database, now: number, page = 0, focus = '', day = '', source = ''): Promise<Report> {
   const today = parisDay(now), midnight = parisMidnight(now);
   // (sept jours de calendrier, aujourd'hui compris ; une heure de jeu en plus ou en moins au changement d'heure : sans effet)
   const week = midnight - 6 * 86400, first = dayBefore(today, 29);
-  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd, src] = await db.batch([
+  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd, src, fun, tk, ts] = await db.batch([
     db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(last_at >= ?1), 0) AS today, COALESCE(SUM(last_at >= ?2), 0) AS week,
       COALESCE(SUM(seconds), 0) AS secs, COALESCE(SUM(seconds = 0), 0) AS idle FROM players`).bind(midnight, week),
     db.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(started_at >= ?1), 0) AS today, COALESCE(SUM(seconds), 0) AS secs FROM sessions').bind(midnight),
@@ -111,12 +146,20 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     // (le joueur choisi : rien sans choix, la liste du batch reste la même)
     db.prepare(`SELECT id, first_at, last_at, seconds, ${REACHED_SQL} AS max_age, lang, version, isle, source, (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id) AS sessions
       FROM players p WHERE id = ?1`).bind(focus),
-    db.prepare(`SELECT started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source FROM sessions WHERE player = ?1
+    db.prepare(`SELECT started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source, tuto, cond_met, cond_total FROM sessions WHERE player = ?1
       ORDER BY started_at DESC LIMIT ?2`).bind(focus, PAGE),
     db.prepare(`SELECT d.player, d.seconds, p.isle FROM days d LEFT JOIN players p ON p.id = d.player WHERE d.day = ?1
       ORDER BY d.seconds DESC, d.player`).bind(day),
     db.prepare(`SELECT COALESCE(source, '') AS source, COUNT(*) AS players, COALESCE(SUM(seconds), 0) AS seconds FROM players
       GROUP BY 1 ORDER BY players DESC, source`),
+    db.prepare(FUNNEL_SQL).bind(source),
+    // (passé au moins une fois : « skip » ; sinon désactivé partout : « off » ; sinon suivi, fini ou non : « follow »)
+    db.prepare(`SELECT x.kind, COUNT(*) AS players, COALESCE(SUM(p.seconds), 0) AS seconds FROM (
+      SELECT s.player, CASE WHEN SUM(s.tuto LIKE 'skip:%') > 0 THEN 'skip' WHEN SUM(s.tuto = 'off') = COUNT(*) THEN 'off' ELSE 'follow' END AS kind
+      FROM sessions s WHERE s.tuto IS NOT NULL AND ${PLAYED} GROUP BY s.player) x
+      JOIN players p ON p.id = x.player WHERE ${sourceIs('p.source', 1)} GROUP BY x.kind`).bind(source),
+    db.prepare(`SELECT substr(s.tuto, 6) AS step, COUNT(DISTINCT s.player) AS players FROM sessions s JOIN players p ON p.id = s.player
+      WHERE s.tuto LIKE 'skip:%' AND ${PLAYED} AND ${sourceIs('p.source', 1)} GROUP BY 1`).bind(source),
   ]);
   const one = <T>(r: { results: unknown[] }) => r.results[0] as T;
   const P = one<{ total: number; today: number; week: number; secs: number; idle: number }>(p);
@@ -134,6 +177,12 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     const day = dayBefore(today, i);
     last30.push(byDay.get(day) ?? { day, players: 0, seconds: 0 });
   }
+  const F = one<Record<string, number>>(fun);
+  const kind = (k: string) => {
+    const r = (tk.results as { kind: string; players: number; seconds: number }[]).find((x) => x.kind === k);
+    return { players: r?.players ?? 0, seconds: r?.seconds ?? 0 };
+  };
+  const at = new Map((ts.results as { step: string; players: number }[]).map((x) => [x.step, x.players]));
   return {
     today,
     players: { today: P.today, week: P.week, total: P.total, idle: P.idle },
@@ -153,10 +202,13 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     page,
     day: day ? { day, players: fd.results as { player: string; seconds: number; isle: string | null }[] } : null,
     focus: fp.results.length ? { player: fp.results[0] as PlayerRow, sessions: fs.results as SessionRow[] } : null,
+    source,
+    funnel: { visits: F.visits, played: F.played, steps: TUTO_STEPS.map((_, i) => F[`r${i}`]), done: F.done, antiquity: F.antiquity, medieval: F.medieval, off: F.off },
+    tuto: { skip: kind('skip'), follow: kind('follow'), off: kind('off'), skipAt: TUTO_STEPS.map((step) => ({ step, players: at.get(step) ?? 0 })) },
   };
 }
 
-/** Efface ce qui a plus de `days` jours : parties, jours, et joueurs sans visite depuis (la tâche planifiée du Worker) */
+/** Efface ce qui a plus de `days` jours : parties, jours, pages ouvertes, et joueurs sans visite depuis (la tâche planifiée du Worker) */
 export async function purge(db: D1Database, now: number, days: number) {
   const cut = now - days * 86400;
   await db.batch([
@@ -164,6 +216,7 @@ export async function purge(db: D1Database, now: number, days: number) {
     db.prepare('DELETE FROM days WHERE day < ?1').bind(parisDay(cut)),
     db.prepare('DELETE FROM players WHERE last_at < ?1').bind(cut),
     db.prepare('DELETE FROM player_ages WHERE player NOT IN (SELECT id FROM players)'),
+    db.prepare('DELETE FROM visits WHERE last_at < ?1').bind(cut),
   ]);
 }
 
