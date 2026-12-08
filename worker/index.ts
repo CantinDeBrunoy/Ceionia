@@ -45,7 +45,7 @@ export type PingResult = 'ok' | 'conflit' | 'inconnue' | 'plafond';
  * Enregistre un signal : le joueur, sa partie et son jour, en une seule transaction. Seul un signal de lancement crée une
  * partie (et ne crédite rien) ; un autre signal d'une partie inconnue est refusé. Les créations ont un plafond par jour
  */
-export async function recordPing(db: D1Database, ping: Ping, now: number): Promise<PingResult> {
+export async function recordPing(db: D1Database, ping: Ping, now: number, source: string | null = null): Promise<PingResult> {
   const sess = await db.prepare('SELECT player, last_at, max_age FROM sessions WHERE id = ?1').bind(ping.s).first<{ player: string; last_at: number; max_age: number }>();
   if (sess && sess.player !== ping.p) return 'conflit';
   if (!sess) {
@@ -60,13 +60,17 @@ export async function recordPing(db: D1Database, ping: Ping, now: number): Promi
   // (le signal d'un changement d'âge porte le temps joué avant lui : il va à l'âge d'avant)
   const spentIn = age < 0 ? -1 : ping.k === 'age' && sess ? sess.max_age : age;
   await db.batch([
-    db.prepare(`INSERT INTO players (id, first_at, last_at, seconds, max_age, lang, version, sessions) VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6, ?7)
+    // (le nom de l'île : le dernier reçu, sur le joueur et sur la partie ; un signal sans nom garde l'ancien)
+    // (la source : sur le joueur, la première connue ; sur la partie, celle de son lancement)
+    db.prepare(`INSERT INTO players (id, first_at, last_at, seconds, max_age, lang, version, sessions, isle, source) VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
       ON CONFLICT (id) DO UPDATE SET last_at = excluded.last_at, seconds = seconds + excluded.seconds, max_age = MAX(max_age, excluded.max_age),
-      lang = excluded.lang, version = excluded.version, sessions = sessions + excluded.sessions`)
-      .bind(ping.p, now, sec, age, ping.l, ping.b, sess ? 0 : 1),
-    db.prepare(`INSERT INTO sessions (id, player, started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version) VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?5, ?6, ?7, ?8, ?9)
-      ON CONFLICT (id) DO UPDATE SET last_at = excluded.last_at, seconds = seconds + excluded.seconds, max_age = MAX(max_age, excluded.max_age), mode = excluded.mode`)
-      .bind(ping.s, ping.p, now, sec, ping.a, ping.m, ping.d, ping.r ?? null, ping.b),
+      lang = excluded.lang, version = excluded.version, sessions = sessions + excluded.sessions, isle = COALESCE(excluded.isle, isle),
+      source = COALESCE(source, excluded.source)`)
+      .bind(ping.p, now, sec, age, ping.l, ping.b, sess ? 0 : 1, ping.n ?? null, source),
+    db.prepare(`INSERT INTO sessions (id, player, started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source) VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+      ON CONFLICT (id) DO UPDATE SET last_at = excluded.last_at, seconds = seconds + excluded.seconds, max_age = MAX(max_age, excluded.max_age), mode = excluded.mode,
+      isle = COALESCE(excluded.isle, isle), source = COALESCE(source, excluded.source)`)
+      .bind(ping.s, ping.p, now, sec, ping.a, ping.m, ping.d, ping.r ?? null, ping.b, ping.n ?? null, source),
     db.prepare('INSERT INTO days (day, player, seconds) VALUES (?1, ?2, ?3) ON CONFLICT (day, player) DO UPDATE SET seconds = seconds + excluded.seconds')
       .bind(parisDay(now), ping.p, sec),
     // (le temps passé dans chaque âge, hors bac à sable : la répartition par âge du rapport)
@@ -78,11 +82,41 @@ export async function recordPing(db: D1Database, ping: Ping, now: number): Promi
 
 const STATUS: Record<PingResult, number> = { ok: 204, conflit: 409, inconnue: 409, plafond: 429 };
 
+/** Une page qui peut envoyer des signaux : le site lui-même, ou le jeu servi par itch.io (html.itch.zone, html-classic…) */
+export function pingOrigin(origin: string, self: string): boolean {
+  return origin === self || /^https:\/\/[a-z0-9-]+\.itch\.zone$/.test(origin);
+}
+
+/**
+ * La source d'un signal, d'après l'en-tête Origin (posé par le navigateur, le jeu n'y peut rien) : « itch » pour le jeu servi
+ * par itch.io, « site » pour le site, suivi de l'hôte d'où vient le joueur s'il en vient d'un autre (« site:youtube.com ») ;
+ * null sans Origin
+ */
+export function sourceOf(origin: string | null, self: string, from?: string): string | null {
+  if (!origin) return null;
+  if (origin !== self && pingOrigin(origin, '')) return 'itch';
+  if (origin !== self) return null;
+  const host = new URL(self).hostname.replace(/^www\./, '');
+  return from && from !== host ? `site:${from}` : 'site';
+}
+
 export async function ping(req: Request, env: Env, now = nowSec()): Promise<Response> {
-  if (req.method !== 'POST') return empty(405, { allow: 'POST' });
-  // (une page d'un autre site ne fait pas envoyer de signaux par ses visiteurs ; un script sans Origin passe par les limiteurs)
+  const res = await pingInner(req, env, now);
+  // (le jeu sur itch.io lit la réponse sans erreur dans la console)
   const origin = req.headers.get('origin');
-  if (origin && origin !== new URL(req.url).origin) return empty(403);
+  if (origin && origin !== new URL(req.url).origin && pingOrigin(origin, '')) {
+    const h = new Headers(res.headers); h.set('access-control-allow-origin', origin); h.set('vary', 'origin');
+    return new Response(res.body, { status: res.status, headers: h });
+  }
+  return res;
+}
+
+async function pingInner(req: Request, env: Env, now: number): Promise<Response> {
+  if (req.method !== 'POST') return empty(405, { allow: 'POST' });
+  // (une page d'un autre site ne fait pas envoyer de signaux par ses visiteurs, sauf le jeu hébergé sur itch.io ; un script
+  // sans Origin passe par les limiteurs)
+  const origin = req.headers.get('origin');
+  if (origin && !pingOrigin(origin, new URL(req.url).origin)) return empty(403);
   if (!(await allowed(env.PING_IP, ipKey(req)))) return empty(429);
   const text = await readBody(req.body, MAX_BODY * 2);
   if (text === null) return empty(413);
@@ -92,7 +126,7 @@ export async function ping(req: Request, env: Env, now = nowSec()): Promise<Resp
   // (la base pas encore branchée : le signal est ignoré sans erreur)
   if (!env.DB) return empty(204);
   try {
-    return empty(STATUS[await recordPing(env.DB, p, now)]);
+    return empty(STATUS[await recordPing(env.DB, p, now, sourceOf(origin, new URL(req.url).origin, p.f))]);
   } catch {
     return empty(503);
   }

@@ -1,7 +1,7 @@
 import { strokeRoad } from './roadLine';
 import * as THREE from 'three';
 import { World, N, VEG_FOREST, VEG_FIELD, VEG_ROCKS, VEG_CAVE, Snapshot } from '../world/world';
-import { sculpt, raiseVolcano, removeVolcano, SculptTool, SculptCtx, brushOnBuilding, volcanoRadius } from '../world/terraform';
+import { sculpt, raiseVolcano, removeVolcano, SculptTool, SculptCtx, brushOnBuilding, brushOnGiant, volcanoRadius } from '../world/terraform';
 import { TerrainView } from '../render/terrainView';
 import { CameraRig, PointerInfo, ToolInput } from '../core/camera';
 import { KINDS, KindId, Building, hasDoor, sizeOf, smallSize, isRampart, isLinear, isDecor } from './catalog';
@@ -531,7 +531,11 @@ export class ToolController implements ToolInput {
       this.ctx.target = this.hit.y;
       // falaise : Maj enfoncée, le gradin se creuse au lieu de se dresser
       this.ctx.dig = !!e.shift;
-      if (this.reliefBlocked()) this.deny(tr('Le pinceau touche un bâtiment : le relief n’y change pas. Éloignez-le, ou réduisez sa taille ([ et ]).'));
+      if (this.reliefBlocked()) {
+        const h = this.hit!, r = this.tool === 'volcano' ? volcanoRadius(this.radius) + 1 : this.radius;
+        this.deny(brushOnGiant(this.h.world, h.x, h.z, r) ? tr('Le pinceau touche le grand arbre : le relief n’y change pas. Éloignez-le, ou réduisez sa taille ([ et ]).')
+          : tr('Le pinceau touche un bâtiment : le relief n’y change pas. Éloignez-le, ou réduisez sa taille ([ et ]).'));
+      }
     }
     else if (t === 'biome') this.applyBiome();
     else if (VEG_TOOLS.includes(t)) this.applyVeg();

@@ -57,6 +57,8 @@ import { eyeClick } from './homeButton';
 import { type Tutorial, menuToggle } from './tutorial';
 import { brief, shortStop } from './brief';
 import { citizenCard, missingText } from './citizenCard';
+import { giantCard } from './giantCard';
+import type { GiantTreeView } from '../render/giantTree';
 import { firstName, familyName } from '../sim/citizens';
 import { folkTraits } from '../render/folk';
 import { pic, hudPic, leadPic, withPic } from './pics';
@@ -180,6 +182,8 @@ export interface UIHost {
   /** l'habitant que suit la caméra (sa fiche, bouton « Suivre »), et le suivre ou le lâcher */
   citizenCam: number | null;
   followCitizen(id: number | null): void;
+  /** le grand arbre, Damaris et Captain : leurs fiches (identifiants négatifs, voir `ui/giantCard.ts`) */
+  giantView: GiantTreeView;
   /** incendies, malaises, cambriolages en cours, et la caméra qui en suit un */
   incidents(): { key: string; icon: string; title: string; status: string; progress: number; x: number; z: number }[];
   incidentCam: string | null;
@@ -1853,7 +1857,7 @@ export class UI {
 
   /** La fiche d'un habitant, dans la carte du bâtiment choisi (voir citizenCard.ts) ; il n'est plus montré : elle se ferme */
   private renderCitizen(box: HTMLElement, id: number) {
-    const h = this.host, tl = h.tools, card = citizenCard(h, id);
+    const h = this.host, tl = h.tools, card = id < 0 ? giantCard(h, id) : citizenCard(h, id);
     if (!card) { tl.select(null); return; }
     if (card.key === this.selKey) return;
     this.selKey = card.key;
@@ -1869,6 +1873,8 @@ export class UI {
       else if (act === 'exp' && el.dataset.m) { h.audio.sfxClick(); this.gotoMission(el.dataset.m); }
       else if (act === 'home') { const c = h.agents.citizen(id); if (c) this.goBuilding(c.home); }
       else if (act?.startsWith('go:')) this.goBuilding(+act.slice(3));
+      // (de Damaris au grand arbre, et retour)
+      else if (act?.startsWith('pick:')) tl.selectCitizen(+act.slice(5));
     }));
   }
 
@@ -3996,7 +4002,7 @@ export function drawPreview(canvas: HTMLCanvasElement, heights: ArrayLike<number
 /** La carte de la mesure d'audience : ce qui est mesuré et pourquoi (Crédits, et lien « Confidentialité » de l'accueil) */
 const privacyCard = () => `<section class="credCard">
       <h4>${ic('heart', 18, 2)}${tr('Statistiques anonymes')}</h4>
-      <p>${tr('Pour savoir combien de personnes jouent, combien de temps et jusqu’à quel âge elles vont, le jeu envoie à son serveur, pendant une partie, un petit signal par minute de jeu : un numéro tiré au hasard, l’âge du village, le mode, la difficulté, la langue et la version du jeu. Ni nom, ni empreinte du navigateur. Votre adresse IP sert un instant à bloquer les abus, elle n’est jamais enregistrée. Le numéro change au bout de 13 mois, et les chiffres de plus de 13 mois sont effacés. Ils servent seulement à améliorer le jeu. Les polices viennent aussi du serveur du jeu. Vous pouvez refuser dans Paramètres › Divers.')}</p>
+      <p>${tr('Pour savoir combien de personnes jouent, combien de temps et jusqu’à quel âge elles vont, le jeu envoie à son serveur, pendant une partie, un petit signal par minute de jeu : un numéro tiré au hasard, l’âge du village, le mode, la difficulté, la langue, la version du jeu et le nom de votre île. Jamais votre nom, ni d’empreinte du navigateur. Votre adresse IP sert un instant à bloquer les abus, elle n’est jamais enregistrée. Le numéro change au bout de 13 mois, et les chiffres de plus de 13 mois sont effacés. Ils servent seulement à améliorer le jeu. Les polices viennent aussi du serveur du jeu. Vous pouvez refuser dans Paramètres › Divers.')}</p>
     </section>`;
 
 /**

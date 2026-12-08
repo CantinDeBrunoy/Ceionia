@@ -1,0 +1,135 @@
+import { describe, it, expect } from 'vitest';
+import { World, N, setMapSize, VEG_FOREST, VEG_GIANT, GIANT_R, BIOME_TEMPERATE, BIOME_TAIGA } from '../src/world/world';
+import { newWorld } from '../src/world/mapgen';
+import { GEN } from '../src/world/continent';
+import { placeGiantTree, villageHome, giantCenter, GIANT_FAR } from '../src/world/giantTree';
+import { sculpt } from '../src/world/terraform';
+import { KINDS } from '../src/build/catalog';
+import { giantTreeGeo, damarisLook, DAMARIS_SKIN, DAMARIS_HAIR } from '../src/render/giantTree';
+import { folkTraits } from '../src/render/folk';
+
+/** Une partie neuve du continent (générateur des nouvelles parties), relief affiché calculé */
+function fresh(seed: number) {
+  setMapSize(192);
+  const w = new World();
+  newWorld(w, 3, seed, GEN);
+  w.updateVis();
+  return w;
+}
+
+describe('le grand arbre', () => {
+  it('se pose à la génération, loin de la place du village, sur une prairie plate hors de l’eau', () => {
+    for (const seed of [2026, 7, 31337, 4242, 99]) {
+      const w = fresh(seed);
+      expect(w.giant, `graine ${seed}`).toBeGreaterThanOrEqual(0);
+      const [gx, gz] = giantCenter(w)!, [sx, sz] = w.startSpot(), S = KINDS.gather.size;
+      expect(Math.hypot(gx - sx - S / 2, gz - sz - S / 2)).toBeGreaterThanOrEqual(GIANT_FAR - 1);
+      const cx = Math.floor(gx), cz = Math.floor(gz);
+      expect([BIOME_TEMPERATE, BIOME_TAIGA]).toContain(w.biome[w.ci(cx, cz)]);
+      for (const k of w.giantCells()) {
+        const x = k % N, z = Math.floor(k / N);
+        expect(w.isWet(x, z)).toBe(false);
+        expect(w.cellSlope(x, z)).toBeLessThanOrEqual(0.4);
+        expect(w.veg[k]).not.toBe(VEG_FOREST);
+        expect(w.decor[k]).toBe(VEG_GIANT);
+        expect(w.occ[k] || w.road[k] || w.lake[k] || w.oil[k]).toBeFalsy();
+      }
+      expect(w.giantCells().length).toBeGreaterThan(Math.PI * GIANT_R * GIANT_R * 0.8);
+    }
+  });
+
+  it('une même graine le pose toujours au même endroit', () => {
+    expect(fresh(2026).giant).toBe(fresh(2026).giant);
+  });
+
+  it('il est unique : ni bâtiment, ni route, ni plantation, ni gomme, ni pinceau de relief', () => {
+    const w = fresh(2026), [gx, gz] = giantCenter(w)!, cx = Math.floor(gx), cz = Math.floor(gz);
+    expect(w.canPlace('house', cx + 1, cz)).toBe('Le grand arbre est ici');
+    expect(w.canRoad(cx, cz + 2)).toBe(false);
+    expect(w.setVeg(cx + 2, cz, VEG_FOREST)).toBe(false);
+    expect(w.erase(cx, cz + 1)).toBe(false);
+    expect(w.pavingWhy(cx - 1, cz)).toBe('Le grand arbre est ici');
+    const before = Array.from(w.heights);
+    sculpt(w, 'raise', gx, gz, 2, 0.05, { target: 0 });
+    sculpt(w, 'lower', gx + 1, gz, 1, 0.05, { target: 0 });
+    for (const k of w.giantCells()) {
+      const x = k % N, z = Math.floor(k / N);
+      for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const v = (z + dz) * (N + 1) + x + dx; expect(w.heights[v]).toBe(before[v]); }
+    }
+    // une seconde pose ne fait rien : il est déjà là
+    const k = w.giant;
+    expect(placeGiantTree(w)).toBe(true);
+    expect(w.giant).toBe(k);
+  });
+
+  it('il se garde dans la sauvegarde', () => {
+    const w = fresh(31337), d = JSON.parse(JSON.stringify(w.toJSON()));
+    expect(d.giant).toBe(w.giant);
+    const w2 = new World();
+    w2.fromJSON(d);
+    expect(w2.giant).toBe(w.giant);
+    // (les emprises se refont avec le relief affiché, au chargement)
+    w2.updateVis();
+    expect(w2.decor[w.giant]).toBe(VEG_GIANT);
+  });
+
+  it('une ancienne partie (sans lui) se charge, puis le reçoit sur une place libre, loin de son village', () => {
+    const w = fresh(4242);
+    // un village : la place, quelques maisons et une route autour
+    const [sx, sz] = w.startSpot();
+    w.place('gather', sx, sz, 0, false, 0);
+    for (let i = 0; i < 4; i++) if (w.canPlace('house', sx + 4 + i, sz) === null) w.place('house', sx + 4 + i, sz, 0, false, 0);
+    const d = JSON.parse(JSON.stringify(w.toJSON()));
+    delete d.giant;
+    const old = new World();
+    old.fromJSON(d);
+    expect(old.giant).toBe(-1);
+    expect(old.decor.includes(VEG_GIANT)).toBe(false);
+    expect(old.buildings.size).toBe(w.buildings.size);
+    // (comme au chargement : avant le premier relief affiché)
+    expect(placeGiantTree(old)).toBe(true);
+    const [gx, gz] = giantCenter(old)!, [hx, hz] = villageHome(old);
+    expect(Math.hypot(gx - hx, gz - hz)).toBeGreaterThanOrEqual(18);
+    for (const k of old.giantCells()) expect(old.occ[k] || old.road[k]).toBeFalsy();
+    // (et il reste ensuite à sa place, d'un chargement à l'autre)
+    const again = new World();
+    again.fromJSON(JSON.parse(JSON.stringify(old.toJSON())));
+    expect(again.giant).toBe(old.giant);
+  });
+
+  it('une valeur abîmée dans la sauvegarde ne casse rien : il cherche une place', () => {
+    const w = fresh(99), d = JSON.parse(JSON.stringify(w.toJSON()));
+    for (const bad of [-5, 1e9, 'x', 3.5, null]) {
+      d.giant = bad;
+      const w2 = new World();
+      expect(() => w2.fromJSON(d)).not.toThrow();
+      expect(w2.giant).toBe(-1);
+    }
+  });
+});
+
+describe('son modèle, Damaris et Captain', () => {
+  it('le modèle est riche, et plusieurs fois plus haut que les arbres de la forêt', () => {
+    const g = giantTreeGeo(() => 0, 0.5);
+    const tris = (x: THREE.BufferGeometry) => x.attributes.position.count / 3;
+    const crown = g.crowns.reduce((n, c) => n + tris(c), 0);
+    expect(tris(g.bark)).toBeGreaterThan(1500);
+    expect(crown).toBeGreaterThan(3000);
+    expect(tris(g.rope)).toBeGreaterThan(500);
+    expect(tris(g.paper)).toBeGreaterThan(20);
+    expect(tris(g.floor) + tris(g.ferns)).toBeGreaterThan(100);
+    let top = 0;
+    for (const c of g.crowns) { c.computeBoundingBox(); top = Math.max(top, c.boundingBox!.max.y); }
+    // (un feuillu de la forêt fait à peu près 1 de haut)
+    expect(top).toBeGreaterThan(4.5);
+    expect(g.seatR).toBeGreaterThan(0.5);
+  });
+
+  it('Damaris est une femme à la peau blanche bronzée, brune, toujours la même', () => {
+    const v = damarisLook();
+    expect(folkTraits(v, false)).toMatchObject({ woman: true, old: false, skin: DAMARIS_SKIN, hair: DAMARIS_HAIR });
+    expect(damarisLook()).toBe(v);
+  });
+});
+
+import type * as THREE from 'three';

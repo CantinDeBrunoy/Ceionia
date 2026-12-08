@@ -1,7 +1,7 @@
 /**
  * Mesure d'audience anonyme (voir docs/mesure-audience.md) : combien de joueurs différents, combien de temps, jusqu'à quel âge.
- * Un identifiant de joueur tiré au hasard (gardé dans le localStorage), un identifiant par partie lancée, et un signal à
- * `POST /api/ping` au lancement, à chaque passage d'âge et toutes les 60 s de jeu, onglet visible. Ni nom, ni empreinte.
+ * Un identifiant de joueur tiré au hasard (gardé dans le localStorage), un identifiant par partie lancée, le nom de l'île, et un signal à
+ * `POST /api/ping` au lancement (avec le site d'où vient le joueur, s'il vient d'un autre), à chaque passage d'âge et toutes les 60 s de jeu, onglet visible. Ni nom, ni empreinte.
  * Le temps ne compte qu'avec un geste du joueur dans les 2 dernières minutes. L'identifiant change au bout de 13 mois.
  * Le joueur peut la refuser (Paramètres › Divers) : l'identifiant est alors effacé. Rien ne part en développement ni dans les tests, sauf `?mesure` en
  * développement (le serveur de Vite renvoie alors /api vers `wrangler dev`, port 8787)
@@ -26,6 +26,8 @@ export interface AudienceState {
   lang(): 'fr' | 'en';
   /** la partie guidée, à part du vrai village (champ `g` du signal) */
   guided?(): boolean;
+  /** le nom de l'île, choisi avec le blason */
+  isle(): string;
 }
 /** `at` : création de l'identifiant (ms) ; refus : `{ off: true }` sans identifiant */
 interface Store { id?: string; at?: number; off?: boolean }
@@ -80,21 +82,49 @@ function wanted(): boolean {
 }
 
 /** Le signal envoyé (voir `worker/ping.ts` › `Ping`) */
-export function payload(player: string, session: string, kind: 'start' | 'tick' | 'age', seconds: number, st: AudienceState, launch?: 'new' | 'continue') {
+export function payload(player: string, session: string, kind: 'start' | 'tick' | 'age', seconds: number, st: AudienceState, launch?: 'new' | 'continue', from?: string) {
   const o: Record<string, unknown> = {
     p: player, s: session, k: kind, t: Math.max(0, Math.round(seconds)), a: st.age(), m: st.mode(), d: st.difficulty(), l: st.lang(),
-    b: VERSION,
+    b: VERSION, n: st.isle(),
   };
   if (launch) o.r = launch;
   if (st.guided?.()) o.g = 1;
+  if (launch && from) o.f = from;
   return JSON.stringify(o);
+}
+
+/** Le site du jeu, où vit le Worker de la mesure */
+export const HOME = 'https://ceionia.cantin-roquier.workers.dev/';
+
+/**
+ * Où part le signal : à côté de la page sur le site du jeu et en développement (Vite renvoie /api vers `wrangler dev`) ;
+ * depuis un portail (itch.io sert le jeu sur html.itch.zone), vers le Worker du site
+ */
+export function pingUrl(href: string): string {
+  const u = new URL(href);
+  const here = u.origin === new URL(HOME).origin || u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+  return here ? new URL('api/ping', href).href : new URL('api/ping', HOME).href;
+}
+
+/**
+ * Le site d'où vient le joueur (« youtube.com »), d'après `document.referrer` : seulement l'hôte, et rien s'il vient de la
+ * même page ou s'il joue sur itch.io (la page d'itch.io qui contient le jeu ne dit rien de plus)
+ */
+export function referrerHost(referrer: string, href: string): string {
+  try {
+    if (!referrer) return '';
+    const from = new URL(referrer).hostname.replace(/^www\./, ''), here = new URL(href).hostname.replace(/^www\./, '');
+    if (from === here || /(^|\.)itch\.(zone|io)$/.test(here)) return '';
+    return from;
+  } catch { return ''; }
 }
 
 function send(body: string) {
   try {
+    const url = pingUrl(location.href);
     // (texte brut : pas de requête préalable du navigateur ; aucune erreur visible si le serveur ne répond pas)
-    if (navigator.sendBeacon?.(new URL('api/ping', location.href).href, new Blob([body], { type: 'text/plain' }))) return;
-    void fetch('api/ping', { method: 'POST', body, keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
+    if (navigator.sendBeacon?.(url, new Blob([body], { type: 'text/plain' }))) return;
+    void fetch(url, { method: 'POST', body, keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
   } catch { /* rien */ }
 }
 
@@ -114,7 +144,8 @@ export function startAudience(st: AudienceState, launch: 'new' | 'continue'): Au
   for (const e of INPUTS) window.addEventListener(e, onInput, { passive: true, capture: true });
   const visible = () => document.visibilityState === 'visible';
   // (le refus coché pendant la partie arrête tout de suite les envois)
-  const out = (kind: 'start' | 'tick' | 'age', sec: number, r?: 'new' | 'continue') => { if (!audienceOff()) send(payload(player, session, kind, sec, st, r)); };
+  const from = referrerHost(document.referrer, location.href);
+  const out = (kind: 'start' | 'tick' | 'age', sec: number, r?: 'new' | 'continue') => { if (!audienceOff()) send(payload(player, session, kind, sec, st, r, from)); };
   const tick = () => {
     const t = performance.now(), dt = (t - last) / 1000;
     last = t;

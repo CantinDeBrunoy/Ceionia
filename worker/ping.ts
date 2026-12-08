@@ -32,6 +32,10 @@ export interface Ping {
   r?: 'new' | 'continue';
   /** 1 : la partie guidée (« Nouvelle partie guidée », à part du vrai village) ; absent : une partie ordinaire */
   g?: 1;
+  /** le nom de l'île, choisi par le joueur avec son blason (absent des premiers builds) */
+  n?: string;
+  /** au lancement : l'hôte du site d'où vient le joueur (`document.referrer`), s'il en vient d'un autre (« youtube.com ») */
+  f?: string;
 }
 
 /** taille maximale d'un signal, en octets */
@@ -41,6 +45,19 @@ export const MAX_SECONDS = 120;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const VERSION = /^[A-Za-z0-9._-]{1,32}$/;
+/** longueur maximale du nom de l'île (`ISLE_MAX`, src/sim/blason.ts) */
+export const ISLE_MAX = 22;
+/** Le nom de l'île nettoyé comme dans le jeu (`readIsleName`) : sans caractère de contrôle ni chevron, 22 caractères au plus ; vide : aucun */
+export function cleanIsle(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  return [...v.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim()].slice(0, ISLE_MAX).join('').trim();
+}
+/** Un hôte lisible (« youtube.com ») : minuscules, sans « www. » ; vide s'il ne ressemble pas à un nom de site */
+export function cleanHost(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  const h = v.trim().toLowerCase().replace(/^www\./, '');
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h) && h.length <= 64 ? h : '';
+}
 const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => typeof v === 'string' && (list as readonly string[]).includes(v);
 
 /** Le signal lu d'un texte JSON, ou la raison du refus */
@@ -63,6 +80,12 @@ export function parsePing(text: string): Ping | string {
   const ping: Ping = { p: o.p, s: o.s, k: o.k, t: o.t, a: o.a, m: o.m, d: o.d, l: o.l, b: o.b };
   if (o.r) ping.r = o.r;
   if (o.g === 1) ping.g = 1;
+  // (un nom illisible ne fait pas refuser le signal : il est seulement laissé de côté)
+  const n = cleanIsle(o.n);
+  if (n) ping.n = n;
+  // (de même pour le site d'où vient le joueur)
+  const f = cleanHost(o.f);
+  if (f) ping.f = f;
   return ping;
 }
 

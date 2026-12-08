@@ -1,4 +1,4 @@
-import { World, N, MAX_H, MIN_H, VEG_VOLCANO } from './world';
+import { World, N, MAX_H, MIN_H, VEG_VOLCANO, VEG_GIANT, GIANT_R } from './world';
 import { clamp, smoothstep } from '../core/rng';
 import { Simplex } from './noise';
 
@@ -15,7 +15,7 @@ export interface SculptCtx { target: number; dig?: boolean }
  */
 export const CLIFF_STEP = 2;
 
-/** Un sommet du relief qui borde une case bâtie (ou une route, avec roads) : le pinceau n'y touche pas */
+/** Un sommet du relief qui borde une case bâtie (ou une route, avec roads, ou le grand arbre) : le pinceau n'y touche pas */
 function locked(world: World, vx: number, vz: number, roads = false) {
   // (archipel : le relief des autres îles ne se touche pas ; celui de l'allié, hors de sa ville)
   if (!world.playable(Math.min(vx, N - 1), Math.min(vz, N - 1))) return true;
@@ -24,9 +24,17 @@ function locked(world: World, vx: number, vz: number, roads = false) {
       const cx = vx + dx, cz = vz + dz;
       if (!world.inCells(cx, cz)) continue;
       const k = world.ci(cx, cz);
-      if (world.occ[k] || (roads && world.road[k])) return true;
+      // (le sol du grand arbre ne bouge pas : ses racines y tiennent)
+      if (world.occ[k] || (roads && world.road[k]) || world.decor[k] === VEG_GIANT) return true;
     }
   return false;
+}
+
+/** Le pinceau de ce rayon touche-t-il le grand arbre ? (pour dire pourquoi le relief ne bouge pas) */
+export function brushOnGiant(world: World, wx: number, wz: number, radius: number): boolean {
+  if (world.giant < 0) return false;
+  const gx = (world.giant % N) + 0.5, gz = Math.floor(world.giant / N) + 0.5;
+  return Math.hypot(gx - wx, gz - wz) <= radius + GIANT_R + 1;
 }
 
 /** Le pinceau (ou le volcan) de ce rayon touche-t-il un bâtiment ? Il ne modifie alors rien du tout (son cercle est rouge) */

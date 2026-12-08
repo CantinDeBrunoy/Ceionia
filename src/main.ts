@@ -21,6 +21,7 @@ import type { HellMode } from './hellMode';
 let hellModule: Promise<typeof import('./hellMode')> | null = null;
 const loadHell = () => (hellModule ??= import('./hellMode'));
 import { newWorld, addDefaultDecor, mapDef, newSeed, playSize, CONTINENT } from './world/mapgen';
+import { placeGiantTree } from './world/giantTree';
 import { GEN, GEN_ARCH } from './world/continent';
 import { ARCH_N } from './world/archipelago';
 import { TerrainView, SNOWY } from './render/terrainView';
@@ -50,6 +51,7 @@ import { Agents } from './sim/agents';
 import { Patrols, PATROL_MAX, stationWalks, stationRole, STATION_WALK_MAX, STATION_WALK_SIZE } from './sim/patrols';
 import { Sentinels, SENTINEL_MAX } from './sim/sentinels';
 import { PatrolView, HoundView } from './render/patrols';
+import { GiantTreeView } from './render/giantTree';
 import { Fauna } from './render/fauna';
 import { Eruptions, ERUPTION_DUR } from './render/eruption';
 import { Streams } from './render/streams';
@@ -302,6 +304,8 @@ class Game implements UIHost {
   patrolView: PatrolView;
   /** les chiens des gardes, au pied des patrouilles (savoir-faire de l'expédition « Le loup des bois ») */
   houndView: HoundView;
+  /** le grand arbre, Damaris et son chien Captain (`render/giantTree.ts`) */
+  giantView: GiantTreeView;
   /** les sentinelles qui font les cent pas sur les remparts et veillent sur les tours de garde, et leur vue */
   sentinels: Sentinels;
   sentinelView: PatrolView;
@@ -623,6 +627,8 @@ class Game implements UIHost {
         w.modernSteps = modernStepsFor(w.modernSteps, this.sim.age);
         readClock(this.time, save);
         addDefaultDecor(w, save.seed);
+        // (une partie d'avant le grand arbre le reçoit sur une place libre, loin du village)
+        placeGiantTree(w);
       } catch (e) {
         console.warn(e);
         setAside(mapId);
@@ -686,6 +692,8 @@ class Game implements UIHost {
     this.patrolView.camera = this.cam.camera;
     this.houndView = new HoundView(w, () => this.patrols.hounds(), PATROL_MAX);
     this.houndView.camera = this.cam.camera;
+    this.giantView = new GiantTreeView(w);
+    this.giantView.camera = this.cam.camera;
     this.sentinels = new Sentinels(w);
     this.sentinelView = new PatrolView(w, () => this.sentinels.all(), SENTINEL_MAX, 100);
     this.sentinelView.camera = this.cam.camera;
@@ -818,7 +826,7 @@ class Game implements UIHost {
     // le hurlement d'une meute, plus faible au loin
     this.fauna.onSea = (k, x, z, size) => this.life.seaFx(k, x, z, size);
     this.fauna.onHowl = (x, z) => { const k = (1 - Math.min(1, Math.hypot(x - this.cam.target.x, z - this.cam.target.z) / 40)) * Math.min(1, 50 / this.cam.dist); if (k > 0.05) audio.sfxHowl(k); };
-    this.scene.add(this.terrain.group, this.roads.group, this.veg.group, this.buildings.group, this.agents.group, this.patrolView.group, this.houndView.group, this.sentinelView.group, ...this.postWalkViews.map((v) => v.group), this.fauna.group, this.eruptions.group, this.calam.group, this.streams.group, this.atmosphere.group, this.life.group, this.fires.group, this.traffic.group, this.helis.group, this.airships.group, this.alpine.group, this.emergencies.group, this.transports.group, this.halos.mesh, this.upBadges.points, this.expView.group, this.fest.group, this.parade.group, this.funeral.group, this.pens.group, this.railView.group, this.seeps.group, this.railBoost.group, this.naval.group, this.fleetMoor.group, this.harborBeacon.group);
+    this.scene.add(this.terrain.group, this.roads.group, this.veg.group, this.buildings.group, this.agents.group, this.patrolView.group, this.houndView.group, this.giantView.group, this.sentinelView.group, ...this.postWalkViews.map((v) => v.group), this.fauna.group, this.eruptions.group, this.calam.group, this.streams.group, this.atmosphere.group, this.life.group, this.fires.group, this.traffic.group, this.helis.group, this.airships.group, this.alpine.group, this.emergencies.group, this.transports.group, this.halos.mesh, this.upBadges.points, this.expView.group, this.fest.group, this.parade.group, this.funeral.group, this.pens.group, this.railView.group, this.seeps.group, this.railBoost.group, this.naval.group, this.fleetMoor.group, this.harborBeacon.group);
     this.applyQuality();
 
     const host = this;
@@ -834,7 +842,12 @@ class Game implements UIHost {
       collect: (x, z) => this.calam.collect(x, z),
       openPortal: () => { if (this.war.ensure()) void this.enterHell(); },
       get autoRoads() { return host.autoRoads; },
-      pickCitizen: (x, y) => (this.mode === 'surface' && !this.isleCmd ? this.agents.pickAt(x, y, this.cam.camera, canvas.clientWidth, canvas.clientHeight) : null),
+      pickCitizen: (x, y) => {
+        if (this.mode !== 'surface' || this.isleCmd) return null;
+        // Damaris (ou Captain) d'abord, puis les habitants, puis le grand arbre s'il n'y a pas de bâtiment sous le clic
+        const W = canvas.clientWidth, H = canvas.clientHeight;
+        return this.giantView.pickAt(x, y, this.cam.camera, W, H, false) ?? this.agents.pickAt(x, y, this.cam.camera, W, H) ?? this.giantView.pickAt(x, y, this.cam.camera, W, H, !this.tools.hitBuilding);
+      },
       onCitizen: (id) => { this.agents.selected = id; if (this.citizenCam !== id) this.citizenCam = null; },
     });
     this.cam.handler = this.tools;
@@ -1283,6 +1296,7 @@ class Game implements UIHost {
       difficulty: () => this.world.difficulty,
       lang: getLang,
       guided: guidedOn,
+      isle: () => this.world.isleName,
     }, this.launched);
   }
   toMenu() { this.saveNow(); this.running = false; location.reload(); }
@@ -3474,10 +3488,13 @@ class Game implements UIHost {
     this.cam.follow(p[0], p[1], 14);
   }
 
+  /** Où est cet habitant (ou Damaris, ou le grand arbre : identifiants négatifs, `render/giantTree.ts`) */
+  citizenPos(id: number): [number, number] | null { return id < 0 ? this.giantView.posOf(id) : this.agents.posOf(id); }
+
   /** La caméra suit cet habitant (null : elle le lâche) ; la vue s'approche s'il le faut */
   followCitizen(id: number | null) {
     if (id === null) { this.citizenCam = null; return; }
-    const p = this.agents.posOf(id);
+    const p = this.citizenPos(id);
     if (!p || this.mode !== 'surface' || this.isleCmd) return;
     this.follow(null); this.trainCam = null; this.incidentCam = null;
     this.citizenCam = id;
@@ -3714,6 +3731,7 @@ class Game implements UIHost {
     this.agents.detail = p.faunaDetail;
     this.patrolView.detail = p.faunaDetail;
     this.houndView.detail = p.faunaDetail;
+    this.giantView.detail = p.faunaDetail;
     this.sentinelView.detail = p.faunaDetail;
     for (const v of this.postWalkViews) v.detail = p.faunaDetail;
     this.veg.lodDist = p.vegLod;
@@ -4185,6 +4203,8 @@ class Game implements UIHost {
     this.patrols.update(gdt, this.sim.age);
     this.patrolView.update(this.sim.age, this.env.night > 0.5);
     this.houndView.update(gdt);
+    // (Damaris s'assied contre le tronc à la nuit tombée, pas sous un orage d'après-midi)
+    this.giantView.update(gdt, this.season, this.sim.age, this.env.night > 0.5 && (this.time.hour >= 19.5 || this.time.hour < 6));
     this.sentinels.update(gdt);
     this.sentinelView.update(this.sim.age, this.env.night > 0.5);
     this.postWalks.police.update(gdt, this.sim.age);
@@ -4325,7 +4345,7 @@ class Game implements UIHost {
       if (tp) this.cam.follow(tp[0], tp[1]);
       else this.trainCam = null;
       // l'habitant suivi : la vue reste sur lui (chez lui, sur sa maison) ; il n'est plus montré, elle le lâche
-      if (this.citizenCam !== null) { const cp = this.agents.posOf(this.citizenCam); if (cp) this.cam.follow(cp[0], cp[1]); else { this.citizenCam = null; this.ui.update(); } }
+      if (this.citizenCam !== null) { const cp = this.citizenPos(this.citizenCam); if (cp) this.cam.follow(cp[0], cp[1]); else { this.citizenCam = null; this.ui.update(); } }
       // l'incident suivi : la caméra reste dessus (sur le véhicule en route), jusqu'à ce qu'il soit fini
       if (this.incidentCam) { const i = this.incidents().find((x) => x.key === this.incidentCam); if (i) this.cam.follow(i.x, i.z); else this.incidentCam = null; }
       this.halos.update(dt, this.env.night);

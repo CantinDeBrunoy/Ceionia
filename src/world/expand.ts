@@ -114,6 +114,8 @@ export function expandWorld(old: any, map: number, seed: number): any {
     ...(Array.isArray(old.paving) ? { paving: list(old.paving, []) } : {}),
     ...(Array.isArray(old.caveYaw) ? { caveYaw: pairs(old.caveYaw, []) } : {}),
     ...(Array.isArray(old.starIron) ? { starIron: list(old.starIron, []) } : {}),
+    // (le grand arbre suit l'île ; absent, il cherchera sa place au chargement)
+    giant: Number.isInteger(old.giant) && old.giant >= 0 && old.giant < n0 * n0 ? cell(old.giant) : -1,
     lines: (old.lines ?? []).map((l: any) => (Array.isArray(l?.v) ? { ...l, v: l.v.map((leg: unknown) => (Array.isArray(leg) ? leg.map(cell) : leg)) } : l)),
     portal: move(old.portal),
     war,

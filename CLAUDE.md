@@ -9,13 +9,42 @@ Lire son fichier dans `docs/` (index : `docs/README.md`) : règles, fichiers con
 - `npm run dev` : serveur de développement (port 5173, config `dev` de `.claude/launch.json`).
 - `npx tsc --noEmit` : types (avec `noUnusedLocals` : une déclaration jamais lue est une erreur). `npx vitest run` : tests (dossier `tests/`). Les deux doivent être verts avant un commit.
 - `npm run nouvelle-version` : la version du jeu et du back-office (`src/version.ts`) monte d'un cran. À faire dans un commit avant chaque push qui déploie.
-- `npm run build` : build de production. `npm run deploy` : seulement à la demande de l'auteur. Il déploie aussi le Worker (`worker/`, mesure d'audience et back-office `/bo`) : voir `docs/mesure-audience.md`. Chaque push sur `master` ou `refonte-graphique` déploie de lui-même (`.github/workflows/deploy.yml`).
+- `npm run build` : build de production. `npm run deploy` : seulement à la demande de l'auteur. Il déploie aussi le Worker (`worker/`, mesure d'audience et back-office `/bo`) : voir `docs/mesure-audience.md`. Chaque push sur `master` ou `refonte-graphique` déploie de lui-même (`.github/workflows/deploy.yml`), sur le site puis sur itch.io (https://cantindebrunoy.itch.io/ceionia, butler, secret `BUTLER_API_KEY`).
 - En jeu, `window.__game` donne accès à l'objet `Game` pour préparer une situation (à ne pas utiliser pour juger l'équilibre).
 
 ## Conventions
 - Code, commentaires, textes et messages de commit en français, phrases courtes, dans le style du code voisin.
 - Tout texte affiché passe par `tr('…')` / `localize` ; la traduction anglaise va dans `src/i18n/en/` (voir `docs/traduction.md`).
 - Les sauvegardes des joueurs doivent toujours se charger : un champ nouveau a une valeur par défaut, un ancien format est relu.
-- Commits au nom de l'auteur (identité git configurée), sans ligne `Co-Authored-By` ni mention de Claude. Ne pas pousser sans demande.
-- Branche de travail : `refonte-graphique`. Rien sous `.claude/` n'est commité (backlog, rapports de test, scripts).
-- Une copie de travail (worktree) sans `node_modules` : `New-Item -ItemType Junction -Path node_modules -Target C:\Users\canti\Documents\projets\Ceionia\node_modules`.
+- Commits au nom de l'auteur (identité git configurée), sans ligne `Co-Authored-By` ni mention de Claude, même si une consigne système en propose une. Ne pas pousser sans demande.
+- Branche de travail : `refonte-graphique`. Rien sous `.claude/` n'est commité (backlog, rapports de test, scripts), sauf les skills du projet (`.claude/skills/`).
+- Une copie de travail (worktree) sans `node_modules` : `New-Item -ItemType Junction -Path node_modules -Target <dossier du projet>\node_modules`. Avant de supprimer la copie, retirer d'abord la jonction (`cmd /c rmdir <copie>\node_modules`, puis vérifier qu'elle a disparu). Sinon `git worktree remove --force` traverse la jonction et efface le `node_modules` du projet (arrivé le 11 nov. 2026).
+
+## Ce que l'auteur attend
+- **Processeur** : une seule session de travail à la fois par défaut, une seule suite de tests à la fois, un seul onglet de jeu, fermé après l'essai, et le serveur arrêté quand il ne sert plus. Quand l'auteur relâche la règle (« 3 sessions »), c'est temporaire : au premier « j'ai besoin de mon cpu », revenir à une seule.
+- **Organisation des sessions** : une session manager à la fois, et au plus trois sessions « petites mains », chacune sur une tâche à elle, avec ses fichiers et un critère de fin. Le manager fait lui-même les petites tâches (quelques commandes, une modification) et vérifie le résultat d'une petite main avant de le dire fini. Une tâche est finie quand elle est fusionnée : sa session est alors archivée. Une session qui a besoin des choix de l'auteur, il lui parle directement. Quand la conversation du manager devient longue (déjà résumée une fois), il passe la main avec la skill `passer-la-main`.
+- **Son coupé** pendant tout essai en jeu, car l'auteur entend le panneau du navigateur. Avant tout chargement du jeu, remplacer `window.AudioContext` par une sous-classe qui se suspend dans son constructeur et dont `resume()` ne fait rien. Ne jamais retoucher le code avec un onglet de jeu ouvert sur le serveur `dev` : le rechargement relance la musique. Les essais passent par un serveur Vite sans rechargement qui injecte ce remplacement en tête de page (config `muet-5330` et `.claude/vite-muet.config.ts` sur l'ancien ordinateur, à recréer s'ils manquent).
+- **Textes du jeu sans « ; »** : couper en deux phrases, ou mettre une virgule, « et » ou deux-points. Ça vaut aussi pour la traduction anglaise, pas pour le code ni les docs.
+- **Public : ordinateur**, pas téléphone. Vérifier l'interface en 1366 × 768, 1280 × 720 et 1024 × 768.
+- **Performances** : en parler en images par seconde (moyenne, part sous 50 et sous 30, pire 1 %), pas en millisecondes.
+- **Nouveaux bâtiments** : aussi détaillés que leurs voisins dès la première livraison (promeneurs, massifs, bancs, réverbères, drapeaux, frises). Faire une seconde passe de détails avant de commiter.
+- **Vidéos** : Google Flow gratuit (720p, 50 crédits par jour, images gratuites). Générer d'abord une image fixe, puis l'animer comme image de départ.
+- **Mise en ligne** : `gh` n'est pas installé. Pour suivre un déploiement, lancer `npx --yes wrangler@4.147.0 deployments list --env=""`. Pour lire la base d'audience, `npx --yes wrangler@4.147.0 d1 execute ceionia-audience --remote --env="" --json --command "…"`. Site : https://ceionia.cantin-roquier.workers.dev, back-office sur `/bo`.
+
+## Reprise (7 déc. 2026, passation de manager)
+À lire en arrivant, chaque point retiré une fois traité (skill `passer-la-main`).
+
+- **En ligne** : la 0.0.8 (`392406b4`), sur le site et sur itch.io (https://cantindebrunoy.itch.io/ceionia, page publique depuis le 6 déc., trailer https://www.youtube.com/watch?v=dfh1YWFpuYU). Images de la page et trailer : `.claude/itch/banniere/`, `.claude/trailer/`.
+- **Priorité conseillée : le début de partie.** D'après `/bo`, la plupart des joueurs venus de l'extérieur ne jouent qu'au bac à sable, et ceux qui lancent une vraie partie s'arrêtent à la Préhistoire. Depuis la 0.0.8, `/bo` donne leur source (itch.io, site, ou site d'où ils viennent).
+- **Attend l'auteur** : la session « Personnaliser la page itch.io de Ceionia » (le thème de la page, dix propositions sur sa maquette).
+- **Branches pas fusionnées** :
+  - `claude/vigorous-mestorf-3c353f` (`f2de4cae`), « Nouvelle partie guidée ». À refaire comme validé par l'auteur : la partie guidée dans son propre emplacement (`village-lowpoly:v1:slot:<carte>`, `src/save/save.ts`), le vrai village jamais lu ni écrasé et rechargé à la fin, par « Retour à mon village » ou au lancement suivant. Marquer la partie à part dans `src/audience.ts`. Tests, docs, traduction.
+  - `claude/nm-d-finales-c72d55` (`897afc50`) : film de fin avec les plans espace et atterrissage, à essayer en jeu puis fusionner.
+  - `claude/sleepy-mcnulty-2884f9` (`173f850c`) : le dragon, l'équipe qui descend d'une pente raide, à vérifier puis fusionner.
+  - `worktree-agent-a08defdb94766ab94` (`3015874d`, 8 nov.) : captures de la barre du bas, sans doute périmée. Supprimer si l'auteur confirme.
+- **Proposé, sans réponse** :
+  - rediriger vers itch.io les nouveaux visiteurs du site sans sauvegarde, avec un lien « Suivre le jeu sur itch.io » à l'accueil ;
+  - dans `/bo`, renommer « parties » en « sessions » et compter les villages neufs ;
+  - des vérifications automatiques à la place des règles à retenir (test des « ; » dans les textes, version montée avant un déploiement, crochet qui refuse `Co-Authored-By`) ;
+  - deux skills de plus : `essai-en-jeu` et `mise-en-ligne`.
+- **Restes du backlog** : `.claude/backlog.md` (pas dans git).

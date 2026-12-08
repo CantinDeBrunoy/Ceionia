@@ -23,6 +23,7 @@ Le `README.md` à la racine décrit le jeu côté joueur (contenu, bâtiments, c
 - [iles.md](iles.md) : l'archipel des cartes de 384 cases, les villes de décor des deux peuples rivaux (plan, modèles par âge, points nommés pour la bataille).
 - [eau-rivieres.md](eau-rivieres.md) : niveau de la mer, lacs, rivières et torrents, comment les cours d'eau se tracent et se redirigent, ponts et franchissements.
 - [vegetation-biomes.md](vegetation-biomes.md) : biomes, climat, arbres, herbe, rochers, saisons sur le décor.
+- [grand-arbre.md](grand-arbre.md) : le grand arbre (un vieux camphrier unique, loin du village, intouchable), Damaris et son chien Captain qui jouent à son pied.
 - [outils-terrain.md](outils-terrain.md) : sculpter le relief, falaises, eau, montagnes, volcans et lave, failles, grottes, gomme.
 - [ciel-meteo.md](ciel-meteo.md) : jour et nuit, saisons, pluie, neige, orages, arc-en-ciel, aurore, étoiles filantes.
 - [saisons.md](saisons.md) : la fiche de chaque saison (sol, arbres, végétation basse, eau, lumière, effets), palettes par arbre, transitions.

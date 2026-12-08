@@ -26,6 +26,7 @@ h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 28px 0 10
 .card span { color: var(--soft); font-size: 13px; }
 .bars { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
 .row { display: grid; grid-template-columns: 130px 1fr 70px; gap: 10px; align-items: center; margin: 4px 0; }
+.row.wide { grid-template-columns: 230px 1fr 70px; }
 .row i { display: block; height: 16px; background: var(--bar); border-radius: 3px; min-width: 1px; }
 .row em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
 .days { display: flex; align-items: flex-end; gap: 3px; height: 150px; padding-top: 18px; }
@@ -118,15 +119,26 @@ export function playerName(id: string): string {
   return `${ANIMALS[h % ANIMALS.length]} ${ADJECTIVES[(h >>> 8) % ADJECTIVES.length]}`;
 }
 
+/** Une source lisible : « itch.io », « Site », « Site, venu de youtube.com », « – » (inconnue) */
+export function sourceLabel(src: string | null): string {
+  if (!src) return '–';
+  if (src === 'itch') return 'itch.io';
+  if (src === 'site') return 'Site';
+  return src.startsWith('site:') ? `Site, venu de ${esc(src.slice(5))}` : esc(src);
+}
+
 /** La page du rapport */
 export function reportPage(r: Report): string {
   const t = r.time;
   const card = (v: string, label: string) => `<div class="card"><b>${v}</b><span>${label}</span></div>`;
+  const maxSource = Math.max(1, ...r.sources.map((x) => x.players));
   const maxAge = Math.max(1, ...r.ages.map((a) => a.players), r.sandboxOnly);
   const rank = new Map(r.reached.map((x, i) => [x.player, i]));
   const color = (id: string) => playerColor(rank.get(id) ?? hash(id, 0) % 997);
   // une barre par âge, un morceau de la couleur de chaque joueur arrêté là
   const who = (id: string) => `${playerName(id)} (${id.slice(0, 8)})`;
+  // (le nom de l'île, tapé par le joueur : toujours échappé ; « – » avant la version 0.0.3, qui ne l'envoyait pas)
+  const isle = (n: string | null) => (n ? esc(n) : '–');
   // un clic sur un joueur le choisit (un lien, la page n'a pas de script) ; les autres pâlissent
   const focusId = r.focus?.player.id;
   // (un jour choisi : ses joueurs restent vifs, les autres pâlissent)
@@ -154,15 +166,15 @@ export function reportPage(r: Report): string {
   const mine = f ? r.ageTime.filter((x) => x.player === f.player.id) : [];
   const d = r.day;
   const dayPanel = !d ? '' : `<div class="focus"><h2>Le ${dayLabel(d.day)} : ${d.players.length} joueur(s), ${duration(d.players.reduce((s, x) => s + x.seconds, 0))} de jeu</h2>
-${d.players.length ? `<div class="scroll"><table><thead><tr><th>Joueur</th><th>Temps ce jour-là</th></tr></thead><tbody>
-${d.players.map((x) => `<tr><td><a class="who" href="${href(x.player)}"><i class="dot" style="background:${color(x.player)}"></i>${esc(playerName(x.player))}</a> <code class="id">${esc(x.player.slice(0, 8))}</code></td><td>${duration(x.seconds)}</td></tr>`).join('')}
+${d.players.length ? `<div class="scroll"><table><thead><tr><th>Joueur</th><th>Île</th><th>Temps ce jour-là</th></tr></thead><tbody>
+${d.players.map((x) => `<tr><td><a class="who" href="${href(x.player)}"><i class="dot" style="background:${color(x.player)}"></i>${esc(playerName(x.player))}</a> <code class="id">${esc(x.player.slice(0, 8))}</code></td><td>${isle(x.isle)}</td><td>${duration(x.seconds)}</td></tr>`).join('')}
 </tbody></table></div>` : '<div>Personne ce jour-là.</div>'}
 <p class="sub">${r.focus ? '' : 'Ces joueurs restent vifs dans les barres, les autres pâlissent. '}Un clic sur un nom montre sa fiche. <a href="/bo">Tout voir</a></p></div>`;
   const focusPanel = !f ? '' : `<div class="focus"><h2><i class="dot" style="background:${color(f.player.id)}"></i>${esc(playerName(f.player.id))} <code class="id">${esc(f.player.id.slice(0, 8))}</code></h2>
-<div>Venu le ${when(f.player.first_at)}, dernière visite le ${when(f.player.last_at)}. ${duration(f.player.seconds)} de jeu en ${f.player.sessions} partie(s), jusqu'à : ${ageName(f.player.max_age)}. Langue : ${esc(f.player.lang)}. Version : ${esc(f.player.version)}.</div>
+<div>Venu le ${when(f.player.first_at)}, dernière visite le ${when(f.player.last_at)}. ${duration(f.player.seconds)} de jeu en ${f.player.sessions} partie(s), jusqu'à : ${ageName(f.player.max_age)}. Île : ${isle(f.player.isle)}. Source : ${sourceLabel(f.player.source)}. Langue : ${esc(f.player.lang)}. Version : ${esc(f.player.version)}.</div>
 <div>${mine.length ? 'Temps par âge : ' + mine.map((x) => `${ageName(x.age)} ${duration(x.seconds)}`).join(', ') + '.' : 'Pas de temps compté hors bac à sable.'}</div>
-<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Lancée</th><th>Dernier signal</th><th>Temps</th><th>Âges</th><th>Mode</th><th>Difficulté</th><th>Lancement</th><th>Version</th></tr></thead><tbody>
-${f.sessions.map((x) => `<tr><td>${when(x.started_at)}</td><td>${when(x.last_at)}</td><td>${duration(x.seconds)}</td><td>${ageName(x.start_age)}${x.max_age > x.start_age ? ' → ' + ageName(x.max_age) : ''}</td><td>${esc(x.mode)}</td><td>${esc(x.difficulty)}</td><td>${x.launch === 'new' ? 'nouvelle partie' : x.launch === 'continue' ? 'sauvegarde reprise' : '–'}</td><td>${esc(x.version)}</td></tr>`).join('')}
+<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Lancée</th><th>Dernier signal</th><th>Temps</th><th>Âges</th><th>Mode</th><th>Difficulté</th><th>Lancement</th><th>Île</th><th>Source</th><th>Version</th></tr></thead><tbody>
+${f.sessions.map((x) => `<tr><td>${when(x.started_at)}</td><td>${when(x.last_at)}</td><td>${duration(x.seconds)}</td><td>${ageName(x.start_age)}${x.max_age > x.start_age ? ' → ' + ageName(x.max_age) : ''}</td><td>${esc(x.mode)}</td><td>${esc(x.difficulty)}</td><td>${x.launch === 'new' ? 'nouvelle partie' : x.launch === 'continue' ? 'sauvegarde reprise' : '–'}</td><td>${isle(x.isle)}</td><td>${sourceLabel(x.source)}</td><td>${esc(x.version)}</td></tr>`).join('')}
 </tbody></table></div>
 <p class="sub">Ce joueur est mis en avant dans les barres, les autres pâlissent. <a href="/bo">Tout voir</a></p></div>`;
   const list = r.list, pages = Math.max(1, Math.ceil(r.players.total / PAGE));
@@ -174,6 +186,10 @@ ${focusPanel}${dayPanel}
 <div class="grid">${card(n(r.players.today), "aujourd'hui")}${card(n(r.players.week), '7 derniers jours')}${card(n(r.players.total), 'en tout')}
 ${card(n(r.sessions.today), "parties lancées aujourd'hui")}${card(n(r.sessions.total), 'parties lancées en tout')}${card(n(r.players.idle), 'sans une minute de jeu')}</div>
 <p class="sub">« Sans une minute de jeu » : partis avant le premier signal de la minute, ou faux joueurs envoyés par un script. Une hausse soudaine trahit une rafale.</p>
+
+<h2>D'où jouent-ils ?</h2>
+<div class="bars">${r.sources.map((x) => `<div class="row wide"><span>${x.source ? sourceLabel(x.source) : 'Inconnue'}</span><div><i style="width:${(x.players / maxSource) * 100}%"></i></div><em title="${duration(x.seconds)} de jeu">${n(x.players)}</em></div>`).join('') || '<div>Personne encore.</div>'}</div>
+<p class="sub">Joueurs par source : itch.io (le jeu sur la page itch) ou le site, avec le site d'où ils sont venus s'ils viennent d'un autre (YouTube, Reddit…). « Inconnue » : pas revenus depuis la version 0.0.8, la première à la noter. Survol : leur temps de jeu.</p>
 
 <h2>Temps de jeu</h2>
 <div class="grid">${card(duration(t.total), 'en tout')}${card(duration(t.perPlayer.mean), 'moyen par joueur')}${card(duration(t.perPlayer.median), 'médian par joueur')}
@@ -193,8 +209,8 @@ ${card(duration(t.perSession.mean), 'moyen par partie')}${card(duration(t.perSes
 <div class="axis">${r.days.map((d, i) => `<span>${i % 5 === 4 || i === 29 ? dayLabel(d.day) : ''}</span>`).join('')}</div></div>
 
 <h2>Joueurs, du dernier venu au plus ancien (page ${r.page + 1} sur ${pages})</h2>
-<div class="scroll"><table><thead><tr><th>Joueur</th><th>Première visite</th><th>Dernière visite</th><th>Temps total</th><th>Parties</th><th>Âge max</th><th>Langue</th><th>Version</th></tr></thead><tbody>
-${list.map((p) => `<tr><td><a class="who" href="${href(p.id)}"><i class="dot" style="background:${color(p.id)}"></i>${esc(playerName(p.id))}</a> <code class="id">${esc(p.id.slice(0, 8))}</code></td><td>${when(p.first_at)}</td><td>${when(p.last_at)}</td><td>${duration(p.seconds)}</td><td>${p.sessions}</td><td>${p.max_age < 0 ? 'bac à sable' : esc(r.ages[p.max_age]?.name ?? String(p.max_age))}</td><td>${esc(p.lang)}</td><td>${esc(p.version)}</td></tr>`).join('')}
+<div class="scroll"><table><thead><tr><th>Joueur</th><th>Île</th><th>Source</th><th>Première visite</th><th>Dernière visite</th><th>Temps total</th><th>Parties</th><th>Âge max</th><th>Langue</th><th>Version</th></tr></thead><tbody>
+${list.map((p) => `<tr><td><a class="who" href="${href(p.id)}"><i class="dot" style="background:${color(p.id)}"></i>${esc(playerName(p.id))}</a> <code class="id">${esc(p.id.slice(0, 8))}</code></td><td>${isle(p.isle)}</td><td>${sourceLabel(p.source)}</td><td>${when(p.first_at)}</td><td>${when(p.last_at)}</td><td>${duration(p.seconds)}</td><td>${p.sessions}</td><td>${p.max_age < 0 ? 'bac à sable' : esc(r.ages[p.max_age]?.name ?? String(p.max_age))}</td><td>${esc(p.lang)}</td><td>${esc(p.version)}</td></tr>`).join('')}
 </tbody></table></div>
 <div class="pages">${r.page > 0 ? `<a href="/bo?page=${r.page - 1}">← Page précédente</a>` : ''}${r.page + 1 < pages ? `<a href="/bo?page=${r.page + 1}">Page suivante →</a>` : ''}</div>`);
 }

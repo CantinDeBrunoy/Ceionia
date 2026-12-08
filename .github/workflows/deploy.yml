@@ -2,6 +2,7 @@ name: deploy
 
 # Met le jeu en ligne sur Cloudflare Workers (https://ceionia.cantin-roquier.workers.dev) à chaque push sur
 # master ou refonte-graphique : tests, build Vite, puis wrangler deploy. Comme pour les apps du dépôt index.
+# Puis le même dossier dist sur itch.io (https://cantindebrunoy.itch.io/ceionia) avec butler, si BUTLER_API_KEY est là.
 
 on:
   push:
@@ -27,12 +28,19 @@ jobs:
         env:
           TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BUTLER: ${{ secrets.BUTLER_API_KEY }}
         run: |
           if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
             echo "ok=false" >> "$GITHUB_OUTPUT"
             echo "::notice::CLOUDFLARE_API_TOKEN ou CLOUDFLARE_ACCOUNT_ID manquant : déploiement ignoré."
+          fi
+          if [ -n "$BUTLER" ]; then
+            echo "itch=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "itch=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::BUTLER_API_KEY manquant : pas d'envoi sur itch.io."
           fi
 
       - if: steps.secrets.outputs.ok == 'true'
@@ -71,3 +79,15 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # itch.io : le dossier dist tel quel (base relative, la mesure d'audience vise le site, voir docs/mesure-audience.md),
+      # canal html5, numéroté par la version du jeu (src/version.ts). Clé : https://itch.io/user/settings/api-keys
+      - if: steps.secrets.outputs.ok == 'true' && steps.secrets.outputs.itch == 'true'
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/butler.zip" https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q "$RUNNER_TEMP/butler.zip" -d "$RUNNER_TEMP/butler"
+          chmod +x "$RUNNER_TEMP/butler/butler"
+          VERSION=$(sed -nE "s/^export const VERSION = '([^']+)'.*/\1/p" src/version.ts)
+          "$RUNNER_TEMP/butler/butler" push dist cantindebrunoy/ceionia:html5 --userversion "$VERSION"
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}

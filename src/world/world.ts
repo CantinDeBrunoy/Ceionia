@@ -163,6 +163,13 @@ export interface WorldListener {
  * `World.rift` ; les failles se creusent désormais au pinceau). Grottes et failles : les entrées du monde souterrain
  */
 export const VEG_FOREST = 1, VEG_FIELD = 2, VEG_GARDEN = 3, VEG_ROCKS = 4, VEG_CAVE = 5, VEG_WRECK = 6, VEG_VOLCANO = 7, VEG_FISSURE = 8;
+/**
+ * Marque de l'emprise du grand arbre dans `decor` (jamais dans `veg`, voir `world/giantTree.ts`) : comme une grotte, rien ne
+ * s'y bâtit, aucune route n'y passe, le relief n'y bouge pas
+ */
+export const VEG_GIANT = 9;
+/** Rayon de l'emprise du grand arbre, en cases depuis le centre de sa case : sa couronne la couvre */
+export const GIANT_R = 3.3;
 /** Rayon de l'emprise d'une grotte (butte rocheuse autour de l'ouverture) */
 export const CAVE_R = 1.15;
 /**
@@ -283,6 +290,11 @@ export class World {
    * (voir `addDefaultDecor`) : ceux que le joueur efface ensuite ne reviennent plus. Sauvegardé
    */
   decorDone = false;
+  /**
+   * Le grand arbre de la carte (un seul, posé à la génération, ou au premier chargement d'une ancienne partie) : sa case, ou -1
+   * s'il n'a pas encore trouvé de place. Sauvegardé (`giant`) ; il ne se rase pas (voir `world/giantTree.ts`)
+   */
+  giant = -1;
   /**
    * Cap de l'ouverture des grottes que le joueur a tournées à la pose (case → angle, en radians, voir `caveFrame`) ; une grotte
    * absente d'ici s'ouvre vers le bas de la pente, comme celles de la carte. Sauvegardé (`caveYaw`, absent des anciennes parties)
@@ -762,6 +774,18 @@ export class World {
     return out;
   }
 
+  /** Cases couvertes par le grand arbre (rien s'il n'a pas de place) */
+  giantCells(k = this.giant): number[] {
+    if (k < 0 || k >= N * N) return [];
+    const cx = k % N, cz = Math.floor(k / N), r = Math.ceil(GIANT_R), out: number[] = [];
+    for (let z = cz - r; z <= cz + r; z++)
+      for (let x = cx - r; x <= cx + r; x++) if (this.inCells(x, z) && Math.hypot(x - cx, z - cz) <= GIANT_R) out.push(z * N + x);
+    return out;
+  }
+
+  /** La case est-elle sous le grand arbre ? */
+  underGiant(cx: number, cz: number) { return this.inCells(cx, cz) && this.decor[this.ci(cx, cz)] === VEG_GIANT; }
+
   /** Emprise libre pour une grotte ou une faille : sur la terre ferme, sans bâtiment, route ni autre décor */
   decorFits(cx: number, cz: number, type: number) {
     const self = cz * N + cx;
@@ -815,6 +839,7 @@ export class World {
   /** Recalcule l'emprise des grottes et des failles (les cases des ravins, et celle d'une faille d'un clic pas encore convertie) */
   computeDecor() {
     this.decor.fill(0);
+    for (const c of this.giantCells()) this.decor[c] = VEG_GIANT;
     for (let k = 0; k < N * N; k++) {
       if (this.rift[k]) this.decor[k] = VEG_FISSURE;
       const t = this.veg[k];
@@ -1398,6 +1423,7 @@ export class World {
         // la case devant la porte d'un bâtiment reste libre pour son chemin (sauf un rempart devant une tour de garde : le mur
         // vient se souder à la tour de tous côtés, on y monte par le chemin de ronde)
         if (!this.road[k]) { const d = this.doorOf(cx, cz); if (d && !(isRampart(kind) && d.kind === 'watchtower')) return tr('Devant la porte d’un bâtiment : son chemin passe ici'); }
+        if (this.decor[k] === VEG_GIANT) return tr('Le grand arbre est ici');
         if (this.decor[k]) return tr('Une grotte ou une faille est ici');
         // (le fond du cratère est plat : un bâtiment y effaçait la marque du volcan)
         if (this.veg[k] === VEG_VOLCANO) return tr('Le cratère d’un volcan est ici');
@@ -1584,6 +1610,7 @@ export class World {
     if (!this.inCells(x, z)) return tr('Hors de la carte');
     const k = this.ci(x, z);
     if (this.paving[k]) return tr('Déjà pavé');
+    if (this.decor[k] === VEG_GIANT) return tr('Le grand arbre est ici');
     if (this.decor[k]) return tr('Une grotte ou une faille est ici');
     if (this.veg[k] === VEG_VOLCANO) return tr('Le cratère d’un volcan est ici');
     if (this.lake[k]) return tr('Un lac est ici');
@@ -1855,6 +1882,8 @@ export class World {
     const k = this.ci(cx, cz);
     if (type !== 0) {
       if (this.occ[k] || this.road[k]) return false;
+      // (rien ne se plante sous le grand arbre)
+      if (this.decor[k] === VEG_GIANT) return false;
       // une plantation ne recouvre pas un décor unique : le cratère d'un volcan y perdait sa marque (plus de lave, cône orphelin)
       if (this.veg[k] >= VEG_CAVE && this.veg[k] !== type) return false;
       if (!this.vegFits(type, this.cellAvg(cx, cz), this.cellSlope(cx, cz), true)) return false;
@@ -1880,6 +1909,8 @@ export class World {
     const k = this.ci(cx, cz);
     // un ravin se comble
     if (this.rift[k]) return this.fillRift(cx, cz);
+    // (le grand arbre ne s'efface pas)
+    if (this.decor[k] === VEG_GIANT) return false;
     const had = !!this.veg[k] && this.setVeg(cx, cz, 0);
     if (this.occ[k] || this.road[k] || this.cleared[k]) return had;
     this.cleared[k] = 1;
@@ -2021,6 +2052,8 @@ export class World {
       ...(paving.length ? { paving } : {}),
       // décors de la carte (grottes, failles, épaves) déjà posés : ceux que le joueur efface ne reviennent pas au chargement
       ...(this.decorDone ? { decor: 1 } : {}),
+      // le grand arbre : sa case (absent : pas encore de place, il en cherche une au chargement)
+      ...(this.giant >= 0 ? { giant: this.giant } : {}),
       // le cap des grottes tournées à la pose (case, angle en centièmes de radian), seulement celles qui existent encore
       ...(this.caveYaw.size ? { caveYaw: [...this.caveYaw].filter(([k]) => this.veg[k] === VEG_CAVE).flatMap(([k, a]) => [k, Math.round(a * 100)]) } : {}),
       // (7e case, pour un pan de rempart : 1 tour forcée, 2 simple pan forcé)
@@ -2186,6 +2219,8 @@ export class World {
       veg[k] = 0;
     }
     this.decorDone = !!d.decor;
+    // (avant `restore`, qui refait les emprises ; absent ou abîmé : il cherche sa place au chargement, `placeGiantTree`)
+    this.giant = Number.isInteger(d.giant) && d.giant >= 0 && d.giant < N * N ? d.giant : -1;
     // (avant `restore`, qui refait les emprises des grottes d'après leur cap)
     this.caveYaw.clear();
     const cy = Array.isArray(d.caveYaw) ? d.caveYaw : [];
