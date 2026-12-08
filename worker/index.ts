@@ -4,7 +4,7 @@
  * branchée, les signaux sont acceptés et ignorés, et `/bo` le dit : le jeu se déploie avant la base.
  * Voir docs/mesure-audience.md
  */
-import { creditedSeconds, KEEP_DAYS, MAX_BODY, MAX_NEW_PLAYERS_DAY, MAX_NEW_SESSIONS_DAY, parisDay, parisMidnight, parsePing, readBody, type Ping } from './ping';
+import { creditedSeconds, KEEP_DAYS, MAX_BODY, MAX_NEW_PLAYERS_DAY, MAX_NEW_SESSIONS_DAY, MAX_NEW_VISITS_DAY, parisDay, parisMidnight, parsePing, readBody, tutoRank, type Ping, type Visit } from './ping';
 import { loadReport, purge } from './stats';
 import { connectedPage, loginPage, noDbPage, reportPage } from './bo';
 import { authorizeUrl, cookieOf, githubAccountId, newSession, newState, sessionValid, SESSION_DAYS, setCookie, setStateCookie, STATE_COOKIE, STATE_SECONDS, stateMatches, type GitHubApp, type Secrets } from './auth';
@@ -67,16 +67,35 @@ export async function recordPing(db: D1Database, ping: Ping, now: number, source
       lang = excluded.lang, version = excluded.version, sessions = sessions + excluded.sessions, isle = COALESCE(excluded.isle, isle),
       source = COALESCE(source, excluded.source)`)
       .bind(ping.p, now, sec, age, ping.l, ping.b, sess ? 0 : 1, ping.n ?? null, source),
-    db.prepare(`INSERT INTO sessions (id, player, started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source) VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+    // (le tutoriel : le dernier état reçu, et l'étape la plus loin atteinte ; les conditions de l'âge : les dernières reçues.
+    // Un signal qui ne les porte pas, d'un build d'avant, garde les anciennes)
+    db.prepare(`INSERT INTO sessions (id, player, started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source, tuto, tuto_rank, cond_met, cond_total)
+      VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
       ON CONFLICT (id) DO UPDATE SET last_at = excluded.last_at, seconds = seconds + excluded.seconds, max_age = MAX(max_age, excluded.max_age), mode = excluded.mode,
-      isle = COALESCE(excluded.isle, isle), source = COALESCE(source, excluded.source)`)
-      .bind(ping.s, ping.p, now, sec, ping.a, ping.m, ping.d, ping.r ?? null, ping.b, ping.n ?? null, source),
+      isle = COALESCE(excluded.isle, isle), source = COALESCE(source, excluded.source), tuto = COALESCE(excluded.tuto, tuto),
+      tuto_rank = MAX(COALESCE(tuto_rank, excluded.tuto_rank), COALESCE(excluded.tuto_rank, tuto_rank)),
+      cond_met = COALESCE(excluded.cond_met, cond_met), cond_total = COALESCE(excluded.cond_total, cond_total)`)
+      .bind(ping.s, ping.p, now, sec, ping.a, ping.m, ping.d, ping.r ?? null, ping.b, ping.n ?? null, source, ping.u ?? null, tutoRank(ping.u), ping.c ?? null, ping.q ?? null),
     db.prepare('INSERT INTO days (day, player, seconds) VALUES (?1, ?2, ?3) ON CONFLICT (day, player) DO UPDATE SET seconds = seconds + excluded.seconds')
       .bind(parisDay(now), ping.p, sec),
     // (le temps passé dans chaque âge, hors bac à sable : la répartition par âge du rapport)
     ...(spentIn >= 0 && sec > 0 ? [db.prepare('INSERT INTO player_ages (player, age, seconds) VALUES (?1, ?2, ?3) ON CONFLICT (player, age) DO UPDATE SET seconds = seconds + excluded.seconds')
       .bind(ping.p, spentIn, sec)] : []),
   ]);
+  return 'ok';
+}
+
+/**
+ * Enregistre une visite (la page ouverte, avant le chargement) : une ligne par joueur, sans partie. Un plafond par jour pour
+ * les nouveaux venus, comme pour les joueurs
+ */
+export async function recordVisit(db: D1Database, v: Visit, now: number, source: string | null = null): Promise<PingResult> {
+  const c = await db.prepare('SELECT (SELECT COUNT(*) FROM visits WHERE first_at >= ?1) AS n, EXISTS (SELECT 1 FROM visits WHERE player = ?2) AS known')
+    .bind(parisMidnight(now), v.p).first<{ n: number; known: number }>();
+  if (!c || (!c.known && c.n >= MAX_NEW_VISITS_DAY)) return 'plafond';
+  await db.prepare(`INSERT INTO visits (player, first_at, last_at, visits, lang, version, source) VALUES (?1, ?2, ?2, 1, ?3, ?4, ?5)
+    ON CONFLICT (player) DO UPDATE SET last_at = excluded.last_at, visits = visits + 1, lang = excluded.lang, version = excluded.version,
+    source = COALESCE(source, excluded.source)`).bind(v.p, now, v.l, v.b, source).run();
   return 'ok';
 }
 
@@ -126,11 +145,15 @@ async function pingInner(req: Request, env: Env, now: number): Promise<Response>
   // (la base pas encore branchée : le signal est ignoré sans erreur)
   if (!env.DB) return empty(204);
   try {
-    return empty(STATUS[await recordPing(env.DB, p, now, sourceOf(origin, new URL(req.url).origin, p.f))]);
+    const src = sourceOf(origin, new URL(req.url).origin, p.f);
+    return empty(STATUS[await (p.k === 'visit' ? recordVisit(env.DB, p, now, src) : recordPing(env.DB, p, now, src))]);
   } catch {
     return empty(503);
   }
 }
+
+/** Une source acceptée dans l'adresse de /bo (`?source=`) */
+export const SOURCE_RE = /^(itch|site|site:[a-z0-9.-]{1,64})$/;
 
 export async function backOffice(req: Request, env: Env, now = nowSec()): Promise<Response> {
   const url = new URL(req.url);
@@ -178,8 +201,10 @@ export async function backOffice(req: Request, env: Env, now = nowSec()): Promis
   try {
     // (un joueur choisi d'un clic : seuls les identifiants du jeu, des chiffres hexadécimaux et des tirets)
     // (et un jour choisi d'un clic : AAAA-MM-JJ)
-    const who = url.searchParams.get('joueur') ?? '', day = url.searchParams.get('jour') ?? '';
-    return html(reportPage(await loadReport(env.DB, now, page, /^[0-9a-f-]{8,64}$/i.test(who) ? who : '', /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : '')));
+    // (et une source : itch, site, ou site:<hôte>)
+    const who = url.searchParams.get('joueur') ?? '', day = url.searchParams.get('jour') ?? '', src = url.searchParams.get('source') ?? '';
+    return html(reportPage(await loadReport(env.DB, now, page, /^[0-9a-f-]{8,64}$/i.test(who) ? who : '', /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : '',
+      SOURCE_RE.test(src) ? src : '')));
   } catch {
     return html('<p>La base ne répond pas (schéma appliqué ?). Voir docs/mesure-audience.md.</p>', 503);
   }

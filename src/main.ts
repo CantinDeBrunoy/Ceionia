@@ -4,7 +4,7 @@ import './hudTheme.css';
 import './hudAllege.css';
 import './i18n/en';
 import { onLangChange, tr, nplural, getLang } from './i18n';
-import { startAudience, type Audience } from './audience';
+import { sendVisit, startAudience, type Audience } from './audience';
 import * as THREE from 'three';
 import { World, N, VEG_VOLCANO, VEG_FOREST, setMapSize } from './world/world';
 import { buildingSpots, pickVoices } from './audio/spots';
@@ -1297,6 +1297,11 @@ class Game implements UIHost {
       lang: getLang,
       guided: guidedOn,
       isle: () => this.world.isleName,
+      tuto: () => this.tutorial?.audienceState(),
+      progress: () => {
+        const ap = this.sim.ageProgress();
+        return ap ? { met: ap.items.filter((i) => i.have >= i.need).length, total: ap.items.length } : null;
+      },
     }, this.launched);
   }
   toMenu() { this.saveNow(); this.running = false; location.reload(); }
@@ -4398,6 +4403,8 @@ class Game implements UIHost {
 
 // ---------- Boot ----------
 async function boot() {
+  // la page ouverte : un signal de visite avant tout chargement (ceux qui partent pendant l'écran de chargement comptent aussi)
+  sendVisit(getLang());
   // modèles 3D chargés avant tout : la végétation et la faune les lisent à la construction
   // (l'écran de chargement à côté de #ui, non dedans : l'interface du jeu réécrit #ui en se construisant)
   const app = uiRoot.parentElement!;

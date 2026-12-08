@@ -10,11 +10,12 @@
 
 ## En bref
 Pour savoir combien de joueurs différents jouent, combien de temps et jusqu'à quel âge ils vont, le jeu envoie un petit signal
-anonyme pendant une partie. Un Worker Cloudflare le range dans une base D1. L'auteur lit les chiffres sur `/bo`, réservée à son
+anonyme à l'ouverture de la page, puis pendant une partie. Un Worker Cloudflare le range dans une base D1. L'auteur lit les chiffres sur `/bo`, réservée à son
 compte GitHub. Le joueur peut refuser la mesure (Paramètres › Divers), et les Crédits disent ce qui est mesuré, pourquoi, et combien
 de temps c'est gardé. La même carte s'ouvre depuis l'accueil, par le lien « Confidentialité » en bas à droite (`showPrivacy`,
-`privacyCard` dans `ui/ui.ts`) : le premier signal part au premier lancement, l'information est à portée avant (audit du
-26 nov. 2026).
+`privacyCard` dans `ui/ui.ts`) : l'information est à portée dès l'accueil (audit du 26 nov. 2026). Depuis la version 0.0.9, le
+premier signal (la visite) part à l'ouverture de la page, avant même l'accueil : un joueur qui refuse la mesure n'en envoie plus
+aucun aux visites suivantes.
 
 ## Ce qui est mesuré
 Un signal (`POST /api/ping`, texte JSON de moins de 600 octets) contient :
@@ -23,7 +24,7 @@ Un signal (`POST /api/ping`, texte JSON de moins de 600 octets) contient :
 |---|---|
 | `p` | joueur : UUID tiré au hasard, gardé dans le `localStorage` (clé `ceionia.audience`, avec sa date de création), retiré au bout de 13 mois |
 | `s` | partie : UUID tiré à chaque lancement (partie neuve ou reprise) |
-| `k` | `start` au lancement, `tick` toutes les 60 s de jeu, `age` à chaque passage d'âge |
+| `k` | `visit` à l'ouverture de la page (voir plus bas), `start` au lancement, `tick` toutes les 60 s de jeu, `age` à chaque passage d'âge |
 | `t` | secondes de jeu depuis le signal précédent |
 | `a` | âge du village (0 Préhistoire … 5 Futuriste) |
 | `m` | `normal`, `sandbox`, `hell` (Enfers), `isle` (commandement sur l'île) |
@@ -34,6 +35,13 @@ Un signal (`POST /api/ping`, texte JSON de moins de 600 octets) contient :
 | `g` | `1` : la partie guidée (« Nouvelle partie guidée », Paramètres › Divers, à part du vrai village, voir [tutoriel.md](tutoriel.md)) ; absent : une partie ordinaire. Facultatif, ajouté le 9 déc. 2026 : `parsePing` l'accepte (toute autre valeur est refusée) et le garde dans `Ping.g`, mais il n'est **pas encore rangé en base** (une colonne demandera une migration) : en attendant, une partie guidée compte comme une partie ordinaire dans `/bo` |
 | `n` | le nom de l'île, choisi par le joueur avec son blason (`world.isleName`, « Ceionia » par défaut). Le Worker le nettoie comme le jeu (`cleanIsle`, 22 caractères, sans contrôle ni chevron). Facultatif : absent ou illisible, le signal passe sans lui |
 | `f` | au lancement : l'hôte du site d'où vient le joueur (`document.referrer`, sans « www. », par exemple `youtube.com`), seulement s'il vient d'un autre site que celui du jeu, jamais sur itch.io (`referrerHost`). Le Worker le nettoie (`cleanHost`). Facultatif, comme `n` |
+| `u` | l'état du tutoriel (`Tutorial.audienceState`) : l'étape en cours de la suite principale (`welcome` … `expeditions`), `done` (fini), `skip:<étape>` (« Passer le tutoriel », ou coupé dans les réglages, à cette étape), `off` (désactivé à l'accueil). Absent au bac à sable et dans une partie reprise sans état. Un chapitre en cours ne change rien. Le Worker ne garde qu'une forme lisible (`cleanTuto`). Facultatif (depuis 0.0.9) |
+| `c`, `q` | les conditions remplies vers l'âge suivant et leur nombre (`Sim.ageProgress`, une condition est remplie quand `have >= need`). Absents au dernier âge et au bac à sable. Gardés seulement si `0 ≤ c ≤ q ≤ 64`. Facultatifs (depuis 0.0.9) |
+
+**Le signal de visite** (`k: 'visit'`, `sendVisit`, tout au début de `boot` dans `main.ts`, avant le chargement des modèles) ne porte
+que `p`, `l`, `b` et `f` : ni partie, ni âge, ni temps. Il compte les joueurs qui ouvrent la page, y compris ceux qui partent
+pendant l'écran de chargement (le jeu pèse environ 200 Mo) ou à l'accueil sans lancer de partie. Un retour à l'accueil recharge
+la page : il en envoie un de plus (compté dans `visits.visits`). Il respecte le refus de la mesure, comme les autres.
 
 **Jamais** : le nom du joueur, une empreinte du navigateur, le contenu de la partie. Le nom de l'île est tapé par le joueur : il peut contenir n'importe quoi, le back-office l'échappe toujours. **L'adresse IP** n'est jamais écrite : elle sert seulement de
 clé aux limiteurs de Cloudflare, qui comptent en mémoire quelques secondes. Le jeu ne contacte aucun autre site : les polices
@@ -44,6 +52,7 @@ Une tâche planifiée du Worker, chaque nuit, efface les parties et les jours de
 depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant est effacé du navigateur.
 
 ## Côté jeu
+- `sendVisit` part au tout début de `boot`, avant tout chargement (voir le signal de visite plus haut).
 - `startAudience` est appelé par `Game.startAudience`, dans `boot` › `start`, une fois l'écran de chargement parti : il n'y a
   pas de `Game` au menu (retour au menu = rechargement de la page), donc rien ne part au menu.
 - Une horloge de 5 s (`setInterval`, sans lien avec les images par seconde) ajoute le temps écoulé quand l'onglet est visible
@@ -65,7 +74,8 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
 - **Sans base** : tant que `d1_databases` n'est pas déclaré au premier niveau de `wrangler.jsonc`, le Worker accepte les
   signaux et les ignore (204), et `/bo` le dit. Le déploiement automatique marche donc avant la création de la base.
 - `recordPing` : un `SELECT` sur la partie, puis une transaction (`batch`) de trois `INSERT … ON CONFLICT` : le joueur, la
-  partie, le jour. **Seul un signal `start` crée une partie**, et il ne crédite rien. Un `tick` ou un `age` d'une partie
+  partie, le jour. Une visite passe par `recordVisit` : un `SELECT` (plafond) et un `INSERT … ON CONFLICT` dans `visits`, sans
+  joueur ni partie (les comptes de joueurs ne bougent pas). **Seul un signal `start` crée une partie**, et il ne crédite rien. Un `tick` ou un `age` d'une partie
   inconnue est refusé (409). Une partie qui appartient à un autre joueur aussi (409).
 - Contre les abus, dans l'ordre (`ping`) :
   1. méthode `POST` seulement (405) ;
@@ -78,8 +88,8 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   4. corps lu en flux, coupé au-delà de 1 200 octets, même sans `content-length` (413, `readBody`) ;
   5. validation stricte (`parsePing` : UUID, listes fermées, entiers bornés, version `[A-Za-z0-9._-]{1,32}`, 400) ;
   6. 10 signaux par minute et par joueur (`PING_LIMIT`, 429) ;
-  7. plafonds par jour (heure de Paris) : 3 000 nouveaux joueurs et 15 000 nouvelles parties (`MAX_NEW_PLAYERS_DAY`,
-     `MAX_NEW_SESSIONS_DAY`, 429). Au-delà, plus aucune écriture de création jusqu'à minuit : le quota d'écritures D1 de
+  7. plafonds par jour (heure de Paris) : 3 000 nouveaux joueurs, 15 000 nouvelles parties et 5 000 nouvelles visites
+     (`MAX_NEW_PLAYERS_DAY`, `MAX_NEW_SESSIONS_DAY`, `MAX_NEW_VISITS_DAY`, 429). Au-delà, plus aucune écriture de création jusqu'à minuit : le quota d'écritures D1 de
      l'offre gratuite (100 000 lignes par jour) reste hors d'atteinte ;
   8. secondes créditées bornées à 120 et au temps réel écoulé depuis le signal précédent de la partie, plus 10 s
      (`creditedSeconds`) : un faux joueur ne rapporte du temps qu'en attendant vraiment ;
@@ -93,6 +103,11 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
 - **Un jour choisi d'un clic** : chaque barre de « Joueurs par jour » mène à `/bo?jour=AAAA-MM-JJ` (format vérifié par le Worker). Le rapport montre alors ses joueurs et leur temps ce jour-là (`Report.day`, table `days`), et la barre du jour passe en couleur. Dans les barres des âges, les joueurs absents ce jour-là pâlissent, sauf si un joueur est aussi choisi.
 - **La version du jeu** (`src/version.ts`) est la même pour le jeu (Crédits, champ `b` des signaux) et le back-office (en-tête, colonne « Version » de la liste et des parties). Bêta depuis le 27 nov. 2026 : 0.0.1, puis un cran de plus à chaque mise en ligne avec `npm run nouvelle-version` (src/version.ts et package.json). Avant, les signaux portaient « jour.commit » (par exemple `2026-11-27.1d8efb4`) : ces valeurs restent dans la base.
 - **La source du joueur** (demande de l'auteur du 6 déc. 2026) : le Worker la déduit de l'en-tête `Origin`, posé par le navigateur (`sourceOf`) : `itch` pour le jeu servi par itch.io (`*.itch.zone`), `site` pour le site, `site:<hôte>` quand le joueur arrive sur le site depuis un autre (champ `f`, par exemple `site:youtube.com`). Sans `Origin`, aucune. Gardée sur le joueur (la première connue, `COALESCE`) et sur chaque partie (colonne `source`, migration `0005_source.sql`). Le back-office montre « D'où jouent-ils ? » (joueurs par source, survol : leur temps), et une colonne « Source » dans la liste, la fiche et les parties. Comme elle vient de l'en-tête, les builds d'avant (0.0.7 sur itch) la donnent aussi, sauf `f`.
+- **Le début de partie** (demande de l'auteur du 9 déc. 2026, étape 0 du plan « début de partie » : mesurer avant de corriger).
+  Sur chaque partie, le dernier état du tutoriel reçu (`tuto`), le rang le plus loin atteint (`tuto_rank` : 0 pour `welcome`, 9
+  pour `expeditions`, 10 fini ; une étape passée compte comme atteinte, `tutoRank`), et les dernières conditions de l'âge reçues
+  (`cond_met`, `cond_total`). Un signal sans ces champs (build d'avant) garde les anciens. `TUTO_STEPS` (`worker/ping.ts`) suit
+  `TUTO_TEXT.steps` de `src/ui/tutorial.ts` (un test les compare).
 - **Le nom de l'île** (champ `n`, demande de l'auteur du 5 déc. 2026) : le dernier reçu est gardé sur le joueur et sur la partie (`isle`, un signal sans nom garde l'ancien). Le back-office le montre dans la liste des joueurs, sur la fiche et pour chaque partie, et dans le panneau du jour. « – » : un joueur qui n'a pas joué depuis la version 0.0.3, la première à l'envoyer.
 - Les limiteurs (`ratelimits` de `wrangler.jsonc`) sont approximatifs et propres à chaque lieu de Cloudflare : ce sont des
   freins, pas des comptes exacts. Les plafonds par jour, eux, sont comptés dans la base.
@@ -108,6 +123,9 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   purge.
 - `player_ages` (`0003_temps_par_age.sql`) : `player`, `age`, `seconds`, clé (`player`, `age`). La purge efface les lignes des
   joueurs effacés.
+- `visits` (`0006_visites_tutoriel.sql`) : `player` (clé), `first_at`, `last_at`, `visits` (pages ouvertes), `lang`, `version`,
+  `source` (la première connue). La purge efface celles sans visite depuis 13 mois. La même migration ajoute à `sessions` :
+  `tuto`, `tuto_rank`, `cond_met`, `cond_total`.
 
 ### Le back-office `/bo`
 - **Connexion par GitHub (OAuth)**, réservée à un seul compte, celui de l'auteur. Plus de clé à garder.
@@ -144,6 +162,19 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   sans une minute de jeu (une hausse soudaine trahit une rafale de faux joueurs) ; temps total, moyen et médian par joueur et
   par partie ; joueurs par âge le plus haut atteint (et « bac à sable seul ») ; joueurs par jour sur 30 jours ; la liste des
   joueurs (identifiant court, première et dernière visite, temps, parties, âge max, langue), par pages.
+- **Le début de partie** (`FUNNEL_SQL`, `Report.funnel`) : un entonnoir joueur par joueur, parmi ceux dont une visite est connue
+  (depuis 0.0.9 : les joueurs d'avant n'y sont pas) : pages ouvertes → parties lancées hors bac à sable → chaque étape du
+  tutoriel atteinte (dans n'importe laquelle de ses parties) → tutoriel fini → Antiquité → Médiéval (l'âge atteint en jouant,
+  `REACHED_SQL`). À droite, la part des pages ouvertes ; au survol, celle de la marche d'avant. Le nombre de joueurs qui
+  avaient désactivé le tutoriel à l'accueil est dit dessous.
+- **Le tutoriel** (`Report.tuto`) : parmi les joueurs dont une partie hors bac à sable donne l'état du tutoriel, la part de ceux
+  qui l'ont passé au moins une fois, leur nombre, celui de ceux qui l'ont suivi sans jamais le passer (fini ou non), le temps de
+  jeu total moyen des uns et des autres, ceux qui l'avaient désactivé, et une barre par étape : les joueurs qui l'ont passé là.
+- **Filtre par source** : `/bo?source=itch`, `site` (compte aussi `site:<hôte>`) ou `site:<hôte>` (`SOURCE_RE`, sinon ignoré),
+  par des pastilles au-dessus de l'entonnoir. Il ne change que l'entonnoir (source de la visite) et le tutoriel (source du joueur),
+  pas le reste de la page.
+- **Fiche d'une partie** : colonnes « Tutoriel » (« 4. Maison et puits », « fini », « passé à 5. La production », « désactivé »,
+  `tutoLabel`) et « Conditions » (« 3 / 7 »).
 - Page sans script, `noindex`, `no-store`, CSP stricte. Sans `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` ou `BO_GITHUB_ID` : 503.
 
 ## Mise en service
@@ -204,6 +235,8 @@ La base locale vit dans `.wrangler/` (ignoré par git).
   lui (plus lent, et des appels facturés).
 - `AGE_NAMES` (`worker/ping.ts`) suit `AGES` de `src/build/catalog.ts` (un test les compare) : un âge ajouté se reporte dans les
   deux, la validation refuse sinon les signaux de ce nouvel âge.
+- Une étape ajoutée à la suite principale du tutoriel : l'ajouter à `TUTO_STEPS` et à `TUTO_NAMES` (`worker/bo.ts`) à sa place.
+  Le rang « fini » vaut `TUTO_STEPS.length` : les parties déjà rangées gardent l'ancien (10), à corriger par une migration.
 - Un champ ajouté au signal : le lire dans `parsePing` (les champs inconnus sont ignorés), l'ajouter au schéma par une nouvelle
   migration, et garder les anciens builds valides (champ facultatif).
 - Le signal de lancement perdu (réseau coupé à ce moment), la partie n'est pas comptée : ses `tick` sont refusés. C'est le prix

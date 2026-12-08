@@ -3,6 +3,7 @@
  * Voir docs/mesure-audience.md
  */
 import { duration, PAGE, type Report } from './stats';
+import { TUTO_STEPS } from './ping';
 import { VERSION } from '../src/version';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -53,6 +54,10 @@ a.who { color: inherit; text-decoration: none; } a.who:hover { text-decoration: 
 .id { color: var(--soft); font-size: 11px; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
 .pages { display: flex; gap: 14px; margin-top: 10px; } .pages a { color: inherit; }
+.row.funnel { grid-template-columns: 230px 1fr 120px; } .row.funnel.sub span { padding-left: 14px; color: var(--soft); }
+.row em small { color: var(--soft); font-size: 12px; }
+.filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; } .filter a { color: inherit; padding: 3px 10px; border: 1px solid var(--line); border-radius: 99px; text-decoration: none; font-size: 13px; }
+.filter a.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 `;
 
 const page = (title: string, body: string, head = '') => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -127,6 +132,24 @@ export function sourceLabel(src: string | null): string {
   return src.startsWith('site:') ? `Site, venu de ${esc(src.slice(5))}` : esc(src);
 }
 
+/** Le nom de chaque étape du tutoriel (`TUTO_STEPS`), pour le back-office */
+export const TUTO_NAMES: Record<(typeof TUTO_STEPS)[number], string> = {
+  welcome: 'Bienvenue', camera: 'Regarder autour', fire: 'Feu de camp', habitat: 'Maison et puits', food: 'La production',
+  road: 'La route', time: 'Le temps', ages: 'Les âges', gear: 'L’équipement', expeditions: 'Les expéditions',
+};
+const stepName = (id: string) => {
+  const i = (TUTO_STEPS as readonly string[]).indexOf(id);
+  return i >= 0 ? `${i + 1}. ${TUTO_NAMES[TUTO_STEPS[i]]}` : esc(id);
+};
+
+/** L'état du tutoriel d'une partie, lisible : « 4. Maison et puits », « fini », « passé à 5. La production », « désactivé », « – » */
+export function tutoLabel(u: string | null): string {
+  if (!u) return '–';
+  if (u === 'done') return 'fini';
+  if (u === 'off') return 'désactivé';
+  return u.startsWith('skip:') ? `passé à ${stepName(u.slice(5))}` : stepName(u);
+}
+
 /** La page du rapport */
 export function reportPage(r: Report): string {
   const t = r.time;
@@ -173,10 +196,23 @@ ${d.players.map((x) => `<tr><td><a class="who" href="${href(x.player)}"><i class
   const focusPanel = !f ? '' : `<div class="focus"><h2><i class="dot" style="background:${color(f.player.id)}"></i>${esc(playerName(f.player.id))} <code class="id">${esc(f.player.id.slice(0, 8))}</code></h2>
 <div>Venu le ${when(f.player.first_at)}, dernière visite le ${when(f.player.last_at)}. ${duration(f.player.seconds)} de jeu en ${f.player.sessions} partie(s), jusqu'à : ${ageName(f.player.max_age)}. Île : ${isle(f.player.isle)}. Source : ${sourceLabel(f.player.source)}. Langue : ${esc(f.player.lang)}. Version : ${esc(f.player.version)}.</div>
 <div>${mine.length ? 'Temps par âge : ' + mine.map((x) => `${ageName(x.age)} ${duration(x.seconds)}`).join(', ') + '.' : 'Pas de temps compté hors bac à sable.'}</div>
-<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Lancée</th><th>Dernier signal</th><th>Temps</th><th>Âges</th><th>Mode</th><th>Difficulté</th><th>Lancement</th><th>Île</th><th>Source</th><th>Version</th></tr></thead><tbody>
-${f.sessions.map((x) => `<tr><td>${when(x.started_at)}</td><td>${when(x.last_at)}</td><td>${duration(x.seconds)}</td><td>${ageName(x.start_age)}${x.max_age > x.start_age ? ' → ' + ageName(x.max_age) : ''}</td><td>${esc(x.mode)}</td><td>${esc(x.difficulty)}</td><td>${x.launch === 'new' ? 'nouvelle partie' : x.launch === 'continue' ? 'sauvegarde reprise' : '–'}</td><td>${isle(x.isle)}</td><td>${sourceLabel(x.source)}</td><td>${esc(x.version)}</td></tr>`).join('')}
+<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Lancée</th><th>Dernier signal</th><th>Temps</th><th>Âges</th><th>Mode</th><th>Difficulté</th><th>Lancement</th><th>Tutoriel</th><th>Conditions</th><th>Île</th><th>Source</th><th>Version</th></tr></thead><tbody>
+${f.sessions.map((x) => `<tr><td>${when(x.started_at)}</td><td>${when(x.last_at)}</td><td>${duration(x.seconds)}</td><td>${ageName(x.start_age)}${x.max_age > x.start_age ? ' → ' + ageName(x.max_age) : ''}</td><td>${esc(x.mode)}</td><td>${esc(x.difficulty)}</td><td>${x.launch === 'new' ? 'nouvelle partie' : x.launch === 'continue' ? 'sauvegarde reprise' : '–'}</td><td>${tutoLabel(x.tuto)}</td><td>${x.cond_total ? `${x.cond_met} / ${x.cond_total}` : '–'}</td><td>${isle(x.isle)}</td><td>${sourceLabel(x.source)}</td><td>${esc(x.version)}</td></tr>`).join('')}
 </tbody></table></div>
 <p class="sub">Ce joueur est mis en avant dans les barres, les autres pâlissent. <a href="/bo">Tout voir</a></p></div>`;
+  // l'entonnoir du début de partie : une barre par marche, à la taille des pages ouvertes, avec la part des pages ouvertes et
+  // celle de la marche d'avant
+  const fu = r.funnel, top = Math.max(1, fu.visits);
+  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)} %` : '–');
+  const marches: [string, number, boolean][] = [['Pages ouvertes', fu.visits, false], ['Parties lancées (hors bac à sable)', fu.played, false],
+    ...TUTO_STEPS.map((id, i): [string, number, boolean] => [`Tutoriel ${stepName(id)}`, fu.steps[i], true]),
+    ['Tutoriel fini', fu.done, false], ['Antiquité', fu.antiquity, false], ['Médiéval', fu.medieval, false]];
+  const funnel = marches.map(([label, v, sub], i) => `<div class="row funnel${sub ? ' sub' : ''}"><span>${label}</span><div><i style="width:${(v / top) * 100}%"></i></div><em title="${i ? `${pct(v, marches[i - 1][1])} de la marche d’avant` : ''}">${n(v)} <small>${pct(v, fu.visits)}</small></em></div>`).join('');
+  // le choix de la source : l'entonnoir et le tutoriel ne comptent qu'elle (des liens, la page n'a pas de script)
+  const srcs = ['', ...new Set(['itch', 'site', ...r.sources.map((x) => x.source).filter(Boolean)])];
+  const filter = `<div class="filter">${srcs.map((x) => `<a href="/bo${x ? `?source=${encodeURIComponent(x)}` : ''}"${x === r.source ? ' class="on"' : ''}>${x ? sourceLabel(x) : 'Toutes les sources'}</a>`).join('')}</div>`;
+  const tu = r.tuto, followed = tu.skip.players + tu.follow.players, maxSkip = Math.max(1, ...tu.skipAt.map((x) => x.players));
+  const mean = (x: { players: number; seconds: number }) => (x.players ? duration(x.seconds / x.players) : '–');
   const list = r.list, pages = Math.max(1, Math.ceil(r.players.total / PAGE));
   return page('Ceionia : audience', `<h1>Ceionia : audience</h1>
 <div class="sub">Version du jeu en ligne : <b>${VERSION}</b> (bêta). Aujourd'hui : ${dayLabel(r.today)} (heure de Paris). Mesure anonyme, sans nom ni adresse IP enregistrée. <form class="inline" method="post" action="/bo/sortie"><button class="link">Se déconnecter</button></form></div>
@@ -190,6 +226,17 @@ ${card(n(r.sessions.today), "parties lancées aujourd'hui")}${card(n(r.sessions.
 <h2>D'où jouent-ils ?</h2>
 <div class="bars">${r.sources.map((x) => `<div class="row wide"><span>${x.source ? sourceLabel(x.source) : 'Inconnue'}</span><div><i style="width:${(x.players / maxSource) * 100}%"></i></div><em title="${duration(x.seconds)} de jeu">${n(x.players)}</em></div>`).join('') || '<div>Personne encore.</div>'}</div>
 <p class="sub">Joueurs par source : itch.io (le jeu sur la page itch) ou le site, avec le site d'où ils sont venus s'ils viennent d'un autre (YouTube, Reddit…). « Inconnue » : pas revenus depuis la version 0.0.8, la première à la noter. Survol : leur temps de jeu.</p>
+
+<h2>Le début de partie</h2>
+${filter}
+<div class="bars">${funnel}</div>
+<p class="sub">Joueur par joueur, depuis la version 0.0.9 (la première à signaler la page ouverte, avant le chargement) : chaque marche compte ceux qui l'ont atteinte, dans n'importe laquelle de leurs parties. À droite, la part des pages ouvertes (survol : celle de la marche d'avant). Une étape du tutoriel compte aussi quand le joueur l'a passé là. ${n(fu.off)} joueur(s) avaient désactivé le tutoriel à l'accueil.${r.source ? ` Source : ${sourceLabel(r.source)}.` : ''}</p>
+
+<h2>Le tutoriel</h2>
+<div class="grid">${card(pct(tu.skip.players, followed), 'l’ont passé (« Passer le tutoriel »)')}${card(n(tu.skip.players), 'joueurs qui l’ont passé')}${card(n(tu.follow.players), 'joueurs qui l’ont suivi')}
+${card(mean(tu.skip), 'temps moyen de ceux qui le passent')}${card(mean(tu.follow), 'temps moyen de ceux qui le suivent')}${card(n(tu.off.players), 'l’avaient désactivé')}</div>
+<div class="bars" style="margin-top:10px">${tu.skipAt.map((x) => `<div class="row wide"><span>Passé à ${stepName(x.step)}</span><div><i style="width:${(x.players / maxSkip) * 100}%"></i></div><em>${n(x.players)}</em></div>`).join('')}</div>
+<p class="sub">Joueurs dont une partie hors bac à sable a donné l'état du tutoriel (depuis la version 0.0.9). « L'ont passé » : au moins une fois. « L'ont suivi » : jamais passé, fini ou non. Le temps est leur temps de jeu total. Les barres : l'étape où il a été passé (joueurs différents).${r.source ? ` Source : ${sourceLabel(r.source)}.` : ''}</p>
 
 <h2>Temps de jeu</h2>
 <div class="grid">${card(duration(t.total), 'en tout')}${card(duration(t.perPlayer.mean), 'moyen par joueur')}${card(duration(t.perPlayer.median), 'médian par joueur')}

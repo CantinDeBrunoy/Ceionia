@@ -10,6 +10,8 @@ export const KINDS = ['start', 'tick', 'age'] as const;
 export const MODES = ['normal', 'sandbox', 'hell', 'isle'] as const;
 export const DIFFS = ['normal', 'easy', 'sandbox'] as const;
 export const LANGS = ['fr', 'en'] as const;
+/** les étapes de la suite principale du tutoriel, dans l'ordre (`TUTO_TEXT.steps` de src/ui/tutorial.ts, un test les compare) */
+export const TUTO_STEPS = ['welcome', 'camera', 'fire', 'habitat', 'food', 'road', 'time', 'ages', 'gear', 'expeditions'] as const;
 
 export type PingKind = (typeof KINDS)[number];
 export interface Ping {
@@ -36,6 +38,23 @@ export interface Ping {
   n?: string;
   /** au lancement : l'hôte du site d'où vient le joueur (`document.referrer`), s'il en vient d'un autre (« youtube.com ») */
   f?: string;
+  /**
+   * l'état du tutoriel : l'étape en cours (`welcome` … `expeditions`), `done` (fini), `skip:<étape>` (passé à cette étape),
+   * `off` (désactivé à l'accueil) ; absent au bac à sable, dans une partie reprise sans état, et dans les builds d'avant 0.0.9
+   */
+  u?: string;
+  /** les conditions remplies vers l'âge suivant, et leur nombre (`Sim.ageProgress`) ; absentes au dernier âge et au bac à sable */
+  c?: number;
+  q?: number;
+}
+
+/** Le signal de visite : la page vient de s'ouvrir, avant le chargement et sans partie (joueur, langue, version, site d'où il vient) */
+export interface Visit {
+  k: 'visit';
+  p: string;
+  l: (typeof LANGS)[number];
+  b: string;
+  f?: string;
 }
 
 /** taille maximale d'un signal, en octets */
@@ -58,15 +77,39 @@ export function cleanHost(v: unknown): string {
   const h = v.trim().toLowerCase().replace(/^www\./, '');
   return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h) && h.length <= 64 ? h : '';
 }
+const TUTO = /^(skip:)?[a-z][A-Za-z]{0,23}$/;
+/** L'état du tutoriel lu d'un signal ; vide s'il est illisible (jamais une raison de refuser le signal) */
+export function cleanTuto(v: unknown): string {
+  return typeof v === 'string' && TUTO.test(v) ? v : '';
+}
+/**
+ * Jusqu'où le joueur est allé dans le tutoriel : le rang de l'étape (0 pour `welcome`), celui de l'étape où il l'a passé,
+ * `TUTO_STEPS.length` s'il l'a fini ; null désactivé, absent ou inconnu
+ */
+export function tutoRank(u: string | undefined): number | null {
+  if (!u || u === 'off') return null;
+  if (u === 'done') return TUTO_STEPS.length;
+  const i = (TUTO_STEPS as readonly string[]).indexOf(u.startsWith('skip:') ? u.slice(5) : u);
+  return i >= 0 ? i : null;
+}
 const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => typeof v === 'string' && (list as readonly string[]).includes(v);
 
-/** Le signal lu d'un texte JSON, ou la raison du refus */
-export function parsePing(text: string): Ping | string {
+/** Le signal lu d'un texte JSON (une visite, ou un signal de partie), ou la raison du refus */
+export function parsePing(text: string): Ping | Visit | string {
   if (text.length > MAX_BODY) return 'trop long';
   let o: any;
   try { o = JSON.parse(text); } catch { return 'JSON illisible'; }
   if (!o || typeof o !== 'object' || Array.isArray(o)) return 'pas un objet';
   if (typeof o.p !== 'string' || !UUID.test(o.p)) return 'joueur';
+  // (la visite, à l'ouverture de la page : ni partie, ni âge, ni temps)
+  if (o.k === 'visit') {
+    if (!oneOf(LANGS, o.l)) return 'langue';
+    if (typeof o.b !== 'string' || !VERSION.test(o.b)) return 'version';
+    const v: Visit = { k: 'visit', p: o.p, l: o.l, b: o.b };
+    const f = cleanHost(o.f);
+    if (f) v.f = f;
+    return v;
+  }
   if (typeof o.s !== 'string' || !UUID.test(o.s)) return 'partie';
   if (!oneOf(KINDS, o.k)) return 'type';
   if (!Number.isInteger(o.t) || o.t < 0 || o.t > 3600) return 'secondes';
@@ -86,6 +129,10 @@ export function parsePing(text: string): Ping | string {
   // (de même pour le site d'où vient le joueur)
   const f = cleanHost(o.f);
   if (f) ping.f = f;
+  // (l'état du tutoriel et les conditions de l'âge : illisibles, laissés de côté)
+  const u = cleanTuto(o.u);
+  if (u) ping.u = u;
+  if (Number.isInteger(o.c) && Number.isInteger(o.q) && o.q > 0 && o.q <= 64 && o.c >= 0 && o.c <= o.q) { ping.c = o.c; ping.q = o.q; }
   return ping;
 }
 
@@ -102,6 +149,8 @@ export function creditedSeconds(ping: Pick<Ping, 'k' | 't'>, now: number, last: 
 /** Plafonds par jour (heure de Paris) : au-delà, les nouveaux joueurs ou les nouvelles parties sont refusés jusqu'au lendemain */
 export const MAX_NEW_PLAYERS_DAY = 3000;
 export const MAX_NEW_SESSIONS_DAY = 15000;
+/** et les nouvelles pages ouvertes (un joueur qui ouvre la page pour la première fois) */
+export const MAX_NEW_VISITS_DAY = 5000;
 /** Durée de conservation : l'identifiant du joueur est retiré, et les données effacées, après 13 mois (396 jours) */
 export const KEEP_DAYS = 396;
 

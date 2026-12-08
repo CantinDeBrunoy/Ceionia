@@ -812,6 +812,19 @@ export class Tutorial {
     this.show(0);
   }
 
+  /**
+   * L'état du tutoriel pour la mesure d'audience (`audience.ts`) : l'étape en cours de la suite principale, `done` (fini),
+   * `skip:<étape>` (mis de côté à cette étape), `off` (désactivé à l'accueil) ; rien au bac à sable, ni dans une partie
+   * reprise sans état (ou un ancien état qui ne dit pas comment il s'est arrêté). Un chapitre en cours ne change rien
+   */
+  audienceState(): string | undefined {
+    if (this.off) return undefined;
+    if (this.guiding) return this.steps[this.i]?.id;
+    if (this.menuOff) return 'off';
+    if (this.end === 'done') return 'done';
+    return this.end === 'skip' ? `skip:${this.steps[this.i]?.id}` : undefined;
+  }
+
   /** L'état à enregistrer */
   private state(): TutoState {
     return {

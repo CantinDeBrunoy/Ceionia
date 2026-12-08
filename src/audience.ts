@@ -1,7 +1,9 @@
 /**
  * Mesure d'audience anonyme (voir docs/mesure-audience.md) : combien de joueurs différents, combien de temps, jusqu'à quel âge.
  * Un identifiant de joueur tiré au hasard (gardé dans le localStorage), un identifiant par partie lancée, le nom de l'île, et un signal à
- * `POST /api/ping` au lancement (avec le site d'où vient le joueur, s'il vient d'un autre), à chaque passage d'âge et toutes les 60 s de jeu, onglet visible. Ni nom, ni empreinte.
+ * `POST /api/ping` à l'ouverture de la page (`sendVisit`, avant le chargement), au lancement d'une partie (avec le site d'où vient le
+ * joueur, s'il vient d'un autre), à chaque passage d'âge et toutes les 60 s de jeu, onglet visible. Les signaux de partie portent aussi
+ * l'état du tutoriel et les conditions remplies vers l'âge suivant. Ni nom, ni empreinte.
  * Le temps ne compte qu'avec un geste du joueur dans les 2 dernières minutes. L'identifiant change au bout de 13 mois.
  * Le joueur peut la refuser (Paramètres › Divers) : l'identifiant est alors effacé. Rien ne part en développement ni dans les tests, sauf `?mesure` en
  * développement (le serveur de Vite renvoie alors /api vers `wrangler dev`, port 8787)
@@ -28,6 +30,10 @@ export interface AudienceState {
   guided?(): boolean;
   /** le nom de l'île, choisi avec le blason */
   isle(): string;
+  /** l'état du tutoriel (`Tutorial.audienceState`) : étape, `done`, `skip:<étape>`, `off` ; rien au bac à sable ou sans état */
+  tuto?(): string | undefined;
+  /** les conditions remplies vers l'âge suivant et leur nombre (`Sim.ageProgress`) ; null au dernier âge et au bac à sable */
+  progress?(): { met: number; total: number } | null;
 }
 /** `at` : création de l'identifiant (ms) ; refus : `{ off: true }` sans identifiant */
 interface Store { id?: string; at?: number; off?: boolean }
@@ -90,6 +96,16 @@ export function payload(player: string, session: string, kind: 'start' | 'tick' 
   if (launch) o.r = launch;
   if (st.guided?.()) o.g = 1;
   if (launch && from) o.f = from;
+  const u = st.tuto?.(), c = st.progress?.();
+  if (u) o.u = u;
+  if (c) { o.c = c.met; o.q = c.total; }
+  return JSON.stringify(o);
+}
+
+/** Le signal de visite : la page ouverte, sans partie (voir `worker/ping.ts` › `Visit`) */
+export function visitPayload(player: string, lang: 'fr' | 'en', from?: string) {
+  const o: Record<string, unknown> = { p: player, k: 'visit', l: lang, b: VERSION };
+  if (from) o.f = from;
   return JSON.stringify(o);
 }
 
@@ -126,6 +142,15 @@ function send(body: string) {
     if (navigator.sendBeacon?.(url, new Blob([body], { type: 'text/plain' }))) return;
     void fetch(url, { method: 'POST', body, keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
   } catch { /* rien */ }
+}
+
+/**
+ * La page vient de s'ouvrir (appelé au tout début de `boot`, avant le chargement des modèles) : un signal de visite, pour
+ * compter ceux qui ouvrent la page sans jamais lancer de partie. Rien si refusée, en développement ou dans les tests
+ */
+export function sendVisit(lang: 'fr' | 'en') {
+  if (!wanted() || audienceOff()) return;
+  send(visitPayload(playerId(), lang, referrerHost(document.referrer, location.href)));
 }
 
 export interface Audience { ageUp(): void; stop(): void }

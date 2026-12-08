@@ -2,7 +2,7 @@
 
 > Fichiers : `src/ui/tutorial.ts` (la bulle, la suite principale, l'état enregistré, le moteur des chapitres), `src/ui/tutorialChapters.ts` (les chapitres de l'île du portail, des Enfers et de l'archipel, et les textes de tous), `src/ui/tutorialRail.ts` (le chapitre de la première ligne de train), `src/ui/portalChoice.ts` (la carte du choix PvE), `src/main.ts` (création, déclencheurs, messages sans tutoriel), `src/style.css` (bloc « Tutoriel guidé »), `src/i18n/en/tutorial.ts` (anglais)
 > Tests : `tests/tutoriel.test.ts`, `tests/bulleTutoriel.test.ts`, `tests/tutorielChapitres.test.ts`, `tests/guidePremiereLigne.test.ts`, `tests/invasion.test.ts` (le tutoriel ne lit pas le PvE)
-> Voir aussi : [interface.md](interface.md), [portail-ile.md](portail-ile.md), [enfers.md](enfers.md), [armee-combat.md](armee-combat.md), [sauvegarde.md](sauvegarde.md), [traduction.md](traduction.md)
+> Voir aussi : [interface.md](interface.md), [portail-ile.md](portail-ile.md), [enfers.md](enfers.md), [armee-combat.md](armee-combat.md), [sauvegarde.md](sauvegarde.md), [traduction.md](traduction.md), [mesure-audience.md](mesure-audience.md) (l’état du tutoriel dans les signaux, `Tutorial.audienceState`)
 
 ## En bref
 Une bulle guide le joueur pas à pas. Elle se place à côté de l'élément dont elle parle, qu'entoure un anneau (`#tutoRing`) :
@@ -204,6 +204,10 @@ Clé `village-lowpoly:v1:tutorial` du `localStorage`, lue par `parseState`, écr
 - Guerre : le chapitre de l'île lit les défenses (`isleDefenses`), l'armée, `invasionNeed`, `Command.lastOrder` par le
   `ChapterHost`. Le tutoriel principal, lui, ne lit rien du PvE (facultatif).
 - Aides militaires (`warTips.ts`) : muettes tant que la bulle est active ; celles qu'un chapitre a dites ne reviennent pas.
+- Mesure d'audience : `Tutorial.audienceState` donne l'état envoyé dans chaque signal de partie (l'étape, `done`,
+  `skip:<étape>`, `off`, rien au bac à sable). Les identifiants des étapes de la suite principale sont repris dans `TUTO_STEPS`
+  de `worker/ping.ts` (un test les compare) : une étape ajoutée ou déplacée s'y reporte, voir
+  [mesure-audience.md](mesure-audience.md).
 
 ## Pièges et invariants
 - Bac à sable : `new Tutorial(…, off = world.sandbox)` ne lit ni n'écrit l'état enregistré (le choix du joueur pour ses autres parties reste intact), et `chapter()` ne lance aucun chapitre (voir [bac-a-sable.md](bac-a-sable.md)).
