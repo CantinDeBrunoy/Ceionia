@@ -24,6 +24,8 @@ export interface AudienceState {
   mode(): AudienceMode;
   difficulty(): 'normal' | 'easy' | 'sandbox';
   lang(): 'fr' | 'en';
+  /** la partie guidée, à part du vrai village (champ `g` du signal) */
+  guided?(): boolean;
 }
 /** `at` : création de l'identifiant (ms) ; refus : `{ off: true }` sans identifiant */
 interface Store { id?: string; at?: number; off?: boolean }
@@ -84,6 +86,7 @@ export function payload(player: string, session: string, kind: 'start' | 'tick' 
     b: VERSION,
   };
   if (launch) o.r = launch;
+  if (st.guided?.()) o.g = 1;
   return JSON.stringify(o);
 }
 

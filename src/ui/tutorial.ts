@@ -3,6 +3,7 @@ import { ic } from './icons';
 import { tr, localize } from '../i18n';
 import type { UI, UIHost } from './ui';
 import { DEFAULT_DIFFICULTY, type Difficulty } from '../sim/difficulty';
+import { guidedOn, GUIDED_SLOT } from '../save/save';
 import { layoutKeys } from '../core/controls';
 import { GEAR, GEAR_BY, GearId, dangersOf, gearCurrent } from '../sim/gear';
 import { MISSIONS } from '../sim/missions';
@@ -35,10 +36,14 @@ export const TUTO_TEXT = {
     off: 'Désactivé',
     restart: 'Recommencer',
     guided: 'Nouvelle partie guidée',
-    guidedHint: 'Une partie neuve, guidée depuis le début. « Recommencer » reprend plutôt le tutoriel dans ce village.',
-    guidedHintSandbox: 'Une partie neuve dans le mode conseillé, guidée depuis le début.',
-    guidedAsk: 'Une nouvelle partie commence, guidée depuis la première étape. Elle remplace votre village actuel : exportez-le d’abord si vous voulez le garder.',
-    guidedOk: 'Nouvelle partie',
+    guidedHint: 'Une partie à part, guidée depuis le début. Votre village est gardé tel quel, vous y revenez quand vous voulez. « Recommencer » reprend plutôt le tutoriel dans ce village.',
+    guidedHintSandbox: 'Une partie à part dans le mode conseillé, guidée depuis le début. Votre village est gardé tel quel, vous y revenez quand vous voulez.',
+    home: 'Retour à mon village',
+    homeMenu: 'Retour à l’accueil',
+    homeHint: 'Vous jouez la partie guidée. Votre village vous attend tel que vous l’avez laissé.',
+    homeHintNone: 'Vous jouez la partie guidée. L’accueil vous laisse ensuite commencer votre propre village.',
+    doneHome: 'Tutoriel terminé ! Revenir à votre village ? Vous pouvez aussi continuer cette partie guidée.',
+    doneMenu: 'Tutoriel terminé ! Revenir à l’accueil pour commencer votre propre village ? Vous pouvez aussi continuer cette partie guidée.',
     hintOn: (i: number, n: number, title: string) => tr('Une bulle vous guide pas à pas. Étape {i} sur {n} : « {title} ».', { i, n, title }),
     hintOff: (i: number, n: number, title: string) => tr('Mis de côté à l’étape {i} sur {n} (« {title} ») : le réactiver le reprend là, « Recommencer » repart du début.', { i, n, title }),
     hintNew: 'Une bulle vous guide pas à pas : caméra, construction, besoins, âges et expéditions.',
@@ -208,7 +213,9 @@ export interface Chapter {
   away?(): boolean;
 }
 
-const KEY = 'village-lowpoly:v1:tutorial';
+/** l'état du tutoriel ; la partie guidée a le sien, celui du vrai village n'est pas touché (voir `guidedOn`) */
+const KEY_REAL = 'village-lowpoly:v1:tutorial';
+const keyOf = () => (guidedOn() ? `${KEY_REAL}:${GUIDED_SLOT}` : KEY_REAL);
 
 /**
  * L'état enregistré. Les anciens états n'ont que `on` et `step` (le numéro d'étape dans `LEGACY`) : finir et passer y
@@ -277,6 +284,9 @@ export function guidedMode(d: Difficulty): Difficulty {
   return d === 'sandbox' ? DEFAULT_DIFFICULTY : d;
 }
 
+/** Prépare le tutoriel de la partie guidée, dans son propre état (appelé une fois passé à la partie guidée : `setGuided`) */
+export function writeGuidedState() { writeState(guidedState()); }
+
 /**
  * La suite principale est-elle en cours au chargement d'une partie ? Une partie neuve la relance, sauf si le joueur l'a
  * désactivée à l'accueil (l'avoir finie ou passée dans une autre partie ne compte pas) ; une partie reprise garde son état
@@ -323,10 +333,10 @@ export function retired(s: TutoState | null): TutoState | null {
 }
 
 function readState(): TutoState | null {
-  try { return parseState(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { return null; }
+  try { return parseState(JSON.parse(localStorage.getItem(keyOf()) || 'null')); } catch { return null; }
 }
 function writeState(s: TutoState) {
-  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ }
+  try { localStorage.setItem(keyOf(), JSON.stringify(s)); } catch { /* ignore */ }
 }
 
 /**
@@ -789,6 +799,11 @@ export class Tutorial {
     this.guiding = false;
     this.hide();
     this.ui.info(TUTO_TEXT.finished);
+    // la partie guidée finie : le joueur peut rentrer chez lui (ou continuer ici, le bouton reste dans les réglages)
+    if (guidedOn()) {
+      const T = TUTO_TEXT.settings, home = this.host.hasHome();
+      void this.ui.ask(home ? T.doneHome : T.doneMenu, home ? T.home : T.homeMenu).then((yes) => { if (yes) this.host.backHome(); });
+    }
   }
 
   /** « Recommencer » : la suite principale repart du début, et les chapitres se remontreront à leur heure */
@@ -982,9 +997,13 @@ export class Tutorial {
   /** Sa ligne dans l'onglet Partie des réglages */
   settingsHtml() {
     const T = TUTO_TEXT.settings;
+    const home = this.host.hasHome();
+    // (pendant la partie guidée : le retour au vrai village d'abord)
+    const back = guidedOn() ? `<div class="row"><button id="gTutoHome" class="active">${ic('house', 16)} ${home ? T.home : T.homeMenu}</button></div>
+      <p class="hint">${home ? T.homeHint : T.homeHintNone}</p>` : '';
     const guided = `<div class="row"><button id="gTutoGuided">${ic('book', 16)} ${T.guided}</button></div>`;
-    if (this.off) return `<h4>${T.title}</h4><p class="hint">${TUTO_TEXT.sandbox}</p>${guided}<p class="hint">${T.guidedHintSandbox}</p>`;
-    return `<h4>${T.title}</h4>
+    if (this.off) return `<h4>${T.title}</h4>${back}<p class="hint">${TUTO_TEXT.sandbox}</p>${guided}<p class="hint">${T.guidedHintSandbox}</p>`;
+    return `<h4>${T.title}</h4>${back}
       <div class="row"><label>${T.label}</label><button id="gTuto" class="${this.on ? 'active' : ''}">${this.on ? T.on : T.off}</button><button id="gTutoRestart">${ic('restart', 16)} ${T.restart}</button></div>
       <p class="hint" id="gTutoHint">${this.settingsHint()}</p>
       ${guided}<p class="hint">${T.guidedHint}</p>`;
@@ -998,15 +1017,14 @@ export class Tutorial {
 
   /**
    * Activé : la bulle reprend là où on l'avait laissée (la fenêtre se ferme pour la laisser voir) ; « Recommencer » : au début,
-   * dans ce village. « Nouvelle partie guidée » : après confirmation (`ask`), une partie neuve qui rejoue tout le tutoriel
+   * dans ce village. « Nouvelle partie guidée » : une partie à part qui rejoue tout le tutoriel, sans toucher au village
+   * (voir `Game.guidedGame`) ; « Retour à mon village » en sort
    */
-  bindSettings(ov: HTMLElement, close: () => void, ask: (message: string, ok: string) => Promise<boolean>) {
+  bindSettings(ov: HTMLElement, close: () => void) {
     const T = TUTO_TEXT.settings;
-    ov.querySelector<HTMLButtonElement>('#gTutoGuided')!.onclick = async () => {
-      if (!(await ask(T.guidedAsk, T.guidedOk))) return;
-      writeState(guidedState());
-      this.host.newGame(guidedMode(this.host.world.difficulty));
-    };
+    ov.querySelector<HTMLButtonElement>('#gTutoGuided')!.onclick = () => this.host.guidedGame(guidedMode(this.host.world.difficulty));
+    const home = ov.querySelector<HTMLButtonElement>('#gTutoHome');
+    if (home) home.onclick = () => this.host.backHome();
     if (this.off) return;
     const b = ov.querySelector<HTMLButtonElement>('#gTuto')!;
     b.onclick = () => {

@@ -52,7 +52,7 @@ describe('mesure d’audience : validation des signaux', () => {
       ['joueur', { p: 'pas-un-uuid' }], ['joueur', { p: P.toUpperCase() }], ['partie', { s: 3 }], ['type', { k: 'boom' }],
       ['secondes', { t: -1 }], ['secondes', { t: 1.5 }], ['secondes', { t: 99999 }], ['âge', { a: 6 }], ['âge', { a: '2' }],
       ['mode', { m: 'admin' }], ['difficulté', { d: 'hard' }], ['langue', { l: 'de' }], ['version', { b: '<script>' }],
-      ['version', { b: 'x'.repeat(33) }], ['lancement', { r: 'peut-être' }],
+      ['version', { b: 'x'.repeat(33) }], ['lancement', { r: 'peut-être' }], ['partie guidée', { g: 2 }], ['partie guidée', { g: true }],
     ];
     for (const [why, o] of bad) expect(parsePing(js({ ...ok, ...o }))).toBe(why);
     expect(parsePing('{')).toBe('JSON illisible');
@@ -450,6 +450,11 @@ describe('mesure d’audience : côté jeu', () => {
   it('le signal du jeu passe la validation du serveur', () => {
     const p = parsePing(payload(uuid(), uuid(), 'start', 0, st, 'continue'));
     expect(p).toMatchObject({ k: 'start', a: 3, m: 'hell', l: 'en', r: 'continue' });
+    expect(p).not.toHaveProperty('g');
+  });
+  it('la partie guidée est marquée à part (g: 1), et le serveur la garde', () => {
+    expect(parsePing(payload(uuid(), uuid(), 'tick', 60, { ...st, guided: () => true }))).toMatchObject({ k: 'tick', g: 1 });
+    expect(parsePing(payload(uuid(), uuid(), 'tick', 60, { ...st, guided: () => false }))).not.toHaveProperty('g');
   });
   it('l’identifiant change au bout de 13 mois, le refus l’efface', () => {
     const t = Date.UTC(2026, 0, 1);

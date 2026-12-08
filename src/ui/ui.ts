@@ -84,6 +84,11 @@ export interface UIHost {
   exportSave(): void;
   importFile(f: File): void;
   newGame(difficulty: Difficulty, age?: number): void;
+  /** la partie guidée, à part du vrai village (voir `save.ts` › `guidedOn`), et le retour au vrai village (l'accueil sans lui) */
+  guidedGame(difficulty: Difficulty): void;
+  backHome(): void;
+  /** le vrai village existe (le retour y mène, sinon à l'accueil) */
+  hasHome(): boolean;
   toMenu(): void;
   setPhoto(on: boolean): void;
   capture(): void;
@@ -2315,6 +2320,9 @@ export class UI {
     return it;
   }
 
+  /** Une question au joueur, « Annuler » ou `ok` */
+  ask(message: string, ok: string) { return confirmBox(this.root, message, ok); }
+
   /** Une annonce discrète : seulement dans la cloche */
   info(msg: string) { this.toast(msg, undefined, 'info'); }
 
@@ -3944,7 +3952,7 @@ export class UI {
     fi.onchange = () => { if (fi.files?.[0]) h.importFile(fi.files[0]); };
     q('#gNew').onclick = async () => { const r = await chooseDifficulty(this.root, { current: h.world.difficulty, age: h.world.sandbox ? h.sim.age : 0, note: DIFF_TEXT.restartNote, ok: DIFF_TEXT.restart }); if (r) h.newGame(r.d, r.age); };
     q('#gMenu').onclick = () => h.toMenu();
-    this.tutorial?.bindSettings(ov, close, (m, ok) => confirmBox(this.root, m, ok));
+    this.tutorial?.bindSettings(ov, close);
   }
 }
 

@@ -77,10 +77,47 @@ export interface SaveData {
   savedAt: number;
 }
 
-const KEY = (map: number) => `village-lowpoly:v1:slot:${map}`;
+/**
+ * La partie guidée (« Nouvelle partie guidée », Paramètres › Divers) vit dans son propre emplacement : tant qu'elle est en
+ * cours, toutes les lectures et écritures passent par la clé `guidee`, et le vrai village n'est jamais lu ni écrasé. Elle
+ * ne dure que dans l'onglet, de rechargement en rechargement (`AUTOSTART`) : l'accueil et le lancement suivant du jeu
+ * reprennent le vrai village
+ */
+export const GUIDED_SLOT = 'guidee';
+/** l'onglet joue la partie guidée (`sessionStorage`, lu au lancement par `resumeGuided`) */
+const GUIDED_KEY = 'village-lowpoly:guidee';
+let guided = false;
+
+/** La partie guidée est-elle en cours ? */
+export const guidedOn = () => guided;
+
+/** Passe à la partie guidée ou en sort, pour cet onglet */
+export function setGuided(on: boolean) {
+  guided = on;
+  try { if (on) sessionStorage.setItem(GUIDED_KEY, '1'); else sessionStorage.removeItem(GUIDED_KEY); } catch { /* ignore */ }
+}
+
+/**
+ * Au lancement : la partie guidée continue seulement si la page a été rechargée pour la relancer (`autostart` : la partie
+ * reprend d'elle-même, langue, carte graphique, traversée). L'accueil ramène toujours au vrai village
+ */
+export function resumeGuided(autostart: boolean) {
+  let on = false;
+  try { on = autostart && sessionStorage.getItem(GUIDED_KEY) === '1'; } catch { /* ignore */ }
+  setGuided(on);
+  return on;
+}
+
+const SLOT = (id: number | string) => `village-lowpoly:v1:slot:${id}`;
+const KEY = (map: number) => SLOT(guided ? GUIDED_SLOT : map);
 /** une sauvegarde illisible, mise de côté au lancement d'une partie (la nouvelle ne l'écrase pas) */
-const ASIDE_KEY = (map: number) => `village-lowpoly:v1:aside:${map}`;
+const ASIDE_KEY = (map: number) => `village-lowpoly:v1:aside:${guided ? GUIDED_SLOT : map}`;
 const SETTINGS_KEY = 'village-lowpoly:v1:settings';
+
+/** Le vrai village de la carte existe-t-il ? (même pendant la partie guidée : sa clé est regardée, pas chargée) */
+export function hasHome(map: number): boolean {
+  try { return localStorage.getItem(SLOT(map)) !== null; } catch { return false; }
+}
 
 export function saveSlot(d: SaveData): boolean {
   try { localStorage.setItem(KEY(d.map), JSON.stringify(d)); return true; } catch { return false; }

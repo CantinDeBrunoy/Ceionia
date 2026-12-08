@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { TUTO_TEXT, tutoGear, guidedState, guidedMode, parseState, startsOn, stepIndex, chapterDue, setAside } from '../src/ui/tutorial';
+import { TUTO_TEXT, tutoGear, guidedState, guidedMode, parseState, startsOn, stepIndex, chapterDue, setAside, writeGuidedState, tutorialOn } from '../src/ui/tutorial';
+import { saveSlot, loadSlot, openSlot, deleteSlot, setGuided, resumeGuided, guidedOn, hasHome, type SaveData } from '../src/save/save';
+import { mapDef } from '../src/world/mapgen';
 import { DEFAULT_DIFFICULTY } from '../src/sim/difficulty';
 import { isZoned } from '../src/build/zones';
 
@@ -54,5 +56,67 @@ describe('tutoriel : nouvelle partie guidée', () => {
     expect(guidedMode('easy')).toBe('easy');
     expect(guidedMode('normal')).toBe('normal');
     expect(guidedMode('sandbox')).toBe(DEFAULT_DIFFICULTY);
+  });
+});
+
+describe('tutoriel : la partie guidée vit à part', () => {
+  const store = new Map<string, string>(), session = new Map<string, string>();
+  const writes: string[] = [];
+  (globalThis as any).localStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => { writes.push(k); store.set(k, v); },
+    removeItem: (k: string) => { writes.push(k); store.delete(k); },
+  };
+  (globalThis as any).sessionStorage = {
+    getItem: (k: string) => session.get(k) ?? null,
+    setItem: (k: string, v: string) => void session.set(k, v),
+    removeItem: (k: string) => void session.delete(k),
+  };
+  const MAP = 3, REAL = `village-lowpoly:v1:slot:${MAP}`, TUTO = 'village-lowpoly:v1:tutorial';
+  const save = (pop: number): SaveData => ({ v: 1, map: MAP, seed: 7, world: { n: mapDef(MAP)!.sizes[0], heights: [] }, age: 1, pop, seasonT: 0, hour: 8, settings: {} as SaveData['settings'], savedAt: 1 });
+
+  it('le vrai village n’est jamais écrit pendant la partie guidée, et se recharge intact', () => {
+    store.clear(); session.clear(); setGuided(false);
+    saveSlot(save(42));
+    store.set(TUTO, JSON.stringify({ on: false, step: 0, end: 'done', off: true }));
+    const real = store.get(REAL), tuto = store.get(TUTO);
+    writes.length = 0;
+    // ce que fait `Game.guidedGame`, puis une partie qui se joue, se sauve et se recommence
+    setGuided(true);
+    deleteSlot(MAP);
+    writeGuidedState();
+    expect(openSlot(MAP).save).toBeNull();
+    expect(tutorialOn()).toBe(true);
+    saveSlot(save(5));
+    expect(loadSlot(MAP)!.pop).toBe(5);
+    expect(hasHome(MAP)).toBe(true);
+    expect(writes).not.toContain(REAL);
+    expect(writes).not.toContain(TUTO);
+    // un rechargement dans l'onglet (langue, carte graphique) garde la partie guidée
+    expect(resumeGuided(true)).toBe(true);
+    expect(loadSlot(MAP)!.pop).toBe(5);
+    // le retour, ou l'accueil : le vrai village et son tutoriel tels qu'ils étaient
+    setGuided(false);
+    expect(store.get(REAL)).toBe(real);
+    expect(store.get(TUTO)).toBe(tuto);
+    expect(loadSlot(MAP)!.pop).toBe(42);
+    expect(tutorialOn()).toBe(false);
+  });
+
+  it('au lancement suivant, ou par l’accueil, c’est le vrai village qui reprend', () => {
+    setGuided(true);
+    expect(resumeGuided(false)).toBe(false);
+    expect(guidedOn()).toBe(false);
+    expect(session.size).toBe(0);
+    // (un nouvel onglet : rien dans sessionStorage, même relancé de lui-même)
+    expect(resumeGuided(true)).toBe(false);
+  });
+
+  it('sans vrai village, le retour mène à l’accueil', () => {
+    store.clear();
+    setGuided(true);
+    saveSlot(save(5));
+    expect(hasHome(MAP)).toBe(false);
+    setGuided(false);
   });
 });

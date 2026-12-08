@@ -31,6 +31,7 @@ Un signal (`POST /api/ping`, texte JSON de moins de 600 octets) contient :
 | `l` | langue : `fr`, `en` |
 | `b` | version du build (`AAAA-MM-JJ.commit`, `__BUILD__` de `vite.config.ts`) |
 | `r` | au lancement : `new` ou `continue` |
+| `g` | `1` : la partie guidée (« Nouvelle partie guidée », Paramètres › Divers, à part du vrai village, voir [tutoriel.md](tutoriel.md)) ; absent : une partie ordinaire. Facultatif, ajouté le 9 déc. 2026 : `parsePing` l'accepte (toute autre valeur est refusée) et le garde dans `Ping.g`, mais il n'est **pas encore rangé en base** (une colonne demandera une migration) : en attendant, une partie guidée compte comme une partie ordinaire dans `/bo` |
 
 **Jamais** : nom, empreinte du navigateur, contenu de la partie. **L'adresse IP** n'est jamais écrite : elle sert seulement de
 clé aux limiteurs de Cloudflare, qui comptent en mémoire quelques secondes. Le jeu ne contacte aucun autre site : les polices

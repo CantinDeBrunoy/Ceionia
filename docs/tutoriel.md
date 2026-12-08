@@ -84,13 +84,23 @@ de l'allié, la première ligne de train. Ils ne se montrent qu'une fois.
 - **Rejouer** (27 nov. 2026, demande de l'auteur) : deux boutons dans Paramètres › Divers › Tutoriel.
   - « Recommencer » : la bulle repart de la première étape **dans ce village**. Les étapes de pose déjà faites passent
     d'elles-mêmes.
-  - « Nouvelle partie guidée » : après une confirmation (« Elle remplace votre village actuel : exportez-le d'abord… »),
-    une partie neuve sur la même carte, au même mode (le bac à sable donne le mode conseillé, `DEFAULT_DIFFICULTY`), avec tout le tutoriel depuis
-    la première étape, chapitres compris, même s'il avait été désactivé à l'accueil. La sauvegarde de la carte est
-    remplacée, comme « Recommencer cette carte ». Le bouton est aussi là au bac à sable, sous « Pas de tutoriel au bac à sable ».
-  - Code : `Tutorial.bindSettings(ov, close, ask)` (`ask` : `confirmBox`, passé par `ui.ts`) écrit `guidedState()` (en
-    cours, étape 0, aucun chapitre vu, sans `off`) puis `host.newGame(guidedMode(difficulté))`, qui efface la sauvegarde
-    de la carte et recharge la page. La partie neuve (`startsOn`) montre l'étape 1.
+  - « Nouvelle partie guidée » (9 déc. 2026, forme validée par l'auteur) : une partie **à part**, sur la même carte, au même
+    mode (le bac à sable donne le mode conseillé, `DEFAULT_DIFFICULTY`), avec tout le tutoriel depuis la première étape,
+    chapitres compris, même s'il avait été désactivé à l'accueil. Pas de confirmation : le vrai village n'est **jamais lu ni
+    écrasé**. La partie guidée a son propre emplacement de sauvegarde (`…:slot:guidee`) et son propre état du tutoriel
+    (`…:tutorial:guidee`), voir [sauvegarde.md](sauvegarde.md). Le bouton est aussi là au bac à sable, sous « Pas de tutoriel
+    au bac à sable ». (La première forme, 27 nov., remplaçait le village après une confirmation.)
+  - « Retour à mon village » : en tête de la section Tutoriel pendant la partie guidée, et proposé à la fin du tutoriel
+    (« Terminer », une question : le joueur peut aussi continuer la partie guidée). La partie guidée est sauvegardée, puis le
+    vrai village se recharge tel qu'il était. Sans vrai village (nouveau joueur), le bouton dit « Retour à l'accueil » et y mène.
+    L'accueil (« Revenir au menu ») et le lancement suivant du jeu reprennent aussi le vrai village : la partie guidée ne dure
+    que dans l'onglet (rechargements par la langue, la carte graphique ou la traversée compris).
+  - Code : `Tutorial.bindSettings` appelle `host.guidedGame(guidedMode(difficulté))` (`Game.guidedGame` : sauvegarde la
+    partie en cours, `setGuided(true)`, efface l'emplacement guidé, écrit `guidedState()` par `writeGuidedState` (en cours,
+    étape 0, aucun chapitre vu, sans `off`), relance la page en partie neuve) et `host.backHome()` (`Game.backHome` :
+    sauvegarde, `setGuided(false)`, relance sur le vrai village si `hasHome`, sinon l'accueil). `Tutorial.finish` pose la
+    question du retour si `guidedOn()`. La mesure d'audience marque ses signaux `g: 1` (voir [mesure-audience.md](mesure-audience.md)).
+    Tests : `tests/tutoriel.test.ts`.
 - **Chapitre « Affronter les démons »** (`pve`) : **plus lancé** depuis le passage direct (22 nov. 2026, décision de l'auteur :
   le choix « Les Enfers » joue la cinématique et mène tout droit aux Enfers, voir [enfers.md](enfers.md)). Le code reste
   (`Game.pveStart` ne l'appelle que si `War.direct` est faux, c'est-à-dire jamais en jeu). Ce qu'il faisait (3 étapes depuis le 17 nov. 2026 : plus d'invasion, plus de tour de garde), lancé par le bouton « Affronter les démons » de la carte du

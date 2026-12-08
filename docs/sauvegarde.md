@@ -10,6 +10,7 @@ Une partie se sauve dans le `localStorage` du navigateur, en un seul JSON, **un 
 ## Règles du jeu
 - Reprise : l'écran d'accueil propose « Reprendre mon village » avec le mode, l'âge, la population et « sauvegardé il y a 5 min » (`savedAgo`).
 - Une partie neuve sur une carte qui a déjà une sauvegarde demande une confirmation (elle l'écrase). « Recommencer cette carte » (Réglages › Partie) efface l'emplacement (`deleteSlot`), propose la difficulté, recharge la page.
+- **Partie guidée** (9 déc. 2026, décision de l'auteur) : « Nouvelle partie guidée » (Paramètres › Divers) joue dans son propre emplacement (`…:slot:guidee`) et son propre état du tutoriel (`…:tutorial:guidee`). Le vrai village n'est **jamais lu ni écrit** pendant ce temps, « Retour à mon village » le recharge tel quel. Elle ne dure que dans l'onglet : l'accueil et le lancement suivant du jeu reprennent le vrai village. Voir [tutoriel.md](tutoriel.md).
 - Export : bouton Exporter (Réglages › Partie), fichier `ceionia-{date}.json` (avant le 16 nov. 2026 : `ceionia-carte4-{date}.json`, d'après l'id 3 du Continent ; le nom ne compte pas à l'import). Import : bouton Importer (écran d'accueil et Réglages) ; il **remplace** l'emplacement de la carte du fichier, puis la partie se charge.
 - Une expédition en route n'est pas sauvegardée : au chargement, l'équipement qu'elle emportait revient en réserve (`ExpState.away`) et ses chevaux à l'écurie (`riding` relu à 0).
 - Une sauvegarde illisible (JSON abîmé, refusée par `validate`, ou `fromJSON` qui jette) n'est jamais écrasée en silence : l'accueil dit pourquoi elle ne peut pas se lire, et au lancement elle est **mise de côté** (clé `…:aside:{carte}`) avant que la partie neuve ne commence ; un message le dit, et un clic dessus la télécharge telle quelle.
@@ -36,9 +37,10 @@ Une partie se sauve dans le `localStorage` du navigateur, en un seul JSON, **un 
 | Clé | Contenu | Défini dans |
 |---|---|---|
 | `village-lowpoly:v1:slot:{carte}` | la partie (`SaveData`) | `save/save.ts` (`KEY`) |
+| `village-lowpoly:v1:slot:guidee` | la partie guidée (`SaveData`, carte dans `map` comme les autres) : remplace `{carte}` dans toutes les clés de partie tant que `guidedOn()` | `save/save.ts` (`GUIDED_SLOT`, `setGuided`, `resumeGuided`) |
 | `village-lowpoly:v1:aside:{carte}` | la dernière sauvegarde illisible, mise de côté au lancement (texte brut, une seule) | `save/save.ts` (`ASIDE_KEY`, `setAside`, `asideSlot`, `exportAside`) |
 | `village-lowpoly:v1:settings` | les réglages (`Settings`), copie globale | `save/save.ts` (`SETTINGS_KEY`) |
-| `village-lowpoly:v1:tutorial` | `{ on, step }` : tutoriel guidé activé et étape | `ui/tutorial.ts` (`KEY`) |
+| `village-lowpoly:v1:tutorial` | `{ on, step }` : tutoriel guidé activé et étape ; `…:tutorial:guidee` : celui de la partie guidée | `ui/tutorial.ts` (`KEY_REAL`, `keyOf`) |
 | `ceionia.aides` | `'1'` aides allumées (conseils du moment et bulles du volet militaire), `'0'` ou absente : éteintes | `ui/warTips.ts` (`HELP_KEY`, `helpOn`, `setHelpOn`), lue par `ui/ui.ts` (`help`) |
 | `ceionia.aidesMilitaires` | liste des bulles du volet militaire déjà vues | `ui/warTips.ts` (`SEEN_KEY`) |
 | `ceionia.controles` | `{ mode: 'mouse' \| 'keys', layout: 'azerty' \| 'qwerty' }` : comment le joueur déplace la vue ; absent : la fenêtre du choix s'ouvre au lancement d'une partie | `core/controls.ts` (`CONTROLS_KEY`) |
@@ -46,7 +48,7 @@ Une partie se sauve dans le `localStorage` du navigateur, en un seul JSON, **un 
 | `ceionia.bannieres` | clés des bannières « première fois » déjà montrées | `ui/notifs.ts` (`BANNER_KEY`) |
 | `ceionia.lang` | `fr` ou `en` | `i18n/index.ts` (`LANG_KEY`) |
 
-Le préfixe `village-lowpoly` est l'ancien nom du jeu : **ne pas le renommer** (les parties existantes disparaîtraient). `sessionStorage` : `village-lowpoly:autostart` (`AUTOSTART`) transmet « carte|continue » ou « carte|fresh|difficulté » d'un chargement de page au suivant.
+Le préfixe `village-lowpoly` est l'ancien nom du jeu : **ne pas le renommer** (les parties existantes disparaîtraient). `sessionStorage` : `village-lowpoly:autostart` (`AUTOSTART`) transmet « carte|continue » ou « carte|fresh|difficulté » d'un chargement de page au suivant ; `village-lowpoly:guidee` (`'1'`) dit que l'onglet joue la partie guidée. `resumeGuided`, tout au début de `boot`, ne la garde que si la page se relance d'elle-même (`AUTOSTART` présent : langue, carte graphique, traversée, « Nouvelle partie guidée ») ; sinon (accueil, nouvel onglet) elle l'efface.
 
 ### Lecture d'une sauvegarde
 1. `readSlot(carte)` : `JSON.parse` puis `validate` ; rend `{ save, error }` (rien : deux `null` ; illisible : `error` dit pourquoi), sans rien changer (l'accueil s'en sert). `loadSlot` n'en garde que `save`. `openSlot`, au lancement de la partie (constructeur de `Game`), met en plus de côté une sauvegarde illisible (`setAside` : déplacée, pas copiée, pour ne pas doubler la place prise). `validate` exige `v === 1`, `map` numérique, `world.heights` tableau, une carte qui existe (`mapDef`) et `world.n` parmi les tailles connues (`MapDef.sizes`) ; sinon erreur lisible (« Sauvegarde d'une ancienne version (carte plus petite) », « …carte qui n'existe plus… »). Elle ramène aussi `age` et `pop`, repris tels quels par le constructeur de `Game`, dans leurs bornes : âge entier de 0 à `AGES.length - 1` (un nombre écrit en texte est relu, l'illisible vaut 0), population positive ou nulle. Un fichier abîmé ou retouché (`"age": 9`) faisait planter la partie juste après le chargement, hors de la reprise sur erreur (test `sauvegardeChamps.test.ts`).
@@ -82,6 +84,7 @@ Le préfixe `village-lowpoly` est l'ancien nom du jeu : **ne pas le renommer** (
 - Quota : le `localStorage` fait environ 5 Mo ; la sauvegarde d'un grand village approche-t-elle de cette limite ? À vérifier.
 - La pause est sauvée telle qu'elle est : une sauvegarde prise pendant une pause passagère (cinématique, voyage) se recharge en pause.
 - `ceionia.aides` : un seul défaut, lu par `helpOn` (absente = aides éteintes). Le bouton des conseils et les bulles militaires disent donc toujours la même chose ; les bulles militaires ne paraissent qu'aides allumées.
+- **Partie guidée** : la bascule est un état du module `save.ts` (`guided`), lu par `KEY` et `ASIDE_KEY` et par la clé du tutoriel. Tout ce qui lit ou écrit une partie passe donc par elle sans le savoir. Seul `hasHome(carte)` regarde la clé du vrai village (sans la charger), pour dire où mène le retour. Un import (`Game.importFile`) en sort d'abord : le fichier importé devient le vrai village. « Recommencer cette carte » pendant la partie guidée recommence la partie guidée. Les réglages (`…:settings`) restent communs. Test : `tests/tutoriel.test.ts` (« la partie guidée vit à part »).
 - L'état « partie neuve ou reprise » vient de `!save` : `Tutorial` ne démarre qu'à une partie neuve.
 
 ## Pour modifier

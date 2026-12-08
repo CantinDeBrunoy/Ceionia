@@ -68,7 +68,7 @@ import { chooseBlason } from './ui/blason';
 import { setTeamBlason } from './render/teamPaint';
 import { Blason, readIsleName } from './sim/blason';
 import { Controls, loadControls, saveControls, guessLayout } from './core/controls';
-import { Tutorial } from './ui/tutorial';
+import { Tutorial, writeGuidedState } from './ui/tutorial';
 import { chapters } from './ui/tutorialChapters';
 import { railChapter, railWanted, stationPairs } from './ui/tutorialRail';
 import { isStation } from './sim/freight';
@@ -150,7 +150,7 @@ import type { TroopKind } from './sim/army';
 import { roadView } from './sim/diploRoad';
 import type { People } from './world/archipelago';
 import { nextGoal } from './sim/objective';
-import { SaveData, Settings, Quality, saveSlot, loadSlot, openSlot, setAside, exportAside, clockOf, readClock, deleteSlot, exportSave, readSaveFile, loadSettings, saveSettings, readCamSens, readSeasonsOff } from './save/save';
+import { SaveData, Settings, Quality, saveSlot, loadSlot, openSlot, setAside, exportAside, clockOf, readClock, deleteSlot, exportSave, readSaveFile, loadSettings, saveSettings, readCamSens, readSeasonsOff, guidedOn, setGuided, resumeGuided, hasHome } from './save/save';
 import { Difficulty, DEFAULT_DIFFICULTY, isDifficulty, rulesOf } from './sim/difficulty';
 import { AdaptiveQuality, GfxParams, MAX_LEVEL, paramsAt } from './render/adaptive';
 import { weakGpu, probeRenderer } from './render/gpu';
@@ -1239,6 +1239,8 @@ class Game implements UIHost {
   async importFile(f: File) {
     try {
       const d = await readSaveFile(f);
+      // (un village importé est un vrai village : la partie guidée s'arrête là)
+      setGuided(false);
       saveSlot(d);
       sessionStorage.setItem(AUTOSTART, `${d.map}|continue`);
       this.running = false;
@@ -1251,6 +1253,28 @@ class Game implements UIHost {
     this.running = false;
     location.reload();
   }
+  /**
+   * « Nouvelle partie guidée » : la partie en cours est sauvegardée là où elle est, puis une partie neuve commence dans
+   * l'emplacement de la partie guidée, avec tout le tutoriel. Le vrai village n'est plus ni lu ni écrit jusqu'au retour
+   */
+  guidedGame(difficulty: Difficulty) {
+    this.saveNow();
+    this.running = false;
+    setGuided(true);
+    deleteSlot(this.world.mapId);
+    writeGuidedState();
+    sessionStorage.setItem(AUTOSTART, `${this.world.mapId}|fresh|${difficulty}|0`);
+    location.reload();
+  }
+  /** « Retour à mon village » : la partie guidée est sauvegardée, puis le vrai village reprend tel quel (sans lui : l'accueil) */
+  backHome() {
+    this.saveNow();
+    this.running = false;
+    setGuided(false);
+    if (hasHome(this.world.mapId)) sessionStorage.setItem(AUTOSTART, `${this.world.mapId}|continue`);
+    location.reload();
+  }
+  hasHome() { return hasHome(this.world.mapId); }
   /** La mesure d'audience de la partie : le signal de lancement part, puis un par minute de jeu (voir `audience.ts`) */
   startAudience() {
     this.audience = startAudience({
@@ -1258,6 +1282,7 @@ class Game implements UIHost {
       mode: () => (this.world.sandbox ? 'sandbox' : this.mode === 'hell' ? 'hell' : this.isleCmd ? 'isle' : 'normal'),
       difficulty: () => this.world.difficulty,
       lang: getLang,
+      guided: guidedOn,
     }, this.launched);
   }
   toMenu() { this.saveNow(); this.running = false; location.reload(); }
@@ -4358,6 +4383,8 @@ async function boot() {
   const app = uiRoot.parentElement!;
   // (le monde qui vient de s'agrandir : la traversée de la cinématique tient lieu d'écran de chargement)
   const auto = sessionStorage.getItem(AUTOSTART), voyage = auto?.split('|')[2] === 'voyage';
+  // la partie guidée ne continue que dans une partie relancée d'elle-même ; l'accueil ramène au vrai village
+  resumeGuided(!!auto);
   // (une traversée d'avant, restée notée : rien à reprendre hors d'un rechargement de traversée)
   if (!voyage) clearFilmMark();
   // la traversée : la musique reprend tout de suite, avant même les modèles, là où le rechargement l'a coupée. Le joueur
