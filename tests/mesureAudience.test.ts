@@ -1,20 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AGE_NAMES, creditedSeconds, MAX_NEW_PLAYERS_DAY, MAX_SECONDS, parisDay, parisMidnight, parsePing, readBody, type Ping } from '../worker/ping';
+import { AGE_NAMES, creditedSeconds, MAX_NEW_PLAYERS_DAY, MAX_NEW_VISITS_DAY, MAX_SECONDS, parisDay, parisMidnight, parsePing, readBody, TUTO_STEPS, tutoRank, type Ping, type Visit } from '../worker/ping';
 import { dayBefore, duration, loadReport, PAGE, purge } from '../worker/stats';
-import { loginPage, playerColor, playerName, reportPage, sourceLabel } from '../worker/bo';
+import { loginPage, playerColor, playerName, reportPage, sourceLabel, tutoLabel } from '../worker/bo';
 import { newSession, sessionValid, SESSION_DAYS, STATE_SECONDS } from '../worker/auth';
-import { backOffice, ping, pingOrigin, recordPing, sourceOf, type Env } from '../worker/index';
+import { backOffice, ping, pingOrigin, recordPing, recordVisit, SOURCE_RE, sourceOf, type Env } from '../worker/index';
 import type { D1Database, D1Statement, RateLimit } from '../worker/d1';
 import { AGES } from '../src/build/catalog';
 import { VERSION } from '../src/version';
-import { audienceOff, ID_DAYS, payload, pingUrl, playerId, referrerHost, setAudienceOff, startAudience, uuid } from '../src/audience';
+import { audienceOff, ID_DAYS, payload, pingUrl, playerId, referrerHost, sendVisit, setAudienceOff, startAudience, uuid, visitPayload } from '../src/audience';
+import { Tutorial, TUTO_TEXT } from '../src/ui/tutorial';
 
 // ---------- un faux D1 : la vraie base SQLite en mémoire, avec le schéma des migrations ----------
 function fakeD1(): D1Database & { sql: DatabaseSync } {
   const sql = new DatabaseSync(':memory:');
-  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql', '0004_nom_ile.sql', '0005_source.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
+  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql', '0004_nom_ile.sql', '0005_source.sql', '0006_visites_tutoriel.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
   const stmt = (q: string, v: unknown[] = []): D1Statement & { exec(): unknown[] } => ({
     bind: (...b: unknown[]) => stmt(q, b),
     exec: () => sql.prepare(q).all(...(v as never[])).map((r) => ({ ...r })),
@@ -435,7 +436,7 @@ describe('mesure d’audience : rapport calculé par la base', () => {
     pl.run('b', NOW - 4 * day, NOW - 3 * day, 1200, 2, 'en', 'x');
     pl.run('c', NOW - 11 * day, NOW - 10 * day, 60, 0, '<b>', 'x');
     pl.run('d', NOW - 2 * day, NOW - 2 * day, 0, -1, 'fr', 'x');
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, 0, ?, 'normal', 'normal', 'new', 'x', NULL, NULL)");
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, 0, ?, 'normal', 'normal', 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL)");
     se.run('s1', 'a', NOW, NOW, 300, 1); se.run('s2', 'a', NOW - day, NOW - day, 300, 0); se.run('s3', 'b', NOW - 3 * day, NOW - 3 * day, 1260, 2);
     db.sql.exec("INSERT INTO days VALUES ('2026-11-26', 'a', 600), ('2026-11-23', 'b', 1260), ('2026-01-01', 'z', 9)");
     const r = await loadReport(db, NOW);
@@ -461,14 +462,14 @@ describe('mesure d’audience : rapport calculé par la base', () => {
   it('âge atteint en jouant : rouvrir une vieille sauvegarde ne compte pas (cas réel, 27 nov. 2026)', async () => {
     const db = fakeD1();
     db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 4269, 4, 'fr', 'x', 4, NULL, NULL)").run(NOW - 9000, NOW);
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, 'ami', ?, ?, ?, ?, ?, 'normal', 'normal', ?, 'x', NULL, NULL)");
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, 'ami', ?, ?, ?, ?, ?, 'normal', 'normal', ?, 'x', NULL, NULL, NULL, NULL, NULL, NULL)");
     se.run('o1', NOW - 9000, NOW - 9000, 20, 4, 4, 'continue');
     se.run('o2', NOW - 8900, NOW - 8900, 53, 0, 0, 'new');
     se.run('o3', NOW - 8800, NOW - 7000, 1465, 0, 1, 'continue');
     se.run('o4', NOW - 7000, NOW, 2731, 1, 2, 'continue');
     // un autre joueur n'a fait que rouvrir une partie au Moderne : faute de mieux, cet âge
     db.sql.prepare("INSERT INTO players VALUES ('vieux', ?, ?, 30, 4, 'fr', 'x', 1, NULL, NULL)").run(NOW - 100, NOW - 100);
-    db.sql.prepare("INSERT INTO sessions VALUES ('v1', 'vieux', ?, ?, 30, 4, 4, 'normal', 'normal', 'continue', 'x', NULL, NULL)").run(NOW - 100, NOW - 100);
+    db.sql.prepare("INSERT INTO sessions VALUES ('v1', 'vieux', ?, ?, 30, 4, 4, 'normal', 'normal', 'continue', 'x', NULL, NULL, NULL, NULL, NULL, NULL)").run(NOW - 100, NOW - 100);
     const r = await loadReport(db, NOW);
     expect(r.ages.map((a) => a.players)).toEqual([0, 0, 1, 0, 1, 0]);
     expect(r.list.find((p) => p.id === 'ami')?.max_age).toBe(2);
@@ -478,7 +479,7 @@ describe('mesure d’audience : rapport calculé par la base', () => {
     db.sql.exec('DELETE FROM player_ages');
     db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 900, 2, 'fr', 'x', 2, NULL, NULL)").run(NOW - 900, NOW);
     db.sql.prepare("INSERT INTO players VALUES ('bac', ?, ?, 600, -1, 'fr', 'x', 1, NULL, NULL)").run(NOW - 600, NOW);
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'x', NULL, NULL)");
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL)");
     se.run('a1', 'ami', NOW, NOW, 600, 0, 2, 'normal', 'normal'); // 200 s dans chacun des trois âges
     se.run('a2', 'ami', NOW, NOW, 300, 2, 2, 'normal', 'normal');
     se.run('b1', 'bac', NOW, NOW, 600, 4, 4, 'sandbox', 'sandbox');
@@ -571,5 +572,143 @@ describe('mesure d’audience : côté jeu', () => {
   });
   it('rien ne part dans les tests', () => {
     expect(startAudience(st, 'new')).toBeNull();
+  });
+});
+
+describe('mesure d’audience : le début de partie (visites, tutoriel, conditions de l’âge)', () => {
+  const SITE = 'https://ceionia.test';
+  const uid = (i: number) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`;
+  const visit = (o: object = {}) => ({ p: P, k: 'visit', l: 'fr', b: '0.0.9', ...o });
+
+  it('le signal de visite : joueur, langue, version et site d’où il vient, sans partie', () => {
+    expect(parsePing(js(visit({ f: 'www.YouTube.com', s: S, t: 9 })))).toEqual({ ...visit(), f: 'youtube.com' });
+    expect(parsePing(js(visit({ l: 'de' })))).toBe('langue');
+    expect(parsePing(js(visit({ b: '<x>' })))).toBe('version');
+    expect(parsePing(js(visit({ p: 'x' })))).toBe('joueur');
+  });
+  it('l’état du tutoriel et les conditions : lus s’ils sont lisibles, jamais une raison de refuser ; les anciens signaux passent', () => {
+    expect(parsePing(js({ ...ok, u: 'skip:food', c: 3, q: 7 }))).toEqual({ ...ok, u: 'skip:food', c: 3, q: 7 });
+    expect(parsePing(js({ ...ok, u: 'done' }))).toEqual({ ...ok, u: 'done' });
+    for (const u of ['<b>', 'skip:', 3, 'x'.repeat(40), 'Skip:food']) expect(parsePing(js({ ...ok, u }))).toEqual(ok);
+    for (const [c, q] of [[4, 3], [-1, 3], [1, 0], [1.5, 3], ['1', 3], [1, 99]]) expect(parsePing(js({ ...ok, c, q }))).toEqual(ok);
+    expect(parsePing(js(ok))).toEqual(ok);
+  });
+  it('les étapes du serveur suivent celles du tutoriel, et leur rang', () => {
+    expect([...TUTO_STEPS]).toEqual(Object.keys(TUTO_TEXT.steps));
+    expect(tutoRank('welcome')).toBe(0);
+    expect(tutoRank('skip:food')).toBe(4);
+    expect(tutoRank('done')).toBe(TUTO_STEPS.length);
+    expect(tutoRank('off')).toBeNull();
+    expect(tutoRank('inconnue')).toBeNull();
+    expect(tutoRank(undefined)).toBeNull();
+  });
+  it('gardés sur la partie : le dernier état et les dernières conditions reçus, l’étape la plus loin atteinte', async () => {
+    const db = fakeD1();
+    const row = () => ({ ...(db.sql.prepare('SELECT tuto, tuto_rank, cond_met, cond_total FROM sessions').get() as object) });
+    await recordPing(db, pingOf({ k: 'start', t: 0, r: 'new', u: 'welcome', c: 0, q: 6 }), NOW);
+    expect(row()).toEqual({ tuto: 'welcome', tuto_rank: 0, cond_met: 0, cond_total: 6 });
+    await recordPing(db, pingOf({ k: 'tick', t: 60, u: 'road', c: 2, q: 6 }), NOW + 60);
+    // « Recommencer » : l'étape revient au début, la plus loin atteinte reste
+    await recordPing(db, pingOf({ k: 'tick', t: 60, u: 'camera', c: 3, q: 6 }), NOW + 120);
+    expect(row()).toEqual({ tuto: 'camera', tuto_rank: 5, cond_met: 3, cond_total: 6 });
+    // un signal d'un ancien build : rien ne change
+    await recordPing(db, pingOf({ k: 'tick', t: 60 }), NOW + 180);
+    expect(row()).toEqual({ tuto: 'camera', tuto_rank: 5, cond_met: 3, cond_total: 6 });
+    await recordPing(db, pingOf({ k: 'tick', t: 60, u: 'done' }), NOW + 240);
+    expect(row()).toMatchObject({ tuto: 'done', tuto_rank: 10 });
+    // une partie d'un ancien build : tout reste vide
+    const old = fakeD1();
+    await recordPing(old, pingOf({ k: 'start', t: 0, r: 'new' }), NOW);
+    expect({ ...(old.sql.prepare('SELECT tuto, tuto_rank, cond_met, cond_total FROM sessions').get() as object) }).toEqual({ tuto: null, tuto_rank: null, cond_met: null, cond_total: null });
+  });
+  it('les visites : une ligne par joueur, comptée, avec sa source ; plafond des nouveaux venus ; purgées après 13 mois', async () => {
+    const db = fakeD1();
+    const v = parsePing(js(visit())) as Visit;
+    expect(await recordVisit(db, v, NOW, 'itch')).toBe('ok');
+    expect(await recordVisit(db, { ...v, b: '0.1.0' }, NOW + 60, 'site')).toBe('ok');
+    expect({ ...(db.sql.prepare('SELECT first_at, last_at, visits, version, source FROM visits').get() as object) })
+      .toEqual({ first_at: NOW, last_at: NOW + 60, visits: 2, version: '0.1.0', source: 'itch' });
+    // (pas de joueur ni de partie : la visite ne compte pas dans les joueurs)
+    expect((db.sql.prepare('SELECT COUNT(*) AS n FROM players').get() as { n: number }).n).toBe(0);
+    const ins = db.sql.prepare("INSERT INTO visits VALUES (?, ?, ?, 1, 'fr', 'x', NULL)");
+    for (let i = 0; i < MAX_NEW_VISITS_DAY; i++) ins.run(`v${i}`, NOW - 60, NOW - 60);
+    expect(await recordVisit(db, { ...v, p: uuid() }, NOW)).toBe('plafond');
+    expect(await recordVisit(db, v, NOW + 120)).toBe('ok');
+    db.sql.exec('DELETE FROM visits');
+    await recordVisit(db, v, NOW - 400 * 86400);
+    await recordVisit(db, { ...v, p: uuid() }, NOW);
+    await purge(db, NOW, 396);
+    expect((db.sql.prepare('SELECT COUNT(*) AS n FROM visits').get() as { n: number }).n).toBe(1);
+  });
+  it('la requête /api/ping range une visite, avec la source de l’en-tête Origin', async () => {
+    const db = fakeD1();
+    const res = await ping(new Request(`${SITE}/api/ping`, { method: 'POST', body: js(visit({ f: 'reddit.com' })), headers: { origin: SITE } }), { DB: db }, NOW);
+    expect(res.status).toBe(204);
+    expect({ ...(db.sql.prepare('SELECT player, source FROM visits').get() as object) }).toEqual({ player: P, source: 'site:reddit.com' });
+  });
+  it('l’entonnoir, le tutoriel passé ou suivi, filtrables par source ; affichés dans /bo', async () => {
+    const db = fakeD1();
+    type St = { u?: string; a?: number; m?: Ping['m']; d?: Ping['d'] };
+    const play = async (p: string, s: string, steps: St[], src: string, t0: number) => {
+      const o = (x: St) => ({ u: x.u, m: x.m ?? 'normal', d: x.d ?? 'normal' });
+      await recordPing(db, pingOf({ p, s, k: 'start', t: 0, r: 'new', a: 0, ...o(steps[0]) }), t0, src);
+      for (let i = 1; i < steps.length; i++) await recordPing(db, pingOf({ p, s, k: steps[i].a !== undefined ? 'age' : 'tick', t: 60, a: steps[i].a ?? 0, ...o(steps[i]) }), t0 + i * 60, src);
+    };
+    // 1 : la page seule ; 2 : le bac à sable seul ; 3 : passe le tutoriel à « food » ; 4 : le finit, jusqu'au Médiéval ;
+    // 5 : tutoriel désactivé ; 6 : joue sans visite connue (avant 0.0.9), hors de l'entonnoir
+    for (const i of [1, 2, 3, 4, 5]) await recordVisit(db, { k: 'visit', p: uid(i), l: 'fr', b: '0.0.9' }, NOW, i === 3 ? 'site' : 'itch');
+    await play(uid(2), uid(102), [{ m: 'sandbox', d: 'sandbox' }, { m: 'sandbox', d: 'sandbox' }], 'itch', NOW);
+    await play(uid(3), uid(103), [{ u: 'welcome' }, { u: 'fire' }, { u: 'food' }, { u: 'skip:food' }], 'site', NOW);
+    await play(uid(4), uid(104), [{ u: 'welcome' }, { u: 'time' }, { u: 'done' }, { u: 'done', a: 1 }, { u: 'done', a: 2 }, { u: 'done' }], 'itch', NOW);
+    await play(uid(5), uid(105), [{ u: 'off' }, { u: 'off' }], 'itch', NOW);
+    await play(uid(6), uid(106), [{ u: 'welcome' }, { u: 'skip:welcome' }], 'itch', NOW);
+    const r = await loadReport(db, NOW + 1000, 0, uid(3));
+    expect(r.funnel).toEqual({ visits: 5, played: 3, steps: [2, 2, 2, 2, 2, 1, 1, 1, 1, 1], done: 1, antiquity: 1, medieval: 1, off: 1 });
+    expect(r.tuto.skip).toEqual({ players: 2, seconds: 180 + 60 });
+    expect(r.tuto.follow).toEqual({ players: 1, seconds: 300 });
+    expect(r.tuto.off.players).toBe(1);
+    expect(r.tuto.skipAt.filter((x) => x.players)).toEqual([{ step: 'welcome', players: 1 }, { step: 'food', players: 1 }]);
+    // la source choisie : l'entonnoir et le tutoriel ne comptent qu'elle (« site » compte aussi « site:<hôte> »)
+    const itch = await loadReport(db, NOW + 1000, 0, '', '', 'itch');
+    expect(itch.funnel).toMatchObject({ visits: 4, played: 2, done: 1 });
+    expect(itch.tuto.skip.players).toBe(1);
+    const site = await loadReport(db, NOW + 1000, 0, '', '', 'site');
+    expect(site.funnel).toMatchObject({ visits: 1, played: 1, done: 0 });
+    expect(r.focus?.sessions[0]).toMatchObject({ tuto: 'skip:food', cond_met: null });
+    const h = reportPage(r);
+    expect(h).toContain('Le début de partie');
+    expect(h).toContain('Pages ouvertes');
+    expect(h).toContain('Tutoriel 4. Maison et puits');
+    expect(h).toContain('<th>Tutoriel</th>');
+    expect(h).toContain('passé à 5. La production');
+    expect(h).toContain('href="/bo?source=itch"');
+    expect(reportPage(itch)).toContain('class="on">itch.io');
+    expect(tutoLabel(null)).toBe('–');
+    expect(tutoLabel('off')).toBe('désactivé');
+    expect(tutoLabel('done')).toBe('fini');
+    expect(tutoLabel('<x>')).toBe('&#60;x&#62;');
+    expect(SOURCE_RE.test('site:youtube.com')).toBe(true);
+    expect(SOURCE_RE.test('site:x OR 1')).toBe(false);
+  });
+  it('côté jeu : la visite, l’état du tutoriel et les conditions passent la validation du serveur', () => {
+    expect(parsePing(visitPayload(P, 'en', 'youtube.com'))).toEqual({ k: 'visit', p: P, l: 'en', b: VERSION, f: 'youtube.com' });
+    const st = { age: () => 0, mode: () => 'normal' as const, difficulty: () => 'normal' as const, lang: () => 'fr' as const, isle: () => 'Ceionia',
+      tuto: () => 'skip:habitat', progress: () => ({ met: 2, total: 5 }) };
+    expect(parsePing(payload(P, S, 'tick', 60, st))).toMatchObject({ u: 'skip:habitat', c: 2, q: 5 });
+    const bare = parsePing(payload(P, S, 'tick', 60, { ...st, tuto: () => undefined, progress: () => null })) as Ping;
+    expect(bare.u).toBeUndefined();
+    expect(bare.c).toBeUndefined();
+    // (rien ne part dans les tests)
+    expect(() => sendVisit('fr')).not.toThrow();
+  });
+  it('l’état du tutoriel vu par la mesure : étape, fini, passé à une étape, désactivé, rien au bac à sable ou sans état', () => {
+    const steps = TUTO_STEPS.map((id) => ({ id }));
+    const of = (o: object) => Tutorial.prototype.audienceState.call({ off: false, guiding: false, menuOff: false, end: undefined, i: 3, steps, ...o } as never);
+    expect(of({ guiding: true })).toBe('habitat');
+    expect(of({ end: 'done', i: 0 })).toBe('done');
+    expect(of({ end: 'skip' })).toBe('skip:habitat');
+    expect(of({ menuOff: true, end: 'skip', i: 0 })).toBe('off');
+    expect(of({ off: true, guiding: true })).toBeUndefined();
+    expect(of({})).toBeUndefined();
   });
 });

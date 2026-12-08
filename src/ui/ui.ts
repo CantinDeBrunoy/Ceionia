@@ -3994,12 +3994,12 @@ export function drawPreview(canvas: HTMLCanvasElement, heights: ArrayLike<number
 /** La carte de la mesure d'audience : ce qui est mesuré et pourquoi (Crédits, et lien « Confidentialité » de l'accueil) */
 const privacyCard = () => `<section class="credCard">
       <h4>${ic('heart', 18, 2)}${tr('Statistiques anonymes')}</h4>
-      <p>${tr('Pour savoir combien de personnes jouent, combien de temps et jusqu’à quel âge elles vont, le jeu envoie à son serveur, pendant une partie, un petit signal par minute de jeu : un numéro tiré au hasard, l’âge du village, le mode, la difficulté, la langue, la version du jeu et le nom de votre île. Jamais votre nom, ni d’empreinte du navigateur. Votre adresse IP sert un instant à bloquer les abus, elle n’est jamais enregistrée. Le numéro change au bout de 13 mois, et les chiffres de plus de 13 mois sont effacés. Ils servent seulement à améliorer le jeu. Les polices viennent aussi du serveur du jeu. Vous pouvez refuser dans Paramètres › Divers.')}</p>
+      <p>${tr('Pour savoir combien de personnes jouent, combien de temps et jusqu’à quel âge elles vont, le jeu envoie à son serveur un signal à l’ouverture de la page, puis, pendant une partie, un petit signal par minute de jeu : un numéro tiré au hasard, l’âge du village, le mode, la difficulté, la langue, la version du jeu, le nom de votre île, l’étape du tutoriel et les conditions de l’âge suivant déjà remplies. Jamais votre nom, ni d’empreinte du navigateur. Votre adresse IP sert un instant à bloquer les abus, elle n’est jamais enregistrée. Le numéro change au bout de 13 mois, et les chiffres de plus de 13 mois sont effacés. Ils servent seulement à améliorer le jeu. Les polices viennent aussi du serveur du jeu. Vous pouvez refuser dans Paramètres › Divers.')}</p>
     </section>`;
 
 /**
- * La confidentialité, depuis l'accueil (audit du 26 nov. 2026 : le premier signal part au premier lancement, l'information
- * doit être à portée avant) : la même carte que dans les Crédits, dans la même fenêtre peinte
+ * La confidentialité, depuis l'accueil (audit du 26 nov. 2026 : l'information doit être à portée dès l'accueil ; depuis la
+ * version 0.0.9, un signal de visite part à l'ouverture de la page) : la même carte que dans les Crédits, dans la même fenêtre peinte
  */
 export function showPrivacy(root: HTMLElement) {
   return menuPop(root, 'credits privacy', 'credits', tr('Confidentialité'), `<div class="credPane">${privacyCard()}</div>`, undefined, tr('Ce que le jeu mesure, et pourquoi.'));
