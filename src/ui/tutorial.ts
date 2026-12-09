@@ -58,8 +58,8 @@ export const TUTO_TEXT = {
   prologue: {
     welcome: { title: 'Une terre où s’arrêter', text: 'Le clan a marché tout l’hiver, mais ici l’eau est proche : c’est ici que nous restons !', tasks: [] as string[] },
     camera: { title: 'Notre nouvelle terre', text: '', tasks: ['Bouger la vue'] },
-    fire: { title: 'Le premier feu', text: 'Allumez le feu de camp sur la marque dorée : ce sera le cœur du village.', tasks: [] as string[] },
-    habitat: { title: 'Un toit et de l’eau', text: 'Posez la hutte, puis le point d’eau, chacun sur sa marque dorée.', tasks: [] as string[] },
+    fire: { title: 'Le premier feu', text: 'Allumez le feu de camp où vous voulez : la marque dorée montre une bonne place.', tasks: [] as string[] },
+    habitat: { title: 'Un toit et de l’eau', text: 'Posez la hutte, puis le point d’eau, près du feu : les marques dorées montrent où.', tasks: [] as string[] },
     /** la fin du prologue rejoué depuis les paramètres : revenir au vrai village, ou continuer ici */
     doneHome: 'Le clan est installé ! Revenir à votre village ? Vous pouvez aussi continuer cette partie.',
     doneMenu: 'Le clan est installé ! Revenir à l’accueil pour lancer votre propre partie ? Vous pouvez aussi continuer ici.',

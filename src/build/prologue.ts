@@ -17,8 +17,12 @@ export const PROLOGUE_STEPS = ['welcome', 'camera', 'fire', 'habitat'] as const;
 export type SpotKind = 'gather' | 'house' | 'well';
 export interface Spot { kind: SpotKind; x: number; z: number }
 
-/** Distance (en cases) sous laquelle le bâtiment en main vient se poser de lui-même sur sa marque */
-export const SNAP = 3;
+/**
+ * Distance (en cases) sous laquelle le bâtiment en main vient se poser de lui-même sur sa marque. Une case : le joueur qui
+ * vise la marque la trouve, celui qui veut bâtir à côté le peut (à 3 cases, et la pose refusée ailleurs, le prologue imposait
+ * sa place, l'auteur l'a refusé le 9 déc. 2026)
+ */
+export const SNAP = 1;
 
 interface SpotWorld {
   startSpot(): [number, number];

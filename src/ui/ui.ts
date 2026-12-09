@@ -3960,8 +3960,8 @@ export class UI {
     q('#gNew').onclick = async () => {
       const r = await chooseDifficulty(this.root, { current: h.world.difficulty, age: h.world.sandbox ? h.sim.age : 0, note: DIFF_TEXT.restartNote, ok: DIFF_TEXT.restart });
       if (!r) return;
-      const guide = r.d === 'sandbox' ? null : await pickGuide(this.root);
-      if (r.d === 'sandbox' || guide) h.newGame(r.d, r.age, guide);
+      // hors bac à sable, une partie neuve commence par le prologue (« Passer le tutoriel » le met de côté)
+      h.newGame(r.d, r.age, r.d === 'sandbox' ? null : 'prologue');
     };
     q('#gMenu').onclick = () => h.toMenu();
     this.tutorial?.bindSettings(ov, close);
@@ -4127,9 +4127,9 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
     // bac à sable : l'âge où la partie commence, d'abord
     const age = d === 'sandbox' ? await pickAge(root) : 0;
     if (age === null) return;
-    // hors bac à sable : le prologue guidé, ou directement au village
-    const guide = d === 'sandbox' ? null : await pickGuide(root);
-    if (d !== 'sandbox' && !guide) return;
+    // hors bac à sable, toujours le prologue guidé : le joueur qui n'en veut pas fait « Passer le tutoriel » (demande de
+    // l'auteur, 9 déc. 2026 : plus de fenêtre « Comment commencer ? »)
+    const guide: Guide | null = d === 'sandbox' ? null : 'prologue';
     // seule une sauvegarde de la carte que la nouvelle partie écraserait demande confirmation
     if (save && !(await menuConfirm(root, DIFF_TEXT.overwrite, DIFF_TEXT.play(d)))) return;
     host.start(map, 'new', seed, d, age, guide);
@@ -4255,20 +4255,6 @@ export function chooseControls(root: HTMLElement, cur: Controls, first = false):
 }
 
 /** Bac à sable : l'âge où commence la partie ; null si le joueur renonce */
-/**
- * Le début d'une partie neuve (hors bac à sable) : le prologue guidé, où le clan s'installe et chaque geste est montré, ou
- * directement au village, sans guide. Rend le choix, ou null si le joueur renonce
- */
-export function pickGuide(root: HTMLElement): Promise<Guide | null> {
-  return new Promise((resolve) => {
-    let g: Guide | null = null;
-    const btn = (id: Guide, name: string, sub: string) => `<button type="button" class="ageBtn guideBtn" data-g="${id}"><b>${name}</b><small>${sub}</small></button>`;
-    const { ov, close } = menuPop(root, 'agePick guidePick', 'tutoriel', tr('Comment commencer ?'),
-      `<div class="ageBtns">${btn('prologue', tr('Le prologue guidé'), tr('Quelques minutes : le clan s’installe et chaque geste vous est montré. Conseillé pour une première partie.'))}${btn('none', tr('Directement au village'), tr('Sans guide : vous bâtissez à votre idée.'))}</div>`, () => resolve(g));
-    ov.querySelectorAll<HTMLButtonElement>('[data-g]').forEach((b) => (b.onclick = () => { g = b.dataset.g as Guide; close(); }));
-  });
-}
-
 function pickAge(root: HTMLElement): Promise<number | null> {
   return new Promise((resolve) => {
     let age: number | null = null;

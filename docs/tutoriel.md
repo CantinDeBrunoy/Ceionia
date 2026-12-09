@@ -26,21 +26,23 @@ de l'allié, la première ligne de train. Ils ne se montrent qu'une fois.
 La partie guidée **remplace le tutoriel du début** : un clan nomade s'installe, chaque geste est montré à sa place, le HUD
 réduit à ce qu'il faut. Visée : 3 à 5 minutes, rejouable quand on veut. Le campement **continue** ensuite comme le début
 de la vraie partie (choix de l'auteur). Ce qui est fait :
-- **Le choix au lancement** (`pickGuide`, `ui.ts`) : « Comment commencer ? », « Le prologue guidé » ou « Directement au
-  village », après le mode (sauf au bac à sable), depuis l'accueil comme depuis « Recommencer cette carte ». Il est gardé dans
-  la partie (`World.guide` : `prologue`, `none` ; absent : une partie d'avant, le tutoriel de toujours) et passe d'un
-  rechargement à l'autre dans `AUTOSTART` (5e champ). L'interrupteur « Tutoriel » des options de l'accueil (`menuToggle`) est
-  retiré : le choix du lancement le remplace. « Directement au village » : pas de suite principale (`end: 'skip'`), les
+- **Toujours le prologue** : toute partie neuve hors bac à sable commence par lui, depuis l'accueil comme depuis
+  « Recommencer cette carte ». Le joueur qui n'en veut pas fait « Passer le tutoriel ». Une fenêtre « Comment commencer ? »
+  (`pickGuide`, prologue ou directement au village) a été essayée, puis retirée le même jour à la demande de l'auteur. Le début
+  est gardé dans la partie (`World.guide` : `prologue` ; `none`, encore relu, venait de cette fenêtre ; absent : une partie
+  d'avant, le tutoriel de toujours) et passe d'un rechargement à l'autre dans `AUTOSTART` (5e champ). L'interrupteur
+  « Tutoriel » des options de l'accueil (`menuToggle`) est retiré aussi. `none` : pas de suite principale (`end: 'skip'`), les
   chapitres `ALWAYS` (archipel, train) viennent quand même. Le prologue rejoue tout, chapitres compris.
 - **Les quatre premières étapes mises en scène** (`PROLOGUE_STEPS` : `welcome`, `camera`, `fire`, `habitat`, mêmes
   identifiants : sauvegarde, reprise et mesure d'audience les lisent comme avant) : textes du chef du clan
   (`TUTO_TEXT.prologue`), en-tête « Prologue · i / 4 ». Après elles, la suite du tutoriel reprend telle quelle (« La production »).
-- **Les marques au sol** (`prologueSpots`) : le feu de camp sur la place de départ (`startSpot`), la hutte à une case de son
-  bord, le point d'eau à une case de la hutte, sur l'herbe nue de préférence, une case de marge pour les chemins. Toujours les
-  mêmes pour une carte (prévues d'avance). Au sol : le bâtiment à venir en or translucide, un anneau qui bat (trois cases au
-  moins) et une colonne de lumière (`ToolController.spot`, `updateSpot`). Le bâtiment en main **s'aimante** à sa marque à
-  `SNAP` (3) cases ou moins (`snapTo`) et ne se pose pas ailleurs (« Posez-le sur la marque dorée »). La hutte et le point
-  d'eau gardent la pose en deux clics (l'entrée).
+- **Les marques au sol** (`prologueSpots`) : le feu de camp sur la place de départ (`startSpot`), la hutte à une case du
+  bord du feu **tel qu'il est posé**, le point d'eau à une case de la hutte posée, sur l'herbe nue de préférence, une case de
+  marge pour les chemins. Au sol : le bâtiment à venir en or translucide, un anneau qui bat (trois cases au moins) et une
+  colonne de lumière (`ToolController.spot`, `updateSpot`). **Une suggestion, pas une contrainte** (demande de l'auteur,
+  9 déc. 2026) : le bâtiment se pose où le joueur veut, et ne s'aimante à sa marque qu'à `SNAP` (1) case (`snapTo`).
+  Avant, il s'aimantait à 3 cases et la pose était refusée ailleurs. La hutte et le point d'eau gardent la pose en deux
+  clics (l'entrée).
 - **Ce qui reste visible** (essai aux trois tailles, 9 déc. 2026) : la bulle évite la marque (`ToolController.spotRect`, l'anneau
   au repos et la colonne) et le feu de camp posé (`screenRect`). Une marque nouvelle hors de l'écran ou sous la barre du bas
   fait glisser la caméra jusqu'à elle (`spotLook`, une fois par marque). Pour toute la bulle : un bloc caché par `visibility`
