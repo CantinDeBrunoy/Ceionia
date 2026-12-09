@@ -708,6 +708,9 @@ body.under #selCard, body.photo #selCard { display: none; }
 .agePick .ageBtn .popIc { width: auto; height: 24px; }
 /* l'icône de l'âge choisi passe en brun foncé sur l'or */
 .agePick .ageBtn[aria-pressed="true"] .popIc { filter: brightness(0) opacity(0.78); }
+/* le début d'une partie : le prologue guidé ou directement au village, deux grands boutons à deux lignes */
+.guidePick .guideBtn { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; flex: 1 1 240px; max-width: 280px; padding: 14px 18px; text-align: left; white-space: normal; }
+.guidePick .guideBtn small { font-weight: 500; line-height: 1.35; opacity: 0.8; }
 /* la confirmation : l'avertissement, le message, deux pilules */
 #ui > .overlay > .cePop.menuConfirm { width: min(450px, 100%); max-width: none; padding-bottom: 78px; text-align: center; }
 #ui > .overlay > .menuConfirm .mtitle { margin: 0; padding: 0; }
@@ -1206,6 +1209,17 @@ body.under #fx-vignette { background: radial-gradient(ellipse at 50% 45%, transp
 body.photo #photoBar { display: flex; }
 
 /* ---------- Tutoriel guidé : la bulle, le halo autour de l'élément montré, l'interrupteur de l'accueil ---------- */
+/* Le prologue (le clan s'installe, voir docs/tutoriel.md) : le HUD réduit à ce que l'étape demande. Cachés sans être
+   retirés (`visibility`) : la barre ne change pas de forme, et la bulle se place comme d'habitude. Seuls restent les
+   paramètres, puis l'onglet Bâtir avec le feu de camp, la hutte et le point d'eau */
+body.prologue #hudL, body.prologue #needsPanel, body.prologue #timePanel, body.prologue #menuBtns > :not(#bSettings),
+body.prologue #expList, body.prologue #dockRight, body.prologue #miniMap, body.prologue #quickL, body.prologue #quickR,
+body.prologue #bFold, body.prologue #dockSearch, body.prologue #bMore, body.prologue #dockBottom { visibility: hidden; pointer-events: none; }
+body.prologue[data-pro="welcome"] #dock, body.prologue[data-pro="camera"] #dock { visibility: hidden; pointer-events: none; }
+/* (dans la barre, les autres onglets, rayons et vignettes s'effacent tout à fait : pas de trous dans la rangée) */
+body.prologue #modes [data-t]:not([data-t="build"]),
+body.prologue #subcats [data-c]:not([data-c="home"]):not([data-c="life"]),
+body.prologue #items [data-kind]:not([data-kind="gather"]):not([data-kind="house"]):not([data-kind="well"]) { display: none; }
 /* la bulle : grande, sombre, cernée de bleu vif : elle se détache des panneaux clairs comme du terrain */
 #tuto { position: absolute; z-index: 32; width: min(390px, calc(100vw - 16px)); padding: 14px 18px 13px; background: #13233d; color: #fff; border: 2px solid #6b9bff; border-radius: 16px; box-shadow: 0 18px 46px rgba(10, 18, 32, 0.5), 0 0 0 4px rgba(47, 111, 237, 0.28); font-size: 15.5px; line-height: 1.45; transition: left 0.25s ease, top 0.25s ease, border-color 0.2s, box-shadow 0.2s; animation: rise 0.2s ease-out; }
 #tuto.fresh { transition: none; }

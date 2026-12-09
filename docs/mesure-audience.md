@@ -32,6 +32,7 @@ Un signal (`POST /api/ping`, texte JSON de moins de 600 octets) contient :
 | `l` | langue : `fr`, `en` |
 | `b` | version du jeu (`VERSION` de `src/version.ts`, par exemple `0.0.3`) |
 | `r` | au lancement : `new` ou `continue` |
+| `g` | `1` : la partie guidée (« Nouvelle partie guidée », Paramètres › Divers, à part du vrai village, voir [tutoriel.md](tutoriel.md)) ; absent : une partie ordinaire. Facultatif, ajouté le 9 déc. 2026 : `parsePing` l'accepte (toute autre valeur est refusée), `recordPing` le range dans `sessions.guided` (migration 0007). Le rapport compte ces parties à part (voir « Le back-office ») |
 | `n` | le nom de l'île, choisi par le joueur avec son blason (`world.isleName`, « Ceionia » par défaut). Le Worker le nettoie comme le jeu (`cleanIsle`, 22 caractères, sans contrôle ni chevron). Facultatif : absent ou illisible, le signal passe sans lui |
 | `f` | au lancement : l'hôte du site d'où vient le joueur (`document.referrer`, sans « www. », par exemple `youtube.com`), seulement s'il vient d'un autre site que celui du jeu, jamais sur itch.io (`referrerHost`). Le Worker le nettoie (`cleanHost`). Facultatif, comme `n` |
 | `u` | l'état du tutoriel (`Tutorial.audienceState`) : l'étape en cours de la suite principale (`welcome` … `expeditions`), `done` (fini), `skip:<étape>` (« Passer le tutoriel », ou coupé dans les réglages, à cette étape), `off` (désactivé à l'accueil). Absent au bac à sable et dans une partie reprise sans état. Un chapitre en cours ne change rien. Le Worker ne garde qu'une forme lisible (`cleanTuto`). Facultatif (depuis 0.0.9) |
@@ -125,6 +126,8 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
 - `visits` (`0006_visites_tutoriel.sql`) : `player` (clé), `first_at`, `last_at`, `visits` (pages ouvertes), `lang`, `version`,
   `source` (la première connue). La purge efface celles sans visite depuis 13 mois. La même migration ajoute à `sessions` :
   `tuto`, `tuto_rank`, `cond_met`, `cond_total`.
+- `0007_partie_guidee.sql` ajoute à `sessions` : `guided` (1 : partie guidée, un de ses signaux portait `g: 1` ; 0 par défaut,
+  et pour toutes les parties d'avant).
 
 ### Le back-office `/bo`
 - **Connexion par GitHub (OAuth)**, réservée à un seul compte, celui de l'auteur. Plus de clé à garder.
@@ -173,7 +176,11 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   par des pastilles au-dessus de l'entonnoir. Il ne change que l'entonnoir (source de la visite) et le tutoriel (source du joueur),
   pas le reste de la page.
 - **Fiche d'une partie** : colonnes « Tutoriel » (« 4. Maison et puits », « fini », « passé à 5. La production », « désactivé »,
-  `tutoLabel`) et « Conditions » (« 3 / 7 »).
+  `tutoLabel`) et « Conditions » (« 3 / 7 »). Une partie guidée porte « (partie guidée) » dans la colonne du lancement.
+- **Les parties guidées** (`sessions.guided`, `Report.guided`) : sorties de l'entonnoir, des chiffres du tutoriel (passé,
+  suivi, désactivé, étape) et de l'âge atteint (`PLAYED` et `REACHED_SQL` exigent `guided = 0`). Le joueur y rejoue le
+  tutoriel exprès, à côté de son vrai village : les compter fausserait le début de partie. Une ligne sous « Le tutoriel » dit
+  leur nombre, celui des joueurs et leur temps de jeu. Le reste (joueurs, temps de jeu, joueurs par jour) les compte.
 - Page sans script, `noindex`, `no-store`, CSP stricte. Sans `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` ou `BO_GITHUB_ID` : 503.
 
 ## Mise en service

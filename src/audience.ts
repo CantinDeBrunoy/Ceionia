@@ -26,6 +26,8 @@ export interface AudienceState {
   mode(): AudienceMode;
   difficulty(): 'normal' | 'easy' | 'sandbox';
   lang(): 'fr' | 'en';
+  /** la partie guidée, à part du vrai village (champ `g` du signal) */
+  guided?(): boolean;
   /** le nom de l'île, choisi avec le blason */
   isle(): string;
   /** l'état du tutoriel (`Tutorial.audienceState`) : étape, `done`, `skip:<étape>`, `off` ; rien au bac à sable ou sans état */
@@ -92,6 +94,7 @@ export function payload(player: string, session: string, kind: 'start' | 'tick' 
     b: VERSION, n: st.isle(),
   };
   if (launch) o.r = launch;
+  if (st.guided?.()) o.g = 1;
   if (launch && from) o.f = from;
   const u = st.tuto?.(), c = st.progress?.();
   if (u) o.u = u;

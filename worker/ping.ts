@@ -32,6 +32,8 @@ export interface Ping {
   b: string;
   /** au lancement : partie neuve ou reprise */
   r?: 'new' | 'continue';
+  /** 1 : la partie guidée (« Nouvelle partie guidée », à part du vrai village) ; absent : une partie ordinaire */
+  g?: 1;
   /** le nom de l'île, choisi par le joueur avec son blason (absent des premiers builds) */
   n?: string;
   /** au lancement : l'hôte du site d'où vient le joueur (`document.referrer`), s'il en vient d'un autre (« youtube.com ») */
@@ -117,8 +119,10 @@ export function parsePing(text: string): Ping | Visit | string {
   if (!oneOf(LANGS, o.l)) return 'langue';
   if (typeof o.b !== 'string' || !VERSION.test(o.b)) return 'version';
   if (o.r !== undefined && o.r !== 'new' && o.r !== 'continue') return 'lancement';
+  if (o.g !== undefined && o.g !== 1) return 'partie guidée';
   const ping: Ping = { p: o.p, s: o.s, k: o.k, t: o.t, a: o.a, m: o.m, d: o.d, l: o.l, b: o.b };
   if (o.r) ping.r = o.r;
+  if (o.g === 1) ping.g = 1;
   // (un nom illisible ne fait pas refuser le signal : il est seulement laissé de côté)
   const n = cleanIsle(o.n);
   if (n) ping.n = n;

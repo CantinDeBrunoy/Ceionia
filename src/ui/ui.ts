@@ -54,7 +54,8 @@ import { Difficulty, DIFFICULTIES, DIFF_TEXT, DEFAULT_DIFFICULTY, readDifficulty
 import { TEAM_COLORS } from '../render/expeditionView';
 import { ic, KIND_ICON, SUB_ICON, SEASON_ICONS } from './icons';
 import { eyeClick } from './homeButton';
-import { type Tutorial, menuToggle } from './tutorial';
+import { type Tutorial } from './tutorial';
+import type { Guide } from '../build/prologue';
 import { brief, shortStop } from './brief';
 import { citizenCard, missingText } from './citizenCard';
 import { giantCard } from './giantCard';
@@ -85,7 +86,12 @@ export interface UIHost {
   saveNow(): void;
   exportSave(): void;
   importFile(f: File): void;
-  newGame(difficulty: Difficulty, age?: number): void;
+  newGame(difficulty: Difficulty, age?: number, guide?: Guide | null): void;
+  /** la partie guidée, à part du vrai village (voir `save.ts` › `guidedOn`), et le retour au vrai village (l'accueil sans lui) */
+  guidedGame(difficulty: Difficulty): void;
+  backHome(): void;
+  /** le vrai village existe (le retour y mène, sinon à l'accueil) */
+  hasHome(): boolean;
   toMenu(): void;
   setPhoto(on: boolean): void;
   capture(): void;
@@ -2321,6 +2327,9 @@ export class UI {
     return it;
   }
 
+  /** Une question au joueur, « Annuler » ou `ok` */
+  ask(message: string, ok: string) { return confirmBox(this.root, message, ok); }
+
   /** Une annonce discrète : seulement dans la cloche */
   info(msg: string) { this.toast(msg, undefined, 'info'); }
 
@@ -3948,7 +3957,12 @@ export class UI {
     const fi = q<HTMLInputElement>('#fImport');
     q('#gImport').onclick = () => fi.click();
     fi.onchange = () => { if (fi.files?.[0]) h.importFile(fi.files[0]); };
-    q('#gNew').onclick = async () => { const r = await chooseDifficulty(this.root, { current: h.world.difficulty, age: h.world.sandbox ? h.sim.age : 0, note: DIFF_TEXT.restartNote, ok: DIFF_TEXT.restart }); if (r) h.newGame(r.d, r.age); };
+    q('#gNew').onclick = async () => {
+      const r = await chooseDifficulty(this.root, { current: h.world.difficulty, age: h.world.sandbox ? h.sim.age : 0, note: DIFF_TEXT.restartNote, ok: DIFF_TEXT.restart });
+      if (!r) return;
+      const guide = r.d === 'sandbox' ? null : await pickGuide(this.root);
+      if (r.d === 'sandbox' || guide) h.newGame(r.d, r.age, guide);
+    };
     q('#gMenu').onclick = () => h.toMenu();
     this.tutorial?.bindSettings(ov, close);
   }
@@ -3957,7 +3971,7 @@ export class UI {
 // ---------------- Menu principal ----------------
 export interface MenuHost {
   /** `seed` : graine d'une nouvelle partie (celle du continent montré en aperçu) ; `difficulty` : celle qu'a choisie le joueur */
-  start(map: number, mode: 'continue' | 'new', seed?: number, difficulty?: Difficulty, age?: number): void;
+  start(map: number, mode: 'continue' | 'new', seed?: number, difficulty?: Difficulty, age?: number, guide?: Guide | null): void;
   importFile(f: File): void;
   /** le volume de la musique (0 à 1) et sa coupure, réglés depuis les options de l'accueil (même réglage qu'en jeu) */
   music: { vol: number; muted: boolean; setVol(v: number): void; setMuted(on: boolean): void };
@@ -4113,9 +4127,12 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
     // bac à sable : l'âge où la partie commence, d'abord
     const age = d === 'sandbox' ? await pickAge(root) : 0;
     if (age === null) return;
+    // hors bac à sable : le prologue guidé, ou directement au village
+    const guide = d === 'sandbox' ? null : await pickGuide(root);
+    if (d !== 'sandbox' && !guide) return;
     // seule une sauvegarde de la carte que la nouvelle partie écraserait demande confirmation
     if (save && !(await menuConfirm(root, DIFF_TEXT.overwrite, DIFF_TEXT.play(d)))) return;
-    host.start(map, 'new', seed, d, age);
+    host.start(map, 'new', seed, d, age, guide);
   };
   $('.mGo', ov).onclick = play;
   $('.mPrivacy', ov).onclick = () => showPrivacy(root);
@@ -4130,7 +4147,6 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
     const { ov: m, close } = menuPop(root, 'menuOpts', 'options', tr('Options'), `
       <div class="row"><span class="popKey">${popIc('langue')}<label>${tr('Langue')}</label></span>${langPicker(getLang(), 'mLang')}</div>
       <div class="row mMusic"><span class="popKey">${ic('volume', 26)}<label for="mVol">${tr('Musique')}</label></span><input id="mVol" type="range" min="0" max="1" step="0.05" value="${host.music.vol}"><button class="mMute${host.music.muted ? ' active' : ''}" aria-label="${tr('Couper la musique')}" title="${tr('Couper la musique')}">${ic(host.music.muted ? 'mute' : 'volume', 18)}</button></div>
-      <div class="row mTuto"><span class="popKey">${popIc('tutoriel')}<label>${tr('Tutoriel')}</label></span></div>
       ${MAPS.length > 1 ? `<div class="row"><span class="popKey"><label for="mMapSel">${tr('Carte')}</label></span><select id="mMapSel">${MAPS.map((x) => `<option value="${x.id}"${x.id === map ? ' selected' : ''}>${x.name}</option>`).join('')}</select></div>` : ''}
       <div class="mBtns"><button class="mImport">${popIc('importer')}${tr('Importer une sauvegarde')}</button></div>`);
     // la musique de l'accueil : le curseur s'entend aussitôt ; le bouton la coupe ou la rend
@@ -4141,8 +4157,6 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
       mute.innerHTML = ic(host.music.muted ? 'mute' : 'volume', 18);
       mute.classList.toggle('active', host.music.muted);
     };
-    // le tutoriel guidé, pour la partie qu'on lance
-    $('.mTuto', m).appendChild(menuToggle());
     const sel = m.querySelector<HTMLSelectElement>('#mMapSel');
     if (sel) sel.onchange = () => { map = +sel.value; draw(); };
     $('.mImport', m).onclick = () => { close(); f.click(); };
@@ -4241,6 +4255,20 @@ export function chooseControls(root: HTMLElement, cur: Controls, first = false):
 }
 
 /** Bac à sable : l'âge où commence la partie ; null si le joueur renonce */
+/**
+ * Le début d'une partie neuve (hors bac à sable) : le prologue guidé, où le clan s'installe et chaque geste est montré, ou
+ * directement au village, sans guide. Rend le choix, ou null si le joueur renonce
+ */
+export function pickGuide(root: HTMLElement): Promise<Guide | null> {
+  return new Promise((resolve) => {
+    let g: Guide | null = null;
+    const btn = (id: Guide, name: string, sub: string) => `<button type="button" class="ageBtn guideBtn" data-g="${id}"><b>${name}</b><small>${sub}</small></button>`;
+    const { ov, close } = menuPop(root, 'agePick guidePick', 'tutoriel', tr('Comment commencer ?'),
+      `<div class="ageBtns">${btn('prologue', tr('Le prologue guidé'), tr('Quelques minutes : le clan s’installe et chaque geste vous est montré. Conseillé pour une première partie.'))}${btn('none', tr('Directement au village'), tr('Sans guide : vous bâtissez à votre idée.'))}</div>`, () => resolve(g));
+    ov.querySelectorAll<HTMLButtonElement>('[data-g]').forEach((b) => (b.onclick = () => { g = b.dataset.g as Guide; close(); }));
+  });
+}
+
 function pickAge(root: HTMLElement): Promise<number | null> {
   return new Promise((resolve) => {
     let age: number | null = null;
