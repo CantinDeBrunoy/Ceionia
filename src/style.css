@@ -709,8 +709,6 @@ body.under #selCard, body.photo #selCard { display: none; }
 /* l'icône de l'âge choisi passe en brun foncé sur l'or */
 .agePick .ageBtn[aria-pressed="true"] .popIc { filter: brightness(0) opacity(0.78); }
 /* le début d'une partie : le prologue guidé ou directement au village, deux grands boutons à deux lignes */
-.guidePick .guideBtn { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; flex: 1 1 240px; max-width: 280px; padding: 14px 18px; text-align: left; white-space: normal; }
-.guidePick .guideBtn small { font-weight: 500; line-height: 1.35; opacity: 0.8; }
 /* la confirmation : l'avertissement, le message, deux pilules */
 #ui > .overlay > .cePop.menuConfirm { width: min(450px, 100%); max-width: none; padding-bottom: 78px; text-align: center; }
 #ui > .overlay > .menuConfirm .mtitle { margin: 0; padding: 0; }

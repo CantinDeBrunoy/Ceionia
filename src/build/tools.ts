@@ -87,8 +87,8 @@ export class ToolController implements ToolInput {
   ghostRot = 0;
   rotManual = false;
   /**
-   * La marque du prologue (voir `build/prologue.ts`) : le bâtiment de cette sorte en main vient s'y poser de près, et ne se pose
-   * pas ailleurs ; une marque dorée la montre au sol. null : aucune
+   * La marque du prologue (voir `build/prologue.ts`) : le bâtiment de cette sorte en main vient s'y poser de tout près ; une
+   * marque dorée la montre au sol. Une suggestion : il se pose aussi ailleurs. null : aucune
    */
   spot: Spot | null = null;
   private spotMark = new THREE.Group();
@@ -1169,9 +1169,6 @@ export class ToolController implements ToolInput {
     // un bâtiment orientable se pose en deux clics : l'endroit, puis le côté de l'entrée (l'aperçu se tourne vers la souris)
     const two = orientable(this.kind), an = this.anchor;
     const o = an && an.kind === this.kind ? { x: an.x, z: an.z } : this.origin(this.kind, hit);
-    // le prologue : ce bâtiment se pose sur sa marque, pas ailleurs
-    const sp = this.spot;
-    if (sp && sp.kind === this.kind && !this.moveOrigin && (o.x !== sp.x || o.z !== sp.z)) { this.deny(tr('Posez-le sur la marque dorée')); return; }
     // un grand bâtiment neuf se paie en bois et en pierre, et tous en Normal (déplacer est gratuit)
     const cost = this.moveOrigin ? null : priceIn(w, this.kind, this.h.getAge());
     const where = w.canPlace(this.kind, o.x, o.z), reason = where ?? (cost && !canPay(w, cost) ? shortLabel(w, cost) : null);
