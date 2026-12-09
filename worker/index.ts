@@ -69,13 +69,14 @@ export async function recordPing(db: D1Database, ping: Ping, now: number, source
       .bind(ping.p, now, sec, age, ping.l, ping.b, sess ? 0 : 1, ping.n ?? null, source),
     // (le tutoriel : le dernier état reçu, et l'étape la plus loin atteinte ; les conditions de l'âge : les dernières reçues.
     // Un signal qui ne les porte pas, d'un build d'avant, garde les anciennes)
-    db.prepare(`INSERT INTO sessions (id, player, started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source, tuto, tuto_rank, cond_met, cond_total)
-      VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+    // (la partie guidée : marquée dès qu'un de ses signaux le dit)
+    db.prepare(`INSERT INTO sessions (id, player, started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source, tuto, tuto_rank, cond_met, cond_total, guided)
+      VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
       ON CONFLICT (id) DO UPDATE SET last_at = excluded.last_at, seconds = seconds + excluded.seconds, max_age = MAX(max_age, excluded.max_age), mode = excluded.mode,
       isle = COALESCE(excluded.isle, isle), source = COALESCE(source, excluded.source), tuto = COALESCE(excluded.tuto, tuto),
       tuto_rank = MAX(COALESCE(tuto_rank, excluded.tuto_rank), COALESCE(excluded.tuto_rank, tuto_rank)),
-      cond_met = COALESCE(excluded.cond_met, cond_met), cond_total = COALESCE(excluded.cond_total, cond_total)`)
-      .bind(ping.s, ping.p, now, sec, ping.a, ping.m, ping.d, ping.r ?? null, ping.b, ping.n ?? null, source, ping.u ?? null, tutoRank(ping.u), ping.c ?? null, ping.q ?? null),
+      cond_met = COALESCE(excluded.cond_met, cond_met), cond_total = COALESCE(excluded.cond_total, cond_total), guided = MAX(guided, excluded.guided)`)
+      .bind(ping.s, ping.p, now, sec, ping.a, ping.m, ping.d, ping.r ?? null, ping.b, ping.n ?? null, source, ping.u ?? null, tutoRank(ping.u), ping.c ?? null, ping.q ?? null, ping.g ? 1 : 0),
     db.prepare('INSERT INTO days (day, player, seconds) VALUES (?1, ?2, ?3) ON CONFLICT (day, player) DO UPDATE SET seconds = seconds + excluded.seconds')
       .bind(parisDay(now), ping.p, sec),
     // (le temps passé dans chaque âge, hors bac à sable : la répartition par âge du rapport)
