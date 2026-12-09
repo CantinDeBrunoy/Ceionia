@@ -74,13 +74,13 @@ export class OpeningFilm {
     this.drawLoad();
     // (en deux temps : le premier appui demande « Vraiment passer ? », voir `skipAsk`)
     const ask = skipAsk(el, () => this.skip());
-    el.querySelector<HTMLButtonElement>('.opSkip')!.onclick = (e) => { e.stopPropagation(); ask(); };
+    el.querySelector<HTMLButtonElement>('.opSkip')!.onclick = (e) => { e.stopPropagation(); ask(e); };
     // (pendant le vrai chargement, un clic ne passe rien : le joueur vient de cliquer pour lancer la partie)
-    el.addEventListener('pointerdown', () => { if (!el.classList.contains('wait')) ask(); });
+    el.addEventListener('pointerdown', (e) => { if (!el.classList.contains('wait')) ask(e); });
     this.keyHandler = (e: KeyboardEvent) => {
       if (e.code !== 'Escape' && e.code !== 'Space') return;
       e.preventDefault(); e.stopImmediatePropagation();
-      if (!e.repeat) ask();
+      if (!e.repeat) ask(e);
     };
     window.addEventListener('keydown', this.keyHandler, true);
   }

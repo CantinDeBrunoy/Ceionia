@@ -185,9 +185,9 @@ export class TrophyStage {
     const key = (ev: KeyboardEvent) => {
       if (ev.code !== 'Escape' && ev.code !== 'Space') return;
       ev.preventDefault(); ev.stopImmediatePropagation();
-      if (!ev.repeat) ask();
+      if (!ev.repeat) ask(ev);
     };
-    const click = (ev: PointerEvent) => { ev.preventDefault(); ev.stopImmediatePropagation(); ask(); };
+    const click = (ev: PointerEvent) => { ev.preventDefault(); ev.stopImmediatePropagation(); ask(ev); };
     window.addEventListener('keydown', key, true);
     window.addEventListener('pointerdown', click, true);
     this.off = () => { window.removeEventListener('keydown', key, true); window.removeEventListener('pointerdown', click, true); };

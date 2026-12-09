@@ -116,13 +116,13 @@ export class VoyageFilm {
     this.paint();
     // (en deux temps : le premier appui demande « Vraiment passer ? », voir `skipAsk`)
     const ask = skipAsk(el, () => this.skip());
-    el.querySelector<HTMLButtonElement>('.vySkip')!.onclick = (e) => { e.stopPropagation(); ask(); };
+    el.querySelector<HTMLButtonElement>('.vySkip')!.onclick = (e) => { e.stopPropagation(); ask(e); };
     // (le son d'abord : avant, ce clic coupait le film, et le joueur ne l'entendait jamais en musique)
-    el.addEventListener('pointerdown', () => { if (!VoyageFilm.soundLocked()) ask(); });
+    el.addEventListener('pointerdown', (e) => { if (!VoyageFilm.soundLocked()) ask(e); });
     this.keyHandler = (e: KeyboardEvent) => {
       if (e.code !== 'Escape' && e.code !== 'Space') return;
       e.preventDefault(); e.stopImmediatePropagation();
-      if (!e.repeat) ask();
+      if (!e.repeat) ask(e);
     };
     window.addEventListener('keydown', this.keyHandler, true);
   }

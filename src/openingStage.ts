@@ -128,13 +128,13 @@ export class OpeningStage {
     this.host.root.appendChild(root);
     // (en deux temps : le premier appui demande « Vraiment passer ? », voir `skipAsk`)
     const ask = skipAsk(root, () => this.skip());
-    root.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ask(); });
+    root.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ask(e); });
     this.keyHandler = (e: KeyboardEvent) => {
       if (e.code !== 'Escape' && e.code !== 'Space') return;
       // (sous l'écran de chargement, c'est le film qui prend la touche)
       if (this.phase !== 'live') return;
       e.preventDefault(); e.stopImmediatePropagation();
-      if (!e.repeat) ask();
+      if (!e.repeat) ask(e);
     };
     window.addEventListener('keydown', this.keyHandler, true);
     this.el = { root, veil: root.querySelector('.kc-veil')!, cap: root.querySelector('.kc-cap')! };

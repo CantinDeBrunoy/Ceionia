@@ -313,13 +313,13 @@ export class VoyageStage {
     // un clic n'importe où, Échap ou Espace : passer (la partie ne réagit pas dessous)
     // (en deux temps : le premier appui demande « Vraiment passer ? », voir `skipAsk`)
     const ask = skipAsk(el, () => this.skip());
-    el.addEventListener('pointerdown', (e) => { e.stopPropagation(); ask(); });
+    el.addEventListener('pointerdown', (e) => { e.stopPropagation(); ask(e); });
     this.keyHandler = (e: KeyboardEvent) => {
       if (e.code !== 'Escape' && e.code !== 'Space') return;
       // (pendant le film, l'écran de la traversée a ses propres touches)
       if (this.host.loading()) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      if (!e.repeat) ask();
+      if (!e.repeat) ask(e);
     };
     window.addEventListener('keydown', this.keyHandler, true);
     this.paint(true);

@@ -233,11 +233,11 @@ export class PortalStage {
     // (un clic n'importe où passe, comme la traversée ; le bouton aussi)
     // (en deux temps : le premier appui demande « Vraiment passer ? », voir `skipAsk`)
     const ask = skipAsk(root, () => this.skip());
-    root.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ask(); });
+    root.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ask(e); });
     this.keyHandler = (e: KeyboardEvent) => {
       if (e.code !== 'Escape' && e.code !== 'Space') return;
       e.preventDefault(); e.stopImmediatePropagation();
-      if (!e.repeat) ask();
+      if (!e.repeat) ask(e);
     };
     window.addEventListener('keydown', this.keyHandler, true);
     const video = root.querySelector('video')!;

@@ -300,7 +300,7 @@ export class KingdomStage {
     this.keyHandler = (e: KeyboardEvent) => {
       if (e.code !== 'Escape' && e.code !== 'Space') return;
       e.preventDefault(); e.stopImmediatePropagation();
-      if (!e.repeat) ask();
+      if (!e.repeat) ask(e);
     };
     window.addEventListener('keydown', this.keyHandler, true);
     this.cine = { el, veil: el.querySelector('.kc-veil') as HTMLElement, cap: el.querySelector('.kc-cap') as HTMLElement };

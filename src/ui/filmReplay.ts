@@ -43,12 +43,12 @@ export function replayFilm(film: ReplayFilm, done: () => void = () => {}, scene 
     done();
   };
   const ask = skipAsk(el, end);
-  el.querySelector<HTMLButtonElement>('.kc-skip')!.onclick = (e) => { e.stopPropagation(); ask(); };
-  el.addEventListener('pointerdown', () => ask());
+  el.querySelector<HTMLButtonElement>('.kc-skip')!.onclick = (e) => { e.stopPropagation(); ask(e); };
+  el.addEventListener('pointerdown', (e) => ask(e));
   const key = (e: KeyboardEvent) => {
     if (e.code !== 'Escape' && e.code !== 'Space') return;
     e.preventDefault(); e.stopImmediatePropagation();
-    if (!e.repeat) ask();
+    if (!e.repeat) ask(e);
   };
   window.addEventListener('keydown', key, true);
   // les bandeaux suivent le temps de la vidéo
