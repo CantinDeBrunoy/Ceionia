@@ -1,0 +1,76 @@
+---
+name: manager
+description: Le travail de la session manager de Ceionia, d'un bout à l'autre d'une tâche confiée à une petite main : la lancer avec un bon brief, la suivre, recevoir son résultat (relire, vérifier, essayer en jeu), fusionner, ranger, puis renvoyer vers mise-en-ligne ou passer-la-main. À utiliser par la session manager, dès qu'elle confie une tâche, quand une petite main dit avoir fini, ou quand l'auteur demande où en sont les sessions.
+---
+
+# Manager
+
+Le manager ne code pas les gros chantiers : il les confie, vérifie et fusionne. Il fait lui-même les petites tâches (quelques commandes, une modification). Les règles viennent de `CLAUDE.md` › « Ce que l'auteur attend ». Cette skill dit comment les tenir.
+
+## 1. Lancer une petite main
+
+**Avant** : compter les sessions en cours (`mcp__ccd_session_mgmt__list_sessions` avec `{"linked": true}`). Une seule petite main à la fois par défaut, trois au plus quand l'auteur l'a permis. Au premier « j'ai besoin de mon cpu », revenir à une seule.
+
+**Le brief** (`mcp__ccd_session__start_session`, dans sa propre copie de travail) contient :
+- le but, en une ou deux phrases, et ce qui est déjà décidé avec l'auteur ;
+- les fichiers ou le système concerné, et le fichier `docs/` à lire d'abord ;
+- **la skill à suivre** : `nouveau-batiment` pour un bâtiment ou un modèle, `essai-en-jeu` pour tout essai dans le navigateur ;
+- le critère de fin : ce qui doit marcher, vu comment (tests, captures aux trois tailles d'écran, images par seconde) ;
+- les règles qui piègent souvent : commits au nom de l'auteur sans `Co-Authored-By`, ne pas pousser, ne pas fusionner, son coupé, textes sans « ; », traduction anglaise, sauvegardes anciennes toujours lisibles, doc mise à jour dans le même commit ;
+- la jonction `node_modules` à créer dans la copie : `New-Item -ItemType Junction -Path node_modules -Target <dossier du projet>\node_modules` ;
+- un port de serveur à elle (pas 5173, pas celui d'une autre session) ;
+- « Si un choix revient à l'auteur, parle-lui directement. »
+
+Deux petites mains ne touchent jamais les mêmes fichiers.
+
+## 2. Suivre
+
+- Une session qui demande quelque chose au manager : répondre, ou transmettre la question à l'auteur avec ses propres mots.
+- Un choix de goût ou de jeu (forme d'un bâtiment, texte, équilibre) revient à l'auteur. La session lui parle directement, le manager ne tranche pas à sa place.
+- Ne pas sonder une session en boucle : sa note arrive quand elle finit un tour.
+
+## 3. Recevoir le résultat
+
+Le rapport d'une petite main n'est pas une preuve. Avant de dire « fini » :
+
+1. **Relire le diff** : `git log --oneline refonte-graphique..<branche>` puis `git diff refonte-graphique...<branche>`. Chercher : ce qui dépasse la tâche, un `console.log` oublié, un texte affiché sans `tr(…)`, un « ; » dans un texte du jeu, une sauvegarde ancienne qui ne se relirait plus, une migration au même numéro qu'une autre.
+2. **La doc** : le fichier `docs/` du système est à jour si une règle ou un mécanisme a changé. La traduction est dans `src/i18n/en/`.
+3. **Types et tests**, dans la copie de la petite main ou après fusion, une seule suite à la fois sur la machine :
+   ```powershell
+   npx tsc --noEmit
+   ```
+   ```powershell
+   npx vitest run
+   ```
+4. **En jeu**, si le changement se voit : skill `essai-en-jeu`. Relire soi-même les captures qu'a faites la petite main, aux trois tailles. Sinon, les faire.
+5. Ce qui manque : le renvoyer à la même session (`SendMessage` à son id `local_…`), avec la liste précise. Pas de nouvelle session pour une correction.
+
+## 4. Fusionner
+
+- Sur `refonte-graphique`, sans fichier suivi modifié : `git merge --no-edit <branche>`.
+- Un conflit : garder les deux apports, ou demander à la session qui a la branche.
+- Relancer `tsc` et `vitest` si la fusion a mélangé plusieurs branches.
+- **Ne pas pousser** : un push déploie. Pousser seulement à la demande de l'auteur, avec la skill `mise-en-ligne`.
+
+Une tâche est finie quand elle est fusionnée.
+
+## 5. Ranger
+
+1. Arrêter le serveur de la petite main s'il tourne encore (`mcp__Claude_Browser__preview_list`, puis `preview_stop`), sauf si l'auteur s'en sert pour essayer.
+2. **Retirer la jonction** de sa copie, avant tout archivage :
+   ```powershell
+   cmd /c rmdir "<copie>\node_modules"
+   ```
+   Vérifier qu'elle a disparu et que celui du projet est intact (`Test-Path node_modules\vite`).
+3. Archiver la session (`mcp__ccd_session_mgmt__archive_session`) avec l'accord de l'auteur. Garder celle dont la suite est prévue (par exemple le prologue, chantier en plusieurs temps).
+4. Retirer le point de la section « Reprise » de `CLAUDE.md` s'il y était, et du backlog (`.claude/backlog.md`, hors git).
+
+## 6. Dire à l'auteur
+
+En quelques lignes : ce qui est fusionné, ce qui a été vérifié et comment, ce qui ne l'a pas été, ce qui n'est pas poussé. Puis la prochaine décision qui lui revient.
+
+## Les autres skills du manager
+
+- Pousser, déployer : `mise-en-ligne`.
+- Lire les chiffres des joueurs : `lire-le-bo`.
+- La conversation devient longue (déjà résumée une fois) : `passer-la-main`.
