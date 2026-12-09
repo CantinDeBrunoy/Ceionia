@@ -70,7 +70,8 @@ import { chooseBlason } from './ui/blason';
 import { setTeamBlason } from './render/teamPaint';
 import { Blason, readIsleName } from './sim/blason';
 import { Controls, loadControls, saveControls, guessLayout } from './core/controls';
-import { Tutorial, writeGuidedState } from './ui/tutorial';
+import { Tutorial } from './ui/tutorial';
+import { readGuide, type Guide } from './build/prologue';
 import { chapters } from './ui/tutorialChapters';
 import { railChapter, railWanted, stationPairs } from './ui/tutorialRail';
 import { isStation } from './sim/freight';
@@ -601,7 +602,7 @@ class Game implements UIHost {
    * `seed` : graine d'une nouvelle partie (tirée au hasard sans elle) ; `difficulty` : la sienne (normale sans elle) ;
    * `startAge` : l'âge où commence une partie de bac à sable (la Préhistoire sans lui ; ignoré dans les autres modes)
    */
-  constructor(mapId: number, mode: 'continue' | 'new', seed?: number, difficulty: Difficulty = DEFAULT_DIFFICULTY, startAge = 0) {
+  constructor(mapId: number, mode: 'continue' | 'new', seed?: number, difficulty: Difficulty = DEFAULT_DIFFICULTY, startAge = 0, guide: Guide | null = null) {
     const w = this.world;
     // une sauvegarde illisible est mise de côté (la partie neuve ne l'écrase pas) ; le joueur est prévenu au lancement
     const slot = openSlot(mapId), save = mode === 'continue' ? slot.save : null;
@@ -639,6 +640,8 @@ class Game implements UIHost {
       // une carte de 384 : l'archipel (version 4) ; sinon le continent seul
       newWorld(w, mapId, seed ?? newSeed(), N >= ARCH_N ? GEN_ARCH : GEN);
       w.difficulty = difficulty;
+      // (le prologue ou pas : choisi au lancement ; le bac à sable n'a pas de guide)
+      w.guide = difficulty === 'sandbox' ? null : guide;
       w.wood = rulesOf(difficulty).startWood; w.stone = rulesOf(difficulty).startStone;
       // le bac à sable commence à l'âge choisi, tout ouvert
       if (w.sandbox) this.sim.age = Math.max(0, Math.min(AGES.length - 1, Math.round(startAge) || 0));
@@ -1260,23 +1263,22 @@ class Game implements UIHost {
       location.reload();
     } catch (e) { this.ui.toast(tr('Import impossible : {why}', { why: (e as Error).message })); }
   }
-  newGame(difficulty: Difficulty, age = 0) {
+  newGame(difficulty: Difficulty, age = 0, guide: Guide | null = null) {
     deleteSlot(this.world.mapId);
-    sessionStorage.setItem(AUTOSTART, `${this.world.mapId}|fresh|${difficulty}|${age}`);
+    sessionStorage.setItem(AUTOSTART, `${this.world.mapId}|fresh|${difficulty}|${age}|${guide ?? ''}`);
     this.running = false;
     location.reload();
   }
   /**
-   * « Nouvelle partie guidée » : la partie en cours est sauvegardée là où elle est, puis une partie neuve commence dans
-   * l'emplacement de la partie guidée, avec tout le tutoriel. Le vrai village n'est plus ni lu ni écrit jusqu'au retour
+   * « Rejouer le prologue » : la partie en cours est sauvegardée là où elle est, puis le prologue commence dans l'emplacement
+   * de la partie guidée. Le vrai village n'est plus ni lu ni écrit jusqu'au retour
    */
   guidedGame(difficulty: Difficulty) {
     this.saveNow();
     this.running = false;
     setGuided(true);
     deleteSlot(this.world.mapId);
-    writeGuidedState();
-    sessionStorage.setItem(AUTOSTART, `${this.world.mapId}|fresh|${difficulty}|0`);
+    sessionStorage.setItem(AUTOSTART, `${this.world.mapId}|fresh|${difficulty}|0|prologue`);
     location.reload();
   }
   /** « Retour à mon village » : la partie guidée est sauvegardée, puis le vrai village reprend tel quel (sans lui : l'accueil) */
@@ -4436,7 +4438,7 @@ async function boot() {
   await loadModels((done, total) => models.step('Chargement des modèles…', (done / total) * MODELS_K, `${done}/${total}`));
 
   let started = false;
-  const start = async (map: number, mode: 'continue' | 'new', seed?: number, difficulty?: Difficulty, age?: number) => {
+  const start = async (map: number, mode: 'continue' | 'new', seed?: number, difficulty?: Difficulty, age?: number, guide: Guide | null = null) => {
     if (started) return;
     started = true;
     // les anciennes cartes (île, vallée, plateaux) n'existent plus : on joue sur le continent
@@ -4461,7 +4463,7 @@ async function boot() {
     setMapSize(devN && mode === 'new' && mapDef(map)?.sizes.includes(devN) ? devN : playSize(map, mode === 'continue' ? loadSlot(map)?.world.n : undefined));
     syncChunks();
     const t0 = performance.now();
-    const game = new Game(map, mode, seed, difficulty, age);
+    const game = new Game(map, mode, seed, difficulty, age, guide);
     game.loadStats.build = performance.now() - t0;
     (window as any).__game = game;
     game.voyage = voyage && game.world.reveal;
@@ -4484,8 +4486,8 @@ async function boot() {
   if (devN) { void start(CONTINENT, 'new', Number(dev?.get('seed')) || undefined); return; }
   if (auto) {
     sessionStorage.removeItem(AUTOSTART);
-    const [m, mode, diff, ageS] = auto.split('|');
-    void start(+m, mode === 'continue' ? 'continue' : 'new', undefined, isDifficulty(diff) ? diff : undefined, +ageS || 0);
+    const [m, mode, diff, ageS, guide] = auto.split('|');
+    void start(+m, mode === 'continue' ? 'continue' : 'new', undefined, isDifficulty(diff) ? diff : undefined, +ageS || 0, readGuide(guide));
     return;
   }
   // l'accueil : l'écran des modèles s'efface ; un autre couvrira la vue au lancement de la partie
@@ -4501,7 +4503,7 @@ async function boot() {
     saveSettings({ ...loadSettings(), musicVol: audio.musicVol, volV: VOL_V, music: !audio.muteMusic, musicChosen: audio.musicChosen } as Settings);
   };
   menu = showMenu(uiRoot, {
-    start: (map, mode, seed, difficulty, age) => start(map, mode, seed, difficulty, age),
+    start: (map, mode, seed, difficulty, age, guide) => start(map, mode, seed, difficulty, age, guide),
     importFile: async (f) => {
       try { const d = await readSaveFile(f); saveSlot(d); void start(d.map, 'continue'); }
       catch (e) { alert(tr('Import impossible : {why}', { why: (e as Error).message })); }

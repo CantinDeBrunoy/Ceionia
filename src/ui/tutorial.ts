@@ -4,6 +4,7 @@ import { tr, localize } from '../i18n';
 import type { UI, UIHost } from './ui';
 import { DEFAULT_DIFFICULTY, type Difficulty } from '../sim/difficulty';
 import { guidedOn, GUIDED_SLOT } from '../save/save';
+import { PROLOGUE_STEPS, prologueSpots, type Spot as ProSpot } from '../build/prologue';
 import { layoutKeys } from '../core/controls';
 import { GEAR, GEAR_BY, GearId, dangersOf, gearCurrent } from '../sim/gear';
 import { MISSIONS } from '../sim/missions';
@@ -18,6 +19,7 @@ import { MISSIONS } from '../sim/missions';
 /** Tous les textes du tutoriel, au même endroit (pour la traduction du jeu). `{eye}`, `{compass}`… : icônes dans le texte */
 export const TUTO_TEXT = {
   stepOf: (i: number, n: number) => tr('Tutoriel · {i} / {n}', { i, n }),
+  prologueOf: (i: number, n: number) => tr('Prologue · {i} / {n}', { i, n }),
   next: 'Suivant',
   finish: 'Terminer',
   skip: 'Passer le tutoriel',
@@ -35,9 +37,9 @@ export const TUTO_TEXT = {
     on: 'Activé',
     off: 'Désactivé',
     restart: 'Recommencer',
-    guided: 'Nouvelle partie guidée',
-    guidedHint: 'Une partie à part, guidée depuis le début. Votre village est gardé tel quel, vous y revenez quand vous voulez. « Recommencer » reprend plutôt le tutoriel dans ce village.',
-    guidedHintSandbox: 'Une partie à part dans le mode conseillé, guidée depuis le début. Votre village est gardé tel quel, vous y revenez quand vous voulez.',
+    guided: 'Rejouer le prologue',
+    guidedHint: 'Le prologue guidé, dans une partie à part. Votre village est gardé tel quel, vous y revenez quand vous voulez. « Recommencer » reprend plutôt le tutoriel dans ce village.',
+    guidedHintSandbox: 'Le prologue guidé, dans une partie à part, au mode conseillé. Votre village est gardé tel quel, vous y revenez quand vous voulez.',
     home: 'Retour à mon village',
     homeMenu: 'Retour à l’accueil',
     homeHint: 'Vous jouez la partie guidée. Votre village vous attend tel que vous l’avez laissé.',
@@ -48,6 +50,19 @@ export const TUTO_TEXT = {
     hintOff: (i: number, n: number, title: string) => tr('Mis de côté à l’étape {i} sur {n} (« {title} ») : le réactiver le reprend là, « Recommencer » repart du début.', { i, n, title }),
     hintNew: 'Une bulle vous guide pas à pas : caméra, construction, besoins, âges et expéditions.',
     hintChap: (title: string, i: number, n: number) => tr('Chapitre « {title} » : étape {i} sur {n}.', { title, i, n }),
+  },
+  /**
+   * Les textes du prologue (le clan nomade s'installe, voir `build/prologue.ts`) : ils remplacent ceux des quatre premières
+   * étapes quand la partie a été lancée avec le prologue. Le chef du clan parle
+   */
+  prologue: {
+    welcome: { title: 'Une terre où s’arrêter', text: 'Le clan a marché tout l’hiver, mais ici l’eau est proche : c’est ici que nous restons !', tasks: [] as string[] },
+    camera: { title: 'Notre nouvelle terre', text: '', tasks: ['Bouger la vue'] },
+    fire: { title: 'Le premier feu', text: 'Allumez le feu de camp sur la marque dorée : ce sera le cœur du village.', tasks: [] as string[] },
+    habitat: { title: 'Un toit et de l’eau', text: 'Posez la hutte, puis le point d’eau, chacun sur sa marque dorée.', tasks: [] as string[] },
+    /** la fin du prologue rejoué depuis les paramètres : revenir au vrai village, ou continuer ici */
+    doneHome: 'Le clan est installé ! Revenir à votre village ? Vous pouvez aussi continuer cette partie.',
+    doneMenu: 'Le clan est installé ! Revenir à l’accueil pour lancer votre propre partie ? Vous pouvez aussi continuer ici.',
   },
   steps: {
     welcome: {
@@ -271,21 +286,10 @@ export function chapterDue(s: TutoState | null, id: ChapterId): boolean {
   return ALWAYS.includes(id) ? !s?.off : !setAside(s);
 }
 
-/**
- * « Nouvelle partie guidée » : l'état qui fait rejouer tout le tutoriel dans la partie neuve, chapitres compris. Il lève aussi
- * la désactivation de l'accueil (`off`) : le joueur vient de demander le tutoriel
- */
-export function guidedState(): TutoState {
-  return { on: true, step: 0, id: 'welcome', seen: [] };
-}
-
-/** Le mode de cette partie neuve : celui de la partie en cours, sauf le bac à sable (sans tutoriel) qui donne le mode conseillé */
+/** Le mode du prologue rejoué : celui de la partie en cours, sauf le bac à sable (sans tutoriel) qui donne le mode conseillé */
 export function guidedMode(d: Difficulty): Difficulty {
   return d === 'sandbox' ? DEFAULT_DIFFICULTY : d;
 }
-
-/** Prépare le tutoriel de la partie guidée, dans son propre état (appelé une fois passé à la partie guidée : `setGuided`) */
-export function writeGuidedState() { writeState(guidedState()); }
 
 /**
  * La suite principale est-elle en cours au chargement d'une partie ? Une partie neuve la relance, sauf si le joueur l'a
@@ -360,21 +364,6 @@ export function viewKeys(layout: { get(code: string): string | undefined } | nul
 const fmt = (s: string) => s.replace(/\{(\w+)\}/g, (_, n: string) => ic(n, 15, 2.2));
 const kbd = (keys: string[], sep = '') => keys.map((x) => `<kbd>${x}</kbd>`).join(sep);
 
-/** Interrupteur du tutoriel sur l'écran d'accueil : il vaut pour la partie lancée, et le choix est retenu */
-export function menuToggle(): HTMLElement {
-  const T = TUTO_TEXT.menu, S = TUTO_TEXT.settings, row = document.createElement('div');
-  row.className = 'row tutoToggle';
-  const draw = () => {
-    const on = tutorialOn();
-    // un simple interrupteur : l'état en clair, puis la glissière (le libellé est déjà à gauche du bandeau)
-    row.innerHTML = `<button class="${on ? 'on' : ''}" role="switch" aria-checked="${on}" title="${T.title}">${on ? S.on : S.off}<i class="sw"></i></button>`;
-    // (désactivé ici : mis de côté, les chapitres se taisent aussi)
-    (row.firstElementChild as HTMLButtonElement).onclick = () => { const s = readState(); writeState({ ...s, on: !on, step: s?.step ?? 0, end: on ? 'skip' : undefined, off: on ? true : undefined }); draw(); };
-  };
-  draw();
-  return row;
-}
-
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const coarse = () => window.matchMedia('(pointer: coarse)').matches;
 /** ce que le tutoriel laisse bâtir à chaque étape (le reste est verrouillé) : on ajoute un bâtiment après l'autre */
@@ -421,6 +410,14 @@ export class Tutorial {
   private seen = new Set<string>();
   /** tâches de l'étape déjà faites */
   private ticks: boolean[] = [];
+  /** la partie a été lancée avec le prologue (`World.guide`) : ses quatre premières étapes sont mises en scène */
+  private pro = false;
+  /** le prologue était à l'écran au dernier passage, et la marque calculée pour cette étape (voir `proSync`) */
+  private wasPro = false;
+  /** le prologue a déjà rendu le temps d'une partie reprise en pause (une seule fois : Espace remet la pause ensuite) */
+  private proRan = false;
+  private spotKey = '';
+  private spotNow: ProSpot | null = null;
   /** toutes faites depuis… (la bulle dit « Bien joué ! » un instant avant de passer) */
   private doneAt = 0;
   private key = '';
@@ -579,6 +576,13 @@ export class Tutorial {
       },
     ];
 
+    // le prologue : les quatre premières étapes parlent avec la voix du clan
+    this.pro = h.world.guide === 'prologue';
+    if (this.pro) for (const st of this.steps) {
+      const t = (TUTO_TEXT.prologue as Record<string, unknown>)[st.id] as StepText | undefined;
+      if (t) st.t = st.id === 'camera' ? { ...t, text: T.camera.text } : t;
+    }
+
     this.ring = document.createElement('div');
     this.ring.id = 'tutoRing';
     this.box = document.createElement('div');
@@ -637,6 +641,10 @@ export class Tutorial {
     // dans une autre partie ne compte pas (sinon un joueur qui revient ne le revoyait jamais, l'interrupteur étant rangé
     // dans les options de l'accueil)
     st.on = startsOn(saved, fresh);
+    // le choix du lancement l'emporte : le prologue rejoue tout (chapitres compris), sans guide rien ne se lance
+    const guide = h.world.guide;
+    if (fresh && guide === 'prologue') { st.on = true; st.seen = []; }
+    if (fresh && guide === 'none') { st.on = false; st.end = 'skip'; }
     if (fresh && st.on) st.end = undefined;
     this.end = st.end;
     this.seen = new Set(st.seen ?? []);
@@ -791,6 +799,36 @@ export class Tutorial {
     this.ui.info(TUTO_TEXT.skipped);
   }
 
+  /**
+   * Le prologue à l'écran : le HUD réduit à ce que l'étape demande (`body.prologue`, `data-pro`, voir `style.css`), et la
+   * marque dorée du bâtiment à poser (`tools.spot`). Le prologue fini dans une partie rejouée : le retour au vrai village
+   */
+  /** L'étape `i` de la suite principale est-elle une étape du prologue ? */
+  private proAt(i: number) { return this.pro && (PROLOGUE_STEPS as readonly string[]).includes(this.steps[i]?.id); }
+
+  private proSync() {
+    const id = this.pro && this.on && this.guiding && !this.ch ? this.steps[this.i]?.id : undefined;
+    const inPro = !!id && (PROLOGUE_STEPS as readonly string[]).includes(id);
+    const body = document.body;
+    body.classList.toggle('prologue', inPro);
+    if (inPro) body.dataset.pro = id; else delete body.dataset.pro;
+    const key = inPro && (id === 'fire' || id === 'habitat') ? `${id}|${this.ticks.join()}|${this.host.world.buildings.size}` : '';
+    if (key !== this.spotKey) {
+      this.spotKey = key;
+      const sp = key ? prologueSpots(this.host.world) : null;
+      this.spotNow = !sp ? null : id === 'fire' ? (this.ticks[0] ? null : sp.gather) : !this.ticks[0] ? sp.house : !this.ticks[1] ? sp.well : null;
+    }
+    this.host.tools.spot = this.spotNow;
+    // une partie reprise au milieu du prologue s'ouvre en pause, mais le temps est caché : il repart (sauf aux étapes qui le tiennent)
+    if (inPro && !this.proRan && !this.holdsPause) { this.proRan = true; this.host.time.paused = false; }
+    // (passé à l'étape d'après la dernière du prologue, pas mis de côté)
+    if (this.wasPro && !inPro && this.on && this.guiding && guidedOn()) {
+      const T = TUTO_TEXT.prologue, S = TUTO_TEXT.settings, home = this.host.hasHome();
+      void this.ui.ask(home ? T.doneHome : T.doneMenu, home ? S.home : S.homeMenu).then((yes) => { if (yes) this.host.backHome(); });
+    }
+    this.wasPro = inPro;
+  }
+
   finish() {
     // le tutoriel fini, le temps ne reste pas arrêté : il repart à vitesse normale
     if (this.host.time.paused) { this.host.time.paused = false; this.host.time.speed = 1; }
@@ -836,6 +874,7 @@ export class Tutorial {
 
   /** Coche ce que le joueur a fait, passe à l'étape suivante, place la bulle (appelé quatre fois par seconde) */
   update() {
+    this.proSync();
     if (!this.on) return;
     const chap = this.ch ? this.chapters[this.ch]! : null;
     // un chapitre devenu sans objet (les Enfers quittés, le portail refermé) s'achève
@@ -915,7 +954,7 @@ export class Tutorial {
     this.box.classList.toggle('done', fin);
     this.box.classList.toggle('chap', !!chap);
     this.body.innerHTML = `
-      <div class="tHead"><span>${chap ? `${chap.title()} · ${at + 1} / ${n}` : T.stepOf(at + 1, n)}</span>${fin ? `<b>${ic('check', 15, 2.6)} ${T.wellDone}</b>` : ''}</div>
+      <div class="tHead"><span>${chap ? `${chap.title()} · ${at + 1} / ${n}` : this.proAt(at) ? T.prologueOf(at + 1, PROLOGUE_STEPS.length) : T.stepOf(at + 1, n)}</span>${fin ? `<b>${ic('check', 15, 2.6)} ${T.wellDone}</b>` : ''}</div>
       <h4>${st.title}</h4>
       <p>${fmt(s.text?.() ?? st.text)}</p>
       ${more ? `<p class="tMore">${more}</p>` : ''}

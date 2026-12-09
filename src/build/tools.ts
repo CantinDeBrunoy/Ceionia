@@ -24,6 +24,7 @@ import { traceRampart, layRampart, rampartCost, rampartMask, toggledTower } from
 import { linearMask } from './decor';
 import { costLabel } from '../sim/economy';
 import { tr } from '../i18n';
+import { snapTo, type Spot } from './prologue';
 
 export type ToolId = 'none' | SculptTool | 'forest' | 'field' | 'biome' | 'rocks' | 'cave' | 'fissure' | 'erase' | 'road' | 'build' | 'bulldoze' | 'move';
 
@@ -85,6 +86,17 @@ export class ToolController implements ToolInput {
   biomeKind: number | null = 0;
   ghostRot = 0;
   rotManual = false;
+  /**
+   * La marque du prologue (voir `build/prologue.ts`) : le bâtiment de cette sorte en main vient s'y poser de près, et ne se pose
+   * pas ailleurs ; une marque dorée la montre au sol. null : aucune
+   */
+  spot: Spot | null = null;
+  private spotMark = new THREE.Group();
+  private spotBody: THREE.Mesh;
+  private spotRing: THREE.Mesh;
+  private spotBeam: THREE.Mesh;
+  private spotKey = '';
+  private spotT = 0;
   undoStack: Snapshot[] = [];
   redoStack: Snapshot[] = [];
   hit: THREE.Vector3 | null = null;
@@ -174,6 +186,16 @@ export class ToolController implements ToolInput {
     this.ghostGlow = new THREE.Mesh(new THREE.BufferGeometry(), mats.ghost);
     this.ghost.add(this.ghostBody, this.ghostGlow);
     this.ghost.visible = false;
+    // la marque du prologue : le bâtiment à venir en or translucide, et un anneau doré qui bat au sol
+    this.spotBody = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffd04a, transparent: true, opacity: 0.38, depthWrite: false }));
+    this.spotRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd04a, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+    this.spotRing.renderOrder = 10; this.spotRing.frustumCulled = false;
+    // (une colonne de lumière au-dessus : une hutte d'une case se perdait de loin, essai du 9 déc. 2026)
+    this.spotBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.45, 6, 16, 1, true).translate(0, 3, 0), new THREE.MeshBasicMaterial({ color: 0xffe28a, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    this.spotBeam.frustumCulled = false;
+    this.spotMark.add(this.spotBody, this.spotRing, this.spotBeam);
+    this.spotMark.visible = false;
+    h.scene.add(this.spotMark);
     // route libre : ruban de la route prévue, pastille sur le point A
     this.freeLine = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0x40e070, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
     this.freeLine.renderOrder = 9; this.freeLine.visible = false; this.freeLine.frustumCulled = false;
@@ -261,7 +283,7 @@ export class ToolController implements ToolInput {
       return;
     }
     if (!this.rotManual && hit) {
-      const o = footprintOrigin(this.kind, hit.x, hit.z);
+      const o = this.origin(this.kind, hit);
       this.ghostRot = facingRoadRot(this.h.world, this.kind, o.x, o.z, this.ghostRot);
     }
     this.ghostRot = (this.ghostRot + 1) % 4;
@@ -621,6 +643,7 @@ export class ToolController implements ToolInput {
     this.zones.update(dt);
     this.coverage.update(dt);
     this.range.update(dt);
+    this.updateSpot(dt);
     // la pastille du point A bat doucement : on ne la perd pas de vue
     if (this.freePulse.visible) {
       this.pulseT += dt;
@@ -1077,6 +1100,34 @@ export class ToolController implements ToolInput {
     return Math.hypot(dx, dz) < 0.7 ? null : Math.round(Math.atan2(dx, dz) * 100) / 100;
   }
 
+  /** L'endroit où poserait le bâtiment en main, sous la souris : sur la marque du prologue s'il en est assez près */
+  private origin(kind: KindId, hit: THREE.Vector3) {
+    return snapTo(this.spot, kind, footprintOrigin(kind, hit.x, hit.z));
+  }
+
+  /** La marque du prologue au sol : visible tant qu'elle attend son bâtiment */
+  private updateSpot(dt: number) {
+    const sp = this.spot, w = this.h.world;
+    this.spotMark.visible = !!sp;
+    if (!sp) return;
+    const s = KINDS[sp.kind].size, age = this.h.getAge(), key = `${sp.kind}|${age}`;
+    if (key !== this.spotKey) {
+      this.spotKey = key;
+      this.spotBody.geometry = getModel(sp.kind, age, { v: 0, L: false, R: false, F: true }).body;
+    }
+    const y = w.flatTarget(sp.x, sp.z, s);
+    this.spotMark.position.set(sp.x + s / 2, y, sp.z + s / 2);
+    // (le bâtiment en main est déjà dessus : le fantôme du geste suffit)
+    const o = this.tool === 'build' && this.kind === sp.kind && this.hit ? this.origin(sp.kind, this.hit) : null;
+    this.spotBody.visible = !(o && o.x === sp.x && o.z === sp.z);
+    this.spotT += dt;
+    // (l'anneau fait au moins trois cases : celui d'une hutte se voyait à peine)
+    const k = (this.spotT * 0.9) % 1, r = Math.max(s, 2.4) * (1.3 + k * 0.9);
+    this.spotRing.scale.set(r, 1, r);
+    (this.spotRing.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k);
+    (this.spotBeam.material as THREE.MeshBasicMaterial).opacity = 0.2 + 0.08 * Math.sin(this.spotT * 3);
+  }
+
   /** Un geste refusé sur la carte : la raison sous le curseur, en rouge, avec un son (voir `ToolHost.refuse`) */
   private deny(msg: string) {
     if (this.h.refuse) this.h.refuse(msg); else this.h.toast(msg);
@@ -1088,7 +1139,10 @@ export class ToolController implements ToolInput {
     const w = this.h.world;
     // un bâtiment orientable se pose en deux clics : l'endroit, puis le côté de l'entrée (l'aperçu se tourne vers la souris)
     const two = orientable(this.kind), an = this.anchor;
-    const o = an && an.kind === this.kind ? { x: an.x, z: an.z } : footprintOrigin(this.kind, hit.x, hit.z);
+    const o = an && an.kind === this.kind ? { x: an.x, z: an.z } : this.origin(this.kind, hit);
+    // le prologue : ce bâtiment se pose sur sa marque, pas ailleurs
+    const sp = this.spot;
+    if (sp && sp.kind === this.kind && !this.moveOrigin && (o.x !== sp.x || o.z !== sp.z)) { this.deny(tr('Posez-le sur la marque dorée')); return; }
     // un grand bâtiment neuf se paie en bois et en pierre, et tous en Normal (déplacer est gratuit)
     const cost = this.moveOrigin ? null : priceIn(w, this.kind, this.h.getAge());
     const where = w.canPlace(this.kind, o.x, o.z), reason = where ?? (cost && !canPay(w, cost) ? shortLabel(w, cost) : null);
@@ -1161,7 +1215,7 @@ export class ToolController implements ToolInput {
     if (sel) { this.range.show(w, sel.kind, sel.x, sel.z, sel.age, sel.id, patrolsOf(sel)); return; }
     if ((t === 'build' || (t === 'move' && this.moveOrigin)) && hit) {
       const an = this.anchor && this.anchor.kind === this.kind ? this.anchor : null;
-      const o = an ? { x: an.x, z: an.z } : footprintOrigin(this.kind, hit.x, hit.z);
+      const o = an ? { x: an.x, z: an.z } : this.origin(this.kind, hit);
       // (un poste qu'on déplace est ôté du monde pendant le geste : il ne compte pas parmi les autres)
       this.range.show(w, this.kind, o.x, o.z, this.h.getAge(), -1, this.moveOrigin?.kind === this.kind ? this.moveOrigin.patrols : 0);
       return;
@@ -1244,7 +1298,7 @@ export class ToolController implements ToolInput {
     if (t === 'build' || (t === 'move' && this.moveOrigin)) {
       const kind = this.kind, s = KINDS[kind].size, an = this.anchor && this.anchor.kind === kind ? this.anchor : null;
       // l'endroit fixé au premier clic : l'aperçu y reste et se tourne vers la souris
-      const o = an ? { x: an.x, z: an.z } : footprintOrigin(kind, hit.x, hit.z);
+      const o = an ? { x: an.x, z: an.z } : this.origin(kind, hit);
       if (!w.inCells(o.x, o.z)) return;
       const reason = w.canPlace(kind, o.x, o.z);
       const age = this.h.getAge();

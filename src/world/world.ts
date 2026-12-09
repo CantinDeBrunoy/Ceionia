@@ -18,6 +18,7 @@ import { DiploState, newDiplo, readDiplo, saveDiplo, spaceportWhy, archipelagoOn
 import { FleetState, newFleet, readFleet, saveFleet } from '../sim/fleet';
 import { RoadCurve, cutCurve, rasterize, roundPts, sampleCurve } from './curves';
 import { Blason, DEFAULT_BLASON, DEFAULT_ISLE, readBlason, readIsleName } from '../sim/blason';
+import { readGuide, type Guide } from '../build/prologue';
 import { readIlls, readDeaths, readUnburied } from '../sim/mishaps';
 import { ShowState, newShowState, readShowState, showStateEmpty } from '../sim/shows';
 import { Crossing, crossingMap, nearestOnDeck, DECK_CLEAR, waterLevel } from './crossings';
@@ -442,6 +443,11 @@ export class World {
   blason: Blason = { ...DEFAULT_BLASON };
   /** Le joueur a vu la fenêtre du blason (choisi, ou « Plus tard ») : elle ne s'ouvre plus d'elle-même (sauvé) */
   blasonSeen = false;
+  /**
+   * Le début de partie choisi au lancement : le prologue guidé, ou sans guide (sauvé ; absent : une partie d'avant ce choix,
+   * le tutoriel de toujours). Voir `build/prologue.ts`
+   */
+  guide: Guide | null = null;
   /**
    * Version du générateur de l'île principale (sauvegardée si ce n'est pas la 3) : une ancienne partie (version 1 ou 2)
    * agrandie à l'archipel garde le climat, la rivière et les biomes de son île (`mainGenOf`)
@@ -2033,6 +2039,7 @@ export class World {
       ...(this.staff ? { staff: this.staff } : {}),
       blason: this.blason,
       ...(this.blasonSeen ? { blasonSeen: 1 } : {}),
+      ...(this.guide ? { guide: this.guide } : {}),
       ...(this.isleName !== DEFAULT_ISLE ? { isleName: this.isleName } : {}),
       ...(this.exploredAt !== null ? { exploredAt: this.exploredAt } : {}),
       ...(this.coast ? { coast: 1 } : {}),
@@ -2197,6 +2204,7 @@ export class World {
     this.isleName = readIsleName(d.isleName);
     // une ancienne partie (sans blason) ne voit pas la fenêtre s'ouvrir d'elle-même : le blason se change dans les paramètres
     this.blasonSeen = d.blasonSeen === 1 || d.blason === undefined;
+    this.guide = readGuide(d.guide);
     this.exploredAt = Number.isInteger(d.exploredAt) && this.isles ? d.exploredAt : null;
     this.coast = d.coast === 1 ? 1 : 0;
     this.zoneGen = d.zoneGen === 1 && this.isles ? 1 : 0;

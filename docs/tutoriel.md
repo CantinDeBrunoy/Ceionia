@@ -1,7 +1,7 @@
 # Tutoriel
 
-> Fichiers : `src/ui/tutorial.ts` (la bulle, la suite principale, l'état enregistré, le moteur des chapitres), `src/ui/tutorialChapters.ts` (les chapitres de l'île du portail, des Enfers et de l'archipel, et les textes de tous), `src/ui/tutorialRail.ts` (le chapitre de la première ligne de train), `src/ui/portalChoice.ts` (la carte du choix PvE), `src/main.ts` (création, déclencheurs, messages sans tutoriel), `src/style.css` (bloc « Tutoriel guidé »), `src/i18n/en/tutorial.ts` (anglais)
-> Tests : `tests/tutoriel.test.ts`, `tests/bulleTutoriel.test.ts`, `tests/tutorielChapitres.test.ts`, `tests/guidePremiereLigne.test.ts`, `tests/invasion.test.ts` (le tutoriel ne lit pas le PvE)
+> Fichiers : `src/build/prologue.ts` (le prologue : le choix du lancement, les marques au sol, l'aimant), `src/ui/tutorial.ts` (la bulle, la suite principale, l'état enregistré, le moteur des chapitres), `src/ui/tutorialChapters.ts` (les chapitres de l'île du portail, des Enfers et de l'archipel, et les textes de tous), `src/ui/tutorialRail.ts` (le chapitre de la première ligne de train), `src/ui/portalChoice.ts` (la carte du choix PvE), `src/main.ts` (création, déclencheurs, messages sans tutoriel), `src/style.css` (bloc « Tutoriel guidé »), `src/i18n/en/tutorial.ts` (anglais)
+> Tests : `tests/tutoriel.test.ts` (dont le prologue), `tests/bulleTutoriel.test.ts`, `tests/tutorielChapitres.test.ts`, `tests/guidePremiereLigne.test.ts`, `tests/invasion.test.ts` (le tutoriel ne lit pas le PvE)
 > Voir aussi : [interface.md](interface.md), [portail-ile.md](portail-ile.md), [enfers.md](enfers.md), [armee-combat.md](armee-combat.md), [sauvegarde.md](sauvegarde.md), [traduction.md](traduction.md), [mesure-audience.md](mesure-audience.md) (l’état du tutoriel dans les signaux, `Tutorial.audienceState`)
 
 ## En bref
@@ -22,11 +22,41 @@ aux Enfers il désélectionnait les troupes (testeur, 26 nov. 2026).
 Plus tard dans la partie, des chapitres courts se lancent sur un événement : la première entrée dans les Enfers, le choix
 de l'allié, la première ligne de train. Ils ne se montrent qu'une fois.
 
+## Le prologue (prototype du 9 déc. 2026, demande de l'auteur)
+La partie guidée **remplace le tutoriel du début** : un clan nomade s'installe, chaque geste est montré à sa place, le HUD
+réduit à ce qu'il faut. Visée : 3 à 5 minutes, rejouable quand on veut. Le campement **continue** ensuite comme le début
+de la vraie partie (choix de l'auteur). Ce qui est fait :
+- **Le choix au lancement** (`pickGuide`, `ui.ts`) : « Comment commencer ? », « Le prologue guidé » ou « Directement au
+  village », après le mode (sauf au bac à sable), depuis l'accueil comme depuis « Recommencer cette carte ». Il est gardé dans
+  la partie (`World.guide` : `prologue`, `none` ; absent : une partie d'avant, le tutoriel de toujours) et passe d'un
+  rechargement à l'autre dans `AUTOSTART` (5e champ). L'interrupteur « Tutoriel » des options de l'accueil (`menuToggle`) est
+  retiré : le choix du lancement le remplace. « Directement au village » : pas de suite principale (`end: 'skip'`), les
+  chapitres `ALWAYS` (archipel, train) viennent quand même. Le prologue rejoue tout, chapitres compris.
+- **Les quatre premières étapes mises en scène** (`PROLOGUE_STEPS` : `welcome`, `camera`, `fire`, `habitat`, mêmes
+  identifiants : sauvegarde, reprise et mesure d'audience les lisent comme avant) : textes du chef du clan
+  (`TUTO_TEXT.prologue`), en-tête « Prologue · i / 4 ». Après elles, la suite du tutoriel reprend telle quelle (« La production »).
+- **Les marques au sol** (`prologueSpots`) : le feu de camp sur la place de départ (`startSpot`), la hutte à une case de son
+  bord, le point d'eau à une case de la hutte, sur l'herbe nue de préférence, une case de marge pour les chemins. Toujours les
+  mêmes pour une carte (prévues d'avance). Au sol : le bâtiment à venir en or translucide, un anneau qui bat (trois cases au
+  moins) et une colonne de lumière (`ToolController.spot`, `updateSpot`). Le bâtiment en main **s'aimante** à sa marque à
+  `SNAP` (3) cases ou moins (`snapTo`) et ne se pose pas ailleurs (« Posez-le sur la marque dorée »). La hutte et le point
+  d'eau gardent la pose en deux clics (l'entrée).
+- **Le HUD réduit** (`Tutorial.proSync` : `body.prologue` et `data-pro`, bloc « Le prologue » de `style.css`) : rien que les
+  paramètres pendant `welcome` et `camera` ; puis la barre du bas avec le seul onglet Bâtir, les rayons Habitat et Vie, le
+  feu de camp, la hutte et le point d'eau. Le reste est caché (`visibility`) ou retiré de la rangée (`display: none`).
+- **Une partie reprise au milieu du prologue** : même mise en scène ; elle s'ouvrait en pause avec le temps caché, le temps
+  repart (une fois, `proRan`).
+- **Rejouer** : « Rejouer le prologue » (Paramètres › Divers › Tutoriel) lance le prologue dans l'emplacement à part de la
+  partie guidée (voir « Rejouer » plus bas) ; à la fin des quatre étapes, une question propose de revenir au vrai village.
+- **Pas encore fait** : l'arrivée du clan qui marche jusqu'au lieu, les autres gestes en scène (production, route, temps,
+  besoins, expédition), le carton « La Préhistoire » et le bâton planté à la fin, le chronométrage sur des joueurs, le nom de
+  l'« âge zéro », et le prologue relancé depuis l'accueil sans écraser une partie.
+
 ## Règles du jeu
 - **Activation** (`startsOn`) : chaque **nouvelle partie** (hors bac à sable) relance la suite principale depuis la première
   étape, même si le joueur l'a finie ou passée dans une autre partie (« Passer » ne vaut que pour la partie en cours). Seule
-  exception : il l'a désactivée par l'interrupteur de l'accueil (`menuToggle`, champ `off` de l'état, gardé d'une partie à
-  l'autre). Une partie reprise garde son état (sans état enregistré : pas de tutoriel). Avant, une partie neuve ne le relançait
+  exception : il a choisi « Directement au village » au lancement (`World.guide = 'none'`, voir « Le prologue »). Le champ
+  `off` de l'état, posé par l'ancien interrupteur de l'accueil (retiré le 9 déc. 2026), est encore relu. Une partie reprise garde son état (sans état enregistré : pas de tutoriel). Avant, une partie neuve ne le relançait
   que si l'état disait « en cours » : un joueur qui l'avait fini ou passé une fois ne le revoyait plus, l'interrupteur étant
   rangé dans les options de l'accueil. La ligne « Tutoriel » de Paramètres › Divers (`settingsHtml`) le reprend en cours de partie.
 - **Nouvelle partie** : la suite principale repart de la première étape et le temps est en pause jusqu'au feu de camp.
@@ -84,22 +114,21 @@ de l'allié, la première ligne de train. Ils ne se montrent qu'une fois.
 - **Rejouer** (27 nov. 2026, demande de l'auteur) : deux boutons dans Paramètres › Divers › Tutoriel.
   - « Recommencer » : la bulle repart de la première étape **dans ce village**. Les étapes de pose déjà faites passent
     d'elles-mêmes.
-  - « Nouvelle partie guidée » (9 déc. 2026, forme validée par l'auteur) : une partie **à part**, sur la même carte, au même
-    mode (le bac à sable donne le mode conseillé, `DEFAULT_DIFFICULTY`), avec tout le tutoriel depuis la première étape,
-    chapitres compris, même s'il avait été désactivé à l'accueil. Pas de confirmation : le vrai village n'est **jamais lu ni
+  - « Rejouer le prologue » (9 déc. 2026, d'abord « Nouvelle partie guidée ») : une partie **à part**, sur la même carte, au même
+    mode (le bac à sable donne le mode conseillé, `DEFAULT_DIFFICULTY`), lancée avec le prologue (voir plus haut), chapitres
+    compris. Pas de confirmation : le vrai village n'est **jamais lu ni
     écrasé**. La partie guidée a son propre emplacement de sauvegarde (`…:slot:guidee`) et son propre état du tutoriel
     (`…:tutorial:guidee`), voir [sauvegarde.md](sauvegarde.md). Le bouton est aussi là au bac à sable, sous « Pas de tutoriel
     au bac à sable ». (La première forme, 27 nov., remplaçait le village après une confirmation.)
-  - « Retour à mon village » : en tête de la section Tutoriel pendant la partie guidée, et proposé à la fin du tutoriel
-    (« Terminer », une question : le joueur peut aussi continuer la partie guidée). La partie guidée est sauvegardée, puis le
+  - « Retour à mon village » : en tête de la section Tutoriel pendant la partie guidée, et proposé à la fin du prologue puis
+    à la fin du tutoriel (une question : le joueur peut aussi continuer la partie guidée). La partie guidée est sauvegardée, puis le
     vrai village se recharge tel qu'il était. Sans vrai village (nouveau joueur), le bouton dit « Retour à l'accueil » et y mène.
     L'accueil (« Revenir au menu ») et le lancement suivant du jeu reprennent aussi le vrai village : la partie guidée ne dure
     que dans l'onglet (rechargements par la langue, la carte graphique ou la traversée compris).
   - Code : `Tutorial.bindSettings` appelle `host.guidedGame(guidedMode(difficulté))` (`Game.guidedGame` : sauvegarde la
-    partie en cours, `setGuided(true)`, efface l'emplacement guidé, écrit `guidedState()` par `writeGuidedState` (en cours,
-    étape 0, aucun chapitre vu, sans `off`), relance la page en partie neuve) et `host.backHome()` (`Game.backHome` :
-    sauvegarde, `setGuided(false)`, relance sur le vrai village si `hasHome`, sinon l'accueil). `Tutorial.finish` pose la
-    question du retour si `guidedOn()`. La mesure d'audience marque ses signaux `g: 1` (voir [mesure-audience.md](mesure-audience.md)).
+    partie en cours, `setGuided(true)`, efface l'emplacement guidé, relance la page en partie neuve avec le prologue) et
+    `host.backHome()` (`Game.backHome` : sauvegarde, `setGuided(false)`, relance sur le vrai village si `hasHome`, sinon
+    l'accueil). `Tutorial.proSync` (fin du prologue) et `Tutorial.finish` posent la question du retour si `guidedOn()`. La mesure d'audience marque ses signaux `g: 1` (voir [mesure-audience.md](mesure-audience.md)).
     Tests : `tests/tutoriel.test.ts`.
 - **Chapitre « Affronter les démons »** (`pve`) : **plus lancé** depuis le passage direct (22 nov. 2026, décision de l'auteur :
   le choix « Les Enfers » joue la cinématique et mène tout droit aux Enfers, voir [enfers.md](enfers.md)). Le code reste
