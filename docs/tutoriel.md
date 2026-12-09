@@ -41,6 +41,11 @@ de la vraie partie (choix de l'auteur). Ce qui est fait :
   moins) et une colonne de lumière (`ToolController.spot`, `updateSpot`). Le bâtiment en main **s'aimante** à sa marque à
   `SNAP` (3) cases ou moins (`snapTo`) et ne se pose pas ailleurs (« Posez-le sur la marque dorée »). La hutte et le point
   d'eau gardent la pose en deux clics (l'entrée).
+- **Ce qui reste visible** (essai aux trois tailles, 9 déc. 2026) : la bulle évite la marque (`ToolController.spotRect`, l'anneau
+  au repos et la colonne) et le feu de camp posé (`screenRect`). Une marque nouvelle hors de l'écran ou sous la barre du bas
+  fait glisser la caméra jusqu'à elle (`spotLook`, une fois par marque). Pour toute la bulle : un bloc caché par `visibility`
+  ne compte plus, et un bloc en `position: fixed` (la fiche du bâtiment, `#info`) compte enfin (`getClientRects` au lieu de
+  `offsetParent`, nul pour lui : la bulle la couvrait).
 - **Le HUD réduit** (`Tutorial.proSync` : `body.prologue` et `data-pro`, bloc « Le prologue » de `style.css`) : rien que les
   paramètres pendant `welcome` et `camera` ; puis la barre du bas avec le seul onglet Bâtir, les rayons Habitat et Vie, le
   feu de camp, la hutte et le point d'eau. Le reste est caché (`visibility`) ou retiré de la rangée (`display: none`).

@@ -1128,6 +1128,35 @@ export class ToolController implements ToolInput {
     (this.spotBeam.material as THREE.MeshBasicMaterial).opacity = 0.2 + 0.08 * Math.sin(this.spotT * 3);
   }
 
+  /**
+   * La place de la marque du prologue à l'écran, en pixels de la page : `ring` l'anneau (au repos) et la colonne de lumière,
+   * que la bulle du tutoriel évite, sinon le bâtiment seul (est-il à l'écran ?). null sans marque, ou derrière la caméra
+   */
+  spotRect(ring = true) {
+    const sp = this.spot;
+    if (!sp) return null;
+    const S = KINDS[sp.kind].size;
+    return ring ? this.screenRect(sp.x, sp.z, S, Math.max(S, 2.4) * 0.65, 6) : this.screenRect(sp.x, sp.z, S, S / 2, 1);
+  }
+
+  /**
+   * Une emprise de la carte à l'écran, en pixels de la page : le carré de demi-côté `R` (en cases) autour de son centre, et
+   * `up` cases au-dessus. null derrière la caméra
+   */
+  screenRect(x: number, z: number, S: number, R = S / 2, up = 1): { left: number; right: number; top: number; bottom: number } | null {
+    // (la vue 3D couvre toute la page ; la hauteur vient du sol, la maquette de la marque peut avoir une image de retard)
+    const cam = this.h.cam.camera, W = innerWidth, H = innerHeight;
+    const c = { x: x + S / 2, y: this.h.world.flatTarget(x, z, S), z: z + S / 2 }, v = new THREE.Vector3();
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    for (const [dx, dy, dz] of [[-R, 0, -R], [R, 0, -R], [-R, 0, R], [R, 0, R], [0, up, 0]]) {
+      v.set(c.x + dx, c.y + dy, c.z + dz).project(cam);
+      if (v.z > 1) return null;
+      const px = (v.x + 1) / 2 * W, py = (1 - v.y) / 2 * H;
+      left = Math.min(left, px); right = Math.max(right, px); top = Math.min(top, py); bottom = Math.max(bottom, py);
+    }
+    return { left, right, top, bottom };
+  }
+
   /** Un geste refusé sur la carte : la raison sous le curseur, en rouge, avec un son (voir `ToolHost.refuse`) */
   private deny(msg: string) {
     if (this.h.refuse) this.h.refuse(msg); else this.h.toast(msg);

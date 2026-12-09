@@ -416,6 +416,8 @@ export class Tutorial {
   private wasPro = false;
   /** le prologue a déjà rendu le temps d'une partie reprise en pause (une seule fois : Espace remet la pause ensuite) */
   private proRan = false;
+  /** une marque vient de changer : vérifier qu'elle se voit (voir `proSync`) */
+  private spotLook = false;
   private spotKey = '';
   private spotNow: ProSpot | null = null;
   /** toutes faites depuis… (la bulle dit « Bien joué ! » un instant avant de passer) */
@@ -817,8 +819,21 @@ export class Tutorial {
       this.spotKey = key;
       const sp = key ? prologueSpots(this.host.world) : null;
       this.spotNow = !sp ? null : id === 'fire' ? (this.ticks[0] ? null : sp.gather) : !this.ticks[0] ? sp.house : !this.ticks[1] ? sp.well : null;
+      this.spotLook = !!this.spotNow;
     }
     this.host.tools.spot = this.spotNow;
+    // une marque nouvelle hors de l'écran ou sous la barre du bas : la caméra glisse jusqu'à elle (en 1024 × 768, le point
+    // d'eau tombait sous les onglets, essai du 9 déc. 2026)
+    const mark = this.spotLook ? this.host.tools.spotRect(false) : null;
+    if (mark && this.spotNow) {
+      this.spotLook = false;
+      const dock = [...document.querySelectorAll('#itemsWrap, #subcats, #modes')].map((e) => e.getBoundingClientRect()).filter((b) => b.height > 0);
+      const floor = Math.min(innerHeight, ...dock.map((b) => b.top)) - 8;
+      if (mark.bottom > floor || mark.top < 0 || mark.left < 0 || mark.right > innerWidth) {
+        const sp = this.spotNow, S = KINDS[sp.kind].size, c = this.host.cam;
+        c.goTo(sp.x + S / 2, sp.z + S / 2, c.dist);
+      }
+    }
     // une partie reprise au milieu du prologue s'ouvre en pause, mais le temps est caché : il repart (sauf aux étapes qui le tiennent)
     if (inPro && !this.proRan && !this.holdsPause) { this.proRan = true; this.host.time.paused = false; }
     // (passé à l'étape d'après la dernière du prologue, pas mis de côté)
@@ -983,12 +998,24 @@ export class Tutorial {
     // ce que la bulle ne doit pas cacher : les panneaux ouverts (fiches, conditions de l'âge, fenêtres), le HUD, la barre du bas,
     // et, sans fenêtre ouverte, le milieu de l'écran, où la caméra pose le village (testeurs v6 : la bulle cachait le village,
     // les conditions de l'âge, la fiche du bâtiment, l'équipement à fabriquer, les onglets du bas)
-    const rects = (q: string) => [...this.ui.root.querySelectorAll<HTMLElement>(q)].filter((e) => e !== box && !e.hidden && e.offsetParent).map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0);
+    // (sans ce qui est caché par `visibility` : le HUD retiré du prologue comptait encore. `getClientRects` et pas
+    // `offsetParent`, nul pour un bloc en `position: fixed` : la fiche du bâtiment (#info) n'était jamais évitée, essai du 9 déc. 2026)
+    const rects = (q: string) => [...this.ui.root.querySelectorAll<HTMLElement>(q)].filter((e) => e !== box && !e.hidden && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden').map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0);
     const blocks: Block[] = [
       // (la frise du front des Enfers aussi : la bulle de « Où attaquer » couvrait le portail et la première zone, testeur du
       // 26 nov. 2026)
       ...rects('#needInfo, #census, #selCard, #info, .expCard, #agePanel.open #ageReq, .overlay > .modal, #agePanel, #resPanel, #needsBox, #goalBox, #hudR, #msg, #railEdit.show, .tfrise, ' + DOCK).map((b) => ({ r: b, k: 1 })),
     ];
+    // la marque dorée du prologue au sol, que le joueur doit voir pour y poser son bâtiment, et le feu de camp déjà posé, le
+    // cœur du campement (en 1024 × 768, la bulle le couvrait à moitié, essai du 9 déc. 2026)
+    if (document.body.classList.contains('prologue')) {
+      const t = this.host.tools, mark = t.spotRect();
+      if (mark) blocks.push({ r: mark, k: 1 });
+      for (const b of this.host.world.buildings.values()) {
+        const r = b.kind === 'gather' ? t.screenRect(b.x, b.z, KINDS.gather.size) : null;
+        if (r) blocks.push({ r, k: 1 });
+      }
+    }
     if (!this.ui.root.querySelector('.overlay')) blocks.push({ r: { left: W * 0.3, right: W * 0.7, top: H * 0.3, bottom: H * 0.68 }, k: 0.7 });
     // les places fixes, quand rien n'est montré ou que les côtés de l'élément sont pris : sous le HUD à droite et à gauche,
     // au-dessus de la barre du bas à gauche et à droite
