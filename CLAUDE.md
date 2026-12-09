@@ -12,6 +12,9 @@ Lire son fichier dans `docs/` (index : `docs/README.md`) : règles, fichiers con
 - `npm run build` : build de production. `npm run deploy` : seulement à la demande de l'auteur. Il déploie aussi le Worker (`worker/`, mesure d'audience et back-office `/bo`) : voir `docs/mesure-audience.md`. Chaque push sur `master` ou `refonte-graphique` déploie de lui-même (`.github/workflows/deploy.yml`), sur le site puis sur itch.io (https://cantindebrunoy.itch.io/ceionia, butler, secret `BUTLER_API_KEY`).
 - En jeu, `window.__game` donne accès à l'objet `Game` pour préparer une situation (à ne pas utiliser pour juger l'équilibre).
 
+## Skills du projet (`.claude/skills/`)
+À suivre, pas seulement à connaître : tout essai dans le navigateur passe par `essai-en-jeu`, tout nouveau bâtiment ou modèle par `nouveau-batiment`, tout push qui déploie par `mise-en-ligne`, toute lecture des chiffres de joueurs par `lire-le-bo`, et la passation du manager par `passer-la-main`. Une copie de travail plus ancienne que ces skills : fusionner `refonte-graphique` pour les avoir.
+
 ## Conventions
 - Code, commentaires, textes et messages de commit en français, phrases courtes, dans le style du code voisin.
 - Tout texte affiché passe par `tr('…')` / `localize` ; la traduction anglaise va dans `src/i18n/en/` (voir `docs/traduction.md`).
