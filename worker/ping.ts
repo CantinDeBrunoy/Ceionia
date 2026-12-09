@@ -46,6 +46,11 @@ export interface Ping {
   /** les conditions remplies vers l'âge suivant, et leur nombre (`Sim.ageProgress`) ; absentes au dernier âge et au bac à sable */
   c?: number;
   q?: number;
+  /**
+   * les conditions de l'âge suivant qui manquent encore : des clés stables séparées par des virgules (« house,exp:mammoth »,
+   * `ageKey` de src/sim/sim.ts), vide quand tout est rempli ; seulement avec `c` et `q`, absentes avant la version 0.0.12
+   */
+  x?: string[];
 }
 
 /** Le signal de visite : la page vient de s'ouvrir, avant le chargement et sans partie (joueur, langue, version, site d'où il vient) */
@@ -92,6 +97,15 @@ export function tutoRank(u: string | undefined): number | null {
   const i = (TUTO_STEPS as readonly string[]).indexOf(u.startsWith('skip:') ? u.slice(5) : u);
   return i >= 0 ? i : null;
 }
+/** une clé de condition d'âge (`ageKey`) : un genre de bâtiment, `exp:<mission>`, ou `pop`, `ore`… */
+const COND_KEY = /^(exp:)?[a-z][A-Za-z0-9]{0,23}$/;
+/** conditions qui manquent gardées au plus par signal */
+export const MISSING_MAX = 16;
+/** Les conditions qui manquent lues d'un signal (`x`), sans doublon ; null si le champ n'est pas un texte */
+export function cleanMissing(v: unknown): string[] | null {
+  if (typeof v !== 'string' || v.length > 400) return null;
+  return [...new Set(v.split(',').filter((k) => COND_KEY.test(k)))].slice(0, MISSING_MAX);
+}
 const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => typeof v === 'string' && (list as readonly string[]).includes(v);
 
 /** Le signal lu d'un texte JSON (une visite, ou un signal de partie), ou la raison du refus */
@@ -132,7 +146,12 @@ export function parsePing(text: string): Ping | Visit | string {
   // (l'état du tutoriel et les conditions de l'âge : illisibles, laissés de côté)
   const u = cleanTuto(o.u);
   if (u) ping.u = u;
-  if (Number.isInteger(o.c) && Number.isInteger(o.q) && o.q > 0 && o.q <= 64 && o.c >= 0 && o.c <= o.q) { ping.c = o.c; ping.q = o.q; }
+  if (Number.isInteger(o.c) && Number.isInteger(o.q) && o.q > 0 && o.q <= 64 && o.c >= 0 && o.c <= o.q) {
+    ping.c = o.c; ping.q = o.q;
+    // (les conditions qui manquent, seulement avec leur compte : une clé illisible est laissée de côté)
+    const x = cleanMissing(o.x);
+    if (x) ping.x = x;
+  }
   return ping;
 }
 

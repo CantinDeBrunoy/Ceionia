@@ -15,7 +15,7 @@ import { Tutorial, TUTO_TEXT } from '../src/ui/tutorial';
 // ---------- un faux D1 : la vraie base SQLite en mémoire, avec le schéma des migrations ----------
 function fakeD1(): D1Database & { sql: DatabaseSync } {
   const sql = new DatabaseSync(':memory:');
-  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql', '0004_nom_ile.sql', '0005_source.sql', '0006_visites_tutoriel.sql', '0007_partie_guidee.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
+  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql', '0004_nom_ile.sql', '0005_source.sql', '0006_visites_tutoriel.sql', '0007_partie_guidee.sql', '0008_conditions_manquantes.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
   const stmt = (q: string, v: unknown[] = []): D1Statement & { exec(): unknown[] } => ({
     bind: (...b: unknown[]) => stmt(q, b),
     exec: () => sql.prepare(q).all(...(v as never[])).map((r) => ({ ...r })),
@@ -436,7 +436,7 @@ describe('mesure d’audience : rapport calculé par la base', () => {
     pl.run('b', NOW - 4 * day, NOW - 3 * day, 1200, 2, 'en', 'x');
     pl.run('c', NOW - 11 * day, NOW - 10 * day, 60, 0, '<b>', 'x');
     pl.run('d', NOW - 2 * day, NOW - 2 * day, 0, -1, 'fr', 'x');
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, 0, ?, 'normal', 'normal', 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0)");
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, 0, ?, 'normal', 'normal', 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL)");
     se.run('s1', 'a', NOW, NOW, 300, 1); se.run('s2', 'a', NOW - day, NOW - day, 300, 0); se.run('s3', 'b', NOW - 3 * day, NOW - 3 * day, 1260, 2);
     db.sql.exec("INSERT INTO days VALUES ('2026-11-26', 'a', 600), ('2026-11-23', 'b', 1260), ('2026-01-01', 'z', 9)");
     const r = await loadReport(db, NOW);
@@ -462,14 +462,14 @@ describe('mesure d’audience : rapport calculé par la base', () => {
   it('âge atteint en jouant : rouvrir une vieille sauvegarde ne compte pas (cas réel, 27 nov. 2026)', async () => {
     const db = fakeD1();
     db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 4269, 4, 'fr', 'x', 4, NULL, NULL)").run(NOW - 9000, NOW);
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, 'ami', ?, ?, ?, ?, ?, 'normal', 'normal', ?, 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0)");
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, 'ami', ?, ?, ?, ?, ?, 'normal', 'normal', ?, 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL)");
     se.run('o1', NOW - 9000, NOW - 9000, 20, 4, 4, 'continue');
     se.run('o2', NOW - 8900, NOW - 8900, 53, 0, 0, 'new');
     se.run('o3', NOW - 8800, NOW - 7000, 1465, 0, 1, 'continue');
     se.run('o4', NOW - 7000, NOW, 2731, 1, 2, 'continue');
     // un autre joueur n'a fait que rouvrir une partie au Moderne : faute de mieux, cet âge
     db.sql.prepare("INSERT INTO players VALUES ('vieux', ?, ?, 30, 4, 'fr', 'x', 1, NULL, NULL)").run(NOW - 100, NOW - 100);
-    db.sql.prepare("INSERT INTO sessions VALUES ('v1', 'vieux', ?, ?, 30, 4, 4, 'normal', 'normal', 'continue', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0)").run(NOW - 100, NOW - 100);
+    db.sql.prepare("INSERT INTO sessions VALUES ('v1', 'vieux', ?, ?, 30, 4, 4, 'normal', 'normal', 'continue', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL)").run(NOW - 100, NOW - 100);
     const r = await loadReport(db, NOW);
     expect(r.ages.map((a) => a.players)).toEqual([0, 0, 1, 0, 1, 0]);
     expect(r.list.find((p) => p.id === 'ami')?.max_age).toBe(2);
@@ -479,7 +479,7 @@ describe('mesure d’audience : rapport calculé par la base', () => {
     db.sql.exec('DELETE FROM player_ages');
     db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 900, 2, 'fr', 'x', 2, NULL, NULL)").run(NOW - 900, NOW);
     db.sql.prepare("INSERT INTO players VALUES ('bac', ?, ?, 600, -1, 'fr', 'x', 1, NULL, NULL)").run(NOW - 600, NOW);
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0)");
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL)");
     se.run('a1', 'ami', NOW, NOW, 600, 0, 2, 'normal', 'normal'); // 200 s dans chacun des trois âges
     se.run('a2', 'ami', NOW, NOW, 300, 2, 2, 'normal', 'normal');
     se.run('b1', 'bac', NOW, NOW, 600, 4, 4, 'sandbox', 'sandbox');
@@ -555,6 +555,17 @@ describe('mesure d’audience : côté jeu', () => {
     expect(p).toMatchObject({ k: 'start', a: 3, m: 'hell', l: 'en', r: 'continue', n: 'Port-Ébène' });
     expect(p).not.toHaveProperty('g');
   });
+  it('les conditions qui manquent partent avec leur compte, en clés courtes, et le serveur les lit', () => {
+    const miss = { ...st, progress: () => ({ met: 5, total: 7, missing: ['house', 'exp:mammoth'] }) };
+    expect(JSON.parse(payload(uuid(), uuid(), 'tick', 60, miss))).toMatchObject({ c: 5, q: 7, x: 'house,exp:mammoth' });
+    expect(parsePing(payload(uuid(), uuid(), 'tick', 60, miss))).toMatchObject({ c: 5, q: 7, x: ['house', 'exp:mammoth'] });
+    // toutes remplies : la liste vide part aussi (elle efface l'ancienne)
+    expect(parsePing(payload(uuid(), uuid(), 'tick', 60, { ...st, progress: () => ({ met: 7, total: 7, missing: [] }) }))).toMatchObject({ x: [] });
+    // beaucoup de conditions : le signal reste sous la taille acceptée
+    const long = Array.from({ length: 40 }, (_, i) => `exp:mission${i}xxxxxxxxxxx`);
+    const body = payload(uuid(), uuid(), 'tick', 60, { ...st, progress: () => ({ met: 0, total: 40, missing: long }) });
+    expect(typeof parsePing(body)).toBe('object');
+  });
   it('la partie guidée est marquée à part (g: 1), et le serveur la garde', () => {
     expect(parsePing(payload(uuid(), uuid(), 'tick', 60, { ...st, guided: () => true }))).toMatchObject({ k: 'tick', g: 1 });
     expect(parsePing(payload(uuid(), uuid(), 'tick', 60, { ...st, guided: () => false }))).not.toHaveProperty('g');
@@ -625,6 +636,49 @@ describe('mesure d’audience : le début de partie (visites, tutoriel, conditio
     const old = fakeD1();
     await recordPing(old, pingOf({ k: 'start', t: 0, r: 'new' }), NOW);
     expect({ ...(old.sql.prepare('SELECT tuto, tuto_rank, cond_met, cond_total FROM sessions').get() as object) }).toEqual({ tuto: null, tuto_rank: null, cond_met: null, cond_total: null });
+  });
+  it('les conditions qui manquent : lues seulement avec leur compte, clés illisibles laissées de côté', () => {
+    expect(parsePing(js({ ...ok, c: 5, q: 7, x: 'house,exp:mammoth,house' }))).toEqual({ ...ok, c: 5, q: 7, x: ['house', 'exp:mammoth'] });
+    expect(parsePing(js({ ...ok, c: 7, q: 7, x: '' }))).toEqual({ ...ok, c: 7, q: 7, x: [] });
+    expect(parsePing(js({ ...ok, c: 5, q: 7, x: 'house,<b>,exp:,Pop,well' }))).toEqual({ ...ok, c: 5, q: 7, x: ['house', 'well'] });
+    // sans compte, ou pas un texte : ignorées, le signal passe
+    expect(parsePing(js({ ...ok, x: 'house' }))).toEqual(ok);
+    expect(parsePing(js({ ...ok, c: 5, q: 7, x: ['house'] }))).toEqual({ ...ok, c: 5, q: 7 });
+  });
+  it('ce qui manque : gardé sur la partie, la dernière liste reçue ; dans /bo, la condition qui bloque le plus par âge', async () => {
+    const db = fakeD1();
+    const miss = () => (db.sql.prepare('SELECT cond_missing FROM sessions WHERE id = ?').get(S) as { cond_missing: string | null }).cond_missing;
+    await recordPing(db, pingOf({ k: 'start', t: 0, r: 'new', a: 0, c: 4, q: 6, x: ['house', 'pop'] }), NOW);
+    expect(miss()).toBe('["house","pop"]');
+    // un signal d'un ancien build (sans la liste) garde la dernière ; une liste vide la remplace
+    await recordPing(db, pingOf({ k: 'tick', t: 60, a: 0, c: 4, q: 6 }), NOW + 60);
+    expect(miss()).toBe('["house","pop"]');
+    await recordPing(db, pingOf({ k: 'tick', t: 60, a: 0, c: 6, q: 6, x: [] }), NOW + 120);
+    expect(miss()).toBe('[]');
+    // trois autres joueurs à la Préhistoire : le mammouth manque à deux, seul à l'un ; un joueur au bac à sable ne compte pas
+    const play = async (i: number, x: string[], o: Partial<Ping> = {}) => {
+      await recordPing(db, pingOf({ p: uid(i), s: uid(100 + i), k: 'start', t: 0, r: 'new', a: 0, c: 6 - x.length, q: 6, x, ...o }), NOW, 'itch');
+    };
+    await play(1, ['exp:mammoth']);
+    await play(2, ['exp:mammoth', 'house']);
+    await play(3, ['well'], { a: 1, k: 'start' });
+    await play(4, ['house'], { m: 'sandbox', d: 'sandbox' });
+    // le joueur 1 a une partie plus ancienne : seule sa dernière compte
+    await recordPing(db, pingOf({ p: uid(1), s: uid(201), k: 'start', t: 0, r: 'new', a: 0, c: 0, q: 6, x: ['pop'] }), NOW - 500, 'itch');
+    const r = await loadReport(db, NOW + 1000);
+    expect(r.blocked).toEqual([
+      { age: 0, players: 3, keys: [{ key: 'exp:mammoth', players: 2, alone: 1 }, { key: 'house', players: 1, alone: 0 }] },
+      { age: 1, players: 1, keys: [{ key: 'well', players: 1, alone: 1 }] },
+    ]);
+    // (le joueur `P` n'a plus rien qui manque : compté à son âge, sans condition)
+    expect((await loadReport(db, NOW + 1000, 0, '', '', 'itch')).blocked[0].players).toBe(2);
+    const h = reportPage(r);
+    expect(h).toContain("Ce qui manque pour l'âge suivant");
+    expect(h).toContain('Préhistoire → Antiquité : 3 joueur(s)');
+    expect(h).toContain('Expédition « Chasser le mammouth »');
+    expect(h).toContain('dont 1 seule');
+    const f = await loadReport(db, NOW + 1000, 0, uid(2));
+    expect(reportPage(f)).toContain('manque : Expédition « Chasser le mammouth », Huttes, maisons');
   });
   it('les visites : une ligne par joueur, comptée, avec sa source ; plafond des nouveaux venus ; purgées après 13 mois', async () => {
     const db = fakeD1();

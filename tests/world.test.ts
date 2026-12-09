@@ -698,12 +698,13 @@ describe('façades et ponts', () => {
 });
 
 describe('expéditions', () => {
-  it('chaque âge a au moins une expédition obligatoire (deux à la Préhistoire), et des choix bien formés', () => {
+  it('chaque âge a au moins une expédition obligatoire (deux à l’Antiquité), et des choix bien formés', () => {
     for (let age = 0; age < 5; age++) {
-      expect(mandatoriesFor(age).length).toBe(age === 3 || age === 2 ? 3 : age === 0 || age === 1 ? 2 : 1);
+      expect(mandatoriesFor(age).length).toBe(age === 3 || age === 2 ? 3 : age === 1 ? 2 : 1);
       expect(mandatoryFor(age)).toBe(mandatoriesFor(age)[0]);
     }
-    expect(mandatoriesFor(0).map((m) => m.id)).toEqual(['herd', 'mammoth']);
+    // (« Apprivoiser des bêtes » ne l'est plus depuis le 9 déc. 2026 : un petit objectif la fait trouver)
+    expect(mandatoriesFor(0).map((m) => m.id)).toEqual(['mammoth']);
     for (const m of MISSIONS) {
       expect(m.choices.length).toBeGreaterThan(0);
       for (const c of m.choices) {
@@ -790,13 +791,14 @@ describe('expéditions', () => {
     expect(up).toBe(1);
   });
 
-  it('les expéditions obligatoires conditionnent l’âge suivant : à la Préhistoire, les bêtes et le mammouth', () => {
+  it('les expéditions obligatoires conditionnent l’âge suivant : à la Préhistoire, le mammouth seul', () => {
     const w = continent(), sim = new Sim(w);
     const items = () => sim.ageProgress()!.items.filter((i) => i.label.startsWith('expédition'));
-    expect(items().map((i) => i.label)).toEqual(['expédition « Apprivoiser des bêtes »', 'expédition « Chasser le mammouth »']);
-    expect(items().map((i) => i.have)).toEqual([0, 0]);
+    expect(items().map((i) => i.label)).toEqual(['expédition « Chasser le mammouth »']);
+    expect(items().map((i) => i.have)).toEqual([0]);
+    // les bêtes apprivoisées ne comptent plus pour l'âge
     w.exp.done.push('herd');
-    expect(items().map((i) => i.have)).toEqual([1, 0]);
+    expect(items().map((i) => i.have)).toEqual([0]);
     expect(sim.ready).toBe(false);
     w.exp.done.push('mammoth');
     expect(items().every((i) => i.have === i.need)).toBe(true);
@@ -807,15 +809,18 @@ describe('expéditions', () => {
     const [x, z] = flatLand(w);
     w.place('house', x, z, 0, true, 0, false);
     // un village qui a tout pour l'Antiquité (habitants, bâtiments, besoins comblés), sauf ses expéditions
-    sim.pop = 12;
-    sim.counts = { house: 4, farm: 1, well: 1, workshop: 1 };
+    sim.pop = 8;
+    sim.counts = { house: 3, farm: 1, well: 1, workshop: 1 };
     for (const n of [sim.housing, sim.food, sim.water, sim.jobs, sim.joy, sim.health]) { n.ok = true; n.cap = 100; }
     const message = () => (sim as unknown as { computeMessage(): string }).computeMessage();
-    expect(message()).toBe('Pour l’âge suivant : réussissez les expéditions « Apprivoiser des bêtes » et « Chasser le mammouth » (menu Expéditions).');
+    expect(message()).toBe('Pour l’âge suivant : réussissez l’expédition « Chasser le mammouth » (menu Expéditions).');
     w.exp.done.push('mammoth');
-    expect(message()).toBe('Pour l’âge suivant : réussissez l’expédition « Apprivoiser des bêtes » (menu Expéditions).');
-    w.exp.done.push('herd');
     expect(message()).toMatch(/Tout est prêt pour l’âge suivant/);
+    // à l'Antiquité, deux expéditions obligatoires : le conseil les nomme toutes les deux
+    sim.age = 1;
+    sim.pop = 30;
+    sim.counts = { house: 8, temple: 1, workshop: 2, gather: 1 };
+    expect(message()).toMatch(/^Pour l’âge suivant : réussissez les expéditions « Le blé des collines » et « Chasser le kraken »/);
   });
 
   it('une partie déjà à l’Antiquité (ou plus loin) n’a pas à chasser le mammouth', () => {
@@ -866,7 +871,7 @@ describe('expéditions', () => {
     const agents = new Agents(w);
     for (let i = 0; i < 20; i++) agents.update(0.1, 10, 0, false, 12, 0);
     const ex = new Expeditions(w, agents, () => 100, () => 0.99);
-    const m = mandatoryFor(0)!;
+    const m = MISSIONS.find((x) => x.id === 'herd')!;
     expect(ex.start(m, 0)).not.toBeNull();
     let report: Report | null = null;
     ex.onReport = (r) => (report = r);

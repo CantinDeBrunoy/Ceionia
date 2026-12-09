@@ -13,7 +13,7 @@ Six âges, de 0 à 5. Le village est à un âge (`Sim.age`) ; il passe au suivan
 | N° | Nom | Devise | Habitants requis pour l'atteindre |
 |---|---|---|---|
 | 0 | Préhistoire | Feux de camp et huttes | 0 |
-| 1 | Antiquité | Maisons de tuiles, temples et agoras | 12 |
+| 1 | Antiquité | Maisons de tuiles, temples et agoras | 8 |
 | 2 | Médiéval | Colombages, églises et châteaux | 30 |
 | 3 | Industriel | Briques, cheminées et gares | 60 |
 | 4 | Moderne | Tours, éoliennes et parcs | 110 |
@@ -24,13 +24,14 @@ Tout est vérifié par `Sim.ageProgress()` : liste `items` avec `have` / `need`,
 
 | Pour atteindre | Bâtiments (`reqKinds`) | Minerai | Briques | Or (archipel) | Expéditions obligatoires (à réussir dans l'âge d'avant) | Fin d'âge |
 |---|---|---|---|---|---|---|
-| Antiquité | house 4, farm 1, well 1, workshop 1 | | | | herd, mammoth | |
+| Antiquité | house 3, farm 1, well 1, workshop 1 | | | | mammoth | |
 | Médiéval | house 8, temple 1, workshop 2, gather 1 | | | | seeds, kraken ; et le grand choix (voir plus bas) | |
 | Industriel | house 12, temple 1, mill 1, quarry 1, landmark 1, gather 2, health 1 | 12 | | 20 | mine, dragon, caravel | |
 | Moderne | house 18, mill 2, landmark 1, gather 3, farm 2, school 1 | 30 | | 50 | railway, motorcar, oil | `reqLate` : refinery 1, oilwell 2 ; `reqRail` : une première ligne et deux gares reliées |
 | Futuriste | house 24, workshop 3, school 2, lab 1, health 1, gather 4 | 50 | 80 | 100 | summit | `reqLate` : airport 1, racetrack 1, powerplant 1 (les étapes de l'époque moderne) |
 
-- Les expéditions obligatoires sont celles de `mandatoriesFor(age)` (`missions.ts`, `mandatory: true` : 11 en tout). L'âge 5 n'en a aucune. L'expédition du portail ne l'est plus : le grand choix du passage au Médiéval ouvre le portail (voir [grand-choix.md](grand-choix.md)).
+- **Le passage à l'Antiquité, allégé** (décision de l'auteur du 9 déc. 2026, d'après `/bo` : la moitié des joueurs venus d'itch.io partaient avant 5 minutes, ceux qui atteignaient l'Antiquité avaient passé 15 à 57 minutes à la Préhistoire, et un joueur est parti à 6 conditions sur 7) : 8 habitants au lieu de 12, 3 huttes au lieu de 4, et seul le mammouth reste obligatoire. « Apprivoiser des bêtes » (`herd`, l'enclos) devient un petit objectif de la Préhistoire ([objectifs.md](objectifs.md)), et la première expédition d'une partie ne peut plus échouer ([expeditions.md](expeditions.md)). Rien à relire dans les sauvegardes : une partie à la Préhistoire voit ses conditions allégées au chargement, et `herd` déjà réussie garde son enclos. La mesure de ce qui bloque encore : voir « Mesure » plus bas.
+- Les expéditions obligatoires sont celles de `mandatoriesFor(age)` (`missions.ts`, `mandatory: true` : 10 en tout). L'âge 5 n'en a aucune. L'expédition du portail ne l'est plus : le grand choix du passage au Médiéval ouvre le portail (voir [grand-choix.md](grand-choix.md)).
 - Le minerai et les briques sont comptés **en réserve** (`world.ore`, `world.brick`) : en dépenser fait reculer la condition. En ressources illimitées, ces deux conditions sont réputées remplies.
 - **L'or** (`reqGold`, `world.gold`, voir [economie-ressources.md](economie-ressources.md)) : en réserve lui aussi, réputé rempli en ressources illimitées. Il n'existe que si l'archipel est accepté (`archipelagoOn`), et seulement à partir de l'âge qui suit l'acceptation (`goldNeed`, `firstGoldAge`, `trade.ts`) : l'âge d'acceptation est `world.exploredAt` (`goldSince` ; absent alors que la carte a ses îles : 0). Accepté en entrant au Médiéval (le moment où on le propose) ou avant : l'or compte dès l'Industriel. Accepté plus tard, à l'âge `a` : rien pour le passage suivant, l'or compte à partir de l'âge `a + 2` (accepté à l'Industriel : rien pour le Moderne, 100 pour le Futuriste ; accepté au Moderne : jamais). Qui accepte tard n'est donc pas bloqué. Le libellé de la ligne est `GOLD_LABEL` (`sim.ts`) ; un clic ouvre le comptoir, et le conseil y mène (`messageGold`).
 - **Les étapes de l'époque moderne** (retour de joueurs : « l'époque moderne passe trop vite », décision de l'auteur du 22 nov. 2026) : pour l'âge futuriste, un aéroport (`airport`, 4 × 4), un circuit automobile (`racetrack`, 3 × 3) et une centrale électrique (`powerplant`, 3 × 3), en fin d'âge (`reqLate`), après les expéditions. Les deux derniers sont nés pour ça (voir [batiments-catalogue.md](batiments-catalogue.md)), et deux petits objectifs de l'époque moderne les annoncent ([objectifs.md](objectifs.md)). Une partie déjà à l'époque moderne ou au-delà quand elles sont arrivées n'est pas retenue : `World.modernSteps` faux, ces trois lignes ne sont pas demandées (`reqKindsOf(n, d, late, modern)`). Une ancienne sauvegarde n'a pas le champ (null) : `modernStepsFor(null, âge)` tranche au chargement (`Game`), dispensée dès l'âge 4. Une partie neuve et une partie d'avant l'époque moderne les ont.
@@ -43,6 +44,7 @@ Tout est vérifié par `Sim.ageProgress()` : liste `items` avec `have` / `need`,
 
 ### Variante Normal (`newOnly`)
 - `reqKindsOf(n, difficulté, late)` : en Normal, l'âge `n` ne demande que **l'excédent** sur ce que les âges d'avant demandaient déjà (`usedBefore` = maximum de `reqKinds` et `reqLate` des âges 0 à `n−1`). Exemples (Moderne) : house 18 − 12 = 6, mill 2 − 1 = 1, landmark 0 (plus demandé), gather 1, farm 1, school 1.
+- **La hutte de moins à l'Antiquité, au Médiéval** (9 déc. 2026) : en Facile rien ne change (8 maisons en tout). En Normal, le Médiéval demande 8 − 3 = **5 maisons en plus** au lieu de 4 : le total de maisons à bâtir jusqu'au Médiéval reste 8. Une partie arrivée à l'Antiquité avant le changement, avec 4 huttes ou plus, ne perd rien : `used = min(ageBase.house, 3)`, sa quatrième hutte compte déjà pour le Médiéval (1 sur 5, il en reste 4, comme avant). Les âges suivants ne changent pas (`usedBefore` prend le maximum, 8 dès le Médiéval).
 - Passé la Préhistoire, les bâtiments d'avant qui ont servi aux âges passés ne comptent plus : `have = total − min(world.ageBase[genre], usedBefore)`. `world.ageBase` = le `counts` du village au moment de `advance()`, sauvegardé avec le monde. Les libellés deviennent « Nom (en plus) » (`DIFF_TEXT.more`).
 - Les bâtiments bâtis en avance, avant que le jeu ne les demande, comptent déjà.
 
@@ -62,6 +64,9 @@ Tout est vérifié par `Sim.ageProgress()` : liste `items` avec `have` / `need`,
 - Les briques ne sont plus demandées pour passer à l'époque moderne (décision de l'auteur, 17 nov. 2026) : seulement pour l'âge futuriste (80).
 - Une briqueterie est demandée pour passer à l'époque moderne (`AGES[4].reqKinds.brickworks`, décision de l'auteur, 24 nov. 2026) : le bâtiment, pas un stock de briques.
 - Au dernier âge : « Dernier âge atteint », `ageProgress()` renvoie `null`, le conseil passe à la conquête de l'espace ([fin-de-partie.md](fin-de-partie.md)). Le panneau des âges déplié montre « Pour finir le jeu » (`UI.endRoad`) : le cosmodrome, le premier vol, la Lune, la centrale à fusion, la colonie, cochés au fur et à mesure et cliquables ; « profitez de votre village » seulement la colonie fondée (avant, il s'affichait dès l'âge atteint).
+
+### Mesure (ce qui bloque)
+Chaque signal de partie de la mesure d'audience porte les conditions qui manquent encore (`audience.ts`, champ `x`), en clés stables, jamais en texte traduit : `ageKey(item)` (`sim.ts`) donne le genre du bâtiment (`house`), `exp:` et l'identifiant de l'expédition (`exp:mammoth`), sinon `pop`, `ore`, `brick`, `gold`, `choice`, `conflict`, `rail`, `railLinked`. `/bo` montre, par âge, la condition qui manque au plus de joueurs ([mesure-audience.md](mesure-audience.md)). Une nouvelle sorte de condition : lui donner sa clé dans `ageKey` et son nom dans `COND_NAMES` (`worker/bo.ts`).
 
 ## Fonctionnement dans le code
 - `ageProgress()` construit `items` à chaque appel (appelé par `ui.update`, `ready`, `computeMessage`, `advance` : pas de cache, rester léger).

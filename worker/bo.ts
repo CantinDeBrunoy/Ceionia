@@ -2,7 +2,7 @@
  * Mesure d'audience : les pages HTML du back-office `/bo` (connexion et rapport), en français, sans script.
  * Voir docs/mesure-audience.md
  */
-import { duration, PAGE, type Report } from './stats';
+import { duration, PAGE, type Report, type SessionRow } from './stats';
 import { TUTO_STEPS } from './ping';
 import { VERSION } from '../src/version';
 
@@ -19,7 +19,7 @@ const STYLE = `
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
 main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
-h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 28px 0 10px; }
+h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 28px 0 10px; } h3 { font-size: 15px; margin: 14px 0 6px; }
 .sub { color: var(--soft); margin: 0 0 18px; } .sub a { color: inherit; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
@@ -150,6 +150,23 @@ export function tutoLabel(u: string | null): string {
   return u.startsWith('skip:') ? `passé à ${stepName(u.slice(5))}` : stepName(u);
 }
 
+/**
+ * Le nom d'une condition d'âge (clé de `ageKey`, src/sim/sim.ts) pour le back-office. Les bâtiments et les expéditions
+ * demandés par `AGES` et `mandatoriesFor` ; une clé inconnue s'affiche telle quelle
+ */
+export const COND_NAMES: Record<string, string> = {
+  pop: 'Habitants', ore: 'Minerai', brick: 'Briques', gold: 'Or (archipel)', choice: 'Le grand choix', conflict: 'Le conflit des deux îles',
+  rail: 'Chemin de fer : une ligne', railLinked: 'Chemin de fer : deux gares reliées',
+  house: 'Huttes, maisons', farm: 'Ferme', well: 'Puits', workshop: 'Atelier', temple: 'Lieu de culte', gather: 'Lieu de rassemblement',
+  mill: 'Moulin', quarry: 'Carrière', landmark: 'Monument', health: 'Lieu de soins', school: 'École', brickworks: 'Briqueterie',
+  lab: 'Laboratoire', refinery: 'Raffinerie', oilwell: 'Puits de pétrole', airport: 'Aéroport', racetrack: 'Circuit automobile', powerplant: 'Centrale électrique',
+  'exp:herd': 'Expédition « Apprivoiser des bêtes »', 'exp:mammoth': 'Expédition « Chasser le mammouth »', 'exp:seeds': 'Expédition « Le blé des collines »',
+  'exp:kraken': 'Expédition « Chasser le kraken »', 'exp:mine': 'Expédition « Le filon de la montagne »', 'exp:dragon': 'Expédition « Chasser le dragon »',
+  'exp:caravel': 'Expédition « La caravelle »', 'exp:railway': 'Expédition « Le tracé du chemin de fer »', 'exp:motorcar': 'Expédition « La course automobile »',
+  'exp:oil': 'Expédition « L’or noir »', 'exp:summit': 'Expédition « Expédition au sommet »',
+};
+export const condName = (key: string) => COND_NAMES[key] ?? esc(key);
+
 /** La page du rapport */
 export function reportPage(r: Report): string {
   const t = r.time;
@@ -193,11 +210,16 @@ ${d.players.length ? `<div class="scroll"><table><thead><tr><th>Joueur</th><th>�
 ${d.players.map((x) => `<tr><td><a class="who" href="${href(x.player)}"><i class="dot" style="background:${color(x.player)}"></i>${esc(playerName(x.player))}</a> <code class="id">${esc(x.player.slice(0, 8))}</code></td><td>${isle(x.isle)}</td><td>${duration(x.seconds)}</td></tr>`).join('')}
 </tbody></table></div>` : '<div>Personne ce jour-là.</div>'}
 <p class="sub">${r.focus ? '' : 'Ces joueurs restent vifs dans les barres, les autres pâlissent. '}Un clic sur un nom montre sa fiche. <a href="/bo">Tout voir</a></p></div>`;
+  // (les conditions qui manquaient à la partie, à son dernier signal)
+  const missing = (x: SessionRow) => {
+    if (!x.cond_missing) return '';
+    try { const ks = JSON.parse(x.cond_missing) as string[]; return ks.length ? `<br><small>manque : ${ks.map(condName).join(', ')}</small>` : ''; } catch { return ''; }
+  };
   const focusPanel = !f ? '' : `<div class="focus"><h2><i class="dot" style="background:${color(f.player.id)}"></i>${esc(playerName(f.player.id))} <code class="id">${esc(f.player.id.slice(0, 8))}</code></h2>
 <div>Venu le ${when(f.player.first_at)}, dernière visite le ${when(f.player.last_at)}. ${duration(f.player.seconds)} de jeu en ${f.player.sessions} partie(s), jusqu'à : ${ageName(f.player.max_age)}. Île : ${isle(f.player.isle)}. Source : ${sourceLabel(f.player.source)}. Langue : ${esc(f.player.lang)}. Version : ${esc(f.player.version)}.</div>
 <div>${mine.length ? 'Temps par âge : ' + mine.map((x) => `${ageName(x.age)} ${duration(x.seconds)}`).join(', ') + '.' : 'Pas de temps compté hors bac à sable.'}</div>
 <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Lancée</th><th>Dernier signal</th><th>Temps</th><th>Âges</th><th>Mode</th><th>Difficulté</th><th>Lancement</th><th>Tutoriel</th><th>Conditions</th><th>Île</th><th>Source</th><th>Version</th></tr></thead><tbody>
-${f.sessions.map((x) => `<tr><td>${when(x.started_at)}</td><td>${when(x.last_at)}</td><td>${duration(x.seconds)}</td><td>${ageName(x.start_age)}${x.max_age > x.start_age ? ' → ' + ageName(x.max_age) : ''}</td><td>${esc(x.mode)}</td><td>${esc(x.difficulty)}</td><td>${x.launch === 'new' ? 'nouvelle partie' : x.launch === 'continue' ? 'sauvegarde reprise' : '–'}${x.guided ? ' <b>(partie guidée)</b>' : ''}</td><td>${tutoLabel(x.tuto)}</td><td>${x.cond_total ? `${x.cond_met} / ${x.cond_total}` : '–'}</td><td>${isle(x.isle)}</td><td>${sourceLabel(x.source)}</td><td>${esc(x.version)}</td></tr>`).join('')}
+${f.sessions.map((x) => `<tr><td>${when(x.started_at)}</td><td>${when(x.last_at)}</td><td>${duration(x.seconds)}</td><td>${ageName(x.start_age)}${x.max_age > x.start_age ? ' → ' + ageName(x.max_age) : ''}</td><td>${esc(x.mode)}</td><td>${esc(x.difficulty)}</td><td>${x.launch === 'new' ? 'nouvelle partie' : x.launch === 'continue' ? 'sauvegarde reprise' : '–'}${x.guided ? ' <b>(partie guidée)</b>' : ''}</td><td>${tutoLabel(x.tuto)}</td><td>${x.cond_total ? `${x.cond_met} / ${x.cond_total}` : '–'}${missing(x)}</td><td>${isle(x.isle)}</td><td>${sourceLabel(x.source)}</td><td>${esc(x.version)}</td></tr>`).join('')}
 </tbody></table></div>
 <p class="sub">Ce joueur est mis en avant dans les barres, les autres pâlissent. <a href="/bo">Tout voir</a></p></div>`;
   // l'entonnoir du début de partie : une barre par marche, à la taille des pages ouvertes, avec la part des pages ouvertes et
@@ -214,6 +236,9 @@ ${f.sessions.map((x) => `<tr><td>${when(x.started_at)}</td><td>${when(x.last_at)
   const tu = r.tuto, followed = tu.skip.players + tu.follow.players, maxSkip = Math.max(1, ...tu.skipAt.map((x) => x.players));
   const mean = (x: { players: number; seconds: number }) => (x.players ? duration(x.seconds / x.players) : '–');
   const list = r.list, pages = Math.max(1, Math.ceil(r.players.total / PAGE));
+  // ce qui manque pour l'âge suivant : un bloc par âge où en sont les joueurs, une barre par condition (à la taille de ses joueurs)
+  const blocked = r.blocked.filter((b) => b.age + 1 < r.ages.length).map((b) => `<h3>${ageName(b.age)} → ${ageName(b.age + 1)} : ${n(b.players)} joueur(s)</h3>
+<div class="bars">${b.keys.map((k) => `<div class="row wide"><span>${condName(k.key)}</span><div><i style="width:${(k.players / Math.max(1, b.players)) * 100}%"></i></div><em title="${pct(k.players, b.players)} des joueurs de cet âge">${n(k.players)}${k.alone ? ` <small>dont ${n(k.alone)} seule</small>` : ''}</em></div>`).join('') || '<div>Rien ne leur manque : tous pouvaient passer.</div>'}</div>`).join('');
   return page('Ceionia : audience', `<h1>Ceionia : audience</h1>
 <div class="sub">Version du jeu en ligne : <b>${VERSION}</b> (bêta). Aujourd'hui : ${dayLabel(r.today)} (heure de Paris). Mesure anonyme, sans nom ni adresse IP enregistrée. <form class="inline" method="post" action="/bo/sortie"><button class="link">Se déconnecter</button></form></div>
 ${focusPanel}${dayPanel}
@@ -238,6 +263,10 @@ ${card(mean(tu.skip), 'temps moyen de ceux qui le passent')}${card(mean(tu.follo
 <div class="bars" style="margin-top:10px">${tu.skipAt.map((x) => `<div class="row wide"><span>Passé à ${stepName(x.step)}</span><div><i style="width:${(x.players / maxSkip) * 100}%"></i></div><em>${n(x.players)}</em></div>`).join('')}</div>
 <p class="sub">Joueurs dont une partie hors bac à sable a donné l'état du tutoriel (depuis la version 0.0.9). « L'ont passé » : au moins une fois. « L'ont suivi » : jamais passé, fini ou non. Le temps est leur temps de jeu total. Les barres : l'étape où il a été passé (joueurs différents).${r.source ? ` Source : ${sourceLabel(r.source)}.` : ''}</p>
 <p class="sub">Parties guidées (« Nouvelle partie guidée », à part du vrai village), hors de l'entonnoir, de ces chiffres et de l'âge atteint : ${n(r.guided.sessions)} partie(s), ${n(r.guided.players)} joueur(s), ${duration(r.guided.seconds)} de jeu.</p>
+
+<h2>Ce qui manque pour l'âge suivant</h2>
+${blocked || '<div class="bars"><div>Aucune partie ne l’a encore dit (depuis la version 0.0.12).</div></div>'}
+<p class="sub">Joueur par joueur, d'après sa dernière partie (hors bac à sable et partie guidée) : l'âge où il en est, et les conditions du passage qui lui manquaient à son dernier signal. Un joueur parti tôt reste compté là où il s'est arrêté. « Seule » : la seule condition qui lui manquait. Depuis la version 0.0.12.${r.source ? ` Source : ${sourceLabel(r.source)}.` : ''}</p>
 
 <h2>Temps de jeu</h2>
 <div class="grid">${card(duration(t.total), 'en tout')}${card(duration(t.perPlayer.mean), 'moyen par joueur')}${card(duration(t.perPlayer.median), 'médian par joueur')}

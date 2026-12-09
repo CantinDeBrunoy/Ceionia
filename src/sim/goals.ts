@@ -76,9 +76,13 @@ const sec = (p: number) => (c: GoalCtx): [number, number] => [countOf(c, ['house
 
 export const GOALS: GoalDef[] = [
   // ---- Préhistoire
-  { id: 'p-pop12', age: 0, pic: 'logement', kinds: ['house'], text: 'Loger 12 habitants', praise: 'Le camp s’agrandit !', measure: { t: 'state', f: pop(12) }, reward: { stone: 25 } },
+  // (8 habitants, comme la condition de l'Antiquité depuis le 9 déc. 2026 ; « Loger 12 habitants », `p-pop12`, avant)
+  { id: 'p-pop8', age: 0, pic: 'logement', kinds: ['house'], text: 'Loger 8 habitants', praise: 'Le camp s’agrandit !', measure: { t: 'state', f: pop(8) }, reward: { stone: 25 } },
   { id: 'p-fed', age: 0, pic: 'nourriture', kinds: ['farm'], text: 'Nourrir et abreuver tout le village 3 jours de suite', praise: 'Personne n’a eu faim ni soif.', measure: { t: 'streak', days: 3, f: (c) => c.ok.food && c.ok.water }, reward: { wood: 30 } },
   { id: 'p-exp', age: 0, pic: 'boussole', exp: true, text: 'Réussir une première expédition', praise: 'L’équipe rentre en héros.', measure: { t: 'state', f: (c) => [Math.min(1, c.missions.length), 1] }, reward: { stone: 15, joy: { n: 1, days: 4 } } },
+  // (l'expédition « Apprivoiser des bêtes » n'est plus obligatoire pour l'Antiquité, décision de l'auteur du 9 déc. 2026 :
+  // l'objectif la fait encore trouver ; elle ouvre l'enclos, l'objectif suivant de la liste)
+  { id: 'p-herd', age: 0, pic: 'boussole', exp: true, text: 'Apprivoiser des bêtes', praise: 'Les bêtes ont suivi l’équipe jusqu’au camp.', measure: { t: 'state', f: (c) => [c.missions.includes('herd') ? 1 : 0, 1] }, reward: { stone: 20 } },
   { id: 'p-winter', age: 0, pic: 'hiver', text: 'Passer votre premier hiver', praise: 'Le printemps revient : le village a tenu bon.', measure: { t: 'winter' }, reward: { wood: 30, joy: { n: 2, days: 4 } } },
   { id: 'p-lamp', age: 0, kinds: ['lamp'], text: 'Éclairer le village : 3 torches', praise: 'Le village brille dans la nuit.', measure: { t: 'state', f: build(['lamp'], 3) }, reward: { wood: 20 } },
   { id: 'p-pen', age: 0, kinds: ['pen'], text: 'Un enclos pour les bêtes', praise: 'Les bêtes ont leur enclos.', measure: { t: 'state', f: build(['pen']) }, reward: { wood: 20 } },
@@ -119,6 +123,8 @@ export const GOALS: GoalDef[] = [
 ];
 
 const BY_ID = new Map(GOALS.map((g) => [g.id, g]));
+/** Les anciens identifiants d'objectifs, et celui qui les remplace (voir `readGoalState`) */
+const RENAMED: Record<string, string> = { 'p-pop12': 'p-pop8' };
 export const goalById = (id: string) => BY_ID.get(id);
 /** Objectifs montrés à la fois */
 export const GOALS_SHOWN = 3;
@@ -145,7 +151,8 @@ export const newGoalState = (): GoalState => ({ done: [], streak: {}, winter: []
 export function readGoalState(d: unknown): GoalState {
   if (!d || typeof d !== 'object') return { ...newGoalState(), quiet: true };
   const o = d as Record<string, unknown>, s = newGoalState();
-  if (Array.isArray(o.done)) s.done = o.done.filter((x): x is string => typeof x === 'string' && BY_ID.has(x));
+  // (un objectif renommé garde ce qui a été fait : « Loger 12 habitants » atteint vaut « Loger 8 habitants », sans seconde récompense)
+  if (Array.isArray(o.done)) s.done = [...new Set(o.done.map((x) => (typeof x === 'string' ? RENAMED[x] ?? x : x)).filter((x): x is string => typeof x === 'string' && BY_ID.has(x)))];
   if (Array.isArray(o.winter)) s.winter = o.winter.filter((x): x is string => typeof x === 'string' && BY_ID.has(x));
   const nums = (v: unknown) => {
     const out: Record<string, number> = {};

@@ -197,7 +197,7 @@ const hurt = (n: number, days: number): Effect => ({ t: 'injured', n, days });
 export const MISSIONS: Mission[] = [
   // ---------------- Préhistoire ----------------
   {
-    id: 'herd', age: 0, mandatory: true, icon: '🐑', title: 'Apprivoiser des bêtes', unlocks: 'pen',
+    id: 'herd', age: 0, mandatory: false, icon: '🐑', title: 'Apprivoiser des bêtes', unlocks: 'pen',
     intro: 'Des bêtes sauvages paissent loin du camp. Si l’on en ramenait quelques-unes, on pourrait les garder près des fermes : du lait, de la laine et de la viande toute l’année.',
     choices: [
       {
@@ -1222,12 +1222,17 @@ export interface ExpState {
    * au joueur quelles équipes sont rentrées sans rien rapporter (`Game.warnLostTeams` la vide ; anciennes sauvegardes : vide)
    */
   out: string[];
+  /**
+   * expéditions lancées dans la partie (les relances après un rechargement ne comptent pas) : la première ne peut pas
+   * échouer (`ActiveExpedition.sure`, décision de l'auteur du 9 déc. 2026). Anciennes sauvegardes : le nombre de réussies
+   */
+  sent: number;
 }
 
 /** Imprévus récents dont on se souvient (les deux ou trois dernières expéditions) */
 export const RECENT_EVENTS = 6;
 
-export const newExpState = (): ExpState => ({ done: [], perks: [], herd: [], bonus: { food: 0, water: 0, jobs: 0, joy: 0 }, temp: [], clock: 0, gear: emptyStock(), away: emptyStock(), craft: [], craftT: 0, riding: 0, recent: [], sea: 1, foal: 0, out: [] });
+export const newExpState = (): ExpState => ({ done: [], perks: [], herd: [], bonus: { food: 0, water: 0, jobs: 0, joy: 0 }, temp: [], clock: 0, gear: emptyStock(), away: emptyStock(), craft: [], craftT: 0, riding: 0, recent: [], sea: 1, foal: 0, out: [], sent: 0 });
 
 /** Relit l'état sauvegardé (anciennes sauvegardes : état vierge) */
 export function readExpState(d: any): ExpState {
@@ -1264,6 +1269,8 @@ export function readExpState(d: any): ExpState {
   }
   s.recent = Array.isArray(d.recent) ? d.recent.filter((x: any) => typeof x === 'string').slice(-RECENT_EVENTS) : [];
   s.out = Array.isArray(d.out) ? d.out.filter((x: any) => ids.has(x)) : [];
+  // (une sauvegarde d'avant ce compte : une partie qui a déjà réussi une expédition n'a plus sa première à venir)
+  s.sent = typeof d.sent === 'number' && Number.isFinite(d.sent) ? Math.max(0, Math.floor(d.sent)) : s.done.length;
   return s;
 }
 

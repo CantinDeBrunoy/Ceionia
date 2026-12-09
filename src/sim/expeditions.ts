@@ -92,6 +92,8 @@ export interface ActiveExpedition {
    * l'arrivée (sans nouvel imprévu d'arrivée)
    */
   resumeT?: number;
+  /** la première expédition de la partie (`ExpState.sent`) : elle ne peut pas échouer, quel que soit son risque */
+  sure?: boolean;
 }
 
 /**
@@ -104,6 +106,8 @@ export interface TeamNote {
   done: number;
   ok: boolean; events: number; seen: string[]; picks: number[]; notes: string[];
   riskK: number; hurt: number; bonus: Effect[]; fate?: boolean;
+  /** la première expédition de la partie, qui ne peut pas échouer (absent : une autre) */
+  sure?: boolean;
 }
 
 /** Lit une note d'équipe (`sessionStorage`) : null si elle est abîmée ou si sa mission n'existe plus */
@@ -117,6 +121,7 @@ export function readTeamNote(o: any): TeamNote | null {
     m: m.id, c: o.c, age: num(o.age, m.age), phase: o.phase, done: Math.min(1, Math.max(0, num(o.done, 0))), ok: !!o.ok,
     events: num(o.events, 1), seen: strs(o.seen), picks: Array.isArray(o.picks) ? o.picks.map((x: unknown) => num(x, -1)) : [], notes: strs(o.notes),
     riskK: num(o.riskK, 1), hurt: num(o.hurt, 0), bonus: Array.isArray(o.bonus) ? o.bonus : [], ...(typeof o.fate === 'boolean' ? { fate: o.fate } : {}),
+    ...(o.sure === true ? { sure: true } : {}),
   };
 }
 
@@ -459,6 +464,8 @@ export class Expeditions {
    * pouvaient pas échouer avant), sans plancher (la bonne volonté peut tout ôter)
    */
   chance(a: ActiveExpedition) {
+    // (la première expédition de la partie ne peut pas échouer : les joueurs qui la perdaient partaient, voir `sure`)
+    if (a.sure) return 0;
     if (a.m.talks) return Math.min(0.95, talkRisk(this.world.diplo) * a.riskK);
     return this.riskOf(a.c) > 0 ? Math.min(0.95, Math.max(0.02, this.riskOf(a.c) * a.riskK)) : 0;
   }
@@ -527,7 +534,7 @@ export class Expeditions {
         m: a.m.id, c: a.m.choices.indexOf(a.c), age: a.age, phase: a.phase, ok: a.ok,
         done: a.phase === 'work' ? Math.min(0.95, a.t / total) : a.phase === 'back' || a.phase === 'home' ? 1 : 0,
         events: a.events, seen: a.seen.slice(0, a.seen.length - open), picks: a.picks.slice(0, a.picks.length - open), notes: [...a.notes],
-        riskK: a.riskK, hurt: a.hurt, bonus: [...a.bonus], ...(a.fate !== undefined ? { fate: a.fate } : {}),
+        riskK: a.riskK, hurt: a.hurt, bonus: [...a.bonus], ...(a.fate !== undefined ? { fate: a.fate } : {}), ...(a.sure ? { sure: true } : {}),
       };
     });
   }
@@ -558,6 +565,7 @@ export class Expeditions {
       a.seen = [...n.seen]; a.picks = [...n.picks]; a.notes = [...n.notes]; a.events = Math.max(n.events, a.seen.length);
       a.riskK = n.riskK; a.hurt = n.hurt; a.bonus = [...n.bonus];
       if (n.fate !== undefined) a.fate = n.fate;
+      if (n.sure) a.sure = true;
       if (n.phase === 'back' || n.phase === 'home') {
         // (l'issue était tirée : l'équipe est rentrée pendant la traversée)
         a.ok = n.ok; a.phase = 'home'; a.t = 4;
@@ -643,6 +651,10 @@ export class Expeditions {
       site: c.dest === 'cave' ? 'cave' : kind, age, sea: sea && kind === 'river',
       redo: this.done(m), mounts, air,
     };
+    // la première expédition de la partie ne peut pas échouer, quelle que soit la mission (décision de l'auteur du 9 déc. 2026,
+    // pour rapprocher l'Antiquité). Une équipe relancée après un rechargement (`quiet`) n'est pas un
+    // nouveau départ : elle garde ce qu'en dit sa note (`resume`)
+    if (!quiet) { a.sure = this.world.exp.sent === 0; this.world.exp.sent++; }
     // la galère du portail traverse à l'allure d'une galère : loin de l'île, le travail s'allonge d'autant (sinon elle
     // filait d'une rive à l'autre en quelques secondes, et l'on croyait l'équipe téléportée)
     if (c.scene === 'portal') a.extra = Math.max(a.extra, this.portalCrossing(dest) / (PORTAL_SAIL * PORTAL_RETURN) - c.work);

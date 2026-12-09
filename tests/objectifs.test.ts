@@ -20,7 +20,7 @@ describe('petits objectifs', () => {
   it('trois à la fois, ceux de l’âge du village, sans ceux qui attendent leur bâtiment', () => {
     const s = newGoalState();
     const act = activeGoals(s, ctx());
-    expect(act.map((g) => g.id)).toEqual(['p-pop12', 'p-fed', 'p-exp']);
+    expect(act.map((g) => g.id)).toEqual(['p-pop8', 'p-fed', 'p-exp']);
     expect(activeGoals(s, ctx({ age: 1 })).every((g) => g.age === 1)).toBe(true);
     // la taverne attend l'expédition du brasseur
     const med = (missions: string[]) => activeGoals({ ...newGoalState(), done: ['m-pop45', 'm-mine'] }, ctx({ age: 2, missions }));
@@ -30,11 +30,11 @@ describe('petits objectifs', () => {
 
   it('un objectif atteint est rendu une fois et laisse sa place au suivant', () => {
     const s = newGoalState();
-    expect(stepGoals(s, ctx({ pop: 11.9 }))).toEqual([]);
-    const won = stepGoals(s, ctx({ pop: 12 }));
-    expect(won.map((g) => g.id)).toEqual(['p-pop12']);
-    expect(stepGoals(s, ctx({ pop: 12 }))).toEqual([]);
-    expect(activeGoals(s, ctx()).map((g) => g.id)).toEqual(['p-fed', 'p-exp', 'p-winter']);
+    expect(stepGoals(s, ctx({ pop: 7.9 }))).toEqual([]);
+    const won = stepGoals(s, ctx({ pop: 8 }));
+    expect(won.map((g) => g.id)).toEqual(['p-pop8']);
+    expect(stepGoals(s, ctx({ pop: 8 }))).toEqual([]);
+    expect(activeGoals(s, ctx()).map((g) => g.id)).toEqual(['p-fed', 'p-exp', 'p-herd']);
   });
 
   it('une série de jours se compte depuis son début et repart de zéro si elle casse', () => {
@@ -48,7 +48,7 @@ describe('petits objectifs', () => {
   });
 
   it('le premier hiver : atteint quand le printemps revient', () => {
-    const s = { ...newGoalState(), done: ['p-pop12', 'p-fed'] };
+    const s = { ...newGoalState(), done: ['p-pop8', 'p-fed', 'p-herd'] };
     expect(stepGoals(s, ctx({ season: 2 }))).toEqual([]);
     expect(stepGoals(s, ctx({ season: 3 }))).toEqual([]);
     expect(stepGoals(s, ctx({ season: 0 })).map((g) => g.id)).toEqual(['p-winter']);
@@ -67,10 +67,21 @@ describe('petits objectifs', () => {
     expect(s.quiet).toBe(true);
     const won = stepGoals(s, ctx({ pop: 30, missions: ['herd'], counts: { lamp: 3 } }));
     expect(won).toEqual([]);
-    expect(s.done).toEqual(expect.arrayContaining(['p-pop12', 'p-exp', 'p-lamp']));
+    expect(s.done).toEqual(expect.arrayContaining(['p-pop8', 'p-exp', 'p-herd', 'p-lamp']));
     expect(s.done).not.toContain('p-fed');
     // ensuite, les objectifs se gagnent normalement
     expect(s.quiet).toBe(false);
+  });
+
+  it('« Apprivoiser des bêtes », qui n’est plus obligatoire : un objectif de la Préhistoire, rempli par l’expédition', () => {
+    const s = { ...newGoalState(), done: ['p-pop8', 'p-fed'] };
+    expect(activeGoals(s, ctx()).map((g) => g.id)).toContain('p-herd');
+    expect(stepGoals(s, ctx())).toEqual([]);
+    const won = stepGoals(s, ctx({ missions: ['herd'] }));
+    expect(won.map((g) => g.id)).toContain('p-herd');
+    expect(GOALS.find((g) => g.id === 'p-herd')!.reward).toEqual({ stone: 20 });
+    // « Loger 12 habitants », atteint dans une ancienne partie, vaut « Loger 8 habitants » : pas de seconde récompense
+    expect(readGoalState({ done: ['p-pop12', 'p-pop8'] }).done).toEqual(['p-pop8']);
   });
 
   it('protéger les maisons : sans maison, rien n’est protégé', () => {
@@ -88,12 +99,12 @@ describe('petits objectifs', () => {
 
   it('se sauvegarde avec le monde et se relit ; un état abîmé ne casse rien', () => {
     const w = new World();
-    w.goals.done.push('p-pop12');
+    w.goals.done.push('p-pop8');
     noteGoalEvent(w.goals, 'legend');
     const d = JSON.parse(JSON.stringify(w.toJSON()));
     const w2 = new World();
     w2.fromJSON(d);
-    expect(w2.goals.done).toEqual(['p-pop12']);
+    expect(w2.goals.done).toEqual(['p-pop8']);
     expect(w2.goals.events.legend).toBe(1);
     expect(w2.goals.quiet).toBeFalsy();
     const w3 = new World();

@@ -42,7 +42,7 @@ import { computeSeason, makeSeasonState } from './render/season';
 import { CameraRig, SURFACE_MIN_PITCH, PointerInfo, ToolInput, CAM_SENS } from './core/camera';
 import { GameTime } from './core/time';
 import { SurfaceGate } from './core/surface';
-import { Sim, modernStepsFor } from './sim/sim';
+import { Sim, modernStepsFor, ageKey } from './sim/sim';
 import { sickToll, theftToll, applySick, applyTheft, sickNews, theftNews, DEATH_MIN_POP, applyMourning, logDeath, naturalRate, naturalNews, NATURAL } from './sim/mishaps';
 import { Funeral } from './render/funeral';
 import { doorCells, doorSide, FRONT } from './build/placement';
@@ -1302,7 +1302,7 @@ class Game implements UIHost {
       tuto: () => this.tutorial?.audienceState(),
       progress: () => {
         const ap = this.sim.ageProgress();
-        return ap ? { met: ap.items.filter((i) => i.have >= i.need).length, total: ap.items.length } : null;
+        return ap ? { met: ap.items.filter((i) => i.have >= i.need).length, total: ap.items.length, missing: ap.items.filter((i) => i.have < i.need).map(ageKey) } : null;
       },
     }, this.launched);
   }

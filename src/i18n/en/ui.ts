@@ -691,9 +691,10 @@ registerDict('goals', {
   'Les équipes en route : un clic replie ou déplie leurs cartes': 'Teams out on a mission: click to fold or unfold their cards',
   'Trois petits objectifs à la fois dans la barre du haut, chacun avec une récompense.': 'Three small goals at a time in the top bar, each with a reward.',
   // Préhistoire
-  'Loger 12 habitants': 'House 12 villagers', 'Le camp s’agrandit !': 'The camp is growing!',
+  'Loger 8 habitants': 'House 8 villagers', 'Le camp s’agrandit !': 'The camp is growing!',
   'Nourrir et abreuver tout le village 3 jours de suite': 'Feed and water the whole village 3 days in a row', 'Personne n’a eu faim ni soif.': 'Nobody went hungry or thirsty.',
   'Réussir une première expédition': 'Succeed in a first expedition', 'L’équipe rentre en héros.': 'The team comes home as heroes.',
+  'Apprivoiser des bêtes': 'Tame the Animals', 'Les bêtes ont suivi l’équipe jusqu’au camp.': 'The animals followed the team all the way to camp.',
   'Passer votre premier hiver': 'Get through your first winter', 'Le printemps revient : le village a tenu bon.': 'Spring is back: the village held on.',
   'Éclairer le village : 3 torches': 'Light up the village: 3 torches', 'Le village brille dans la nuit.': 'The village shines in the night.',
   'Un enclos pour les bêtes': 'A pen for the animals', 'Les bêtes ont leur enclos.': 'The animals have their pen.',

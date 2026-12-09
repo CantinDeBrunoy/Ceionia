@@ -39,6 +39,8 @@ export interface SessionRow {
   /** les conditions de l'âge suivant remplies, et leur nombre, au dernier signal ; null avant 0.0.9 ou au dernier âge */
   cond_met: number | null;
   cond_total: number | null;
+  /** les conditions qui manquent au dernier signal (tableau JSON de clés, `ageKey`) ; null avant 0.0.12 ou au dernier âge */
+  cond_missing: string | null;
   /** 1 : la partie guidée (à part du vrai village) ; 0 : une partie ordinaire */
   guided: number;
 }
@@ -90,6 +92,12 @@ export interface Report {
   tuto: { skip: { players: number; seconds: number }; follow: { players: number; seconds: number }; off: { players: number; seconds: number }; skipAt: { step: string; players: number }[] };
   /** les parties guidées (« Nouvelle partie guidée »), comptées à part : hors de l'entonnoir, du tutoriel et de l'âge atteint */
   guided: { sessions: number; players: number; seconds: number };
+  /**
+   * Ce qui manque pour l'âge suivant, joueur par joueur, d'après la dernière partie de chacun qui l'a dit (hors bac à sable et
+   * partie guidée, depuis 0.0.12) : par âge où il en est (indice de `AGE_NAMES`), le nombre de joueurs, puis chaque condition
+   * qui manque (clé de `ageKey`) avec ses joueurs et ceux à qui elle seule manque, de la plus fréquente à la moins fréquente
+   */
+  blocked: { age: number; players: number; keys: { key: string; players: number; alone: number }[] }[];
 }
 
 /** Le jour `n` jours avant `day` (AAAA-MM-JJ) */
@@ -121,6 +129,20 @@ const PLAYED = "s.mode != 'sandbox' AND s.difficulty != 'sandbox' AND s.guided =
 /** La colonne `col` (une source) correspond-elle à la source choisie `?N` (vide : toutes ; « site » compte aussi « site:<hôte> ») ? */
 const sourceIs = (col: string, n: number) => `(?${n} = '' OR ${col} = ?${n} OR (?${n} = 'site' AND ${col} LIKE 'site:%'))`;
 
+/**
+ * La dernière partie de chaque joueur qui a dit ce qui lui manquait (voir `Report.blocked`) : son âge et ses conditions qui
+ * manquent ; `?1` : la source choisie
+ */
+const LAST_MISSING = `SELECT s.player, s.max_age AS age, s.cond_missing AS miss FROM sessions s JOIN players p ON p.id = s.player
+  WHERE ${PLAYED} AND s.cond_missing IS NOT NULL AND ${sourceIs('p.source', 1)} AND s.last_at = (SELECT MAX(t.last_at) FROM sessions t
+  WHERE t.player = s.player AND t.mode != 'sandbox' AND t.difficulty != 'sandbox' AND t.guided = 0 AND t.cond_missing IS NOT NULL)`;
+/** Par âge : joueurs, et par condition qui manque, ses joueurs et ceux à qui elle seule manque (`json_each` de SQLite) */
+export const BLOCKED_SQL = `WITH last AS (${LAST_MISSING})
+  SELECT age, '' AS key, COUNT(DISTINCT player) AS players, 0 AS alone FROM last GROUP BY age
+  UNION ALL
+  SELECT l.age, j.value AS key, COUNT(DISTINCT l.player) AS players, COUNT(DISTINCT CASE WHEN json_array_length(l.miss) = 1 THEN l.player END) AS alone
+  FROM last l, json_each(l.miss) j GROUP BY l.age, j.value`;
+
 /** L'entonnoir du début de partie (voir `Report.funnel`), une ligne calculée par D1 ; `?1` : la source choisie */
 export const FUNNEL_SQL = `SELECT COUNT(*) AS visits, COALESCE(SUM(played), 0) AS played,
   ${TUTO_STEPS.map((_, i) => `COALESCE(SUM(rank >= ${i}), 0) AS r${i}`).join(', ')}, COALESCE(SUM(rank >= ${TUTO_STEPS.length}), 0) AS done,
@@ -136,7 +158,7 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
   const today = parisDay(now), midnight = parisMidnight(now);
   // (sept jours de calendrier, aujourd'hui compris ; une heure de jeu en plus ou en moins au changement d'heure : sans effet)
   const week = midnight - 6 * 86400, first = dayBefore(today, 29);
-  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd, src, fun, tk, ts, gd] = await db.batch([
+  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd, src, fun, tk, ts, gd, bl] = await db.batch([
     db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(last_at >= ?1), 0) AS today, COALESCE(SUM(last_at >= ?2), 0) AS week,
       COALESCE(SUM(seconds), 0) AS secs, COALESCE(SUM(seconds = 0), 0) AS idle FROM players`).bind(midnight, week),
     db.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(started_at >= ?1), 0) AS today, COALESCE(SUM(seconds), 0) AS secs FROM sessions').bind(midnight),
@@ -150,7 +172,7 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     // (le joueur choisi : rien sans choix, la liste du batch reste la même)
     db.prepare(`SELECT id, first_at, last_at, seconds, ${REACHED_SQL} AS max_age, lang, version, isle, source, (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id) AS sessions
       FROM players p WHERE id = ?1`).bind(focus),
-    db.prepare(`SELECT started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source, tuto, cond_met, cond_total, guided FROM sessions WHERE player = ?1
+    db.prepare(`SELECT started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source, tuto, cond_met, cond_total, guided, cond_missing FROM sessions WHERE player = ?1
       ORDER BY started_at DESC LIMIT ?2`).bind(focus, PAGE),
     db.prepare(`SELECT d.player, d.seconds, p.isle FROM days d LEFT JOIN players p ON p.id = d.player WHERE d.day = ?1
       ORDER BY d.seconds DESC, d.player`).bind(day),
@@ -165,6 +187,7 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     db.prepare(`SELECT substr(s.tuto, 6) AS step, COUNT(DISTINCT s.player) AS players FROM sessions s JOIN players p ON p.id = s.player
       WHERE s.tuto LIKE 'skip:%' AND ${PLAYED} AND ${sourceIs('p.source', 1)} GROUP BY 1`).bind(source),
     db.prepare('SELECT COUNT(*) AS sessions, COUNT(DISTINCT player) AS players, COALESCE(SUM(seconds), 0) AS seconds FROM sessions WHERE guided = 1'),
+    db.prepare(BLOCKED_SQL).bind(source),
   ]);
   const one = <T>(r: { results: unknown[] }) => r.results[0] as T;
   const P = one<{ total: number; today: number; week: number; secs: number; idle: number }>(p);
@@ -188,6 +211,13 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     return { players: r?.players ?? 0, seconds: r?.seconds ?? 0 };
   };
   const at = new Map((ts.results as { step: string; players: number }[]).map((x) => [x.step, x.players]));
+  // (ce qui manque : une ligne par âge, la clé vide, puis une par condition)
+  const blocked: Report['blocked'] = [];
+  const rows = bl.results as { age: number; key: string; players: number; alone: number }[];
+  for (const x of rows.filter((x) => !x.key).sort((a, b) => a.age - b.age)) {
+    const keys = rows.filter((y) => y.key && y.age === x.age).map(({ key, players, alone }) => ({ key, players, alone }));
+    blocked.push({ age: x.age, players: x.players, keys: keys.sort((a, b) => b.players - a.players || b.alone - a.alone || a.key.localeCompare(b.key)) });
+  }
   return {
     today,
     players: { today: P.today, week: P.week, total: P.total, idle: P.idle },
@@ -211,6 +241,7 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     funnel: { visits: F.visits, played: F.played, steps: TUTO_STEPS.map((_, i) => F[`r${i}`]), done: F.done, antiquity: F.antiquity, medieval: F.medieval, off: F.off },
     tuto: { skip: kind('skip'), follow: kind('follow'), off: kind('off'), skipAt: TUTO_STEPS.map((step) => ({ step, players: at.get(step) ?? 0 })) },
     guided: one<Report['guided']>(gd),
+    blocked,
   };
 }
 

@@ -82,6 +82,19 @@ export function ageGo(i: AgeItem): AgeGo {
   return { req: l === CHOICE_LABEL ? 'choice' : isChapterLabel(l) ? 'conflict' : l === GOLD_LABEL ? 'gold' : l === 'minerai' ? 'ore' : l.startsWith('briques') ? 'brick' : l === RAIL_FIRST || l === RAIL_LINKED ? 'rail' : 'pop' };
 }
 
+/**
+ * La clé stable d'une condition d'âge, pour la mesure d'audience (`audience.ts`, champ `x`) : le genre du bâtiment
+ * (« house »), `exp:` et l'identifiant de l'expédition (« exp:mammoth »), sinon `pop`, `ore`, `brick`, `gold`, `choice`,
+ * `conflict`, `rail` (une première ligne) et `railLinked` (deux gares reliées). Jamais un texte traduit
+ */
+export function ageKey(i: AgeItem): string {
+  if (i.kind) return i.kind;
+  if (i.missionId) return `exp:${i.missionId}`;
+  if (i.label === RAIL_LINKED) return 'railLinked';
+  const g = ageGo(i);
+  return 'req' in g ? g.req : 'pop';
+}
+
 /** Les deux conditions du chemin de fer, en fin d'âge industriel (leur libellé commence par « chemin de fer ») */
 export const RAIL_FIRST = 'chemin de fer : une première ligne', RAIL_LINKED = 'chemin de fer : deux gares reliées';
 /** La condition d'or (archipel accepté) : son libellé dans la liste des conditions d'âge */
@@ -375,7 +388,7 @@ export class Sim {
     // l'or des voisins, seulement si l'archipel est accepté (et pas pour le passage qui suit de près une acceptation tardive)
     const gold = goldNeed(n, archipelagoOn(w), goldSince(w));
     if (gold) items.push({ label: GOLD_LABEL, have: w.unlimited ? gold : Math.floor(w.gold), need: gold });
-    // les expéditions obligatoires de l'âge en cours (deux à la Préhistoire ; une partie déjà plus loin n'en demande plus)
+    // les expéditions obligatoires de l'âge en cours (le mammouth à la Préhistoire ; une partie déjà plus loin n'en demande plus)
     for (const m of mandatoriesFor(this.age)) items.push({ label: `expédition « ${m.title} »`, mission: m.title, missionId: m.id, have: this.world.exp.done.includes(m.id) ? 1 : 0, need: 1 });
     // (l'île du portail, l'invasion et les Enfers sont facultatifs : rien d'eux ne conditionne le passage d'âge)
     // le grand choix (les Enfers, le monde, ou ni l'un ni l'autre) : obligatoire pour passer au Médiéval ; sa carte s'ouvre

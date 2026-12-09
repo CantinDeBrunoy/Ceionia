@@ -37,6 +37,7 @@ Un signal (`POST /api/ping`, texte JSON de moins de 600 octets) contient :
 | `f` | au lancement : l'hôte du site d'où vient le joueur (`document.referrer`, sans « www. », par exemple `youtube.com`), seulement s'il vient d'un autre site que celui du jeu, jamais sur itch.io (`referrerHost`). Le Worker le nettoie (`cleanHost`). Facultatif, comme `n` |
 | `u` | l'état du tutoriel (`Tutorial.audienceState`) : l'étape en cours de la suite principale (`welcome` … `expeditions`), `done` (fini), `skip:<étape>` (« Passer le tutoriel », ou coupé dans les réglages, à cette étape), `off` (désactivé à l'accueil). Absent au bac à sable et dans une partie reprise sans état. Un chapitre en cours ne change rien. Le Worker ne garde qu'une forme lisible (`cleanTuto`). Facultatif (depuis 0.0.9) |
 | `c`, `q` | les conditions remplies vers l'âge suivant et leur nombre (`Sim.ageProgress`, une condition est remplie quand `have >= need`). Absents au dernier âge et au bac à sable. Gardés seulement si `0 ≤ c ≤ q ≤ 64`. Facultatifs (depuis 0.0.9) |
+| `x` | les conditions de l'âge suivant qui manquent encore, en clés stables séparées par des virgules (`ageKey`, `src/sim/sim.ts` : `house`, `exp:mammoth`, `pop`…, voir [ages.md](ages.md)), vide quand tout est rempli ; envoyé avec `c` et `q`, 16 clés et 300 caractères au plus. Le serveur le lit seulement avec `c` et `q`, garde les clés lisibles (`cleanMissing`, sans doublon), et le range dans `sessions.cond_missing` (migration 0008, en tableau JSON). Facultatif (depuis 0.0.12, demande du 9 déc. 2026 : vérifier que l'allègement de l'Antiquité suffit) |
 
 **Le signal de visite** (`k: 'visit'`, `sendVisit`, tout au début de `boot` dans `main.ts`, avant le chargement des modèles) ne porte
 que `p`, `l`, `b` et `f` : ni partie, ni âge, ni temps. Il compte les joueurs qui ouvrent la page, y compris ceux qui partent
@@ -128,6 +129,8 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   `tuto`, `tuto_rank`, `cond_met`, `cond_total`.
 - `0007_partie_guidee.sql` ajoute à `sessions` : `guided` (1 : partie guidée, un de ses signaux portait `g: 1` ; 0 par défaut,
   et pour toutes les parties d'avant).
+- `0008_conditions_manquantes.sql` ajoute à `sessions` : `cond_missing` (les conditions qui manquaient au dernier signal qui les
+  portait, tableau JSON de clés, `[]` quand tout était rempli ; NULL avant 0.0.12). Un signal sans `x` garde l'ancienne liste.
 
 ### Le back-office `/bo`
 - **Connexion par GitHub (OAuth)**, réservée à un seul compte, celui de l'auteur. Plus de clé à garder.
@@ -172,11 +175,17 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
 - **Le tutoriel** (`Report.tuto`) : parmi les joueurs dont une partie hors bac à sable donne l'état du tutoriel, la part de ceux
   qui l'ont passé au moins une fois, leur nombre, celui de ceux qui l'ont suivi sans jamais le passer (fini ou non), le temps de
   jeu total moyen des uns et des autres, ceux qui l'avaient désactivé, et une barre par étape : les joueurs qui l'ont passé là.
+- **Ce qui manque pour l'âge suivant** (`BLOCKED_SQL`, `Report.blocked`, demande du 9 déc. 2026) : joueur par joueur, d'après
+  sa dernière partie qui l'a dit (hors bac à sable et partie guidée) : un bloc par âge où en sont les joueurs (« Préhistoire →
+  Antiquité : 12 joueur(s) »), une barre par condition qui manque, de la plus fréquente à la moins fréquente, avec le nombre de
+  joueurs à qui elle seule manquait (« dont 3 seule »). Les clés sont nommées par `COND_NAMES` (`worker/bo.ts`), une clé inconnue
+  s'affiche telle quelle. Un joueur parti tôt reste compté là où il s'est arrêté : c'est la condition qui l'a arrêté, ou qu'il
+  n'avait pas encore remplie. SQLite découpe la liste (`json_each`), le Worker ne reçoit que les comptes.
 - **Filtre par source** : `/bo?source=itch`, `site` (compte aussi `site:<hôte>`) ou `site:<hôte>` (`SOURCE_RE`, sinon ignoré),
-  par des pastilles au-dessus de l'entonnoir. Il ne change que l'entonnoir (source de la visite) et le tutoriel (source du joueur),
-  pas le reste de la page.
+  par des pastilles au-dessus de l'entonnoir. Il ne change que l'entonnoir (source de la visite), le tutoriel et ce qui manque
+  (source du joueur), pas le reste de la page.
 - **Fiche d'une partie** : colonnes « Tutoriel » (« 4. Maison et puits », « fini », « passé à 5. La production », « désactivé »,
-  `tutoLabel`) et « Conditions » (« 3 / 7 »). Une partie guidée porte « (partie guidée) » dans la colonne du lancement.
+  `tutoLabel`) et « Conditions » (« 3 / 7 », puis « manque : … » depuis 0.0.12). Une partie guidée porte « (partie guidée) » dans la colonne du lancement.
 - **Les parties guidées** (`sessions.guided`, `Report.guided`) : sorties de l'entonnoir, des chiffres du tutoriel (passé,
   suivi, désactivé, étape) et de l'âge atteint (`PLAYED` et `REACHED_SQL` exigent `guided = 0`). Le joueur y rejoue le
   tutoriel exprès, à côté de son vrai village : les compter fausserait le début de partie. Une ligne sous « Le tutoriel » dit

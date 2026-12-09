@@ -25,7 +25,7 @@ Entre deux passages d'âge, le joueur a toujours trois petits objectifs en cours
 ### La liste
 | Âge | Objectifs (récompense) |
 |---|---|
-| Préhistoire | Loger 12 habitants (+25 pierre) ; Nourrir et abreuver tout le village 3 jours de suite (+30 bois) ; Réussir une première expédition (+15 pierre, bien-être +1 pendant 4 j) ; Passer votre premier hiver (+30 bois, bien-être +2 pendant 4 j) ; 3 torches (+20 bois) ; Un enclos (+20 bois) |
+| Préhistoire | Loger 8 habitants (+25 pierre) ; Nourrir et abreuver tout le village 3 jours de suite (+30 bois) ; Réussir une première expédition (+15 pierre, bien-être +1 pendant 4 j) ; Apprivoiser des bêtes (+20 pierre) ; Passer votre premier hiver (+30 bois, bien-être +2 pendant 4 j) ; 3 torches (+20 bois) ; Un enclos (+20 bois) |
 | Antiquité | Loger 24 habitants (+40 pierre) ; Une expédition sans blessé (+30 pierre) ; Thermes, théâtre ou arène (bien-être +2) ; 6 braseros (+30 bois) ; Tous les besoins comblés 2 jours de suite (+40 bois) |
 | Médiéval | Loger 45 habitants (+60 pierre) ; Ouvrir une mine (+40 bois) ; Une taverne (bien-être +2) ; Protéger la moitié des maisons (+40 pierre) ; Un port (+40 pierre) ; Une expédition légendaire (bien-être +3 pendant 6 j) |
 | Industriel | Loger 80 habitants (+80 pierre) ; Une première gare (+60 bois) ; 20 briques en réserve (+5 minerai) ; Stade d’athlétisme, terrain de football ou fête foraine (bien-être +2) ; Protéger 80 % des maisons (+60 pierre) ; Une expédition sans blessé (+8 minerai) |
@@ -44,13 +44,14 @@ Picto (`hudPic` ou celui du bâtiment), texte (deux lignes au plus), jauge et co
 - `UI.renderGoals` (dans `update`) redessine la pastille seulement si son HTML change (`goalKey`).
 
 ## Liens avec les autres systèmes
-- Les conditions d'âge restent la seule porte vers l'âge suivant ([ages.md](ages.md)) ; certains objectifs les recoupent (loger 12 habitants), d'autres sont de simples à-côtés. Les chapitres du conflit des deux îles (archipel, du Médiéval au Moderne, voir [diplomatie.md](diplomatie.md)) sont des conditions d'âge, pas des objectifs : ils n'ont pas de pastille, leur suite se lit dans la feuille de route.
+- Les conditions d'âge restent la seule porte vers l'âge suivant ([ages.md](ages.md)) ; certains objectifs les recoupent (loger 8 habitants), d'autres sont de simples à-côtés. Les chapitres du conflit des deux îles (archipel, du Médiéval au Moderne, voir [diplomatie.md](diplomatie.md)) sont des conditions d'âge, pas des objectifs : ils n'ont pas de pastille, leur suite se lit dans la feuille de route.
 - Tutoriel : pas d'objectifs pendant la suite principale ([tutoriel.md](tutoriel.md)).
 - Barre du haut sur une ligne : voir [interface.md](interface.md) (`fitHud`).
 
 ## Pièges et invariants
 - **Sauvegarde** : `world.goals` (`done`, `streak`, `winter`, `events`, `base`). Absent (partie d'avant les objectifs) : `readGoalState` rend un état `quiet` ; au premier passage, les objectifs `state` déjà remplis sont notés faits **sans récompense**, de proche en proche (un fait libère la place du suivant). Identifiants inconnus filtrés, nombres non finis ignorés.
-- Ne pas renommer l'`id` d'un objectif : il est dans les sauvegardes (un id inconnu est oublié, l'objectif reviendrait).
+- Ne pas renommer l'`id` d'un objectif : il est dans les sauvegardes (un id inconnu est oublié, l'objectif reviendrait). Si on le doit, ajouter l'ancien à `RENAMED` (`goals.ts`) : « Loger 12 habitants » (`p-pop12`), devenu « Loger 8 habitants » (`p-pop8`) avec la condition de l'Antiquité le 9 déc. 2026, compte fait sans seconde récompense.
+- « Apprivoiser des bêtes » (`p-herd`, décision de l'auteur du 9 déc. 2026) : l'expédition n'est plus obligatoire pour l'Antiquité, l'objectif la fait encore trouver (un clic ouvre les expéditions). Elle ouvre l'enclos, d'où l'objectif suivant « Un enclos pour les bêtes ». Une partie qui l'a déjà réussie reçoit la récompense quand l'objectif arrive en cours (sauf une partie d'avant les objectifs : `quiet`).
 - Retirer un objectif de la liste est sans danger ; en ajouter un au milieu de la liste d'un âge le fait arriver dans les parties en cours dès qu'une place se libère.
 - `#goalBox` est hors de la barre du haut pendant le commandement des troupes et dans les Enfers (`style.css`).
 

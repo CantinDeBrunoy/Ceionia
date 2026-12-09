@@ -32,8 +32,11 @@ export interface AudienceState {
   isle(): string;
   /** l'état du tutoriel (`Tutorial.audienceState`) : étape, `done`, `skip:<étape>`, `off` ; rien au bac à sable ou sans état */
   tuto?(): string | undefined;
-  /** les conditions remplies vers l'âge suivant et leur nombre (`Sim.ageProgress`) ; null au dernier âge et au bac à sable */
-  progress?(): { met: number; total: number } | null;
+  /**
+   * les conditions remplies vers l'âge suivant et leur nombre (`Sim.ageProgress`), et les clés de celles qui manquent
+   * (`ageKey` : « house », « exp:mammoth », « pop »…) ; null au dernier âge et au bac à sable
+   */
+  progress?(): { met: number; total: number; missing?: string[] } | null;
 }
 /** `at` : création de l'identifiant (ms) ; refus : `{ off: true }` sans identifiant */
 interface Store { id?: string; at?: number; off?: boolean }
@@ -87,6 +90,9 @@ function wanted(): boolean {
   return import.meta.env.PROD;
 }
 
+/** conditions qui manquent envoyées au plus (le signal reste sous `MAX_BODY`, worker/ping.ts) */
+export const MISSING_MAX = 16;
+
 /** Le signal envoyé (voir `worker/ping.ts` › `Ping`) */
 export function payload(player: string, session: string, kind: 'start' | 'tick' | 'age', seconds: number, st: AudienceState, launch?: 'new' | 'continue', from?: string) {
   const o: Record<string, unknown> = {
@@ -98,7 +104,16 @@ export function payload(player: string, session: string, kind: 'start' | 'tick' 
   if (launch && from) o.f = from;
   const u = st.tuto?.(), c = st.progress?.();
   if (u) o.u = u;
-  if (c) { o.c = c.met; o.q = c.total; }
+  // (les conditions qui manquent : des clés courtes séparées par des virgules, `MISSING_MAX` au plus ; vide, toutes remplies)
+  if (c) {
+    o.c = c.met; o.q = c.total;
+    if (c.missing) {
+      // (300 caractères au plus : le signal reste sous la taille que le serveur accepte)
+      const x = c.missing.slice(0, MISSING_MAX);
+      while (x.join(',').length > 300) x.pop();
+      o.x = x.join(',');
+    }
+  }
   return JSON.stringify(o);
 }
 

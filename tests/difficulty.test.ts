@@ -279,7 +279,7 @@ describe('passage d’âge en Normal', () => {
   /** Un village préhistorique qui a tout juste ce que demande l'Antiquité */
   function exact(d: Difficulty) {
     const w = flatWorld(d);
-    put(w, [...many('house', 4), ['farm', 0], ['well', 0], ['workshop', 0]]);
+    put(w, [...many('house', AGES[1].reqKinds.house!), ['farm', 0], ['well', 0], ['workshop', 0]]);
     w.exp.done.push(...mandatoriesFor(0).map((m) => m.id));
     const sim = new Sim(w);
     sim.recalc();
@@ -296,9 +296,9 @@ describe('passage d’âge en Normal', () => {
     expect(sim.age).toBe(1);
     const items = kinds(sim), of = (k: KindId) => items.find((i) => i.kind === k)!;
     expect(items.length).toBeGreaterThan(0);
-    // douze huttes, dont quatre demandées par l'Antiquité : les huit autres, bâties en avance, comptent pour le Moyen Âge ;
+    // douze huttes, dont trois demandées par l'Antiquité : les neuf autres, bâties en avance, comptent pour le Moyen Âge ;
     // de même deux des trois ateliers, et les deux feux de camp (que l'Antiquité ne demandait pas) ; aucun lieu de culte
-    expect(of('house').have).toBe(8);
+    expect(of('house').have).toBe(9);
     expect(of('workshop').have).toBe(2);
     expect(of('gather').have).toBe(2);
     expect(of('temple').have).toBe(0);
@@ -315,8 +315,8 @@ describe('passage d’âge en Normal', () => {
     const { w, sim } = exact('normal');
     sim.advance();
     const house = () => kinds(sim).find((i) => i.kind === 'house')!;
-    // l'Antiquité demandait 4 maisons, le Moyen Âge 8 : 4 de plus
-    expect(house().need).toBe(4);
+    // l'Antiquité demandait 3 huttes, le Moyen Âge 8 maisons : 5 de plus (4 avant le 9 déc. 2026, quand l'Antiquité en demandait 4)
+    expect(house().need).toBe(5);
     // un ancien bâtiment déplacé (retiré puis reposé) reste un ancien bâtiment
     const old = [...w.buildings.values()].find((b) => b.kind === 'house')!;
     w.buildings.delete(old.id);
@@ -326,14 +326,14 @@ describe('passage d’âge en Normal', () => {
     put(w, many('house', 3, 1));
     sim.recalc();
     expect(house().have).toBe(3);
-    put(w, many('house', 1, 1));
+    put(w, many('house', 2, 1));
     sim.recalc();
-    expect(house()).toMatchObject({ have: 4, need: 4 });
+    expect(house()).toMatchObject({ have: 5, need: 5 });
     // démolir une maison : il en manque de nouveau une
     const last = [...w.buildings.values()].filter((b) => b.kind === 'house').pop()!;
     w.buildings.delete(last.id);
     sim.recalc();
-    expect(house().have).toBe(3);
+    expect(house().have).toBe(4);
   });
 
   it('en Normal, chaque âge ne demande que ce qu’il exige de plus que les âges d’avant ; au plus juste, on bâtit autant qu’en Facile', () => {
