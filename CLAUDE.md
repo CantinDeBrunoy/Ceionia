@@ -45,6 +45,5 @@ Lire son fichier dans `docs/` (index : `docs/README.md`) : règles, fichiers con
 - **Proposé, sans réponse** :
   - rediriger vers itch.io les nouveaux visiteurs du site sans sauvegarde, avec un lien « Suivre le jeu sur itch.io » à l'accueil ;
   - dans `/bo`, renommer « parties » en « sessions » et compter les villages neufs ;
-  - des vérifications automatiques à la place des règles à retenir (test des « ; » dans les textes, version montée avant un déploiement, crochet qui refuse `Co-Authored-By`) ;
-  - deux skills de plus : `essai-en-jeu` et `mise-en-ligne`.
+  - des vérifications automatiques à la place des règles à retenir (test des « ; » dans les textes, version montée avant un déploiement, crochet qui refuse `Co-Authored-By`).
 - **Restes du backlog** : `.claude/backlog.md` (pas dans git).
