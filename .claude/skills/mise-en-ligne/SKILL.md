@@ -26,7 +26,7 @@ Les deux verts, sinon on ne pousse pas. Une seule suite de tests à la fois sur 
 ```powershell
 npm run nouvelle-version
 ```
-Puis `git add package.json src/version.ts` et un commit « Version 0.0.N ». Chaque push qui déploie a sa version : `/bo` et itch.io la lisent.
+Puis `git add package.json src/version.ts` et un commit « Version 0.0.N ». Prendre N dans `package.json` (`node -p "require('./package.json').version"`), pas avec un `grep` sur `src/version.ts` : son commentaire cite « 0.0.1 » avant la vraie version (le commit de la 0.0.11 s'est appelé « Version 0.0.1 »). Chaque push qui déploie a sa version : `/bo` et itch.io la lisent.
 
 ## 4. Pousser
 ```powershell
