@@ -22,6 +22,15 @@ Le village du joueur a **un seul drapeau** : deux couleurs (le champ, l'emblème
 - Affichage : `.vName` de la carte du village, en haut à gauche (`UI.update`), avec l'infobulle « L'île de … ». Un nom long prend une lettre plus petite, jusqu'à 14 px, puis des points de suspension (le cadre fait 140 px).
 - Défaut et anciennes parties : `DEFAULT_ISLE` = « Ceionia », le titre qu'affichait déjà la carte : rien ne change pour qui n'y touche pas.
 
+### À venir : le blason des Mahina
+Les Mahina, le peuple polynésien jouable ([civ-polynesiens.md](civ-polynesiens.md)), auront leur propre jeu de formes et de symboles (demande de l'auteur, 11 déc. 2026 : « moins chevalier et plus polynésien »). Rien n'est encore codé. Propositions **à valider par l'auteur** :
+- **Couleurs par défaut** : bleu nuit et argent (validé). Les teintes restent celles de `BLASON_COLORS` (ni turquoise ni laque rouge).
+- **Formes de la toile** (à la place de droit, queue d'aronde, flamme) : **voile en pince de crabe** (triangle pointe en bas, le haut creusé en deux cornes, comme la voile des grandes pirogues), **disque de lune** (une toile ronde), **pale de pagaie** (une feuille allongée, pour les bannières pendues), **fanion de pirogue** (long, effilé en pointe).
+- **Symboles** (à la place des huit emblèmes européens) : **croissant de lune** (le défaut, c'est le nom du peuple), **étoile de navigation** (un cercle à huit pointes, le compas d'étoiles), **vagues**, **pirogue double**, **frégate** (l'oiseau qui mène les navigateurs vers la terre), **fleur de tiaré**, **cocotier**, **frise de tapa** (une bande de chevrons ou de dents, géométrique).
+- **Ce qui porte le blason** : pas d'écu ni de tabard. Les voiles des pirogues, les pagaies, les pareu et les ceintures de tapa des troupes, les étendards à pale de pagaie sur les bâtiments.
+- **Ce qu'on évite** : pas de tatouage recopié, pas de tiki, pas d'hameçon sculpté (hei matau) ni de figure sacrée. Seulement des formes de la mer, du ciel, des plantes et des frises géométriques génériques.
+- **Code prévu** : les nouvelles formes et les nouveaux symboles s'ajoutent aux listes (`SHAPES`, `EMBLEMS`, `EMBLEM_PATH`), et la fenêtre ne montre que ceux du peuple joué. Une sauvegarde européenne ne change pas. Le shader découpe les nouvelles formes comme les anciennes (`uTeamShape`).
+
 ## Fonctionnement dans le code
 
 ### Les sentinelles (`teamPaint.ts`)
