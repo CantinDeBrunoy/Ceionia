@@ -34,19 +34,14 @@ Lire son fichier dans `docs/` (index : `docs/README.md`) : règles, fichiers con
 - **Vidéos** : Google Flow gratuit (720p, 50 crédits par jour, images gratuites). Générer d'abord une image fixe, puis l'animer comme image de départ.
 - **Mise en ligne** : `gh` n'est pas installé. Pour suivre un déploiement, lancer `npx --yes wrangler@4.147.0 deployments list --env=""`. Pour lire la base d'audience, `npx --yes wrangler@4.147.0 d1 execute ceionia-audience --remote --env="" --json --command "…"`. Site : https://ceionia.cantin-roquier.workers.dev, back-office sur `/bo`.
 
-## Reprise (7 déc. 2026, passation de manager)
+## Reprise (10 déc. 2026, passation de manager)
 À lire en arrivant, chaque point retiré une fois traité (skill `passer-la-main`).
 
-- **En ligne** : la 0.0.8 (`392406b4`), sur le site et sur itch.io (https://cantindebrunoy.itch.io/ceionia, page publique depuis le 6 déc., trailer https://www.youtube.com/watch?v=dfh1YWFpuYU). Images de la page et trailer : `.claude/itch/banniere/`, `.claude/trailer/`.
-- **Priorité conseillée : le début de partie.** D'après `/bo`, la plupart des joueurs venus de l'extérieur ne jouent qu'au bac à sable, et ceux qui lancent une vraie partie s'arrêtent à la Préhistoire. Depuis la 0.0.8, `/bo` donne leur source (itch.io, site, ou site d'où ils viennent).
-- **Attend l'auteur** : la session « Personnaliser la page itch.io de Ceionia » (le thème de la page, dix propositions sur sa maquette).
-- **Branches pas fusionnées** :
-  - `claude/vigorous-mestorf-3c353f` (`f2de4cae`), « Nouvelle partie guidée ». À refaire comme validé par l'auteur : la partie guidée dans son propre emplacement (`village-lowpoly:v1:slot:<carte>`, `src/save/save.ts`), le vrai village jamais lu ni écrasé et rechargé à la fin, par « Retour à mon village » ou au lancement suivant. Marquer la partie à part dans `src/audience.ts`. Tests, docs, traduction.
-  - `claude/nm-d-finales-c72d55` (`897afc50`) : film de fin avec les plans espace et atterrissage, à essayer en jeu puis fusionner.
-  - `claude/sleepy-mcnulty-2884f9` (`173f850c`) : le dragon, l'équipe qui descend d'une pente raide, à vérifier puis fusionner.
-  - `worktree-agent-a08defdb94766ab94` (`3015874d`, 8 nov.) : captures de la barre du bas, sans doute périmée. Supprimer si l'auteur confirme.
-- **Proposé, sans réponse** :
-  - rediriger vers itch.io les nouveaux visiteurs du site sans sauvegarde, avec un lien « Suivre le jeu sur itch.io » à l'accueil ;
-  - dans `/bo`, renommer « parties » en « sessions » et compter les villages neufs ;
-  - des vérifications automatiques à la place des règles à retenir (test des « ; » dans les textes, version montée avant un déploiement, crochet qui refuse `Co-Authored-By`).
+- **En ligne** : la 0.0.16 (`3cfbe507`, 10 déc. 21 h 38), premier déploiement par `master` seul. Elle contient : bugs du début de partie, mesure du village et des expéditions (migration 0010, colonnes `pop`, `buildings`, `expeditions` de `sessions`), mammouth assuré, équipes en route gardées dans la sauvegarde, comptoir passif, port qui abrite 3 navires (6 au plus), film de fin en 4 plans, dragon corrigé. L'auteur garde l'île flottante (pas de mer jusqu'à l'horizon).
+- **Sur `dev`, pas poussé** (5 commits) : 3 spectacles (meeting aérien, grand prix, parade du cirque), recherches à l'école et au labo (fusion `9e61791d`, types verts, **suite complète pas encore lancée** : la lancer avant toute mise en ligne), skill `nouvelle-civilisation`.
+- **Sessions en cours** (demande de l'auteur, que du bonus, jamais de malus, backlog section U) : « Centrale électrique : lignes électriques » (`claude/centrale-lignes-9538f3`) et « Port et phare : routes de commerce et routes éclairées » (`claude/port-phare-routes-a9ee9b`). Les recevoir avec la skill `manager`, puis mettre en ligne en 0.0.17 avec l'accord de l'auteur. « Laboratoire et école » est fusionnée : l'archiver après la suite de tests.
+- **Ensuite, sans attendre l'auteur** : lancer **un seul** chef de chantier « Polynésiens » (skill `nouvelle-civilisation`, section 7, branche `civ-polynesiens`, choix de l'auteur du 10 déc.). Il écrit la bible `docs/civ-polynesiens.md` et la fait valider par l'auteur avant tout code. Trois petites mains au plus : le lancer dès qu'une place se libère.
+- **À suivre** : l'aéroport (lignes aériennes vers les îles, backlog section U). Quelques jours de chiffres de la 0.0.16 dans `/bo` (skill `lire-le-bo`) : joueurs bloqués ou qui bâtissent, mammouth jamais lancé ou raté. Puis décider : encore le début de partie, ou un devlog itch.io et Newgrounds.
+- **Branches à ranger** : `worktree-agent-a08defdb94766ab94` (`3015874d`, 8 nov., captures périmées) et sur GitHub `claude/mer-vivante`, `claude/vigorous-mestorf-3c353f` (partie guidée refaite et en ligne) : supprimer si l'auteur confirme. La copie `.claude/worktrees/sleepy-mcnulty-2884f9` (dragon, fusionné) a des fichiers non suivis : regarder avant de la retirer.
+- **Proposé, sans réponse** : rediriger vers itch.io les visiteurs du site sans sauvegarde ; des vérifications automatiques (test des « ; », version montée, crochet anti `Co-Authored-By`) ; « Menu dédié pour peut-être » (backlog section Q, à éclaircir).
 - **Restes du backlog** : `.claude/backlog.md` (pas dans git).
