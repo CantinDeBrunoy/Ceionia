@@ -49,6 +49,7 @@ import { replayFilm } from './filmReplay';
 import { VOY_FILES } from './voyage';
 import { VOY_FILM } from '../voyageCine';
 import { PORTAL_FILM } from '../portalCine';
+import { cargoOf, destName, destPeople, destWhy, isLit, litOf, litPath, returnIn, routeDests, routeOf, routePath, routeWhy, tripSeconds, LIT_RISK, LIT_SPEED, type Cargo, type RouteDest } from '../sim/seaRoutes';
 import { buy, buyQuote, sell, sellQuote, SAT_MAX, SAT_RECOVER, TRADE_RES, TradeRes, HALL_STEP, SAT_STEP, passivePost, passiveChoices, passiveOf } from '../sim/trade';
 import { flowOf, flowOfBuilding, ledgerOf, LedgerRow, Flow, refundTotal, shortText } from '../sim/ledger';
 import { gap, railBoost, railStation, railWant, freightBonus, FREIGHT_BONUS, RAIL_REACH } from '../sim/freight';
@@ -180,6 +181,12 @@ export interface UIHost {
   /** la flotte de guerre (chantier B) : armer un navire au chantier naval (ce qui l'empêche, ou null), le nom de nos navires */
   armShip?(): string | null;
   shipName?(age?: number): string;
+  /** les routes de la mer (`sim/seaRoutes.ts`) : ouvrir ou fermer la route d'un port, éclairer celle d'un phare, suivre un cargo */
+  openRoute?(port: number, dest: RouteDest): string | null;
+  closeRoute?(port: number): void;
+  lightRoute?(tower: number, dest: RouteDest): string | null;
+  unlightRoute?(tower: number): void;
+  followCargo?(port: number): void;
   /** chemin de fer de gare en gare, et la caméra qui suit le train */
   railway: Railway;
   followTrain(line: number): void;
@@ -1789,7 +1796,7 @@ export class UI {
     // le chantier naval : notre flotte de guerre (chantier B), armer un navire
     const fleet = b.kind === 'shipyard' && h.sim.age >= 2 && h.armShip ? this.fleetBlock() : b.kind === 'harbor' && h.sim.age >= 2 && h.armShip ? this.harborBlock(b) : '';
     // le comptoir : la ressource que notre allié livre chaque jour
-    const pass = b.kind === 'tradepost' ? this.passiveBlock() : '';
+    const pass = (b.kind === 'tradepost' ? this.passiveBlock() : '') + (b.kind === 'harbor' && h.openRoute ? this.routeBlock(b) : b.kind === 'lighthouse' && h.lightRoute ? this.litBlock(b) : '');
     // le poste de police et la caserne de pompiers : leurs patrouilles, qui étendent leur portée
     const patrol = hasPatrols(b) ? this.patrolBlock(b) : '';
     // l'école et le laboratoire : leurs recherches (en choisir une, celle en cours, celles finies)
@@ -1859,6 +1866,11 @@ export class UI {
       else if (act?.startsWith('pass:')) { this.choosePassive(act.slice(5) as TradeRes); this.selKey = ''; }
       else if (act === 'rpick') { h.audio.sfxClick(); this.researchPick = this.researchPick ? null : lineOfKind(b.kind); this.selKey = ''; }
       else if (act?.startsWith('rgo:')) { if (startResearch(h.world.research, act.slice(4) as ResearchId, h.sim.age)) { h.audio.sfxPlace(); this.researchPick = null; } else h.audio.sfxDeny(); this.selKey = ''; }
+      else if (act?.startsWith('route:')) { const why = h.openRoute?.(b.id, act.slice(6) as RouteDest) ?? null; if (why) { h.audio.sfxDeny(); this.toast(why); } this.selKey = ''; }
+      else if (act === 'unroute') { h.closeRoute?.(b.id); this.selKey = ''; }
+      else if (act === 'cargo') { h.followCargo?.(b.id); }
+      else if (act?.startsWith('light:')) { const why = h.lightRoute?.(b.id, act.slice(6) as RouteDest) ?? null; if (why) { h.audio.sfxDeny(); this.toast(why); } this.selKey = ''; }
+      else if (act === 'unlight') { h.unlightRoute?.(b.id); this.selKey = ''; }
       else if (act === 'badges') { h.setHideUpBadges(!h.hideUpBadges); h.audio.sfxClick(); this.selKey = ''; }
       else if (act === 'tower') tl.toggleSelectedTower();
       else if (act === 'patrol') { tl.addPatrolSelected(); this.selKey = ''; }
@@ -1967,6 +1979,68 @@ export class UI {
     // le débit de la barre des stocks change
     this.resKey = '';
     this.renderResources();
+  }
+
+  /** Une durée de jeu en jours et heures (« 2 j 6 h », « 5 h ») */
+  private gameSpan(secs: number) {
+    const hours = Math.max(1, Math.round((secs / this.host.time.dayLen) * 24)), d = Math.floor(hours / 24), hh = hours % 24;
+    return d ? (hh ? tr('{d} j {h} h', { d, h: hh }) : tr('{d} j', { d })) : tr('{h} h', { h: hh });
+  }
+  /** Une cargaison en pastilles (« 💰 6 · 🧱 5 ») */
+  private cargoChips(c: Cargo, size = 13) {
+    return (['gold', 'ore', 'fuel', 'brick', 'wood', 'stone'] as (keyof Cargo)[]).filter((r) => (c[r] ?? 0) > 0).map((r) => `<span class="rc">${resPic(r, size)}${c[r]}</span>`).join('');
+  }
+  /** Une cargaison en mots (« 6 or et 5 briques ») */
+  private cargoWords(c: Cargo) {
+    const names: Record<keyof Cargo, string> = { gold: tr('or'), wood: tr('bois'), stone: tr('pierre'), ore: tr('minerai'), brick: tr('briques'), fuel: tr('carburant') };
+    const parts = (['gold', 'ore', 'fuel', 'brick', 'wood', 'stone'] as (keyof Cargo)[]).filter((r) => (c[r] ?? 0) > 0).map((r) => `${c[r]} ${names[r]}`);
+    return parts.length > 1 ? tr('{a} et {b}', { a: parts.slice(0, -1).join(', '), b: parts[parts.length - 1] }) : parts[0] ?? '';
+  }
+
+  /**
+   * La route de commerce d'un port (voir `sim/seaRoutes.ts`) : vers quelle île va son cargo, ce que rapporte chaque voyage,
+   * quand il revient, et les îles où l'on peut l'envoyer (chacune avec sa cargaison et la durée d'un voyage, ou ce qui
+   * manque). Un clic change la route, « Fermer la route » la ferme. Rien sans l'archipel
+   */
+  private routeBlock(b: Building) {
+    const h = this.host, w = h.world, age = h.sim.age, dests = routeDests(w);
+    if (!dests.length || age < 2) return '';
+    const r = routeOf(w, b.id), a = Math.max(age, b.age);
+    const btns = dests.map((d) => {
+      const why = routeWhy(w, b, d, age), p = why === null ? routePath(w, b, d) : null, on = r?.dest === d;
+      const c = p ? cargoOf(d, w.diplo.ally, a, p.len) : null, span = p ? this.gameSpan(tripSeconds(p.len, a, isLit(w, d))) : '';
+      const tip = why ?? tr('Chaque voyage (environ {t}) rapporte {what}.', { t: span, what: c ? this.cargoWords(c) : '' });
+      return `<button data-act="route:${d}" class="${on ? 'on' : ''}"${why !== null ? ' disabled' : ''} aria-pressed="${on}" title="${attr(tip)}">${pic(destPeople(d) ? '🏯' : '🏝️', 16)}<span>${destName(d)}<small>${c ? `${this.cargoChips(c)} · ${span}` : tr('fermée')}</small></span></button>`;
+    }).join('');
+    let state = `<p class="hint warn pstate">${tr('Choisissez une île : le cargo du port y fera le voyage et rapportera sa cargaison.')}</p>`;
+    if (r) {
+      const p = routePath(w, b, r.dest), c = p ? cargoOf(r.dest, w.diplo.ally, a, p.len) : null, back = returnIn(w, r, age);
+      const where = r.leg === 'load' ? tr('charge au quai') : r.leg === 'out' ? tr('en route vers l’île') : r.leg === 'stay' ? tr('décharge sur l’île') : tr('rentre chargé');
+      state = `<p class="hint ok pstate">${tr('Le cargo {where}. Il revient dans {t} avec {what}.', { where, t: back === null ? '?' : this.gameSpan(back), what: c ? this.cargoWords(c) : '' })}${isLit(w, r.dest) ? ` ${tr('Route éclairée : il va plus vite.')}` : ''}</p>
+        <div class="acts showAct routeActs"><button data-act="cargo" title="${attr(tr('La vue suit le cargo'))}">${ic('eye', 14, 2)} ${tr('Suivre le cargo')}</button><button data-act="unroute" title="${attr(tr('Le cargo rentre au quai. S’il revenait chargé, sa cargaison est livrée.'))}">${ic('close', 14, 2)} ${tr('Fermer la route')}</button></div>`;
+    }
+    return `<div class="passive routes"><div class="chead">${pic('⚓', 14)} ${tr('Route de commerce')}</div><div class="pgrid">${btns}</div>${state}</div>`;
+  }
+
+  /**
+   * La route éclairée d'un phare : l'île vers laquelle son feu guide les navires (ses cargos vont plus vite, les expéditions
+   * qui s'y rendent sont plus sûres et plus rapides), et les îles qu'il peut éclairer
+   */
+  private litBlock(b: Building) {
+    const h = this.host, w = h.world, age = h.sim.age, dests = routeDests(w);
+    if (!dests.length || age < 2) return '';
+    const l = litOf(w, b.id);
+    const btns = dests.map((d) => {
+      const other = w.lit.find((x) => x.dest === d && x.tower !== b.id && w.buildings.get(x.tower)?.kind === 'lighthouse');
+      const why = destWhy(w, d, age) ?? (other ? tr('Un autre phare éclaire déjà cette route.') : !litPath(w, b, d) ? tr('Ce phare ne voit pas de passage par la mer jusqu’à cette île.') : null);
+      const on = l?.dest === d;
+      return `<button data-act="light:${d}" class="${on ? 'on' : ''}"${why ? ' disabled' : ''} aria-pressed="${on}" title="${attr(why ?? tr('Éclairer la route de {isle}', { isle: destName(d) }))}">${pic(destPeople(d) ? '🏯' : '🏝️', 16)}<span>${destName(d)}<small>${why ? (other ? tr('déjà éclairée') : tr('fermée')) : on ? tr('éclairée') : tr('à éclairer')}</small></span></button>`;
+    }).join('');
+    const gain = tr('cargos {s} % plus rapides, expéditions {r} % moins risquées et plus rapides', { s: Math.round((LIT_SPEED - 1) * 100), r: Math.round((1 - LIT_RISK) * 100) });
+    const state = l
+      ? `<p class="hint ok pstate">${tr('Le phare éclaire la route de {isle} : {gain}. Son feu et ses bouées se voient la nuit.', { isle: destName(l.dest), gain })}</p><div class="acts showAct routeActs"><button data-act="unlight">${ic('close', 14, 2)} ${tr('Éteindre la route')}</button></div>`
+      : `<p class="hint warn pstate">${tr('Choisissez la route à éclairer : {gain}.', { gain })}</p>`;
+    return `<div class="passive routes"><div class="chead">${pic('🗼', 14)} ${tr('Route éclairée')}</div><div class="pgrid">${btns}</div>${state}</div>`;
   }
 
   private fleetBlock() {

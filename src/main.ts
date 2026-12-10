@@ -36,6 +36,9 @@ import { ShowDirector } from './shows';
 import { AlpineView } from './render/alpine';
 import { Emergencies } from './render/emergency';
 import { Transports } from './render/transports';
+import { SeaRouteView } from './render/seaRouteView';
+import { closeRoute, destName, lightRoute, openRoute, routedPorts, stepRoutes, unlightRoute, type Cargo, type RouteDest } from './sim/seaRoutes';
+import { ecoPace } from './sim/economy';
 import { VegView, syncChunks } from './render/vegetation';
 import { Environment } from './render/env';
 import { computeSeason, makeSeasonState } from './render/season';
@@ -291,6 +294,12 @@ function readLateReports(): Report[] {
   } catch { return []; }
 }
 
+/** Une cargaison en mots : « 6 or, 5 briques » */
+function cargoText(c: Cargo) {
+  const names: Record<keyof Cargo, string> = { gold: tr('or'), wood: tr('bois'), stone: tr('pierre'), ore: tr('minerai'), brick: tr('briques'), fuel: tr('carburant') };
+  return (['gold', 'ore', 'fuel', 'brick', 'wood', 'stone'] as (keyof Cargo)[]).filter((r) => (c[r] ?? 0) > 0).map((r) => `${c[r]} ${names[r]}`).join(', ');
+}
+
 class Game implements UIHost {
   scene = new THREE.Scene();
   cam = new CameraRig(canvas);
@@ -455,6 +464,13 @@ class Game implements UIHost {
   private navalCamT = 0;
   /** nos navires au mouillage devant les chantiers navals */
   fleetMoor!: FleetMoorings;
+  /** les cargos des routes de commerce et les feux des routes éclairées (`render/seaRouteView.ts`) */
+  routeView!: SeaRouteView;
+  /** le port dont la vue suit le cargo (null : aucun) */
+  cargoCam: number | null = null;
+  /** les cargaisons livrées pas encore dites (un message toutes les 20 s au plus), et l'heure du dernier */
+  private cargoNews: { cargo: Cargo; from: Set<RouteDest>; port: number } | null = null;
+  private cargoSaidAt = -1e9;
   private rivalLayer: BattleLayer | null = null;
   /** la bataille rejouable a été annoncée (une fois par défaite) */
   private retrySaid = false;
@@ -769,6 +785,7 @@ class Game implements UIHost {
     this.naval.onClash = (k) => this.audio.sfxClash(k);
     this.naval.onFirst = (x, z, seen) => this.firstSkirmish(x, z, seen);
     this.fleetMoor = new FleetMoorings(w);
+    this.routeView = new SeaRouteView(w, this.buildings);
     // halos de lumière des feux et des lanternes, la nuit
     this.halos = new Halos(w);
     this.upBadges = new UpgradeBadges(w);
@@ -841,7 +858,7 @@ class Game implements UIHost {
     // le hurlement d'une meute, plus faible au loin
     this.fauna.onSea = (k, x, z, size) => this.life.seaFx(k, x, z, size);
     this.fauna.onHowl = (x, z) => { const k = (1 - Math.min(1, Math.hypot(x - this.cam.target.x, z - this.cam.target.z) / 40)) * Math.min(1, 50 / this.cam.dist); if (k > 0.05) audio.sfxHowl(k); };
-    this.scene.add(this.terrain.group, this.roads.group, this.veg.group, this.buildings.group, this.agents.group, this.patrolView.group, this.houndView.group, this.giantView.group, this.sentinelView.group, ...this.postWalkViews.map((v) => v.group), this.fauna.group, this.eruptions.group, this.calam.group, this.streams.group, this.atmosphere.group, this.life.group, this.fires.group, this.traffic.group, this.helis.group, this.airships.group, this.alpine.group, this.emergencies.group, this.transports.group, this.halos.mesh, this.upBadges.points, this.expView.group, this.fest.group, this.parade.group, this.funeral.group, this.pens.group, this.railView.group, this.seeps.group, this.railBoost.group, this.powerView.group, this.naval.group, this.fleetMoor.group, this.harborBeacon.group);
+    this.scene.add(this.terrain.group, this.roads.group, this.veg.group, this.buildings.group, this.agents.group, this.patrolView.group, this.houndView.group, this.giantView.group, this.sentinelView.group, ...this.postWalkViews.map((v) => v.group), this.fauna.group, this.eruptions.group, this.calam.group, this.streams.group, this.atmosphere.group, this.life.group, this.fires.group, this.traffic.group, this.helis.group, this.airships.group, this.alpine.group, this.emergencies.group, this.transports.group, this.halos.mesh, this.upBadges.points, this.expView.group, this.fest.group, this.parade.group, this.funeral.group, this.pens.group, this.railView.group, this.seeps.group, this.railBoost.group, this.powerView.group, this.naval.group, this.fleetMoor.group, this.routeView.group, this.harborBeacon.group);
     this.applyQuality();
 
     const host = this;
@@ -1003,7 +1020,7 @@ class Game implements UIHost {
     this.expeditions.onNews = (m) => this.ui.toast(m, undefined, m.startsWith('⚔️') ? 'danger' : 'info');
     this.railway.onNews = (m) => this.ui.info(m);
     // bouger la vue (glisser ou touches) lâche tout ce que la caméra suivait : train, incident, équipe d'expédition
-    this.cam.onPan = () => { this.ageShot?.stop(); this.hellFollow = false; this.trainCam = null; this.incidentCam = null; this.citizenCam = null; if (this.following !== null) { this.follow(null); this.ui.update(); } };
+    this.cam.onPan = () => { this.ageShot?.stop(); this.hellFollow = false; this.trainCam = null; this.cargoCam = null; this.incidentCam = null; this.citizenCam = null; if (this.following !== null) { this.follow(null); this.ui.update(); } };
     // tracer une ligne : un clic sur une gare l'ajoute aux arrêts ; la voie prévue se saisit et se déplace
     this.tools.pickStop = (b) => this.railPick(b);
     this.tools.overlay = this.trackEdit;
@@ -2255,6 +2272,85 @@ class Game implements UIHost {
     this.ui.toast(tr('⚒️ Le chantier naval arme un navire ({name}) : il sera prêt dans une demi-journée.', { name: this.shipName() }), undefined, 'notice');
     this.ui.update(); this.saveNow();
     return null;
+  }
+
+  /**
+   * Le temps qui passe pour les routes de la mer (`sim/seaRoutes.ts`) : les cargos font leur voyage, leur cargaison entre
+   * dans les stocks à leur retour au quai. Un message le dit, au plus toutes les 20 secondes (les cargaisons arrivées entre
+   * deux messages s'additionnent)
+   */
+  private stepRoutes(gdt: number) {
+    const w = this.world;
+    if (!w.routes.length && !w.lit.length) return;
+    for (const d of stepRoutes(w, gdt, this.sim.age, ecoPace(this.time.speed))) {
+      const n = (this.cargoNews ??= { cargo: {}, from: new Set(), port: d.port });
+      for (const [r, k] of Object.entries(d.cargo) as [keyof Cargo, number][]) n.cargo[r] = (n.cargo[r] ?? 0) + k;
+      n.from.add(d.dest); n.port = d.port;
+    }
+    const now = performance.now();
+    if (this.cargoNews && now - this.cargoSaidAt > 20000) {
+      const n = this.cargoNews, port = n.port, what = cargoText(n.cargo);
+      this.cargoNews = null; this.cargoSaidAt = now;
+      if (!what) return;
+      const msg = n.from.size === 1 ? tr('⚓ Le cargo rentre de {isle} : {what}.', { isle: destName([...n.from][0]), what }) : tr('⚓ Les cargos rentrent de leurs routes : {what}.', { what });
+      this.ui.toast(msg, () => this.goPort(port), 'notice');
+      this.ui.update();
+    }
+  }
+
+  /** La vue va au port et ouvre sa fiche (le message d'un cargo rentré) */
+  private goPort(id: number) {
+    const b = this.world.buildings.get(id);
+    if (!b) return;
+    if (this.mode !== 'surface' || this.isleCmd) { this.ensureSurface(() => this.goPort(id)); return; }
+    this.cam.goTo(b.x + 1.5, b.z + 1.5, Math.max(this.cam.dist, 14));
+    this.tools.select(id);
+  }
+
+  /** Ouvre (ou change) la route de commerce d'un port vers une île (le bouton de sa fiche) ; renvoie ce qui l'empêche, ou null */
+  openRoute(port: number, dest: RouteDest): string | null {
+    const w = this.world, b = w.buildings.get(port);
+    if (!b) return '';
+    const before = w.routes.find((r) => r.port === port && r.leg === 'back') ? 1 : 0;
+    const why = openRoute(w, b, dest, this.sim.age, ecoPace(this.time.speed));
+    if (why !== null) return why;
+    this.audio.sfxClick();
+    this.ui.toast(before ? tr('⚓ Route ouverte vers {isle}. Le cargo qui rentrait a livré sa cargaison.', { isle: destName(dest) }) : tr('⚓ Route ouverte vers {isle} : le cargo charge au quai et part.', { isle: destName(dest) }), () => this.followCargo(port), 'notice');
+    this.ui.update(); this.saveNow();
+    return null;
+  }
+
+  /** Ferme la route d'un port : un cargo qui rentrait chargé livre aussitôt (rien ne se perd) */
+  closeRoute(port: number) {
+    const c = closeRoute(this.world, port, this.sim.age, ecoPace(this.time.speed)), what = c ? cargoText(c) : '';
+    this.audio.sfxClick();
+    this.ui.toast(what ? tr('⚓ Route fermée. Le cargo rentre et livre sa cargaison : {what}.', { what }) : tr('⚓ Route fermée : le cargo reste au quai.'), undefined, 'notice');
+    this.ui.update(); this.saveNow();
+  }
+
+  /** Éclaire (ou change) la route d'un phare (le bouton de sa fiche) ; renvoie ce qui l'empêche, ou null */
+  lightRoute(tower: number, dest: RouteDest): string | null {
+    const w = this.world, b = w.buildings.get(tower);
+    if (!b) return '';
+    const why = lightRoute(w, b, dest, this.sim.age);
+    if (why !== null) return why;
+    this.audio.sfxClick();
+    this.ui.toast(tr('🗼 Le phare éclaire la route de {isle}. On voit son feu et ses bouées la nuit.', { isle: destName(dest) }), undefined, 'notice');
+    this.ui.update(); this.saveNow();
+    return null;
+  }
+
+  /** Éteint la route d'un phare */
+  unlightRoute(tower: number) { unlightRoute(this.world, tower); this.audio.sfxClick(); this.ui.update(); this.saveNow(); }
+
+  /** La vue suit le cargo d'un port */
+  followCargo(port: number) {
+    if (this.mode !== 'surface' || this.isleCmd) { this.ensureSurface(() => this.followCargo(port)); return; }
+    const p = this.routeView.shipAt(port);
+    if (!p) return;
+    this.follow(null); this.trainCam = null; this.incidentCam = null; this.citizenCam = null;
+    this.cargoCam = port;
+    this.cam.follow(p[0], p[1], 16);
   }
 
   /** Le temps qui passe pour la flotte : les navires prêts mettent à l'eau, les coques se réparent au chantier */
@@ -4358,6 +4454,7 @@ class Game implements UIHost {
     this.stepCeremony(this.time.paused ? 0 : dt);
     this.lastGdt = gdt;
     this.stepFleet(gdt);
+    this.stepRoutes(gdt);
     this.stepFarewell(dt);
     this.stepAgeShot(dt);
     this.stepKingCrowd();
@@ -4461,7 +4558,8 @@ class Game implements UIHost {
       this.syncBlight(dt);
       this.blightView.update(dt, this.env.night, this.cam.target, this.cam.dist);
       this.terrain.setNight(this.env.night);
-      this.transports.update(gdt, this.sim.age, afloat(this.world.fleet));
+      this.transports.update(gdt, this.sim.age, afloat(this.world.fleet), routedPorts(this.world));
+      this.routeView.update(gdt, this.sim.age, this.mode === 'surface' && !this.navalBattle);
       this.naval.quiet = !!this.navalBattle;
       this.naval.update(gdt, this.sim.age, this.cam.camera, this.mode === 'surface');
       this.fleetMoor.update(dt, this.sim.age, afloat(this.world.fleet), this.mode === 'surface' && !this.navalBattle);
@@ -4478,6 +4576,8 @@ class Game implements UIHost {
       if (ck !== this.candCk) { this.candCk = ck; this.railView.setCandidates(re ? [...this.world.buildings.values()].filter((b) => !re.stops.includes(b.id) && !!this.railway.stopOf(b)) : pe ? this.powerCands() : []); }
       this.trackEdit.update();
       if (this.railPin !== null || this.railPinEl) this.placeRailPin();
+      // le cargo suivi : la vue reste sur lui tant qu'il fait sa route
+      if (this.cargoCam !== null) { const cp = this.routeView.shipAt(this.cargoCam); if (cp) this.cam.follow(cp[0], cp[1]); else this.cargoCam = null; }
       const train = this.trainCam === null ? undefined : this.railway.trains.get(this.trainCam), tp = train ? this.railway.trainAt(train) : null;
       if (tp) this.cam.follow(tp[0], tp[1]);
       else this.trainCam = null;
