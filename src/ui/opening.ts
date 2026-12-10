@@ -1,14 +1,15 @@
 import { tr } from '../i18n';
 import { OPEN_FALLBACK, OPEN_FILM, openFallbackPlan, openFilmCaptionAt } from '../openingCine';
 import { KINGDOM_TEXT } from './kingdom';
-import { FILM_WAIT, fetchFilm, filmOrder, firstFrames } from './filmLoad';
+import { FILM_WAIT, filmOrder, firstFrames } from './filmLoad';
 import { skipAsk } from './skipAsk';
 
 /**
  * Le film de la cinématique d'ouverture (partition dans `openingCine.ts`) : deux plans faits par l'auteur avec Gemini
  * (`public/ouverture/`, WebM puis MP4 de secours). Il tient lieu d'écran de chargement d'une partie neuve. D'abord un vrai
- * chargement (l'emblème sur la nuée, les modèles et le film qui se téléchargent), puis le film part (`roll`), et le jeu ne se
- * bâtit derrière lui qu'une fois ses premières images à l'écran (voir `filmLoad.ts`). Sans vidéo (fichiers absents,
+ * chargement (l'emblème sur la nuée, les modèles et le début du film), puis le film part (`roll`) dès qu'il en est arrivé
+ * assez pour jouer sans s'arrêter, et le jeu ne se bâtit derrière lui qu'une fois le film arrivé tout entier (`loaded`) :
+ * la construction fige le fil principal, qui fait aussi venir la vidéo (voir `filmLoad.ts`). Sans vidéo (fichiers absents,
  * illisibles, ou trop lents à venir), le fondu de remplacement : l'image de l'accueil qui s'approche lentement, les mêmes
  * bandeaux, puis la nuée. Fini avant que la partie ne soit prête, il laisse la nuée et ses nuages de papier jusqu'au bout ;
  * le plan en direct (`openingStage.ts`) s'ouvre sur la même nuée
@@ -21,6 +22,21 @@ const STILL = '<div class="opStill" aria-hidden="true"><img src="./ouverture/val
 
 type Caption = { text: string; sub?: string; delay: number; dur: number };
 
+/**
+ * Le film part quand le navigateur pense pouvoir le lire jusqu'au bout sans s'arrêter (`HAVE_ENOUGH_DATA`) et qu'il en a
+ * au moins ces secondes d'avance, ou quand il est arrivé tout entier. Avant (jusqu'au 10 déc. 2026), il était téléchargé
+ * en entier d'abord : 8,7 Mo, 13 s d'attente sur la nuée à 10 Mb/s
+ */
+export const PLAY_AHEAD = 6;
+/** Le film parti, la construction du monde attend qu'il soit arrivé tout entier, au plus ce temps (ms) */
+export const WHOLE_WAIT = 15000;
+
+/** Jusqu'où la vidéo est arrivée d'un seul tenant depuis le début (s) */
+export function bufferedFrom0(b: { length: number; start(i: number): number; end(i: number): number }): number {
+  for (let i = 0; i < b.length; i++) if (b.start(i) <= 0.1) return b.end(i);
+  return 0;
+}
+
 export class OpeningFilm {
   readonly video: HTMLVideoElement;
   private cap: HTMLElement;
@@ -32,10 +48,13 @@ export class OpeningFilm {
   private plateTimer = 0;
   private onEnd: (() => void)[] = [];
   private keyHandler: (e: KeyboardEvent) => void;
-  /** le téléchargement du film : sa copie en mémoire (null : pas de film), et de quoi l'arrêter */
-  private file: Promise<string | null>;
-  private url: string | null = null;
-  private abort = new AbortController();
+  /** le film peut partir (faux : pas de film, le fondu de remplacement) ; il est arrivé tout entier */
+  private file: Promise<boolean>;
+  private fileOk: (ok: boolean) => void = () => {};
+  private given = false;
+  private whole: Promise<void>;
+  private wholeOk: () => void = () => {};
+  private lateTimer = 0;
   /** l'avancée du vrai chargement : les modèles (null : déjà chargés), le film */
   private modelsK: number | null = null;
   private modelsLabel = '';
@@ -61,16 +80,21 @@ export class OpeningFilm {
     const v = this.video;
     v.addEventListener('ended', () => this.finish());
     v.addEventListener('timeupdate', () => this.paint());
-    // (le film en entier, en mémoire : rien ne l'arrêtera en route ; trop lent à venir, le fondu de remplacement)
-    const late = window.setTimeout(() => this.abort.abort(), FILM_WAIT);
-    this.file = fetchFilm(filmOrder(OPEN_FILM, (t) => v.canPlayType(t)), (k) => { this.fileK = k; this.drawLoad(); }, this.abort.signal)
-      .then((url) => {
-        clearTimeout(late);
-        // (passé pendant le téléchargement : la copie ne servira pas)
-        if (url && this.ended) { URL.revokeObjectURL(url); return null; }
-        this.url = url;
-        return url;
-      });
+    // (le film en flux : la WebM, puis le MP4 de secours ; trop lent à venir, le fondu de remplacement)
+    this.file = new Promise((ok) => { this.fileOk = ok; });
+    this.whole = new Promise((ok) => { this.wholeOk = ok; });
+    const urls = filmOrder(OPEN_FILM, (t) => v.canPlayType(t));
+    let next = 0;
+    const load = () => {
+      if (next >= urls.length) { this.give(false); return; }
+      v.src = urls[next++];
+      v.load();
+    };
+    v.preload = 'auto';
+    v.addEventListener('error', () => { if (!this.given) load(); else if (!this.ended) this.plate(); });
+    for (const e of ['progress', 'canplaythrough', 'suspend', 'loadeddata']) v.addEventListener(e, () => this.watch());
+    this.lateTimer = window.setTimeout(() => this.give(false), FILM_WAIT);
+    load();
     this.drawLoad();
     // (en deux temps : le premier appui demande « Vraiment passer ? », voir `skipAsk`)
     const ask = skipAsk(el, () => this.skip());
@@ -102,18 +126,53 @@ export class OpeningFilm {
     this.drawLoad();
   }
 
+  /** Ce qui est arrivé du film : l'avancée du chargement ; assez pour partir ; tout entier */
+  private watch() {
+    const v = this.video, dur = v.duration;
+    if (!(dur > 0)) return;
+    const got = bufferedFrom0(v.buffered), all = got >= dur - 0.3;
+    this.fileK = Math.min(1, got / dur);
+    this.drawLoad();
+    if (all) this.wholeOk();
+    if (all || (v.readyState >= 4 && got >= Math.min(dur, PLAY_AHEAD))) this.give(true);
+  }
+
+  /** Le film peut partir, ou non (illisible, trop lent : le fondu de remplacement) */
+  private give(ok: boolean) {
+    if (this.given) return;
+    this.given = true;
+    clearTimeout(this.lateTimer);
+    if (!ok) { this.stopLoad(); this.wholeOk(); }
+    this.fileOk(ok);
+  }
+
+  /** Le téléchargement du film s'arrête (passé, remplacé, fini) */
+  private stopLoad() {
+    this.wholeOk();
+    if (!this.video.getAttribute('src')) return;
+    this.video.removeAttribute('src');
+    this.video.load();
+  }
+
   /**
-   * Le film part : une fois téléchargé, il démarre, ses bandeaux sont posés, et la promesse se tient quand ses premières
+   * Tenu quand le film est arrivé tout entier (ou qu'il n'y en a pas, qu'il est fini, ou au bout de `WHOLE_WAIT`) : la
+   * construction du monde peut alors prendre le fil principal sans affamer la vidéo
+   */
+  loaded(): Promise<void> {
+    return Promise.race([this.whole, new Promise<void>((ok) => window.setTimeout(ok, WHOLE_WAIT))]);
+  }
+
+  /**
+   * Le film part : dès qu'il en est arrivé assez, il démarre, ses bandeaux sont posés, et la promesse se tient quand ses premières
    * images sont à l'écran. Le jeu peut alors se bâtir derrière lui : ses longs calculs ne figent plus la vidéo. Sans film,
    * le fondu de remplacement part de même
    */
   async roll(): Promise<void> {
-    const url = await this.file;
+    const ok = await this.file;
     this.el.classList.remove('wait');
     if (this.ended) return;
-    if (!url) { this.plate(); await firstFrames(null, 300); return; }
+    if (!ok) { this.plate(); await firstFrames(null, 300); return; }
     const v = this.video;
-    v.src = url;
     try { await v.play(); } catch { this.plate(); await firstFrames(null, 300); return; }
     if (this.ended) return;
     v.classList.remove('gone');
@@ -160,6 +219,7 @@ export class OpeningFilm {
     if (this.ended || this.plating) return;
     this.plating = true;
     this.video.pause();
+    this.stopLoad();
     this.video.classList.add('gone');
     this.el.classList.remove('wait');
     const p = openFallbackPlan(), el = this.el;
@@ -173,7 +233,8 @@ export class OpeningFilm {
   private finish() {
     if (this.ended) return;
     this.ended = true;
-    this.abort.abort();
+    this.give(false);
+    this.stopLoad();
     clearTimeout(this.plateTimer);
     this.video.pause();
     this.video.classList.add('gone');
@@ -198,8 +259,8 @@ export class OpeningFilm {
   /** L'écran s'en va : on rend les touches et la mémoire du film */
   dispose() {
     clearTimeout(this.plateTimer);
-    this.abort.abort();
+    clearTimeout(this.lateTimer);
     window.removeEventListener('keydown', this.keyHandler, true);
-    if (this.url) { this.video.removeAttribute('src'); this.video.load(); URL.revokeObjectURL(this.url); this.url = null; }
+    this.stopLoad();
   }
 }

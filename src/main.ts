@@ -4433,9 +4433,13 @@ async function boot() {
   // (une partie neuve relancée depuis le jeu, « Recommencer » : le film part dès le chargement des modèles)
   const autoFresh = auto?.split('|');
   const opensNow = !!autoFresh && autoFresh[1] === 'fresh' && openingFor(+autoFresh[0], 'new', isDifficulty(autoFresh[2]) ? autoFresh[2] : undefined, +autoFresh[3] || 0);
-  let screen: LoadingScreen | null = new LoadingScreen(app, voyage || (opensNow ? 'opening' : false));
-  const models = screen;
-  await loadModels((done, total) => models.step('Chargement des modèles…', (done / total) * MODELS_K, `${done}/${total}`));
+  // (l'accueil n'attend rien : pas d'écran de chargement avant lui)
+  let screen: LoadingScreen | null = auto || devN ? new LoadingScreen(app, voyage || (opensNow ? 'opening' : false)) : null;
+  // les modèles se chargent pendant que l'accueil est déjà là (17 Mo, 17 s à 10 Mb/s : l'accueil les attendait). La partie
+  // lancée les attend avant de se bâtir ; leur avancée va à l'écran de chargement du moment (`modelsOn`)
+  let modelsOn: LoadingScreen | null = screen, modelsAt = [0, 1];
+  const showModels = () => { const [d, t] = modelsAt; if (d < t) modelsOn?.step('Chargement des modèles…', (d / t) * MODELS_K, `${d}/${t}`); };
+  const modelsReady = loadModels((done, total) => { modelsAt = [done, total]; showModels(); });
 
   let started = false;
   const start = async (map: number, mode: 'continue' | 'new', seed?: number, difficulty?: Difficulty, age?: number, guide: Guide | null = null) => {
@@ -4449,11 +4453,17 @@ async function boot() {
     if (screen && opening !== screen.film instanceof OpeningFilm) { screen.done(true); screen = null; }
     const ld = screen ?? new LoadingScreen(app, opening ? 'opening' : false);
     screen = null;
+    modelsOn = ld;
+    showModels();
     // (le film d'abord, une fois chargé : le monde ne se bâtit qu'avec ses premières images à l'écran, sinon la vidéo
     // restait figée sur sa première image le temps de la construction, puis sautait ; voir `ui/filmLoad.ts`)
     // (le film d'ouverture a sa musique, qui continue ensuite dans la partie)
     if (ld.film instanceof OpeningFilm) audio.music('opening');
     if (ld.film) await ld.film.roll();
+    // (le film d'ouverture se lit en flux : la construction fige le fil principal, qui fait aussi venir la vidéo. Elle
+    // attend donc qu'il soit tout entier arrivé ; le film joue pendant ce temps)
+    if (ld.film instanceof OpeningFilm) await ld.film.loaded();
+    await modelsReady;
     ld.step('Construction du monde…', 0.22);
     await painted();
     // l'accueil peut avoir été redessiné (changement de langue) : on retire celui qui est à l'écran
@@ -4490,9 +4500,10 @@ async function boot() {
     void start(+m, mode === 'continue' ? 'continue' : 'new', undefined, isDifficulty(diff) ? diff : undefined, +ageS || 0, readGuide(guide));
     return;
   }
-  // l'accueil : l'écran des modèles s'efface ; un autre couvrira la vue au lancement de la partie
-  models.done(true);
+  // l'accueil, tout de suite (les modèles continuent de venir derrière) ; un écran couvrira la vue au lancement de la partie
+  screen?.done(true);
   screen = null;
+  modelsOn = null;
   // le thème du menu (sauf si le joueur a coupé la musique) : le son démarre au premier clic ou à la première touche
   audioSettings(loadSettings());
   audio.music('menu');
