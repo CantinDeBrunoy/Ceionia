@@ -41,7 +41,11 @@ Les commits sont au nom de l'auteur, sans ligne `Co-Authored-By`.
 START=$(date -u +%Y-%m-%dT%H:%M); for i in $(seq 1 30); do d=$(npx --yes wrangler@4.147.0 deployments list --env="" 2>/dev/null | grep -E "^Created" | tail -1 | awk '{print $2}'); if [[ "$d" > "$START" ]]; then echo "DEPLOYE $d"; exit 0; fi; sleep 30; done; echo "PAS ENCORE après 15 min"
 ```
 
-(lancé avec `run_in_background`). Après 15 minutes sans déploiement, le workflow a sans doute échoué : le dire à l'auteur, il le verra sur GitHub.
+(lancé avec `run_in_background`). Si `npx wrangler` ne rend rien depuis Git Bash (code de sortie 4 ou 107, arrivé le 10 déc. 2026), la même boucle sous PowerShell :
+
+```powershell
+$start = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm"); for ($i = 0; $i -lt 30; $i++) { $l = npx --yes wrangler@4.147.0 deployments list --env="" | Select-String "^Created" | Select-Object -Last 1; $d = ("$l" -split '\s+')[1]; if ($d -gt $start) { "DEPLOYE $d"; break }; Start-Sleep 30 }; if ($i -ge 30) { "PAS ENCORE après 15 min" }
+``` Après 15 minutes sans déploiement, le workflow a sans doute échoué : le dire à l'auteur, il le verra sur GitHub.
 
 ## 6. Vérifier en ligne
 - Une migration nouvelle : interroger ce qu'elle crée (skill `lire-le-bo`), par exemple `SELECT COUNT(*) n FROM <table>`. Une erreur « no such table / column » veut dire que la migration n'est pas passée.
