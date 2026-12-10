@@ -13,7 +13,7 @@ Lire son fichier dans `docs/` (index : `docs/README.md`) : règles, fichiers con
 - En jeu, `window.__game` donne accès à l'objet `Game` pour préparer une situation (à ne pas utiliser pour juger l'équilibre).
 
 ## Skills du projet (`.claude/skills/`)
-À suivre, pas seulement à connaître : le travail de la session manager (lancer une petite main, recevoir son résultat, fusionner, ranger) passe par `manager`, tout essai dans le navigateur passe par `essai-en-jeu`, tout nouveau bâtiment ou modèle par `nouveau-batiment`, tout push qui déploie par `mise-en-ligne`, toute lecture des chiffres de joueurs par `lire-le-bo`, et la passation du manager par `passer-la-main`. Une copie de travail plus ancienne que ces skills : fusionner `dev` pour les avoir.
+À suivre, pas seulement à connaître : le travail de la session manager (lancer une petite main, recevoir son résultat, fusionner, ranger) passe par `manager`, tout essai dans le navigateur passe par `essai-en-jeu`, tout nouveau bâtiment ou modèle par `nouveau-batiment`, toute civilisation jouable par `nouvelle-civilisation`, tout push qui déploie par `mise-en-ligne`, toute lecture des chiffres de joueurs par `lire-le-bo`, et la passation du manager par `passer-la-main`. Une copie de travail plus ancienne que ces skills : fusionner `dev` pour les avoir.
 
 ## Conventions
 - Code, commentaires, textes et messages de commit en français, phrases courtes, dans le style du code voisin.
