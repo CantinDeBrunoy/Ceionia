@@ -110,7 +110,12 @@ export interface Report {
   blocked: { age: number; players: number; keys: { key: string; players: number; alone: number }[] }[];
   /** les noms donnés aux joueurs depuis le back-office (`player_names`), par identifiant ; les autres gardent leur surnom */
   names: Record<string, string>;
+  /** joueurs par tranche de temps de jeu total (`BANDS`), hors ceux sans une minute de jeu (`players.idle`) */
+  bands: number[];
 }
+
+/** les tranches de temps de jeu total, en secondes : la borne haute de chacune (la dernière n'en a pas) */
+export const BANDS = [300, 900, 1800, 3600];
 
 /** Le jour `n` jours avant `day` (AAAA-MM-JJ) */
 export function dayBefore(day: string, n: number): string {
@@ -170,7 +175,7 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
   const today = parisDay(now), midnight = parisMidnight(now);
   // (sept jours de calendrier, aujourd'hui compris ; une heure de jeu en plus ou en moins au changement d'heure : sans effet)
   const week = midnight - 6 * 86400, first = dayBefore(today, 29);
-  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd, src, fun, tk, ts, gd, bl, nm] = await db.batch([
+  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd, src, fun, tk, ts, gd, bl, nm, bd] = await db.batch([
     db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(last_at >= ?1), 0) AS today, COALESCE(SUM(last_at >= ?2), 0) AS week,
       COALESCE(SUM(seconds), 0) AS secs, COALESCE(SUM(seconds = 0), 0) AS idle FROM players`).bind(midnight, week),
     db.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(started_at >= ?1), 0) AS today, COALESCE(SUM(seconds), 0) AS secs FROM sessions').bind(midnight),
@@ -202,6 +207,8 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     db.prepare('SELECT COUNT(*) AS sessions, COUNT(DISTINCT player) AS players, COALESCE(SUM(seconds), 0) AS seconds FROM sessions WHERE guided = 1'),
     db.prepare(BLOCKED_SQL).bind(source),
     db.prepare('SELECT player, name FROM player_names'),
+    db.prepare(`SELECT ${[...BANDS.map((b, i) => `COALESCE(SUM(seconds > ${i ? BANDS[i - 1] : 0} AND seconds <= ${b}), 0) AS b${i}`),
+      `COALESCE(SUM(seconds > ${BANDS[BANDS.length - 1]}), 0) AS b${BANDS.length}`].join(', ')} FROM players`),
   ]);
   const one = <T>(r: { results: unknown[] }) => r.results[0] as T;
   const P = one<{ total: number; today: number; week: number; secs: number; idle: number }>(p);
@@ -257,6 +264,7 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     guided: one<Report['guided']>(gd),
     blocked,
     names: Object.fromEntries((nm.results as { player: string; name: string }[]).map((x) => [x.player, x.name])),
+    bands: [...BANDS, 0].map((_, i) => one<Record<string, number>>(bd)[`b${i}`]),
   };
 }
 

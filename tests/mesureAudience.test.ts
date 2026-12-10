@@ -391,7 +391,7 @@ describe('mesure d’audience : connexion GitHub', () => {
     const value = session.split(';')[0];
     const page = await r(env, '/bo', { headers: { cookie: value } });
     expect(page.status).toBe(200);
-    expect(await page.text()).toContain('Joueurs différents');
+    expect(await page.text()).toContain('joueurs différents aujourd');
     expect((await r({ ...env, BO_SALT: 'autre' }, '/bo', { headers: { cookie: value } })).status).toBe(401);
     expect((await r({ ...env, BO_GITHUB_ID: String(AUTRE) }, '/bo', { headers: { cookie: value } })).status).toBe(401);
     expect((await r(env, '/bo/sortie')).status).toBe(405);
@@ -482,6 +482,8 @@ describe('mesure d’audience : rapport calculé par la base', () => {
     expect(r.time.perSession).toEqual({ mean: 620, median: 300 });
     expect(r.ages.map((a) => a.players)).toEqual([1, 1, 1, 0, 0, 0]);
     expect(r.sandboxOnly).toBe(1);
+    // (par tranche de temps : 60 s, 600 s, 1 200 s ; le joueur sans une minute de jeu n'y est pas)
+    expect(r.bands).toEqual([1, 1, 1, 0, 0]);
     expect(r.days).toHaveLength(30);
     expect(r.days[29]).toEqual({ day: '2026-11-26', players: 1, seconds: 600 });
     expect(r.days[26]).toEqual({ day: '2026-11-23', players: 1, seconds: 1260 });
@@ -491,6 +493,7 @@ describe('mesure d’audience : rapport calculé par la base', () => {
     expect(html).toContain('&#60;b&#62;');
     expect(html).not.toContain('<td><b>');
     expect(html).toContain('10 min');
+    expect(html).toContain('30 min à 1 h');
     expect(loginPage('refuse')).toContain('Ce compte GitHub n’a pas accès');
     expect(loginPage()).toContain('href="/bo/login"');
   });
@@ -541,7 +544,7 @@ describe('mesure d’audience : rapport calculé par la base', () => {
     expect(f.focus?.player.max_age).toBe(2);
     expect(f.focus?.sessions).toHaveLength(2);
     const fh = reportPage(f);
-    expect(fh).toContain('class="focus"');
+    expect(fh).toContain('class="c focus"');
     expect(fh).toContain('Préhistoire → Médiéval');
     expect(fh.split('class="dim"')).toHaveLength(2); // le seul morceau de « bac » (bac à sable seul)
     expect((await loadReport(db, NOW, 0, 'personne')).focus).toBeNull();
@@ -713,7 +716,7 @@ describe('mesure d’audience : le début de partie (visites, tutoriel, conditio
     expect(h).toContain('Expédition « Chasser le mammouth »');
     expect(h).toContain('dont 1 seule');
     const f = await loadReport(db, NOW + 1000, 0, uid(2));
-    expect(reportPage(f)).toContain('manque : Expédition « Chasser le mammouth », Huttes, maisons');
+    expect(reportPage(f)).toContain('Manque :</div><div><span class="chip">Expédition « Chasser le mammouth »</span><span class="chip">Huttes, maisons</span>');
   });
   it('les visites : une ligne par joueur, comptée, avec sa source ; plafond des nouveaux venus ; purgées après 13 mois', async () => {
     const db = fakeD1();
@@ -773,7 +776,7 @@ describe('mesure d’audience : le début de partie (visites, tutoriel, conditio
     expect(h).toContain('Le début de partie');
     expect(h).toContain('Pages ouvertes');
     expect(h).toContain('Tutoriel 4. Maison et puits');
-    expect(h).toContain('<th>Tutoriel</th>');
+    expect(h).toContain('Tutoriel : passé à 5. La production');
     expect(h).toContain('passé à 5. La production');
     expect(h).toContain('href="/bo?source=itch"');
     expect(reportPage(itch)).toContain('class="on">itch.io');
@@ -802,7 +805,7 @@ describe('mesure d’audience : le début de partie (visites, tutoriel, conditio
     expect(r.guided).toEqual({ sessions: 1, players: 1, seconds: 120 });
     expect(r.focus?.sessions[0]).toMatchObject({ guided: 1 });
     const h = reportPage(r);
-    expect(h).toContain('(partie guidée)');
+    expect(h).toContain('<span class="chip hi">partie guidée</span>');
     expect(h).toContain('Parties guidées');
     // (une partie d'avant la migration : ordinaire)
     expect((await loadReport(db, NOW + 1000, 0, uid(1))).focus?.sessions[1]).toMatchObject({ guided: 0 });
@@ -901,12 +904,12 @@ describe('mesure d’audience : le village et les expéditions (bloqué ou à so
     await recordPing(db, pingOf({ p: uid(1), s: uid(11), k: 'tick', t: 60, a: 0, c: 5, q: 6, x: ['exp:mammoth'], hab: 34, bat: 27, bois: 210, pierre: 80, exp: { berries: [1, 1, 0, 0] } }), NOW + 60);
     await recordPing(db, pingOf({ p: uid(2), s: uid(12), k: 'start', t: 0, r: 'new', a: 0, c: 5, q: 6, x: ['exp:mammoth'], hab: 18, bat: 11, exp: { mammoth: [4, 0, 2, 1] } }), NOW);
     const one = reportPage(await loadReport(db, NOW + 100, 0, uid(1)));
-    expect(one).toContain('<th>Village</th><th>Expéditions</th>');
+    expect(one).toContain('<div class="lbl">Village</div>');
     expect(one).toContain('10 → 34 habitants<br>6 → 27 bâtiments<br><small>bois 210 · pierre 80</small>');
-    expect(one).toContain('manque : Expédition « Chasser le mammouth » (jamais lancée)');
+    expect(one).toContain('<span class="chip">Expédition « Chasser le mammouth » (jamais lancée)</span>');
     expect(one).toContain('La grande cueillette : 1 lancée, 1 réussie');
     const two = reportPage(await loadReport(db, NOW + 100, 0, uid(2)));
-    expect(two).toContain('manque : Expédition « Chasser le mammouth » (4 lancées, 2 ratées, 1 perdue, 1 en route)');
+    expect(two).toContain('<span class="chip">Expédition « Chasser le mammouth » (4 lancées, 2 ratées, 1 perdue, 1 en route)</span>');
     expect(two).toContain('Chasser le mammouth : 4 lancées, 2 ratées, 1 perdue, 1 en route');
     expect(two).toContain('18 habitants<br>11 bâtiments');
     // une partie d'avant (ni village ni expéditions) : rien n'est inventé

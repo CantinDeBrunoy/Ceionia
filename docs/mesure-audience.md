@@ -172,38 +172,61 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   page de 100 joueurs (`?page=`). Le Worker ne reçoit que ces totaux : son temps de calcul ne grandit pas avec la base. Un seul
   formateur de dates par module (`Intl.DateTimeFormat`), réutilisé. Essai local : 20 000 joueurs et 60 000 parties, page en
   130 ms, requêtes comprises.
-- **Affiche** : joueurs différents aujourd'hui, sur 7 jours, en tout (selon la dernière visite) ; parties lancées ; joueurs
-  sans une minute de jeu (une hausse soudaine trahit une rafale de faux joueurs) ; temps total, moyen et médian par joueur et
-  par partie ; joueurs par âge le plus haut atteint (et « bac à sable seul ») ; joueurs par jour sur 30 jours ; la liste des
-  joueurs (identifiant court, première et dernière visite, temps, parties, âge max, langue), par pages.
+- **Mise en page** (refaite le 11 déc. 2026, « ça commence à devenir illisible ») : une barre du haut qui reste visible
+  (titre, sommaire, version, date, déconnexion), la fiche du joueur ou du jour choisi, un résumé de six chiffres, puis quatre
+  parties nommées : **Audience**, **Le début de partie**, **Progression**, **Joueurs**. Des graphiques plutôt que des listes de
+  nombres, tous en HTML et CSS (et un `<svg>` en ligne pour les courbes), sans script : les détails longs se replient
+  (`<details>`). Couleurs : le bleu pour les chiffres, l'orange pour ce qu'on met en avant, le gris pour l'inconnu ou le reste,
+  et la couleur de chaque joueur (`playerColor`) partout où un joueur a sa marque. Thème sombre par `prefers-color-scheme`.
+  Vérifiée en 1366 × 768, 1280 × 720 et 1024 × 768. Maquettes : l'artefact « Ceionia : refonte du back-office ».
+- **Le résumé** : joueurs différents aujourd'hui, sur 7 jours, en tout (selon la dernière visite), parties lancées aujourd'hui
+  et en tout, temps médian par joueur, joueurs sans une minute de jeu (une hausse soudaine trahit une rafale de faux joueurs).
+- **Audience** : joueurs par jour sur 30 jours (une colonne par jour, cliquable, et la moyenne sur 7 jours en courbe), les
+  sources en barre découpée avec leurs joueurs et leur temps de jeu, le temps total, moyen et médian par joueur et par partie
+  (un tableau), et les joueurs par tranche de temps de jeu total (`BANDS` : moins de 5 min, 5 à 15, 15 à 30, 30 min à 1 h,
+  1 h et plus, hors ceux sans une minute de jeu ; `Report.bands`, une requête de plus dans le batch).
+- **Progression** : l'âge le plus haut atteint, un carré par joueur à sa couleur (survol : son nom, clic : sa fiche) et « bac
+  à sable seul » ; le temps passé dans chaque âge, une barre par âge, un morceau par joueur à la taille de son temps ; puis
+  ce qui manque pour l'âge suivant (plus bas).
+- **Joueurs** : la liste (identifiant court, source, île, dernière et première visite, temps, parties, âge max, langue,
+  version), par pages.
 - **Le début de partie** (`FUNNEL_SQL`, `Report.funnel`) : un entonnoir joueur par joueur, parmi ceux dont une visite est connue
   (depuis 0.0.9 : les joueurs d'avant n'y sont pas) : pages ouvertes → parties lancées hors bac à sable → chaque étape du
   tutoriel atteinte (dans n'importe laquelle de ses parties) → tutoriel fini → Antiquité → Médiéval (l'âge atteint en jouant,
-  `REACHED_SQL`). À droite, la part des pages ouvertes ; au survol, celle de la marche d'avant. Le nombre de joueurs qui
-  avaient désactivé le tutoriel à l'accueil est dit dessous.
+  `REACHED_SQL`). Affiché en colonnes pour les grandes marches (pages ouvertes, parties lancées, tutoriel fini, Antiquité, Médiéval), avec la part
+  des pages ouvertes et, en rouge, ce qu'on perd depuis la marche d'avant (en gris « +… % » quand une marche en a plus, par
+  exemple l'Antiquité atteinte sans finir le tutoriel). Les étapes du tutoriel ont leur graphique à côté : une courbe des
+  joueurs encore là, et dessous, étape par étape, leur nombre et ceux qui l'ont passé là. Le nombre de joueurs qui avaient
+  désactivé le tutoriel à l'accueil est dit dessous.
 - **Le tutoriel** (`Report.tuto`) : parmi les joueurs dont une partie hors bac à sable donne l'état du tutoriel, la part de ceux
   qui l'ont passé au moins une fois, leur nombre, celui de ceux qui l'ont suivi sans jamais le passer (fini ou non), le temps de
-  jeu total moyen des uns et des autres, ceux qui l'avaient désactivé, et une barre par étape : les joueurs qui l'ont passé là.
+  jeu total moyen des uns et des autres (une barre découpée, puis trois barres de temps moyen), ceux qui l'avaient désactivé.
+  L'étape où il a été passé est dans le graphique du tutoriel, étape par étape.
 - **Ce qui manque pour l'âge suivant** (`BLOCKED_SQL`, `Report.blocked`, demande du 9 déc. 2026) : joueur par joueur, d'après
-  sa dernière partie qui l'a dit (hors bac à sable et partie guidée) : un bloc par âge où en sont les joueurs (« Préhistoire →
+  sa dernière partie qui l'a dit (hors bac à sable et partie guidée) : une carte par âge où en sont les joueurs (« Préhistoire →
   Antiquité : 12 joueur(s) »), une barre par condition qui manque, de la plus fréquente à la moins fréquente, avec le nombre de
-  joueurs à qui elle seule manquait (« dont 3 seule »). Les clés sont nommées par `COND_NAMES` (`worker/bo.ts`), une clé inconnue
+  joueurs à qui elle seule manquait (« dont 3 seule », la part foncée de la barre). Les quatre plus fréquentes sont visibles,
+  les autres repliées. Les clés sont nommées par `COND_NAMES` (`worker/bo.ts`), une clé inconnue
   s'affiche telle quelle. Un joueur parti tôt reste compté là où il s'est arrêté : c'est la condition qui l'a arrêté, ou qu'il
   n'avait pas encore remplie. SQLite découpe la liste (`json_each`), le Worker ne reçoit que les comptes.
 - **Filtre par source** : `/bo?source=itch`, `site` (compte aussi `site:<hôte>`) ou `site:<hôte>` (`SOURCE_RE`, sinon ignoré),
-  par des pastilles au-dessus de l'entonnoir. Il ne change que l'entonnoir (source de la visite), le tutoriel et ce qui manque
+  par des pastilles dans le titre « Le début de partie ». Il ne change que l'entonnoir (source de la visite), le tutoriel et ce qui manque
   (source du joueur), pas le reste de la page.
-- **Fiche d'une partie** : colonnes « Tutoriel » (« 4. Maison et puits », « fini », « passé à 5. La production », « désactivé »,
-  `tutoLabel`) et « Conditions » (« 3 / 7 », puis « manque : … » depuis 0.0.12). Depuis 0.0.16, une expédition qui manque dit ce
+- **Fiche d'un joueur** : en tête, son nom (à renommer), ses faits en grille, son temps par âge en barre découpée. Puis
+  une carte par partie : une ligne d'en-tête (lancement, durée, âges, mode, difficulté, nouvelle partie ou sauvegarde, et en
+  petit l'île, la source, la version, le dernier signal), et trois colonnes : tutoriel et conditions (ce qui manque en
+  pastilles), village, expéditions. Le reste de la page suit, le joueur mis en avant, les autres pâlis.
+- **Fiche d'une partie** : « Tutoriel » (« 4. Maison et puits », « fini », « passé à 5. La production », « désactivé »,
+  `tutoLabel`) et « Conditions » (« 3 / 7 », puis ce qui manque depuis 0.0.12). Depuis 0.0.16, une expédition qui manque dit ce
   qu'il en est (« Expédition « Chasser le mammouth » (jamais lancée) », ou « (2 lancées, 1 ratée, 1 en route) », `triesLabel`),
   la colonne « Village » montre habitants et bâtiments du lancement au dernier signal (« 10 → 34 habitants, 6 → 27 bâtiments »,
   puis bois et pierre, `villageLabel`), et la colonne « Expéditions » une ligne par mission lancée (« aucune » pour un build
   qui les envoie sans en avoir, « – » avant). Les noms des missions : `MISSION_NAMES` (`worker/bo.ts`, un test les compare à
   `MISSIONS`) ; une mission des îles garde son identifiant. Pour lire le cas d'un joueur arrêté : un village qui grandit et un
-  mammouth jamais lancé, il bâtit à son rythme ; un village qui ne bouge plus, il piétine ; un mammouth raté, c'est le hasard. Une partie guidée porte « (partie guidée) » dans la colonne du lancement.
+  mammouth jamais lancé, il bâtit à son rythme ; un village qui ne bouge plus, il piétine ; un mammouth raté, c'est le hasard. Une partie guidée porte la pastille « partie guidée ».
 - **Les parties guidées** (`sessions.guided`, `Report.guided`) : sorties de l'entonnoir, des chiffres du tutoriel (passé,
   suivi, désactivé, étape) et de l'âge atteint (`PLAYED` et `REACHED_SQL` exigent `guided = 0`). Le joueur y rejoue le
-  tutoriel exprès, à côté de son vrai village : les compter fausserait le début de partie. Une ligne sous « Le tutoriel » dit
+  tutoriel exprès, à côté de son vrai village : les compter fausserait le début de partie. Une ligne sous « Passer ou suivre le tutoriel » dit
   leur nombre, celui des joueurs et leur temps de jeu. Le reste (joueurs, temps de jeu, joueurs par jour) les compte.
 - Page sans script, `noindex`, `no-store`, CSP stricte. Sans `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` ou `BO_GITHUB_ID` : 503.
 
