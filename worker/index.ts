@@ -157,6 +157,18 @@ async function pingInner(req: Request, env: Env, now: number): Promise<Response>
 /** Un identifiant de joueur accepté dans l'adresse de /bo (`?joueur=`) et par /bo/nom : des chiffres hexadécimaux et des tirets */
 export const PLAYER_RE = /^[0-9a-f-]{8,64}$/i;
 
+/**
+ * Un formulaire de /bo envoyé depuis /bo lui-même ? `Sec-Fetch-Site`, quand le navigateur le donne, doit valoir
+ * `same-origin`. L'Origin, lui, peut manquer ou valoir « null » : les pages de /bo ont `referrer-policy: no-referrer`, et le
+ * navigateur envoie alors `Origin: null` (refusé à tort en 0.0.13). Toute autre origine réelle est refusée
+ */
+export function sameSiteForm(req: Request, self: string): boolean {
+  const site = req.headers.get('sec-fetch-site');
+  if (site && site !== 'same-origin') return false;
+  const origin = req.headers.get('origin');
+  return !origin || origin === 'null' || origin === self;
+}
+
 /** Une source acceptée dans l'adresse de /bo (`?source=`) */
 export const SOURCE_RE = /^(itch|site|site:[a-z0-9.-]{1,64})$/;
 
@@ -201,9 +213,8 @@ export async function backOffice(req: Request, env: Env, now = nowSec()): Promis
   // un nom donné à un joueur : le formulaire de sa fiche (POST), puis retour à sa fiche
   if (url.pathname === '/bo/nom') {
     if (req.method !== 'POST') return empty(405, { allow: 'POST' });
-    // (seulement depuis /bo lui-même : le cookie SameSite=Strict le garantit déjà, l'Origin en plus)
-    const origin = req.headers.get('origin');
-    if (origin && origin !== url.origin) return empty(403);
+    // (seulement depuis /bo lui-même : le cookie SameSite=Strict le garantit déjà, l'en-tête du navigateur en plus)
+    if (!sameSiteForm(req, url.origin)) return empty(403);
     if (!(await sessionValid(cookieOf(req.headers.get('cookie')), secrets, now))) return html(loginPage(), 401);
     if (!env.DB) return html(noDbPage());
     const text = await readBody(req.body, 1024);

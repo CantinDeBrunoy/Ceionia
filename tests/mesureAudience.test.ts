@@ -436,6 +436,8 @@ describe('mesure d’audience : connexion GitHub', () => {
     // (sans session, d'un autre site, mauvais identifiant, en GET : refusé, rien d'écrit)
     expect((await rename('Pirate', {})).status).toBe(401);
     expect((await rename('Pirate', { cookie, origin: 'https://ailleurs.test' })).status).toBe(403);
+    expect((await rename('Pirate', { cookie, 'sec-fetch-site': 'cross-site' })).status).toBe(403);
+    expect((await rename('Pirate', { cookie, origin: 'null', 'sec-fetch-site': 'same-site' })).status).toBe(403);
     expect((await rename('Pirate', { cookie }, 'pas un id')).status).toBe(400);
     expect((await r(env, '/bo/nom', { headers: { cookie } })).status).toBe(405);
     expect(db.sql.prepare('SELECT COUNT(*) AS n FROM player_names').get()).toEqual({ n: 0 });
@@ -446,7 +448,9 @@ describe('mesure d’audience : connexion GitHub', () => {
     expect(page.split('Mon bcousin/b Paul').length).toBeGreaterThan(3);
     expect(page).toContain('action="/bo/nom"');
     expect(page).not.toContain(`>${playerName(id)}</a>`);
-    await rename('Lucie');
+    // (Origin: null, envoyé par le navigateur sous `referrer-policy: no-referrer`, avec Sec-Fetch-Site: same-origin : accepté)
+    expect((await rename('Lucie', { cookie, origin: 'null', 'sec-fetch-site': 'same-origin' })).status).toBe(303);
+    expect((await rename('Lucie', { cookie, origin: 'null' })).status).toBe(303);
     expect((await loadReport(db, NOW)).names).toEqual({ [id]: 'Lucie' });
     await rename('   ');
     expect((await loadReport(db, NOW)).names).toEqual({});
