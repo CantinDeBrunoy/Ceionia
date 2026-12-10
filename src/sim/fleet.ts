@@ -7,8 +7,10 @@ import type { Resource } from './economy';
  * `docs/flotte.md`.
  * - On arme un navire depuis la fiche du chantier naval : il coûte des ressources et de l'or (décision de l'auteur, 24 nov.
  *   2026), met une demi-journée à se faire, puis mouille devant le chantier.
- * - Deux navires par chantier naval, six au plus pour le village. Ils survivent d'une bataille à l'autre : un navire touché
- *   revient avec sa coque entamée et se répare au chantier (du temps, rien à payer) ; un navire coulé est perdu.
+ * - Chaque port abrite trois navires de guerre, six au plus pour le village (le chantier naval les arme et les répare, le
+ *   port les abrite : décision du 10 déc. 2026). Une flotte plus grande que la limite (ancienne partie, port démoli) n'est
+ *   pas détruite : on ne peut juste plus en armer. Ils survivent d'une bataille à l'autre : un navire touché revient avec sa
+ *   coque entamée et se répare au chantier (du temps, rien à payer) ; un navire coulé est perdu.
  * - Ils se modernisent d'eux-mêmes au passage d'âge : leur classe se lit dans l'âge du village (`shipClass`), pas dans la
  *   sauvegarde.
  */
@@ -17,8 +19,8 @@ import type { Resource } from './economy';
 export type OurShip = 'galleon' | 'ironclad' | 'destroyer';
 export const shipClass = (age: number): OurShip => (age <= 2 ? 'galleon' : age === 3 ? 'ironclad' : 'destroyer');
 
-/** Deux navires par chantier naval, six au plus pour le village */
-export const PER_YARD = 2, FLEET_MAX = 6;
+/** Trois navires de guerre par port, six au plus pour le village */
+export const PER_PORT = 3, FLEET_MAX = 6;
 /** Le moins de navires pour partir en mer (la bataille ou l'escorte) */
 export const MIN_FLEET = 2;
 /** Le temps d'armer un navire (jours de jeu), et de réparer une coque entière (jours de jeu, au chantier) */
@@ -53,8 +55,17 @@ export function readFleet(s: any): FleetState {
 /** La flotte à sauvegarder (rien si vide) */
 export const saveFleet = (f: FleetState) => (f.hulls.length || f.arming.length ? { hulls: f.hulls.map((h) => Math.round(h * 1000) / 1000), arming: f.arming.map(Math.round) } : undefined);
 
-/** Combien de navires le village peut avoir, selon ses chantiers navals */
-export const fleetCap = (yards: number) => Math.min(FLEET_MAX, PER_YARD * Math.max(0, yards));
+/** Combien de navires le village peut avoir, selon ses ports (chacun en abrite `PER_PORT`) */
+export const fleetCap = (ports: number) => Math.min(FLEET_MAX, PER_PORT * Math.max(0, ports));
+/**
+ * Les navires de guerre qu'abrite chaque port (dans l'ordre des ports) : les premiers remplissent le premier port, trois par
+ * port ; ceux de trop (ancienne partie, port démoli) n'ont pas de port et mouillent devant le chantier naval
+ */
+export function harbored(afloat: number, ports: number): number[] {
+  const out: number[] = [];
+  for (let i = 0, left = Math.max(0, afloat); i < ports; i++) { const n = Math.min(PER_PORT, left); out.push(n); left -= n; }
+  return out;
+}
 
 /** Ce que lisent les règles hors de la flotte : les stocks, l'heure, l'âge, les chantiers navals */
 export interface FleetWorld {
@@ -76,20 +87,21 @@ export function missing(w: FleetWorld, c: ShipCost): ShipCost {
 }
 
 /** Pourquoi on ne peut pas armer un navire maintenant (null : on peut) */
-export function armWhy(w: FleetWorld, age: number, yards: number): string | null {
+export function armWhy(w: FleetWorld, age: number, yards: number, ports: number): string | null {
   if (yards <= 0) return tr('Il faut un chantier naval.');
   if (age < 2) return tr('Les navires de guerre s’arment au Médiéval.');
   const f = w.fleet, n = f.hulls.length + f.arming.length;
   if (n >= FLEET_MAX) return tr('La flotte est au complet : six navires au plus.');
-  if (n >= fleetCap(yards)) return tr('Deux navires par chantier naval : bâtissez-en un autre pour en armer plus.');
+  if (ports <= 0) return tr('Il faut un port pour abriter la flotte : bâtissez-en un.');
+  if (n >= fleetCap(ports)) return tr('Chaque port abrite trois navires de guerre : bâtissez un port pour en armer plus.');
   const miss = missing(w, shipCost(age));
   if (Object.keys(miss).length) return tr('Il manque {cost}', { cost: costText(miss) });
   return null;
 }
 
 /** Arme un navire (il sera prêt dans `ARM_DAYS` jours) ; faux si on ne peut pas */
-export function armShip(w: FleetWorld, age: number, yards: number, clock: number, dayLen: number): boolean {
-  if (armWhy(w, age, yards)) return false;
+export function armShip(w: FleetWorld, age: number, yards: number, ports: number, clock: number, dayLen: number): boolean {
+  if (armWhy(w, age, yards, ports)) return false;
   if (!w.unlimited) { const c = shipCost(age); for (const r of RES_ORDER) w[r] -= c[r] ?? 0; }
   w.fleet.arming.push(clock + ARM_DAYS * dayLen);
   return true;

@@ -1,6 +1,6 @@
 import type { ShowDirector } from '../shows';
 import { isTyping } from '../core/typing';
-import { armWhy, costText, fleetCap, shipCost } from '../sim/fleet';
+import { armWhy, costText, fleetCap, harbored, shipCost, PER_PORT } from '../sim/fleet';
 import { tr, plural, nplural, getLang, setLang, colon, pct as pctText, LANGS, type Lang, bothOf, bothLangs, isEnglish } from '../i18n';
 import { ToolController, ToolId, SCULPT_TOOLS, VEG_TOOLS, SINGLE_TOOLS, RoadMode } from '../build/tools';
 import { KINDS, KIND_ORDER, AGES, KindId, KindDef, SEASONS, BUILD_CATS, BUILD_SUBS, KIND_SUB, KIND_ALSO, BuildCat, sizeOf, hasDoor, UPGRADES, Building, lineOf } from '../build/catalog';
@@ -1738,7 +1738,7 @@ export class UI {
     const st = h.shows.status(b);
     const show = st ? `<div class="acts showAct"><button data-act="show" class="${st.why ? '' : 'primary'}"${st.why ? ' disabled' : ''} title="${attr(st.def.tip)}">${pic(st.def.icon, 16)} ${st.here ? tr('Voir le spectacle') : st.def.act}</button></div>${st.here ? `<p class="stat showOn">${pic(st.def.icon, 14)} ${st.def.running}</p>` : st.why ? `<p class="stat showWhy">${st.why}</p>` : ''}` : '';
     // le chantier naval : notre flotte de guerre (chantier B), armer un navire
-    const fleet = b.kind === 'shipyard' && h.sim.age >= 2 && h.armShip ? this.fleetBlock() : '';
+    const fleet = b.kind === 'shipyard' && h.sim.age >= 2 && h.armShip ? this.fleetBlock() : b.kind === 'harbor' && h.sim.age >= 2 && h.armShip ? this.harborBlock(b) : '';
     // le comptoir : la ressource que notre allié livre chaque jour
     const pass = b.kind === 'tradepost' ? this.passiveBlock() : '';
     // le poste de police et la caserne de pompiers : leurs patrouilles, qui étendent leur portée
@@ -1876,13 +1876,25 @@ export class UI {
   }
 
   private fleetBlock() {
-    const h = this.host, w = h.world, f = w.fleet, age = h.sim.age, yards = h.sim.counts.shipyard ?? 0, cap = fleetCap(yards);
-    const why = armWhy(w, age, yards), name = h.shipName?.(age) ?? '';
+    const h = this.host, w = h.world, f = w.fleet, age = h.sim.age, yards = h.sim.counts.shipyard ?? 0, ports = h.sim.counts.harbor ?? 0, cap = fleetCap(ports);
+    const why = armWhy(w, age, yards, ports), name = h.shipName?.(age) ?? '';
     const hours = (secs: number) => Math.max(1, Math.ceil((secs / h.time.dayLen) * 24));
     const ships = f.hulls.map((x) => `<span class="eff${x < 1 ? ' fix' : ''}" title="${attr(x < 1 ? tr('En réparation au chantier naval') : tr('Prêt à prendre la mer'))}">${pic('⛵', 14)} ${x < 1 ? tr('{n} % · en réparation', { n: Math.round(x * 100) }) : tr('prêt')}</span>`).join('')
       + f.arming.map((t) => `<span class="eff" title="${attr(tr('En chantier'))}">⚒️ ${tr('en chantier · {n} h', { n: hours(t - w.exp.clock) })}</span>`).join('');
-    return `<p class="stat">${pic('⛵', 14)} ${tr('Notre flotte : {n} navires de guerre sur {m} (deux par chantier naval, six au plus)', { n: f.hulls.length + f.arming.length, m: cap })}</p>${ships ? `<div class="effs">${ships}</div>` : ''}
+    return `<p class="stat">${pic('⛵', 14)} ${tr('Notre flotte : {n} / {m} navires de guerre (trois par port, six au plus)', { n: f.hulls.length + f.arming.length, m: cap })}</p>${ships ? `<div class="effs">${ships}</div>` : ''}
       <div class="acts showAct"><button data-act="arm" class="${why ? '' : 'primary'}"${why ? ' disabled' : ''} title="${attr(tr('Un navire de guerre ({name}) : il sert à la bataille navale et à l’escorte des convois. Prêt en une demi-journée.', { name }))}">${pic('⛵', 16)} ${tr('Armer un navire ({name})', { name })} <small>${costText(shipCost(age))}</small></button></div>${why ? `<p class="stat showWhy">${why}</p>` : ''}`;
+  }
+
+  /**
+   * Le port abrite la flotte (trois navires de guerre chacun) : ceux qu'il abrite, et la flotte sur sa limite. Les navires
+   * remplissent les ports dans l'ordre de leur numéro, comme au mouillage (`harbored`, `FleetMoorings`)
+   */
+  private harborBlock(b: Building) {
+    const h = this.host, w = h.world, f = w.fleet, ports = [...w.buildings.values()].filter((x) => x.kind === 'harbor').sort((x, y) => x.id - y.id);
+    const n = harbored(f.hulls.length, ports.length)[ports.findIndex((x) => x.id === b.id)] ?? 0;
+    const here = n === 0 ? tr('N’abrite aucun navire de guerre (trois au plus)') : n === 1 ? tr('Abrite 1 navire de guerre sur {m}', { m: PER_PORT }) : tr('Abrite {n} navires de guerre sur {m}', { n, m: PER_PORT });
+    const all = tr('Notre flotte : {n} / {m} navires de guerre (trois par port, six au plus)', { n: f.hulls.length + f.arming.length, m: fleetCap(ports.length) });
+    return `<p class="stat" title="${attr(tr('Les navires de guerre s’arment au chantier naval. Chaque port en abrite trois : bâtissez des ports pour une plus grande flotte.'))}">${pic('⚓', 14)} ${here}</p><p class="stat">${pic('⛵', 14)} ${all}</p>`;
   }
 
   /**

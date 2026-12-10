@@ -114,7 +114,7 @@ import { IsleFerry } from './render/isleFerry';
 import { NavalConflict } from './render/navalConflict';
 import { NavalBattleView, FleetMoorings, navalFrame } from './render/navalBattleView';
 import { NavalBattle, SEA_RETRY_DAYS, type NavalChoice } from './sim/navalBattle';
-import { afloat, armShip, armWhy, fleetBack, shipClass, stepFleet, MIN_FLEET } from './sim/fleet';
+import { afloat, armShip, armWhy, fleetBack, fleetCap, shipClass, stepFleet, MIN_FLEET } from './sim/fleet';
 import type { ConflictState } from './sim/navalConflict';
 import { IsleRuins } from './render/isleRuins';
 import { RivalTowns } from './render/rivalTowns';
@@ -2232,6 +2232,8 @@ class Game implements UIHost {
 
   /** Les chantiers navals du village */
   private yards() { return this.sim.counts.shipyard ?? 0; }
+  /** Les ports du village (chacun abrite trois navires de guerre) */
+  private ports() { return this.sim.counts.harbor ?? 0; }
 
   /** Le nom de nos navires de guerre, à l'âge du village (ils se modernisent d'eux-mêmes) */
   shipName(age = this.sim.age) { const c = shipClass(age); return c === 'galleon' ? tr('galion de guerre') : c === 'ironclad' ? tr('frégate cuirassée') : tr('destroyer'); }
@@ -2239,8 +2241,8 @@ class Game implements UIHost {
   /** Arme un navire de guerre au chantier naval (le bouton de sa fiche) ; renvoie ce qui l'empêche, ou null */
   armShip(): string | null {
     const w = this.world;
-    const why = armWhy(w, this.sim.age, this.yards());
-    if (why || !armShip(w, this.sim.age, this.yards(), w.exp.clock, this.time.dayLen)) return why ?? '';
+    const why = armWhy(w, this.sim.age, this.yards(), this.ports());
+    if (why || !armShip(w, this.sim.age, this.yards(), this.ports(), w.exp.clock, this.time.dayLen)) return why ?? '';
     this.audio.sfxClick();
     this.ui.toast(tr('⚒️ Le chantier naval arme un navire ({name}) : il sera prêt dans une demi-journée.', { name: this.shipName() }), undefined, 'notice');
     this.ui.update(); this.saveNow();
@@ -2255,7 +2257,8 @@ class Game implements UIHost {
     if (this.navalBattle) return;
     const n = stepFleet(f, w.exp.clock, gdt, this.time.dayLen, this.yards());
     if (n) {
-      this.ui.toast(tr('⚓ Un navire de guerre est prêt ({name}) : il mouille devant le chantier naval.', { name: this.shipName() }), () => this.goFleet(), 'notice');
+      const home = afloat(f) <= fleetCap(this.ports());
+      this.ui.toast(home ? tr('⚓ Un navire de guerre est prêt ({name}) : il rejoint le port.', { name: this.shipName() }) : tr('⚓ Un navire de guerre est prêt ({name}) : il mouille devant le chantier naval.', { name: this.shipName() }), () => this.goFleet(), 'notice');
       this.ui.update(); this.saveNow();
     }
   }
@@ -4350,7 +4353,7 @@ class Game implements UIHost {
       this.syncBlight(dt);
       this.blightView.update(dt, this.env.night, this.cam.target, this.cam.dist);
       this.terrain.setNight(this.env.night);
-      this.transports.update(gdt, this.sim.age);
+      this.transports.update(gdt, this.sim.age, afloat(this.world.fleet));
       this.naval.quiet = !!this.navalBattle;
       this.naval.update(gdt, this.sim.age, this.cam.camera, this.mode === 'surface');
       this.fleetMoor.update(dt, this.sim.age, afloat(this.world.fleet), this.mode === 'surface' && !this.navalBattle);
