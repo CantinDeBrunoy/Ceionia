@@ -1,7 +1,7 @@
 import { tr } from '../i18n';
 import { OPEN_FALLBACK, OPEN_FILM, openFallbackPlan, openFilmCaptionAt } from '../openingCine';
 import { KINGDOM_TEXT } from './kingdom';
-import { FILM_WAIT, filmOrder, firstFrames } from './filmLoad';
+import { FILM_WAIT, PLAY_AHEAD, WHOLE_WAIT, bufferedFrom0, filmOrder, firstFrames } from './filmLoad';
 import { skipAsk } from './skipAsk';
 
 /**
@@ -21,21 +21,6 @@ const CLOUDS = '<div class="opSky" aria-hidden="true"><i class="opPuff p0"></i><
 const STILL = '<div class="opStill" aria-hidden="true"><img src="./ouverture/vallee.webp" alt="" decoding="async"></div>';
 
 type Caption = { text: string; sub?: string; delay: number; dur: number };
-
-/**
- * Le film part quand le navigateur pense pouvoir le lire jusqu'au bout sans s'arrêter (`HAVE_ENOUGH_DATA`) et qu'il en a
- * au moins ces secondes d'avance, ou quand il est arrivé tout entier. Avant (jusqu'au 10 déc. 2026), il était téléchargé
- * en entier d'abord : 8,7 Mo, 13 s d'attente sur la nuée à 10 Mb/s
- */
-export const PLAY_AHEAD = 6;
-/** Le film parti, la construction du monde attend qu'il soit arrivé tout entier, au plus ce temps (ms) */
-export const WHOLE_WAIT = 15000;
-
-/** Jusqu'où la vidéo est arrivée d'un seul tenant depuis le début (s) */
-export function bufferedFrom0(b: { length: number; start(i: number): number; end(i: number): number }): number {
-  for (let i = 0; i < b.length; i++) if (b.start(i) <= 0.1) return b.end(i);
-  return 0;
-}
 
 export class OpeningFilm {
   readonly video: HTMLVideoElement;

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { OPEN_FILM, OPEN_FALLBACK, OPEN_LIVE, OPEN_LIFT, OPEN_LIVE_CAPTION, openFilmCaptionAt, openFallbackPlan, openLiveCaptionAt, openCloudAt, openViewAt, openingDue } from '../src/openingCine';
-import { fetchFilm, filmOrder, FILM_WAIT } from '../src/ui/filmLoad';
+import { fetchFilm, filmOrder, FILM_WAIT, PLAY_AHEAD, WHOLE_WAIT, bufferedFrom0 } from '../src/ui/filmLoad';
 import { tr, setLang } from '../src/i18n';
 import '../src/i18n/en';
 
@@ -117,5 +117,15 @@ describe('les films des cinématiques : un vrai chargement avant la lecture', ()
     } finally { globalThis.fetch = real; }
     // (au plus une vingtaine de secondes d'attente : au-delà, le fondu de remplacement)
     expect(FILM_WAIT).toBeLessThanOrEqual(25000);
+  });
+
+  it('l’ouverture en flux : elle part avec quelques secondes d’avance, la construction attend le film entier, pas indéfiniment', () => {
+    const ranges = (r: [number, number][]) => ({ length: r.length, start: (i: number) => r[i][0], end: (i: number) => r[i][1] });
+    expect(bufferedFrom0(ranges([]))).toBe(0);
+    expect(bufferedFrom0(ranges([[0, 7.5], [12, 19]]))).toBe(7.5);
+    expect(bufferedFrom0(ranges([[3, 9]]))).toBe(0);
+    expect(PLAY_AHEAD).toBeGreaterThan(2);
+    expect(PLAY_AHEAD).toBeLessThan(OPEN_FILM.dur / 2);
+    expect(WHOLE_WAIT).toBeLessThanOrEqual(20000);
   });
 });
