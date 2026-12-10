@@ -98,6 +98,8 @@ export interface Report {
    * qui manque (clé de `ageKey`) avec ses joueurs et ceux à qui elle seule manque, de la plus fréquente à la moins fréquente
    */
   blocked: { age: number; players: number; keys: { key: string; players: number; alone: number }[] }[];
+  /** les noms donnés aux joueurs depuis le back-office (`player_names`), par identifiant ; les autres gardent leur surnom */
+  names: Record<string, string>;
 }
 
 /** Le jour `n` jours avant `day` (AAAA-MM-JJ) */
@@ -158,7 +160,7 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
   const today = parisDay(now), midnight = parisMidnight(now);
   // (sept jours de calendrier, aujourd'hui compris ; une heure de jeu en plus ou en moins au changement d'heure : sans effet)
   const week = midnight - 6 * 86400, first = dayBefore(today, 29);
-  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd, src, fun, tk, ts, gd, bl] = await db.batch([
+  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd, src, fun, tk, ts, gd, bl, nm] = await db.batch([
     db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(last_at >= ?1), 0) AS today, COALESCE(SUM(last_at >= ?2), 0) AS week,
       COALESCE(SUM(seconds), 0) AS secs, COALESCE(SUM(seconds = 0), 0) AS idle FROM players`).bind(midnight, week),
     db.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(started_at >= ?1), 0) AS today, COALESCE(SUM(seconds), 0) AS secs FROM sessions').bind(midnight),
@@ -188,6 +190,7 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
       WHERE s.tuto LIKE 'skip:%' AND ${PLAYED} AND ${sourceIs('p.source', 1)} GROUP BY 1`).bind(source),
     db.prepare('SELECT COUNT(*) AS sessions, COUNT(DISTINCT player) AS players, COALESCE(SUM(seconds), 0) AS seconds FROM sessions WHERE guided = 1'),
     db.prepare(BLOCKED_SQL).bind(source),
+    db.prepare('SELECT player, name FROM player_names'),
   ]);
   const one = <T>(r: { results: unknown[] }) => r.results[0] as T;
   const P = one<{ total: number; today: number; week: number; secs: number; idle: number }>(p);
@@ -242,10 +245,27 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     tuto: { skip: kind('skip'), follow: kind('follow'), off: kind('off'), skipAt: TUTO_STEPS.map((step) => ({ step, players: at.get(step) ?? 0 })) },
     guided: one<Report['guided']>(gd),
     blocked,
+    names: Object.fromEntries((nm.results as { player: string; name: string }[]).map((x) => [x.player, x.name])),
   };
 }
 
-/** Efface ce qui a plus de `days` jours : parties, jours, pages ouvertes, et joueurs sans visite depuis (la tâche planifiée du Worker) */
+/** longueur la plus grande d'un nom donné à un joueur */
+export const NAME_MAX = 40;
+/** Un nom de joueur tapé dans le back-office : sans caractère de contrôle ni chevron, espaces resserrés, `NAME_MAX` caractères */
+export function cleanName(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  return [...v.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim()].slice(0, NAME_MAX).join('').trim();
+}
+
+/** Donne un nom à un joueur ; un nom vide le lui retire (il reprend son surnom tiré de l'identifiant) */
+export async function setPlayerName(db: D1Database, player: string, name: string): Promise<void> {
+  const n = cleanName(name);
+  await (n
+    ? db.prepare('INSERT INTO player_names (player, name) VALUES (?1, ?2) ON CONFLICT (player) DO UPDATE SET name = excluded.name').bind(player, n)
+    : db.prepare('DELETE FROM player_names WHERE player = ?1').bind(player)).run();
+}
+
+/** Efface ce qui a plus de `days` jours : parties, jours, pages ouvertes, et joueurs sans visite depuis, avec leurs noms (la tâche planifiée du Worker) */
 export async function purge(db: D1Database, now: number, days: number) {
   const cut = now - days * 86400;
   await db.batch([
@@ -253,6 +273,7 @@ export async function purge(db: D1Database, now: number, days: number) {
     db.prepare('DELETE FROM days WHERE day < ?1').bind(parisDay(cut)),
     db.prepare('DELETE FROM players WHERE last_at < ?1').bind(cut),
     db.prepare('DELETE FROM player_ages WHERE player NOT IN (SELECT id FROM players)'),
+    db.prepare('DELETE FROM player_names WHERE player NOT IN (SELECT id FROM players)'),
     db.prepare('DELETE FROM visits WHERE last_at < ?1').bind(cut),
   ]);
 }

@@ -15,7 +15,7 @@ import { Tutorial, TUTO_TEXT } from '../src/ui/tutorial';
 // ---------- un faux D1 : la vraie base SQLite en mémoire, avec le schéma des migrations ----------
 function fakeD1(): D1Database & { sql: DatabaseSync } {
   const sql = new DatabaseSync(':memory:');
-  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql', '0004_nom_ile.sql', '0005_source.sql', '0006_visites_tutoriel.sql', '0007_partie_guidee.sql', '0008_conditions_manquantes.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
+  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql', '0004_nom_ile.sql', '0005_source.sql', '0006_visites_tutoriel.sql', '0007_partie_guidee.sql', '0008_conditions_manquantes.sql', '0009_noms_joueurs.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
   const stmt = (q: string, v: unknown[] = []): D1Statement & { exec(): unknown[] } => ({
     bind: (...b: unknown[]) => stmt(q, b),
     exec: () => sql.prepare(q).all(...(v as never[])).map((r) => ({ ...r })),
@@ -425,6 +425,36 @@ describe('mesure d’audience : connexion GitHub', () => {
     expect(late.status).toBe(429);
     expect(late.headers.get('set-cookie')).toBeNull();
     expect((await r(env, '/bo/login', { method: 'POST' })).status).toBe(405);
+  });
+
+  it('un joueur renommé depuis sa fiche : partout sur la page, nettoyé, retiré par un nom vide, effacé avec lui', async () => {
+    const env = base(), db = env.DB as ReturnType<typeof fakeD1>, id = 'abcdef12-3456-4789-8abc-def012345678';
+    db.sql.prepare('INSERT INTO players VALUES (?, ?, ?, ?, ?, ?, ?, 0, NULL, NULL)').run(id, NOW - 100, NOW - 50, 600, 0, 'fr', '0.0.12');
+    const cookie = `ceionia_bo=${await newSession({ key: `secret-app\u0000${ADMIS}`, salt: 'sel' }, NOW)}`;
+    const rename = (nom: string, headers: Record<string, string> = { cookie }, joueur = id) =>
+      r(env, '/bo/nom', { method: 'POST', headers, body: new URLSearchParams({ joueur, nom }) });
+    // (sans session, d'un autre site, mauvais identifiant, en GET : refusé, rien d'écrit)
+    expect((await rename('Pirate', {})).status).toBe(401);
+    expect((await rename('Pirate', { cookie, origin: 'https://ailleurs.test' })).status).toBe(403);
+    expect((await rename('Pirate', { cookie }, 'pas un id')).status).toBe(400);
+    expect((await r(env, '/bo/nom', { headers: { cookie } })).status).toBe(405);
+    expect(db.sql.prepare('SELECT COUNT(*) AS n FROM player_names').get()).toEqual({ n: 0 });
+    const ok = await rename('  Mon <b>cousin</b>\u0007  Paul ', { cookie, origin: 'https://ceionia.test' });
+    expect(ok.status).toBe(303);
+    expect(ok.headers.get('location')).toBe(`/bo?joueur=${id}`);
+    const page = await (await r(env, `/bo?joueur=${id}`, { headers: { cookie } })).text();
+    expect(page.split('Mon bcousin/b Paul').length).toBeGreaterThan(3);
+    expect(page).toContain('action="/bo/nom"');
+    expect(page).not.toContain(`>${playerName(id)}</a>`);
+    await rename('Lucie');
+    expect((await loadReport(db, NOW)).names).toEqual({ [id]: 'Lucie' });
+    await rename('   ');
+    expect((await loadReport(db, NOW)).names).toEqual({});
+    expect(await (await r(env, '/bo', { headers: { cookie } })).text()).toContain(`>${playerName(id)}</a>`);
+    await rename('x'.repeat(80));
+    expect((await loadReport(db, NOW)).names[id]).toHaveLength(40);
+    await purge(db, NOW + 400 * 86400, 396);
+    expect(db.sql.prepare('SELECT COUNT(*) AS n FROM player_names').get()).toEqual({ n: 0 });
   });
 });
 

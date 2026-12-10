@@ -5,7 +5,7 @@
  * Voir docs/mesure-audience.md
  */
 import { creditedSeconds, KEEP_DAYS, MAX_BODY, MAX_NEW_PLAYERS_DAY, MAX_NEW_SESSIONS_DAY, MAX_NEW_VISITS_DAY, parisDay, parisMidnight, parsePing, readBody, tutoRank, type Ping, type Visit } from './ping';
-import { loadReport, purge } from './stats';
+import { loadReport, purge, setPlayerName } from './stats';
 import { connectedPage, loginPage, noDbPage, reportPage } from './bo';
 import { authorizeUrl, cookieOf, githubAccountId, newSession, newState, sessionValid, SESSION_DAYS, setCookie, setStateCookie, STATE_COOKIE, STATE_SECONDS, stateMatches, type GitHubApp, type Secrets } from './auth';
 import type { D1Database, RateLimit } from './d1';
@@ -154,6 +154,9 @@ async function pingInner(req: Request, env: Env, now: number): Promise<Response>
   }
 }
 
+/** Un identifiant de joueur accepté dans l'adresse de /bo (`?joueur=`) et par /bo/nom : des chiffres hexadécimaux et des tirets */
+export const PLAYER_RE = /^[0-9a-f-]{8,64}$/i;
+
 /** Une source acceptée dans l'adresse de /bo (`?source=`) */
 export const SOURCE_RE = /^(itch|site|site:[a-z0-9.-]{1,64})$/;
 
@@ -195,6 +198,21 @@ export async function backOffice(req: Request, env: Env, now = nowSec()): Promis
     res.headers.append('set-cookie', setCookie(await newSession(secrets, now), SESSION_DAYS * 86400));
     return res;
   }
+  // un nom donné à un joueur : le formulaire de sa fiche (POST), puis retour à sa fiche
+  if (url.pathname === '/bo/nom') {
+    if (req.method !== 'POST') return empty(405, { allow: 'POST' });
+    // (seulement depuis /bo lui-même : le cookie SameSite=Strict le garantit déjà, l'Origin en plus)
+    const origin = req.headers.get('origin');
+    if (origin && origin !== url.origin) return empty(403);
+    if (!(await sessionValid(cookieOf(req.headers.get('cookie')), secrets, now))) return html(loginPage(), 401);
+    if (!env.DB) return html(noDbPage());
+    const text = await readBody(req.body, 1024);
+    if (text === null) return empty(413);
+    const form = new URLSearchParams(text), who = form.get('joueur') ?? '';
+    if (!PLAYER_RE.test(who)) return empty(400);
+    try { await setPlayerName(env.DB, who, form.get('nom') ?? ''); } catch { return html('<p>La base ne répond pas (migration 0009 appliquée ?). Voir docs/mesure-audience.md.</p>', 503); }
+    return empty(303, { location: `/bo?joueur=${encodeURIComponent(who)}` });
+  }
   if (url.pathname !== '/bo') return html('<p>Page inconnue.</p>', 404);
   if (req.method !== 'GET') return empty(405, { allow: 'GET' });
   if (!(await sessionValid(cookieOf(req.headers.get('cookie')), secrets, now))) return html(loginPage(), 401);
@@ -205,7 +223,7 @@ export async function backOffice(req: Request, env: Env, now = nowSec()): Promis
     // (et un jour choisi d'un clic : AAAA-MM-JJ)
     // (et une source : itch, site, ou site:<hôte>)
     const who = url.searchParams.get('joueur') ?? '', day = url.searchParams.get('jour') ?? '', src = url.searchParams.get('source') ?? '';
-    return html(reportPage(await loadReport(env.DB, now, page, /^[0-9a-f-]{8,64}$/i.test(who) ? who : '', /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : '',
+    return html(reportPage(await loadReport(env.DB, now, page, PLAYER_RE.test(who) ? who : '', /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : '',
       SOURCE_RE.test(src) ? src : '')));
   } catch {
     return html('<p>La base ne répond pas (schéma appliqué ?). Voir docs/mesure-audience.md.</p>', 503);
