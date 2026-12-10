@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { World } from '../src/world/world';
 import { KindId } from '../src/build/catalog';
-import { costOf, refund, refundOf } from '../src/sim/economy';
+import { costOf, refund, refundOf, ageFresh, FRESH_S } from '../src/sim/economy';
 import { Difficulty } from '../src/sim/difficulty';
 
 /** Un monde plat et vide, avec des bâtiments posés à la main */
@@ -52,5 +52,23 @@ describe('démolir rend une part du prix', () => {
     expect(refundOf(one, first(one))).toBeNull();
     const two = world('normal', [['lumber', 0], ['lumber', 0]]);
     expect(refundOf(two, first(two))?.stone).toBeGreaterThan(0);
+  });
+
+  it('Normal : une hutte posée à l’instant rend tout son prix, jeu en pause compris, puis la moitié', () => {
+    const w = world('normal', [['house', 0]]), b = first(w), c = costOf('house', 0, 'normal')!;
+    w.fresh.set(b.id, FRESH_S);
+    // (en pause, le temps de jeu n'avance pas : le délai ne s'écoule pas)
+    ageFresh(w, 0);
+    expect(refundOf(w, b)).toEqual({ wood: c.wood, stone: c.stone });
+    ageFresh(w, FRESH_S + 1);
+    expect(w.fresh.has(b.id)).toBe(false);
+    expect(refundOf(w, b)).toEqual({ wood: Math.floor(c.wood / 2), stone: Math.floor(c.stone / 2) });
+  });
+
+  it('une démolition oublie la pose récente', () => {
+    const w = world('normal', [['house', 0]]), b = first(w);
+    w.fresh.set(b.id, FRESH_S);
+    w.removeBuilding(b.id);
+    expect(w.fresh.size).toBe(0);
   });
 });

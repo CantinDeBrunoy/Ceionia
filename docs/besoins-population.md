@@ -58,6 +58,7 @@ La population (`Sim.pop`) grandit d'un habitant à la fois tant que les six beso
 ### Le conseil du moment (`Sim.computeMessage`)
 Calculé à chaque `update`, stocké dans `message`, avec des drapeaux : `messageKind` (un clic bâtit ce bâtiment), `messageExp` (ouvre Expéditions), `messageRail` (trace une ligne depuis la gare d'id donné). Premier cas vrai gagne, dans cet ordre :
 1. Aucun bâtiment : poser la place du village (`gather`).
+1 bis. Plus de quoi payer une maison, le bois (puis la pierre) manque et son producteur est offert (`priceIn` nul, voir [economie-ressources.md](economie-ressources.md)) : « Plus assez de bois : « Abri de bûcheron » est offert. Posez-le en lisière ou dans une forêt, il en coupera chaque jour. » (de même pour la pierre et le pierrier). Un clic le prend en main. Testeurs du 27 nov. 2026 : un village sans bois ni pierre ne savait pas que le premier producteur était gratuit.
 2. Aucune maison : maison, ferme, puits.
 3. Nourriture manque : disette si `fled >= 1`, sinon sécheresse (si `drought`) ou « il manque de quoi manger ».
 4. Eau manque.

@@ -8,7 +8,7 @@ import { showJoy } from './shows';
 import { AGES, BUILD_CATS, KINDS, KindId, lineOf, reqLine, DECOR, DECOR_JOY_MAX } from '../build/catalog';
 import { mandatoriesFor, needBonus, MISSIONS, VICTORY, breedHorses } from './missions';
 import { DIFF_TEXT, Difficulty, rulesOf } from './difficulty';
-import { priceIn, YIELD } from './economy';
+import { priceIn, canPay, YIELD, ageFresh } from './economy';
 import { MAKER, Shortage, shortages, shortText } from './ledger';
 import { goldNeed, goldSince, tradeOpen } from './trade';
 import { archipelagoOn, canExpand } from '../world/expand';
@@ -453,6 +453,16 @@ export class Sim {
     if (w.sandbox) return tr('Bac à sable : tout est ouvert et gratuit, bâtissez comme vous voulez.');
     // le premier bâtiment est la place du village (feu de camp, agora, marché, parc… selon l'âge) : le cœur où l'on fête les retours
     if (w.buildings.size === 0) return about('gather', tr('Pour commencer, posez {name} au centre : c’est la place du village.', { name: quote('gather') }));
+    // plus assez de bois ou de pierre pour une hutte, et rien qui en produise : le bûcheron ou le pierrier, offert en Normal,
+    // avant tout le reste (le conseil demandait un séchoir ou une hutte impossibles à payer, et la partie restait bloquée sans le
+    // dire : testeurs du 27 nov. 2026)
+    const hut = priceIn(w, 'house', this.age);
+    if (hut && !canPay(w, hut)) for (const [r, prod] of [['wood', 'lumber'], ['stone', 'quarry']] as const) {
+      if (w[r] >= hut[r] || priceIn(w, prod, this.age)) continue;
+      return about(prod, r === 'wood'
+        ? tr('Plus assez de bois : {prod} est offert. Posez-le en lisière ou dans une forêt, il en coupera chaque jour.', { prod: say(prod) })
+        : tr('Plus assez de pierre : {prod} est offert. Posez-le près des rochers ou dans la montagne, il en taillera chaque jour.', { prod: say(prod) }));
+    }
     if (!this.counts.house) return about('house', tr('Autour de la place, le centre du village : {house}, {farm} et {well}.', { house: quote('house'), farm: quote('farm'), well: quote('well') }));
     if (!this.food.ok && this.fled >= 1) return need('farm', DIFF_TEXT.famine(say('farm')));
     if (!this.food.ok) return need('farm', this.drought ? tr('Sécheresse : les champs donnent moins, mais {farm} ou {pier} de plus aiderait.', { farm: say('farm'), pier: quote('pier') }) : tr('Il manque de quoi manger : {farm} ou un champ.', { farm: say('farm') }));
@@ -585,6 +595,8 @@ export class Sim {
 
   update(dt: number, realDt: number) {
     this.recalcTimer -= realDt;
+    // (le délai d'une pose regrettée tout de suite s'écoule en temps de jeu : rien ne passe en pause)
+    ageFresh(this.world, dt);
     // une ancienne partie à l'archipel échangeait sans comptoir : le premier qu'elle bâtit prend le relais
     if (this.world.trade.legacy && (this.counts.tradepost ?? 0) > 0) this.world.trade.legacy = false;
     // (un bâtiment qui change d'âge change ses capacités sans toucher au plan : `ageVersion`)

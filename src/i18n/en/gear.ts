@@ -69,6 +69,7 @@ registerDict('gear', {
   'Débloquée par l’expédition « La pierre noire du volcan » : l’obsidienne vient de là.': 'Unlocked by the expedition “The Volcano’s Black Stone”: that is where obsidian comes from.',
   'Il faut un atelier pour fabriquer {items} : bâtissez-en un (à votre âge : {name})': 'You need a workshop to make {items}: build one (in your age: {name})',
   'Il faut : {name}': 'You need: {name}',
+  'File pleine': 'Queue full',
   'La file de fabrication est pleine ({n} pièces) : attendez qu’une pièce sorte': 'The crafting queue is full ({n} items): wait for one to come out',
   'Impossible à fabriquer pour l’instant.': 'Can’t be made right now.',
 

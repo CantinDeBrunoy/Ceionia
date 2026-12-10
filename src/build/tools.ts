@@ -11,7 +11,7 @@ import { facingRoadRot, footprintOrigin, doorCells, doorSide, orientable, sideTo
 import { autoRoad, unlayAccess } from './autoroads';
 import { planRoad, RoadPlan } from './freeRoad';
 import { sampleCurve } from '../world/curves';
-import { priceIn, canPay, pay, shortLabel, refund, lastPlace, Cost } from '../sim/economy';
+import { priceIn, canPay, pay, shortLabel, refund, lastPlace, Cost, FRESH_S } from '../sim/economy';
 import { hash2 } from '../core/rng';
 import { AudioEngine } from '../audio/audio';
 import { ZoneHighlight } from './zones';
@@ -1202,6 +1202,8 @@ export class ToolController implements ToolInput {
     this.mark();
     pay(w, cost);
     const b = w.place(this.kind, o.x, o.z, rot, auto, this.h.getAge(), true);
+    // (payé à l'instant : démoli tout de suite, il rend tout son prix ; un bâtiment déplacé, qui n'a rien coûté, non)
+    if (cost) w.fresh.set(b.id, FRESH_S);
     // un poste déplacé garde ses patrouilles
     if (this.moveOrigin?.patrols && this.moveOrigin.kind === this.kind) w.setPatrols(b.id, this.moveOrigin.patrols);
     // un chemin d'accès jusqu'au réseau (annulé avec le bâtiment)

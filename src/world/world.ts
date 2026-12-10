@@ -351,6 +351,11 @@ export class World {
    * que la moitié pendant ce temps (`DAMAGED_K`, `sim/calamity.ts`). Sauvegardé (absent : rien d'abîmé)
    */
   damaged = new Map<number, { t: number; T: number }>();
+  /**
+   * Bâtiments que le joueur vient de payer et de poser : secondes de jeu pendant lesquelles leur démolition rend tout le prix
+   * (`FRESH_S`, `sim/economy.ts`). Non sauvegardé : une pose regrettée tout de suite, jeu en pause compris
+   */
+  fresh = new Map<number, number>();
   /** Champs sous l'eau d'une crue en cours : ils ne donnent rien (non sauvegardé : la crue s'arrête au chargement) */
   flooded = new Uint8Array(N * N);
   /**
@@ -1465,8 +1470,10 @@ export class World {
       if (!this.mountainNear(x, z, s, ALPINE_FOOT)) return tr('Le club alpin se pose au pied d’une montagne : ses pentes doivent commencer à {n} cases au plus', { n: ALPINE_FOOT });
       if (!this.bigPeakNear(x + s / 2, z + s / 2)) return tr('Au pied d’une grosse montagne, pas d’une simple colline : un sommet doit se dresser à {n} cases au plus', { n: ALPINE_REACH });
     }
-    if (kind === 'lumber' && this.vegAround(x, z, s, 3, VEG_FOREST) < 5) return tr('À poser en lisière ou dans une forêt');
-    if (kind === 'quarry' && !high && this.vegAround(x, z, s, 3, VEG_ROCKS) < 2) return tr('À poser près des rochers ou dans la montagne (des rochers se posent avec Paysage › Nature › Rochers)');
+    // (la raison dit ce qui manque ici et combien il en faut : « À poser en lisière » ne disait pas pourquoi ce coin d'herbe
+    // près de quelques arbres était refusé, testeurs du 27 nov. 2026)
+    if (kind === 'lumber' && this.vegAround(x, z, s, 3, VEG_FOREST) < 5) return tr('Trop peu de forêt ici : il faut 5 cases boisées à 3 cases au plus. Posez-le en lisière ou dans une forêt');
+    if (kind === 'quarry' && !high && this.vegAround(x, z, s, 3, VEG_ROCKS) < 2) return tr('Trop peu de rochers ici : il faut 2 cases de rochers à 3 cases au plus, ou la montagne. Des rochers se posent avec Paysage › Nature › Rochers');
     // le puits de pétrole se fore sur un gisement
     if (kind === 'oilwell' && !this.onOil(x, z, s)) return tr('Un puits de pétrole ne se fore que sur un gisement (les taches sombres où le brut suinte)');
     // le ponton de pêche s'avance sur l'eau : il lui faut une rive
@@ -1769,6 +1776,7 @@ export class World {
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) this.occ[this.ci(b.x + i, b.z + j)] = 0;
     this.buildings.delete(id);
     this.damaged.delete(id);
+    this.fresh.delete(id);
     this.vegDirty = true;
     this.markTerrain(b.x - 1, b.z - 1, b.x + s, b.z + s);
     this.markVeg(b.x - 1, b.z - 1, b.x + s, b.z + s);
