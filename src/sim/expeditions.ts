@@ -20,6 +20,7 @@ import { AirTrip, AirKind, AirPose, airTrip, airSeats, flightPose } from './airl
 import { tr, plural } from '../i18n';
 import { peacePerks, SCHOOL_ISLE_RISK, RESEARCH_RISK } from './concession';
 import { gamesGold } from './islandGames';
+import { expeditionDest, isLit, LIT_RISK, LIT_SAIL } from './seaRoutes';
 
 /**
  * Étapes d'une expédition : aller, travail sur place, retour, fête (ou mine déconfite) au village ; « gather » (le rassemblement
@@ -27,6 +28,12 @@ import { gamesGold } from './islandGames';
  */
 /** Le choix est-il celui d'une visite sur les îles de l'archipel ? */
 const isleChoice = (c: Choice) => MISSIONS.some((m) => !!m.isle && m.choices.includes(c));
+/** Le choix va-t-il par la mer vers une île dont un phare éclaire la route ? (voir `sim/seaRoutes.ts`) */
+function litChoice(w: World, c: Choice) {
+  if (!w.lit.length) return false;
+  const m = MISSIONS.find((x) => x.choices.includes(c)), d = m ? expeditionDest(w, m.id, c) : null;
+  return !!d && isLit(w, d);
+}
 
 export type Phase = 'gather' | 'out' | 'work' | 'back' | 'home';
 
@@ -432,6 +439,8 @@ export class Expeditions {
       * (this.world.exp.perks.includes(FORGE_PERK) ? FORGE_RISK : 1)
       // en mer : le feu du phare guide les marins, le chantier naval répare et arme les bateaux
       * (c.sea ? (this.has('lighthouse') ? LIGHTHOUSE_RISK : 1) * (this.has('shipyard') ? SHIPYARD_RISK : 1) : 1)
+      // la route éclairée par un phare vers l'île où l'on va : les marins voient les récifs (voir `sim/seaRoutes.ts`)
+      * (litChoice(this.world, c) ? LIT_RISK : 1)
       // les savoir-faire des expéditions (`legacy.ts`) : les chiens flairent les bêtes, la station météo annonce le mauvais
       // temps, les satellites guident les navires
       * this.legacyK(c)
@@ -702,7 +711,8 @@ export class Expeditions {
     // (la barque du volcan de même : sa traversée tient dans le début du travail, voir `ISLE_LAND`)
     if (volc > 0) a.extra = Math.max(a.extra, volc / (PORTAL_SAIL * PORTAL_RETURN) - c.work);
     // les pourparlers de la paix traversent jusqu'aux îles (voir `TRIP_OUT`) : le travail s'allonge avec la traversée
-    if (PEACE_TRIPS.has(m.id) || c.visit) a.extra = Math.max(a.extra, this.peaceCrossing(dest, c) / (TRIP_SAIL * TRIP_OUT) - c.work);
+    // (sur une route éclairée par un phare, le bateau file plus vite : la traversée raccourcit)
+    if (PEACE_TRIPS.has(m.id) || c.visit) a.extra = Math.max(a.extra, this.peaceCrossing(dest, c) / (TRIP_SAIL * TRIP_OUT * (litChoice(this.world, c) ? LIT_SAIL : 1)) - c.work);
     // chacun reçoit sa part : l'arme, la torche, la corde, l'armure, et son cheval (tous en selle, ou tous à pied) ; on part en selle
     const kits = party.map((): Kit => ({}));
     // (l'arme d'obsidienne se tient comme l'épée ou la lance)

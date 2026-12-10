@@ -65,6 +65,7 @@ Le même moteur, autre but : amener **trois navires marchands** (`MERCHANTS`, `m
 - [diplomatie.md](diplomatie.md) : les chapitres et la campagne ; la bataille navale vient avant le débarquement et le port, l'escorte avant les émissaires.
 - [trafic.md](trafic.md) : `navalSites`, `waterPath`, les navires des peuples (`warships.ts`), le conflit vivant qui se tait pendant la bataille.
 - [interface.md](interface.md) : la fiche d'un bâtiment, la barre de commandement.
+- [routes-maritimes.md](routes-maritimes.md) : la route de commerce du port, sous le bloc de la flotte dans sa fiche, et la route éclairée du phare.
 
 ## Pièges et invariants
 - La classe de nos navires ne se sauvegarde pas : ne pas l'écrire dans `world.fleet`, sinon une flotte armée au Médiéval resterait de galions.

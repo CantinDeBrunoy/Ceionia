@@ -5,7 +5,7 @@
 > Voir aussi : [difficulte.md](difficulte.md), [ages.md](ages.md), [chemin-de-fer.md](chemin-de-fer.md), [equipement.md](equipement.md), [placement-construction.md](placement-construction.md), [besoins-population.md](besoins-population.md).
 
 ## En bref
-Sept ressources en stock dans `World` : `wood`, `stone`, `ore`, `brick`, `crude`, `fuel`, et `gold` dans une partie qui a accepté l'archipel (type `Resource`). Le bois et la pierre servent à **bâtir** ; le minerai à **fabriquer l'équipement** et à **passer certains âges** ; les briques à bâtir quelques grands bâtiments industriels et à passer à l'époque moderne ; le brut devient du carburant à la raffinerie ; le carburant fait rouler les automobiles ; l'or, qui ne vient que du comptoir des voisins, sert à passer les âges. Rien ne se consomme « par habitant » : la nourriture et l'eau sont des besoins (voir [besoins-population.md](besoins-population.md)), pas des stocks.
+Sept ressources en stock dans `World` : `wood`, `stone`, `ore`, `brick`, `crude`, `fuel`, et `gold` dans une partie qui a accepté l'archipel (type `Resource`). Le bois et la pierre servent à **bâtir** ; le minerai à **fabriquer l'équipement** et à **passer certains âges** ; les briques à bâtir quelques grands bâtiments industriels et à passer à l'époque moderne ; le brut devient du carburant à la raffinerie ; le carburant fait rouler les automobiles ; l'or, qui vient du comptoir des voisins et des routes de commerce des ports, sert à passer les âges. Rien ne se consomme « par habitant » : la nourriture et l'eau sont des besoins (voir [besoins-population.md](besoins-population.md)), pas des stocks.
 
 ## Règles du jeu
 
@@ -77,6 +77,9 @@ Tableaux par âge (0 à 5) et par bâtiment, en unités **par jour de jeu** (un 
   | carburant | – | – | 3 | 4 | raffinerie 9, 9 (un tiers) |
 
   Pas d'or : il ne vient que de l'échange. La livraison passe par `Expeditions.yields` (donc `mineStep`, au rythme `ecoPace`, et `daily`) et par `flowOfBuilding` (la pastille « +8 bois / jour » de la carte du comptoir, la ligne « Comptoir × 1 » de la fiche de la ressource). Le carburant livré entre au fil des heures, comme le bois (la boucle des matériaux de `mineStep` compte `fuel`, qui n'y vient que du comptoir). Tests : `tests/comptoirLivraison.test.ts`.
+
+### Les routes de commerce des ports
+Un port de l'archipel peut ouvrir une route vers une île : son cargo rapporte à chaque voyage de l'or (l'allié), du minerai, du carburant, du bois, des briques et de l'or (les rivaux), du bois et de la pierre (les petites îles), selon l'âge et la distance, au rythme `ecoPace`. Ce n'est pas un doublon du comptoir, qui livre chaque jour la ressource choisie. Barèmes et règles : [routes-maritimes.md](routes-maritimes.md).
 
 ### Usages du minerai et des briques
 - Minerai : équipement des expéditions, condition d'âge (réserve `reqOre` : 12, 30, 50) ; la base avancée des Enfers puise aussi dans une bourse (`hellBase.ts`, `Purse`).

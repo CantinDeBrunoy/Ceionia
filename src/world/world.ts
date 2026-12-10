@@ -16,6 +16,7 @@ import { allyLand, awayWhy, tradepostWhy } from '../sim/allyLand';
 import { zoneWhy } from '../sim/concession';
 import { DiploState, newDiplo, readDiplo, saveDiplo, spaceportWhy, archipelagoOn } from '../sim/diplomacy';
 import { FleetState, newFleet, readFleet, saveFleet } from '../sim/fleet';
+import { type SeaRoute, type LitRoute, readRoutes, saveRoutes } from '../sim/seaRoutes';
 import { RoadCurve, cutCurve, rasterize, roundPts, sampleCurve } from './curves';
 import { Blason, DEFAULT_BLASON, DEFAULT_ISLE, readBlason, readIsleName } from '../sim/blason';
 import { readGuide, type Guide } from '../build/prologue';
@@ -490,6 +491,9 @@ export class World {
   diplo: DiploState = newDiplo();
   /** notre flotte de guerre (chantier B du nouveau monde : `sim/fleet.ts`) ; absente des anciennes sauvegardes */
   fleet: FleetState = newFleet();
+  /** les routes de commerce des ports et les routes éclairées des phares (`sim/seaRoutes.ts`) ; absentes des anciennes sauvegardes */
+  routes: SeaRoute[] = [];
+  lit: LitRoute[] = [];
 
   /** Case dans le cadre de l'île principale (toujours vrai avant la version 4) */
   inMain(x: number, z: number) {
@@ -2105,6 +2109,8 @@ export class World {
       goals: this.goals,
       ...(saveDiplo(this.diplo) ? { diplo: this.diplo } : {}),
       ...(saveFleet(this.fleet) ? { fleet: saveFleet(this.fleet) } : {}),
+      // routes de la mer : port et phare par leur rang dans la liste des bâtiments
+      ...saveRoutes(this, order),
       difficulty: this.difficulty,
       diffV: DIFF_VERSION,
       ageBase: this.ageBase,
@@ -2280,6 +2286,8 @@ export class World {
     // (une partie d'avant la diplomatie : personne de rencontré)
     this.diplo = readDiplo(d.diplo);
     this.fleet = readFleet(d.fleet);
+    // (une ancienne sauvegarde n'a ni route de commerce ni route éclairée)
+    ({ routes: this.routes, lit: this.lit } = readRoutes(d, ids));
     this.difficulty = readDifficulty(d.difficulty, d.diffV);
     // une ancienne sauvegarde n'en a pas : tout le village compte pour l'âge suivant
     this.ageBase = {};

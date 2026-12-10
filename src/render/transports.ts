@@ -111,13 +111,16 @@ export class Transports {
     return w.lake[k] ? w.lakeLevel[k] : SEA;
   }
 
-  /** `fleet` : nos navires de guerre à flot, qui prennent les premiers postes des ports (voir `SeaTraffic`) */
-  update(dt: number, age: number, fleet = 0) {
+  /**
+   * `fleet` : nos navires de guerre à flot, qui prennent les premiers postes des ports (voir `SeaTraffic`) ; `routed` : les
+   * ports qui ont une route de commerce, dont le navire est le cargo de la route (`SeaRouteView`) : il n'est pas dessiné ici
+   */
+  update(dt: number, age: number, fleet = 0, routed?: Set<number>) {
     const w = this.world, liveS = new Set<number>(), liveP = new Set<number>();
     for (const b of w.buildings.values()) {
       const g = this.buildings.entries.get(b.id)?.group;
       if (!g) continue;
-      if (b.kind === 'harbor' && b.age >= 1) { liveS.add(b.id); this.stepShip(b, g, dt); }
+      if (b.kind === 'harbor' && b.age >= 1 && !routed?.has(b.id)) { liveS.add(b.id); this.stepShip(b, g, dt); }
       else if (b.kind === 'airport' && age >= 4) { liveP.add(b.id); this.stepPlane(b, g, dt); }
     }
     for (const [id, s] of this.ships) if (!liveS.has(id)) { this.group.remove(s.root); this.ships.delete(id); }
