@@ -11,6 +11,8 @@ Le manager ne code pas les gros chantiers : il les confie, vérifie et fusionne.
 
 **Avant** : compter les sessions en cours (`mcp__ccd_session_mgmt__list_sessions` avec `{"linked": true}`). Une seule petite main à la fois par défaut, trois au plus quand l'auteur l'a permis. Au premier « j'ai besoin de mon cpu », revenir à une seule.
 
+**La copie de travail** part de `refonte-graphique` : passer `source_branch: "refonte-graphique"` à `start_session`. Sans ce réglage, l'application la coupe de `master`, la branche par défaut du dépôt, en retard de centaines de commits (arrivé le 10 déc. 2026). Quand la proposition passe par une carte (« offer »), on ne peut pas le régler : écrire alors dans le brief de commencer par `git reset --hard refonte-graphique`, tant que rien n'est commité.
+
 **Le brief** (`mcp__ccd_session__start_session`, dans sa propre copie de travail) contient :
 - le but, en une ou deux phrases, et ce qui est déjà décidé avec l'auteur ;
 - les fichiers ou le système concerné, et le fichier `docs/` à lire d'abord ;
