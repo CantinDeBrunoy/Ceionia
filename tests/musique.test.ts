@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync } from 'fs';
-import { MUSIC, STINGS, AGE_OPENERS, AudioEngine, soundSettings, TRACK_TRIM, trackEnd } from '../src/audio/audio';
+import { MUSIC, STINGS, AGE_OPENERS, AudioEngine, soundSettings, TRACK_TRIM, trackEnd, OPUS_MUSIC, musicUrl } from '../src/audio/audio';
+
+/** Le fichier d'un morceau : en Opus (`.webm`) s'il a été réencodé, sinon le MP3 */
+const musicFile = (name: string) => `public/sons/musique/${name}.${OPUS_MUSIC.has(name) ? 'webm' : 'mp3'}`;
 
 describe('musique allumée par défaut', () => {
   it('le moteur démarre musique et sons allumés', () => {
@@ -31,7 +34,16 @@ describe('musique enregistrée', () => {
   });
 
   it('chaque morceau a son fichier dans public/sons/musique', () => {
-    for (const name of new Set(Object.values(MUSIC).flat())) expect(existsSync(`public/sons/musique/${name}.mp3`), name).toBe(true);
+    for (const name of new Set(Object.values(MUSIC).flat())) expect(existsSync(musicFile(name)), name).toBe(true);
+  });
+
+  it('un morceau en Opus n’a pas de MP3 ; sans Opus dans le navigateur, il manque (la musique générée prend le relais)', () => {
+    for (const name of OPUS_MUSIC) {
+      expect(existsSync(`public/sons/musique/${name}.mp3`), name).toBe(false);
+      expect(musicUrl(name, true), name).toMatch(/\.webm$/);
+      expect(musicUrl(name, false), name).toBeNull();
+    }
+    expect(musicUrl('menu', false)).toMatch(/menu\.mp3$/);
   });
 
   it('l’Industriel s’ouvre sur la Toccata ; un morceau d’ouverture est dans la liste de son âge', () => {
@@ -50,7 +62,7 @@ describe('musique enregistrée', () => {
   it('le coup de musique du trophée a son fichier et n’est dans aucune liste', () => {
     const all = new Set(Object.values(MUSIC).flat());
     for (const name of Object.values(STINGS)) {
-      expect(existsSync(`public/sons/musique/${name}.mp3`), name).toBe(true);
+      expect(existsSync(musicFile(name)), name).toBe(true);
       expect(all.has(name), name).toBe(false);
     }
   });

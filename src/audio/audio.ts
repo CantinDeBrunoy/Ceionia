@@ -66,6 +66,22 @@ export type MusicScene = 'menu' | 'hell' | 'end' | 'opening' | 'portal' | 'voyag
  * du bâton et le portail partagent « Crusade », des Enfers, d'un seul tenant (le morceau continue d'une scène à l'autre, puis
  * aux Enfers : `syncMusic`) ; la traversée prend « Thaxted », celui de l'accueil
  */
+/**
+ * Morceaux en Opus (`.webm`, environ 64 kbit/s : un tiers de moins que le MP3 de 96 kbit/s), réencodés depuis leur fichier
+ * d'origine (10 déc. 2026). Les autres restent en MP3 tant que leur original manque : réencoder un MP3 déjà compressé
+ * deux fois l'abîmerait. Un navigateur qui ne lit pas l'Opus (Safari avant la version 15) n'a pas ces morceaux : la musique
+ * générée les remplace
+ */
+export const OPUS_MUSIC = new Set<string>(['cine-ouverture']);
+/** Le navigateur lit l'Opus en WebM (lu une fois) */
+let opusOk: boolean | null = null;
+const canOpus = () => (opusOk ??= typeof Audio !== 'undefined' && !!new Audio().canPlayType('audio/webm; codecs="opus"'));
+/** L'adresse d'un morceau, ou null s'il n'est pas lisible ici */
+export function musicUrl(name: string, opus = canOpus()): string | null {
+  if (!OPUS_MUSIC.has(name)) return `${import.meta.env.BASE_URL}sons/musique/${name}.mp3`;
+  return opus ? `${import.meta.env.BASE_URL}sons/musique/${name}.webm` : null;
+}
+
 export const MUSIC: Record<string, string[]> = {
   age0: ['prehistoire-tribal', 'prehistoire-ancetres', 'prehistoire-oiseau-tonnerre'],
   age1: ['antiquite-temple', 'antiquite-harpe', 'antiquite-luth', 'antiquite-cuivres'],
@@ -369,10 +385,12 @@ export class AudioEngine {
     const back = this.resume?.key === key && list.includes(this.resume.name) ? this.resume : null;
     if (this.resume?.key === key) this.resume = null;
     const name = back?.name ?? open ?? pool[Math.floor(Math.random() * pool.length)];
+    const url = musicUrl(name);
+    if (!url) { this.missing.add(name); this.playTrack(key); return; }
     this.lastTrack.set(key, name);
     const el = new Audio();
     el.preload = 'auto';
-    el.src = `${import.meta.env.BASE_URL}sons/musique/${name}.mp3`;
+    el.src = url;
     if (back && back.t > 0) el.addEventListener('loadedmetadata', () => { if (back.t < el.duration - MUSIC_FADE) el.currentTime = back.t; }, { once: true });
     const src = ctx.createMediaElementSource(el), g = ctx.createGain();
     g.gain.value = 0.0001;
@@ -420,10 +438,11 @@ export class AudioEngine {
    */
   sting(id: string) {
     const name = STINGS[id];
-    if (!this.ctx || this.muteMusic || !RECORDED_MUSIC || !name || this.missing.has(name)) return;
+    const url = name ? musicUrl(name) : null;
+    if (!this.ctx || this.muteMusic || !RECORDED_MUSIC || !name || !url || this.missing.has(name)) return;
     this.stingEl?.pause();
     const ctx = this.ctx, el = new Audio();
-    el.src = `${import.meta.env.BASE_URL}sons/musique/${name}.mp3`;
+    el.src = url;
     const src = ctx.createMediaElementSource(el), g = ctx.createGain();
     g.gain.value = TRACK_GAIN;
     src.connect(g); g.connect(this.musicG);
