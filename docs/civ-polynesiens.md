@@ -122,7 +122,7 @@ Trois ou quatre par âge, sur presque chaque bâtiment. Ce qui reste d'un âge �
 | 4 | Tours, éoliennes et parcs | Grands toits de bois, béton et lagons | Great timber roofs, concrete and lagoons |
 | 5 | Arcologies, maglev et fusées | Cités-récifs, nacre et voiles solaires | Reef cities, nacre and solar sails |
 
-**[À décider]** Le nom du peuple affiché : « les Polynésiens » (clair, mais le jeu prétend alors dessiner un peuple réel), ou un nom inventé dans la famille des Sablais et des Jadéens : **« les Nacréens »** (EN « the Pearlfolk »), d'après leur couleur d'accent. Je recommande les Nacréens : même règle que pour les deux peuples des îles, inspirés sans être copiés. Le code garde `polynesiens` dans tous les cas.
+**Le nom du peuple affiché** (décision de l'auteur, 11 déc. 2026) : **« les Mahina »** (EN « the Mahina »). Mahina veut dire « la lune » : ça évoque la navigation de nuit. L'auteur trouvait que « Nacréens », proposé d'abord, ne sonnait pas polynésien. La nacre reste leur couleur d'accent. Le code garde `polynesiens`.
 
 Peu de mots polynésiens, et seulement des mots répandus : fare, paepae, marae, va'a, tapa, pā, fono. Ils gardent leur forme en anglais.
 
@@ -263,3 +263,5 @@ Vague 0, l'aiguillage (pas de modèle) : `world.civ` et sa sauvegarde, la table 
 
 ## 11. Les retours de l'auteur
 (à remplir à chaque validation : bible, planches des vagues)
+
+- 11 déc. 2026 : le peuple s'appelle **les Mahina** (« la lune »), pas les Nacréens. Les autres choix de la bible (déblocage, noms des âges, blason) attendent sa réponse.
