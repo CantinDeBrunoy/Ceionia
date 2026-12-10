@@ -1,0 +1,265 @@
+# Civilisation jouable : les Polynésiens (la bible)
+
+> Fichiers (à venir) : `src/render/models/civ-polynesiens.ts` (les modèles du peuple, un dossier au-delà de 2 000 lignes), `src/render/models.ts` (`getModel` aiguille), `src/world/world.ts` (`world.civ`)
+> Tests (à venir) : `tests/civ-polynesiens.test.ts` (couverture, budgets, sauvegardes)
+> Voir aussi : skill `nouvelle-civilisation` (la méthode), skill `nouveau-batiment` (chaque modèle), [iles.md](iles.md) (Sablais et Jadéens), [rendu-modeles.md](rendu-modeles.md), [batiments-catalogue.md](batiments-catalogue.md), [blason.md](blason.md)
+
+**État du chantier** : bible écrite le 10 déc. 2026, en attente de la validation de l'auteur. Aucune ligne de code. Les choix qui lui reviennent sont marqués **[À décider]**.
+
+Choix de l'auteur (10 déc. 2026) : les Polynésiens, première civilisation jouable en plus de l'Europe. Règle : que du bonus, jamais de malus. Jouer ce peuple ne retire rien à qui joue l'Europe, et les règles du jeu (coûts, effets, conditions d'âge) ne changent pas : seuls les dessins, les noms et l'ambiance changent.
+
+## 1. L'idée
+
+**Un peuple de navigateurs qui bâtit en bois, en palmes et en pierre volcanique sur des plateformes, et dont les grands toits de palmes arrondis deviennent, au fil des âges, des toits de bois lamellé puis des coques tressées de nacre au-dessus du lagon.**
+
+Ce qui le distingue :
+
+| | Europe (le joueur aujourd'hui) | Sablais (`oriental.ts`) | Jadéens (`asian.ts`) | Polynésiens |
+|---|---|---|---|---|
+| Matière | enduits pastel, colombages, brique | brique crue, enduit blanc, sable | brique grise, enduit blanc, bois laqué | palmes, bois brut, basalte noir, corail blanc |
+| Toit | tuiles en pente, ardoise | terrasses plates, coupoles | tuiles en couvre-joints, coins relevés | chaume épais **arrondi aux bouts**, sans tuiles ni coins relevés, avant-toits bas |
+| Sol | de plain-pied | de plain-pied, patios | socle de pierre | **plateforme de pierre** (paepae) ou **pilotis** |
+| Ornement | frises, balcons, fleurs | faïence en losanges, arcs | consoles peintes, lanternes | **poteaux sculptés**, frises de tapa, ligatures de fibre |
+| Couleur d'accent | vives et pastel | **turquoise**, cobalt, or | **rouge laqué**, vert de tuile | **noir et brun de tapa**, crème, **nacre**, bleu de nuit |
+| Silhouette | clochers, cheminées | coupoles, minarets | pagodes, toits à étages | toits en coque renversée, voiles, mâts, pirogues partout |
+
+Deux risques de ressemblance, et comment on les évite :
+- **Avec les Jadéens** : un toit à faîte relevé aux coins se lirait comme un toit chinois. Nos toits sont **arrondis aux deux bouts** (comme le fare pote'e), épais, sans tuiles, et c'est le faîtage (une perche ligaturée qui dépasse) qui se relève, pas les coins. Pas de rouge laqué, pas de lanterne de papier.
+- **Avec les Sablais** : le lagon appelle le turquoise, qui est leur couleur. **Pas de turquoise dans nos bâtiments** : l'eau de la carte le donne déjà. Notre accent clair est la **nacre** (blanc rosé irisé), et le bleu est un **bleu de nuit** de navigateur.
+
+## 2. Les inspirations réelles, et ce qu'on évite
+
+Le peuple est **inventé à partir du triangle polynésien**, comme les Sablais et les Jadéens le sont à partir de leurs mondes : on puise dans plusieurs archipels sans prétendre en dessiner un.
+
+**À regarder** :
+- **Maisons** : le fare et le fare pote'e de Tahiti (plan ovale, toit de pandanus arrondi), le fale de Samoa (rond, ouvert sur les côtés, poteaux, stores de palmes tressées), les maisons des Marquises sur leur paepae de basalte, le grenier sur pilotis.
+- **Lieux de réunion** : le marae (une place pavée, bordée de pierres, avec sa plateforme au bout : un lieu respecté), le tahua (place des danses), la grande maison de réunion maorie (wharenui : poteaux et planches sculptés, motifs abstraits), le fale fono (maison du conseil de Samoa, et sa version moderne, le Parlement d'Apia).
+- **Pierre** : le basalte noir en assises, les dalles de corail taillées des tombeaux royaux de Tonga (langi), le trilithe de Ha'amonga 'a Maui (Tonga).
+- **Mer** : la pirogue à balancier (va'a), la grande pirogue double à voile en pince de crabe, les parcs à poissons de pierre dans le lagon, les tarodières en terrasses irriguées (lo'i kalo).
+- **Savoir** : la navigation aux étoiles (le compas d'étoiles, la renaissance de la pirogue Hōkūle'a), la maison du savoir (whare wānanga).
+- **Artisanat** : le tapa (étoffe d'écorce battue, motifs géométriques bruns et noirs sur crème), les nattes de pandanus, les ligatures de fibre de coco (magimagi, dessins noirs et rouges), l'herminette de basalte, la nacre et la perle noire.
+- **XIXe siècle** : les églises de chaux de corail blanche (appelées « temples » à Tahiti), les maisons de bois à véranda, les séchoirs à coprah.
+- **Moderne** : le Centre culturel Tjibaou (Nouméa, côtes de bois lamellé en forme de cases), le Parlement de Samoa, les toits en coque de béton blanc, les brise-soleil de bois.
+- **Futur** : les projets de villes flottantes du Pacifique, les coques tressées, les voiles solaires, la bioluminescence du lagon.
+
+**Ce qu'on évite** (en cas de doute, le plus respectueux l'emporte) :
+- **Les clichés touristiques** : pas de jupes d'herbe ni de soutiens-gorge de noix de coco, pas de « bar tiki », pas de colliers de fleurs sur tout le monde, pas de planches de surf posées partout, pas de danseuse de tableau de bord.
+- **Le sacré traité à la légère** : le marae est un lieu respecté, jamais un décor de jeu ni de fête foraine, rien de macabre. **Pas de moai** (Rapa Nui, trop précis et trop cliché). Les figures sculptées (tiki) restent des **gardiens sobres** sur les poteaux des grandes maisons et de rares sculptures de pierre, jamais grimaçantes ni comiques, jamais en série sur des lampadaires. Pas de capes de plumes royales. Pas de tatouages recopiés : seulement des frises géométriques génériques (dents, chevrons, vagues), qu'on retrouve sur le tapa.
+- **Les récits coloniaux** : pas de « sauvages », pas de cannibales, pas de sacrifices. Les âges modernes ne sont pas une « civilisation apportée de l'extérieur » : ce peuple modernise ses propres formes.
+- **Les voisins** : pas de toits en selle de Sulawesi ou de Palau (Asie du Sud-Est, Micronésie), qui feraient jadéens.
+
+## 3. La palette par âge
+
+Comme `O` (Sablais) et `A` (Jadéens), en tête de `civ-polynesiens.ts`. Une palette par âge : chaque âge garde la base du précédent et ajoute sa matière.
+
+```ts
+/** Préhistoire : palmes, bois de cocotier, basalte, tapa naturel */
+const P0 = {
+  thatch: 0xbfa26a, thatchD: 0x8f7448, thatchL: 0xd6be86, // palmes sèches (plus grises que le chaume européen 0xdcc080)
+  post: 0x8a6e52, postD: 0x5e4a38, bamboo: 0xb9a86a,       // bois de cocotier, perches
+  basalt: 0x4a4744, basaltL: 0x6a6660, sand: 0xe6dcc2,      // pierre volcanique, sable corallien
+  tapa: 0xe9dcc0, tapaBrown: 0x7a3f22, tapaBlack: 0x2a2624, // étoffe d'écorce, ses deux encres
+  sennit: 0xc8a878, leaf: 0x5e8f3e, fire: 0xffb15c,          // ligatures de fibre, feuillage, feu
+};
+/** Antiquité : la pierre taillée des paepae, le bois sculpté, la nacre */
+const P1 = { ...P0,
+  coral: 0xdcd4c0, coralD: 0xc2b8a2, carved: 0x6b4a32, carvedD: 0x4a3324,
+  ochre: 0xb0683a, nacre: 0xece6e2, nightBlue: 0x24466e, mat: 0xcdb27a, // natte de pandanus
+};
+/** Médiéval : les chefferies (pirogues doubles, pā fortifiés), ligatures noires et rouges, plumes rares */
+const P2 = { ...P1,
+  lashRed: 0x8e3a24, lashBlack: 0x1f1c1a, palisade: 0x7c6448, earth: 0x8a6a4a,
+  sail: 0xd8c49a, pearl: 0x3c3a44, // perle noire (gris-violet)
+};
+/** Industriel : chaux de corail, bois peint, tôle ondulée peinte, coprah et vapeur */
+const P3 = { ...P2,
+  lime: 0xf1ede4, limeD: 0xd9d3c6, paintGreen: 0x4f7a5a, paintRust: 0x9a4a32, paintBlue: 0x3e5f86,
+  iron: 0x8a8f94, ironRust: 0xa65a3a, copra: 0xb89a6a, win: 0x9db4c6, // fenêtres : le bleu-gris du village
+};
+/** Moderne : béton blanc en coque, bois lamellé clair, brise-soleil, verre bleu de nuit */
+const P4 = { ...P3,
+  concrete: 0xece8e0, concreteD: 0xc9c4ba, glulam: 0xc89a6a, glulamD: 0xa07850,
+  glass: 0x7fa3bf, steel: 0x9aa3a8, solar: 0x2c3a52,
+};
+/** Futuriste : coques tressées nacrées, verre perle, voiles solaires, néon d'étoiles */
+const P5 = { ...P4,
+  shell: 0xf4f0ee, shellD: 0xd8d0d4, weave: 0xe2d6c6, pearlGlass: 0xc8d2e0,
+  neon: 0x9a8cff,      // violet-bleu des étoiles (ni le cyan des Jadéens, ni le turquoise des Sablais)
+  neon2: 0xfff0d8,     // blanc de nacre
+  algae: 0x6e9a5a,     // jardins et algues des cités-récifs
+};
+```
+
+Règles de couleur :
+- **Jamais de turquoise** (Sablais) ni de **rouge laqué vif** (Jadéens). Le rouge des ligatures (`lashRed`) est un brun-rouge sourd.
+- Les fenêtres et le verre restent dans le bleu-gris du village (une couleur chaude se prendrait pour une flamme qui vacille).
+- Une calotte bleue se grise un peu (le shader de l'eau la prendrait pour de l'eau, piège déjà vu chez les Sablais).
+- Le **commun recoloré** (sortes sans modèle propre) passe par une table : murs européens (`WALLS` : crème, rose, menthe, ciel, beurre, lavande) → `tapa`, `coral`, `lime`, `mat`, `sand`, `glulam` selon l'âge ; toits (`ROOFS` : terre cuite, sarcelle, rouge, ardoise, brun, chaume) → `thatch`, `thatchD`, `paintRust`, `paintGreen`, `iron`, `carved`. Le turquoise européen (`C.teal`) disparaît.
+
+## 4. Les formes signatures
+
+Trois ou quatre par âge, sur presque chaque bâtiment. Ce qui reste d'un âge à l'autre : **la plateforme** et **le grand toit arrondi**.
+
+| Âge | Formes signatures |
+|---|---|
+| Préhistoire | toit de palmes jusqu'au sol, arrondi aux bouts ; perches ligaturées ; foyer de pierres ; pirogue à balancier tirée sur le sable |
+| Antiquité | **paepae** de basalte sous chaque bâtiment ; fare ovale à poteaux, côtés ouverts et stores de nattes ; frise de tapa brune et noire ; poteaux sculptés aux entrées des grands bâtiments |
+| Médiéval | grandes maisons à planches de rive sculptées et faîte qui dépasse ; **ligatures noires et rouges** en motifs sur les poutres ; palissades et terrasses des pā ; grande pirogue double à voile en pince de crabe |
+| Industriel | murs de **chaux de corail blanche** sur paepae ; toits de palmes ou de tôle peinte (rouille, vert, bleu) qui gardent la forme arrondie ; vérandas à poteaux sculptés ; frises de tapa peintes ; vapeurs à balancier |
+| Moderne | **toits en coque** de béton blanc ou de bois lamellé, inspirés du fale ; côtes de bois dressées (Tjibaou) ; brise-soleil de lattes ; grands motifs de tapa sur les façades ; panneaux solaires |
+| Futuriste | **coques tressées nacrées** posées sur des pilotis au-dessus de l'eau ou des jardins ; voiles solaires comme des voiles de pirogue ; anneaux du compas d'étoiles en néon violet ; jardins d'algues et de taro en terrasses |
+
+## 5. Les âges et les noms
+
+**[À décider]** Les noms des âges : je propose de les **garder** (Préhistoire, Antiquité, Médiéval, Industriel, Moderne, Futuriste : ce sont les époques du jeu, partout), et de changer **la phrase de chaque âge** (`tagline`) :
+
+| Âge | Phrase européenne | Phrase polynésienne (FR) | EN |
+|---|---|---|---|
+| 0 | Feux de camp et huttes | Pirogues et fare de palmes | Canoes and palm fare |
+| 1 | Maisons de tuiles, temples et agoras | Paepae, marae et tarodières | Paepae, marae and taro terraces |
+| 2 | Colombages, églises et châteaux | Chefferies, pirogues doubles et pā | Chiefdoms, double canoes and pā |
+| 3 | Briques, cheminées et gares | Corail, coprah et vapeurs | Coral, copra and steamers |
+| 4 | Tours, éoliennes et parcs | Grands toits de bois, béton et lagons | Great timber roofs, concrete and lagoons |
+| 5 | Arcologies, maglev et fusées | Cités-récifs, nacre et voiles solaires | Reef cities, nacre and solar sails |
+
+**[À décider]** Le nom du peuple affiché : « les Polynésiens » (clair, mais le jeu prétend alors dessiner un peuple réel), ou un nom inventé dans la famille des Sablais et des Jadéens : **« les Nacréens »** (EN « the Pearlfolk »), d'après leur couleur d'accent. Je recommande les Nacréens : même règle que pour les deux peuples des îles, inspirés sans être copiés. Le code garde `polynesiens` dans tous les cas.
+
+Peu de mots polynésiens, et seulement des mots répandus : fare, paepae, marae, va'a, tapa, pā, fono. Ils gardent leur forme en anglais.
+
+Les noms des bâtiments qui changent (`names` de `KINDS`, par âge ; « = » : le nom européen reste). La traduction anglaise suit la même table.
+
+| Sorte | Noms FR (âge 0 → 5) | EN |
+|---|---|---|
+| house | Fare de palmes / Fare sur paepae / Fare pote'e / Maison de corail / Résidence à grand toit / Tour-récif | Palm fare / Fare on a paepae / Oval fare / Coral house / Great-roof residence / Reef tower |
+| farm | Jardin d'ignames / Tarodière / Tarodière en terrasses / Séchoir à coprah / = / = | Yam garden / Taro patch / Taro terraces / Copra dryer / = / = |
+| gather | Feu de camp / Place des danses / Grande place des fêtes / Marché couvert / = / = | = / Dance ground / Great festival ground / Covered market / = / = |
+| temple | — / Marae / Grand marae / Temple de corail / Centre culturel / Dôme des étoiles | — / Marae / Great marae / Coral church / Cultural centre / Dome of the stars |
+| workshop | Tailleur d'herminettes / Atelier de tapa / Atelier des sculpteurs / = / = / = | Adze maker / Tapa workshop / Carvers' workshop / = / = / = |
+| lumber | Abri du bûcheron / Coupe des cocotiers / Scierie / = / = / = | = / Palm cutters / = / = / = / = |
+| quarry | Pierrier / Taille du basalte / Carrière de corail / = / = / = | = / Basalt cutting / Coral quarry / = / = / = |
+| well | Point d'eau / Source captée / Citerne de pierre / = / = / = | = / Tapped spring / Stone cistern / = / = / = |
+| pier | Coin de pêche / Ponton des pirogues / Parc à poissons / Port de pêche / = / Port aquacole | = / Canoe landing / Stone fish weir / = / = / = |
+| harbor | — / Mouillage des pirogues / Port des pirogues doubles / = / = / Port-récif | — / Canoe anchorage / Double-canoe harbour / = / = / Reef harbour |
+| shipyard | — / — / Chantier des va'a / = / = / = | — / — / Va'a yard / = / = / = |
+| lighthouse | — / — / Feu de la passe / = / = / = | — / — / Pass beacon / = / = / = |
+| fishmarket | — / — / Halle aux poissons / = / Marché du lagon / = | — / — / = / = / Lagoon market / = |
+| health | Camp du guérisseur / Fare des remèdes / Maison des soins / = / = / = | = / House of remedies / House of care / = / = / = |
+| school | Cercle des anciens / École des navigateurs / Maison du savoir / = / = / = | = / School of navigators / House of learning / = / = / = |
+| landmark | — / — / Résidence du grand chef / Palais du roi / Musée des voyages / = | — / — / High chief's residence / King's palace / Museum of voyages / = |
+| mill | — / — / Râperie de coco / Huilerie de coprah / = / = | — / — / Coconut grater / Copra oil mill / = / = |
+| manor | — / — / Fare du chef / Maison du chef / = / = | — / — / Chief's fare / Chief's house / = / = |
+| senate | — / Maison du conseil / Fale fono / = / = / = | — / Council house / Fale fono / = / = / = |
+| fire | Guetteurs / Poste des vigies / = / = / = / = | = / Lookouts' post / = / = / = / = |
+| police | — / Poste des gardes / = / = / = / = | (inchangé) |
+| arena | — / Terrain de lutte / Joutes de pirogues / = / = / = | — / Wrestling ground / Canoe jousts / = / = / = |
+| theater | — / Place des chants / Maison des danses / = / = / = | — / Song ground / House of dances / = / = / = |
+| baths | — / Bassins d'eau douce / Bains de source / = / = / = | — / Freshwater pools / Spring baths / = / = / = |
+| acropolis | — / Plateforme des chefs / … (même nom) | — / Chiefs' platform / … |
+| forum | — / Marché du rivage / Halle du marché / = / = / = | — / Shore market / = / = / = / = |
+| tavern | — / — / Fare des conteurs / = / = / = | — / — / Storytellers' fare / = / = / = |
+| triumph | — / — / Trilithe de la victoire / = / = / = | — / — / Victory trilithon / = / = / = |
+| cemetery | Tertre des ancêtres / Paepae des ancêtres / = / = / = / = | = / Ancestors' paepae / = / = / = / = |
+| statue | Pierre dressée / Poteau sculpté / Sculpture de pierre / = / = / = | Standing stone / Carved post / Stone sculpture / = / = / = |
+| fence | Palissade de bambou / Muret de basalte / Clôture de roseaux / = / = / = | Bamboo fence / Basalt wall / Reed fence / = / = / = |
+| lamp | Torche / Torche de bambou / Lampe de bancoulier / = / = / = | = / Bamboo torch / Candlenut lamp / = / = / = |
+| wall, gate | — / Palissade / Remblai du pā / = / = / = (porte : Porte de palissade / Porte du pā / =) | — / Palisade / Pā earthwork / … |
+| arcology | — / … / Arcologie-récif | Reef arcology |
+
+Le **bâton du fondateur** ([lore-enfers.md](lore-enfers.md)) reste un bâton, dessiné comme un bâton d'orateur sculpté. Son nom ne change pas.
+
+## 6. Le Moderne et le Futuriste
+
+Pour que les derniers âges ne redeviennent pas européens :
+- **Moderne** : le village ressemble à une ville du Pacifique d'aujourd'hui qui assume ses formes. Les maisons sont des résidences sous un grand toit en coque (béton blanc ou tôle peinte), à brise-soleil de lattes et vérandas. Les grands bâtiments (temple devenu centre culturel, école devenue université, hôpital, musée) ont des **côtes de bois lamellé dressées** et des toits en coque, comme le Centre Tjibaou et le Parlement de Samoa. Les façades portent de grands motifs de tapa. Les infrastructures sans modèle propre (raffinerie, gare, aéroport, stades) gardent le modèle commun, recoloré.
+- **Futuriste** : les **cités-récifs**. Les tours d'habitation sont des coques tressées nacrées empilées, ceinturées de jardins de taro et d'algues, sur des pilotis qui descendent dans les bassins. Les toits sont des **voiles solaires** tendues comme des voiles de pirogue. Les anneaux du compas d'étoiles brillent en néon violet. L'arcologie est un récif habité en gradins arrondis. Pas de cyan (Jadéens), pas de coupole (Sablais).
+
+## 7. Le choix du peuple (comment il se débloque)
+
+- Champ `world.civ` : `'polynesiens'`, absent = l'Europe. Une vieille sauvegarde se charge en Europe ; une partie polynésienne se recharge polynésienne.
+- Le choix se fait **à la création d'une partie** (une ligne « Peuple » dans la fenêtre de la nouvelle partie, Europe par défaut). Il ne change plus ensuite.
+- **[À décider]** Quand ce choix apparaît :
+  1. **(recommandé)** Pendant le chantier, seulement dans le **bac à sable** dès la vague 1 (pour essayer), puis **pour tous à la création d'une partie** une fois les vagues 1 à 3 fusionnées (ce qu'on voit le plus et ce qui fait passer les âges). Raison : `/bo` montre que la plupart des joueurs s'arrêtent tôt. Réserver le peuple à ceux qui ont fini le jeu le rendrait invisible.
+  2. Seulement après avoir fini le jeu une fois (l'idée notée au backlog, section R) : le bonus pour les joueurs fidèles, mais très peu le verront.
+  3. Après avoir atteint un âge donné dans une partie (par exemple le Médiéval) : entre les deux.
+
+## 8. L'inventaire (sorte × âge)
+
+**P** : propre (à dessiner) · **R** : repris (un modèle existant à adapter) · **C** : commun recoloré (le modèle européen avec la palette) · **Z** : bâti dans une zone de l'allié ou du rival, garde le style de la zone (inchangé) · **—** : n'existe pas à cet âge.
+
+| Sorte | 0 | 1 | 2 | 3 | 4 | 5 | Remarque |
+|---|---|---|---|---|---|---|---|
+| house | P | P | P | P | P | P | toutes les variantes, et les maisons accolées qui fusionnent |
+| gather | P | P | P | P | P | P | 3 × 3 |
+| temple | — | P | P | P | P | P | |
+| workshop | P | P | P | R | P | P | 3 : l'usine des repères (`landmarks.ts`, `pal` polynésienne) ; 5 : rang de la ligne d'horizon (`tier`) |
+| farm | P | R | R | P | C | C | 1-2 : les rizières des Jadéens (`aField`) en tarodières |
+| lumber | P | P | P | C | C | C | |
+| quarry | P | P | P | C | C | C | |
+| well | P | P | P | C | C | C | |
+| health | P | P | P | P | C | P | |
+| school | P | P | P | P | P | P | |
+| landmark | — | — | P | P | P | P | |
+| mill | — | — | P | P | C | C | |
+| manor | — | — | P | P | P | P | |
+| pier | P | P | P | P | C | P | |
+| harbor | — | P | P | P | C | P | |
+| shipyard | — | — | P | P | C | P | |
+| lighthouse | — | — | P | P | C | P | |
+| fishmarket | — | — | P | P | C | P | |
+| pen | P | P | P | C | C | C | |
+| fire | P | P | P | C | C | C | |
+| police | — | P | P | C | C | C | |
+| explorers | — | — | P | P | C | C | |
+| senate | — | P | P | C | P | C | 4 : le fale fono moderne |
+| theater | — | P | P | C | P | C | |
+| arena | — | P | P | C | C | C | |
+| baths | — | P | P | C | C | C | |
+| acropolis | — | P | P | C | C | C | |
+| forum | — | P | P | P | C | C | |
+| tavern | — | — | P | C | C | C | |
+| triumph | — | — | P | P | C | C | |
+| cemetery | P | P | C | C | C | C | sobre, rien de macabre |
+| arcology | — | — | — | — | — | P | |
+| research | — | — | — | — | — | P | |
+| offshore | — | — | — | — | C | P | |
+| terminal | — | — | — | P | C | C | la gare de brique gothique ferait trop européenne |
+| station | — | — | — | R | R | R | la gare des repères (`landmarks.ts`, `pal` polynésienne) |
+| maglev | — | — | — | — | — | R | la gare futuriste des repères |
+| watchtower, barracks, wall, gate | — | P | P | C | C | C | pā, palissades, terrasses |
+| lamp, fence, statue | P | P | P | C | C | C | |
+| pond | — | R | C | C | C | C | 1 : l'étang des jardins jadéens, sans pont en arc |
+| commonSchool | — | — | — | R | R | R | Z, sauf « notre aile » de l’école commune, à notre style (un seul modèle repris pour les trois âges) |
+| stable, apiary, mine, oilwell, refinery, brickworks, carworks, lab, watertower, observatory, airport, heliport, powerplant, racetrack, aerodrome, alpine, stadium, football, basket, tennis, waterpark, funfair, circus, zoo, barber, vfarm, fusion, concord, embassy, tradepost, hedge, flowerbed, bench, paving, fountain, coralpool | C | C | C | C | C | C | aux âges où ils existent |
+| spaceport, frontTower, frontInfirmary, fort, battery, frontForge, garrison, milHospital, soldierClub, garrisonHouse, milHeliport, radar, allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, dispensary, researchCenter, gamesSite | Z | | | | | | chez l'allié ou le rival : inchangés (les bâtiments militaires de la tête de pont prennent la palette) |
+
+Bilan : environ **123 modèles propres** et **9 repris** sur 393 paires. Le reste est recoloré ou garde le style de sa zone. À 15 à 20 modèles par vague, **8 vagues**.
+
+## 9. Les vagues
+
+Vague 0, l'aiguillage (pas de modèle) : `world.civ` et sa sauvegarde, la table de recoloration du commun, l'aiguillage de `getModel` (clé de cache avec le peuple), `CIV_DONE`, le squelette du test de couverture, le choix « Peuple » visible au bac à sable, le peuple dans le signal de partie et la fiche de `/bo` (carte de confidentialité à jour).
+
+| Vague | Modèles | Nombre |
+|---|---|---|
+| 1. Ce qu'on voit le plus (1) | house 0-5, gather 0-5, lumber 0-2, quarry 0-2 | 18 |
+| 2. Ce qu'on voit le plus (2) | temple 1-5, workshop 0-5 (3 repris), farm 0-3 (1-2 repris), well 0-2 | 18 |
+| 3. Les passages d'âge et les monuments | health 0-3 et 5, school 0-5, landmark 2-5, mill 2-3 | 17 |
+| 4. La mer | pier 0-3 et 5, harbor 1-3 et 5, shipyard 2-3 et 5, lighthouse 2-3 et 5, fishmarket 2-3 et 5 | 18 |
+| 5. Services et maisons du chef | pen 0-2, manor 2-5, fire 0-2, police 1-2, explorers 2-3, senate 1-2 et 4 | 17 |
+| 6. Loisirs et vie publique | theater 1-2 et 4, arena 1-2, baths 1-2, acropolis 1-2, forum 1-3, tavern 2, cemetery 0-1, triumph 2-3 | 17 |
+| 7. Le futur et la défense | arcology 5, research 5, offshore 5, terminal 3, station 3-5 (repris), maglev 5 (repris), watchtower 1-2, barracks 1-2, wall 1-2, gate 1-2 | 16 |
+| 8. Décorations et finitions | lamp 0-2, fence 0-2, statue 0-2, pond 1 (repris), notre aile de l'école commune (repris), relecture de tout le commun recoloré sur les planches | 11 et la relecture |
+
+## 10. Ce qui n'est pas un bâtiment (et sa vague)
+
+- **Habitants** (vague 2) : pareu et étoffes de tapa aux premiers âges (couleurs : crème, brun, ocre, noir), chemises à motifs du Pacifique et pareu à l'Industriel et au Moderne, tenues à motifs tressés au Futuriste. Couronnes de fleurs rares (les jours de fête). Rien du cliché « jupe d'herbe ».
+- **Navires** (vague 4) : pêche en pirogue à balancier, commerce et guerre en grande pirogue double (Antiquité, Médiéval), puis vapeur à balancier (Industriel), catamaran à moteur (Moderne), catamaran à foils et voile solaire (Futuriste). Fichier `civShips.ts` sur le modèle d'`asianShips.ts`.
+- **Soldats** (vague 7) : les rôles et leurs règles ne changent pas, seuls les dessins. Guerriers à massue et lance, frondeurs à la place des archers, cavaliers inchangés (les chevaux viennent des expéditions), puis uniformes aux couleurs du blason. Pas de peinture de guerre caricaturale.
+- **Blason** (vague 0) : **[À décider]** un défaut polynésien, je propose **bleu nuit et argent à la vague** (ou à l'étoile, pour les navigateurs). Les deux couleurs existent déjà dans `BLASON_COLORS`, sans turquoise. Le nom d'île par défaut reste « Ceionia ».
+- **Textes** (chaque vague, pour ses bâtiments ; les âges à la vague 0) : noms, phrases des âges, conseils et tutoriel qui citent un bâtiment par son nom, en français et en anglais, sans « ; ».
+- **Cinématiques** (vague 8, **[À décider]** avec l'auteur) : je propose de refaire **l'ouverture** (des voyageurs arrivent en pirogues doubles et s'installent sur l'île, au lieu des nomades : ça colle parfaitement au peuple) et **la traversée** (une flotte de va'a). Le portail et la fin restent neutres. Images Google Flow gratuites (720p : une image fixe, puis l'animer).
+- **Archipel** : les Sablais et les Jadéens restent sur leurs îles, rien ne change chez eux.
+- **Musique** (facultatif, **[À décider]**) : des morceaux par âge aux percussions de bois (tambours à fente, pahu) et chants, si l'auteur le souhaite. Sinon la musique actuelle reste.
+- **Mesure d'audience** (vague 0) : le peuple joué dans le signal de partie et la fiche de `/bo`.
+
+## 11. Les retours de l'auteur
+(à remplir à chaque validation : bible, planches des vagues)
