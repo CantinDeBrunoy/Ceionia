@@ -18,7 +18,7 @@ premier signal (la visite) part à l'ouverture de la page, avant même l'accueil
 aucun aux visites suivantes.
 
 ## Ce qui est mesuré
-Un signal (`POST /api/ping`, texte JSON de moins de 600 octets) contient :
+Un signal (`POST /api/ping`, texte JSON de 1 000 octets au plus, `MAX_BODY` ; 600 avant la version 0.0.16) contient :
 
 | Champ | Sens |
 |---|---|
@@ -38,13 +38,15 @@ Un signal (`POST /api/ping`, texte JSON de moins de 600 octets) contient :
 | `u` | l'état du tutoriel (`Tutorial.audienceState`) : l'étape en cours de la suite principale (`welcome` … `expeditions`), `done` (fini), `skip:<étape>` (« Passer le tutoriel », ou coupé dans les réglages, à cette étape), `off` (désactivé à l'accueil). Absent au bac à sable et dans une partie reprise sans état. Un chapitre en cours ne change rien. Le Worker ne garde qu'une forme lisible (`cleanTuto`). Facultatif (depuis 0.0.9) |
 | `c`, `q` | les conditions remplies vers l'âge suivant et leur nombre (`Sim.ageProgress`, une condition est remplie quand `have >= need`). Absents au dernier âge et au bac à sable. Gardés seulement si `0 ≤ c ≤ q ≤ 64`. Facultatifs (depuis 0.0.9) |
 | `x` | les conditions de l'âge suivant qui manquent encore, en clés stables séparées par des virgules (`ageKey`, `src/sim/sim.ts` : `house`, `exp:mammoth`, `pop`…, voir [ages.md](ages.md)), vide quand tout est rempli ; envoyé avec `c` et `q`, 16 clés et 300 caractères au plus. Le serveur le lit seulement avec `c` et `q`, garde les clés lisibles (`cleanMissing`, sans doublon), et le range dans `sessions.cond_missing` (migration 0008, en tableau JSON). Facultatif (depuis 0.0.12, demande du 9 déc. 2026 : vérifier que l'allègement de l'Antiquité suffit) |
+| `hab`, `bat`, `bois`, `pierre` | le village : habitants (`Sim.pop`), bâtiments hors décorations (`cat` autre que `deco`), bois et pierre en réserve, en entiers (`village` de `AudienceState`, bornés côté jeu par `COUNT_MAX` et `STOCK_MAX`). Facultatifs (depuis 0.0.16, demande du 10 déc. 2026 : savoir si un joueur arrêté à une condition bâtit encore ou piétine). Présent mais pas un entier de 0 à 100 000 (habitants, bâtiments) ou à 1 000 000 000 (réserves) : signal refusé (400, `village`) |
+| `exp` | les expéditions par mission, depuis le début du village (`ExpState.tries`, voir [expeditions.md](expeditions.md)) : `mammoth:2.0.1.1,berries:1.1.0.0` (lancées, réussies, ratées, perdues), seulement les missions déjà lancées, celles de l'âge du village d'abord, 300 caractères au plus (`EXP_CHARS`). Le serveur garde les entrées lisibles (`cleanExp` : identifiant court, quatre entiers de 0 à 9 999, 24 missions au plus, sans doublon) et laisse les autres de côté. Facultatif (depuis 0.0.16) |
 
 **Le signal de visite** (`k: 'visit'`, `sendVisit`, tout au début de `boot` dans `main.ts`, avant le chargement des modèles) ne porte
 que `p`, `l`, `b` et `f` : ni partie, ni âge, ni temps. Il compte les joueurs qui ouvrent la page, y compris ceux qui partent
 pendant l'écran de chargement (le jeu pèse environ 200 Mo) ou à l'accueil sans lancer de partie. Un retour à l'accueil recharge
 la page : il en envoie un de plus (compté dans `visits.visits`). Il respecte le refus de la mesure, comme les autres.
 
-**Jamais** : le nom du joueur, une empreinte du navigateur, le contenu de la partie. Le nom de l'île est tapé par le joueur : il peut contenir n'importe quoi, le back-office l'échappe toujours. **L'adresse IP** n'est jamais écrite : elle sert seulement de
+**Jamais** : le nom du joueur, une empreinte du navigateur, le contenu de la partie (hors les quelques chiffres ci-dessus : âge, conditions, taille du village, expéditions). Le nom de l'île est tapé par le joueur : il peut contenir n'importe quoi, le back-office l'échappe toujours. **L'adresse IP** n'est jamais écrite : elle sert seulement de
 clé aux limiteurs de Cloudflare, qui comptent en mémoire quelques secondes. Le jeu ne contacte aucun autre site : les polices
 (Fraunces, Manrope, licence SIL OFL 1.1, `public/polices/OFL-*.txt`) sont servies par le jeu, plus par Google Fonts.
 
@@ -110,6 +112,7 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   pour `expeditions`, 10 fini ; une étape passée compte comme atteinte, `tutoRank`), et les dernières conditions de l'âge reçues
   (`cond_met`, `cond_total`). Un signal sans ces champs (build d'avant) garde les anciens. `TUTO_STEPS` (`worker/ping.ts`) suit
   `TUTO_TEXT.steps` de `src/ui/tutorial.ts` (un test les compare).
+- **Le village et les expéditions** (demande du 10 déc. 2026 : le joueur 0c268c56 a passé 1 h 29 à 5 conditions sur 6 en Préhistoire, il ne lui manquait que le mammouth, et rien ne disait s'il était bloqué ou s'il bâtissait à son rythme ; l'auteur ne veut pas d'activité à la minute). Sur chaque partie, le dernier village reçu (`pop`, `buildings`, `wood`, `stone`) et celui du premier signal qui le portait, le lancement (`pop_start`, `buildings_start`) : comparés, ils disent si le village a grandi pendant la partie. Les expéditions (`expeditions`, objet JSON) : chaque signal remplace les comptes des missions qu'il porte et garde les autres (`json_patch`), car un signal plein laisse de côté les missions des âges passés. Un signal sans ces champs (build d'avant) garde les anciens.
 - **Le nom de l'île** (champ `n`, demande de l'auteur du 5 déc. 2026) : le dernier reçu est gardé sur le joueur et sur la partie (`isle`, un signal sans nom garde l'ancien). Le back-office le montre dans la liste des joueurs, sur la fiche et pour chaque partie, et dans le panneau du jour. « – » : un joueur qui n'a pas joué depuis la version 0.0.3, la première à l'envoyer.
 - Les limiteurs (`ratelimits` de `wrangler.jsonc`) sont approximatifs et propres à chaque lieu de Cloudflare : ce sont des
   freins, pas des comptes exacts. Les plafonds par jour, eux, sont comptés dans la base.
@@ -134,6 +137,9 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   portait, tableau JSON de clés, `[]` quand tout était rempli ; NULL avant 0.0.12). Un signal sans `x` garde l'ancienne liste.
 - `player_names` (`0009_noms_joueurs.sql`) : `player` (clé), `name`. Les noms donnés depuis le back-office. La purge efface ceux
   des joueurs effacés.
+- `0010_village_expeditions.sql` ajoute à `sessions` : `pop`, `buildings`, `wood`, `stone` (le village au dernier signal qui le
+  portait), `pop_start`, `buildings_start` (au premier), `expeditions` (objet JSON `{ "mammoth": [lancées, réussies, ratées,
+  perdues] }`). NULL avant 0.0.16.
 
 ### Le back-office `/bo`
 - **Connexion par GitHub (OAuth)**, réservée à un seul compte, celui de l'auteur. Plus de clé à garder.
@@ -188,7 +194,13 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   par des pastilles au-dessus de l'entonnoir. Il ne change que l'entonnoir (source de la visite), le tutoriel et ce qui manque
   (source du joueur), pas le reste de la page.
 - **Fiche d'une partie** : colonnes « Tutoriel » (« 4. Maison et puits », « fini », « passé à 5. La production », « désactivé »,
-  `tutoLabel`) et « Conditions » (« 3 / 7 », puis « manque : … » depuis 0.0.12). Une partie guidée porte « (partie guidée) » dans la colonne du lancement.
+  `tutoLabel`) et « Conditions » (« 3 / 7 », puis « manque : … » depuis 0.0.12). Depuis 0.0.16, une expédition qui manque dit ce
+  qu'il en est (« Expédition « Chasser le mammouth » (jamais lancée) », ou « (2 lancées, 1 ratée, 1 en route) », `triesLabel`),
+  la colonne « Village » montre habitants et bâtiments du lancement au dernier signal (« 10 → 34 habitants, 6 → 27 bâtiments »,
+  puis bois et pierre, `villageLabel`), et la colonne « Expéditions » une ligne par mission lancée (« aucune » pour un build
+  qui les envoie sans en avoir, « – » avant). Les noms des missions : `MISSION_NAMES` (`worker/bo.ts`, un test les compare à
+  `MISSIONS`) ; une mission des îles garde son identifiant. Pour lire le cas d'un joueur arrêté : un village qui grandit et un
+  mammouth jamais lancé, il bâtit à son rythme ; un village qui ne bouge plus, il piétine ; un mammouth raté, c'est le hasard. Une partie guidée porte « (partie guidée) » dans la colonne du lancement.
 - **Les parties guidées** (`sessions.guided`, `Report.guided`) : sorties de l'entonnoir, des chiffres du tutoriel (passé,
   suivi, désactivé, étape) et de l'âge atteint (`PLAYED` et `REACHED_SQL` exigent `guided = 0`). Le joueur y rejoue le
   tutoriel exprès, à côté de son vrai village : les compter fausserait le début de partie. Une ligne sous « Le tutoriel » dit
@@ -256,7 +268,10 @@ La base locale vit dans `.wrangler/` (ignoré par git).
 - Une étape ajoutée à la suite principale du tutoriel : l'ajouter à `TUTO_STEPS` et à `TUTO_NAMES` (`worker/bo.ts`) à sa place.
   Le rang « fini » vaut `TUTO_STEPS.length` : les parties déjà rangées gardent l'ancien (10), à corriger par une migration.
 - Un champ ajouté au signal : le lire dans `parsePing` (les champs inconnus sont ignorés), l'ajouter au schéma par une nouvelle
-  migration, et garder les anciens builds valides (champ facultatif).
+  migration, et garder les anciens builds valides (champ facultatif). Vérifier que le signal le plus lourd reste sous `MAX_BODY`
+  (test « le signal le plus lourd ») : le serveur refuse au-delà. Les tests qui écrivent dans `sessions` par `VALUES` sans noms de
+  colonnes prennent une valeur de plus par colonne ajoutée.
+- Une mission ajoutée au jeu : son nom dans `MISSION_NAMES` (`worker/bo.ts`), sinon le back-office montre son identifiant.
 - Le signal de lancement perdu (réseau coupé à ce moment), la partie n'est pas comptée : ses `tick` sont refusés. C'est le prix
   du refus des parties inconnues.
 - Les tests du Worker passent par `node:sqlite` (Node 22.13 ou plus). GitHub y est simulé en remplaçant `fetch`

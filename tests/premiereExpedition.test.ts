@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { World, N, MOUNTAIN_H, setMapSize } from '../src/world/world';
 import { newWorld } from '../src/world/mapgen';
-import { MISSIONS, readExpState } from '../src/sim/missions';
+import { MISSIONS, readExpState, TRY_FAIL, TRY_LOST, TRY_OK, TRY_SENT } from '../src/sim/missions';
 import { Expeditions, ActiveExpedition, readTeamNote } from '../src/sim/expeditions';
 import { Agents } from '../src/sim/agents';
 
@@ -95,5 +95,101 @@ describe('la première expédition d’une partie', () => {
     expect(readExpState({ done: ['herd'], sent: 4 }).sent).toBe(4);
     expect(readExpState({ sent: 'x' }).sent).toBe(0);
     expect(readExpState(undefined).sent).toBe(0);
+  });
+});
+
+describe('la première chasse au mammouth', () => {
+  it('ne peut pas échouer, même si la première expédition de la partie était la cueillette du tutoriel', () => {
+    const v = village(() => 0);
+    const berries = v.ex.start(mission('berries'), 0, 0)!;
+    expect(berries.sure).toBe(true);
+    play(v, berries);
+    // (la suivante, autre que le mammouth, peut échouer)
+    expect(v.ex.sureNext(mission('flint'))).toBe(false);
+    expect(v.ex.sureNext(mission('mammoth'))).toBe(true);
+    const hunt = v.ex.start(mission('mammoth'), 1, 0)!;
+    expect(hunt.sure).toBe(true);
+    expect(v.ex.chance(hunt)).toBe(0);
+    play(v, hunt);
+    expect(v.w.exp.done).toContain('mammoth');
+    // réussie : la chasse refaite n'est plus assurée
+    expect(v.ex.sureNext(mission('mammoth'))).toBe(false);
+  });
+
+  it('une chasse ratée (ancienne partie) : plus d’assurance ; une chasse perdue au rechargement ne la prend pas', () => {
+    const v = village(() => 0);
+    v.w.exp.sent = 3;
+    v.w.exp.tries.mammoth = [2, 0, 0, 2];
+    expect(v.ex.sureNext(mission('mammoth'))).toBe(true);
+    v.w.exp.tries.mammoth = [1, 0, 1, 0];
+    expect(v.ex.sureNext(mission('mammoth'))).toBe(false);
+    const a = v.ex.start(mission('mammoth'), 1, 0)!;
+    expect(a.sure).toBeFalsy();
+    expect(v.ex.chance(a)).toBeGreaterThan(0);
+  });
+
+  it('une ancienne sauvegarde, sans compte, a droit à une chasse assurée si le mammouth n’est pas réussi', () => {
+    const v = village(() => 0);
+    v.w.exp = readExpState({ done: ['herd', 'berries'] });
+    expect(v.w.exp.sent).toBe(2);
+    expect(v.w.exp.tries).toEqual({});
+    expect(v.ex.sureNext(mission('mammoth'))).toBe(true);
+    v.w.exp = readExpState({ done: ['mammoth'] });
+    expect(v.ex.sureNext(mission('mammoth'))).toBe(false);
+  });
+});
+
+describe('le compte des expéditions par mission (mesure d’audience)', () => {
+  it('lancées, réussies, ratées ; une relance après rechargement ne compte pas un départ ; une équipe qui ne repart pas est perdue', () => {
+    const v = village(() => 0);
+    const a = v.ex.start(mission('berries'), 0, 0)!;
+    play(v, a);
+    const b = v.ex.start(mission('herd'), 2, 0)!;
+    play(v, b);
+    expect(v.w.exp.tries.berries).toEqual([1, 1, 0, 0]);
+    expect(v.w.exp.tries.herd).toEqual([1, 0, 1, 0]);
+    // la chasse en route, notée puis relancée : toujours un seul départ
+    const c = v.ex.start(mission('mammoth'), 0, 0)!;
+    const note = readTeamNote(JSON.parse(JSON.stringify(v.ex.teamNotes()[0])))!;
+    v.ex.active.splice(v.ex.active.indexOf(c), 1);
+    v.w.exp.out.splice(v.w.exp.out.indexOf('mammoth'), 1);
+    expect(v.ex.resume([note], 'reload').back).toBe(1);
+    expect(v.w.exp.tries.mammoth[TRY_SENT]).toBe(1);
+    // une équipe qui ne peut pas repartir (déjà en route) : perdue
+    const lost = v.ex.resume([note], 'reload');
+    expect(lost.lost).toEqual(['mammoth']);
+    expect(v.w.exp.tries.mammoth[TRY_LOST]).toBe(1);
+    play(v, v.ex.active[v.ex.active.length - 1]);
+    expect(v.w.exp.tries.mammoth[TRY_OK]).toBe(1);
+    expect(v.w.exp.tries.mammoth[TRY_FAIL]).toBe(0);
+  });
+
+  it('relu d’une sauvegarde : quatre entiers par mission connue, le reste oublié ; les anciennes sauvegardes n’en ont pas', () => {
+    const s = readExpState({ tries: { mammoth: [2, 0, 1, 1], herd: [1, 'x', 0, 0], inconnue: [1, 0, 0, 0], flint: [1, 0, 0], honey: [1, 0, -1, 0] } });
+    expect(s.tries).toEqual({ mammoth: [2, 0, 1, 1] });
+    expect(readExpState({}).tries).toEqual({});
+    expect(readExpState({ tries: 'x' }).tries).toEqual({});
+  });
+});
+
+describe('les équipes en route, gardées avec la partie', () => {
+  it('la sauvegarde les garde, le chargement les relit et les relance, même dans un autre onglet', () => {
+    const v = village(() => 0);
+    const a = v.ex.start(mission('mammoth'), 0, 0)!;
+    v.w.exp.teams = v.ex.teamNotes();
+    // la partie rouverte ailleurs : la sauvegarde seule
+    const w = new World();
+    w.fromJSON(JSON.parse(JSON.stringify(v.w.toJSON())));
+    expect(w.exp.out).toEqual(['mammoth']);
+    const notes = w.exp.teams.map(readTeamNote).filter((n) => !!n);
+    expect(notes).toHaveLength(1);
+    expect(notes[0]!).toMatchObject({ m: 'mammoth', c: 0, sure: true });
+    // (relancée dans le village d'origine, l'équipe d'avant partie)
+    v.ex.active.splice(v.ex.active.indexOf(a), 1);
+    v.w.exp.out.splice(0);
+    expect(v.ex.resume([notes[0]!], 'reload').back).toBe(1);
+    // une ancienne sauvegarde n'en a pas ; une note abîmée est oubliée
+    expect(readExpState({}).teams).toEqual([]);
+    expect(readExpState({ teams: [null, 3, { m: 'mammoth' }] }).teams.map(readTeamNote).filter(Boolean)).toEqual([]);
   });
 });

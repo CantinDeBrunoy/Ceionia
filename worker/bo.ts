@@ -170,6 +170,46 @@ export const COND_NAMES: Record<string, string> = {
 };
 export const condName = (key: string) => COND_NAMES[key] ?? esc(key);
 
+/** Le nom court des missions (`MISSIONS` de src/sim/missions.ts) ; une mission inconnue (îles de l'archipel…) garde son `id` */
+export const MISSION_NAMES: Record<string, string> = {
+  herd: 'Apprivoiser des bêtes', berries: 'La grande cueillette', flint: 'La chasse au silex', honey: 'Le miel sauvage', mammoth: 'Chasser le mammouth',
+  seeds: 'Le blé des collines', horses: 'Les chevaux sauvages', fishing: 'Les grands bancs', springs: 'Les sources chaudes', pugilat: 'L’école du pugilat',
+  kraken: 'Chasser le kraken', portal: 'Le portail de l’autre rive', megalodon: 'Chasser le mégalodon', obsidian: 'La pierre noire du volcan',
+  mine: 'Le filon de la montagne', wolf: 'Le loup des bois', fair: 'Les jongleurs du carrefour', brewer: 'Le maître brasseur', dragon: 'Chasser le dragon',
+  stag: 'La chasse au cerf blanc', caravel: 'La caravelle', spice: 'La route des épices', envoys: 'Les émissaires', truce: 'L’ambassade de la paix',
+  gamesBid: 'La candidature des Jeux', allywar: 'Envoyer des éclaireurs', ascent: 'Monter au cratère', railway: 'Le tracé du chemin de fer',
+  coal: 'Prospection de charbon', motorcar: 'La course automobile', flight: 'Le premier envol', oil: 'L’or noir', galleon: 'Le galion englouti',
+  eruption: 'Le village sous le volcan', summit: 'Expédition au sommet', reef: 'Le récif', stars: 'La pluie d’étoiles', games: 'Organiser les JO',
+  trawl: 'La pêche en haute mer', seafarm: 'Les îles flottantes', rocket: 'Premier vol de fusée', moon: 'Un homme sur la Lune', colony: 'Coloniser une autre planète',
+};
+export const missionName = (id: string) => MISSION_NAMES[id] ?? esc(id);
+
+/** Les expéditions d'une partie (colonne `expeditions`) : { id: [lancées, réussies, ratées, perdues] } ; vide si illisible ou absent */
+export function readExpeditions(json: string | null): Record<string, number[]> {
+  if (!json) return {};
+  try {
+    const o = JSON.parse(json);
+    return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  } catch { return {}; }
+}
+/** « 2 lancées, 1 ratée, 1 en route » : le sort des expéditions d'une mission, les cases vides omises */
+export function triesLabel(t: number[]): string {
+  const [sent = 0, ok = 0, fail = 0, lost = 0] = t.map((v) => Math.floor(Number(v)) || 0), away = sent - ok - fail - lost;
+  const part = (k: number, one: string, many: string) => (k > 0 ? `${k} ${k > 1 ? many : one}` : '');
+  return [part(sent, 'lancée', 'lancées'), part(ok, 'réussie', 'réussies'), part(fail, 'ratée', 'ratées'), part(lost, 'perdue', 'perdues'), part(away, 'en route', 'en route')]
+    .filter(Boolean).join(', ') || 'jamais lancée';
+}
+/**
+ * Le village d'une partie : habitants et bâtiments, au lancement puis au dernier signal (« 12 → 31 habitants »), et ses
+ * réserves ; « – » avant la version 0.0.16, qui ne les envoyait pas
+ */
+export function villageLabel(x: Pick<SessionRow, 'pop' | 'buildings' | 'wood' | 'stone' | 'pop_start' | 'buildings_start'>): string {
+  if (x.pop === null && x.buildings === null) return '–';
+  const grow = (a: number | null, b: number | null, what: string) => (b === null ? '' : `${a !== null && a !== b ? `${n(a)} → ` : ''}${n(b)} ${what}`);
+  const stock = [x.wood !== null ? `bois ${n(x.wood)}` : '', x.stone !== null ? `pierre ${n(x.stone)}` : ''].filter(Boolean).join(' · ');
+  return [grow(x.pop_start, x.pop, 'habitants'), grow(x.buildings_start, x.buildings, 'bâtiments')].filter(Boolean).join('<br>') + (stock ? `<br><small>${stock}</small>` : '');
+}
+
 /** La page du rapport */
 export function reportPage(r: Report): string {
   const t = r.time;
@@ -215,17 +255,26 @@ ${d.players.length ? `<div class="scroll"><table><thead><tr><th>Joueur</th><th>�
 ${d.players.map((x) => `<tr><td><a class="who" href="${href(x.player)}"><i class="dot" style="background:${color(x.player)}"></i>${esc(name(x.player))}</a> <code class="id">${esc(x.player.slice(0, 8))}</code></td><td>${isle(x.isle)}</td><td>${duration(x.seconds)}</td></tr>`).join('')}
 </tbody></table></div>` : '<div>Personne ce jour-là.</div>'}
 <p class="sub">${r.focus ? '' : 'Ces joueurs restent vifs dans les barres, les autres pâlissent. '}Un clic sur un nom montre sa fiche. <a href="/bo">Tout voir</a></p></div>`;
-  // (les conditions qui manquaient à la partie, à son dernier signal)
+  // (les conditions qui manquaient à la partie, à son dernier signal ; une expédition qui manque dit si elle est jamais
+  // partie ou ce qu'il en est advenu, depuis la version 0.0.16 qui envoie le village et les expéditions)
   const missing = (x: SessionRow) => {
     if (!x.cond_missing) return '';
-    try { const ks = JSON.parse(x.cond_missing) as string[]; return ks.length ? `<br><small>manque : ${ks.map(condName).join(', ')}</small>` : ''; } catch { return ''; }
+    const exps = readExpeditions(x.expeditions), known = x.pop !== null || x.expeditions !== null;
+    const label = (k: string) => (known && k.startsWith('exp:') ? `${condName(k)} (${triesLabel(exps[k.slice(4)] ?? [])})` : condName(k));
+    try { const ks = JSON.parse(x.cond_missing) as string[]; return ks.length ? `<br><small>manque : ${ks.map(label).join(', ')}</small>` : ''; } catch { return ''; }
+  };
+  // (les expéditions de la partie : une ligne par mission lancée)
+  const expList = (x: SessionRow) => {
+    const es = Object.entries(readExpeditions(x.expeditions));
+    if (!es.length) return x.pop !== null ? 'aucune' : '–';
+    return es.map(([id, t]) => `${missionName(id)} : ${triesLabel(Array.isArray(t) ? t : [])}`).join('<br>');
   };
   const focusPanel = !f ? '' : `<div class="focus"><h2><i class="dot" style="background:${color(f.player.id)}"></i>${esc(name(f.player.id))} <code class="id">${esc(f.player.id.slice(0, 8))}</code></h2>
 <form class="rename" method="post" action="/bo/nom"><input type="hidden" name="joueur" value="${esc(f.player.id)}"><input name="nom" maxlength="${NAME_MAX}" value="${esc(r.names[f.player.id] ?? '')}" placeholder="${esc(playerName(f.player.id))}" aria-label="Nom du joueur"><button>Renommer</button><span class="id">Vide : son surnom, ${esc(playerName(f.player.id))}.</span></form>
 <div>Venu le ${when(f.player.first_at)}, dernière visite le ${when(f.player.last_at)}. ${duration(f.player.seconds)} de jeu en ${f.player.sessions} partie(s), jusqu'à : ${ageName(f.player.max_age)}. Île : ${isle(f.player.isle)}. Source : ${sourceLabel(f.player.source)}. Langue : ${esc(f.player.lang)}. Version : ${esc(f.player.version)}.</div>
 <div>${mine.length ? 'Temps par âge : ' + mine.map((x) => `${ageName(x.age)} ${duration(x.seconds)}`).join(', ') + '.' : 'Pas de temps compté hors bac à sable.'}</div>
-<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Lancée</th><th>Dernier signal</th><th>Temps</th><th>Âges</th><th>Mode</th><th>Difficulté</th><th>Lancement</th><th>Tutoriel</th><th>Conditions</th><th>Île</th><th>Source</th><th>Version</th></tr></thead><tbody>
-${f.sessions.map((x) => `<tr><td>${when(x.started_at)}</td><td>${when(x.last_at)}</td><td>${duration(x.seconds)}</td><td>${ageName(x.start_age)}${x.max_age > x.start_age ? ' → ' + ageName(x.max_age) : ''}</td><td>${esc(x.mode)}</td><td>${esc(x.difficulty)}</td><td>${x.launch === 'new' ? 'nouvelle partie' : x.launch === 'continue' ? 'sauvegarde reprise' : '–'}${x.guided ? ' <b>(partie guidée)</b>' : ''}</td><td>${tutoLabel(x.tuto)}</td><td>${x.cond_total ? `${x.cond_met} / ${x.cond_total}` : '–'}${missing(x)}</td><td>${isle(x.isle)}</td><td>${sourceLabel(x.source)}</td><td>${esc(x.version)}</td></tr>`).join('')}
+<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Lancée</th><th>Dernier signal</th><th>Temps</th><th>Âges</th><th>Mode</th><th>Difficulté</th><th>Lancement</th><th>Tutoriel</th><th>Conditions</th><th>Village</th><th>Expéditions</th><th>Île</th><th>Source</th><th>Version</th></tr></thead><tbody>
+${f.sessions.map((x) => `<tr><td>${when(x.started_at)}</td><td>${when(x.last_at)}</td><td>${duration(x.seconds)}</td><td>${ageName(x.start_age)}${x.max_age > x.start_age ? ' → ' + ageName(x.max_age) : ''}</td><td>${esc(x.mode)}</td><td>${esc(x.difficulty)}</td><td>${x.launch === 'new' ? 'nouvelle partie' : x.launch === 'continue' ? 'sauvegarde reprise' : '–'}${x.guided ? ' <b>(partie guidée)</b>' : ''}</td><td>${tutoLabel(x.tuto)}</td><td>${x.cond_total ? `${x.cond_met} / ${x.cond_total}` : '–'}${missing(x)}</td><td>${villageLabel(x)}</td><td><small>${expList(x)}</small></td><td>${isle(x.isle)}</td><td>${sourceLabel(x.source)}</td><td>${esc(x.version)}</td></tr>`).join('')}
 </tbody></table></div>
 <p class="sub">Ce joueur est mis en avant dans les barres, les autres pâlissent. <a href="/bo">Tout voir</a></p></div>`;
   // l'entonnoir du début de partie : une barre par marche, à la taille des pages ouvertes, avec la part des pages ouvertes et

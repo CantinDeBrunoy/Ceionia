@@ -3,7 +3,8 @@
  * Un identifiant de joueur tiré au hasard (gardé dans le localStorage), un identifiant par partie lancée, le nom de l'île, et un signal à
  * `POST /api/ping` à l'ouverture de la page (`sendVisit`, avant le chargement), au lancement d'une partie (avec le site d'où vient le
  * joueur, s'il vient d'un autre), à chaque passage d'âge et toutes les 60 s de jeu, onglet visible. Les signaux de partie portent aussi
- * l'état du tutoriel et les conditions remplies vers l'âge suivant. Ni nom, ni empreinte.
+ * l'état du tutoriel, les conditions remplies vers l'âge suivant, la taille du village (habitants, bâtiments, bois, pierre) et le
+ * compte des expéditions par mission. Ni nom, ni empreinte.
  * Le temps ne compte qu'avec un geste du joueur dans les 2 dernières minutes. L'identifiant change au bout de 13 mois.
  * Le joueur peut la refuser (Paramètres › Divers) : l'identifiant est alors effacé. Rien ne part en développement ni dans les tests, sauf `?mesure` en
  * développement (le serveur de Vite renvoie alors /api vers `wrangler dev`, port 8787)
@@ -37,6 +38,13 @@ export interface AudienceState {
    * (`ageKey` : « house », « exp:mammoth », « pop »…) ; null au dernier âge et au bac à sable
    */
   progress?(): { met: number; total: number; missing?: string[] } | null;
+  /** le village : habitants, bâtiments (hors décorations), bois et pierre en réserve */
+  village?(): { pop: number; buildings: number; wood: number; stone: number };
+  /**
+   * les expéditions par mission (`ExpState.tries`) : lancées, réussies, ratées, perdues, les plus utiles d'abord (celles de
+   * l'âge du village) ; seules celles déjà lancées
+   */
+  expeditions?(): [string, number[]][];
 }
 /** `at` : création de l'identifiant (ms) ; refus : `{ off: true }` sans identifiant */
 interface Store { id?: string; at?: number; off?: boolean }
@@ -92,6 +100,11 @@ function wanted(): boolean {
 
 /** conditions qui manquent envoyées au plus (le signal reste sous `MAX_BODY`, worker/ping.ts) */
 export const MISSING_MAX = 16;
+/** plus grand nombre d'habitants ou de bâtiments envoyé, et plus grande réserve (les bornes de `parsePing`, worker/ping.ts) */
+export const COUNT_MAX = 100_000, STOCK_MAX = 1_000_000_000;
+/** caractères du compte des expéditions au plus (champ `exp`) : le signal reste sous `MAX_BODY` */
+export const EXP_CHARS = 300;
+const bound = (v: number, max: number) => Math.max(0, Math.min(max, Math.floor(v) || 0));
 
 /** Le signal envoyé (voir `worker/ping.ts` › `Ping`) */
 export function payload(player: string, session: string, kind: 'start' | 'tick' | 'age', seconds: number, st: AudienceState, launch?: 'new' | 'continue', from?: string) {
@@ -114,6 +127,18 @@ export function payload(player: string, session: string, kind: 'start' | 'tick' 
       o.x = x.join(',');
     }
   }
+  // le village : de quoi voir si le joueur bâtit encore ou s'il piétine (habitants, bâtiments, bois, pierre)
+  const v = st.village?.();
+  if (v) { o.hab = bound(v.pop, COUNT_MAX); o.bat = bound(v.buildings, COUNT_MAX); o.bois = bound(v.wood, STOCK_MAX); o.pierre = bound(v.stone, STOCK_MAX); }
+  // les expéditions : « mammoth:2.0.1.1 » (lancées, réussies, ratées, perdues), les premières d'abord, `EXP_CHARS` au plus
+  const parts: string[] = [];
+  let len = 0;
+  for (const [id, t] of st.expeditions?.() ?? []) {
+    const p = `${id}:${t.map((x) => bound(x, 9999)).join('.')}`;
+    if (len + p.length + 1 > EXP_CHARS) break;
+    parts.push(p); len += p.length + 1;
+  }
+  if (parts.length) o.exp = parts.join(',');
   return JSON.stringify(o);
 }
 

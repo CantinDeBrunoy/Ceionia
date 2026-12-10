@@ -51,6 +51,16 @@ export interface Ping {
    * `ageKey` de src/sim/sim.ts), vide quand tout est rempli ; seulement avec `c` et `q`, absentes avant la version 0.0.12
    */
   x?: string[];
+  /** le village : habitants, bâtiments (hors décorations), bois et pierre en réserve ; absents avant la version 0.0.16 */
+  hab?: number;
+  bat?: number;
+  bois?: number;
+  pierre?: number;
+  /**
+   * les expéditions par mission (« mammoth:2.0.1.1 » : lancées, réussies, ratées, perdues), seulement celles déjà lancées ;
+   * absent avant la version 0.0.16 ou sans expédition
+   */
+  exp?: Record<string, number[]>;
 }
 
 /** Le signal de visite : la page vient de s'ouvrir, avant le chargement et sans partie (joueur, langue, version, site d'où il vient) */
@@ -62,8 +72,8 @@ export interface Visit {
   f?: string;
 }
 
-/** taille maximale d'un signal, en octets */
-export const MAX_BODY = 600;
+/** taille maximale d'un signal, en octets (600 avant la version 0.0.16, qui ajoute le village et les expéditions) */
+export const MAX_BODY = 1000;
 /** secondes créditées au plus par signal (un signal par minute, un peu de marge pour un onglet lent) */
 export const MAX_SECONDS = 120;
 
@@ -106,6 +116,28 @@ export function cleanMissing(v: unknown): string[] | null {
   if (typeof v !== 'string' || v.length > 400) return null;
   return [...new Set(v.split(',').filter((k) => COND_KEY.test(k)))].slice(0, MISSING_MAX);
 }
+/** bornes des chiffres du village : habitants et bâtiments, réserves de bois et de pierre (`COUNT_MAX`, `STOCK_MAX` de src/audience.ts) */
+export const COUNT_MAX = 100_000, STOCK_MAX = 1_000_000_000;
+/** missions gardées au plus par signal, et compte le plus haut d'une case */
+export const EXP_MAX = 24, EXP_COUNT_MAX = 9999;
+const EXP_ENTRY = /^([a-z][A-Za-z0-9]{0,23}):(\d{1,4})\.(\d{1,4})\.(\d{1,4})\.(\d{1,4})$/;
+/**
+ * Le compte des expéditions lu d'un signal (`exp`) : par mission, lancées, réussies, ratées, perdues. Une entrée illisible est
+ * laissée de côté (jamais une raison de refuser le signal) ; null si le champ n'est pas un texte ou ne donne rien
+ */
+export function cleanExp(v: unknown): Record<string, number[]> | null {
+  if (typeof v !== 'string' || v.length > 400) return null;
+  const out: Record<string, number[]> = Object.create(null);
+  let n = 0;
+  for (const e of v.split(',')) {
+    const m = EXP_ENTRY.exec(e);
+    if (!m || out[m[1]]) continue;
+    out[m[1]] = [m[2], m[3], m[4], m[5]].map(Number);
+    if (++n >= EXP_MAX) break;
+  }
+  return n ? out : null;
+}
+const count = (v: unknown, max: number) => v === undefined || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max);
 const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => typeof v === 'string' && (list as readonly string[]).includes(v);
 
 /** Le signal lu d'un texte JSON (une visite, ou un signal de partie), ou la raison du refus */
@@ -134,6 +166,8 @@ export function parsePing(text: string): Ping | Visit | string {
   if (typeof o.b !== 'string' || !VERSION.test(o.b)) return 'version';
   if (o.r !== undefined && o.r !== 'new' && o.r !== 'continue') return 'lancement';
   if (o.g !== undefined && o.g !== 1) return 'partie guidée';
+  // (le village : des entiers positifs bornés, ou rien)
+  if (!count(o.hab, COUNT_MAX) || !count(o.bat, COUNT_MAX) || !count(o.bois, STOCK_MAX) || !count(o.pierre, STOCK_MAX)) return 'village';
   const ping: Ping = { p: o.p, s: o.s, k: o.k, t: o.t, a: o.a, m: o.m, d: o.d, l: o.l, b: o.b };
   if (o.r) ping.r = o.r;
   if (o.g === 1) ping.g = 1;
@@ -152,6 +186,13 @@ export function parsePing(text: string): Ping | Visit | string {
     const x = cleanMissing(o.x);
     if (x) ping.x = x;
   }
+  if (o.hab !== undefined) ping.hab = o.hab;
+  if (o.bat !== undefined) ping.bat = o.bat;
+  if (o.bois !== undefined) ping.bois = o.bois;
+  if (o.pierre !== undefined) ping.pierre = o.pierre;
+  // (les expéditions : une entrée illisible est laissée de côté)
+  const e = cleanExp(o.exp);
+  if (e) ping.exp = e;
   return ping;
 }
 

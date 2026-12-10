@@ -43,6 +43,16 @@ export interface SessionRow {
   cond_missing: string | null;
   /** 1 : la partie guidée (à part du vrai village) ; 0 : une partie ordinaire */
   guided: number;
+  /** le village au dernier signal : habitants, bâtiments (hors décorations), bois et pierre ; null avant 0.0.16 */
+  pop: number | null;
+  buildings: number | null;
+  wood: number | null;
+  stone: number | null;
+  /** habitants et bâtiments au premier signal qui les portait (le lancement) */
+  pop_start: number | null;
+  buildings_start: number | null;
+  /** les expéditions par mission, objet JSON { id: [lancées, réussies, ratées, perdues] } ; null avant 0.0.16 ou sans expédition */
+  expeditions: string | null;
 }
 export interface DayRow { day: string; players: number; seconds: number }
 
@@ -174,7 +184,8 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     // (le joueur choisi : rien sans choix, la liste du batch reste la même)
     db.prepare(`SELECT id, first_at, last_at, seconds, ${REACHED_SQL} AS max_age, lang, version, isle, source, (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id) AS sessions
       FROM players p WHERE id = ?1`).bind(focus),
-    db.prepare(`SELECT started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source, tuto, cond_met, cond_total, guided, cond_missing FROM sessions WHERE player = ?1
+    db.prepare(`SELECT started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source, tuto, cond_met, cond_total, guided, cond_missing,
+      pop, buildings, wood, stone, pop_start, buildings_start, expeditions FROM sessions WHERE player = ?1
       ORDER BY started_at DESC LIMIT ?2`).bind(focus, PAGE),
     db.prepare(`SELECT d.player, d.seconds, p.isle FROM days d LEFT JOIN players p ON p.id = d.player WHERE d.day = ?1
       ORDER BY d.seconds DESC, d.player`).bind(day),

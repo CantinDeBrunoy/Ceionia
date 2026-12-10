@@ -1,7 +1,7 @@
 import { Underground, UZ_STONE, UZ_CRYSTAL, UZ_ICE, UZ_LUSH, UZ_MAGMA } from '../world/underground';
 import { World, N, VEG_FOREST, VEG_ROCKS, VEG_CAVE, VEG_FIELD, VEG_GARDEN, BIOME_DESERT, BIOME_TROPICAL, BIOME_MARSH } from '../world/world';
 import { Agents, Kit } from './agents';
-import { MISSIONS, Mission, Choice, DestKind, Effect, applyEffects, effectSummary, penHerds, redoEffects, RECENT_EVENTS, VOLCANIC, isLegendary } from './missions';
+import { MISSIONS, Mission, Choice, DestKind, Effect, applyEffects, effectSummary, penHerds, redoEffects, RECENT_EVENTS, VOLCANIC, isLegendary, noteTry, TRY_SENT, TRY_OK, TRY_FAIL, TRY_LOST } from './missions';
 import { noteGoalEvent } from './goals';
 import { nearestVolcano, volcanoIsle, volcanoGate, crossTo, landCell } from './volcano';
 import { AGES, KINDS, KindId, isDecor, sizeOf, lineOf, reqLine } from '../build/catalog';
@@ -92,7 +92,10 @@ export interface ActiveExpedition {
    * l'arrivée (sans nouvel imprévu d'arrivée)
    */
   resumeT?: number;
-  /** la première expédition de la partie (`ExpState.sent`) : elle ne peut pas échouer, quel que soit son risque */
+  /**
+   * l'expédition ne peut pas échouer, quel que soit son risque : la première de la partie (`ExpState.sent`), ou la chasse
+   * au mammouth tant qu'aucune n'a échoué (`sureNext`)
+   */
   sure?: boolean;
 }
 
@@ -106,7 +109,7 @@ export interface TeamNote {
   done: number;
   ok: boolean; events: number; seen: string[]; picks: number[]; notes: string[];
   riskK: number; hurt: number; bonus: Effect[]; fate?: boolean;
-  /** la première expédition de la partie, qui ne peut pas échouer (absent : une autre) */
+  /** une expédition qui ne peut pas échouer (la première de la partie, ou le mammouth assuré ; absent : une autre) */
   sure?: boolean;
 }
 
@@ -556,6 +559,7 @@ export class Expeditions {
       const a = this.start(m, n.c, n.age, true);
       if (!a) {
         lost.push(m.id);
+        noteTry(this.world.exp, m.id, TRY_LOST);
         this.onNews?.(reload
           ? tr('{icon} « {title} » n’a pas pu repartir après le rechargement : l’équipe est rentrée au village, son équipement aussi.', { icon: m.icon, title: m.title })
           : tr('{icon} « {title} » n’a pas pu repartir après la traversée : l’équipe est rentrée au village, son équipement aussi.', { icon: m.icon, title: m.title }));
@@ -580,6 +584,17 @@ export class Expeditions {
         : tr('{icon} L’expédition « {title} » reprend la route après la traversée.', { icon: m.icon, title: m.title }));
     }
     return { back, lost };
+  }
+
+  /**
+   * Une équipe qui partirait maintenant pour `m` ne pourrait pas échouer : la première expédition de la partie, ou la chasse
+   * au mammouth (la seule expédition obligatoire de la Préhistoire) tant qu'elle n'est ni réussie ni ratée. Elle part souvent
+   * après la cueillette du tutoriel, qui prenait la première expédition assurée (décision du 10 déc. 2026). Une chasse
+   * perdue en route (rechargement) ne compte pas. Une ancienne sauvegarde, sans compte, a donc droit à une chasse assurée
+   */
+  sureNext(m: Mission): boolean {
+    if (this.world.exp.sent === 0) return true;
+    return m.id === 'mammoth' && !this.done(m) && (this.world.exp.tries.mammoth?.[TRY_FAIL] ?? 0) === 0;
   }
 
   /** `quiet` : sans annoncer le départ (une équipe relancée, voir `resume`) */
@@ -652,9 +667,9 @@ export class Expeditions {
       redo: this.done(m), mounts, air,
     };
     // la première expédition de la partie ne peut pas échouer, quelle que soit la mission (décision de l'auteur du 9 déc. 2026,
-    // pour rapprocher l'Antiquité). Une équipe relancée après un rechargement (`quiet`) n'est pas un
-    // nouveau départ : elle garde ce qu'en dit sa note (`resume`)
-    if (!quiet) { a.sure = this.world.exp.sent === 0; this.world.exp.sent++; }
+    // pour rapprocher l'Antiquité), ni le mammouth tant qu'aucune chasse n'a échoué (`sureNext`). Une équipe relancée après
+    // un rechargement (`quiet`) n'est pas un nouveau départ : elle garde ce qu'en dit sa note (`resume`)
+    if (!quiet) { a.sure = this.sureNext(m); this.world.exp.sent++; noteTry(this.world.exp, m.id, TRY_SENT); }
     // la galère du portail traverse à l'allure d'une galère : loin de l'île, le travail s'allonge d'autant (sinon elle
     // filait d'une rive à l'autre en quelques secondes, et l'on croyait l'équipe téléportée)
     if (c.scene === 'portal') a.extra = Math.max(a.extra, this.portalCrossing(dest) / (PORTAL_SAIL * PORTAL_RETURN) - c.work);
@@ -1018,6 +1033,8 @@ export class Expeditions {
     const text = a.noRoute ? tr('Aucune route par la mer ne mène à l’île depuis la côte d’où l’équipe est partie : elle est rentrée sans rien tenter. Un port bâti sur une côte qui donne sur le large, ou une autre façon de partir, aidera peut-être.') : a.ok ? a.c.winText : a.c.loseText;
     this.world.exp.riding = Math.max(0, this.world.exp.riding - a.mounts);
     if (a.ok && !this.done(a.m)) this.world.exp.done.push(a.m.id);
+    // (le compte par mission, pour la mesure d'audience : sans route, l'équipe n'a rien tenté, elle compte comme perdue)
+    noteTry(this.world.exp, a.m.id, a.noRoute ? TRY_LOST : a.ok ? TRY_OK : TRY_FAIL);
     // l'équipement revient en réserve ; un échec en coûte parfois une pièce
     const gear = this.world.exp.gear, carried = (Object.keys(a.gear) as GearId[]).filter((g) => (a.gear[g] ?? 0) > 0);
     let lost = '';

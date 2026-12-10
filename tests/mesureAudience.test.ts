@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AGE_NAMES, creditedSeconds, MAX_NEW_PLAYERS_DAY, MAX_NEW_VISITS_DAY, MAX_SECONDS, parisDay, parisMidnight, parsePing, readBody, TUTO_STEPS, tutoRank, type Ping, type Visit } from '../worker/ping';
+import { AGE_NAMES, cleanExp, COUNT_MAX, creditedSeconds, MAX_BODY, STOCK_MAX, MAX_NEW_PLAYERS_DAY, MAX_NEW_VISITS_DAY, MAX_SECONDS, parisDay, parisMidnight, parsePing, readBody, TUTO_STEPS, tutoRank, type Ping, type Visit } from '../worker/ping';
 import { dayBefore, duration, loadReport, PAGE, purge } from '../worker/stats';
-import { loginPage, playerColor, playerName, reportPage, sourceLabel, tutoLabel } from '../worker/bo';
+import { loginPage, MISSION_NAMES, playerColor, playerName, reportPage, sourceLabel, triesLabel, tutoLabel, villageLabel } from '../worker/bo';
 import { newSession, sessionValid, SESSION_DAYS, STATE_SECONDS } from '../worker/auth';
 import { backOffice, ping, pingOrigin, recordPing, recordVisit, SOURCE_RE, sourceOf, type Env } from '../worker/index';
 import type { D1Database, D1Statement, RateLimit } from '../worker/d1';
@@ -11,11 +11,12 @@ import { AGES } from '../src/build/catalog';
 import { VERSION } from '../src/version';
 import { audienceOff, ID_DAYS, payload, pingUrl, playerId, referrerHost, sendVisit, setAudienceOff, startAudience, uuid, visitPayload } from '../src/audience';
 import { Tutorial, TUTO_TEXT } from '../src/ui/tutorial';
+import { MISSIONS } from '../src/sim/missions';
 
 // ---------- un faux D1 : la vraie base SQLite en mémoire, avec le schéma des migrations ----------
 function fakeD1(): D1Database & { sql: DatabaseSync } {
   const sql = new DatabaseSync(':memory:');
-  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql', '0004_nom_ile.sql', '0005_source.sql', '0006_visites_tutoriel.sql', '0007_partie_guidee.sql', '0008_conditions_manquantes.sql', '0009_noms_joueurs.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
+  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql', '0004_nom_ile.sql', '0005_source.sql', '0006_visites_tutoriel.sql', '0007_partie_guidee.sql', '0008_conditions_manquantes.sql', '0009_noms_joueurs.sql', '0010_village_expeditions.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
   const stmt = (q: string, v: unknown[] = []): D1Statement & { exec(): unknown[] } => ({
     bind: (...b: unknown[]) => stmt(q, b),
     exec: () => sql.prepare(q).all(...(v as never[])).map((r) => ({ ...r })),
@@ -58,7 +59,7 @@ describe('mesure d’audience : validation des signaux', () => {
     for (const [why, o] of bad) expect(parsePing(js({ ...ok, ...o }))).toBe(why);
     expect(parsePing('{')).toBe('JSON illisible');
     expect(parsePing('[1]')).toBe('pas un objet');
-    expect(parsePing(js({ ...ok, pad: 'x'.repeat(700) }))).toBe('trop long');
+    expect(parsePing(js({ ...ok, pad: 'x'.repeat(1100) }))).toBe('trop long');
   });
   it('les âges du serveur suivent ceux du jeu', () => {
     expect(AGE_NAMES).toEqual(AGES.map((a) => a.name));
@@ -470,7 +471,7 @@ describe('mesure d’audience : rapport calculé par la base', () => {
     pl.run('b', NOW - 4 * day, NOW - 3 * day, 1200, 2, 'en', 'x');
     pl.run('c', NOW - 11 * day, NOW - 10 * day, 60, 0, '<b>', 'x');
     pl.run('d', NOW - 2 * day, NOW - 2 * day, 0, -1, 'fr', 'x');
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, 0, ?, 'normal', 'normal', 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL)");
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, 0, ?, 'normal', 'normal', 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
     se.run('s1', 'a', NOW, NOW, 300, 1); se.run('s2', 'a', NOW - day, NOW - day, 300, 0); se.run('s3', 'b', NOW - 3 * day, NOW - 3 * day, 1260, 2);
     db.sql.exec("INSERT INTO days VALUES ('2026-11-26', 'a', 600), ('2026-11-23', 'b', 1260), ('2026-01-01', 'z', 9)");
     const r = await loadReport(db, NOW);
@@ -496,14 +497,14 @@ describe('mesure d’audience : rapport calculé par la base', () => {
   it('âge atteint en jouant : rouvrir une vieille sauvegarde ne compte pas (cas réel, 27 nov. 2026)', async () => {
     const db = fakeD1();
     db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 4269, 4, 'fr', 'x', 4, NULL, NULL)").run(NOW - 9000, NOW);
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, 'ami', ?, ?, ?, ?, ?, 'normal', 'normal', ?, 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL)");
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, 'ami', ?, ?, ?, ?, ?, 'normal', 'normal', ?, 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
     se.run('o1', NOW - 9000, NOW - 9000, 20, 4, 4, 'continue');
     se.run('o2', NOW - 8900, NOW - 8900, 53, 0, 0, 'new');
     se.run('o3', NOW - 8800, NOW - 7000, 1465, 0, 1, 'continue');
     se.run('o4', NOW - 7000, NOW, 2731, 1, 2, 'continue');
     // un autre joueur n'a fait que rouvrir une partie au Moderne : faute de mieux, cet âge
     db.sql.prepare("INSERT INTO players VALUES ('vieux', ?, ?, 30, 4, 'fr', 'x', 1, NULL, NULL)").run(NOW - 100, NOW - 100);
-    db.sql.prepare("INSERT INTO sessions VALUES ('v1', 'vieux', ?, ?, 30, 4, 4, 'normal', 'normal', 'continue', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL)").run(NOW - 100, NOW - 100);
+    db.sql.prepare("INSERT INTO sessions VALUES ('v1', 'vieux', ?, ?, 30, 4, 4, 'normal', 'normal', 'continue', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)").run(NOW - 100, NOW - 100);
     const r = await loadReport(db, NOW);
     expect(r.ages.map((a) => a.players)).toEqual([0, 0, 1, 0, 1, 0]);
     expect(r.list.find((p) => p.id === 'ami')?.max_age).toBe(2);
@@ -513,7 +514,7 @@ describe('mesure d’audience : rapport calculé par la base', () => {
     db.sql.exec('DELETE FROM player_ages');
     db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 900, 2, 'fr', 'x', 2, NULL, NULL)").run(NOW - 900, NOW);
     db.sql.prepare("INSERT INTO players VALUES ('bac', ?, ?, 600, -1, 'fr', 'x', 1, NULL, NULL)").run(NOW - 600, NOW);
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL)");
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
     se.run('a1', 'ami', NOW, NOW, 600, 0, 2, 'normal', 'normal'); // 200 s dans chacun des trois âges
     se.run('a2', 'ami', NOW, NOW, 300, 2, 2, 'normal', 'normal');
     se.run('b1', 'bac', NOW, NOW, 600, 4, 4, 'sandbox', 'sandbox');
@@ -826,5 +827,95 @@ describe('mesure d’audience : le début de partie (visites, tutoriel, conditio
     expect(of({ menuOff: true, end: 'skip', i: 0 })).toBe('off');
     expect(of({ off: true, guiding: true })).toBeUndefined();
     expect(of({})).toBeUndefined();
+  });
+});
+
+describe('mesure d’audience : le village et les expéditions (bloqué ou à son rythme)', () => {
+  const uid = (i: number) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`;
+  const st = { age: () => 0, mode: () => 'normal' as const, difficulty: () => 'easy' as const, lang: () => 'fr' as const, isle: () => 'Ceionia' };
+  const village = { pop: 23.7, buildings: 14, wood: 152.4, stone: 31 };
+
+  it('côté jeu : habitants, bâtiments, bois et pierre en entiers, les expéditions en clés courtes, et le serveur les lit', () => {
+    const body = payload(uuid(), uuid(), 'tick', 60, { ...st, village: () => village, expeditions: () => [['mammoth', [2, 0, 1, 1]], ['berries', [1, 1, 0, 0]]] });
+    expect(JSON.parse(body)).toMatchObject({ hab: 23, bat: 14, bois: 152, pierre: 31, exp: 'mammoth:2.0.1.1,berries:1.1.0.0' });
+    expect(parsePing(body)).toMatchObject({ hab: 23, bat: 14, bois: 152, pierre: 31, exp: { mammoth: [2, 0, 1, 1], berries: [1, 1, 0, 0] } });
+    // (sans expédition : pas de champ)
+    expect(JSON.parse(payload(uuid(), uuid(), 'tick', 60, { ...st, village: () => village, expeditions: () => [] }))).not.toHaveProperty('exp');
+    // (des chiffres fous côté jeu sont bornés avant de partir : le signal reste valide)
+    expect(parsePing(payload(uuid(), uuid(), 'tick', 60, { ...st, village: () => ({ pop: -3, buildings: 1e9, wood: NaN, stone: 1e12 }) })))
+      .toMatchObject({ hab: 0, bat: COUNT_MAX, bois: 0, pierre: STOCK_MAX });
+  });
+  it('le signal le plus lourd (nom, site, tutoriel, conditions, village, toutes les missions) reste sous la taille acceptée', () => {
+    const tries = MISSIONS.map((m): [string, number[]] => [m.id, [9999, 9999, 9999, 9999]]);
+    const long = Array.from({ length: 40 }, (_, i) => `exp:mission${i}xxxxxxxxxxx`);
+    const heavy = { ...st, isle: () => 'É'.repeat(22), tuto: () => 'skip:expeditions', progress: () => ({ met: 0, total: 40, missing: long }), village: () => ({ pop: 1e9, buildings: 1e9, wood: 1e12, stone: 1e12 }), expeditions: () => tries };
+    const body = payload(uuid(), uuid(), 'start', 0, heavy, 'continue', 'un-site-au-nom-tres-long.example.com');
+    expect(body.length).toBeLessThanOrEqual(MAX_BODY);
+    expect(typeof parsePing(body)).toBe('object');
+  });
+  it('refuse un village faux (pas un entier, négatif, trop grand), laisse de côté une expédition illisible', () => {
+    const bad: object[] = [{ hab: -1 }, { hab: 1.5 }, { hab: '12' }, { hab: COUNT_MAX + 1 }, { bat: -2 }, { bat: null }, { bois: STOCK_MAX + 1 }, { pierre: 0.5 }, { pierre: [] }];
+    for (const o of bad) expect(parsePing(js({ ...ok, ...o }))).toBe('village');
+    // (un ancien build sans ces champs passe)
+    expect(parsePing(js(ok))).not.toHaveProperty('hab');
+    expect(parsePing(js({ ...ok, hab: 0, bat: 0, bois: 0, pierre: 0 }))).toMatchObject({ hab: 0, bat: 0, bois: 0, pierre: 0 });
+    // les expéditions : une entrée illisible est oubliée, jamais le signal
+    expect(cleanExp('mammoth:1.0.1.0,<b>:1.1.1.1,flint:1.2.3,herd:-1.0.0.0,berries:12345.0.0.0,honey:1.1.0.0,mammoth:9.9.9.9')).toEqual({ mammoth: [1, 0, 1, 0], honey: [1, 1, 0, 0] });
+    expect(cleanExp('x'.repeat(401))).toBeNull();
+    expect(cleanExp(42)).toBeNull();
+    expect(cleanExp('rien')).toBeNull();
+    expect(Object.keys(cleanExp(Array.from({ length: 30 }, (_, i) => `m${i}:1.0.0.0`).join(','))!)).toHaveLength(24);
+    expect(parsePing(js({ ...ok, exp: 'n’importe quoi' }))).not.toHaveProperty('exp');
+  });
+  it('gardés sur la partie : le dernier village, celui du lancement, et les expéditions fusionnées par mission', async () => {
+    const db = fakeD1();
+    const row = () => db.sql.prepare('SELECT pop, buildings, wood, stone, pop_start, buildings_start, expeditions FROM sessions WHERE id = ?').get(S) as Record<string, unknown>;
+    await recordPing(db, pingOf({ k: 'start', t: 0, r: 'continue', a: 0, hab: 12, bat: 8, bois: 40, pierre: 5, exp: { berries: [1, 1, 0, 0] } }), NOW);
+    expect(row()).toEqual({ pop: 12, buildings: 8, wood: 40, stone: 5, pop_start: 12, buildings_start: 8, expeditions: '{"berries":[1,1,0,0]}' });
+    // (un signal d'un ancien build garde tout)
+    await recordPing(db, pingOf({ k: 'tick', t: 60, a: 0 }), NOW + 60);
+    expect(row()).toMatchObject({ pop: 12, buildings: 8, expeditions: '{"berries":[1,1,0,0]}' });
+    // le village grandit, le mammouth part : le lancement reste, la cueillette aussi
+    await recordPing(db, pingOf({ k: 'tick', t: 60, a: 0, hab: 30, bat: 21, bois: 3, pierre: 0, exp: { mammoth: [1, 0, 0, 0] } }), NOW + 120);
+    expect(row()).toMatchObject({ pop: 30, buildings: 21, wood: 3, stone: 0, pop_start: 12, buildings_start: 8 });
+    expect(JSON.parse(row().expeditions as string)).toEqual({ berries: [1, 1, 0, 0], mammoth: [1, 0, 0, 0] });
+    await recordPing(db, pingOf({ k: 'tick', t: 60, a: 0, exp: { mammoth: [1, 1, 0, 0] } }), NOW + 180);
+    expect(JSON.parse(row().expeditions as string)).toEqual({ berries: [1, 1, 0, 0], mammoth: [1, 1, 0, 0] });
+    // un signal sans village au lancement (ancien build) : le premier qui le porte fait le village du lancement
+    await recordPing(db, pingOf({ s: uid(5), k: 'start', t: 0, r: 'new', a: 0 }), NOW);
+    await recordPing(db, pingOf({ s: uid(5), k: 'tick', t: 60, a: 0, hab: 4, bat: 2 }), NOW + 60);
+    await recordPing(db, pingOf({ s: uid(5), k: 'tick', t: 60, a: 0, hab: 9, bat: 5 }), NOW + 120);
+    expect(db.sql.prepare('SELECT pop, pop_start, buildings_start, expeditions FROM sessions WHERE id = ?').get(uid(5))).toEqual({ pop: 9, pop_start: 4, buildings_start: 2, expeditions: null });
+  });
+  it('la requête /api/ping refuse un village faux (400) et range un signal juste', async () => {
+    const env: Env = { DB: fakeD1(), PING_IP: limiter(100), PING_LIMIT: limiter(100) };
+    const req = (body: string) => new Request('https://ceionia.test/api/ping', { method: 'POST', body, headers: { 'cf-connecting-ip': '203.0.113.7' } });
+    expect((await ping(req(js({ ...ok, k: 'start', t: 0, hab: 12, bat: 8, exp: 'mammoth:1.0.0.0' })), env, NOW)).status).toBe(204);
+    expect((await ping(req(js({ ...ok, hab: -4 })), env, NOW + 60)).status).toBe(400);
+    expect((await ping(req(js({ ...ok, bois: 1.25 })), env, NOW + 60)).status).toBe(400);
+  });
+  it('dans /bo : le village de chaque partie, ses expéditions, et le mammouth jamais lancé ou lancé et raté', async () => {
+    const db = fakeD1();
+    // joueur 1 : bloqué au mammouth, jamais lancé, le village grandit ; joueur 2 : le mammouth raté deux fois, perdu une fois
+    await recordPing(db, pingOf({ p: uid(1), s: uid(11), k: 'start', t: 0, r: 'new', a: 0, c: 5, q: 6, x: ['exp:mammoth'], hab: 10, bat: 6, bois: 20, pierre: 4 }), NOW);
+    await recordPing(db, pingOf({ p: uid(1), s: uid(11), k: 'tick', t: 60, a: 0, c: 5, q: 6, x: ['exp:mammoth'], hab: 34, bat: 27, bois: 210, pierre: 80, exp: { berries: [1, 1, 0, 0] } }), NOW + 60);
+    await recordPing(db, pingOf({ p: uid(2), s: uid(12), k: 'start', t: 0, r: 'new', a: 0, c: 5, q: 6, x: ['exp:mammoth'], hab: 18, bat: 11, exp: { mammoth: [4, 0, 2, 1] } }), NOW);
+    const one = reportPage(await loadReport(db, NOW + 100, 0, uid(1)));
+    expect(one).toContain('<th>Village</th><th>Expéditions</th>');
+    expect(one).toContain('10 → 34 habitants<br>6 → 27 bâtiments<br><small>bois 210 · pierre 80</small>');
+    expect(one).toContain('manque : Expédition « Chasser le mammouth » (jamais lancée)');
+    expect(one).toContain('La grande cueillette : 1 lancée, 1 réussie');
+    const two = reportPage(await loadReport(db, NOW + 100, 0, uid(2)));
+    expect(two).toContain('manque : Expédition « Chasser le mammouth » (4 lancées, 2 ratées, 1 perdue, 1 en route)');
+    expect(two).toContain('Chasser le mammouth : 4 lancées, 2 ratées, 1 perdue, 1 en route');
+    expect(two).toContain('18 habitants<br>11 bâtiments');
+    // une partie d'avant (ni village ni expéditions) : rien n'est inventé
+    expect(villageLabel({ pop: null, buildings: null, wood: null, stone: null, pop_start: null, buildings_start: null })).toBe('–');
+    expect(triesLabel([])).toBe('jamais lancée');
+    expect(triesLabel([1, 0, 0, 0])).toBe('1 lancée, 1 en route');
+  });
+  it('les noms des missions du back-office suivent ceux du jeu', () => {
+    for (const m of MISSIONS) if (MISSION_NAMES[m.id]) expect(MISSION_NAMES[m.id]).toBe(m.title);
+    for (const id of Object.keys(MISSION_NAMES)) expect(MISSIONS.some((m) => m.id === id)).toBe(true);
   });
 });

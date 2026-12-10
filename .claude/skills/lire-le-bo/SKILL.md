@@ -20,7 +20,7 @@ Plusieurs requêtes séparées par `;`, **sur une seule ligne** (sous Windows, w
 | Table | Une ligne par | À savoir |
 |---|---|---|
 | `players` | joueur (UUID tiré au hasard) | `seconds` de jeu, `max_age` (-1 : bac à sable seulement), `source` (`itch`, `site`, `site:<hôte>`, vide avant la 0.0.8), `lang`, `isle` |
-| `sessions` | partie lancée (neuve ou reprise) | `mode`, `difficulty`, `launch` (`new` / `continue`), `start_age`, `max_age`, `tuto` (étape, `done`, `skip:<étape>`, `off`), `tuto_rank`, `cond_met` / `cond_total`, `guided` (1 : prologue rejoué à part) |
+| `sessions` | partie lancée (neuve ou reprise) | `mode`, `difficulty`, `launch` (`new` / `continue`), `start_age`, `max_age`, `tuto` (étape, `done`, `skip:<étape>`, `off`), `tuto_rank`, `cond_met` / `cond_total`, `cond_missing` (clés JSON de ce qui manque), `guided` (1 : prologue rejoué à part), depuis 0.0.16 `pop` / `buildings` / `wood` / `stone` (village au dernier signal), `pop_start` / `buildings_start` (au lancement), `expeditions` (JSON `{ id: [lancées, réussies, ratées, perdues] }`) |
 | `visits` | joueur qui a ouvert la page (depuis la 0.0.9) | compte aussi ceux qui partent pendant le chargement |
 | `days` | joueur et jour (heure de Paris) | temps de jeu du jour |
 | `player_ages` | joueur et âge | temps passé dans chaque âge |

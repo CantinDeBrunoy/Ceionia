@@ -1227,12 +1227,34 @@ export interface ExpState {
    * échouer (`ActiveExpedition.sure`, décision de l'auteur du 9 déc. 2026). Anciennes sauvegardes : le nombre de réussies
    */
   sent: number;
+  /**
+   * le compte des expéditions par mission (`id`) : lancées, réussies, ratées, perdues (`TRY_*`). Une équipe perdue ne revient
+   * pas : elle n'a pas pu repartir après un rechargement, ou n'a trouvé aucune route par la mer jusqu'à l'île visitée. Les
+   * relances après un rechargement ne comptent pas un nouveau départ. Sert à la mesure d'audience (signal `ex`) et au
+   * mammouth assuré (`Expeditions.start`). Anciennes sauvegardes : vide
+   */
+  tries: Record<string, number[]>;
+  /**
+   * les équipes en route au moment de la sauvegarde (`TeamNote` de src/sim/expeditions.ts, relues par `readTeamNote`) :
+   * elles repartent au chargement, même dans un autre onglet ou le lendemain. Anciennes sauvegardes : vide
+   */
+  teams: unknown[];
 }
+
+/** Les cases de `ExpState.tries` : lancées, réussies, ratées, perdues */
+export const TRY_SENT = 0, TRY_OK = 1, TRY_FAIL = 2, TRY_LOST = 3;
+/** Compte une expédition de la mission `id` dans la case `k` (`TRY_*`) */
+export function noteTry(s: ExpState, id: string, k: number) {
+  const t = (s.tries[id] ??= [0, 0, 0, 0]);
+  t[k]++;
+}
+/** équipes en route gardées au plus dans la sauvegarde (il y en a `MAX_TEAMS` au plus) */
+const TEAMS_KEPT = 12;
 
 /** Imprévus récents dont on se souvient (les deux ou trois dernières expéditions) */
 export const RECENT_EVENTS = 6;
 
-export const newExpState = (): ExpState => ({ done: [], perks: [], herd: [], bonus: { food: 0, water: 0, jobs: 0, joy: 0 }, temp: [], clock: 0, gear: emptyStock(), away: emptyStock(), craft: [], craftT: 0, riding: 0, recent: [], sea: 1, foal: 0, out: [], sent: 0 });
+export const newExpState = (): ExpState => ({ done: [], perks: [], herd: [], bonus: { food: 0, water: 0, jobs: 0, joy: 0 }, temp: [], clock: 0, gear: emptyStock(), away: emptyStock(), craft: [], craftT: 0, riding: 0, recent: [], sea: 1, foal: 0, out: [], sent: 0, tries: {}, teams: [] });
 
 /** Relit l'état sauvegardé (anciennes sauvegardes : état vierge) */
 export function readExpState(d: any): ExpState {
@@ -1271,6 +1293,14 @@ export function readExpState(d: any): ExpState {
   s.out = Array.isArray(d.out) ? d.out.filter((x: any) => ids.has(x)) : [];
   // (une sauvegarde d'avant ce compte : une partie qui a déjà réussi une expédition n'a plus sa première à venir)
   s.sent = typeof d.sent === 'number' && Number.isFinite(d.sent) ? Math.max(0, Math.floor(d.sent)) : s.done.length;
+  // (le compte par mission : quatre entiers positifs par mission connue ; une entrée abîmée est oubliée)
+  if (d.tries && typeof d.tries === 'object') {
+    for (const [id, t] of Object.entries(d.tries)) {
+      if (ids.has(id) && Array.isArray(t) && t.length === 4 && t.every((x) => Number.isInteger(x) && x >= 0)) s.tries[id] = [...(t as number[])];
+    }
+  }
+  // (les équipes en route : relues une à une par `readTeamNote` au chargement de la partie)
+  s.teams = Array.isArray(d.teams) ? d.teams.filter((x: unknown) => x && typeof x === 'object').slice(0, TEAMS_KEPT) : [];
   return s;
 }
 

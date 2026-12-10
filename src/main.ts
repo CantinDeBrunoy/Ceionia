@@ -78,7 +78,7 @@ import { isStation } from './sim/freight';
 import { allyIsle, allyView, onAllyIsle, allyPostReady, allyHarborSpot } from './sim/allyLand';
 import { SpotBeacon } from './render/spotBeacon';
 import { AGES, BUILD_CATS, KINDS, KIND_ORDER, Building, sizeOf, lineOf, type KindId } from './build/catalog';
-import { MISSIONS, VICTORY, applyEffects } from './sim/missions';
+import { MISSIONS, VICTORY, applyEffects, noteTry, TRY_LOST } from './sim/missions';
 import { hasPerk, WAKE_WARN, SAT_WAKE_WARN } from './sim/legacy';
 import { stepGoals, rewardEffects, type GoalCtx } from './sim/goals';
 import { SpaceCast, showVictory, showVoyage } from './ui/spaceViews';
@@ -647,12 +647,16 @@ class Game implements UIHost {
       if (w.sandbox) this.sim.age = Math.max(0, Math.min(AGES.length - 1, Math.round(startAge) || 0));
     }
     this.war.load(w.war);
-    // les équipes en route ne sont pas sauvegardées. Celles notées avant un rechargement dans le même onglet repartent (seulement
-    // celles que la sauvegarde savait en route : une partie neuve n'hérite de rien) ; les autres sont dites rentrées au
-    // chargement (`warnLostTeams`)
+    // les équipes en route repartent : celles notées avant un rechargement dans le même onglet (la traversée en garde la
+    // raison), sinon celles de la sauvegarde (`ExpState.teams`, depuis le 10 déc. 2026 : avant, un onglet fermé les perdait).
+    // Seulement celles que la sauvegarde savait en route : une partie neuve n'hérite de rien. Les autres sont dites rentrées
+    // au chargement (`warnLostTeams`) et comptées perdues
     const out = w.exp.out.splice(0);
+    const kept = w.exp.teams.splice(0).map(readTeamNote).filter((n): n is TeamNote => !!n);
+    if (!this.lateTeams.length && kept.length) { this.lateTeams = kept; lateWhy = 'reload'; }
     this.lateTeams = this.lateTeams.filter((n) => { const i = out.indexOf(n.m); if (i < 0) return false; out.splice(i, 1); return true; });
     this.lostTeams = out;
+    for (const id of out) noteTry(w.exp, id, TRY_LOST);
     // le bâton du fondateur d'une partie d'avant lui : repris si le roi est tombé, volé si les Enfers ont été vus, sinon sur la place
     // (le vol viendra en son temps, jamais à l'improviste : voir `sim/staff.ts`)
     if (w.staff === null) w.staff = staffOfOld({ kingFallen: hellFallen(w), hellSeen: this.war.visited || this.war.intro === 'seen' });
@@ -1190,6 +1194,8 @@ class Game implements UIHost {
   }
   buildSave(): SaveData {
     this.world.war = this.war.save();
+    // (les équipes en route, avec la partie : elles repartent au chargement, même dans un autre onglet)
+    this.world.exp.teams = this.expeditions.teamNotes();
     return { v: 1, map: this.world.mapId, seed: this.world.seed, world: this.world.toJSON(), age: this.sim.age, pop: this.sim.pop, ...clockOf(this.time), settings: this.settings(), savedAt: Date.now() };
   }
   /** La sauvegarde du lancement était illisible (la raison) : mise de côté, une partie neuve commence ; dit une fois au joueur */
@@ -1303,6 +1309,17 @@ class Game implements UIHost {
       progress: () => {
         const ap = this.sim.ageProgress();
         return ap ? { met: ap.items.filter((i) => i.have >= i.need).length, total: ap.items.length, missing: ap.items.filter((i) => i.have < i.need).map(ageKey) } : null;
+      },
+      village: () => {
+        let buildings = 0;
+        for (const b of this.world.buildings.values()) if (KINDS[b.kind].cat !== 'deco') buildings++;
+        return { pop: this.sim.pop, buildings, wood: this.world.wood, stone: this.world.stone };
+      },
+      // (les missions de l'âge du village d'abord, puis des âges d'avant : si le signal est plein, ce sont elles qui comptent)
+      expeditions: () => {
+        const ageOf = (id: string) => MISSIONS.find((m) => m.id === id)?.age ?? 0, now = this.sim.age;
+        const rank = (id: string) => (ageOf(id) === now ? -1 : now - ageOf(id));
+        return Object.entries(this.world.exp.tries).sort((a, b) => rank(a[0]) - rank(b[0]));
       },
     }, this.launched);
   }
