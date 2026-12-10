@@ -6,12 +6,16 @@ import { mats } from './materials';
 import { Puffs } from './particles';
 import { freighter } from './models';
 import { rod, sail3, sailor, shipHull, triGeo, type V3 } from './models/orientShips';
+import { harborBerths, harborsOf, stepSailing, type Berth, type Sailing } from './berths';
+import { harbored } from '../sim/fleet';
 
 /**
  * La circulation en mer : les navires de l'époque qui sortent des chantiers navals (caravelle, galion, vapeur, cargo, navire
  * futuriste à foils) et les bateaux de pêche des halles aux poissons. Chacun gagne le large par le chenal le plus long (la
  * rivière, la côte) en rapetissant à l'horizon, reste quelque temps au loin, puis revient par la même route et se dissout
- * dans la grève. Les navires des ports (voir `Transports`) restent à quai ; ceux-ci ne font que passer
+ * dans la grève. S'il y a un port à portée (`HARBOR_REACH`) qui a un poste libre avec un chenal vers le large, le navire y
+ * est amarré : il reste à quai, appareille, gagne le large et revient s'y amarrer (`berths.ts`). Les navires des ports
+ * (voir `Transports`) restent à quai
  */
 export type VesselKind = 'caravel' | 'galleon' | 'steamer' | 'cargo' | 'hydro';
 
@@ -308,6 +312,10 @@ interface Vessel {
   root: THREE.Group;
   kind: VesselKind;
   funnel: THREE.Vector3 | null;
+  /** son poste au port (sinon il part de la grève et s'y dissout au retour) */
+  berth: Berth | null;
+  /** au port, son va-et-vient (voir `stepSailing`) */
+  sail: Sailing | null;
   state: 'wait' | 'out' | 'away' | 'in';
   t: number;
   /** distance parcourue le long du chemin, en points (un tous les demi-cases) */
@@ -332,6 +340,8 @@ const FADE = 8;
 /** Eau où l'on appareille : la moindre eau près du quai (comme `shipRoute`) */
 const NAV = -0.08;
 const SEARCH = 9;
+/** Un chantier ou une halle aux poissons envoie ses navires au port s'il est à tant de cases au plus (de centre à centre) */
+export const HARBOR_REACH = 30;
 
 export class SeaTraffic {
   group = new THREE.Group();
@@ -369,15 +379,49 @@ export class SeaTraffic {
 
   private geoOf(kind: VesselKind) { return vesselModel(kind); }
 
-  private makeVessel(kind: VesselKind, size: number, t: number): Vessel {
+  private makeVessel(kind: VesselKind, size: number, t: number, berth: Berth | null = null): Vessel {
     const g = this.geoOf(kind), root = new THREE.Group(), mesh = new THREE.Mesh(g.geo, mats.body);
     mesh.castShadow = true;
     root.add(mesh);
-    root.visible = false;
+    root.visible = !!berth;
     root.scale.setScalar(size);
     this.group.add(root);
-    return { root, kind, funnel: g.funnel ? new THREE.Vector3(...g.funnel) : null, state: 'wait', t, s: 0, heading: 0, size };
+    const sail: Sailing | null = berth ? { state: 'docked', t, s: 0, heading: berth.quay } : null;
+    return { root, kind, funnel: g.funnel ? new THREE.Vector3(...g.funnel) : null, berth, sail, state: 'wait', t, s: 0, heading: berth?.quay ?? 0, size };
   }
+
+  /**
+   * Les postes des ports pour les navires des chantiers et de la pêche (par bâtiment, un par navire, null : pas de port à
+   * portée ou plus de poste libre). Les premiers postes de chaque port sont à notre flotte de guerre (`harbored`), ceux qui
+   * restent vont au plus proche, chantiers et halles dans l'ordre de leur numéro
+   */
+  private assign(fleet: number, age: number): Map<number, (Berth | null)[]> {
+    const w = this.world, ports = harborsOf(w), kept = harbored(fleet, ports.length);
+    const key = `${ports.map((b) => `${b.id}:${b.x}:${b.z}:${b.rot}`).join(',')}|${kept.join(',')}|${w.visVersion}|${age >= 2}`;
+    if (this.booked && this.booked.key === key) return this.booked.map;
+    const map = new Map<number, (Berth | null)[]>(), next = kept.slice();
+    const users = [...w.buildings.values()].filter((b) => b.kind === 'shipyard' || b.kind === 'fishmarket').sort((a, b) => a.id - b.id);
+    for (const u of users) {
+      const s = u.kind === 'shipyard' ? 3 : 2, mx = u.x + s / 2, mz = u.z + s / 2, out: (Berth | null)[] = [];
+      for (let i = 0; i < (u.kind === 'shipyard' ? 2 : 1); i++) {
+        let best: { j: number; d: number } | null = null;
+        ports.forEach((p, j) => {
+          const d = Math.hypot(p.x + 1.5 - mx, p.z + 1.5 - mz), bs = harborBerths(w, p);
+          if (d > HARBOR_REACH || (best && d >= best.d)) return;
+          // (le premier poste libre qui a un chenal)
+          while (next[j] < bs.length && !bs[next[j]].path.length) next[j]++;
+          if (next[j] < bs.length) best = { j, d };
+        });
+        if (!best) { out.push(null); continue; }
+        const j = (best as { j: number }).j;
+        out.push(harborBerths(w, ports[j])[next[j]++]);
+      }
+      map.set(u.id, out);
+    }
+    this.booked = { key, map };
+    return map;
+  }
+  private booked: { key: string; map: Map<number, (Berth | null)[]> } | null = null;
 
   private dropLane(l: Lane) { for (const v of l.vessels) this.group.remove(v.root); }
 
@@ -385,14 +429,16 @@ export class SeaTraffic {
    * Chaque chantier naval arme deux navires de l'époque, chaque halle aux poissons un bateau de pêche ; le chenal se refait quand
    * le terrain change (visVersion) ou que l'âge change le navire
    */
-  update(dt: number, age: number) {
+  update(dt: number, age: number, fleet = 0) {
     const w = this.world, live = new Set<number>();
     this.clock += dt;
+    const booked = age >= 2 ? this.assign(fleet, age) : null;
     for (const b of w.buildings.values()) {
       const yard = b.kind === 'shipyard', market = b.kind === 'fishmarket';
       if ((!yard && !market) || age < 2) continue;
       live.add(b.id);
-      const a = Math.min(5, age), key = `${b.x}|${b.z}|${a}|${w.visVersion}`;
+      const berths = booked?.get(b.id) ?? [];
+      const a = Math.min(5, age), key = `${b.x}|${b.z}|${a}|${w.visVersion}|${berths.map((x) => (x ? `${x.x.toFixed(2)}:${x.z.toFixed(2)}` : '-')).join(',')}`;
       let lane = this.lanes.get(b.id);
       if (lane && lane.key !== key) { this.dropLane(lane); this.lanes.delete(b.id); lane = undefined; }
       if (!lane) {
@@ -400,17 +446,40 @@ export class SeaTraffic {
         this.lanes.set(b.id, lane);
         const s = yard ? 3 : 2, near = this.waterNear(b.x, b.z, s);
         const path = near ? this.route(w, near.at, near.f[0], near.f[1]).map(([x, z]) => new THREE.Vector3(x, 0, z)) : [];
-        // un chenal trop court n'a pas de navire : rien à voir partir
-        if (path.length > 12) {
-          lane.path = path;
-          const kinds = yard ? [merchantKind(a, 0), merchantKind(a, 1)] : [fisherKind(a)];
-          kinds.forEach((k, i) => lane!.vessels.push(this.makeVessel(k, yard ? YARD_SIZE : FISH_SIZE, 4 + i * 22 + (b.id % 5) * 3)));
-        }
+        const kinds = yard ? [merchantKind(a, 0), merchantKind(a, 1)] : [fisherKind(a)];
+        // un chenal trop court n'a pas de navire : rien à voir partir (sauf ceux qui ont un poste au port, qui ont le leur)
+        if (path.length > 12) lane.path = path;
+        kinds.forEach((k, i) => {
+          if (berths[i] || path.length > 12) lane!.vessels.push(this.makeVessel(k, yard ? YARD_SIZE : FISH_SIZE, 4 + i * 22 + (b.id % 5) * 3, berths[i] ?? null));
+        });
       }
-      for (const v of lane.vessels) this.step(v, lane.path, b.id, dt);
+      for (const v of lane.vessels) { if (v.berth) this.stepBerthed(v, b.id, dt); else this.step(v, lane.path, b.id, dt); }
     }
     for (const [id, lane] of this.lanes) if (!live.has(id)) { this.dropLane(lane); this.lanes.delete(id); }
     this.smoke.update(dt);
+  }
+
+  /** Un navire amarré au port : à quai, puis au large, puis de retour à quai (`stepSailing`) */
+  private stepBerthed(v: Vessel, id: number, dt: number) {
+    const k = stepSailing(v.sail!, v.berth!, dt, SPEED[v.kind] * 2, this.v, () => 25 + Math.random() * 25, () => 14 + Math.random() * 26);
+    v.state = v.sail!.state === 'docked' ? 'wait' : v.sail!.state;
+    v.root.visible = k > 0;
+    if (!k) return;
+    v.heading = v.sail!.heading;
+    this.place(v, id, k, dt);
+  }
+
+  /** Pose le navire en `this.v`, à sa taille × k, qui tangue ; la fumée de sa cheminée */
+  private place(v: Vessel, id: number, k: number, dt: number) {
+    v.root.scale.setScalar(v.size * k);
+    const t = this.clock;
+    v.root.position.set(this.v.x, this.waterY(this.v.x, this.v.z) + Math.sin(t * 1.1 + id) * 0.006, this.v.z);
+    v.root.rotation.set(Math.sin(t * 0.8 + id) * 0.01, v.heading, Math.sin(t * 0.9 + id * 2) * 0.015);
+    if (v.funnel && Math.random() < dt * (v.state === 'wait' ? 2 : 7)) {
+      v.root.updateMatrixWorld();
+      const q = v.funnel.clone().applyMatrix4(v.root.matrixWorld);
+      this.smoke.spawn(q.x, q.y, q.z, 0, 0.35, 0, 0.06, 3.5, SMOKE, 0, { grow: 3, drag: 0.2, wind: 0.25, alpha: 0.6 });
+    }
   }
 
   private step(v: Vessel, path: THREE.Vector3[], id: number, dt: number) {
@@ -431,15 +500,6 @@ export class SeaTraffic {
     const wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
     v.heading += wrap(want - v.heading) * Math.min(1, dt * 1.5);
     // il sort de la grève en grandissant, et se fond à l'horizon
-    const k = Math.max(0.001, Math.min(1, v.s / FADE, (L - v.s) / FADE));
-    v.root.scale.setScalar(v.size * k);
-    const t = this.clock;
-    v.root.position.set(this.v.x, this.waterY(this.v.x, this.v.z) + Math.sin(t * 1.1 + id) * 0.006, this.v.z);
-    v.root.rotation.set(Math.sin(t * 0.8 + id) * 0.01, v.heading, Math.sin(t * 0.9 + id * 2) * 0.015);
-    if (v.funnel && Math.random() < dt * 7) {
-      v.root.updateMatrixWorld();
-      const q = v.funnel.clone().applyMatrix4(v.root.matrixWorld);
-      this.smoke.spawn(q.x, q.y, q.z, 0, 0.35, 0, 0.06, 3.5, SMOKE, 0, { grow: 3, drag: 0.2, wind: 0.25, alpha: 0.6 });
-    }
+    this.place(v, id, Math.max(0.001, Math.min(1, v.s / FADE, (L - v.s) / FADE)), dt);
   }
 }

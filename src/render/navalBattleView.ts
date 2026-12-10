@@ -3,7 +3,9 @@ import { World, SEA } from '../world/world';
 import type { People } from '../world/archipelago';
 import { navalSites, warshipKind, WEAPON, DEEP, type ShipWeapon } from '../sim/navalConflict';
 import { NavalBattle, NShip, START, FLEE, type NavalKind } from '../sim/navalBattle';
-import { shipClass } from '../sim/fleet';
+import { harbored, shipClass } from '../sim/fleet';
+import { harborBerths, harborsOf, stepSailing, waterAt, type Berth, type Sailing } from './berths';
+import type { Building } from '../build/catalog';
 import { warshipModel, debrisGeo } from './warships';
 import { ourShipModel, pirateLook } from './models/ourShips';
 import { vesselModel, merchantKind } from './seaTraffic';
@@ -349,15 +351,19 @@ export class NavalBattleView {
 }
 
 /**
- * Nos navires de guerre au mouillage (chantier B) : deux au plus devant chaque chantier naval, à flot sur l'eau la plus proche
- * (à leur classe de l'âge du village : ils se modernisent d'eux-mêmes). Cachés pendant une bataille navale
+ * Nos navires de guerre au mouillage (chantier B) : abrités au port, trois par port, à leurs postes le long du quai
+ * (`harborBerths`) ; de temps en temps, l'un d'eux (un seul par port à la fois) appareille, gagne le large par le chenal du
+ * poste et revient s'amarrer. Ceux qui n'ont pas de port (ancienne partie, port démoli, pas de poste) mouillent devant le
+ * chantier naval, sur l'eau libre la plus proche. À leur classe de l'âge du village (ils se modernisent d'eux-mêmes).
+ * Cachés pendant une bataille navale
  */
 export class FleetMoorings {
   group = new THREE.Group();
   private key = '';
-  private boats: { root: THREE.Group; seed: number }[] = [];
+  private boats: { root: THREE.Group; seed: number; berth: Berth | null; sail: Sailing | null; port: number }[] = [];
   private clock = 0;
   private wait = 0;
+  private v = new THREE.Vector3();
   constructor(private world: World) {}
 
   update(dt: number, age: number, afloat: number, visible: boolean) {
@@ -367,28 +373,58 @@ export class FleetMoorings {
     this.wait -= dt;
     if (this.wait <= 0) {
       this.wait = 0.5;
-      const yards = [...this.world.buildings.values()].filter((b) => b.kind === 'shipyard').sort((a, b) => a.id - b.id);
-      const key = `${shipClass(age)}|${afloat}|${yards.map((b) => `${b.id}:${b.x}:${b.z}`).join(',')}`;
-      if (key !== this.key) { this.key = key; this.rebuild(yards, age, afloat); }
+      const w = this.world, yards = [...w.buildings.values()].filter((b) => b.kind === 'shipyard').sort((a, b) => a.id - b.id), ports = harborsOf(w);
+      const key = `${shipClass(age)}|${afloat}|${yards.map((b) => `${b.id}:${b.x}:${b.z}`).join(',')}|${ports.map((b) => `${b.id}:${b.x}:${b.z}:${b.rot}`).join(',')}|${w.visVersion}`;
+      if (key !== this.key) { this.key = key; this.rebuild(yards, ports, age, afloat); }
     }
+    const speed = SAIL_SPEED[shipClass(age)];
     for (const b of this.boats) {
       const t = this.clock + b.seed;
-      b.root.position.y = SEA + Math.sin(t * 1.1) * 0.01;
-      b.root.rotation.x = Math.sin(t * 0.8) * 0.012; b.root.rotation.z = Math.sin(t * 0.9) * 0.018;
+      let k = 1;
+      if (b.berth && b.sail) {
+        // un seul navire au large par port : les autres attendent qu'il soit rentré
+        if (b.sail.state === 'docked' && b.sail.t - dt <= 0 && this.boats.some((o) => o !== b && o.port === b.port && o.sail && o.sail.state !== 'docked')) b.sail.t = 10 + rnd() * 10;
+        k = stepSailing(b.sail, b.berth, dt, speed, this.v, () => 60 + rnd() * 60, () => 20 + rnd() * 25);
+        b.root.visible = k > 0;
+        if (!k) continue;
+        b.root.position.set(this.v.x, waterAt(this.world, this.v.x, this.v.z), this.v.z);
+        b.root.scale.setScalar(1.5 * k);
+      }
+      b.root.position.y = (b.berth ? waterAt(this.world, b.root.position.x, b.root.position.z) : SEA) + Math.sin(t * 1.1) * 0.01;
+      b.root.rotation.set(Math.sin(t * 0.8) * 0.012, b.sail ? b.sail.heading : b.root.rotation.y, Math.sin(t * 0.9) * 0.018);
     }
   }
 
-  /** Les places : deux par chantier, sur l'eau libre la plus proche, parallèles à la rive */
-  private rebuild(yards: { x: number; z: number; kind: string; size?: number }[], age: number, afloat: number) {
+  /** Les places : trois par port à ses postes ; les autres deux ou trois par chantier, sur l'eau libre la plus proche, parallèles à la rive */
+  private rebuild(yards: { x: number; z: number; kind: string; size?: number }[], ports: Building[], age: number, afloat: number) {
     for (const b of this.boats) this.group.remove(b.root);
     this.boats = [];
     const w = this.world, m = ourShipModel(shipClass(age)), taken: P[] = [];
-    const open = (x: number, z: number) => w.inCells(x, z) && !w.lake[w.ci(x, z)] && w.cellAvg(x, z) < -0.2;
+    const add = (x: number, z: number, heading: number, berth: Berth | null, port: number) => {
+      const root = new THREE.Group(), hull = new THREE.Mesh(m.body, mats.body);
+      hull.castShadow = true;
+      root.add(hull);
+      if (m.glow) root.add(new THREE.Mesh(m.glow, mats.glow));
+      root.position.set(x, SEA, z);
+      root.rotation.y = heading;
+      root.scale.setScalar(1.5);
+      this.group.add(root);
+      // (le premier départ, échelonné : pas tous en même temps)
+      this.boats.push({ root, seed: rnd() * 100, berth, sail: berth ? { state: 'docked', t: 20 + rnd() * 70, s: 0, heading } : null, port });
+      taken.push([x, z]);
+    };
+    // au port : trois par port, dans l'ordre des ports (`harbored`)
     let n = 0;
+    harbored(afloat, ports.length).forEach((count, j) => {
+      const bs = harborBerths(w, ports[j]);
+      for (let i = 0; i < Math.min(count, bs.length); i++) { add(bs[i].x, bs[i].z, bs[i].quay, bs[i], ports[j].id); n++; }
+    });
+    // les autres, devant le chantier naval
+    const open = (x: number, z: number) => w.inCells(x, z) && !w.lake[w.ci(x, z)] && w.cellAvg(x, z) < -0.2;
     for (const y of yards) {
       const s = 3, cx = y.x + s / 2, cz = y.z + s / 2;
       const spots: P[] = [];
-      for (let d = 3; d <= 9 && spots.length < 2; d++) for (let a = 0; a < 24 && spots.length < 2; a++) {
+      for (let d = 3; d <= 9 && spots.length < 3; d++) for (let a = 0; a < 24 && spots.length < 3; a++) {
         const ang = (a / 24) * Math.PI * 2, x = cx + Math.cos(ang) * d, z = cz + Math.sin(ang) * d;
         // (toute la coque sur l'eau, loin des autres navires)
         if (![[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0]].every(([dx, dz]) => open(Math.floor(x + dx), Math.floor(z + dz)))) continue;
@@ -397,19 +433,16 @@ export class FleetMoorings {
       }
       for (const [x, z] of spots) {
         if (n >= afloat) break;
-        const root = new THREE.Group(), hull = new THREE.Mesh(m.body, mats.body);
-        hull.castShadow = true;
-        root.add(hull);
-        if (m.glow) root.add(new THREE.Mesh(m.glow, mats.glow));
-        root.position.set(x, SEA, z);
         // (parallèle à la rive : le flanc vers le chantier)
-        root.rotation.y = Math.atan2(x - cx, z - cz) + Math.PI / 2;
-        root.scale.setScalar(1.5);
-        this.group.add(root);
-        this.boats.push({ root, seed: rnd() * 100 });
-        taken.push([x, z]);
+        add(x, z, Math.atan2(x - cx, z - cz) + Math.PI / 2, null, -1);
         n++;
       }
     }
   }
+
+  /** Mesure et essais : les navires montrés, et ceux qui sont au port (à quai ou au large) */
+  stats() { return { shown: this.boats.length, harbored: this.boats.filter((b) => b.berth).length, out: this.boats.filter((b) => b.sail && b.sail.state !== 'docked').length }; }
 }
+
+/** Vitesse de nos navires, en points du chenal par seconde (un point tous les demi-cases) */
+const SAIL_SPEED = { galleon: 2, ironclad: 2.8, destroyer: 4 } as const;

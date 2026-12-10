@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  newFleet, readFleet, saveFleet, armWhy, armShip, stepFleet, fleetBack, fleetCap, shipClass, shipCost, afloat, nextReady,
-  FLEET_MAX, PER_YARD, ARM_DAYS, REPAIR_DAYS, type FleetWorld,
+  newFleet, readFleet, saveFleet, armWhy, armShip, stepFleet, fleetBack, fleetCap, harbored, shipClass, shipCost, afloat, nextReady,
+  FLEET_MAX, PER_PORT, ARM_DAYS, REPAIR_DAYS, type FleetWorld,
 } from '../src/sim/fleet';
 import { ourShipModel, type ShipLook } from '../src/render/models/ourShips';
 
@@ -17,37 +17,67 @@ describe('la flotte de guerre (chantier B)', () => {
     for (const age of [2, 3, 4, 5]) expect(shipCost(age).gold ?? 0).toBeGreaterThan(0);
     expect(shipCost(2)).toEqual({ wood: 60, ore: 20, gold: 15 });
     const w = village();
-    expect(armShip(w, 2, 1, 0, DAY)).toBe(true);
+    expect(armShip(w, 2, 1, 1, 0, DAY)).toBe(true);
     expect(w.wood).toBe(940); expect(w.ore).toBe(980); expect(w.gold).toBe(985); expect(w.stone).toBe(1000);
     // (ce qui manque se dit)
     const poor = village(false);
-    expect(armWhy(poor, 2, 1)).toMatch(/Il manque/);
-    expect(armShip(poor, 2, 1, 0, DAY)).toBe(false);
+    expect(armWhy(poor, 2, 1, 1)).toMatch(/Il manque/);
+    expect(armShip(poor, 2, 1, 1, 0, DAY)).toBe(false);
     expect(poor.fleet.arming.length).toBe(0);
     // (rien à payer en ressources illimitées)
     const free = { ...village(false), unlimited: true };
-    expect(armShip(free, 3, 1, 0, DAY)).toBe(true);
+    expect(armShip(free, 3, 1, 1, 0, DAY)).toBe(true);
     expect(free.gold).toBe(0);
   });
 
-  it('un chantier naval, le Médiéval, et le plafond : deux par chantier, six au plus', () => {
+  it('un chantier naval pour armer, le Médiéval, et le plafond : trois par port, six au plus', () => {
     const w = village();
-    expect(armWhy(w, 2, 0)).toMatch(/chantier naval/);
-    expect(armWhy(w, 1, 1)).toMatch(/Médiéval/);
-    expect(fleetCap(1)).toBe(PER_YARD);
+    expect(armWhy(w, 2, 0, 1)).toMatch(/chantier naval/);
+    expect(armWhy(w, 1, 1, 1)).toMatch(/Médiéval/);
+    // (sans port, rien pour abriter la flotte : le refus dit d'en bâtir un)
+    expect(armWhy(w, 2, 1, 0)).toMatch(/Il faut un port/);
+    expect(fleetCap(0)).toBe(0);
+    expect(fleetCap(1)).toBe(PER_PORT);
+    expect(fleetCap(2)).toBe(6);
     expect(fleetCap(5)).toBe(FLEET_MAX);
-    expect(armShip(w, 2, 1, 0, DAY)).toBe(true);
-    expect(armShip(w, 2, 1, 0, DAY)).toBe(true);
-    // (les navires en chantier comptent)
-    expect(armWhy(w, 2, 1)).toMatch(/Deux navires par chantier/);
-    for (let i = 0; i < 4; i++) expect(armShip(w, 2, 3, 0, DAY)).toBe(true);
+    for (let i = 0; i < 3; i++) expect(armShip(w, 2, 1, 1, 0, DAY)).toBe(true);
+    // (les navires en chantier comptent ; un seul chantier naval suffit, le port fait la limite)
+    expect(armWhy(w, 2, 1, 1)).toMatch(/Chaque port abrite trois navires de guerre : bâtissez un port/);
+    expect(armShip(w, 2, 1, 1, 0, DAY)).toBe(false);
+    for (let i = 0; i < 3; i++) expect(armShip(w, 2, 1, 2, 0, DAY)).toBe(true);
     expect(w.fleet.arming.length).toBe(FLEET_MAX);
-    expect(armWhy(w, 2, 9)).toMatch(/au complet/);
+    expect(armWhy(w, 2, 1, 9)).toMatch(/au complet/);
+  });
+
+  it('chaque port abrite ses trois navires, dans l’ordre des ports ; ceux de trop n’ont pas de port', () => {
+    expect(harbored(0, 2)).toEqual([0, 0]);
+    expect(harbored(4, 2)).toEqual([3, 1]);
+    expect(harbored(6, 2)).toEqual([3, 3]);
+    expect(harbored(5, 1)).toEqual([3]);
+    expect(harbored(2, 0)).toEqual([]);
+  });
+
+  it('une ancienne partie, plus de navires que ses ports n’en abritent : la flotte reste, on ne peut plus en armer', () => {
+    // (avant le 10 déc. 2026 : deux par chantier naval ; ici, trois chantiers, six navires, un seul port)
+    const w = village();
+    w.fleet = readFleet(JSON.parse(JSON.stringify({ hulls: [1, 1, 0.5, 1, 1, 1], arming: [] })));
+    expect(afloat(w.fleet)).toBe(6);
+    expect(armWhy(w, 2, 3, 1)).toMatch(/au complet/);
+    w.fleet.hulls.pop();
+    expect(armWhy(w, 2, 3, 1)).toMatch(/bâtissez un port/);
+    expect(armShip(w, 2, 3, 1, 0, DAY)).toBe(false);
+    expect(afloat(w.fleet)).toBe(5);
+    // (elle se répare toujours au chantier, et part en mer telle quelle)
+    stepFleet(w.fleet, 0, REPAIR_DAYS * DAY, DAY, 3);
+    expect(w.fleet.hulls).toEqual([1, 1, 1, 1, 1]);
+    // (sans port du tout, de même : rien n'est détruit)
+    expect(armWhy(w, 2, 3, 0)).toMatch(/Il faut un port/);
+    expect(afloat(w.fleet)).toBe(5);
   });
 
   it('le navire met une demi-journée à se faire, puis mouille au chantier', () => {
     const w = village();
-    armShip(w, 2, 1, 100, DAY);
+    armShip(w, 2, 1, 1, 100, DAY);
     expect(afloat(w.fleet)).toBe(0);
     expect(nextReady(w.fleet, 100)).toBeCloseTo(ARM_DAYS * DAY);
     expect(stepFleet(w.fleet, 100 + ARM_DAYS * DAY - 1, 1, DAY, 1)).toBe(0);

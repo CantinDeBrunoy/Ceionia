@@ -11,7 +11,10 @@ import { eventsFor, EventCtx } from '../src/sim/events';
 import { Expeditions, LIGHTHOUSE_RISK, SHIPYARD_RISK } from '../src/sim/expeditions';
 import { Agents } from '../src/sim/agents';
 import { shipRoute } from '../src/render/transports';
-import { SeaTraffic, merchantKind, fisherKind } from '../src/render/seaTraffic';
+import { SeaTraffic, merchantKind, fisherKind, HARBOR_REACH } from '../src/render/seaTraffic';
+import { harborBerths } from '../src/render/berths';
+import { FleetMoorings } from '../src/render/navalBattleView';
+import { facingRoadRot } from '../src/build/placement';
 
 const mission = (id: string) => MISSIONS.find((m) => m.id === id)!;
 const NEW: KindId[] = ['shipyard', 'lighthouse', 'fishmarket', 'offshore'];
@@ -172,5 +175,57 @@ describe('les navires qui sillonnent la mer', () => {
       for (let t = 0; t < 600; t++) { traffic.update(1, 2); for (const v of l.vessels) seen.add(v.state); }
       if (l.vessels.length) { expect(seen.has('out')).toBe(true); expect(seen.has('away')).toBe(true); expect(seen.has('in')).toBe(true); }
     }
+  });
+
+  it('au port, les navires accostent pour de bon : à quai, au large, de retour à quai ; la flotte y est abritée', () => {
+    const w = continent();
+    // un port qui a des postes avec leur chenal, et un chantier naval à portée
+    let port: ReturnType<World['place']> | null = null;
+    for (let z = 20; z < N - 20 && !port; z += 3) for (let x = 20; x < N - 20 && !port; x += 3) {
+      if (w.canPlace('harbor', x, z) !== null) continue;
+      const b = w.place('harbor', x, z, facingRoadRot(w, 'harbor', x, z, 0), true, 2, false);
+      if (harborBerths(w, b).filter((x) => x.path.length).length >= 4) port = b;
+      else w.removeBuilding(b.id);
+    }
+    expect(port).not.toBeNull();
+    const berths = harborBerths(w, port!);
+    // (les postes sont sur l'eau, loin les uns des autres, près du port)
+    for (const b of berths) {
+      expect(w.cellAvg(Math.floor(b.x), Math.floor(b.z))).toBeLessThan(-0.1);
+      expect(Math.hypot(b.x - port!.x - 1.5, b.z - port!.z - 1.5)).toBeLessThan(5);
+    }
+    let yard: ReturnType<World['place']> | null = null;
+    for (let d = 4; d < 20 && !yard; d++) for (const [dx, dz] of [[d, 0], [-d, 0], [0, d], [0, -d], [d, d], [-d, -d], [d, -d], [-d, d]]) {
+      if (yard) break;
+      if (w.canPlace('shipyard', port!.x + dx, port!.z + dz) === null) yard = w.place('shipyard', port!.x + dx, port!.z + dz, 0, true, 2, false);
+    }
+    expect(yard).not.toBeNull();
+    expect(Math.hypot(yard!.x - port!.x, yard!.z - port!.z)).toBeLessThan(HARBOR_REACH);
+    // deux navires de guerre : ils prennent les deux premiers postes ; les deux navires du chantier, les suivants
+    const traffic = new SeaTraffic(w, shipRoute);
+    traffic.update(0.1, 2, 2);
+    const lane = (traffic as unknown as { lanes: Map<number, { vessels: { berth: { x: number; z: number } | null; state: string; root: THREE.Group }[] }> }).lanes.get(yard!.id)!;
+    expect(lane.vessels.length).toBe(2);
+    expect(lane.vessels.map((v) => v.berth)).toEqual([berths.filter((b) => b.path.length)[2], berths.filter((b) => b.path.length)[3]]);
+    // à quai, on le voit, à son poste
+    const v = lane.vessels[0];
+    expect(v.root.visible).toBe(true);
+    expect(v.root.position.x).toBeCloseTo(v.berth!.x, 1);
+    // il appareille, gagne le large, revient s'amarrer à son poste
+    const seen: string[] = [];
+    for (let t = 0; t < 900; t++) { traffic.update(1, 2, 2); if (seen[seen.length - 1] !== v.state) seen.push(v.state); }
+    expect(seen.join(' ')).toMatch(/wait out away in wait/);
+    // la flotte : abritée au port, à ses postes ; un navire de guerre sort et rentre
+    const moor = new FleetMoorings(w);
+    moor.update(0.1, 2, 2, true);
+    expect(moor.stats()).toMatchObject({ shown: 2, harbored: 2 });
+    let out = 0;
+    for (let t = 0; t < 600; t++) { moor.update(0.5, 2, 2, true); out = Math.max(out, moor.stats().out); }
+    expect(out).toBe(1);
+    // sans port : devant le chantier naval, comme avant
+    w.removeBuilding(port!.id);
+    const alone = new FleetMoorings(w);
+    alone.update(0.1, 2, 2, true);
+    expect(alone.stats()).toMatchObject({ harbored: 0, out: 0 });
   });
 });
