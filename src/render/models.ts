@@ -22,7 +22,7 @@ import { frontInfirmary, frontForge, fortModel, coastBattery, garrisonBarracks, 
 import { allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, type ConcessionKit } from './models/concession';
 import type { People } from '../world/archipelago';
 import { currentCiv, civDone } from '../civ';
-import { civTint, mahinaModel } from './models/civ-polynesiens';
+import { civTint, mahinaModel, type MahinaKit } from './models/civ-polynesiens';
 
 /**
  * Bâtiments importés (CC0), par sorte puis par âge : leurs variantes ; null ou absent, le modèle procédural. Il ne reste que
@@ -14389,6 +14389,9 @@ function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[
 }
 const ZONE_STYLED = new Set<KindId>(['allyBarracks', 'allyShipyard', 'allyHospital', 'merchantPort', 'exchangeHall', 'commonSchool', 'dispensary', 'researchCenter', 'gamesSite']);
 
+/** Les aides dont les modèles des Mahina (models/civ-polynesiens.ts) ont besoin */
+const MAHINA_KIT: MahinaKit = { figure, smoke, flame, sway, sink, placed, workGround, dryingRack, wickerBasket, palmTree, trampled };
+
 /** Les aides dont les décorations (decor.ts) ont besoin */
 const DECOR_KIT: DecorKit = { flame, waterPool, waterJet, sway };
 
@@ -14420,7 +14423,9 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   const up = upOf(kind, size);
   lifeK = 1 / up;
   // à l'âge futuriste : le modèle dessiné pour lui, sinon celui de l'époque moderne, rehaussé (voir futureExtras)
-  const zoned = own ? mahinaModel(p, kind, age, o, size) : zoneModel(p, kind, age, o.v, size);
+  const zoned = own ? mahinaModel(p, kind, age, o, size, MAHINA_KIT) : zoneModel(p, kind, age, o.v, size);
+  // (une variante que le peuple n'a pas dessinée : le modèle commun à sa palette)
+  if (own && !zoned) setTint(civTint(age));
   const future = !zoned && age >= 5 && futureModel(p, kind, o, size), extras = !zoned && age >= 5 && !future;
   // (le port de pêche a son modèle du futur à lui, le port aquacole : il garde l'âge 5, les ajouts du futur viennent en plus)
   if (extras && kind !== 'pier') age = 4;
