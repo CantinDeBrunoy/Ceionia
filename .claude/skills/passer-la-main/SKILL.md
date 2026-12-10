@@ -15,9 +15,9 @@ powershell -ExecutionPolicy Bypass -File .claude/skills/passer-la-main/etat.ps1
 
 Le script affiche :
 - la version de `src/version.ts` ;
-- l'écart avec `origin/refonte-graphique` ;
+- l'écart avec `origin/dev` ;
 - les fichiers suivis modifiés ;
-- les branches pas fusionnées dans `refonte-graphique` ;
+- les branches pas fusionnées dans `dev` ;
 - les copies de travail et leurs jonctions `node_modules` ;
 - la longueur de la section « Reprise ».
 

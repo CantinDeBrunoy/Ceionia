@@ -1,12 +1,13 @@
 name: deploy
 
 # Met le jeu en ligne sur Cloudflare Workers (https://ceionia.cantin-roquier.workers.dev) à chaque push sur
-# master ou refonte-graphique : tests, build Vite, puis wrangler deploy. Comme pour les apps du dépôt index.
+# master : tests, build Vite, puis wrangler deploy. Comme pour les apps du dépôt index.
 # Puis le même dossier dist sur itch.io (https://cantindebrunoy.itch.io/ceionia) avec butler, si BUTLER_API_KEY est là.
+# La branche de travail, dev, ne déploie pas : on met en ligne en la fusionnant dans master (skill mise-en-ligne).
 
 on:
   push:
-    branches: [master, refonte-graphique]
+    branches: [master]
   workflow_dispatch:
 
 permissions:

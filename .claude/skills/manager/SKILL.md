@@ -11,7 +11,7 @@ Le manager ne code pas les gros chantiers : il les confie, vérifie et fusionne.
 
 **Avant** : compter les sessions en cours (`mcp__ccd_session_mgmt__list_sessions` avec `{"linked": true}`). Une seule petite main à la fois par défaut, trois au plus quand l'auteur l'a permis. Au premier « j'ai besoin de mon cpu », revenir à une seule.
 
-**La copie de travail** part de `refonte-graphique` : passer `source_branch: "refonte-graphique"` à `start_session`. Sans ce réglage, l'application la coupe de `master`, la branche par défaut du dépôt, en retard de centaines de commits (arrivé le 10 déc. 2026). Quand la proposition passe par une carte (« offer »), on ne peut pas le régler : écrire alors dans le brief de commencer par `git reset --hard refonte-graphique`, tant que rien n'est commité.
+**La copie de travail** part de `dev` : passer `source_branch: "dev"` à `start_session`. Sans ce réglage, l'application la coupe de `master`, la branche par défaut du dépôt, qui n'a que ce qui est en ligne (arrivé le 10 déc. 2026, avec 757 commits de retard). Quand la proposition passe par une carte (« offer »), on ne peut pas le régler : écrire alors dans le brief de commencer par `git reset --hard dev`, tant que rien n'est commité.
 
 **Le brief** (`mcp__ccd_session__start_session`, dans sa propre copie de travail) contient :
 - le but, en une ou deux phrases, et ce qui est déjà décidé avec l'auteur ;
@@ -35,7 +35,7 @@ Deux petites mains ne touchent jamais les mêmes fichiers.
 
 Le rapport d'une petite main n'est pas une preuve. Avant de dire « fini » :
 
-1. **Relire le diff** : `git log --oneline refonte-graphique..<branche>` puis `git diff refonte-graphique...<branche>`. Chercher : ce qui dépasse la tâche, un `console.log` oublié, un texte affiché sans `tr(…)`, un « ; » dans un texte du jeu, une sauvegarde ancienne qui ne se relirait plus, une migration au même numéro qu'une autre.
+1. **Relire le diff** : `git log --oneline dev..<branche>` puis `git diff dev...<branche>`. Chercher : ce qui dépasse la tâche, un `console.log` oublié, un texte affiché sans `tr(…)`, un « ; » dans un texte du jeu, une sauvegarde ancienne qui ne se relirait plus, une migration au même numéro qu'une autre.
 2. **La doc** : le fichier `docs/` du système est à jour si une règle ou un mécanisme a changé. La traduction est dans `src/i18n/en/`.
 3. **Types et tests**, dans la copie de la petite main ou après fusion, une seule suite à la fois sur la machine :
    ```powershell
@@ -49,7 +49,7 @@ Le rapport d'une petite main n'est pas une preuve. Avant de dire « fini » :
 
 ## 4. Fusionner
 
-- Sur `refonte-graphique`, sans fichier suivi modifié : `git merge --no-edit <branche>`.
+- Sur `dev`, sans fichier suivi modifié : `git merge --no-edit <branche>`.
 - Un conflit : garder les deux apports, ou demander à la session qui a la branche.
 - Relancer `tsc` et `vitest` si la fusion a mélangé plusieurs branches.
 - **Ne pas pousser** : un push déploie. Pousser seulement à la demande de l'auteur, avec la skill `mise-en-ligne`.

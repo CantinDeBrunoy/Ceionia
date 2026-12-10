@@ -1,15 +1,15 @@
 ---
 name: mise-en-ligne
-description: Mettre en ligne Ceionia (site et itch.io) : fusionner dans refonte-graphique, vérifier types et tests, monter la version, pousser, suivre le déploiement et les migrations de la base. Seulement quand l'auteur demande de pousser ou de mettre en ligne.
+description: Mettre en ligne Ceionia (site et itch.io) : fusionner dans dev, vérifier types et tests, monter la version, pousser dev puis le porter sur master, suivre le déploiement et les migrations de la base. Seulement quand l'auteur demande de pousser ou de mettre en ligne.
 ---
 
 # Mise en ligne
 
-Un push sur `refonte-graphique` (ou `master`) **déploie** : `.github/workflows/deploy.yml` applique les migrations D1, déploie le site sur Cloudflare, puis envoie le jeu sur itch.io. On ne pousse que si l'auteur l'a demandé.
+On travaille sur `dev`, qui ne déploie pas. Seul un push sur `master` **déploie** : `.github/workflows/deploy.yml` applique les migrations D1, déploie le site sur Cloudflare, puis envoie le jeu sur itch.io. On ne pousse `master` que si l'auteur a demandé la mise en ligne. `dev` peut se pousser sans déployer, pour le sauvegarder sur GitHub (avec l'accord de l'auteur, comme tout push).
 
 ## 1. Fusionner
-- Être sur `refonte-graphique`, sans fichier suivi modifié (`git status --short | grep -v '^??'`). Rien sous `.claude/` n'est commité, sauf `.claude/skills/`.
-- Avant de fusionner une branche, relire son diff (`git diff refonte-graphique...<branche>`) : une petite main ne dit pas toujours tout.
+- Être sur `dev`, sans fichier suivi modifié (`git status --short | grep -v '^??'`). Rien sous `.claude/` n'est commité, sauf `.claude/skills/`.
+- Avant de fusionner une branche, relire son diff (`git diff dev...<branche>`) : une petite main ne dit pas toujours tout.
 - `git merge --no-edit <branche>` pour chaque branche. Un conflit : le résoudre en gardant les deux apports, ou demander à la session qui a la branche.
 - Une branche avec une migration : vérifier son numéro (`migrations/000N_…`). Deux branches avec le même numéro : renuméroter avant de pousser.
 
@@ -30,8 +30,16 @@ Puis `git add package.json src/version.ts` et un commit « Version 0.0.N ». Pre
 
 ## 4. Pousser
 ```powershell
-git push origin refonte-graphique
+git push origin dev
 ```
+Puis porter `dev` sur `master`, ce qui déploie (une avance rapide : `master` n'a jamais de commit à lui) :
+```powershell
+git push origin dev:master
+```
+```powershell
+git branch -f master dev
+```
+Un refus « non-fast-forward » : quelqu'un a commité sur `master`. Ne pas forcer : fusionner `origin/master` dans `dev`, revérifier, recommencer.
 Les commits sont au nom de l'auteur, sans ligne `Co-Authored-By`.
 
 ## 5. Suivre le déploiement

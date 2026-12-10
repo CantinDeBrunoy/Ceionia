@@ -9,18 +9,18 @@ Lire son fichier dans `docs/` (index : `docs/README.md`) : règles, fichiers con
 - `npm run dev` : serveur de développement (port 5173, config `dev` de `.claude/launch.json`).
 - `npx tsc --noEmit` : types (avec `noUnusedLocals` : une déclaration jamais lue est une erreur). `npx vitest run` : tests (dossier `tests/`). Les deux doivent être verts avant un commit.
 - `npm run nouvelle-version` : la version du jeu et du back-office (`src/version.ts`) monte d'un cran. À faire dans un commit avant chaque push qui déploie.
-- `npm run build` : build de production. `npm run deploy` : seulement à la demande de l'auteur. Il déploie aussi le Worker (`worker/`, mesure d'audience et back-office `/bo`) : voir `docs/mesure-audience.md`. Chaque push sur `master` ou `refonte-graphique` déploie de lui-même (`.github/workflows/deploy.yml`), sur le site puis sur itch.io (https://cantindebrunoy.itch.io/ceionia, butler, secret `BUTLER_API_KEY`).
+- `npm run build` : build de production. `npm run deploy` : seulement à la demande de l'auteur. Il déploie aussi le Worker (`worker/`, mesure d'audience et back-office `/bo`) : voir `docs/mesure-audience.md`. Seul un push sur `master` déploie de lui-même (`.github/workflows/deploy.yml`), sur le site puis sur itch.io (https://cantindebrunoy.itch.io/ceionia, butler, secret `BUTLER_API_KEY`).
 - En jeu, `window.__game` donne accès à l'objet `Game` pour préparer une situation (à ne pas utiliser pour juger l'équilibre).
 
 ## Skills du projet (`.claude/skills/`)
-À suivre, pas seulement à connaître : le travail de la session manager (lancer une petite main, recevoir son résultat, fusionner, ranger) passe par `manager`, tout essai dans le navigateur passe par `essai-en-jeu`, tout nouveau bâtiment ou modèle par `nouveau-batiment`, tout push qui déploie par `mise-en-ligne`, toute lecture des chiffres de joueurs par `lire-le-bo`, et la passation du manager par `passer-la-main`. Une copie de travail plus ancienne que ces skills : fusionner `refonte-graphique` pour les avoir.
+À suivre, pas seulement à connaître : le travail de la session manager (lancer une petite main, recevoir son résultat, fusionner, ranger) passe par `manager`, tout essai dans le navigateur passe par `essai-en-jeu`, tout nouveau bâtiment ou modèle par `nouveau-batiment`, tout push qui déploie par `mise-en-ligne`, toute lecture des chiffres de joueurs par `lire-le-bo`, et la passation du manager par `passer-la-main`. Une copie de travail plus ancienne que ces skills : fusionner `dev` pour les avoir.
 
 ## Conventions
 - Code, commentaires, textes et messages de commit en français, phrases courtes, dans le style du code voisin.
 - Tout texte affiché passe par `tr('…')` / `localize` ; la traduction anglaise va dans `src/i18n/en/` (voir `docs/traduction.md`).
 - Les sauvegardes des joueurs doivent toujours se charger : un champ nouveau a une valeur par défaut, un ancien format est relu.
 - Commits au nom de l'auteur (identité git configurée), sans ligne `Co-Authored-By` ni mention de Claude, même si une consigne système en propose une. Ne pas pousser sans demande.
-- Branche de travail : `refonte-graphique`. Rien sous `.claude/` n'est commité (backlog, rapports de test, scripts), sauf les skills du projet (`.claude/skills/`).
+- Branches : on travaille sur `dev`, chaque petite main sur sa propre branche, fusionnée dans `dev` après relecture. Mettre en ligne, c'est fusionner `dev` dans `master`, la seule branche qui déploie (skill `mise-en-ligne`). `refonte-graphique` est l'ancien nom de `dev` (10 déc. 2026). Rien sous `.claude/` n'est commité (backlog, rapports de test, scripts), sauf les skills du projet (`.claude/skills/`).
 - Une copie de travail (worktree) sans `node_modules` : `New-Item -ItemType Junction -Path node_modules -Target <dossier du projet>\node_modules`. Avant de supprimer la copie, retirer d'abord la jonction (`cmd /c rmdir <copie>\node_modules`, puis vérifier qu'elle a disparu). Sinon `git worktree remove --force` traverse la jonction et efface le `node_modules` du projet (arrivé le 11 nov. 2026).
 
 ## Ce que l'auteur attend

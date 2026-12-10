@@ -196,7 +196,7 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
 - Page sans script, `noindex`, `no-store`, CSP stricte. Sans `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` ou `BO_GITHUB_ID` : 503.
 
 ## Mise en service
-**Dans cet ordre**, la base d'abord : chaque push sur `master` ou `refonte-graphique` déploie
+**Dans cet ordre**, la base d'abord : chaque push sur `master` déploie
 (`.github/workflows/deploy.yml`). Fusionner avant ne casse rien (le Worker ignore les signaux), mais rien n'est compté.
 
 1. Créer la base (une fois), en Europe de l'Ouest :
@@ -230,7 +230,7 @@ Sur la machine de l'auteur, PowerShell bloque `npx.ps1` : écrire `npx.cmd`.
    `npx.cmd wrangler@4.147.0 secret put GITHUB_CLIENT_SECRET`
    `BO_SALT` est déjà posé. Pour le changer : `npx.cmd wrangler@4.147.0 secret put BO_SALT`.
    Facultatif, l'ancienne clé ne sert plus : `npx.cmd wrangler@4.147.0 secret delete BO_KEY`
-3. **Pousser** sur `refonte-graphique` : le workflow déploie. `BO_GITHUB_ID` part avec `wrangler.jsonc`.
+3. **Pousser** `dev`, puis le fusionner dans `master` (skill `mise-en-ligne`) : le workflow déploie. `BO_GITHUB_ID` part avec `wrangler.jsonc`.
 4. Ouvrir https://ceionia.cantin-roquier.workers.dev/bo, « Se connecter avec GitHub », accepter.
 
 Avant les secrets, `/bo` répond 503 (« la connexion GitHub n'est pas configurée ») : rien ne casse si l'on pousse d'abord.
