@@ -10,8 +10,8 @@ import { Fr, ModelKit, PI, H, dk, lt, person, quad } from './frame';
  * tournent, `kit.turn`). Futur : piste suspendue bordée de lumière, bolides antigravité sans roues et leurs traînées, tribune
  * blanche à verrière, tour en fuseau, hologramme du classement
  */
-const R = 1.06, TW = 0.26;
-const CARS = [0xe8322a, 0x2a6ae8, 0xf2c23a, 0x2ab84a, 0xf4f4f0, 0xe8642a, 0x9a4ae8, 0x1a1a1e];
+export const R = 1.06, TW = 0.26;
+export const CARS = [0xe8322a, 0x2a6ae8, 0xf2c23a, 0x2ab84a, 0xf4f4f0, 0xe8642a, 0x9a4ae8, 0x1a1a1e];
 
 /** Anneau plat (`r0` à `r1`) au centre de la parcelle, à hauteur y */
 function ring(f: Fr, r0: number, r1: number, y: number, color: number, glow: false | true | 'neon' = false, seg = 48) {
@@ -19,7 +19,7 @@ function ring(f: Fr, r0: number, r1: number, y: number, color: number, glow: fal
 }
 
 /** Un bolide de course (long de x), dans les pièces q, en (x, y, z), orienté de `ry` (son avant vers +x local) */
-function racer(q: Parts, x: number, y: number, z: number, ry: number, c: number, hover: boolean) {
+export function racer(q: Parts, x: number, y: number, z: number, ry: number, c: number, hover: boolean) {
   const g = new Fr(q, x, z, ry, 1, y);
   if (hover) {
     g.ball(0.05, 0, 0.03, 0, c, false, 2.2, 0.5, 0.9, 1);
@@ -94,7 +94,8 @@ function tyres(f: Fr, r: number, t0: number, t1: number, n: number) {
   }
 }
 
-export function racetrack(p: Parts, age: number, kit: ModelKit) {
+/** `noCars` : sans les bolides qui tournent ni le podium occupé (le grand prix a les siens, `render/shows/grandprix.ts`) */
+export function racetrack(p: Parts, age: number, kit: ModelKit, noCars = false) {
   const f = new Fr(p), fut = age >= 5;
   const tarmac = fut ? 0x3a4250 : 0x4a4d52, grass = fut ? 0x8ac8a0 : 0x7fb86a;
   // le terre-plein : pelouse dans l'anneau (pas de socle sous toute la parcelle), l'asphalte de la piste, ses lignes, ses vibreurs
@@ -155,7 +156,7 @@ export function racetrack(p: Parts, age: number, kit: ModelKit) {
   const px = -0.45, pzz = 0.25;
   for (const [dx, h, c] of [[0, 0.09, 0xf2c23a], [-0.09, 0.06, 0xc8ccd0], [0.09, 0.04, 0xc87a3a]] as [number, number, number][]) {
     f.box(0.08, h, 0.08, px + dx, 0, pzz, fut ? 0xf2f4f6 : 0xf4f4f0); f.box(0.08, 0.008, 0.082, px + dx, h - 0.02, pzz, c);
-    person(f, px + dx, pzz, PI * 0.2, CARS[Math.round(h * 100) % CARS.length], { y: h, arms: dx === 0 ? 'up' : 'one', hat: 'none' });
+    if (!noCars) person(f, px + dx, pzz, PI * 0.2, CARS[Math.round(h * 100) % CARS.length], { y: h, arms: dx === 0 ? 'up' : 'one', hat: 'none' });
   }
   f.box(0.3, 0.12, 0.01, px, 0, pzz - 0.06, fut ? 0x2a3a5a : 0x1a1a1e, fut ? 'neon' : false);
   for (let i = 0; i < 5; i++) f.box(0.03, 0.03, 0.004, px - 0.1 + i * 0.05, 0.07, pzz - 0.054, CARS[i]);
@@ -187,6 +188,7 @@ export function racetrack(p: Parts, age: number, kit: ModelKit) {
   const cf = kit.sway(f.w(0.17, 0.25 + (fut ? 0.08 : 0), R + TW / 2 + 0.1), [1, 0, 0], 0.6, 1.2);
   for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) cf.box(0.025, 0.025, 0.002, i * 0.025, -j * 0.025, 0, (i + j) % 2 ? 0x1a1a1e : 0xf4f4f0);
   // les bolides : un peloton à l'intérieur, un autre à l'extérieur, à leur rythme
+  if (noCars) return;
   lap(f, kit, R - 0.06, 0.16, 5, ty + 0.002, 0, fut);
   lap(f, kit, R + 0.06, 0.13, 4, ty + 0.002, 3, fut);
 }

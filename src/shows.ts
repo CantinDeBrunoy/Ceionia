@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { World } from './world/world';
+import { N, type World } from './world/world';
 import type { Agents } from './sim/agents';
 import type { BuildingView } from './render/buildings';
 import type { AudioEngine } from './audio/audio';
@@ -8,7 +8,7 @@ import { FRONT } from './build/placement';
 import { archipelagoOn } from './sim/diplomacy';
 import {
   SHOWS, showFor, showBlock, showStarted, showReward, showJoyFor, showRoom, showScale, showWait, planMatch, matchK,
-  planRace, raceRecord, planTourney, showGold, type ShowDef,
+  planRace, raceRecord, planTourney, planGrandPrix, showGold, type ShowDef,
 } from './sim/shows';
 import { teamColors, footSpots, trackSpots, type Kit, type ShowView } from './render/shows/common';
 import { MatchView } from './render/shows/football';
@@ -18,6 +18,9 @@ import { FeastView } from './render/shows/feast';
 import { RiteView } from './render/shows/rite';
 import { PlayView } from './render/shows/play';
 import { TourneyView } from './render/shows/tourney';
+import { AirshowView } from './render/shows/airshow';
+import { GrandPrixView, gpSpots } from './render/shows/grandprix';
+import { ParadeView } from './render/shows/parade';
 import { tr } from './i18n';
 import { esc } from './core/esc';
 
@@ -76,6 +79,8 @@ export class ShowDirector {
   private v = new THREE.Vector3();
   private hudBottom = 0;
   private hudT = 0;
+  /** les places du public de la parade (x, z, tournés vers), calculées avec son parcours */
+  private paradeSpots: [number, number, number][] = [];
 
   constructor(private h: ShowHost) {}
 
@@ -115,6 +120,8 @@ export class ShowDirector {
       h.agents.partyGo(fans, door[0], door[1], 0.45);
       // pour un spectacle qui se regarde de dehors : chacun sa place, en arc devant le bâtiment (ou tout autour), tourné vers lui
       if (d.watch) this.ring(fans, b, d.watch.r, d.watch.arc);
+      // pour la parade : chacun sur le pas d'une porte, le long du parcours, tourné vers la rue
+      if (d.parade) fans.forEach((id, i) => { const p = this.paradeSpots[i % Math.max(1, this.paradeSpots.length)]; if (p) h.agents.memberGo(id, p[0], p[1], p[2]); });
       // au théâtre : la queue devant l'entrée, en file qui part de la porte
       if (d.queue) fans.forEach((id, i) => {
         const k = 0.15 + i * 0.2, side = (i % 2 ? 1 : -1) * 0.06, r = RIGHT_OF(f);
@@ -213,7 +220,102 @@ export class ShowDirector {
       });
       return { view, board: () => view.board(), result: () => ({ k: 1, newcomers: false, title: tr('{name} remporte le tournoi !', { name: view.winner() }) }) };
     }
+    if (d.id === 'airshow') {
+      const view = new AirshowView(kit, sizeOf(b) >= 4, { jet: (k) => a.sfxJet(k), roar: (k) => a.sfxCrowd(k), applause: (k) => a.sfxApplause(k) });
+      return { view, board: () => view.board(), result: () => ({ k: 1, newcomers: false, title: tr('Un meeting aérien inoubliable !') }) };
+    }
+    if (d.id === 'grandprix') {
+      kit.spots = gpSpots();
+      const plan = planGrandPrix(rng(kit.seed));
+      const view = new GrandPrixView(plan, kit, { beep: (go) => a.sfxBeep(go), engine: (k) => a.sfxEngine(k), roar: (k) => a.sfxCrowd(k), pop: () => a.sfxPop() });
+      return {
+        view, board: () => view.board(),
+        result: () => { const win = view.winner(); return { k: 1, newcomers: false, title: tr('{name} remporte le grand prix !', { name: win.name }), line: tr('en {t}', { t: win.time }) }; },
+      };
+    }
+    if (d.id === 'parade') {
+      const route = this.paradeRoute(b);
+      const view = new ParadeView(kit, route, {
+        music: () => a.sfxCircus(), drum: () => a.sfxDrum(), trumpet: () => a.sfxTrumpet(), flame: () => a.sfxFlame(), roar: (k) => a.sfxCrowd(k), applause: (k) => a.sfxApplause(k),
+      });
+      return { view, board: () => view.board(), result: () => ({ k: 1, newcomers: true, title: tr('Quelle parade !') }) };
+    }
     throw new Error(`spectacle inconnu : ${d.id}`);
+  }
+
+  /**
+   * Le parcours de la parade, dans le repère du cirque (hauteur du terrain comprise) : de sa porte, par les routes du
+   * village (la plus loin qu'on puisse aller en quelques rues, puis une autre, et le retour), en tenant sa droite pour que
+   * l'aller et le retour ne se croisent pas ; sans route à côté, un tour du cirque. Pose aussi les places du public : sur le
+   * pas des portes des maisons qui bordent le parcours
+   */
+  private paradeRoute(b: Building): [number, number, number][] {
+    const w = this.h.world, s = sizeOf(b), f = FRONT[b.rot], cx = b.x + s / 2, cz = b.z + s / 2;
+    const door: [number, number] = [cx + f[0] * (s / 2 + 0.45), cz + f[1] * (s / 2 + 0.45)];
+    const road = (x: number, z: number) => w.inCells(x, z) && w.road[w.ci(x, z)] > 0;
+    let start = -1, bd = 1e9;
+    for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
+      const x = Math.floor(door[0]) + dx, z = Math.floor(door[1]) + dz;
+      if (road(x, z)) { const d = Math.hypot(x + 0.5 - door[0], z + 0.5 - door[1]); if (d < bd) { bd = d; start = w.ci(x, z); } }
+    }
+    const H = (k: number) => ((k * 2654435761 + b.id * 97) >>> 0) / 4294967296;
+    const bfs = (from: number, max: number) => {
+      const dist = new Map<number, number>([[from, 0]]), prev = new Map<number, number>(), q = [from];
+      for (let i = 0; i < q.length; i++) {
+        const c = q[i], d = dist.get(c)!;
+        if (d >= max) continue;
+        const x = c % N, z = (c / N) | 0;
+        for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + ax, nz = z + az;
+          if (!road(nx, nz)) continue;
+          const k = w.ci(nx, nz);
+          if (dist.has(k)) continue;
+          dist.set(k, d + 1); prev.set(k, c); q.push(k);
+        }
+      }
+      return { dist, prev };
+    };
+    const chain = (prev: Map<number, number>, from: number, to: number) => { const out = [to]; let c = to; while (c !== from && prev.has(c)) { c = prev.get(c)!; out.push(c); } return out.reverse(); };
+    let cells: number[] = [];
+    if (start >= 0) {
+      const S = bfs(start, 20);
+      // le plus loin en sept rues au plus, puis le plus loin de là et du départ
+      let A = start, sa = -1;
+      for (const [k, d] of S.dist) if (d <= 7 && d + H(k) > sa) { sa = d + H(k); A = k; }
+      const FA = bfs(A, 7);
+      let B = A, sb = -1;
+      for (const [k, d] of FA.dist) { const ds = S.dist.get(k); if (ds === undefined || d < 3) continue; const sc = d + ds + H(k + 7); if (sc > sb) { sb = sc; B = k; } }
+      const out = chain(S.prev, start, A), mid = chain(FA.prev, A, B), back = chain(S.prev, start, B).reverse();
+      cells = B !== A && out.length + mid.length + back.length < 30 ? [...out, ...mid.slice(1), ...back.slice(1)] : [...out, ...out.slice(0, -1).reverse()];
+    }
+    const pts: [number, number][] = [door];
+    if (cells.length > 1) for (const c of cells) pts.push([(c % N) + 0.5, ((c / N) | 0) + 0.5]);
+    else for (let i = 0; i <= 16; i++) { const a = Math.atan2(f[1], f[0]) + (i / 16) * Math.PI * 2, r = s / 2 + 0.9; pts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); }
+    pts.push(door);
+    // tenir sa droite : chaque point décalé du côté droit de la marche
+    const kept = pts.map(([x, z], i) => {
+      const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)], dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz) || 1;
+      return i === 0 || i === pts.length - 1 ? [x, z] : [x - (dz / L) * 0.17, z + (dx / L) * 0.17];
+    });
+    // le public, sur le pas des portes des maisons qui bordent les rues du parcours (loin de la porte du cirque)
+    const spots: [number, number, number][] = [], seen = new Set<number>();
+    for (const c of cells) for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = c % N, z = (c / N) | 0, o = w.buildingAt(x + ax, z + az);
+      if (!o || o.id === b.id || seen.has(o.id) || Math.hypot(x + 0.5 - door[0], z + 0.5 - door[1]) < 1.5) continue;
+      seen.add(o.id);
+      spots.push([x + 0.5 + ax * 0.36, z + 0.5 + az * 0.36, Math.atan2(-ax, -az)]);
+    }
+    // s'il en manque, au bord de la rue (de l'autre côté de la troupe), et sur le parvis
+    for (let i = 2; spots.length < 12 && i < kept.length - 1; i += 3) {
+      const [x, z] = pts[i], a = pts[i - 1], dx = x - a[0], dz = z - a[1], L = Math.hypot(dx, dz) || 1;
+      spots.push([x + (dz / L) * 0.3, z - (dx / L) * 0.3, Math.atan2(-dz / L, dx / L)]);
+    }
+    const n = Math.max(1, Math.ceil(spots.length / 12));
+    this.paradeSpots = spots.filter((_, i) => i % n === 0).slice(0, 12);
+    // dans le repère du cirque, avec la hauteur du terrain
+    const g = this.h.buildings.entries.get(b.id)!.group;
+    g.updateMatrixWorld();
+    return kept.slice(1, -1).map(([x, z]) => { const p = g.worldToLocal(new THREE.Vector3(x, w.surfaceAt(x, z), z)); return [p.x, p.y, p.z] as [number, number, number]; });
   }
 
   /** À chaque image : `dt` en secondes de jeu (rien n'avance en pause) */
@@ -230,7 +332,8 @@ export class ShowDirector {
     const g = h.buildings.entries.get(r.b.id)?.group;
     if (g && r.act.view.group.parent !== g) g.add(r.act.view.group);
     // le cœur du feu d'artifice se tourne vers la caméra (son œil, dans le repère du bâtiment)
-    if (g && r.act.view instanceof FireworksView) { g.updateMatrixWorld(); r.act.view.eye.copy(h.camera.position); g.worldToLocal(r.act.view.eye); }
+    const eyed = r.act.view instanceof FireworksView || r.act.view instanceof AirshowView ? r.act.view : null;
+    if (g && eyed) { g.updateMatrixWorld(); eyed.eye.copy(h.camera.position); g.worldToLocal(eyed.eye); }
     r.act.view.update(dt);
     this.showBoard(r);
     if (r.act.view.done) this.finish();
@@ -245,8 +348,8 @@ export class ShowDirector {
   private crowd(r: Run, dt: number) {
     const ag = this.h.agents, v = r.act.view, d = r.def;
     if (!r.ready && (r.t > GATHER_MAX || r.fans.every((id) => ag.memberDone(id)))) { r.ready = true; v.ready?.(); }
-    if (d.watch) {
-      r.fans.forEach((id, i) => { if (!r.hidden.has(id) && ag.memberDone(id)) { ag.partyAct([id], d.watch!.act); r.hidden.add(id); v.arrived?.(i); } });
+    if (d.watch || d.parade) {
+      r.fans.forEach((id, i) => { if (!r.hidden.has(id) && ag.memberDone(id)) { ag.partyAct([id], d.watch?.act ?? 'cheer'); r.hidden.add(id); v.arrived?.(i); } });
       return;
     }
     if (d.queue) {
@@ -295,7 +398,7 @@ export class ShowDirector {
     r.act.view.dispose();
     if (r.def.bare) { this.h.buildings.bare.delete(r.b.id); if (this.h.world.buildings.has(r.b.id)) this.h.buildings.refresh(r.b); }
     if (r.fans.length) {
-      if (!r.def.watch && !r.out) { ag.partyHide(r.fans, false); ag.partyPlace(r.fans, r.door[0], r.door[1]); }
+      if (!r.def.watch && !r.def.parade && !r.out) { ag.partyHide(r.fans, false); ag.partyPlace(r.fans, r.door[0], r.door[1]); }
       ag.dismiss(r.fans);
     }
     this.run = null;
@@ -306,6 +409,9 @@ export class ShowDirector {
   goSee() {
     const b = this.run?.b;
     if (!b) return;
+    // la parade est dans les rues : la vue va à la troupe
+    const v = this.run!.act.view, g = this.h.buildings.entries.get(b.id)?.group;
+    if (v instanceof ParadeView && g && v.phase === 'parade') { const p = g.localToWorld(v.focus()); this.h.goTo(p.x, p.z, 6); return; }
     this.frame(this.run!.def, b);
   }
 
@@ -317,6 +423,7 @@ export class ShowDirector {
     const s = sizeOf(b), cx = b.x + s / 2, cz = b.z + s / 2;
     // (devant le temple et le théâtre, la vue vise un peu en avant de la façade : c'est là que tout se passe)
     const f = FRONT[b.rot], ahead = d.queue || (d.watch && d.watch.arc < 6) ? s * 0.3 : 0;
+    if (d.parade) { this.h.goTo(cx + f[0] * s * 0.6, cz + f[1] * s * 0.6, 8.5); return; }
     if (!d.sky) { this.h.goTo(cx + f[0] * ahead, cz + f[1] * ahead, s >= 3 ? 6.5 : 5); return; }
     const v = this.h.camera.getWorldDirection(this.v), L = Math.hypot(v.x, v.z) || 1;
     this.h.goTo(cx + (v.x / L) * 3.2, cz + (v.z / L) * 3.2, 13);

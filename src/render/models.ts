@@ -14473,7 +14473,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'arena': sink(0.012); arena(p, Math.max(1, age), ARENA_KIT, !!o.bare); break;
     case 'explorers': sink(0.012); explorersHouse(p, Math.max(2, age), ARENA_KIT); break;
     case 'cemetery': sink(0.012); cemetery(p, age, ARENA_KIT); break;
-    case 'racetrack': sink(0.012); racetrack(p, Math.max(4, age), ARENA_KIT); break;
+    case 'racetrack': sink(0.012); racetrack(p, Math.max(4, age), ARENA_KIT, !!o.bare); break;
     case 'powerplant': sink(0.012); powerplant(p, Math.max(4, age), ARENA_KIT); break;
     case 'theater': theater(p, Math.max(1, age)); break;
     case 'acropolis': acropolis(p, age); break;

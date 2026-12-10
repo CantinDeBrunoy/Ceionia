@@ -1060,6 +1060,102 @@ export class AudioEngine {
     for (let i = 0; i < 16; i++) this.tone(i % 4 === 0 ? 70 : 115, t + i * 0.22, 0.18, 'sine', i % 4 === 0 ? 0.3 : 0.14, this.sfxG, 0, 0.003);
     [0, 2, 4, 7, 4, 2, 0, -3].forEach((iv, i) => this.tone(mtof(72 + iv), t + i * 0.44, 0.4, 'triangle', 0.12, this.sfxG, 2500, 0.02));
   }
+  /** Un avion de chasse qui passe (force 0 … 1) : le grondement du réacteur qui enfle, siffle et s'éloigne en baissant */
+  sfxJet(k: number) {
+    if (!this.ctx || k < 0.05) return;
+    const ctx = this.ctx, t = ctx.currentTime, dur = 2.2 + k;
+    const src = ctx.createBufferSource(); src.buffer = this.noise; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass';
+    f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(2600, t + dur * 0.45); f.frequency.exponentialRampToValueAtTime(380, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.34 * k, t + dur * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(this.sfxG);
+    src.start(t, Math.random() * 2); src.stop(t + dur + 0.1);
+    // le sifflement de la turbine, qui glisse vers le grave au passage (effet Doppler)
+    const o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(1500, t); o.frequency.linearRampToValueAtTime(1350, t + dur * 0.45); o.frequency.exponentialRampToValueAtTime(700, t + dur);
+    const of = ctx.createBiquadFilter(); of.type = 'bandpass'; of.frequency.value = 1300; of.Q.value = 3;
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(0.025 * k, t + dur * 0.45); og.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(of); of.connect(og); og.connect(this.sfxG);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  /** Le bip des feux de départ : grave pour chaque feu qui s'allume, aigu quand ils s'éteignent */
+  sfxBeep(go: boolean) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone(go ? 1320 : 660, t, go ? 0.5 : 0.22, 'square', 0.04, this.sfxG, 2400, 0.005);
+  }
+  /** Un bolide qui passe à pleine vitesse (force 0 … 1) : le moteur qui hurle et retombe en passant */
+  sfxEngine(k: number) {
+    if (!this.ctx || k < 0.05) return;
+    const ctx = this.ctx, t = ctx.currentTime, dur = 0.9 + k * 0.5;
+    for (const [m, v] of [[1, 0.05], [2.01, 0.025]] as const) {
+      const o = ctx.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(210 * m, t); o.frequency.linearRampToValueAtTime(250 * m, t + dur * 0.4); o.frequency.exponentialRampToValueAtTime(130 * m, t + dur);
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1800;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * k, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(f); f.connect(g); g.connect(this.sfxG);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+    this.burst(t, dur, 900, 0.05 * k);
+  }
+  /** Le bouchon de champagne qui saute, et la mousse qui jaillit */
+  sfxPop() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const at = t + i * 0.35;
+      this.tone(520, at, 0.06, 'sine', 0.12, this.sfxG, 0, 0.002);
+      this.burst(at, 0.04, 3000, 0.1);
+      this.burst(at + 0.05, 0.9, 6000, 0.05);
+    }
+  }
+  /** La fanfare du cirque : une phrase de marche de 3,2 s (basse en « oum-pa », mélodie de cuivres, caisse claire) */
+  sfxCircus() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, b = 0.2;
+    const mel = [12, 16, 19, 16, 14, 17, 21, 17, 16, 19, 24, 19, 17, 14, 12, 12];
+    mel.forEach((iv, i) => this.tone(mtof(64 + iv), t + i * b, b * 0.9, 'square', 0.035, this.sfxG, 2200, 0.01));
+    for (let i = 0; i < 16; i++) {
+      const bass = i % 2 === 0;
+      this.tone(mtof(bass ? (i % 8 < 4 ? 40 : 43) : 52), t + i * b, b * 0.8, 'triangle', bass ? 0.12 : 0.05, this.sfxG, 900, 0.005);
+      if (i % 2 === 1) this.burst(t + i * b, 0.06, 4200, 0.06);
+    }
+  }
+  /** Un roulement de tambour, bref */
+  sfxDrum() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 6; i++) this.burst(t + i * 0.05, 0.05, 2800, 0.05 + i * 0.008);
+    this.tone(110, t + 0.3, 0.25, 'sine', 0.16, this.sfxG, 0, 0.004);
+  }
+  /** L'éléphant barrit : un cri de trompette nasal qui monte et tremble */
+  sfxTrumpet() {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(320, t); o.frequency.linearRampToValueAtTime(720, t + 0.25); o.frequency.linearRampToValueAtTime(640, t + 0.9); o.frequency.exponentialRampToValueAtTime(380, t + 1.3);
+    const vib = ctx.createOscillator(); vib.frequency.value = 22;
+    const vg = ctx.createGain(); vg.gain.value = 30; vib.connect(vg); vg.connect(o.frequency);
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 1.4;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09, t + 0.12); g.gain.setValueAtTime(0.09, t + 0.9); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
+    o.connect(f); f.connect(g); g.connect(this.sfxG);
+    o.start(t); vib.start(t); o.stop(t + 1.4); vib.stop(t + 1.4);
+  }
+  /** Le cracheur de feu : un souffle qui s'embrase */
+  sfxFlame() {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const src = ctx.createBufferSource(); src.buffer = this.noise;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(400, t); f.frequency.linearRampToValueAtTime(1600, t + 0.25); f.frequency.exponentialRampToValueAtTime(300, t + 0.9);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    src.connect(f); f.connect(g); g.connect(this.sfxG);
+    src.start(t, Math.random() * 2); src.stop(t + 1);
+  }
   /** Cri du roi des Enfers : un rugissement grave et rauque qui monte puis retombe, sous un souffle (force 0 … 1) */
   sfxRoar(k = 1) {
     if (!this.ctx) return;

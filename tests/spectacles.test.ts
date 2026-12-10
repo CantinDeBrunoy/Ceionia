@@ -5,7 +5,11 @@ import { mulberry32 } from '../src/core/rng';
 import {
   SHOWS, showOf, showFor, showBlock, showStarted, showReward, showJoy, showJoyFor, showRoom, showWait, waitLabel,
   readShowState, newShowState, showStateEmpty, planMatch, matchK, MATCH_TIME, planRace, raceRecord, planTourney, showGold, showNeed,
+  planGrandPrix, GP_LAPS,
 } from '../src/sim/shows';
+import { AirshowView } from '../src/render/shows/airshow';
+import { GrandPrixView, gpSpots, lapTime } from '../src/render/shows/grandprix';
+import { ParadeView } from '../src/render/shows/parade';
 import { RaceView } from '../src/render/shows/race';
 import { FireworksView } from '../src/render/shows/fireworks';
 import { FeastView } from '../src/render/shows/feast';
@@ -399,6 +403,133 @@ describe('les gestes des premiers âges', () => {
       expect(bare).not.toBe(full);
       expect(bare.body.getAttribute('position').count).toBeLessThan(full.body.getAttribute('position').count);
       expect(getModel('arena', age, o)).toBe(full);
+    }
+  });
+});
+
+describe('la troisième vague : meeting aérien, grand prix, parade du cirque', () => {
+  beforeAll(() => setMapSize(96));
+  const kit = (age: number, seed = 7) => ({ age, seed, scale: 1, home: 0x2f5fa8, homeB: 0xe2b443, away: 0xf4f2ee, awayB: 0xe8322a, spots: [] as ReturnType<typeof gpSpots> });
+  const run = (v: { done: boolean; update(dt: number): void }, max = 300, each?: (t: number) => void) => {
+    let t = 0;
+    while (!v.done && t < max) { v.update(1 / 30); t += 1 / 30; each?.(t); }
+    return t;
+  };
+  const at = (kind: 'airport' | 'racetrack' | 'circus', age: number) => showFor({ id: 1, kind, x: 0, z: 0, rot: 0, auto: true, age });
+
+  it('chaque geste à son bâtiment et à son âge : l’aéroport et le circuit dès l’époque moderne, le cirque dès le Moyen Âge', () => {
+    expect(at('airport', 4)!.id).toBe('airshow');
+    expect(at('airport', 5)!.id).toBe('airshow');
+    expect(at('racetrack', 4)!.id).toBe('grandprix');
+    expect(at('circus', 2)!.id).toBe('parade');
+    expect(at('circus', 5)!.id).toBe('parade');
+    // pas avant que le bâtiment existe
+    expect(at('airport', 3)).toBeUndefined();
+    expect(at('racetrack', 3)).toBeUndefined();
+    expect(at('circus', 1)).toBeUndefined();
+  });
+
+  it('délais : trois jours le meeting, deux le grand prix et la parade ; aucun sous l’averse', () => {
+    const [air, gp, par] = [showOf('airport')!, showOf('racetrack')!, showOf('circus')!];
+    expect([air.cooldown, gp.cooldown, par.cooldown]).toEqual([3, 2, 2]);
+    for (const d of [air, gp, par]) {
+      const s = newShowState();
+      expect(showBlock(s, d, 0, DAY, ctx)).toBeNull();
+      expect(showBlock(s, d, 0, DAY, { ...ctx, raining: true })).toContain('pleut');
+      showStarted(s, d, 0, DAY);
+      expect(showBlock(s, d, DAY * d.cooldown - 1, DAY, ctx)).toContain('De nouveau possible');
+      expect(showBlock(s, d, DAY * d.cooldown, DAY, ctx)).toBeNull();
+    }
+  });
+
+  it('récompenses : du bien-être pour deux jours, deux habitants attirés par la parade, l’or du grand prix', () => {
+    const [air, gp, par] = [showOf('airport')!, showOf('racetrack')!, showOf('circus')!];
+    for (const d of [air, gp, par]) expect(d.joyDays).toBe(2);
+    expect(showJoyFor(air, { kind: 'airport', age: 4 })).toBe(10);
+    expect(showJoyFor(gp, { kind: 'racetrack', age: 4 })).toBe(11);
+    expect(showJoyFor(par, { kind: 'circus', age: 2 })).toBe(6);
+    expect(showJoyFor(par, { kind: 'circus', age: 5 })).toBe(14);
+    expect([air.newcomers, gp.newcomers, par.newcomers]).toEqual([0, 0, 2]);
+    expect(showGold('grandprix', 4, 12)).toBe(7);
+    expect(showGold('airshow', 4, 12)).toBe(0);
+    expect(showGold('parade', 3, 12)).toBe(0);
+    // les sauvegardes : les nouveaux gestes se relisent
+    const st = { next: { airshow: 300, grandprix: 200, parade: 100 }, boost: [{ id: 'parade' as const, n: 8, until: 400 }] };
+    expect(readShowState(JSON.parse(JSON.stringify(st)))).toEqual(st);
+  });
+
+  it('le meeting aérien : la patrouille décolle, fume, dessine le cœur, se pose tout entière, et se termine', () => {
+    for (const [age, big] of [[4, true], [5, true], [4, false]] as const) {
+      let jets = 0;
+      const v = new AirshowView(kit(age, 3 + age), big, { jet: () => jets++ });
+      v.eye.set(4, 10, 9);
+      const phases = new Set<string>();
+      const t = run(v, 300, () => phases.add(v.phase));
+      expect(v.done).toBe(true);
+      expect(t).toBeGreaterThan(40);
+      expect(t).toBeLessThan(110);
+      expect([...phases]).toEqual(['wait', 'roll', 'sky', 'land', 'end']);
+      expect(v.smoked).toBeGreaterThan(1000);
+      expect(v.landed).toBe(5);
+      expect(jets).toBeGreaterThan(5);
+      v.dispose();
+    }
+  });
+
+  it('le grand prix : cinq tours, un arrêt au stand chacun, l’arrivée dans l’ordre des temps, le podium', () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const p = planGrandPrix(mulberry32(seed));
+      expect(p.times.length).toBe(6);
+      for (const t of p.times) { expect(t).toBeGreaterThanOrEqual(30); expect(t).toBeLessThan(37); }
+      for (const x of p.pit) { expect(x.lap).toBeGreaterThanOrEqual(2); expect(x.lap).toBeLessThanOrEqual(4); }
+      const sorted = [...p.times].sort((a, b) => a - b);
+      for (let i = 1; i < sorted.length; i++) expect(sorted[i] - sorted[i - 1]).toBeGreaterThanOrEqual(0.24);
+      expect(p.order.map((i) => p.times[i])).toEqual(sorted);
+    }
+    for (const age of [4, 5]) {
+      const plan = planGrandPrix(mulberry32(age * 7));
+      let beeps = 0, pops = 0;
+      const k = { ...kit(age, 11), spots: gpSpots() };
+      const v = new GrandPrixView(plan, k, { beep: () => beeps++, pop: () => pops++ });
+      run(v, 200);
+      expect(v.done).toBe(true);
+      expect(beeps).toBe(6);
+      expect(pops).toBe(1);
+      expect(v.arrivals).toBe(6);
+      expect(v.finishOrder).toEqual(plan.order);
+      expect(v.pits).toBe(6);
+      expect(v.winner().name.length).toBeGreaterThan(1);
+      expect(v.winner().time).toBe(lapTime(Math.min(...plan.times)));
+      v.dispose();
+    }
+    expect(GP_LAPS).toBe(5);
+    expect(lapTime(31.5)).toBe('1:34,50');
+  });
+
+  it('pendant le grand prix, le circuit se dessine sans ses bolides (un autre modèle)', () => {
+    const o = { v: 0, L: false, R: false, F: false };
+    const full = getModel('racetrack', 4, o), bare = getModel('racetrack', 4, { ...o, bare: true });
+    expect(bare).not.toBe(full);
+    expect(bare.body.getAttribute('position').count).toBeLessThan(full.body.getAttribute('position').count);
+  });
+
+  it('la parade : la troupe attend le public, fait tout le parcours, salue sur le parvis et se termine', () => {
+    for (const age of [2, 3, 4, 5]) {
+      let music = 0, flames = 0;
+      const route: [number, number, number][] = [[0, 0.01, 2], [2, 0.05, 2], [2, 0.1, 5], [-1, 0.1, 5], [-1, 0.02, 2], [0, 0.01, 2]];
+      const v = new ParadeView(kit(age, 5 + age), route, { music: () => music++, flame: () => flames++ });
+      v.update(1);
+      expect(v.phase).toBe('gather');
+      v.ready();
+      const phases = new Set<string>();
+      const t = run(v, 300, () => phases.add(v.phase));
+      expect(v.done).toBe(true);
+      expect([...phases]).toEqual(['gather', 'parade', 'bow', 'end']);
+      // au pas de la troupe : le parcours, plus la longueur du cortège, plus le salut
+      expect(t).toBeGreaterThan(v.length / 0.34);
+      expect(music).toBeGreaterThan(5);
+      expect(flames).toBeGreaterThan(3);
+      v.dispose();
     }
   });
 });

@@ -6,7 +6,7 @@ import { tr, localize } from '../i18n';
  * un spectacle sur le bâtiment, puis une récompense et un délai. Ici, les règles seules : lequel se lance où, quand on peut le
  * refaire, ce qu'il rapporte. La mise en scène est dans `src/shows.ts` et `src/render/shows/`
  */
-export type ShowId = 'match' | 'race' | 'fireworks' | 'feast' | 'rite' | 'play' | 'tourney';
+export type ShowId = 'match' | 'race' | 'fireworks' | 'feast' | 'rite' | 'play' | 'tourney' | 'airshow' | 'grandprix' | 'parade';
 
 /** Ce que comble la récompense d'un geste, pour un temps : le bien-être, ou les soins (la fête du temple) */
 export type ShowNeed = 'joy' | 'health';
@@ -45,6 +45,11 @@ export interface ShowDef {
   bare?: boolean;
   /** ce que comble la récompense (le bien-être, sauf mention) */
   need?: ShowNeed;
+  /**
+   * le spectacle sort dans les rues (la parade du cirque) : les spectateurs l'attendent au bord de son parcours, sur le pas
+   * des portes, et le regardent passer
+   */
+  parade?: boolean;
   /** explication du bouton (info-bulle) */
   tip: string;
 }
@@ -81,6 +86,20 @@ export const SHOWS: ShowDef[] = [
   {
     id: 'tourney', kind: 'arena', icon: '🏆', act: 'Organiser un tournoi', running: 'Tournoi en cours', cooldown: 1.5, joyK: 0.8, joyDays: 2, fans: 12, newcomers: 0, dry: false, bare: true,
     tip: 'Deux champions s’affrontent en trois manches, le combat de l’époque, devant une foule qui hurle. Le vainqueur est couronné. Bien-être pour deux jours.',
+  },
+  // la troisième vague : l'aéroport et le circuit dès l'époque moderne, le cirque dès le Moyen Âge
+  {
+    id: 'airshow', kind: 'airport', icon: '✈️', act: 'Meeting aérien', running: 'Meeting aérien en cours', cooldown: 3, joyK: 1, joyDays: 2, fans: 12, newcomers: 0, dry: true,
+    watch: { r: 0.5, arc: 2.4, act: 'cheer' }, sky: true,
+    tip: 'La patrouille acrobatique décolle, passe en formation au-dessus du village en traînées de couleur, fait un looping et dessine un cœur dans le ciel. Bien-être pour deux jours.',
+  },
+  {
+    id: 'grandprix', kind: 'racetrack', icon: '🏁', act: 'Grand prix', running: 'Grand prix en cours', cooldown: 2, joyK: 0.8, joyDays: 2, fans: 12, newcomers: 0, dry: true, bare: true,
+    tip: 'Six bolides sur la grille, les feux rouges qui s’éteignent, cinq tours de piste et un arrêt au stand, le drapeau à damier, le podium au champagne. Bien-être pour deux jours, et une recette en or.',
+  },
+  {
+    id: 'parade', kind: 'circus', icon: '🎪', act: 'Grande parade du cirque', running: 'Parade en cours', cooldown: 2, joyK: 0.6, joyDays: 2, fans: 12, newcomers: 2, dry: true, parade: true,
+    tip: 'La troupe sort du chapiteau et fait le tour des rues : clowns, jongleurs, cracheur de feu, tambour et la bête de la ménagerie. Les habitants sortent sur le pas des portes. Bien-être pour deux jours, et la fête attire de nouveaux habitants.',
   },
 ];
 
@@ -230,9 +249,35 @@ export function planTourney(rnd: () => number) {
   return { rounds: won, winner: (n[0] === 2 ? 0 : 1) as 0 | 1 };
 }
 
-/** L'or de la recette, s'il y en a : le match, et la représentation à l'opéra (dès l'âge industriel) */
+// ---------------- Le grand prix ----------------
+
+/** Tours de piste d'un grand prix */
+export const GP_LAPS = 5;
+
+/** Un grand prix tiré d'une graine : le temps de course de chaque bolide (secondes de jeu, arrêt au stand compris), le tour de son arrêt, sa durée */
+export interface GrandPrixPlan { times: number[]; pit: { lap: number; stop: number }[]; order: number[] }
+
+/**
+ * Le déroulé d'un grand prix à n bolides : des temps de 30 à 36 s de jeu pour cinq tours (au moins 0,25 s entre deux
+ * arrivées, pour que l'ordre se lise sur la ligne), un arrêt au stand chacun, au 2e, 3e ou 4e tour, de 1,6 à 3 s
+ */
+export function planGrandPrix(rnd: () => number, n = 6): GrandPrixPlan {
+  const times: number[] = [];
+  for (let i = 0; i < n; i++) {
+    let t = 30 + rnd() * 6;
+    for (let k = 0; k < 20 && times.some((x) => Math.abs(x - t) < 0.25); k++) t = 30 + rnd() * 6;
+    while (times.some((x) => Math.abs(x - t) < 0.25)) t += 0.3;
+    times.push(Math.round(t * 100) / 100);
+  }
+  const pit = times.map(() => ({ lap: 2 + Math.floor(rnd() * 3), stop: Math.round((1.6 + rnd() * 1.4) * 10) / 10 }));
+  const order = times.map((t, i) => [t, i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  return { times, pit, order };
+}
+
+/** L'or de la recette, s'il y en a : le match, le grand prix, et la représentation à l'opéra (dès l'âge industriel) */
 export function showGold(id: ShowId, age: number, fans: number) {
   if (id === 'match') return 2 + Math.floor(fans / 3);
+  if (id === 'grandprix') return 3 + Math.floor(fans / 3);
   if (id === 'play' && age >= 3) return 1 + Math.floor(fans / 4);
   return 0;
 }
