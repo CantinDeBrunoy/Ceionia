@@ -67,5 +67,12 @@ Un test (`tests/civ-<peuple>.test.ts`) qui, pour chaque sorte et chaque âge où
 
 À la dernière vague, le test exige que **toutes** les sortes « propres » de l'inventaire soient dans `CIV_DONE`.
 
-## 7. Le brief d'une vague (pour le manager)
-Chaque session reçoit : la bible (`docs/civ-<peuple>.md`), la liste exacte des modèles de sa vague, la dernière planche, cette skill et `nouveau-batiment`. Son critère de fin : les modèles de sa liste faits avec leur seconde passe, la planche de chaque âge touché refaite, le test de couverture vert, `npx tsc --noEmit` et `npx vitest run` verts, les images par seconde mesurées sur un village de ce peuple (moyenne, part sous 50 et sous 30, pire 1 %), tout commité sur sa branche. Le manager relit, montre la planche à l'auteur, puis fusionne (skill `manager`).
+## 7. L'organisation : un chef de chantier (décision de l'auteur, 10 déc. 2026)
+- Pas de second manager. Le manager lance **une** session « chef de chantier » pour tout le peuple. Elle compte pour une petite main.
+- Le chef de chantier a sa branche longue, `civ-<peuple>`, partie de `dev`. Il garde le contexte de tout le chantier (bible, inventaire, planches, retours de l'auteur) et fait les vagues **l'une après l'autre**, lui-même. Il ne lance pas d'autres sessions.
+- Il parle directement à l'auteur : la bible à valider, la planche de chaque vague.
+- À chaque vague validée par l'auteur, il le dit au manager, qui relit, fusionne `civ-<peuple>` dans `dev` et décide de la mise en ligne. Le chef de chantier ne pousse jamais et ne touche ni à `dev` ni à `master`. Avant la vague suivante, il fusionne `dev` dans sa branche pour rester à jour.
+- Sa conversation devient longue (déjà résumée une fois) : il écrit l'état du chantier dans la bible (vagues faites, prochaine vague, retours de l'auteur), et le manager lance un nouveau chef de chantier qui repart de là.
+
+## 8. Ce qu'on attend de chaque vague
+Le chef de chantier part de : la bible (`docs/civ-<peuple>.md`), la liste exacte des modèles de la vague, la dernière planche, cette skill et `nouveau-batiment`. Son critère de fin : les modèles de sa liste faits avec leur seconde passe, la planche de chaque âge touché refaite, le test de couverture vert, `npx tsc --noEmit` et `npx vitest run` verts, les images par seconde mesurées sur un village de ce peuple (moyenne, part sous 50 et sous 30, pire 1 %), tout commité sur `civ-<peuple>`. Puis la planche à l'auteur, et le manager fusionne (skill `manager`).
