@@ -264,6 +264,14 @@ registerDict('ui', {
   'comptoir d’échange · or en réserve': 'trading post · gold in stock',
   'L’or ne vient que de l’échange avec le peuple allié. Il sert à passer les âges. Chaque vente fait baisser le cours de la ressource (jusqu’à −{max} %), puis il remonte de {up} % par jour.': 'Gold only comes from trading with the allied people. It is needed to move through the ages. Each sale lowers the price of that resource (down to −{max}%), then it recovers by {up}% a day.',
   'Par lot de': 'In lots of',
+  // la livraison du comptoir : une ressource au choix, chaque jour
+  'Livraison du comptoir': 'Trading post delivery',
+  '+{n} / jour': '+{n} / day',
+  'Livraison': 'Delivery',
+  'par jour': 'a day',
+  'Recevoir {n} {res} par jour de notre allié': 'Receive {n} {res} a day from our ally',
+  'Notre allié livre {n} {res} par jour. Le choix se change à tout moment.': 'Our ally delivers {n} {res} a day. You can change it at any time.',
+  'Choisissez ce que notre allié nous livre chaque jour.': 'Choose what our ally delivers to us every day.',
   // la diplomatie de l'archipel : peuples, cartes du choix, dénouement, traité
   "les Sablais": "the Sandfolk",
   "les Jadéens": "the Jadefolk",

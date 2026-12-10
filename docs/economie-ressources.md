@@ -1,7 +1,7 @@
 # Économie et ressources
 
 > Fichiers : `src/sim/economy.ts` (coûts, `YIELD`, raffinage, carburant), `src/sim/ledger.ts` (livre de comptes affiché : production et consommation par bâtiment, goulot de l'âge suivant), `src/sim/expeditions.ts` (`yields`, `daily`, `mineStep` : versement au fil du temps), `src/sim/freight.ts` (`railBoost`), `src/sim/difficulty.ts` (barèmes), `src/sim/gear.ts` (prix de l'équipement), `src/build/catalog.ts` (taille, âge minimal, `reqKind`), `src/build/tools.ts` (paiement à la pose et à l'amélioration), `src/build/rampart.ts` (prix des murs), `src/sim/trade.ts` (or et comptoir des voisins), `src/world/world.ts` (stocks, sauvegarde), `src/ui/ui.ts` (`#res`, `RES_META`, `renderRes`, `renderTrade`).
-> Tests : `tests/chiffresEconomie.test.ts`, `tests/vitesseEconomie.test.ts`, `tests/difficulty.test.ts`, `tests/briques.test.ts`, `tests/rail.test.ts`, `tests/or.test.ts`.
+> Tests : `tests/chiffresEconomie.test.ts`, `tests/vitesseEconomie.test.ts`, `tests/difficulty.test.ts`, `tests/briques.test.ts`, `tests/rail.test.ts`, `tests/or.test.ts`, `tests/comptoirLivraison.test.ts`.
 > Voir aussi : [difficulte.md](difficulte.md), [ages.md](ages.md), [chemin-de-fer.md](chemin-de-fer.md), [equipement.md](equipement.md), [placement-construction.md](placement-construction.md), [besoins-population.md](besoins-population.md).
 
 ## En bref
@@ -66,6 +66,17 @@ Tableaux par âge (0 à 5) et par bâtiment, en unités **par jour de jeu** (un 
 - **Saturation** : chaque or vendu d'une ressource baisse son cours de 1 % (`SAT_STEP`), jusqu'à −40 % (`SAT_MAX`) : il faut alors `SELL / (1 − saturation)` unités pour 1 or (10 bois, puis 10,1, … jusqu'à 16,7). Le cours remonte de 5 % par jour de jeu (`SAT_RECOVER`, `recover`, appelé par `Expeditions.mineStep`). L'achat ne touche pas les cours.
 - On échange par lot de 1 ou de 10 or ; un lot de 10 se vend or après or, chacun saturant le suivant (`sellQuote`). Les briques n'apparaissent au comptoir qu'à l'âge industriel (ou si l'on en a), le carburant à l'époque moderne.
 - Condition d'âge `reqGold`, en réserve : voir [ages.md](ages.md).
+- **La livraison du comptoir** (idée de l'auteur, 27 nov. 2026, faite le 10 déc.) : sur la fiche du comptoir, le joueur choisit une ressource, et l'allié en livre chaque jour (`TradeState.passive`, `PASSIVE`, `passiveOf`, `passiveChoices` de `trade.ts` ; clic `UI.choosePassive`). Sur la carte du bâtiment choisi (`UI.passiveBlock`) : une rangée de boutons (icône, nom, « +N / jour »), le choisi doré, et une phrase qui dit ce qui arrive, ou de choisir. Dans la fiche « Les voisins » (`UI.passiveCell`), une colonne « Livraison » au bout de chaque ligne d'échange (« +N par jour »), la fiche passant de 360 à 420 px (`.tradePass`) : un bloc à part la faisait descendre sur la barre du bas en 1280 × 720. Le choix se change à tout moment et vaut pour le village : **un seul comptoir livre**, le premier bâti (`passivePost`), même avec deux. Rien de choisi (un comptoir neuf, une ancienne partie) : rien n'arrive. Quantités par jour selon l'âge du comptoir (il évolue avec le village), la moitié du producteur de la même époque, sans gare ni savoir-faire :
+
+  | Ressource | Médiéval | Industriel | Moderne | Futuriste | Producteur comparé |
+  |---|---|---|---|---|---|
+  | bois | 8 | 11 | 14 | 17 | bûcheron 16, 22, 28, 34 |
+  | pierre | 7 | 9 | 12 | 15 | carrière 14, 18, 24, 30 |
+  | minerai | 3 | 5 | 8 | 10 | mine 6, 10, 16, 20 |
+  | briques | – | 4 | 6 | 8 | briqueterie 8, 12, 16 |
+  | carburant | – | – | 3 | 4 | raffinerie 9, 9 (un tiers) |
+
+  Pas d'or : il ne vient que de l'échange. La livraison passe par `Expeditions.yields` (donc `mineStep`, au rythme `ecoPace`, et `daily`) et par `flowOfBuilding` (la pastille « +8 bois / jour » de la carte du comptoir, la ligne « Comptoir × 1 » de la fiche de la ressource). Le carburant livré entre au fil des heures, comme le bois (la boucle des matériaux de `mineStep` compte `fuel`, qui n'y vient que du comptoir). Tests : `tests/comptoirLivraison.test.ts`.
 
 ### Usages du minerai et des briques
 - Minerai : équipement des expéditions, condition d'âge (réserve `reqOre` : 12, 30, 50) ; la base avancée des Enfers puise aussi dans une bourse (`hellBase.ts`, `Purse`).
