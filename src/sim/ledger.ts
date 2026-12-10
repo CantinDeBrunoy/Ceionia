@@ -3,6 +3,7 @@ import { YIELD, REFINE_CRUDE, FUEL_PER_CRUDE, CAR_FUEL, Resource, Cost, costOf, 
 import { tr } from '../i18n';
 import { railBoost, allServed } from './freight';
 import { perkYield } from './legacy';
+import { passiveFlow } from './trade';
 import type { World } from '../world/world';
 
 /**
@@ -35,7 +36,11 @@ export function flowOf(kind: KindId, age: number, boost = 1, unlimited = false):
 /** Ce que fait par jour ce bâtiment du village (son âge, sa gare de marchandises) */
 export function flowOfBuilding(w: World, b: Building, st = allServed(w)): Flow {
   const boosted = YIELD[b.kind] || b.kind === 'refinery';
-  return flowOf(b.kind, b.age, boosted ? railBoost(w, b, st) * perkYield(w, b.kind) : 1, w.unlimited);
+  const out = flowOf(b.kind, b.age, boosted ? railBoost(w, b, st) * perkYield(w, b.kind) : 1, w.unlimited);
+  // le comptoir : la livraison choisie par le joueur (sans gare ni savoir-faire)
+  const p = passiveFlow(w, b);
+  if (p) out[p.res] = (out[p.res] ?? 0) + p.n;
+  return out;
 }
 
 /**

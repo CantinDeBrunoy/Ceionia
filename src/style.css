@@ -261,6 +261,7 @@ button.pop:hover { background: rgba(255, 255, 255, 0.7); }
 #needInfo h5 em { margin-left: auto; font-style: normal; font-weight: 800; font-size: 12px; }
 /* comptoir des voisins (fiche de l'or) : une ligne par ressource, vendre et acheter */
 #needInfo.trade { width: 360px; }
+#needInfo.trade.tradePass { width: 420px; }
 #needInfo .tlot { display: flex; align-items: center; gap: 6px; margin: 6px 0; font-size: 12px; color: var(--ink2); }
 #needInfo .tlot button { width: auto; margin: 0; padding: 3px 10px; font-size: 12px; }
 #needInfo .tlot button.on { background: var(--accent); color: #fff; }
@@ -271,6 +272,25 @@ button.pop:hover { background: rgba(255, 255, 255, 0.7); }
 #needInfo .trow button { width: auto; margin: 0; padding: 4px 8px; font-size: 12px; display: flex; flex-direction: column; align-items: center; line-height: 1.15; min-width: 82px; }
 #needInfo .trow button small { display: flex; align-items: center; gap: 2px; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
 #needInfo .trow button:disabled { opacity: 0.45; }
+/* la livraison du comptoir (fiche de l'or et carte du comptoir) : une ressource au choix, ce qu'elle rapporte par jour */
+.passive { margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(40, 50, 70, 0.12); }
+.passive .chead { align-items: center; gap: 5px; font-weight: 800; font-size: 12.5px; color: var(--ink); }
+.passive .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 5px; margin-top: 6px; }
+#needInfo .passive .pgrid button, .passive .pgrid button { width: auto; margin: 0; padding: 4px 6px; display: flex; align-items: center; justify-content: flex-start; gap: 5px; font-size: 12px; font-weight: 700; line-height: 1.1; text-align: left; }
+.passive .pgrid button > span { display: flex; flex-direction: column; min-width: 0; }
+.passive .pgrid button small { white-space: nowrap; font-size: 11px; font-weight: 600; color: var(--ink2); font-variant-numeric: tabular-nums; }
+/* le choisi : doré, comme les autres boutons choisis du HUD (l'id passe devant `#selCard button` de hudTheme.css) */
+#selCard .passive .pgrid button.on, #needInfo .passive .pgrid button.on { background: var(--hGoldFill); border: 1.5px solid var(--hGold); box-shadow: var(--hGoldShadow); color: var(--hInk); }
+#selCard .passive .pgrid button.on small, #needInfo .passive .pgrid button.on small { color: var(--hInk); }
+.passive .hint { margin: 6px 0 0; }
+.passive .hint.ok { color: var(--good); font-weight: 700; }
+/* dans la fiche de l'or : une colonne « Livraison » au bout de chaque ligne d'échange */
+#needInfo .tradeRows.pass .trow { grid-template-columns: 1fr auto auto auto; }
+#needInfo .trow button.tpass { min-width: 62px; }
+#needInfo .trow button.tpass.on { background: var(--hGoldFill); border: 1.5px solid var(--hGold); box-shadow: var(--hGoldShadow); color: var(--hInk); }
+#needInfo .tlot .tpassHead { margin-left: auto; display: flex; align-items: center; gap: 4px; font-weight: 800; color: var(--ink); }
+#needInfo .hint.pstate { margin: 6px 0 0; }
+#needInfo .hint.ok.pstate { color: var(--good); }
 #info .cost { font-weight: 700; display: flex; align-items: center; gap: 6px; }
 #info .cost.short { color: var(--bad); }
 #census { position: absolute; z-index: 7; width: 290px; max-width: calc(100vw - 16px); padding: 12px 14px; pointer-events: auto; animation: rise 0.18s ease-out; border-radius: 18px; }

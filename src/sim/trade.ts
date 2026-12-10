@@ -1,4 +1,4 @@
-import { AGES } from '../build/catalog';
+import { AGES, Building } from '../build/catalog';
 import type { World } from '../world/world';
 
 /**
@@ -33,7 +33,7 @@ export const firstGoldAge = (since: number) => (since <= GOLD_OFFER_AGE ? GOLD_O
  * État du comptoir, sauvegardé : saturation de chaque ressource (0 … `SAT_MAX`) ; `legacy` : une partie à l'archipel d'avant
  * le comptoir bâti, qui échange sans lui tant qu'elle n'en a pas (voir `tradeOpen`)
  */
-export interface TradeState { sat: Partial<Record<TradeRes, number>>; legacy?: boolean }
+export interface TradeState { sat: Partial<Record<TradeRes, number>>; legacy?: boolean; passive?: TradeRes }
 export const newTradeState = (): TradeState => ({ sat: {} });
 /** Version de l'état écrite dans la sauvegarde : 2 depuis le comptoir bâti (une sauvegarde sans elle est plus ancienne) */
 export const TRADE_V = 2;
@@ -46,11 +46,50 @@ export function readTradeState(d: unknown, arch = false): TradeState {
   const t = newTradeState(), o = (d ?? {}) as { sat?: Record<string, unknown>; v?: unknown; legacy?: unknown };
   for (const r of TRADE_RES) { const v = Number(o.sat?.[r]); if (v > 0) t.sat[r] = Math.min(SAT_MAX, v); }
   if (arch && (o.legacy === true || !(Number(o.v) >= TRADE_V))) t.legacy = true;
+  // la livraison du comptoir (absente d'une partie d'avant elle : rien n'est choisi, rien n'arrive)
+  const p = (o as { passive?: unknown }).passive;
+  if (TRADE_RES.includes(p as TradeRes)) t.passive = p as TradeRes;
   return t;
 }
 
 /** Ce qu'on écrit dans la sauvegarde (toujours, pour sa version) */
-export const saveTradeState = (t: TradeState) => ({ v: TRADE_V, sat: t.sat, ...(t.legacy ? { legacy: true } : {}) });
+export const saveTradeState = (t: TradeState) => ({ v: TRADE_V, sat: t.sat, ...(t.legacy ? { legacy: true } : {}), ...(t.passive ? { passive: t.passive } : {}) });
+
+/**
+ * La livraison du comptoir (idée de l'auteur, 27 nov. 2026) : sur la fiche du comptoir, on choisit une ressource, et le
+ * peuple allié en livre chaque jour. La moitié de ce que donne le producteur de la même époque (bûcheron, carrière, mine,
+ * briqueterie ; le carburant, un tiers de la raffinerie), selon l'âge du comptoir (il évolue avec le village) : un petit
+ * producteur, pas plus. Pas d'or : il ne vient que de l'échange. Les briques à l'âge industriel, le carburant au moderne,
+ * comme sur la fiche. Rien de choisi (une ancienne partie, ou un comptoir neuf) : rien n'arrive
+ */
+export const PASSIVE: Record<TradeRes, number[]> = {
+  wood: [0, 0, 8, 11, 14, 17],
+  stone: [0, 0, 7, 9, 12, 15],
+  ore: [0, 0, 3, 5, 8, 10],
+  brick: [0, 0, 0, 4, 6, 8],
+  fuel: [0, 0, 0, 0, 3, 4],
+};
+/** Ce que livre par jour un comptoir de cet âge, pour cette ressource */
+export const passiveOf = (r: TradeRes, age: number) => PASSIVE[r][Math.max(0, Math.min(PASSIVE[r].length - 1, age))] ?? 0;
+/** Les ressources qu'on peut faire livrer à un comptoir de cet âge */
+export const passiveChoices = (age: number) => TRADE_RES.filter((r) => passiveOf(r, age) > 0);
+
+/**
+ * Le comptoir qui reçoit la livraison : le premier bâti. Un seul livre, même avec deux comptoirs (une ancienne partie en avait
+ * deux) : la livraison est celle du village, pas de chaque bâtiment
+ */
+export function passivePost(w: { buildings: Map<number, Building> }): Building | null {
+  for (const b of w.buildings.values()) if (b.kind === 'tradepost') return b;
+  return null;
+}
+
+/** Ce que ce bâtiment reçoit chaque jour du comptoir : la ressource choisie et sa quantité, ou rien */
+export function passiveFlow(w: { buildings: Map<number, Building>; trade: TradeState }, b: Building): { res: TradeRes; n: number } | null {
+  const r = w.trade.passive;
+  if (!r || b.kind !== 'tradepost' || passivePost(w) !== b) return null;
+  const n = passiveOf(r, b.age);
+  return n > 0 ? { res: r, n } : null;
+}
 
 /**
  * L'échange est-il ouvert ? Avec l'archipel, il faut un comptoir bâti chez l'allié (`posts` : combien la partie en a) ; une

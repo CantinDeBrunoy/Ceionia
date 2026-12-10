@@ -544,7 +544,7 @@ export const KINDS: Record<KindId, KindDef> = {
     names: ['', '', 'Comptoir', 'Comptoir de commerce', 'Maison de négoce', 'Bourse d’échanges'],
     desc: 'Notre comptoir chez le peuple allié : un entrepôt, des étals et la balance du changeur. On y vend nos matériaux contre de l’or.',
     jobs: [0, 0, 3, 4, 5, 6],
-    perk: 'Se bâtit sur l’île de votre allié, hors de sa ville. Il ouvre l’échange : un clic sur l’or (barre des stocks) ouvre le comptoir, où l’on vend bois, pierre ou minerai contre l’or qui fait passer les âges.',
+    perk: 'Se bâtit sur l’île de votre allié, hors de sa ville. Il ouvre l’échange : un clic sur l’or (barre des stocks) ouvre le comptoir, où l’on vend bois, pierre ou minerai contre l’or qui fait passer les âges. Sur sa fiche, on choisit aussi une ressource que l’allié livre chaque jour.',
   },
   // ---- le nouveau monde (chantier C) : les zones des îles rivales, voir `sim/concession.ts` et `docs/diplomatie.md` ----
   // la tête de pont (la guerre) : seulement dans la zone rivale, une fois la plage prise ; ils comptent par leur présence

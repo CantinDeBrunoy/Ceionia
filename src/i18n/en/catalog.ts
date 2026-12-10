@@ -811,7 +811,7 @@ registerDict('catalog', {
   'Maison de négoce': 'Merchant house',
   'Bourse d’échanges': 'Exchange',
   'Notre comptoir chez le peuple allié : un entrepôt, des étals et la balance du changeur. On y vend nos matériaux contre de l’or.': 'Our trading post among the allied people: a warehouse, stalls and the money-changer’s scales. Our materials are sold here for gold.',
-  'Se bâtit sur l’île de votre allié, hors de sa ville. Il ouvre l’échange : un clic sur l’or (barre des stocks) ouvre le comptoir, où l’on vend bois, pierre ou minerai contre l’or qui fait passer les âges.': 'Built on your ally’s island, outside their town. It opens trade: a click on the gold (stock bar) opens the trading post, where wood, stone or ore are sold for the gold that moves you through the ages.',
+  'Se bâtit sur l’île de votre allié, hors de sa ville. Il ouvre l’échange : un clic sur l’or (barre des stocks) ouvre le comptoir, où l’on vend bois, pierre ou minerai contre l’or qui fait passer les âges. Sur sa fiche, on choisit aussi une ressource que l’allié livre chaque jour.': 'Built on your ally’s island, outside their town. It opens trade: a click on the gold (stock bar) opens the trading post, where wood, stone or ore are sold for the gold that moves you through the ages. On its panel, you also choose a resource the ally delivers every day.',
   'comptoirs': 'trading posts',
   'C’est la ville de vos alliés : bâtissez hors de ses murs, de ses champs et de ses rues': 'This is your allies’ town: build outside its walls, fields and streets',
   'Choisissez d’abord votre allié : vous bâtirez sur son île': 'Choose your ally first: you will build on their island',

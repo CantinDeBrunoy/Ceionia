@@ -47,7 +47,7 @@ import { replayFilm } from './filmReplay';
 import { VOY_FILES } from './voyage';
 import { VOY_FILM } from '../voyageCine';
 import { PORTAL_FILM } from '../portalCine';
-import { buy, buyQuote, sell, sellQuote, SAT_MAX, SAT_RECOVER, TRADE_RES, TradeRes, HALL_STEP, SAT_STEP } from '../sim/trade';
+import { buy, buyQuote, sell, sellQuote, SAT_MAX, SAT_RECOVER, TRADE_RES, TradeRes, HALL_STEP, SAT_STEP, passivePost, passiveChoices, passiveOf } from '../sim/trade';
 import { flowOf, flowOfBuilding, ledgerOf, LedgerRow, Flow, refundTotal, shortText } from '../sim/ledger';
 import { gap, railBoost, railStation, railWant, freightBonus, FREIGHT_BONUS, RAIL_REACH } from '../sim/freight';
 import { Difficulty, DIFFICULTIES, DIFF_TEXT, DEFAULT_DIFFICULTY, readDifficulty, rulesOf } from '../sim/difficulty';
@@ -374,6 +374,8 @@ const SECURITY_NEED = { k: 'security' as const, icon: 'shield', label: 'Sécurit
 const NEED_PIC: Record<NeedId | 'security', string> = { food: 'nourriture', water: 'eau', housing: 'logement', jobs: 'travail', joy: 'bienetre', health: 'sante', security: 'securite' };
 const RES_PIC: Record<Resource, string> = { wood: 'bois', stone: 'pierre', ore: 'minerai', brick: 'briques', crude: 'carburant', fuel: '⛽', gold: '💰' };
 const resPic = (r: Resource, size: number) => RES_PIC[r].length > 2 ? hudPic(RES_PIC[r], size) : pic(RES_PIC[r], size);
+/** Le nom d'une ressource du comptoir, avec sa majuscule */
+const tradeLabel = (r: TradeRes) => ({ wood: tr('Bois'), stone: tr('Pierre'), ore: tr('Minerai'), brick: tr('Briques'), fuel: tr('Carburant') })[r];
 /** La barre du haut tient sur une ligne dès cette largeur d'écran (voir `UI.fitHud` et `style.css`) */
 const ONE_LINE_MIN = 1100;
 /**
@@ -1737,6 +1739,8 @@ export class UI {
     const show = st ? `<div class="acts showAct"><button data-act="show" class="${st.why ? '' : 'primary'}"${st.why ? ' disabled' : ''} title="${attr(st.def.tip)}">${pic(st.def.icon, 16)} ${st.here ? tr('Voir le spectacle') : st.def.act}</button></div>${st.here ? `<p class="stat showOn">${pic(st.def.icon, 14)} ${st.def.running}</p>` : st.why ? `<p class="stat showWhy">${st.why}</p>` : ''}` : '';
     // le chantier naval : notre flotte de guerre (chantier B), armer un navire
     const fleet = b.kind === 'shipyard' && h.sim.age >= 2 && h.armShip ? this.fleetBlock() : '';
+    // le comptoir : la ressource que notre allié livre chaque jour
+    const pass = b.kind === 'tradepost' ? this.passiveBlock() : '';
     // le poste de police et la caserne de pompiers : leurs patrouilles, qui étendent leur portée
     const patrol = hasPatrols(b) ? this.patrolBlock(b) : '';
     // améliorations : ce qu'il peut devenir à cet âge, et leur prix (ou ce qui manque pour les débloquer)
@@ -1759,7 +1763,7 @@ export class UI {
     // ce qu'il produit ou consomme par jour, gare de marchandises comprise
     const flow = flowChips(flowOfBuilding(h.world, b));
     // (« Commander la garnison » n'a de sens que le portail ouvert : avant, le bouton ne menait à rien, testeur v6)
-    const key = `${b.id}|${b.rot}|${b.age}|${b.auto}|${stats.join()}|${flow}|${railChip}|${rails}|${show}|${fleet}|${patrol}|${upgrades}|${h.world.portalOpen}`;
+    const key = `${b.id}|${b.rot}|${b.age}|${b.auto}|${stats.join()}|${flow}|${railChip}|${rails}|${show}|${fleet}|${pass}|${patrol}|${upgrades}|${h.world.portalOpen}`;
     if (key === this.selKey) return;
     const same = box.dataset.id === String(b.id) && box.classList.contains('show');
     this.selKey = key;
@@ -1774,7 +1778,7 @@ export class UI {
     const perk = d.perk ? `<details class="perk" data-k="perk"><summary>✦ <span>${perkHead}</span></summary>${perkRest}</details>` : '';
     const size = sizeOf(b) > 1 ? `${sizeOf(b)} × ${sizeOf(b)}` : '', facing = tr(b.auto ? 'façade tournée vers la route' : 'orientée à la main');
     box.innerHTML = `<div class="ihead">${this.cardThumb(b.kind, a)}<div class="grow"><h4>${d.names[a]}</h4><small class="xsub" title="${attr(`${AGES[b.age].name}${size ? tr(' · {size} cases', { size }) : ''} · ${facing}`)}">${sizeOf(b)} × ${sizeOf(b)} · ${AGES[b.age].name}</small></div><button class="xfold" data-act="fold" title="${tr('Replier ou déplier')}" aria-label="${tr('Replier ou déplier')}">▾</button><button class="x" data-act="close" title="${tr('Fermer (Échap)')}" aria-label="${tr('Fermer')}">${ic('close', 16, 2)}</button></div>
-      ${folded(d.desc, 'desc')}${effs || railChip ? `<div class="effs">${effs}${railChip}</div>` : ''}${stats.map((s) => `<p class="stat">${s}</p>`).join('')}${perk}${rails}${show}${fleet}${patrol}${upgrades}
+      ${folded(d.desc, 'desc')}${effs || railChip ? `<div class="effs">${effs}${railChip}</div>` : ''}${stats.map((s) => `<p class="stat">${s}</p>`).join('')}${perk}${rails}${show}${fleet}${pass}${patrol}${upgrades}
       ${(b.kind === 'watchtower' || b.kind === 'barracks') && h.commandIsle && h.world.portalOpen && h.isleGarrison?.() ? `<div class="acts"><button data-act="command" class="primary" title="${tr('Choisir les troupes, leur donner des ordres, recruter à la caserne')}">⚔️ ${tr('Commander la garnison')}</button></div>` : ''}
       <div class="acts xacts"><button data-act="move">${hudPic('deplacer', 18)} ${tr('Déplacer')}</button><button data-act="rot">${ic('rotate', 16, 2)} ${tr('Tourner')} <kbd>R</kbd></button><button data-act="del" class="danger xdel" title="${tr('Démolir')}" aria-label="${tr('Démolir')}">${ic('demolish', 17, 2)}</button></div>`;
     box.querySelectorAll<HTMLDetailsElement>('details[data-k]').forEach((x) => { if (opened.includes(x.dataset.k)) x.open = true; });
@@ -1796,6 +1800,7 @@ export class UI {
       else if (act === 'newline') { h.audio.sfxClick(); h.startRailEdit({ stop: b.id }); }
       else if (act === 'arm') { const why = h.armShip?.() ?? null; if (why !== null) { h.audio.sfxDeny(); if (why) this.toast(why); } this.selKey = ''; }
       else if (act === 'show') { if (h.shows.run?.b.id === b.id) h.shows.goSee(); else { const why = h.shows.launch(b); if (why) { h.audio.sfxDeny(); this.toast(why); } } this.selKey = ''; }
+      else if (act?.startsWith('pass:')) { this.choosePassive(act.slice(5) as TradeRes); this.selKey = ''; }
       else if (act === 'badges') { h.setHideUpBadges(!h.hideUpBadges); h.audio.sfxClick(); this.selKey = ''; }
       else if (act === 'tower') tl.toggleSelectedTower();
       else if (act === 'patrol') { tl.addPatrolSelected(); this.selKey = ''; }
@@ -1832,6 +1837,44 @@ export class UI {
    * La flotte de guerre sur la fiche du chantier naval (chantier B) : nos navires et leur coque (en réparation au chantier),
    * ceux en chantier et le temps qui leur reste, et le bouton « Armer un navire de guerre » avec son prix (ou ce qui l'empêche)
    */
+  /**
+   * La livraison du comptoir, sur la carte du comptoir : une ressource au choix, et ce qu'elle rapporte par jour à l'âge du
+   * comptoir. Le choix vaut pour le village (un seul comptoir livre) et se change à tout moment. (La fiche de l'or, plus
+   * haute, la range dans ses lignes d'échange : `passiveCell`)
+   */
+  private passiveBlock() {
+    const w = this.host.world, post = passivePost(w);
+    if (!post) return '';
+    const on = w.trade.passive, list = passiveChoices(post.age);
+    const btns = list.map((r) => `<button data-act="pass:${r}" class="${r === on ? 'on' : ''}" aria-pressed="${r === on}" title="${attr(this.passiveTip(r, post.age))}">${resPic(r, 18)}<span>${tradeLabel(r)}<small>${tr('+{n} / jour', { n: passiveOf(r, post.age) })}</small></span></button>`).join('');
+    return `<div class="passive"><div class="chead">${pic('📦', 14)} ${tr('Livraison du comptoir')}</div><div class="pgrid">${btns}</div>${this.passiveState(post.age)}</div>`;
+  }
+  private passiveTip(r: TradeRes, age: number) { return tr('Recevoir {n} {res} par jour de notre allié', { n: passiveOf(r, age), res: tradeLabel(r).toLowerCase() }); }
+  /** Ce que livre le comptoir, ou qu'il faut choisir */
+  private passiveState(age: number) {
+    const on = this.host.world.trade.passive;
+    return on && passiveOf(on, age) > 0
+      ? `<p class="hint ok pstate">${tr('Notre allié livre {n} {res} par jour. Le choix se change à tout moment.', { n: passiveOf(on, age), res: tradeLabel(on).toLowerCase() })}</p>`
+      : `<p class="hint warn pstate">${tr('Choisissez ce que notre allié nous livre chaque jour.')}</p>`;
+  }
+  /** La case « Livraison » d'une ligne du comptoir (fiche de l'or) : la choisir, et ce qu'elle rapporte par jour */
+  private passiveCell(r: TradeRes, age: number) {
+    const n = passiveOf(r, age), on = this.host.world.trade.passive === r;
+    if (n <= 0) return '<span></span>';
+    return `<button data-act="pass:${r}" class="tpass${on ? ' on' : ''}" aria-pressed="${on}" title="${attr(this.passiveTip(r, age))}">+${n}<small>${tr('par jour')}</small></button>`;
+  }
+
+  /** Le joueur choisit la ressource que livre le comptoir */
+  private choosePassive(r: TradeRes) {
+    const w = this.host.world, post = passivePost(w);
+    if (!post || !TRADE_RES.includes(r) || passiveOf(r, post.age) <= 0) return;
+    w.trade.passive = r;
+    this.host.audio.sfxClick();
+    // le débit de la barre des stocks change
+    this.resKey = '';
+    this.renderResources();
+  }
+
   private fleetBlock() {
     const h = this.host, w = h.world, f = w.fleet, age = h.sim.age, yards = h.sim.counts.shipyard ?? 0, cap = fleetCap(yards);
     const why = armWhy(w, age, yards), name = h.shipName?.(age) ?? '';
@@ -2670,6 +2713,7 @@ export class UI {
     box.hidden = false;
     // le comptoir, plus large que les autres fiches
     box.classList.toggle('trade', r === 'gold');
+    box.classList.toggle('tradePass', r === 'gold' && !!passivePost(this.host.world));
     box.dataset.v = '';
     this.renderRes();
     const b = el.getBoundingClientRect();
@@ -2714,23 +2758,25 @@ export class UI {
   private renderTrade() {
     const h = this.host, w = h.world, lot = this.tradeLot, inf = w.unlimited, age = h.sim.age;
     if (!h.sim.tradeOpen) { this.renderTradeShut(); return; }
-    const label: Record<TradeRes, string> = { wood: tr('Bois'), stone: tr('Pierre'), ore: tr('Minerai'), brick: tr('Briques'), fuel: tr('Carburant') };
     // les ressources que le village connaît déjà (comme la barre des stocks : briques à l'âge industriel, carburant au moderne)
     const shown = TRADE_RES.filter((r) => (r !== 'brick' || age >= 3 || w.brick >= 1) && (r !== 'fuel' || age >= 4 || w.fuel >= 1));
+    // la livraison du comptoir : une colonne de plus, choisir la ressource que l'allié livre chaque jour
+    const post = passivePost(w);
     const rows = shown.map((r) => {
       const sat = w.trade.sat[r] ?? 0, q = sellQuote(r, sat, lot, this.satStep()), get = buyQuote(r, lot);
       const canSell = inf || w[r] + 1e-9 >= q.cost, canBuy = inf || w.gold + 1e-9 >= lot;
       const drop = Math.round(sat * 100);
-      return `<div class="trow"><span class="tn">${resPic(r, 22)}<span>${label[r]}<small>${inf ? '∞' : Math.floor(w[r])}${drop ? ` · <b class="warn">${tr('cours −{n} %', { n: drop })}</b>` : ''}</small></span></span>`
-        + `<button data-sell="${r}" ${canSell ? '' : 'disabled'} title="${tr('Vendre {n} {res} contre {g} or', { n: num(q.cost), res: label[r].toLowerCase(), g: lot })}">${tr('Vendre')}<small>${num(q.cost)} → ${lot} ${pic('💰', 14)}</small></button>`
-        + `<button data-buy="${r}" ${canBuy ? '' : 'disabled'} title="${tr('Acheter {n} {res} pour {g} or', { n: get, res: label[r].toLowerCase(), g: lot })}">${tr('Acheter')}<small>${lot} ${pic('💰', 14)} → ${get}</small></button></div>`;
+      return `<div class="trow"><span class="tn">${resPic(r, 22)}<span>${tradeLabel(r)}<small>${inf ? '∞' : Math.floor(w[r])}${drop ? ` · <b class="warn">${tr('cours −{n} %', { n: drop })}</b>` : ''}</small></span></span>`
+        + `<button data-sell="${r}" ${canSell ? '' : 'disabled'} title="${tr('Vendre {n} {res} contre {g} or', { n: num(q.cost), res: tradeLabel(r).toLowerCase(), g: lot })}">${tr('Vendre')}<small>${num(q.cost)} → ${lot} ${pic('💰', 14)}</small></button>`
+        + `<button data-buy="${r}" ${canBuy ? '' : 'disabled'} title="${tr('Acheter {n} {res} pour {g} or', { n: get, res: tradeLabel(r).toLowerCase(), g: lot })}">${tr('Acheter')}<small>${lot} ${pic('💰', 14)} → ${get}</small></button>${post ? this.passiveCell(r, post.age) : ''}</div>`;
     }).join('');
     const html = `
       <h4>${pic('💰', 20)} ${tr('Les voisins')}<em class="ok">${inf ? '∞' : Math.floor(w.gold)}</em></h4>
       <div class="sub">${tr('comptoir d’échange · or en réserve')}</div>
       <p class="hint">${tr('L’or ne vient que de l’échange avec le peuple allié. Il sert à passer les âges. Chaque vente fait baisser le cours de la ressource (jusqu’à −{max} %), puis il remonte de {up} % par jour.', { max: Math.round(SAT_MAX * 100), up: Math.round(SAT_RECOVER * 100) })}</p>
-      <div class="tlot">${tr('Par lot de')} <button data-lot="1" class="${lot === 1 ? 'on' : ''}">1 ${pic('💰', 14)}</button><button data-lot="10" class="${lot === 10 ? 'on' : ''}">10 ${pic('💰', 14)}</button></div>
-      <div class="tradeRows">${rows}</div>
+      <div class="tlot">${tr('Par lot de')} <button data-lot="1" class="${lot === 1 ? 'on' : ''}">1 ${pic('💰', 14)}</button><button data-lot="10" class="${lot === 10 ? 'on' : ''}">10 ${pic('💰', 14)}</button>${post ? `<span class="tpassHead">${pic('📦', 14)} ${tr('Livraison')}</span>` : ''}</div>
+      <div class="tradeRows${post ? ' pass' : ''}">${rows}</div>
+      ${post ? this.passiveState(post.age) : ''}
       ${w.trade.legacy ? `<p class="hint">${tr('Bâtissez un comptoir sur l’île de votre allié : l’échange passera par lui.')}</p>` : ''}`;
     const box = $('#needInfo');
     if (box.dataset.v !== html) { box.innerHTML = html; box.dataset.v = html; }
@@ -2756,6 +2802,8 @@ export class UI {
     // le comptoir à bâtir : la vue va sur l'île alliée (et, pour « Bâtir », le comptoir est pris en main par `data-kind`)
     if (t.closest('[data-ally], [data-kind="tradepost"]')) { this.host.goAlly?.(); if (t.closest('[data-ally]')) { this.host.audio.sfxClick(); return true; } return false; }
     if (!this.host.sim.tradeOpen) return false;
+    const p = t.closest<HTMLButtonElement>('button[data-act^="pass:"]');
+    if (p) { this.choosePassive(p.dataset.act!.slice(5) as TradeRes); this.renderTrade(); return true; }
     const b = t.closest<HTMLButtonElement>('button[data-lot], button[data-sell], button[data-buy]');
     if (!b || b.disabled) return !!b;
     const w = this.host.world, d = b.dataset;

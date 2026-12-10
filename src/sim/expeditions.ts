@@ -10,7 +10,7 @@ import { ExpEvent, optionOpen, pickEvent, roadNeeds, roadTake, waitTime } from '
 import { missionOffered, missionWhy, tributePerDay, isleOf, rivalOf, talkRisk, isleOffered, isleWhy } from './diplomacy';
 import { SMITHS_PERK, SMITHS_CRAFT } from './isleMissions';
 import { YIELD, Resource, REFINE_CRUDE, FUEL_PER_CRUDE, CAR_FUEL, ecoPace } from './economy';
-import { recover } from './trade';
+import { recover, passivePost, passiveFlow } from './trade';
 import { allServed, railBoost, spaceRail, SPACE_RAIL_RISK, SPACE_RAIL_WORK } from './freight';
 import { rulesOf } from './difficulty';
 import { securityK } from './security';
@@ -1126,6 +1126,9 @@ export class Expeditions {
       const k = railBoost(this.world, b, st) * perkYield(this.world, b.kind);
       for (const r of Object.keys(y) as Resource[]) rate[r] += (y[r]![b.age] ?? 0) * k;
     }
+    // la livraison du comptoir : la ressource choisie sur sa fiche, chaque jour
+    const post = passivePost(this.world), p = post && passiveFlow(this.world, post);
+    if (p) rate[p.res] += p.n;
     return rate;
   }
 
@@ -1169,7 +1172,8 @@ export class Expeditions {
     if (this.has('merchantPort')) w.gold += peacePerks(w, { merchantPort: 1 }).gold * day;
     // la fin des Jeux des îles : le traité (le commerce libre) ou l'union
     w.gold += gamesGold(w.diplo.games) * day;
-    for (const r of ['wood', 'stone', 'ore', 'brick', 'crude'] as Resource[]) {
+    // (le carburant n'est ici que celui que livre le comptoir : la raffinerie compte le sien plus bas)
+    for (const r of ['wood', 'stone', 'ore', 'brick', 'crude', 'fuel'] as Resource[]) {
       if (!rate[r]) continue;
       // bois, pierre, minerai et briques arrivent au fil des heures, en petites parts (l'affichage arrondit), et non d'un coup chaque
       // jour ; le brut et le carburant se comptent en barils entiers (la raffinerie les traite un à un)
