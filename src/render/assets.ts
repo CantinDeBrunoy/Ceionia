@@ -46,14 +46,30 @@ const isDrawn = (n: string): n is DrawnName => n in DRAWN;
 
 const loaded = new Map<ModelName, GLTF>();
 
+/** Les modèles se chargent par `MODEL_LANES` à la fois : `holdModels` peut alors suspendre les suivants sans délai */
+const MODEL_LANES = 6;
+let hold: Promise<unknown> = Promise.resolve();
+/**
+ * Les modèles pas encore partis attendent la fin de `p` (ceux en route continuent). Le film d'ouverture passe ainsi avant
+ * eux : sans cela, les 14 Mo de modèles qui se chargent derrière l'accueil lui prenaient la bande passante, et le joueur
+ * qui cliquait tout de suite attendait 16 s le film au lieu de 13 (mesure du 10 déc. 2026, 10 Mb/s)
+ */
+export function holdModels(p: Promise<unknown>) { hold = Promise.all([hold, p]); }
+
 export async function loadModels(onProgress?: (done: number, total: number) => void) {
   const loader = new GLTFLoader();
-  let done = 0;
-  await Promise.all(NAMES.map(async (n) => {
-    try { loaded.set(n, await loader.loadAsync(`./models/${n}.glb`)); }
-    catch (e) { console.warn(`Modèle « ${n} » indisponible : version procédurale`, e); }
-    onProgress?.(++done, NAMES.length);
-  }));
+  let done = 0, next = 0;
+  const lane = async () => {
+    for (;;) {
+      await hold;
+      if (next >= NAMES.length) return;
+      const n = NAMES[next++];
+      try { loaded.set(n, await loader.loadAsync(`./models/${n}.glb`)); }
+      catch (e) { console.warn(`Modèle « ${n} » indisponible : version procédurale`, e); }
+      onProgress?.(++done, NAMES.length);
+    }
+  };
+  await Promise.all(Array.from({ length: MODEL_LANES }, lane));
 }
 
 export const hasModel = (n: ModelName) => isDrawn(n) || loaded.has(n);

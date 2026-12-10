@@ -60,7 +60,7 @@ import { NightSky, SkyShowKind, skyNewsText } from './render/nightSky';
 import { SNOW, setSnowMap } from './render/snow';
 import { AmbientLife } from './render/life';
 import { Glow } from './render/glow';
-import { loadModels } from './render/assets';
+import { holdModels, loadModels } from './render/assets';
 import { Thumbs } from './render/thumbs';
 import { AgePrep } from './render/agePrep';
 import { ToolController, ToolId } from './build/tools';
@@ -4455,6 +4455,8 @@ async function boot() {
     screen = null;
     modelsOn = ld;
     showModels();
+    // (le film d'ouverture d'abord : les modèles qui restent attendent qu'il soit arrivé)
+    if (ld.film instanceof OpeningFilm) holdModels(ld.film.loaded());
     // (le film d'abord, une fois chargé : le monde ne se bâtit qu'avec ses premières images à l'écran, sinon la vidéo
     // restait figée sur sa première image le temps de la construction, puis sautait ; voir `ui/filmLoad.ts`)
     // (le film d'ouverture a sa musique, qui continue ensuite dans la partie)
