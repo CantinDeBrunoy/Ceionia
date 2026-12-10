@@ -34,6 +34,8 @@ import { isleName, kindOffered, allyPostReadyNow, boonsMatter, talkRisk, TALK_RI
 import { peoplesView } from '../sim/peoples';
 import { peoplesHtml } from './peoples';
 import { legacyOf } from '../sim/legacy';
+import { waitLabel } from '../sim/shows';
+import { RESEARCHES, lineDone, lineOfKind, researchDef, researchLeft, researchOffers, startResearch, type ResearchId, type ResearchLine } from '../sim/research';
 import { boonText, effectSummary, effectChips, giftChips, splitIntro, mandatoriesFor, isLegendary, Mission, MISSIONS, VICTORY, redoEffects, REDO_DAYS, penHerds } from '../sim/missions';
 import type { World } from '../world/world';
 import { isleBlight } from '../world/blight';
@@ -1754,6 +1756,8 @@ export class UI {
     const pass = b.kind === 'tradepost' ? this.passiveBlock() : '';
     // le poste de police et la caserne de pompiers : leurs patrouilles, qui étendent leur portée
     const patrol = hasPatrols(b) ? this.patrolBlock(b) : '';
+    // l'école et le laboratoire : leurs recherches (en choisir une, celle en cours, celles finies)
+    const lab = this.researchBlock(b);
     // améliorations : ce qu'il peut devenir à cet âge, et leur prix (ou ce qui manque pour les débloquer)
     const ups = UPGRADES.filter((u) => u.from === b.kind && h.sim.age >= KINDS[u.to].minAge).map((u) => {
       const to = KINDS[u.to], name = to.names[Math.max(b.age, to.minAge)], c = priceIn(h.world, u.to, h.sim.age);
@@ -1774,7 +1778,7 @@ export class UI {
     // ce qu'il produit ou consomme par jour, gare de marchandises comprise
     const flow = flowChips(flowOfBuilding(h.world, b));
     // (« Commander la garnison » n'a de sens que le portail ouvert : avant, le bouton ne menait à rien, testeur v6)
-    const key = `${b.id}|${b.rot}|${b.age}|${b.auto}|${stats.join()}|${flow}|${railChip}|${rails}|${show}|${fleet}|${pass}|${patrol}|${upgrades}|${h.world.portalOpen}`;
+    const key = `${b.id}|${b.rot}|${b.age}|${b.auto}|${stats.join()}|${flow}|${railChip}|${rails}|${show}|${fleet}|${pass}|${patrol}|${lab}|${upgrades}|${h.world.portalOpen}`;
     if (key === this.selKey) return;
     const same = box.dataset.id === String(b.id) && box.classList.contains('show');
     this.selKey = key;
@@ -1789,7 +1793,7 @@ export class UI {
     const perk = d.perk ? `<details class="perk" data-k="perk"><summary>✦ <span>${perkHead}</span></summary>${perkRest}</details>` : '';
     const size = sizeOf(b) > 1 ? `${sizeOf(b)} × ${sizeOf(b)}` : '', facing = tr(b.auto ? 'façade tournée vers la route' : 'orientée à la main');
     box.innerHTML = `<div class="ihead">${this.cardThumb(b.kind, a)}<div class="grow"><h4>${d.names[a]}</h4><small class="xsub" title="${attr(`${AGES[b.age].name}${size ? tr(' · {size} cases', { size }) : ''} · ${facing}`)}">${sizeOf(b)} × ${sizeOf(b)} · ${AGES[b.age].name}</small></div><button class="xfold" data-act="fold" title="${tr('Replier ou déplier')}" aria-label="${tr('Replier ou déplier')}">▾</button><button class="x" data-act="close" title="${tr('Fermer (Échap)')}" aria-label="${tr('Fermer')}">${ic('close', 16, 2)}</button></div>
-      ${folded(d.desc, 'desc')}${effs || railChip ? `<div class="effs">${effs}${railChip}</div>` : ''}${stats.map((s) => `<p class="stat">${s}</p>`).join('')}${perk}${rails}${show}${fleet}${pass}${patrol}${upgrades}
+      ${folded(d.desc, 'desc')}${effs || railChip ? `<div class="effs">${effs}${railChip}</div>` : ''}${stats.map((s) => `<p class="stat">${s}</p>`).join('')}${perk}${rails}${show}${fleet}${pass}${patrol}${lab}${upgrades}
       ${(b.kind === 'watchtower' || b.kind === 'barracks') && h.commandIsle && h.world.portalOpen && h.isleGarrison?.() ? `<div class="acts"><button data-act="command" class="primary" title="${tr('Choisir les troupes, leur donner des ordres, recruter à la caserne')}">⚔️ ${tr('Commander la garnison')}</button></div>` : ''}
       <div class="acts xacts"><button data-act="move">${hudPic('deplacer', 18)} ${tr('Déplacer')}</button><button data-act="rot">${ic('rotate', 16, 2)} ${tr('Tourner')} <kbd>R</kbd></button><button data-act="del" class="danger xdel" title="${tr('Démolir')}" aria-label="${tr('Démolir')}">${ic('demolish', 17, 2)}</button></div>`;
     box.querySelectorAll<HTMLDetailsElement>('details[data-k]').forEach((x) => { if (opened.includes(x.dataset.k)) x.open = true; });
@@ -1812,6 +1816,8 @@ export class UI {
       else if (act === 'arm') { const why = h.armShip?.() ?? null; if (why !== null) { h.audio.sfxDeny(); if (why) this.toast(why); } this.selKey = ''; }
       else if (act === 'show') { if (h.shows.run?.b.id === b.id) h.shows.goSee(); else { const why = h.shows.launch(b); if (why) { h.audio.sfxDeny(); this.toast(why); } } this.selKey = ''; }
       else if (act?.startsWith('pass:')) { this.choosePassive(act.slice(5) as TradeRes); this.selKey = ''; }
+      else if (act === 'rpick') { h.audio.sfxClick(); this.researchPick = this.researchPick ? null : lineOfKind(b.kind); this.selKey = ''; }
+      else if (act?.startsWith('rgo:')) { if (startResearch(h.world.research, act.slice(4) as ResearchId, h.sim.age)) { h.audio.sfxPlace(); this.researchPick = null; } else h.audio.sfxDeny(); this.selKey = ''; }
       else if (act === 'badges') { h.setHideUpBadges(!h.hideUpBadges); h.audio.sfxClick(); this.selKey = ''; }
       else if (act === 'tower') tl.toggleSelectedTower();
       else if (act === 'patrol') { tl.addPatrolSelected(); this.selKey = ''; }
@@ -1853,6 +1859,42 @@ export class UI {
    * comptoir. Le choix vaut pour le village (un seul comptoir livre) et se change à tout moment. (La fiche de l'or, plus
    * haute, la range dans ses lignes d'échange : `passiveCell`)
    */
+  /** la carte des recherches est ouverte sur la fiche (la lignée de l'école ou du laboratoire) */
+  private researchPick: ResearchLine | null = null;
+  /**
+   * Les recherches de l'école et du laboratoire sur leur fiche (`sim/research.ts`) : le bouton en or « Choisir une
+   * recherche », la petite carte des trois proposées, la barre de celle en cours et les jours qui restent, puis les bonus
+   * déjà obtenus
+   */
+  private researchBlock(b: Building) {
+    const line = lineOfKind(b.kind);
+    if (!line) return '';
+    const h = this.host, s = h.world.research, age = h.sim.age, left = researchLeft(s, line);
+    if (this.researchPick && this.researchPick !== line) this.researchPick = null;
+    const head = `<div class="chead">${pic('🔬', 14)} ${tr(line === 'school' ? 'Recherches de l’école' : 'Recherches du laboratoire')}</div>`;
+    let body = '';
+    if (left) {
+      const r = left.def, pct = Math.round(left.k * 100);
+      body = `<div class="rnow" title="${attr(tr(r.text))}"><b>${pic(r.icon, 16)} ${tr(r.name)}</b><span class="rchip">${tr(r.bonus)}</span>
+        <div class="rbar"><i style="width:${pct}%"></i></div><small>${tr('{pct} % · encore {t}', { pct, t: waitLabel(left.days * h.time.dayLen, h.time.dayLen) })}</small></div>`;
+    } else if (this.researchPick === line) {
+      const offers = researchOffers(s, line, age);
+      body = `<div class="rpick">${offers.map((r) => `<button data-act="rgo:${r.id}" title="${attr(tr(r.text))}">${pic(r.icon, 22)}<span><b>${tr(r.name)}</b><span class="rchip">${tr(r.bonus)}</span><small>${tr(r.days > 1 ? '{n} jours' : '{n} jour', { n: r.days })}</small></span></button>`).join('')}</div>
+        <div class="acts"><button data-act="rpick">${tr('Annuler')}</button></div>`;
+    } else if (researchOffers(s, line, age).length) {
+      body = `<div class="acts showAct"><button data-act="rpick" class="primary">${pic('🔬', 16)} ${tr('Choisir une recherche')}</button></div>`;
+    } else if (lineDone(s, line)) {
+      body = `<p class="hint ok">${tr(line === 'school' ? 'Toutes les recherches de l’école sont faites.' : 'Toutes les recherches du laboratoire sont faites.')}</p>`;
+    } else {
+      const next = RESEARCHES.find((r) => r.line === line && !s.done.includes(r.id) && r.age > age);
+      body = next ? `<p class="hint">${tr('D’autres recherches viendront avec l’âge : {age}.', { age: AGES[next.age].name })}</p>` : '';
+    }
+    // les bonus obtenus par cette lignée
+    const done = s.done.map(researchDef).filter((r) => r.line === line);
+    const got = done.length ? `<details class="rdone" data-k="rdone"><summary>${tr('Recherches faites ({n})', { n: done.length })}</summary><ul>${done.map((r) => `<li title="${attr(tr(r.text))}">${pic(r.icon, 13)} ${tr(r.name)} <span class="rchip">${tr(r.bonus)}</span></li>`).join('')}</ul></details>` : '';
+    return `<div class="research">${head}${body}${got}</div>`;
+  }
+
   private passiveBlock() {
     const w = this.host.world, post = passivePost(w);
     if (!post) return '';

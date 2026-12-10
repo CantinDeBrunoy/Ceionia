@@ -1,5 +1,6 @@
 import type { KindId } from '../build/catalog';
 import { staffYield } from './staff';
+import { researchYield, type ResearchState } from './research';
 
 /**
  * Ce que laisse une expédition réussie, quand ce n'est pas un bâtiment à bâtir : un savoir-faire durable (`exp.perks`), qui
@@ -34,7 +35,7 @@ export const LEGACIES: Legacy[] = [
 ];
 export const legacyOf = (mission: string) => LEGACIES.find((l) => l.mission === mission) ?? null;
 
-type Perks = { exp: { perks: readonly string[] } };
+type Perks = { exp: { perks: readonly string[] }; research?: ResearchState };
 export const hasPerk = (w: Perks, perk: string) => w.exp.perks.includes(perk);
 
 /** Monter au cratère : le soufre du cratère fait sauter la roche, les mines donnent plus de minerai */
@@ -43,8 +44,8 @@ export const SULFUR_MINE = 1.3;
 export const COAL_CRAFT = 1.25, COAL_BRICKS = 1.3;
 /** Production d'un bâtiment de ressources selon les savoir-faire (mines, briqueteries) */
 export function perkYield(w: Perks, kind: KindId) {
-  // (le bâton du fondateur repris se cumule aux autres savoir-faire)
-  const k = staffYield(w, kind);
+  // (le bâton du fondateur repris et les recherches de l'école et du laboratoire se cumulent aux autres savoir-faire)
+  const k = staffYield(w, kind) * researchYield(w, kind);
   if (kind === 'mine' && hasPerk(w, 'sulfur')) return SULFUR_MINE * k;
   if (kind === 'brickworks' && hasPerk(w, 'coalfire')) return COAL_BRICKS * k;
   return k;

@@ -21,6 +21,7 @@ import { Blason, DEFAULT_BLASON, DEFAULT_ISLE, readBlason, readIsleName } from '
 import { readGuide, type Guide } from '../build/prologue';
 import { readIlls, readDeaths, readUnburied } from '../sim/mishaps';
 import { ShowState, newShowState, readShowState, showStateEmpty } from '../sim/shows';
+import { ResearchState, newResearchState, readResearchState, researchEmpty } from '../sim/research';
 import { Crossing, crossingMap, nearestOnDeck, DECK_CLEAR, waterLevel } from './crossings';
 
 /** Bâtiments passés de 1 × 1 à 2 × 2 : une ancienne sauvegarde les fait grandir sur place s'ils ont la place */
@@ -381,6 +382,8 @@ export class World {
   gold = 0;
   /** les gestes des bâtiments (match, feu d'artifice, course) : délais, bien-être en cours, record (sim/shows.ts) */
   shows: ShowState = newShowState();
+  /** les recherches de l'école et du laboratoire : celle en cours de chaque lignée, celles finies (sim/research.ts) */
+  research: ResearchState = newResearchState();
   /** comptoir des voisins : saturation des cours (sauvegardée) */
   trade: TradeState = newTradeState();
   /** Gisements de pétrole : cases où le brut suinte (1), tirées de la graine de la carte ; seul un puits de pétrole s'y pose */
@@ -2099,6 +2102,7 @@ export class World {
       brick: this.brick,
       ...(this.gold ? { gold: this.gold } : {}),
       ...(showStateEmpty(this.shows) ? {} : { shows: this.shows }),
+      ...(researchEmpty(this.research) ? {} : { research: this.research }),
       trade: saveTradeState(this.trade),
       oil: [...this.oil.keys()].filter((k) => this.oil[k]),
       exp: this.exp,
@@ -2267,6 +2271,8 @@ export class World {
     this.brick = Math.max(0, +d.brick || 0);
     this.gold = Math.max(0, +d.gold || 0);
     this.shows = readShowState(d.shows);
+    // (une partie d'avant les recherches n'en a aucune)
+    this.research = readResearchState(d.research);
     this.trade = readTradeState(d.trade, archipelagoOn(this));
     // une ancienne sauvegarde n'a pas de gisements : ils se tirent de la graine au chargement (addDefaultDecor)
     this.oil.fill(0);

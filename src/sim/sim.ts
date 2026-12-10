@@ -17,6 +17,7 @@ import { chapterItem, isChapterLabel, stepNow } from './saga';
 import { stepTitle as sagaStepTitle } from './diploRoad';
 import { SEEDS_PERK, SEEDS_FIELDS } from './isleMissions';
 import { guardReach, perkFood, perkJoy } from './legacy';
+import { researchFields, researchHealth, researchHousing } from './research';
 import { DAMAGED_K } from './calamity';
 import { allServed, isStation, railNet, railStation, railWant, spaceRail, freightBonus, RAIL_REACH } from './freight';
 
@@ -212,11 +213,13 @@ export class Sim {
       const fk = perkFood(w, b.kind), alp = (k.joy?.[a] ?? 0) > 0 ? perkJoy(w, b.kind) * dk : 0;
       // (chaque patrouille d'un poste de police ou d'une caserne emploie un habitant de plus)
       const pj = patrolsOf(b) * PATROL_JOBS;
-      const give = (need: NeedId) => v(need) * (need === 'food' ? fk : 1) + (need === 'joy' ? alp : 0) + (need === 'jobs' ? pj : 0);
+      // les recherches de l'école et du laboratoire (`research.ts`) : des maisons qui logent plus, des soins meilleurs
+      const rh = v('housing') > 0 ? researchHousing(w, b.kind) * dk : 0, hk = researchHealth(w, b.kind);
+      const give = (need: NeedId) => v(need) * (need === 'food' ? fk : need === 'health' ? hk : 1) + (need === 'joy' ? alp : 0) + (need === 'jobs' ? pj : 0) + (need === 'housing' ? rh : 0);
       for (const need of ['housing', 'food', 'water', 'jobs', 'joy', 'health'] as NeedId[]) if (!decor) add(need, b.kind, give(need));
       if (decor) { const s = this.src.joy.get('decor') ?? { n: 0, v: 0 }; s.n++; this.src.joy.set('decor', s); }
       if (b.kind === 'house' && w.nearWater(b.x, b.z, 3)) add('water', 'riverside', v('housing'));
-      H += v('housing');
+      H += give('housing');
       F += give('food');
       W += v('water');
       J += v('jobs');
@@ -224,7 +227,7 @@ export class Sim {
       // (les décorations comptent à part, plafonnées ensemble : DECOR_JOY_MAX)
       if (DECOR.includes(b.kind)) deco += v('joy');
       else Jy += give('joy');
-      He += v('health');
+      He += give('health');
       if (b.kind === 'house' && w.nearWater(b.x, b.z, 3)) W += v('housing');
     }
     let fields = 0, fertile = 0;
@@ -322,7 +325,7 @@ export class Sim {
   get yieldK() { return 0.55 + 0.55 * this.moisture; }
 
   /** Récolte des champs, en parts entières (selon la pluie ; le blé des collines l'enrichit) */
-  private get fieldsFood() { return down(this.fieldFood * this.yieldK * (this.world.exp.perks.includes('seeds') ? 1.3 : 1) * (this.world.exp.perks.includes(SEEDS_PERK) ? SEEDS_FIELDS : 1)); }
+  private get fieldsFood() { return down(this.fieldFood * this.yieldK * (this.world.exp.perks.includes('seeds') ? 1.3 : 1) * (this.world.exp.perks.includes(SEEDS_PERK) ? SEEDS_FIELDS : 1) * researchFields(this.world)); }
 
   get drought() { return this.moisture < 0.25 && this.fieldFood > 0; }
 

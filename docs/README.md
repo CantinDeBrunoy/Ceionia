@@ -42,6 +42,7 @@ Le `README.md` à la racine décrit le jeu côté joueur (contenu, bâtiments, c
 - [difficulte.md](difficulte.md) : la table des réglages par difficulté.
 - [blason.md](blason.md) : le blason du village (deux couleurs, emblème, forme), sur tous ses drapeaux et ses troupes ; la fenêtre de choix ; la peinture par couleurs sentinelles.
 - [spectacles.md](spectacles.md) : les gestes des bâtiments (la fête du village, la fête au temple, la représentation, le tournoi, le match, la course, le feu d'artifice) : un bouton sur la fiche, le village qui vient, un spectacle animé, une récompense et un délai.
+- [recherches.md](recherches.md) : les recherches de l'école et du laboratoire : on en choisit une sur la fiche, elle avance avec les jours, et donne un bonus permanent (bois, pierre, maisons, soins, champs, expéditions…).
 - [habitants.md](habitants.md) : habitants instanciés, trajets, recherche de chemin, patrouilles et sentinelles.
 - [incidents.md](incidents.md) : incendies, cambriolages, interventions des secours, événements.
 - [catastrophes.md](catastrophes.md) : les catastrophes naturelles (une au plus par âge) : crues, séismes, pluies de météorites et fer céleste ; bâtiments abîmés et leurs réparations.
