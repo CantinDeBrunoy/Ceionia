@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { HellMap, HW, Z_EMBER, Z_RIVER } from '../src/world/hell';
+import { HellMap, HW, HELL_ZONES, Z_EMBER, Z_RIVER } from '../src/world/hell';
 import { Hell, FRONT_RESPITE, RAID_FIRST } from '../src/sim/hell';
 import { troopStats } from '../src/sim/army';
-import { HellBase, RECLAIM_FIRST, COUNTER_FIRST, COUNTER_WARN, FRONT_GRACE, HellBaseSave } from '../src/sim/hellBase';
+import { HellBase, RECLAIM_FIRST, COUNTER_FIRST, COUNTER_WARN, FRONT_GRACE, HellBaseSave, HOLD_R } from '../src/sim/hellBase';
 
 /** La faction, la base ; les zones 1 à `upTo` conquises */
 const setup = (upTo: number, seed = 1) => {
@@ -144,5 +144,70 @@ describe('le front qui recule (testeur des Enfers, 27 nov. 2026)', () => {
     const seen = run(h, b, 0.2);
     expect(seen).toContain('occupied:0');
     expect(h.alive('hell').some((u) => u.leave)).toBe(false);
+  });
+});
+
+describe('une zone conquise reste un appui (testeur des Enfers, 27 nov. 2026 ; 10 déc. 2026)', () => {
+  /** Une troupe solide qui tient sa place dans une zone (au milieu de la faille) */
+  const holdIn = (m: HellMap, h: Hell, zone: number) => {
+    const z = HELL_ZONES[zone].z0 + 8, [x, zz] = cellPos(m, m.nearestWalkable(m.spine[z] + 0.5, z + 0.5, 4));
+    // (elle ne frappe rien : aucune alerte, aucun renfort ne vient brouiller le test)
+    const u = h.addPlayerUnit('knight', { ...troopStats('knight', 2), hp: 1e6, sight: 0, range: 0 }, x, zz);
+    for (const s of h.standing(zone)) s.power = 0;
+    h.order([u.id], { kind: 'hold' });
+    return u;
+  };
+
+  it('la contre-attaque attend que l’armée revienne du siège de la zone d’après, puis s’annonce de nouveau', () => {
+    const { m, h, b } = setup(Z_EMBER);
+    b.raise(Z_EMBER);
+    const u = holdIn(m, h, Z_RIVER);
+    let seen = run(h, b, COUNTER_FIRST + 300);
+    expect(seen).not.toContain(`counter:${Z_EMBER}`);
+    expect(b.attackers.size).toBe(0);
+    // l'armée revient au camp : un préavis, puis la contre-attaque
+    const camp = b.camp(Z_EMBER)!;
+    u.x = camp.site.x; u.z = camp.site.z - 2;
+    seen = run(h, b, COUNTER_WARN + 5);
+    expect(seen).toContain(`counterWarn:${Z_EMBER}`);
+    expect(seen).toContain(`counter:${Z_EMBER}`);
+    expect(seen.indexOf(`counterWarn:${Z_EMBER}`)).toBeLessThan(seen.indexOf(`counter:${Z_EMBER}`));
+  });
+
+  it('le camp tombé pendant que l’armée tient le front plus loin : la zone reste conquise, le camp se relève au retour', () => {
+    const { m, h, b } = setup(Z_EMBER);
+    const camp = b.raise(Z_EMBER)!;
+    const ruins = h.standing().length;
+    (b as unknown as { counter(z: number): void }).counter(Z_EMBER);
+    const raiders = h.alive('hell').filter((u) => u.zone < 0);
+    const u = holdIn(m, h, Z_RIVER);
+    h.damage(camp, 1e6, -1);
+    const seen = run(h, b, 0.2);
+    expect(seen).toContain(`campLost:${Z_EMBER}`);
+    expect(seen).not.toContain(`zoneLost:${Z_EMBER}`);
+    expect(h.conquered[Z_EMBER]).toBe(true);
+    expect(h.standing().length).toBeLessThan(ruins);
+    // ses démons repartent, la zone n'a pas de nouvelle garnison
+    expect(raiders.every((r) => r.leave)).toBe(true);
+    expect(h.garrison(Z_EMBER)).toHaveLength(0);
+    // la zone n'est pas reprise faute de garde tant que l'armée tient plus loin
+    run(h, b, RECLAIM_FIRST + 100);
+    expect(h.conquered[Z_EMBER]).toBe(true);
+    expect(b.camp(Z_EMBER)).toBeNull();
+    // l'armée revient sur les ruines de la forteresse : le camp s'y relève
+    const fort = [...h.buildings.values()].find((x) => x.side === 'hell' && x.zone === Z_EMBER && x.kind === 'fortress')!;
+    u.x = fort.site.x; u.z = fort.site.z - HOLD_R / 2;
+    const back = run(h, b, 1);
+    expect(back).toContain(`raised:${Z_EMBER}`);
+    expect(b.camp(Z_EMBER)).not.toBeNull();
+  });
+
+  it('sans troupe plus loin, le camp tombé reperd la zone, comme avant', () => {
+    const { h, b } = setup(Z_EMBER);
+    const camp = b.raise(Z_EMBER)!;
+    h.damage(camp, 1e6, -1);
+    const seen = run(h, b, 0.2);
+    expect(seen).toContain(`zoneLost:${Z_EMBER}`);
+    expect(h.conquered[Z_EMBER]).toBe(false);
   });
 });

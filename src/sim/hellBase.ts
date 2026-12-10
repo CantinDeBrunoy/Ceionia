@@ -59,6 +59,12 @@ export const COUNTER_FIRST = 180, COUNTER_EVERY = 300, COUNTER_MAX = 10;
  * attend COUNTER_HOLD secondes de plus, encore et encore
  */
 export const SEUIL_FIRST = 360, COUNTER_HOLD = 20;
+/**
+ * La part de la puissance de nos troupes que vaut une contre-attaque. Ses démons ont la force de la zone d'après (vie et dégâts
+ * accrus) : à 1, une contre-attaque pesait une fois et demie l'armée, et prenait le camp même défendu par toute l'armée (testeur
+ * des Enfers, 27 nov. 2026 : 37 à 46 démons, zone 5 infranchissable au Moderne avec 21 troupes)
+ */
+export const COUNTER_K = 0.45;
 /** Un village en retard d'âge sur la zone d'après (ses démons y sont plus forts que lui) : deux démons de plus par âge de retard */
 export const LAG_BONUS = 2;
 /**
@@ -100,7 +106,8 @@ export type BaseEvent =
   /** le dernier poste avancé est tombé : les incursions sur l'île reprennent (après un temps de répit) */
   | { type: 'frontCleared' }
   | { type: 'counterEnd'; zone: number }
-  | { type: 'campLost'; zone: number }
+  /** un camp est tombé sans que la zone soit reprise ; `held` : nos troupes tiennent le front plus loin, il se relèvera à leur retour */
+  | { type: 'campLost'; zone: number; held?: boolean }
   /** le camp s'est dressé de lui-même sur les ruines d'une forteresse (`zone`), ou sur celles du camp du Seuil repris (`retaken`) */
   | { type: 'raised'; zone: number; retaken?: boolean }
   /** les démons ont pris les ruines du camp du Seuil : il faut les en chasser */
@@ -171,6 +178,10 @@ export class HellBase {
   }
   /** Des troupes du joueur se tiennent dans cette zone (elles comptent pour sa défense) */
   troopsIn(zone: number) { return this.hell.alive('player').some((u) => zoneOfZ(Math.floor(u.z)) === zone); }
+  /** Des troupes du joueur se tiennent au-delà de cette zone, plus près du royaume : elles tiennent le front devant elle */
+  ahead(zone: number) { return this.hell.alive('player').some((u) => zoneOfZ(Math.floor(u.z)) > zone); }
+  /** Une zone conquise est tenue par nos troupes : sur place, ou plus loin devant (une zone derrière l'armée reste un appui) */
+  holds(zone: number) { return this.troopsIn(zone) || this.ahead(zone); }
   /** La base la plus avancée (son camp) */
   front(): HellBuilding | null {
     let best: HellBuilding | null = null;
@@ -453,6 +464,12 @@ export class HellBase {
       if (this.next[zone] === -1) this.next[zone] = now + (zone === 0 ? SEUIL_FIRST : COUNTER_FIRST);
       // (toutes nos troupes à terre, en soins : les démons attendent leur retour, la base ne tombe pas d'un coup)
       if (this.next[zone] >= 0 && now >= this.next[zone] - 1 && !troopsUp) this.next[zone] = now + COUNTER_HOLD;
+      // (nos troupes se battent plus loin, dans la zone d'où viendraient les démons : ils défendent la leur et attendent leur retour
+      // pour marcher sur la base, avec un nouveau préavis. Testeur des Enfers, 27 nov. 2026 : la contre-attaque sortait au milieu
+      // du siège, sur l'armée, et prenait le camp derrière elle)
+      if (this.next[zone] >= 0 && !live.has(zone) && this.ahead(zone) && now >= this.next[zone] - COUNTER_WARN) {
+        this.next[zone] = now + COUNTER_WARN; this.warnedCounter[zone] = false; continue;
+      }
       if (this.next[zone] >= 0 && !live.has(zone)) {
         // préavis : les démons se rassemblent avant de marcher
         if (!this.warnedCounter[zone] && now >= this.next[zone] - COUNTER_WARN) { this.warnedCounter[zone] = true; this.events.push({ type: 'counterWarn', zone }); }
@@ -461,6 +478,7 @@ export class HellBase {
     }
     this.stepSiege(live, deepest, now, dt);
     this.stepReclaim(now);
+    this.stepRuins();
     // les effets sur les troupes : forge, soins
     const troops = h.alive('player');
     for (const u of troops) {
@@ -486,7 +504,7 @@ export class HellBase {
    * le reprennent, et le front recule jusqu'au poste suivant
    */
   private stepSiege(live: Set<number>, deepest: number, now: number, dt: number) {
-    if (deepest < 1 || !live.has(deepest) || this.camp(deepest) || this.troopsIn(deepest)) { this.abandoned = 0; return; }
+    if (deepest < 1 || !live.has(deepest) || this.camp(deepest) || this.holds(deepest)) { this.abandoned = 0; return; }
     this.abandoned += dt;
     if (this.abandoned < FRONT_GRACE) return;
     this.abandoned = 0;
@@ -501,7 +519,7 @@ export class HellBase {
     if (h.gate && !h.victory) {
       // le plus profond d'abord : un poste en retrait n'est repris qu'une fois les postes plus avancés tombés
       const z = this.deepestPost();
-      if (z >= 1 && !this.camp(z) && !this.troopsIn(z) && !this.attackers.size) target = z;
+      if (z >= 1 && !this.camp(z) && !this.holds(z) && !this.attackers.size) target = z;
     }
     if (target < 0) { this.reclaim = null; return; }
     if (now < this.cool) return;
@@ -524,7 +542,7 @@ export class HellBase {
     // village ; sans troupe sur place, le plancher (l'ancienne taille) tient
     const lv = zone + this.count[zone] + 1, legacy = raidKinds(lv, n0);
     const kinds: DemonKind[] = planWave({
-      level: lv, age: zoneTier(from, h.age), power: h.playerPower(), legacy, powers: DEMON_POWER, balance: h.balance,
+      level: lv, age: zoneTier(from, h.age), power: h.playerPower() * COUNTER_K, legacy, powers: DEMON_POWER, balance: h.balance,
       losses: h.lossStreak,
     });
     const n = kinds.length, side = Math.ceil(Math.sqrt(n * 1.6));
@@ -587,6 +605,23 @@ export class HellBase {
     if (this.raiseAt(0, o.x, o.z, true)) this.occupied = null;
   }
 
+  /**
+   * Une zone conquise sans camp (tombé pendant que l'armée tenait le front plus loin) : quand plus aucun démon ne se tient près
+   * des ruines de sa forteresse et qu'une de nos troupes s'en approche, le camp s'y relève de lui-même
+   */
+  private stepRuins() {
+    const h = this.hell;
+    for (let zone = 1; zone < Z_KINGDOM; zone++) {
+      if (!h.conquered[zone] || this.camp(zone)) continue;
+      const fort = [...h.buildings.values()].find((b) => b.side === 'hell' && b.zone === zone && b.kind === 'fortress');
+      if (!fort || !fort.down) continue;
+      const { x, z } = fort.site;
+      if (!h.alive('player').some((u) => Math.hypot(u.x - x, u.z - z) < HOLD_R + fort.site.r)) continue;
+      if (h.alive('hell').some((u) => Math.hypot(u.x - x, u.z - z) < OCCUPY_R)) continue;
+      this.raise(zone);
+    }
+  }
+
   /** Où repartent les démons d'une contre-attaque : devant la forteresse (ou la citadelle) de la zone d'où ils venaient */
   private depths(from: number): [number, number] {
     const h = this.hell, m = this.map, zn = Math.min(from, HELL_ZONE_N - 1);
@@ -615,6 +650,9 @@ export class HellBase {
       this.attackers.delete(id);
     }
     this.next[zone] = -1;
+    // nos troupes tiennent le front plus loin : la zone reste à nous (un appui derrière l'armée), seule la base est perdue. Le
+    // camp se relèvera sur les ruines de la forteresse quand nos troupes y reviendront (`stepRuins`)
+    if (zone > 0 && h.conquered[zone] && this.ahead(zone)) { this.events.push({ type: 'campLost', zone, held: true }); return; }
     if (zone > 0 && h.conquered[zone]) {
       // la forteresse se relève là où était le camp (sur ses ruines) : il est devenu leur fort, il faut le reprendre
       h.retake(zone);

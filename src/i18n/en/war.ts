@@ -292,6 +292,7 @@ registerDict('war', {
   '💥 Les démons ont repris la zone {zone} : sa forteresse se relève, le front recule. Vous pourrez la reprendre quand vous voudrez.': '💥 The demons have retaken {zone}: its fortress is rising again and the front falls back. You can take it back whenever you like.',
   '⚠️ Les démons se rassemblent pour reprendre la zone {zone}, que personne ne garde ! Posez-y un camp de base ou envoyez des troupes.': '⚠️ The demons are gathering to retake {zone}, which nobody is guarding! Build a base camp there or send troops.',
   '💥 Le camp de base {zone} est tombé. Rebâtissez-le pour rouvrir la base.': '💥 The base camp in {zone} has fallen. Rebuild it to reopen the base.',
+  '💥 Le camp de base {zone} est tombé, mais vos troupes tiennent le front plus loin : la zone reste à vous. Le camp se relèvera sur les ruines de la forteresse à leur retour.': '💥 The base camp in {zone} has fallen, but your troops hold the front further on: the zone is still yours. The camp will rise again on the fortress ruins when they come back.',
   '🩹 Un {troop} est tombé : on le porte à l’infirmerie de la base, il s’y soigne.': '🩹 One {troop} fell: it is carried to the base infirmary to heal.',
   '🩹 Un {troop} est tombé : on le ramène blessé à la caserne, il s’y soigne.': '🩹 One {troop} fell: it is brought back wounded to the barracks to heal.',
   '🏴 La zone {zone} est conquise ! La brume se lève sur {next}.': '🏴 Zone conquered: {zone}! The mist lifts over {next}.',

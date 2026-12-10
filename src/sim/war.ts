@@ -626,12 +626,18 @@ export class War {
       if (e.type === 'counterWarn') this.news.push({ kind: 'counter', text: tr('⚠️ Les démons se rassemblent : ils vont marcher sur votre base {zone}. Préparez vos troupes !', { zone: zoneOf(e.zone) }) });
       else if (e.type === 'counter') this.news.push({ kind: 'counter', text: tr('🔥 Les démons marchent sur votre base {zone} ! {n} démons approchent : vos troupes sur place comptent pour la défense.', { zone: zoneOf(e.zone), n: e.n }) });
       else if (e.type === 'frontCleared') this.news.push({ kind: 'zone', text: tr('🌋 Les démons ont repris tous vos postes avancés : le front est revenu au portail.') });
-      else if (e.type === 'counterEnd') { this.lostRow = 0; this.news.push({ kind: 'repelled', text: tr('🛡️ Contre-attaque repoussée : la base {zone} tient bon.', { zone: zoneOf(e.zone) }) }); }
+      // (une contre-attaque repoussée ne remet plus le compte à zéro : le joueur qui perd ses camps entre deux victoires sur place
+      // piétine quand même ; seule une zone nouvelle le remet à zéro)
+      else if (e.type === 'counterEnd') { this.news.push({ kind: 'repelled', text: tr('🛡️ Contre-attaque repoussée : la base {zone} tient bon.', { zone: zoneOf(e.zone) }) }); }
       else if (e.type === 'zoneLost') { if (e.camp) this.baseLost(); this.news.push({ kind: 'zone', text: tr('💥 Les démons ont repris la zone {zone} : sa forteresse se relève, le front recule. Vous pourrez la reprendre quand vous voudrez.', { zone: zoneOf(e.zone) }) }); }
       else if (e.type === 'reclaimWarn') this.news.push({ kind: 'zone', text: tr('⚠️ Les démons se rassemblent pour reprendre la zone {zone}, que personne ne garde ! Posez-y un camp de base ou envoyez des troupes.', { zone: zoneOf(e.zone) }) });
       else if (e.type === 'raised') this.news.push({ kind: 'zone', text: e.retaken ? tr('⛺ Les démons sont chassés des ruines : le camp se relève au Seuil.') : tr('⛺ Votre camp se dresse sur les ruines de la forteresse {zone} : votre nouveau point de ralliement.', { zone: zoneOf(e.zone) }) });
       else if (e.type === 'occupied') { this.baseLost(); this.news.push({ kind: 'zone', text: tr('💥 Le camp du Seuil est tombé : les démons occupent ses ruines. Chassez-les pour le relever.') }); }
-      else if (e.type === 'campLost') { this.baseLost(); this.news.push({ kind: 'zone', text: tr('💥 Le camp de base {zone} est tombé. Rebâtissez-le pour rouvrir la base.', { zone: zoneOf(e.zone) }) }); }
+      else if (e.type === 'campLost') {
+        this.baseLost();
+        this.news.push({ kind: 'zone', text: e.held ? tr('💥 Le camp de base {zone} est tombé, mais vos troupes tiennent le front plus loin : la zone reste à vous. Le camp se relèvera sur les ruines de la forteresse à leur retour.', { zone: zoneOf(e.zone) })
+          : tr('💥 Le camp de base {zone} est tombé. Rebâtissez-le pour rouvrir la base.', { zone: zoneOf(e.zone) }) });
+      }
       // (une construction : l'interface le dit elle-même)
     }
   }
