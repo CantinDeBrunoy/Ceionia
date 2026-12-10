@@ -23,8 +23,8 @@ Le village du joueur a **un seul drapeau** : deux couleurs (le champ, l'emblème
 - Défaut et anciennes parties : `DEFAULT_ISLE` = « Ceionia », le titre qu'affichait déjà la carte : rien ne change pour qui n'y touche pas.
 
 ### À venir : le blason des Mahina
-Les Mahina, le peuple polynésien jouable ([civ-polynesiens.md](civ-polynesiens.md)), auront leur propre jeu de formes et de symboles (demande de l'auteur, 11 déc. 2026 : « moins chevalier et plus polynésien »). Rien n'est encore codé. Propositions **à valider par l'auteur** :
-- **Couleurs par défaut** : bleu nuit et argent (validé). Les teintes restent celles de `BLASON_COLORS` (ni turquoise ni laque rouge).
+Les Mahina, le peuple polynésien jouable ([civ-polynesiens.md](civ-polynesiens.md)), auront leur propre jeu de formes et de symboles (demande de l'auteur, 11 déc. 2026 : « moins chevalier et plus polynésien »). Rien n'est encore codé. Propositions **validées par l'auteur le 11 déc. 2026** :
+- **Défaut** : bleu nuit et argent, au croissant de lune, en voile de grande pirogue. Les teintes restent celles de `BLASON_COLORS` (ni turquoise ni laque rouge).
 - **Formes de la toile** (à la place de droit, queue d'aronde, flamme) : **voile en pince de crabe** (triangle pointe en bas, le haut creusé en deux cornes, comme la voile des grandes pirogues), **disque de lune** (une toile ronde), **pale de pagaie** (une feuille allongée, pour les bannières pendues), **fanion de pirogue** (long, effilé en pointe).
 - **Symboles** (à la place des huit emblèmes européens) : **croissant de lune** (le défaut, c'est le nom du peuple), **étoile de navigation** (un cercle à huit pointes, le compas d'étoiles), **vagues**, **pirogue double**, **frégate** (l'oiseau qui mène les navigateurs vers la terre), **fleur de tiaré**, **cocotier**, **frise de tapa** (une bande de chevrons ou de dents, géométrique).
 - **Ce qui porte le blason** : pas d'écu ni de tabard. Les voiles des pirogues, les pagaies, les pareu et les ceintures de tapa des troupes, les étendards à pale de pagaie sur les bâtiments.

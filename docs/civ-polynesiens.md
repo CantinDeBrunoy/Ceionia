@@ -4,7 +4,7 @@
 > Tests (à venir) : `tests/civ-polynesiens.test.ts` (couverture, budgets, sauvegardes)
 > Voir aussi : skill `nouvelle-civilisation` (la méthode), skill `nouveau-batiment` (chaque modèle), [iles.md](iles.md) (Sablais et Jadéens), [rendu-modeles.md](rendu-modeles.md), [batiments-catalogue.md](batiments-catalogue.md), [blason.md](blason.md)
 
-**État du chantier** : bible écrite le 10 déc. 2026, en attente de la validation de l'auteur. Aucune ligne de code. Les choix qui lui reviennent sont marqués **[À décider]**.
+**État du chantier** : bible validée par l'auteur le 11 déc. 2026 (ses retours en section 11). Prochaine étape : la vague 0, l'aiguillage. Le peuple s'appelle **les Mahina** dans le jeu, `polynesiens` dans le code.
 
 Choix de l'auteur (10 déc. 2026) : les Polynésiens, première civilisation jouable en plus de l'Europe. Règle : que du bonus, jamais de malus. Jouer ce peuple ne retire rien à qui joue l'Europe, et les règles du jeu (coûts, effets, conditions d'âge) ne changent pas : seuls les dessins, les noms et l'ambiance changent.
 
@@ -111,16 +111,18 @@ Trois ou quatre par âge, sur presque chaque bâtiment. Ce qui reste d'un âge �
 
 ## 5. Les âges et les noms
 
-**[À décider]** Les noms des âges : je propose de les **garder** (Préhistoire, Antiquité, Médiéval, Industriel, Moderne, Futuriste : ce sont les époques du jeu, partout), et de changer **la phrase de chaque âge** (`tagline`) :
+**Les âges ont leur propre nom** dans une partie mahina (décision de l'auteur, 11 déc. 2026 : « le nom mahina », seul, sans le nom commun dessous). Ailleurs (conditions, tutoriel, `/bo`, code), l'âge commun reste l'index 0 à 5. Seul l'affichage d'une partie mahina change : nom de l'âge et phrase de l'âge (`tagline`).
 
-| Âge | Phrase européenne | Phrase polynésienne (FR) | EN |
-|---|---|---|---|
-| 0 | Feux de camp et huttes | Pirogues et fare de palmes | Canoes and palm fare |
-| 1 | Maisons de tuiles, temples et agoras | Paepae, marae et tarodières | Paepae, marae and taro terraces |
-| 2 | Colombages, églises et châteaux | Chefferies, pirogues doubles et pā | Chiefdoms, double canoes and pā |
-| 3 | Briques, cheminées et gares | Corail, coprah et vapeurs | Coral, copra and steamers |
-| 4 | Tours, éoliennes et parcs | Grands toits de bois, béton et lagons | Great timber roofs, concrete and lagoons |
-| 5 | Arcologies, maglev et fusées | Cités-récifs, nacre et voiles solaires | Reef cities, nacre and solar sails |
+Noms proposés par le manager, avec les âges 1 et 2 échangés : les grands voyages (le peuplement des îles) viennent avant les chefferies et leurs pā, comme les formes signatures de l'Antiquité et du Médiéval.
+
+| Âge | Nom européen | Nom mahina (FR) | EN | Phrase mahina (FR) | EN |
+|---|---|---|---|---|---|
+| 0 | Préhistoire | Les Premiers Rivages | The First Shores | Pirogues et fare de palmes | Canoes and palm fare |
+| 1 | Antiquité | L'Âge des Grands Voyages | The Age of Great Voyages | Paepae, marae et tarodières | Paepae, marae and taro terraces |
+| 2 | Médiéval | Le Temps des Chefferies | The Time of Chiefdoms | Chefferies, pirogues doubles et pā | Chiefdoms, double canoes and pā |
+| 3 | Industriel | L'Âge de la Vapeur | The Age of Steam | Corail, coprah et vapeurs | Coral, copra and steamers |
+| 4 | Moderne | Le Temps des Lagons | The Time of Lagoons | Grands toits de bois, béton et lagons | Great timber roofs, concrete and lagoons |
+| 5 | Futuriste | Les Cités-Récifs | The Reef Cities | Cités-récifs, nacre et voiles solaires | Reef cities, nacre and solar sails |
 
 **Le nom du peuple affiché** (décision de l'auteur, 11 déc. 2026) : **« les Mahina »** (EN « the Mahina »). Mahina veut dire « la lune » : ça évoque la navigation de nuit. L'auteur trouvait que « Nacréens », proposé d'abord, ne sonnait pas polynésien. La nacre reste leur couleur d'accent. Le code garde `polynesiens`.
 
@@ -178,10 +180,7 @@ Pour que les derniers âges ne redeviennent pas européens :
 - Champ `world.civ` : `'polynesiens'`, absent = l'Europe. Une vieille sauvegarde se charge en Europe ; une partie polynésienne se recharge polynésienne.
 - Le choix se fait **à la création d'une partie** (une ligne « Peuple » dans la fenêtre de la nouvelle partie, Europe par défaut). Il ne change plus ensuite.
 - **Pour tout le monde, au lancement d'une nouvelle partie** (décision de l'auteur, 11 déc. 2026). Pas de condition pour le débloquer.
-- **[À décider]** Ce que voit le joueur tant que les vagues ne sont pas faites : une sorte sans modèle propre garde le modèle européen recoloré. Après la vague 1, un village mahina, ce sont des maisons et une place mahina au milieu de temples, d'ateliers et de champs européens aux couleurs du peuple. Trois façons d'y répondre :
-  1. **(recommandé)** Le choix n'apparaît dans la fenêtre de la nouvelle partie qu'une fois les vagues 1 à 3 fusionnées (maisons, place, temple, atelier, champs, puits, soins, école, château, moulin : ce qu'on voit le plus et ce qui fait passer les âges). D'ici là, il n'existe qu'au bac à sable, pour essayer.
-  2. Le choix apparaît dès la vague 1, marqué « En construction » (une étiquette sur la carte du peuple, qui dit que des bâtiments gardent encore le style européen). Il disparaît après la dernière vague.
-  3. Les deux : le bac à sable dès la vague 1, puis la nouvelle partie dès la vague 3 avec l'étiquette « En construction » jusqu'à la vague 8.
+- **Avant la fin des vagues 1 à 3** (décision de l'auteur, 11 déc. 2026) : le choix reste **caché** dans la fenêtre de la nouvelle partie. Il n'existe qu'au **bac à sable**, pour essayer. Raison : une sorte sans modèle propre garde le modèle européen recoloré, et un village à moitié européen décevrait. Le choix s'ouvre à tous quand la vague 3 est fusionnée (un drapeau dans le code, `CIV_OPEN`).
 
 ## 8. L'inventaire (sorte × âge)
 
@@ -255,7 +254,7 @@ Vague 0, l'aiguillage (pas de modèle) : `world.civ` et sa sauvegarde, la table 
 - **Habitants** (vague 2) : pareu et étoffes de tapa aux premiers âges (couleurs : crème, brun, ocre, noir), chemises à motifs du Pacifique et pareu à l'Industriel et au Moderne, tenues à motifs tressés au Futuriste. Couronnes de fleurs rares (les jours de fête). Rien du cliché « jupe d'herbe ».
 - **Navires** (vague 4) : pêche en pirogue à balancier, commerce et guerre en grande pirogue double (Antiquité, Médiéval), puis vapeur à balancier (Industriel), catamaran à moteur (Moderne), catamaran à foils et voile solaire (Futuriste). Fichier `civShips.ts` sur le modèle d'`asianShips.ts`.
 - **Soldats** (vague 7) : les rôles et leurs règles ne changent pas, seuls les dessins. Guerriers à massue et lance, frondeurs à la place des archers, cavaliers inchangés (les chevaux viennent des expéditions), puis uniformes aux couleurs du blason. Pas de peinture de guerre caricaturale.
-- **Blason** (vague 0) : bleu nuit et argent, oui (décision de l'auteur, 11 déc. 2026), mais avec **ses propres formes et symboles**, pas d'écu de chevalier. Propositions détaillées dans [blason.md](blason.md), section « À venir : le blason des Mahina ». **[À décider]** le choix des formes et des symboles. Le nom d'île par défaut reste « Ceionia ».
+- **Blason** (vague 0) : bleu nuit et argent au **croissant de lune**, en **voile de grande pirogue** (validé par l'auteur, 11 déc. 2026). Les Mahina ont leurs propres formes (voile en pince de crabe, disque de lune, pale de pagaie, fanion de pirogue) et symboles, pas d'écu de chevalier : voir [blason.md](blason.md), « À venir : le blason des Mahina ». Le nom d'île par défaut reste « Ceionia ».
 - **Textes** (chaque vague, pour ses bâtiments ; les âges à la vague 0) : noms, phrases des âges, conseils et tutoriel qui citent un bâtiment par son nom, en français et en anglais, sans « ; ».
 - **Cinématiques** (vague 8, **[À décider]** avec l'auteur) : je propose de refaire **l'ouverture** (des voyageurs arrivent en pirogues doubles et s'installent sur l'île, au lieu des nomades : ça colle parfaitement au peuple) et **la traversée** (une flotte de va'a). Le portail et la fin restent neutres. Images Google Flow gratuites (720p : une image fixe, puis l'animer).
 - **Archipel** : les Sablais et les Jadéens restent sur leurs îles, rien ne change chez eux.
@@ -265,4 +264,4 @@ Vague 0, l'aiguillage (pas de modèle) : `world.civ` et sa sauvegarde, la table 
 ## 11. Les retours de l'auteur
 (à remplir à chaque validation : bible, planches des vagues)
 
-- 11 déc. 2026 : le peuple s'appelle **les Mahina** (« la lune »), pas les Nacréens. Le choix du peuple se fait **au lancement d'une nouvelle partie, pour tous** (reste à décider ce qu'on montre avant la fin des vagues). Le blason par défaut est **bleu nuit et argent**, mais avec des formes et des symboles mahina, pas d'écu de chevalier. Les noms des âges : l'auteur hésite encore.
+- 11 déc. 2026 : bible validée. Le peuple s'appelle **les Mahina** (« la lune »), pas les Nacréens. Le choix du peuple se fait **au lancement d'une nouvelle partie, pour tous**, caché jusqu'à la vague 3 (bac à sable seulement d'ici là). Le blason : **bleu nuit et argent au croissant de lune**, formes et symboles mahina, pas d'écu. Les âges prennent **leur nom mahina**, seul.
