@@ -17,7 +17,7 @@ import { Actor, play, releaseActor, HUMAN } from './assets';
  * L'arbre : un vieux camphrier immense, quatre à cinq fois plus haut que les arbres de la forêt. Tronc massif et noueux à
  * contreforts, grosses racines qui serpentent à fleur de sol, sept maîtresses branches, couronne ronde en étages très dense
  * (des nuées de feuillage à facettes, plates dessous), mousse et fougères au pied, une corde de paille tressée nouée autour
- * du tronc avec ses papiers pliés. La teinte du feuillage suit la palette des feuillus de la saison, la neige s'y pose
+ * du tronc avec ses papiers pliés. La teinte du feuillage suit sa palette de saison (`trees.giant`), la neige s'y pose
  * l'hiver, des feuilles tombent à l'automne.
  *
  * Damaris et son chien Captain jouent au pied de l'arbre : elle lance (un bâton jusqu'au Moyen Âge, une balle ensuite),
@@ -46,8 +46,6 @@ const BARK = new THREE.Color(0x7a5a42), BARK_DARK = new THREE.Color(0x4e3a2c), B
 const MOSS = new THREE.Color(0x6f8a3a), MOSS_DARK = new THREE.Color(0x4f6a2a);
 const STRAW = new THREE.Color(0xdcc890), STRAW_DARK = new THREE.Color(0xb89c5e), PAPER = new THREE.Color(0xf7f4ec);
 const STONE = new THREE.Color(0x8e8a80), CAP = new THREE.Color(0xa8583a), STEM = new THREE.Color(0xeae0cc);
-/** Le vert profond du camphrier, mêlé à la palette des feuillus de la saison */
-const EVERGREEN = new THREE.Color(0x3f7a2c);
 
 /** Identifiants de fiche (`ToolController.citizen`) : Damaris et le grand arbre ne sont pas des habitants du village */
 export const DAMARIS_ID = -1951, GIANT_ID = -1952;
@@ -375,7 +373,7 @@ export class GiantTreeView {
   private lapLeft = 0;
   // feuilles qui tombent
   private leaves: THREE.InstancedMesh;
-  private leafState: { x: number; y: number; z: number; vy: number; ph: number; spin: number }[] = [];
+  private leafState: { x: number; y: number; z: number; vy: number; ph: number; spin: number; slot: number }[] = [];
   private dummy = new THREE.Object3D();
 
   constructor(private world: World) {
@@ -383,7 +381,7 @@ export class GiantTreeView {
     const leaf = new THREE.BufferGeometry();
     leaf.setAttribute('position', new THREE.Float32BufferAttribute([-0.03, 0, 0, 0, 0, 0.045, 0.03, 0, 0, -0.03, 0, 0, 0.03, 0, 0, 0, 0, -0.03], 3));
     leaf.computeVertexNormals();
-    this.leaves = new THREE.InstancedMesh(leaf, new THREE.MeshStandardMaterial({ color: 0xd08a48, roughness: 0.9, side: THREE.DoubleSide }), 24);
+    this.leaves = new THREE.InstancedMesh(leaf, new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), 24);
     this.leaves.count = 0;
     this.leaves.frustumCulled = false;
     this.group.add(this.leaves);
@@ -610,9 +608,9 @@ export class GiantTreeView {
     this.sync();
     if (!this.present) return;
     this.time += gdt;
-    // la couronne prend la palette des feuillus de la saison, tirée vers le vert profond du camphrier
-    const leafy = season.trees.leafy.colors;
-    this.crownMats.forEach((m, i) => m.color.copy(leafy[i]).lerp(EVERGREEN, 0.3));
+    // la couronne prend sa palette de saison (`trees.giant`) : une teinte par groupe de touffes
+    const giant = season.trees.giant.colors;
+    this.crownMats.forEach((m, i) => m.color.copy(giant[i]));
     this.fernMat.color.copy(season.ground.fern);
     // (la neige se pose d'elle-même sur le dessus, selon le biome : `addSnow`)
     const w = this.world;
@@ -824,8 +822,8 @@ export class GiantTreeView {
     if (cam && Math.hypot(cam.x - this.cx, cam.z - this.cz) > FAR) { this.leaves.count = 0; return; }
     while (this.leafState.length < want) this.leafState.push(this.newLeaf(true));
     if (this.leafState.length > want) this.leafState.length = want;
-    const mat = this.leaves.material as THREE.MeshStandardMaterial;
-    mat.color.copy(season.trees.leafy.colors[0]).lerp(season.trees.leafy.colors[1], 0.3);
+    // chaque feuille garde la teinte d'un groupe de touffes de la couronne
+    const giant = season.trees.giant.colors;
     this.leafState.forEach((l, i) => {
       l.y -= l.vy * dt;
       l.ph += dt * 1.6;
@@ -837,14 +835,18 @@ export class GiantTreeView {
       this.dummy.rotation.set(Math.sin(l.ph) * 0.9, l.spin + l.ph * 0.5, Math.cos(l.ph) * 0.6);
       this.dummy.updateMatrix();
       this.leaves.setMatrixAt(i, this.dummy.matrix);
+      this.leaves.setColorAt(i, giant[l.slot]);
     });
     this.leaves.count = this.leafState.length;
     this.leaves.instanceMatrix.needsUpdate = true;
+    if (this.leaves.instanceColor) this.leaves.instanceColor.needsUpdate = true;
   }
 
   private newLeaf(anyHeight: boolean) {
-    const a = Math.random() * TAU, r = 0.8 + Math.random() * 2.6, top = this.by + 2.4 + Math.random() * 0.6;
-    return { x: this.cx + Math.cos(a) * r, y: anyHeight ? this.by + 0.3 + Math.random() * 2.4 : top, z: this.cz + Math.sin(a) * r, vy: 0.22 + Math.random() * 0.15, ph: Math.random() * TAU, spin: Math.random() * TAU };
+    const a = Math.random() * TAU, r = 0.8 + Math.random() * 2.6, top = this.by + 2.4 + Math.random() * 0.6, h = Math.random();
+    // (le groupe de touffes d'où elle tombe, dans les mêmes parts que la couronne : `giantTreeGeo`)
+    const slot = h < 0.4 ? 0 : h < 0.7 ? 1 : h < 0.9 ? 2 : 3;
+    return { x: this.cx + Math.cos(a) * r, y: anyHeight ? this.by + 0.3 + Math.random() * 2.4 : top, z: this.cz + Math.sin(a) * r, vy: 0.22 + Math.random() * 0.15, ph: Math.random() * TAU, spin: Math.random() * TAU, slot };
   }
 }
 

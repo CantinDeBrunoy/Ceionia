@@ -43,6 +43,12 @@ export interface SeasonDef {
     conifer: PaletteDef;
     /** écart de feuillage d'un arbre à l'autre : certains se dénudent plus tôt, d'autres gardent des feuilles sèches l'hiver */
     leafSpread: number;
+    /**
+     * couronne du grand arbre (`render/giantTree.ts`), une teinte par groupe de touffes : les feuillus tirés vers le vert
+     * du camphrier, sauf à l'automne, où des ors et des roux voisins remplacent leurs couleurs franches (un seul arbre :
+     * la mosaïque d'une forêt y faisait des taches)
+     */
+    giant: PaletteDef;
   };
   ground: {
     /** touffes d'herbe, et leur hauteur */
@@ -126,6 +132,7 @@ const SPRING: SeasonDef = {
     leafy: pal(['#A6D45A', '#8CC43E', '#74B03A', '#C0DD72'], [0.4, 0.25, 0.2, 0.15]),
     conifer: pal(['#5AA448', '#4C963F', '#68B050', '#529C44'], [0.4, 0.3, 0.15, 0.15]),
     leafSpread: 0.15,
+    giant: pal(['#91BF4F', '#7BB239', '#68A236', '#A7C663'], [0.4, 0.3, 0.2, 0.1]),
   },
   ground: {
     tuft: pal(['#A2CF52', '#B4D865', '#C4DF78', '#8EC04C'], [0.4, 0.25, 0.2, 0.15]), tuftHeight: 1,
@@ -159,6 +166,7 @@ const SUMMER: SeasonDef = {
     leafy: pal(['#86C03A', '#72AE32', '#9ACC44', '#6AA42E'], [0.35, 0.3, 0.2, 0.15]),
     conifer: pal(['#4E9A3C', '#438C36', '#5CA844', '#3F8438'], [0.4, 0.3, 0.15, 0.15]),
     leafSpread: 0.1,
+    giant: pal(['#76AF36', '#66A130', '#87B83E', '#60992D'], [0.4, 0.3, 0.2, 0.1]),
   },
   ground: {
     tuft: pal(['#9CC848', '#8CBC40', '#B2D45A', '#CCCF6A'], [0.4, 0.25, 0.2, 0.15]), tuftHeight: 1.2,
@@ -192,6 +200,7 @@ const AUTUMN: SeasonDef = {
     leafy: pal(['#D78B48', '#D6B957', '#B95F52', '#6E9A4A'], [0.35, 0.3, 0.15, 0.2]),
     conifer: pal(['#41835A', '#3A7852', '#4C8C60', '#45805A'], [0.4, 0.3, 0.15, 0.15]),
     leafSpread: 0.55,
+    giant: pal(['#D0903E', '#D4963F', '#CA8A3C', '#CE9440'], [0.4, 0.3, 0.2, 0.1]),
   },
   ground: {
     tuft: pal(['#A18E48', '#B49A50', '#8F9A4C', '#C2A35A'], [0.4, 0.25, 0.2, 0.15]), tuftHeight: 0.85,
@@ -225,6 +234,7 @@ const WINTER: SeasonDef = {
     leafy: pal(['#A87850', '#B9956A', '#946A48', '#B08A5A'], [0.25, 0.25, 0.25, 0.25]),
     conifer: pal(['#4C8A4E', '#579455', '#62A05E', '#45804A'], [0.4, 0.3, 0.15, 0.15]),
     leafSpread: 0.5,
+    giant: pal(['#927947', '#A18E5D', '#826F41', '#99854F'], [0.4, 0.3, 0.2, 0.1]),
   },
   ground: {
     tuft: pal(['#B5AE94', '#A69F86', '#C8CCC4', '#9A9078'], [0.35, 0.25, 0.25, 0.15]), tuftHeight: 0.6,
