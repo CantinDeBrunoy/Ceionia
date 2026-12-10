@@ -1,7 +1,7 @@
 # Chargement et performances
 
-> Fichiers : `src/main.ts` (`boot`, `Game.prepare`, `Game.warmUp`, `Game.frame` et `Game.advance`, préparation du soir, `ageToPrep` et `prepAge`), `src/render/agePrep.ts` (`AgePrep`, l'âge suivant préparé au repos), `src/render/thumbs.ts` (`prepare`), `src/render/buildings.ts` (`prepareAge`), `src/ui/loading.ts` (`LoadingScreen`, `painted`), `src/render/precompile.ts` (`representatives`, `compilePaced`, `compileNow`, `firstUseAll`), `src/render/fauna.ts` (`bakeSilhouettes`), `src/render/impostors.ts` (`ensure`), `src/render/warmup.ts` (`WarmUp`, `stillCompiling`), `src/render/glow.ts` (`Glow.allocate`, `nightJobs`, `precompile`, `warm`), `src/render/adaptive.ts` (qualité « Auto »), `src/render/still.ts` (branches immobiles), `src/render/snow.ts` (`setSnowMap`), `src/render/terrainView.ts` (`stepRecolor`), `src/style.css` (`#loadScreen`, `.mtitle`, `.newAge`), `src/ui/preload.ts` (`preloadPics`, `whenIdle`), `src/ui/minimap.ts` (`shownW`)
-> Tests : `tests/chargement.test.ts`, `tests/toilesSansGpu.test.ts` (carte graphique qui décroche), `tests/qualite.test.ts`, `tests/saisons.test.ts` (balayage du sol), `tests/glaceBiomes.test.ts` (carte de neige)
+> Fichiers : `src/main.ts` (`boot`, `modelsReady`, `holdModels`, `Game.prepare`, `Game.warmUp`, `Game.frame` et `Game.advance`, préparation du soir, `ageToPrep` et `prepAge`), `src/render/agePrep.ts` (`AgePrep`, l'âge suivant préparé au repos), `src/render/thumbs.ts` (`prepare`), `src/render/buildings.ts` (`prepareAge`), `src/ui/loading.ts` (`LoadingScreen`, `painted`), `src/render/precompile.ts` (`representatives`, `compilePaced`, `compileNow`, `firstUseAll`), `src/render/fauna.ts` (`bakeSilhouettes`), `src/render/impostors.ts` (`ensure`), `src/render/warmup.ts` (`WarmUp`, `stillCompiling`), `src/render/glow.ts` (`Glow.allocate`, `nightJobs`, `precompile`, `warm`), `src/render/adaptive.ts` (qualité « Auto »), `src/render/still.ts` (branches immobiles), `src/render/snow.ts` (`setSnowMap`), `src/render/terrainView.ts` (`stepRecolor`), `src/style.css` (`#loadScreen`, `.mtitle`, `.newAge`), `src/ui/preload.ts` (`preloadPics`, `whenIdle`), `src/ui/minimap.ts` (`shownW`), `src/render/assets.ts` (`loadModels`, `MODEL_LANES`), `tools/allege-glb.mjs`
+> Tests : `tests/chargement.test.ts`, `tests/modelesLegers.test.ts`, `tests/cinematiqueOuverture.test.ts` (film en flux), `tests/toilesSansGpu.test.ts` (carte graphique qui décroche), `tests/qualite.test.ts`, `tests/saisons.test.ts` (balayage du sol), `tests/glaceBiomes.test.ts` (carte de neige)
 > Voir aussi : [architecture.md](architecture.md), [rendu-modeles.md](rendu-modeles.md), [ciel-meteo.md](ciel-meteo.md), [faune.md](faune.md), [traduction.md](traduction.md)
 
 ## En bref
@@ -9,7 +9,7 @@ Le premier affichage d'un objet compile ses shaders (ses « programmes »). Chaq
 
 ## Règles du jeu
 - Étapes affichées, dans l'ordre (textes passés par `tr`, anglais dans `src/i18n/en/menu.ts`) :
-  1. « Chargement des modèles… 14/83 » : au lancement de la page, avant l'accueil (barre de 0 à 20 %).
+  1. « Chargement des modèles… 14/83 » : s'ils ne sont pas encore arrivés quand la partie est lancée (barre de 0 à 20 %). L'accueil ne les attend plus.
   2. « Construction du monde… » : la partie choisie se bâtit (22 puis 26 %).
   3. « Préparation des matériaux… » : shaders de l'écran (de 30 à 85 %, avec la suivante).
   4. « Préparation de la nuit… » : shaders du halo. Seulement si le halo est actif.
@@ -36,10 +36,37 @@ Le chargement d'une partie reprise s'allonge d'environ 0,6 s quand le cache est 
 
 D'autres premières fois, mesurées après ce chantier (mode développement) : pluie, orage et neige sans à-coup notable (< 100 ms). Incendie : de rien à 0,6 s selon les essais, sans shader neuf (habitants et secours qui accourent). Première éruption : à-coups de 150 à 330 ms (la caméra file au volcan, silhouettes des bêtes proches), parfois davantage sur la machine chargée. Pose d'une sorte de bâtiment nouvelle : un programme, 100 à 360 ms avec la reconstruction des routes. Un saut de saison d'un coup (`time.setSeason`, mode développeur) : 0,4 s (teintes du sol, routes), sans shader neuf.
 
+## Le premier téléchargement
+Ce qu'un joueur neuf télécharge avant de jouer (chantier du 10 déc. 2026, avant de proposer le jeu à CrazyGames, qui tient compte du temps de chargement).
+
+- **L'accueil n'attend rien** : avant, `boot` attendait les 81 modèles (17 Mo) pour montrer l'accueil. Maintenant `loadModels` part en tâche de fond (`modelsReady`) et l'accueil paraît dès le JS chargé. La partie lancée attend les modèles avant de se bâtir ; leur avancée va à l'écran de chargement du moment (`modelsOn`, `showModels`). Pas d'écran de chargement avant l'accueil (seulement pour un lancement automatique : `AUTOSTART`, `?n=`).
+- **Les modèles se chargent par six** (`MODEL_LANES`, `assets.ts`) et `holdModels(p)` suspend ceux qui ne sont pas encore partis jusqu'à la fin de `p`. Au clic sur « Nouvelle partie », `start` les suspend jusqu'à ce que le film d'ouverture soit arrivé (`OpeningFilm.loaded`) : sinon les modèles lui prenaient la bande passante (le film partait 16 s après le clic, plus tard qu'avant).
+- **Le film d'ouverture se lit en flux** et part dès qu'il en est arrivé assez (voir [ouverture.md](ouverture.md)). La construction du monde attend qu'il soit arrivé tout entier (elle fige le fil principal, qui fait venir la vidéo), puis les modèles.
+- **Rien d'un autre moment au démarrage** : un seul morceau de musique à la fois, en flux (`menu.mp3` avec l'accueil, celui de l'ouverture au clic, celui de l'âge ensuite) ; les autres films (portail, vol du bâton, traversée, fin, films revus) ne se chargent qu'au début de leur cinématique.
+- **Fichiers allégés** : les modèles (clés d'animation redondantes retirées par `tools/allege-glb.mjs`, écart sous 0,0001 ; feuillage de la fougère et des fleurs en 512 px), les films (même 1080p, mêmes images, VP9 crf 34 et H.264 crf 24 : recette dans [ouverture.md](ouverture.md)), le fond de l'accueil (WebM de 0,7 Mo avant le MP4), la musique de l'ouverture (Opus, voir [audio.md](audio.md)). Les fichiers d'avant sont gardés dans `.claude/originaux-chargement/` (hors git).
+- Sur itch.io, tout reste dans le zip : rien ne dépend de notre serveur.
+
+### Mesure
+Build de production servi par `vite preview` (JS et CSS en gzip, comme sur Cloudflare), Chrome sans fenêtre, profil neuf (cache vide), son coupé, 1 600 × 900, réseau bridé par le protocole DevTools (`Network.emulateNetworkConditions` : 10 Mb/s, 40 ms). On clique « Nouvelle partie » (Facile) dès que l'accueil paraît, ou 5 s après ; « jouable » : l'écran de chargement levé (la fin du film de 19,6 s, sans « Passer »).
+
+| 10 Mb/s | Avant | Après |
+| --- | --- | --- |
+| Accueil à l'écran | 17,1 s, 19,1 Mo reçus | 2,0 s, 1,8 Mo |
+| Film d'ouverture parti (clic dès l'accueil) | 13,4 s après le clic | 6,2 s après |
+| Film parti (clic 5 s après l'accueil) | 10,0 s après le clic | 4,4 s après |
+| Partie jouable (clic dès l'accueil) | 50,8 s, 34,8 Mo | 33,0 s, 24,0 Mo |
+| Partie jouable (clic 5 s après) | 52,4 s | 34,0 s |
+| Reçu après 5 min de jeu | 39,0 Mo | 26,9 Mo |
+| Poids de `public/` | 195 Mo | 149 Mo |
+
+Ce qui reste avant de jouer : les modèles (14,3 Mo, le plus gros), le JS (1,8 Mo en gzip), le film (3,9 Mo), sa musique (1,5 Mo), le fond de l'accueil et sa musique (1,7 Mo). Sur cette machine, la partie se prépare en 10 s environ sous le film (compilation des shaders) : avec le clic dès l'accueil, elle est prête 2 à 3 s après la fin du film.
+
+Pour mesurer : le script `mesure.mjs` des notes de la session (protocole DevTools, `Network.requestWillBeSent`, `dataReceived`, `loadingFinished`), jalons lus dans la page : `.mGo` présent sans `#loadScreen` (accueil), `.opFilm` visible avec `currentTime > 0` (film), `__game` et plus de `#loadScreen` (jouable). Compter les octets reçus avant un jalon (`dataReceived`), pas ceux des requêtes parties avant lui.
+
 ## Fonctionnement dans le code
 
 ### Démarrage (`main.ts` › `boot`)
-1. `LoadingScreen` posé dans `#app`, à côté de `#ui` et non dedans : `new UI` réécrit le contenu de `#ui` en se construisant. Il montre le même logo que l'accueil (`LOGO_PEAKS`, exporté par `loading.ts` et repris par `ui.ts`, et « Ceionia » en Fraunces crème), sur le paysage assombri au centre, avec l'étape et le conseil en crème et une barre dorée. Puis `loadModels`, avec l'étape des modèles. Après « Explorer le monde » (`AUTOSTART` = `carte|continue|voyage`), l'écran est en mode traversée (`new LoadingScreen(app, true)`, classe `voyage`) : le film de la cinématique, repris où il en était avant le rechargement, puis la brume peinte s'il finit avant le chargement, sans logo ni conseil, l'avancée en filet doré. Prêt avant la fin du film, l'écran attend qu'il finisse. Le survol des îles attend dessous et prépare ses plans (voir [grand-choix.md](grand-choix.md), avec la mesure des à-coups). Une partie neuve (hors bac à sable, réglage non coupé) a de même le mode ouverture (`new LoadingScreen(app, 'opening')`, classe `opening`) : le film de la cinématique d'ouverture, ou son fondu de remplacement en CSS, puis la nuée ; le plan en direct attend dessous (voir [ouverture.md](ouverture.md)).
+1. `LoadingScreen` posé dans `#app`, à côté de `#ui` et non dedans : `new UI` réécrit le contenu de `#ui` en se construisant. Il montre le même logo que l'accueil (`LOGO_PEAKS`, exporté par `loading.ts` et repris par `ui.ts`, et « Ceionia » en Fraunces crème), sur le paysage assombri au centre, avec l'étape et le conseil en crème et une barre dorée. Seulement pour un lancement automatique : l'accueil, lui, paraît sans écran. `loadModels` part sans être attendu (voir « Le premier téléchargement » plus haut) ; l'étape des modèles va à l'écran du moment. Après « Explorer le monde » (`AUTOSTART` = `carte|continue|voyage`), l'écran est en mode traversée (`new LoadingScreen(app, true)`, classe `voyage`) : le film de la cinématique, repris où il en était avant le rechargement, puis la brume peinte s'il finit avant le chargement, sans logo ni conseil, l'avancée en filet doré. Prêt avant la fin du film, l'écran attend qu'il finisse. Le survol des îles attend dessous et prépare ses plans (voir [grand-choix.md](grand-choix.md), avec la mesure des à-coups). Une partie neuve (hors bac à sable, réglage non coupé) a de même le mode ouverture (`new LoadingScreen(app, 'opening')`, classe `opening`) : le film de la cinématique d'ouverture, ou son fondu de remplacement en CSS, puis la nuée ; le plan en direct attend dessous (voir [ouverture.md](ouverture.md)).
 2. Accueil : l'écran des modèles disparaît d'un coup (`done(true)`). Lancement automatique (`AUTOSTART` : changement de langue, nouvelle partie, import) : le même écran continue.
 3. `start` (async) : étape « Construction du monde… », `painted()` (l'écran s'affiche avant le long calcul), retrait de l'accueil, `setMapSize`, `new Game` (synchrone, 1 à 2 s : génération ou lecture de la sauvegarde, toutes les vues). Le constructeur ne lance plus la boucle d'images. Puis `await game.prepare(ld)` et `ld.done()`.
 
