@@ -90,6 +90,8 @@ import type { CalamityKind } from './sim/calamity';
 import { Traffic } from './render/traffic';
 import { Halos } from './render/halos';
 import { RailBoost } from './render/railBoost';
+import { PowerView } from './render/powerLines';
+import { PowerLine, isPlant, pickWhy, powerName } from './sim/power';
 import { UpgradeBadges } from './render/upgradeBadges';
 import { Expeditions, readTeamNote, type Report, type TeamNote } from './sim/expeditions';
 import { Railway, LINE_COLORS } from './sim/railway';
@@ -370,6 +372,10 @@ class Game implements UIHost {
   citizenCam: number | null = null;
   /** ligne en cours de tracé : ses arrêts dans l'ordre, ses points de passage, et la ligne qu'elle remplacera (null : une nouvelle) */
   railEdit: RailEditState | null = null;
+  /** ligne électrique en cours de tracé : la centrale puis les bâtiments raccordés, et la ligne qu'elle remplacera (null : une nouvelle) */
+  powerEdit: { stops: number[]; line: number | null } | null = null;
+  /** les lignes électriques sur la carte (pylônes, poteaux, câbles) */
+  powerView: PowerView;
   /** clé du dernier calcul des arrêts possibles mis en valeur */
   private candCk = '';
   /** éditeur du tracé de la voie (la ligne en cours de tracé) */
@@ -801,6 +807,7 @@ class Game implements UIHost {
     this.pens = new PenView(w);
     this.seeps = new OilSeeps(w);
     this.railBoost = new RailBoost(w);
+    this.powerView = new PowerView(w);
     this.portalView = new PortalView(w);
     this.scene.add(this.portalView.group);
     this.blightView = new BlightView(w);
@@ -833,7 +840,7 @@ class Game implements UIHost {
     // le hurlement d'une meute, plus faible au loin
     this.fauna.onSea = (k, x, z, size) => this.life.seaFx(k, x, z, size);
     this.fauna.onHowl = (x, z) => { const k = (1 - Math.min(1, Math.hypot(x - this.cam.target.x, z - this.cam.target.z) / 40)) * Math.min(1, 50 / this.cam.dist); if (k > 0.05) audio.sfxHowl(k); };
-    this.scene.add(this.terrain.group, this.roads.group, this.veg.group, this.buildings.group, this.agents.group, this.patrolView.group, this.houndView.group, this.giantView.group, this.sentinelView.group, ...this.postWalkViews.map((v) => v.group), this.fauna.group, this.eruptions.group, this.calam.group, this.streams.group, this.atmosphere.group, this.life.group, this.fires.group, this.traffic.group, this.helis.group, this.airships.group, this.alpine.group, this.emergencies.group, this.transports.group, this.halos.mesh, this.upBadges.points, this.expView.group, this.fest.group, this.parade.group, this.funeral.group, this.pens.group, this.railView.group, this.seeps.group, this.railBoost.group, this.naval.group, this.fleetMoor.group, this.harborBeacon.group);
+    this.scene.add(this.terrain.group, this.roads.group, this.veg.group, this.buildings.group, this.agents.group, this.patrolView.group, this.houndView.group, this.giantView.group, this.sentinelView.group, ...this.postWalkViews.map((v) => v.group), this.fauna.group, this.eruptions.group, this.calam.group, this.streams.group, this.atmosphere.group, this.life.group, this.fires.group, this.traffic.group, this.helis.group, this.airships.group, this.alpine.group, this.emergencies.group, this.transports.group, this.halos.mesh, this.upBadges.points, this.expView.group, this.fest.group, this.parade.group, this.funeral.group, this.pens.group, this.railView.group, this.seeps.group, this.railBoost.group, this.powerView.group, this.naval.group, this.fleetMoor.group, this.harborBeacon.group);
     this.applyQuality();
 
     const host = this;
@@ -1412,7 +1419,7 @@ class Game implements UIHost {
   private ageShot: { t: number; stop: () => void; c: [number, number]; off: number } | null = null;
   private ageShotStart() {
     const c = this.villageCenter();
-    if (!c || this.mode !== 'surface' || this.railEdit || this.voyageStage.playing || this.kingStage.playing || this.trophyStage.playing || this.portalStage?.playing || this.staffStage?.playing || this.revealing || this.peaceCine) return;
+    if (!c || this.mode !== 'surface' || this.railEdit || this.powerEdit || this.voyageStage.playing || this.kingStage.playing || this.trophyStage.playing || this.portalStage?.playing || this.staffStage?.playing || this.revealing || this.peaceCine) return;
     // l'étendue du village : la distance de son centre aux quatre cinquièmes de ses bâtiments
     const ds = [...this.world.buildings.values()].map((b) => Math.hypot(b.x + sizeOf(b) / 2 - c[0], b.z + sizeOf(b) / 2 - c[1])).sort((a, b) => a - b);
     const r = ds[Math.floor(ds.length * 0.8)] ?? 8;
@@ -1696,7 +1703,7 @@ class Game implements UIHost {
     // (au passage direct, l'île n'est plus qu'un décor : pas d'interface de commandement)
     this.isleNear = this.mode === 'surface' && !!p && this.world.portalOpen && !this.war.direct && nearIsle(this.isleNear, Math.hypot(v.x - p.x, v.z - p.z), p.r);
     if (!this.isleNear) { if (this.isleCmd) this.leaveIsle(); return; }
-    if (this.isleCmd || this.fading || this.tools.tool !== 'none' || this.following !== null || this.trainCam !== null || this.incidentCam !== null || this.citizenCam !== null || this.railEdit || this.kingStage.playing || this.trophyStage.playing) return;
+    if (this.isleCmd || this.fading || this.tools.tool !== 'none' || this.following !== null || this.trainCam !== null || this.incidentCam !== null || this.citizenCam !== null || this.railEdit || this.powerEdit || this.kingStage.playing || this.trophyStage.playing) return;
     this.enterIsle();
   }
 
@@ -3212,7 +3219,7 @@ class Game implements UIHost {
     // (la barre du bas et le HUD : la carte visible entre leurs blocs ne fait pas défiler la vue)
     this.cam.edgeShields = () => ['dockRow', 'hud'].map((id) => document.getElementById(id)?.getBoundingClientRect()).filter((r): r is DOMRect => !!r && r.width > 0);
     // à la souris, un glissé du clic gauche déplace la vue quand l'outil Voir est en main (un clic sans bouger choisit toujours)
-    this.cam.dragPan = mouse ? () => this.cam.handler === this.tools && this.tools.tool === 'none' && !this.railEdit && !this.tools.picking : null;
+    this.cam.dragPan = mouse ? () => this.cam.handler === this.tools && this.tools.tool === 'none' && !this.railEdit && !this.powerEdit && !this.tools.picking : null;
   }
   /**
    * Premier lancement : avant tout, le joueur choisit comment déplacer la vue (souris ou clavier ZQSD / WASD). Le jeu
@@ -3446,7 +3453,7 @@ class Game implements UIHost {
     return cineCalm({
       loading: !!this.warming || !!document.getElementById('loadScreen'),
       away: this.mode !== 'surface' || this.isleCmd || this.fading || this.revealing || this.voyageStage.playing,
-      placing: this.tools.pressing || !!this.railEdit || !!this.islePlace || this.command.active,
+      placing: this.tools.pressing || !!this.railEdit || !!this.powerEdit || !!this.islePlace || this.command.active,
       window: !!this.ui.root.querySelector('.overlay:not(#menu)') || this.portalChoice.visible || this.worldChoice.visible || !!document.querySelector('#warAlert.show'),
       other: this.kingStage.playing || !!this.staffStage?.playing || document.body.classList.contains('photo') || document.hidden,
       banner: !!document.querySelector('#banner.show'),
@@ -3533,6 +3540,7 @@ class Game implements UIHost {
   /** Commence une ligne à partir de cette gare, ou reprend une ligne existante (ses arrêts, le tracé de sa voie) */
   startRailEdit(from: { stop?: number; line?: number }) {
     if (this.mode === 'hell' || this.isleCmd) { this.ensureSurface(() => this.startRailEdit(from)); return; }
+    if (this.powerEdit) this.powerCancel();
     const l = from.line !== undefined ? this.world.lines.find((x) => x.id === from.line) : undefined;
     const used = new Set(this.world.lines.map((x) => x.color));
     this.railEdit = l ? { stops: [...l.stops], line: l.id, color: l.color, via: l.stops.slice(1).map((_, i) => [...(l.via?.[i] ?? [])]) }
@@ -3602,6 +3610,86 @@ class Game implements UIHost {
     this.tools.picking = false;
     this.ui.update();
   }
+
+  // ---------- Tirer une ligne électrique depuis une centrale (voir src/sim/power.ts) ----------
+
+  /** Commence une ligne depuis cette centrale, ou reprend une ligne existante */
+  startPowerEdit(from: { plant?: number; line?: number }) {
+    if (this.mode === 'hell' || this.isleCmd) { this.ensureSurface(() => this.startPowerEdit(from)); return; }
+    if (this.railEdit) this.railCancel();
+    const l = from.line !== undefined ? this.world.power.find((x) => x.id === from.line) : undefined;
+    if (l) this.powerEdit = { stops: l.stops.filter((id) => this.world.buildings.has(id)), line: l.id };
+    else if (from.plant !== undefined) this.powerEdit = { stops: [from.plant], line: null };
+    else return;
+    this.tools.setTool('none');
+    this.tools.select(null);
+    this.tools.pickStop = (b) => this.powerPick(b);
+    this.tools.picking = true;
+    this.ui.update();
+  }
+
+  /** Un clic pendant le tracé : le bâtiment se raccorde à la suite (recliquer le dernier le retire) */
+  powerPick(b: Building | undefined) {
+    const e = this.powerEdit;
+    if (!e || !b) return;
+    if (e.stops.length > 1 && e.stops[e.stops.length - 1] === b.id) { this.powerUndo(); audio.sfxClick(); return; }
+    if (e.stops.includes(b.id)) { this.ui.toast(tr('⚡ {name} est déjà sur la ligne.', { name: powerName(b) })); return; }
+    const why = pickWhy(this.world, e.stops, b, e.line);
+    if (why) { audio.sfxDeny(); this.ui.toast(`⚡ ${why}`); return; }
+    e.stops.push(b.id);
+    audio.sfxClick();
+    this.ui.update();
+  }
+
+  /** Les bâtiments qu'on peut encore raccorder à la ligne en cours de tracé (mis en valeur sur la carte) */
+  powerCands() {
+    const e = this.powerEdit;
+    if (!e) return [];
+    return [...this.world.buildings.values()].filter((b) => !e.stops.includes(b.id) && !pickWhy(this.world, e.stops, b, e.line));
+  }
+
+  /** Retire le dernier bâtiment de la ligne en cours de tracé (la centrale reste) */
+  powerUndo() {
+    const e = this.powerEdit;
+    if (!e || e.stops.length < 2) return;
+    e.stops.pop();
+    this.ui.update();
+  }
+
+  /** Valide la ligne tracée : les bâtiments raccordés produisent plus dès maintenant */
+  powerFinish() {
+    const e = this.powerEdit, w = this.world;
+    if (!e || e.stops.length < 2) return;
+    this.powerCancel();
+    const old = e.line !== null ? w.power.find((x) => x.id === e.line) : undefined;
+    if (old) old.stops = [...e.stops];
+    else w.power.push({ id: Math.max(0, ...w.power.map((x) => x.id)) + 1, stops: [...e.stops] });
+    w.powerVersion++;
+    audio.sfxPlace();
+    const n = e.stops.length - 1;
+    this.ui.toast(old ? tr('⚡ Ligne modifiée. Raccordés : {n}.', { n }) : n > 1 ? tr('⚡ Ligne tirée : {n} bâtiments raccordés.', { n }) : tr('⚡ Ligne tirée : un bâtiment raccordé.'));
+    this.ui.update();
+  }
+
+  /** Abandonne le tracé (rien ne change) */
+  powerCancel() {
+    this.powerEdit = null;
+    this.tools.picking = false;
+    this.tools.pickStop = (b) => this.railPick(b);
+    this.ui.update();
+  }
+
+  /** Retire une ligne électrique : ses bâtiments ne sont plus raccordés */
+  removePower(id: number) {
+    const w = this.world, i = w.power.findIndex((x) => x.id === id);
+    if (i < 0) return;
+    w.power.splice(i, 1);
+    w.powerVersion++;
+    this.ui.update();
+  }
+
+  /** Les lignes qui partent de cette centrale */
+  powerLinesOf(plant: Building): PowerLine[] { return isPlant(plant) ? this.world.power.filter((l) => l.stops[0] === plant.id) : []; }
 
   // ---------- Le guidage de la première ligne (voir src/ui/tutorialRail.ts) ----------
 
@@ -3851,7 +3939,7 @@ class Game implements UIHost {
    */
   midGesture() { return this.tools.midGesture || performance.now() - this.cam.lastDown < GESTURE_MS; }
 
-  handsBusy() { return this.tools.tool !== 'none' || this.tools.picking || !!this.railEdit || performance.now() - this.cam.lastDown < HANDS_MS; }
+  handsBusy() { return this.tools.tool !== 'none' || this.tools.picking || !!this.railEdit || !!this.powerEdit || performance.now() - this.cam.lastDown < HANDS_MS; }
 
   /** Réveille le volcan de la case donnée : éruption, grondement et animaux qui détalent */
   erupt(cell: number) {
@@ -4008,6 +4096,8 @@ class Game implements UIHost {
       else if (k === 't') this.tools.rotate();
       else if (k === 'escape' && this.railEdit) this.railCancel();
       else if (k === 'enter' && this.railEdit) this.railFinish();
+      else if (k === 'escape' && this.powerEdit) this.powerCancel();
+      else if (k === 'enter' && this.powerEdit) this.powerFinish();
       else if (k === 'escape') { this.tools.escape(); this.setPhoto(false); }
       else if (k === ' ') { e.preventDefault(); this.time.paused = !this.time.paused; }
       else if (k === 'v' || k === 'home') this.goHome();
@@ -4358,14 +4448,16 @@ class Game implements UIHost {
       this.naval.update(gdt, this.sim.age, this.cam.camera, this.mode === 'surface');
       this.fleetMoor.update(dt, this.sim.age, afloat(this.world.fleet), this.mode === 'surface' && !this.navalBattle);
       this.railView.update(dt, this.sim.age);
+      this.powerView.update(this.sim.age, this.powerEdit);
       this.railBoost.update(dt, this.cam.target.x, this.cam.target.z, this.cam.dist, this.env.night);
       if (this.railView.lightsVersion !== this.railLightsV) { this.railLightsV = this.railView.lightsVersion; this.refreshHalos(); }
       // la ligne en cours de tracé : une borne à chaque arrêt ; la voie prévue entre eux, que l'on saisit pour la déplacer
       this.railView.setPreview(this.railEdit ? this.railEdit.stops.map((id) => this.world.buildings.get(id)).filter((b): b is Building => !!b) : [], this.railEdit?.color ?? 0, false);
       // pendant le tracé : les gares qu'on peut encore ajouter à la ligne sont mis en valeur
-      const re = this.railEdit;
-      const ck = re ? `${this.world.version}|${this.railway.version}|${re.stops.join('.')}` : '';
-      if (ck !== this.candCk) { this.candCk = ck; this.railView.setCandidates(re ? [...this.world.buildings.values()].filter((b) => !re.stops.includes(b.id) && !!this.railway.stopOf(b)) : []); }
+      // (et, pendant le tracé d'une ligne électrique, les bâtiments qu'on peut encore y raccorder)
+      const re = this.railEdit, pe = this.powerEdit;
+      const ck = re ? `${this.world.version}|${this.railway.version}|${re.stops.join('.')}` : pe ? `p|${this.world.version}|${this.world.powerVersion}|${pe.stops.join('.')}` : '';
+      if (ck !== this.candCk) { this.candCk = ck; this.railView.setCandidates(re ? [...this.world.buildings.values()].filter((b) => !re.stops.includes(b.id) && !!this.railway.stopOf(b)) : pe ? this.powerCands() : []); }
       this.trackEdit.update();
       if (this.railPin !== null || this.railPinEl) this.placeRailPin();
       const train = this.trainCam === null ? undefined : this.railway.trains.get(this.trainCam), tp = train ? this.railway.trainAt(train) : null;

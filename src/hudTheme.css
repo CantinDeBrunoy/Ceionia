@@ -1158,6 +1158,16 @@ button.active { background: var(--hGoldFill); border-color: var(--hGold); color:
 .subtabs button { background: linear-gradient(180deg, #FFFCF4, #F6E7C9); border: 1.5px solid var(--hEdge); color: var(--hInk2); }
 .subtabs button.on { background: var(--hGoldFill); border-color: var(--hGold); color: var(--hInk); box-shadow: var(--hGoldShadow); }
 #selCard .acts.ups button.primary, #selCard .acts.showAct button.primary { background: var(--hGoldFill); border: 1.5px solid var(--hGold); color: var(--hInk); box-shadow: var(--hGoldShadow); }
+/* la centrale : « Nouvelle ligne » en or, la pastille d'un bâtiment raccordé au courant, l'aide sous ses lignes */
+#selCard .newline.gold { background: var(--hGoldFill); border: 1.5px solid var(--hGold); color: var(--hInk); box-shadow: var(--hGoldShadow); font-weight: 700; }
+#selCard .newline.gold:disabled { opacity: 0.55; box-shadow: none; }
+#selCard .eff.power.on { background: linear-gradient(180deg, #FFF4C8, #FBE08A); border-color: #E3B54A; color: #5A3A08; }
+#selCard .wires .rline small { flex: none; min-width: 16px; text-align: right; font-weight: 700; color: var(--hInk2); }
+#selCard .wires .wHow { color: var(--hInk2); font-size: 12px; line-height: 1.35; }
+#selCard .wires .newline { white-space: nowrap; flex: none; }
+#selCard .wires .rhead > b { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#selCard .wires .wLoad { display: block; height: 5px; border-radius: 3px; background: rgba(160, 120, 60, 0.18); overflow: hidden; }
+#selCard .wires .wLoad i { display: block; height: 100%; background: linear-gradient(90deg, #F2C23A, #E8A42A); }
 .overlay { background: rgba(45, 30, 12, 0.3); }
 .overlay > .modal.panel:not(.cePop):not(.expModal):not(.sendModal) { background: var(--hGlass); border: 2px solid var(--hEdge); border-radius: 20px; color: var(--hInk); box-shadow: var(--hShadow), 0 18px 50px rgba(40, 25, 10, 0.35); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .overlay > .modal.panel:not(.cePop):not(.expModal):not(.sendModal) h3 { font-family: var(--hSerif); font-variation-settings: 'SOFT' 40, 'opsz' 48; font-size: 22px; font-weight: 800; color: #3A2213; }
