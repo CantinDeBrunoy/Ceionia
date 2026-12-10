@@ -12,6 +12,7 @@ import { SMITHS_PERK, SMITHS_CRAFT } from './isleMissions';
 import { YIELD, Resource, REFINE_CRUDE, FUEL_PER_CRUDE, CAR_FUEL, ecoPace } from './economy';
 import { recover, passivePost, passiveFlow } from './trade';
 import { allServed, railBoost, spaceRail, SPACE_RAIL_RISK, SPACE_RAIL_WORK } from './freight';
+import { powerBonus, powered, shopPowered, POWER_CRAFT } from './power';
 import { rulesOf } from './difficulty';
 import { securityK } from './security';
 import { FORGE_PERK, FORGE_RISK, FORGE_CRAFT } from './kingdom';
@@ -1148,12 +1149,12 @@ export class Expeditions {
   /** Ce que le village tire chaque jour de ses bâtiments : bois, pierre, minerai, briques, pétrole brut des puits (avant raffinage) */
   yields(): Record<Resource, number> {
     const rate: Record<Resource, number> = { wood: 0, stone: 0, ore: 0, crude: 0, fuel: 0, brick: 0, gold: 0 };
-    // une gare de marchandises à côté : le bâtiment produit davantage
-    const st = allServed(this.world);
+    // une gare de marchandises à côté, ou le courant d'une centrale : le bâtiment produit davantage
+    const st = allServed(this.world), on = powered(this.world);
     for (const b of this.world.buildings.values()) {
       const y = YIELD[b.kind];
       if (!y) continue;
-      const k = railBoost(this.world, b, st) * perkYield(this.world, b.kind);
+      const k = (railBoost(this.world, b, st) + powerBonus(this.world, b, on)) * perkYield(this.world, b.kind);
       for (const r of Object.keys(y) as Resource[]) rate[r] += (y[r]![b.age] ?? 0) * k;
     }
     // la livraison du comptoir : la ressource choisie sur sa fiche, chaque jour
@@ -1164,9 +1165,9 @@ export class Expeditions {
 
   /** Pétrole brut que les raffineries peuvent traiter par jour */
   refining() {
-    const st = allServed(this.world);
+    const st = allServed(this.world), on = powered(this.world);
     let n = 0;
-    for (const b of this.world.buildings.values()) if (b.kind === 'refinery') n += REFINE_CRUDE * railBoost(this.world, b, st);
+    for (const b of this.world.buildings.values()) if (b.kind === 'refinery') n += REFINE_CRUDE * (railBoost(this.world, b, st) + powerBonus(this.world, b, on));
     return n;
   }
 
@@ -1236,7 +1237,7 @@ export class Expeditions {
     const s = this.world.exp;
     if (!s.craft.length) return;
     const g = GEAR_BY[s.craft[0]];
-    s.craftT += dt * (this.has('workshop') ? 1.5 : 1) * (s.perks.includes(FORGE_PERK) ? FORGE_CRAFT : 1) * (s.perks.includes(SMITHS_PERK) ? SMITHS_CRAFT : 1) * (s.perks.includes('coalfire') ? COAL_CRAFT : 1) * researchCraft(this.world);
+    s.craftT += dt * (this.has('workshop') ? 1.5 : 1) * (shopPowered(this.world) ? 1 + POWER_CRAFT : 1) * (s.perks.includes(FORGE_PERK) ? FORGE_CRAFT : 1) * (s.perks.includes(SMITHS_PERK) ? SMITHS_CRAFT : 1) * (s.perks.includes('coalfire') ? COAL_CRAFT : 1) * researchCraft(this.world);
     if (s.craftT < g.time) return;
     s.craftT = 0;
     s.craft.shift();

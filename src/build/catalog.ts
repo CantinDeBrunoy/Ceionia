@@ -188,7 +188,7 @@ export const KINDS: Record<KindId, KindDef> = {
     names: ['', '', '', '', 'Centrale électrique', 'Centrale à hydrogène'],
     desc: 'La salle des turbines, ses hautes cheminées et sa tour de refroidissement qui fume, le poste de transformation et les lignes qui partent vers la ville.',
     jobs: [0, 0, 0, 0, 18, 22],
-    perk: 'Grand bâtiment de 3 × 3 cases. Avec l’aéroport et le circuit automobile, une des étapes de l’époque moderne vers l’âge futuriste.',
+    perk: 'Grand bâtiment de 3 × 3 cases. Sur sa fiche, « Nouvelle ligne » tire une ligne électrique de bâtiment en bâtiment, 10 cases au plus entre deux : les producteurs raccordés produisent 25 % de plus, les ateliers fabriquent l’équipement plus vite et les maisons gagnent un peu de bien-être. Elle alimente 8 bâtiments (12 au futur). Avec l’aéroport et le circuit automobile, une des étapes de l’époque moderne vers l’âge futuriste.',
   },
   airport: {
     id: 'airport', size: 4, minAge: 4, icon: '✈️', cat: 'service',

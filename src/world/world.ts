@@ -23,6 +23,7 @@ import { readIlls, readDeaths, readUnburied } from '../sim/mishaps';
 import { ShowState, newShowState, readShowState, showStateEmpty } from '../sim/shows';
 import { ResearchState, newResearchState, readResearchState, researchEmpty } from '../sim/research';
 import { Crossing, crossingMap, nearestOnDeck, DECK_CLEAR, waterLevel } from './crossings';
+import { PowerLine, copyPower } from '../sim/power';
 
 /** Bâtiments passés de 1 × 1 à 2 × 2 : une ancienne sauvegarde les fait grandir sur place s'ils ont la place */
 /** Hauteur du quai d'un port au-dessus de la mer, au plus : plus haut, le navire ne serait plus qu'un jouet à son pied */
@@ -125,6 +126,8 @@ export interface Snapshot {
   brick?: number;
   /** lignes de chemin de fer (absent : celles d'avant restent) */
   lines?: RailLine[];
+  /** lignes électriques (absent : celles d'avant restent) */
+  power?: PowerLine[];
   /** routes en courbe (absent : celles d'avant restent) */
   curves?: RoadCurve[];
 }
@@ -411,6 +414,9 @@ export class World {
   missionDone(id: string) { return this.sandbox || this.exp.done.includes(id); }
   /** lignes de chemin de fer (le drapeau `linesAuto` des anciennes sauvegardes n'est plus lu ni écrit) */
   lines: RailLine[] = [];
+  /** lignes électriques tirées depuis les centrales (voir `sim/power.ts`) ; `powerVersion` change avec elles */
+  power: PowerLine[] = [];
+  powerVersion = 0;
   /** routes tracées en courbe (mode libre) : leurs cases sont des routes ordinaires, la vue les dessine courbes */
   curves: RoadCurve[] = [];
   /** cases des courbes (recalculées quand elles changent) */
@@ -1726,10 +1732,13 @@ export class World {
   upgrade(id: number, to: KindId): Building | null {
     const b = this.buildings.get(id), spot = this.upgradeRoom(id, to);
     if (!b || !spot) return null;
-    const stops = this.lines.filter((l) => l.stops.includes(id));
+    const stops = this.lines.filter((l) => l.stops.includes(id)), wired = this.power.filter((l) => l.stops.includes(id));
     this.removeBuilding(id);
     const nb = this.place(to, spot[0], spot[1], b.rot, b.auto, Math.max(b.age, KINDS[to].minAge), true);
     for (const l of stops) l.stops = l.stops.map((s) => (s === id ? nb.id : s));
+    // (une maison devenue manoir reste raccordée au courant)
+    for (const l of wired) l.stops = l.stops.map((s) => (s === id ? nb.id : s));
+    if (wired.length) this.powerVersion++;
     return nb;
   }
 
@@ -1991,6 +2000,7 @@ export class World {
       stone: this.stone,
       brick: this.brick,
       lines: this.lines.map(copyLine),
+      power: this.power.map(copyPower),
       curves: this.curves.map((c) => ({ id: c.id, pts: c.pts.slice() })),
     };
   }
@@ -2018,6 +2028,7 @@ export class World {
     if (s.brick !== undefined) this.brick = s.brick;
     // (une ligne dont une gare a disparu se replie d'elle-même au prochain passage de `Railway.refresh`)
     if (s.lines) this.lines = s.lines.map(copyLine);
+    if (s.power) { this.power = s.power.map(copyPower); this.powerVersion++; }
     if (s.curves) { this.curves = s.curves.map((c) => ({ id: c.id, pts: c.pts.slice() })); this.curveMap = null; this.curvesStale = true; }
     this.roadsDirty = this.vegDirty = true;
     this.markTerrainAll();
@@ -2118,6 +2129,9 @@ export class World {
         const kept = l.stops.map((id, i) => (order.has(id) ? i : -1)).filter((i) => i >= 0), via = mergeVia(l.via, kept);
         return { c: l.color, s: kept.map((i) => order.get(l.stops[i])!), ...(via ? { v: via } : {}), ...(l.freight ? { f: 1 } : {}) };
       }),
+      // lignes électriques : la centrale puis les bâtiments raccordés, par rang dans la liste des bâtiments (une ligne sans sa
+      // centrale, ou sans plus rien de raccordé, s'oublie)
+      ...(this.power.length ? { power: this.power.filter((l) => order.has(l.stops[0])).map((l) => l.stops.filter((id) => order.has(id)).map((id) => order.get(id)!)).filter((s) => s.length >= 2) } : {}),
       portal: this.portal,
       isleGuard: { waves: this.isleGuard.waves },
       ...(this.portalWoken ? { portalWoken: true } : {}),
@@ -2299,6 +2313,15 @@ export class World {
       const via = mergeVia(legs, kept);
       if (stops.length >= 2) this.lines.push({ id: this.lines.length + 1, stops, color: Number.isFinite(+l.c) ? +l.c : 0xd8553c, ...(via ? { via } : {}), ...(l.f ? { freight: true } : {}) });
     }
+    // les lignes électriques (une partie d'avant les lignes n'en a pas : aucune)
+    this.power = [];
+    for (const l of Array.isArray(d.power) ? d.power : []) {
+      const stops = (Array.isArray(l) ? l : []).map((i: unknown) => (Number.isInteger(i) ? ids[i as number] ?? -1 : -1));
+      if (!(stops[0] > 0)) continue;
+      const kept = stops.filter((id: number, i: number) => id > 0 && stops.indexOf(id) === i);
+      if (kept.length >= 2) this.power.push({ id: this.power.length + 1, stops: kept });
+    }
+    this.powerVersion++;
     // une partie d'avant l'île du portail n'en a pas : elle se joue sans
     this.portal = readPortal(d.portal, N);
     // (une ancienne sauvegarde a aussi `days`, les jours tenus, que rien ne lisait : ignoré)
