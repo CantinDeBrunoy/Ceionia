@@ -68,12 +68,28 @@ export function priceIn(w: World, kind: KindId, age: number): Cost | null {
 }
 
 /**
+ * Secondes de jeu pendant lesquelles un bâtiment qu'on vient de poser se démolit en rendant tout son prix : une pose
+ * regrettée tout de suite (testeur, 27 nov. 2026 : la hutte posée puis démolie, jeu en pause, ne rendait que la moitié).
+ * Le jeu en pause, le délai ne s'écoule pas
+ */
+export const FRESH_S = 15;
+
+/** Le bâtiment vient d'être posé (voir `FRESH_S`) */
+export const isFresh = (w: World, id: number) => w.fresh.has(id);
+
+/** Fait vieillir les poses récentes de `dt` secondes de jeu (appelé par `Sim.update`) */
+export function ageFresh(w: World, dt: number) {
+  if (!w.fresh.size || dt <= 0) return;
+  for (const [id, t] of w.fresh) if (t - dt <= 0 || !w.buildings.has(id)) w.fresh.delete(id); else w.fresh.set(id, t - dt);
+}
+
+/**
  * Ce que rend la démolition d'un bâtiment : une part (`refund` de la difficulté : tout en Facile, la moitié en Normal) de
- * son prix à son âge, arrondie vers le bas ; rien en ressources illimitées. Le premier producteur et la seule place du
- * village, offerts en Normal, ne rendent rien (`owned` compte les autres du même genre)
+ * son prix à son âge, arrondie vers le bas ; rien en ressources illimitées. Tout le prix s'il vient d'être posé (`FRESH_S`).
+ * Le premier producteur et la seule place du village, offerts en Normal, ne rendent rien (`owned` compte les autres du même genre)
  */
 export function refundOf(w: World, b: { id: number; kind: KindId; age: number; patrols?: number }): Cost | null {
-  const k = rulesOf(w.difficulty).refund;
+  const k = isFresh(w, b.id) ? 1 : rulesOf(w.difficulty).refund;
   if (w.unlimited || !k) return null;
   let owned = 0;
   if (GIFTS.includes(b.kind)) for (const o of w.buildings.values()) if (o.kind === b.kind && o.id !== b.id) owned++;

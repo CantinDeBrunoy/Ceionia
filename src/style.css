@@ -443,6 +443,8 @@ button.pop:hover { background: rgba(255, 255, 255, 0.7); }
 #items button.tile.giant::before { content: '4×4'; }
 #items .badge { position: absolute; right: 6px; top: 5px; font-style: normal; font-size: 10px; font-weight: 800; color: #fff; background: var(--hInk); border-radius: 7px; padding: 0 5px; line-height: 1.5; }
 #items .badge.lock { background: transparent; color: var(--hInk2); font-size: 11px; }
+/* « Offert » : le premier bûcheron, le premier pierrier, la place du village refaite (Normal) */
+#items .giftMk { position: absolute; left: 50%; top: 4px; transform: translateX(-50%) rotate(-3deg); font-style: normal; font-size: 9.5px; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap; color: #5b3a06; background: linear-gradient(140deg, #ffeaa8, #e9b949); border-radius: 7px; padding: 0 6px; line-height: 1.6; box-shadow: 0 1px 3px rgba(90, 60, 10, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.6); pointer-events: none; z-index: 1; }
 #items .key { position: absolute; left: 8px; top: 6px; font-style: normal; font-size: 9px; font-weight: 800; color: var(--hInk2); }
 #items button.locked { opacity: 0.5; }
 #items button.locked b.th img { filter: grayscale(0.7); }

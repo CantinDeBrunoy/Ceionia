@@ -12,7 +12,7 @@
 Pour savoir combien de joueurs différents jouent, combien de temps et jusqu'à quel âge ils vont, le jeu envoie un petit signal
 anonyme à l'ouverture de la page, puis pendant une partie. Un Worker Cloudflare le range dans une base D1. L'auteur lit les chiffres sur `/bo`, réservée à son
 compte GitHub. Le joueur peut refuser la mesure (Paramètres › Divers), et les Crédits disent ce qui est mesuré, pourquoi, et combien
-de temps c'est gardé. La même carte s'ouvre depuis l'accueil, par le lien « Confidentialité » en bas à droite (`showPrivacy`,
+de temps c'est gardé. La même carte s'ouvre depuis l'accueil, par le lien « Confidentialité » en bas à droite, avec là son propre bouton « Mesure d'audience » (Activée / Désactivée, `privacyCard(home)` : Paramètres › Divers ne s'ouvre pas de l'accueil, testeurs du 27 nov. 2026) (`showPrivacy`,
 `privacyCard` dans `ui/ui.ts`) : l'information est à portée dès l'accueil (audit du 26 nov. 2026). Depuis la version 0.0.9, le
 premier signal (la visite) part à l'ouverture de la page, avant même l'accueil : un joueur qui refuse la mesure n'en envoie plus
 aucun aux visites suivantes.

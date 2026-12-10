@@ -25,7 +25,7 @@ import { matches } from './search';
 import { readSlot, SaveData, savedAgo, Quality } from '../save/save';
 import { helpOn, setHelpOn } from './warTips';
 import { MAPS, newSeed } from '../world/mapgen';
-import { Expeditions, Report, ActiveExpedition } from '../sim/expeditions';
+import { Expeditions, Report, ActiveExpedition, MAX_CRAFT } from '../sim/expeditions';
 import { ExpEvent, RoadNeed, eventsOfChoice, optionOpen, roadNeeds } from '../sim/events';
 import { Railway, Train, isStation } from '../sim/railway';
 import type { RailEditState } from '../build/trackEdit';
@@ -39,7 +39,7 @@ import type { World } from '../world/world';
 import { isleBlight } from '../world/blight';
 import { GEAR, GEAR_BY, GearId, Gear, GearGap, DANGER_NAME, DANGER_VS, gearCost, gearCostLabel, gearGaps, gearCurrent, gearKnown, gearPower } from '../sim/gear';
 import { choiceStyles, cardPhrase, type ChoiceStyleKind, type ChoiceEffect } from '../sim/choiceStyle';
-import { priceIn, canPay, costLabel, haveLabel, shortLabel, lastPlace, Resource, GIFTS, YIELD, REFINE_CRUDE, FUEL_PER_CRUDE, CAR_FUEL, RES_NAME } from '../sim/economy';
+import { priceIn, canPay, costLabel, haveLabel, shortLabel, lastPlace, isFresh, Resource, GIFTS, YIELD, REFINE_CRUDE, FUEL_PER_CRUDE, CAR_FUEL, RES_NAME } from '../sim/economy';
 import { archipelagoOn } from '../world/expand';
 import { waysTabShown, type Way, type WayState } from '../sim/crossroads';
 import { waysHtml, type ConflictWay } from './ways';
@@ -1338,7 +1338,10 @@ export class UI {
         // l'âge où il apparaît, en petite pastille : après un passage d'âge, on distingue les bâtiments de chaque époque
         // (retour de joueurs, 22 nov. 2026) ; ceux de l'âge du village ont la leur en avant
         const era = `<i class="ageMk a${d.minAge}${d.minAge === age ? ' now' : ''}" aria-hidden="true">${hudPic(AGE_PIC[d.minAge] ?? AGE_PIC[0], 14)}</i>`;
-        return `<button class="tile kind ${locked ? 'locked' : ''} ${d.size === 2 ? 'big' : d.size === 3 ? 'big huge' : d.size >= 4 ? 'big giant' : ''}" data-kind="${k}" title="${tip} · ${AGES[d.minAge].name}" aria-label="${tip}">${img}<span class="lbl">${d.names[a]}</span><small class="gv">${gv[0] ?? ''}</small>${era}${badge}</button>`;
+        // le premier bûcheron, le premier pierrier et la place du village, offerts en Normal : une pastille dorée « Offert » sur la
+        // vignette (testeurs du 27 nov. 2026 : rien ne le disait avant d'ouvrir la fiche)
+        const gift = this.giftOf(k) ? `<i class="giftMk">${tr('Offert')}</i>` : '';
+        return `<button class="tile kind ${locked ? 'locked' : ''} ${d.size === 2 ? 'big' : d.size === 3 ? 'big huge' : d.size >= 4 ? 'big giant' : ''}" data-kind="${k}" title="${tip} · ${AGES[d.minAge].name}${gift ? ` · ${tr('Offert')}` : ''}" aria-label="${tip}">${img}<span class="lbl">${d.names[a]}</span><small class="gv">${gv[0] ?? ''}</small>${era}${badge}${gift}</button>`;
       };
       const toolTile = (id: string, sub: string) => {
         const i = this.toolInfo(id);
@@ -1620,6 +1623,12 @@ export class UI {
     return c && !canPay(w, c) ? haveLabel(w, c) : '';
   }
 
+  /** Ce bâtiment serait offert (Normal : le premier bûcheron, le premier pierrier, la place du village quand il n'y en a plus) */
+  private giftOf(k: KindId) {
+    const w = this.host.world;
+    return !w.unlimited && !w.sandbox && !!rulesOf(w.difficulty).price && GIFTS.includes(k) && !priceIn(w, k, this.host.sim.age);
+  }
+
   /** Fiche de l'outil ou du bâtiment survolé, sinon du bâtiment qu'on s'apprête à poser */
   private renderInfo() {
     const tl = this.host.tools, box = $('#info');
@@ -1646,7 +1655,9 @@ export class UI {
     // ce qu'il produirait ou consommerait par jour à cet âge (sans gare de marchandises), puis ce qu'il apporte au village
     const effs = flowChips(flowOf(k, a, 1, this.host.world.unlimited)) + GIVES.map((g) => (d[g.k]?.[a] ? `<span class="eff give n-${g.k}">${ic(g.icon, 14, 2)} ${give(g, d[g.k]![a])}</span>` : '')).join('');
     // les grands bâtiments se paient en bois et en pierre, tous en Normal (sauf en ressources illimitées) ; le premier bûcheron est offert
-    const w = this.host.world, cost = priceIn(w, k, age), rich = canPay(w, cost), gift = !cost && !w.unlimited && !!rulesOf(w.difficulty).price && GIFTS.includes(k);
+    const w = this.host.world, cost = priceIn(w, k, age), rich = canPay(w, cost), gift = this.giftOf(k);
+    // en Facile, les petits bâtiments et la place du village ne coûtent rien : la fiche le dit (rien ne s'affichait)
+    const free = !cost && !gift && !w.unlimited && !w.sandbox && !rulesOf(w.difficulty).price;
     // (les défenses se comptent au village et sur l'île du portail)
     const isle = k === 'watchtower' || k === 'barracks' ? [...w.buildings.values()].filter((b) => b.kind === k && w.onPortalIsland(b.x, b.z)).length : 0;
     const count = !n ? tr('pas encore construit') : isle === n ? tr('{n} sur l’île du portail', { n }) : isle ? tr('{n} dans le village, {m} sur l’île du portail', { n: n - isle, m: isle }) : tr('{n} dans le village', { n });
@@ -1657,7 +1668,7 @@ export class UI {
     // (effets, conseil) quand on le survole dans la barre, pas quand on l'a en main
     box.innerHTML = `<div class="ihead">${this.cardThumb(k, a)}<div class="grow"><h4>${d.names[a]}</h4><small class="xsub">${d.size} × ${d.size} · ${AGES[a].name}</small><small class="xcount">${count}</small></div></div>
       <p class="xdesc">${d.desc}</p>${brief ? '' : `${effs ? `<div class="effs">${effs}</div>` : ''}${this.needUse(k, a)}${d.perk ? `<p class="perk">✦ ${d.perk}</p>` : ''}${railTip(k)}`}
-      ${tl.tracingWall && tl.wallCost ? `<p class="cost">${ic('hammer', 14, 2)} ${tl.wallCost}</p>` : cost ? `<p class="cost ${rich ? '' : 'short'}">${ic('hammer', 14, 2)} ${rich ? tr(k === 'wall' ? 'Coût par pan : {cost}' : 'Coût : {cost}', { cost: costLabel(cost) }) : shortLabel(w, cost)}</p>` : gift ? `<p class="cost">${ic('hammer', 14, 2)} ${k === START_KIND ? tr('Offert : le village n’a plus de place') : DIFF_TEXT.firstFree}</p>` : ''}
+      ${tl.tracingWall && tl.wallCost ? `<p class="cost">${ic('hammer', 14, 2)} ${tl.wallCost}</p>` : cost ? `<p class="cost ${rich ? '' : 'short'}">${ic('hammer', 14, 2)} ${rich ? tr(k === 'wall' ? 'Coût par pan : {cost}' : 'Coût : {cost}', { cost: costLabel(cost) }) : shortLabel(w, cost)}</p>` : gift ? `<p class="cost offered">${ic('hammer', 14, 2)} ${k === START_KIND ? tr(w.buildings.size ? 'Offert : le village n’a plus de place' : 'Offert : la première pose du village') : DIFF_TEXT.firstFree}</p>` : free ? `<p class="cost offered">${ic('hammer', 14, 2)} ${tr(k === 'gather' ? 'Gratuit : en Facile, la place du village ne coûte rien' : 'Gratuit : en Facile, les petits bâtiments ne coûtent rien')}</p>` : ''}
       ${lock ? `<p class="lock">${pic('🔒', 16)} ${lock}</p>` : brief && placeWhy && !(cost && !rich && placeWhy === shortLabel(w, cost)) ? `<p class="lock">✗ ${placeWhy}</p>` : tl.tool === 'build' && brief ? `<p class="keys">${k === 'wall' ? tr(tl.freeStage === 2 ? 'Cliquez le point B : le mur se pose d’un trait (il saute les routes)' : 'Cliquez le point A, puis le point B : le mur se pose d’un trait') : tl.tracingWall ? tr(tl.freeStage === 2 ? 'Cliquez le point B : la ligne se pose d’un trait, en angles droits' : 'Cliquez le point A, puis le point B : la ligne se pose d’un trait') : `${tr(tl.placeStage === 2 ? 'Cliquez du côté de la porte, ou sur le bâtiment pour la laisser où elle est' : tl.placeStage === 1 ? 'Un clic : l’endroit, un second : le côté de l’entrée (en or)' : hasDoor(k) ? 'L’entrée est marquée en or' : 'Sans entrée : on y vient de tous côtés')} · ${tr('R : tourner')}`} · ${tr('Échap ou clic droit : lâcher')}</p>` : ''}
       ${tl.tool === 'build' && brief && !lock && k !== 'wall' && !tl.tracingWall ? `<p class="keys glegend"><span><i class="gok"></i>${tr('Vert : on peut bâtir ici')}</span><span><i class="gno"></i>${tr('Rouge : pas ici')}</span>${hasDoor(k) ? `<span><i class="gdoor"></i>${tr('Or : la porte')}</span>` : ''}</p>` : ''}
       ${tl.tool === 'build' && brief && !lock && isZoned(k) ? `<button type="button" class="zoneGo">${ic('target', 14, 2.2)} ${tr('Montrer un endroit possible')}</button>` : ''}`;
@@ -2295,8 +2306,11 @@ export class UI {
   private renderCursorHint() {
     // (un bâtiment ou une grotte dont l'endroit est fixé : le second clic donne le côté de l'entrée)
     const tl = this.host.tools, ps = tl.placeStage, st = ps === 2 ? 2 : tl.freeStage, el = $('#cursorHint');
-    const del = tl.tool === 'bulldoze' ? this.demolishHint() : '';
-    const txt = del || (ps === 2 ? tr(tl.tool === 'cave' ? 'Cliquez du côté de l’ouverture' : 'Cliquez du côté de l’entrée') : st === 1 ? tr('Cliquez le point A') : st === 2 ? tr('Cliquez le point B') : '');
+    // (seulement la souris sur la carte, sans fenêtre ouverte : « Cliquez du côté de l'entrée » passait par-dessus les
+    // Paramètres ouverts entre les deux clics d'une pose, testeurs du 27 nov. 2026)
+    const away = !this.onMap || this.menuOpen();
+    const del = tl.tool === 'bulldoze' && !away ? this.demolishHint() : '';
+    const txt = away ? '' : del || (ps === 2 ? tr(tl.tool === 'cave' ? 'Cliquez du côté de l’ouverture' : 'Cliquez du côté de l’entrée') : st === 1 ? tr('Cliquez le point A') : st === 2 ? tr('Cliquez le point B') : '');
     if (txt !== this.hintTxt) { this.hintTxt = txt; el.innerHTML = txt; el.classList.toggle('show', !!txt); el.classList.toggle('b', !del && st === 2); el.classList.toggle('d', !!del); }
     // près du bord droit ou du bas, l'étiquette passe de l'autre côté du curseur (elle sortait de l'écran, testeurs v6)
     if (txt && this.cursorXY) {
@@ -2320,7 +2334,9 @@ export class UI {
     const gift = list.length === 1 && GIFTS.includes(b.kind) && ![...w.buildings.values()].some((o) => o.kind === b.kind && o.id !== b.id);
     // (la dernière place du village : on prévient avant le clic, elle se refera gratuitement)
     if (lastPlace(w, list)) return tr('Démolir {what} : le village n’aura plus de place. La refaire sera gratuit.', { what });
-    return back ? tr('Démolir {what} : rend <b>{cost}</b>', { what, cost: costLabel(back) }) : tr(gift ? 'Démolir {what} : ne rend rien (il était offert)' : 'Démolir {what} : ne rend rien', { what });
+    // (posé à l'instant : tout le prix revient, voir `FRESH_S`)
+    const fresh = list.every((o) => isFresh(w, o.id));
+    return back ? tr(fresh ? 'Démolir {what} : rend <b>{cost}</b>, tout le prix (posé à l’instant)' : 'Démolir {what} : rend <b>{cost}</b>', { what, cost: costLabel(back) }) : tr(gift ? 'Démolir {what} : ne rend rien (il était offert)' : 'Démolir {what} : ne rend rien', { what });
   }
 
   /**
@@ -3445,7 +3461,9 @@ export class UI {
     const oreAge = h.world.unlimited ? null : h.sim.ageProgress()?.items.find((x) => x.label === 'minerai' && x.have > 0);
     const oreWarn = oreAge && total.ore > 0 && Math.floor(h.world.ore - total.ore) < oreAge.need
       ? `<span class="gOre">${ic('alert', 13, 2.4)} ${tr('Ce minerai compte pour l’âge {age} ({have}/{need}) : la fabrication le dépense.', { age: tr(AGES[h.sim.age + 1].name), have: oreAge.have, need: oreAge.need })}</span>` : '';
-    const gearNote = todo.length ? `<p class="gnote">${roadNote}${oreWarn}${tr('Cliquez sur « + » pour fabriquer ce qui manque.')}${todo.length > 1 ? ` <button type="button" class="mkAll" data-mkall="1">${ic('hammer', 13, 2)} ${gearCostLabel(total) ? tr('Tout fabriquer · {price}', { price: gearCostLabel(total) }) : tr('Tout fabriquer')}</button>` : ''}</p>` : '';
+    // (la file de fabrication pleine : on le dit à la place du prix, rien ne peut s'y ajouter)
+    const qFull = st.craft.length >= MAX_CRAFT;
+    const gearNote = todo.length ? `<p class="gnote">${roadNote}${oreWarn}${qFull ? tr('La file de fabrication est pleine ({n} pièces) : attendez qu’une pièce sorte', { n: MAX_CRAFT }) : tr('Cliquez sur « + » pour fabriquer ce qui manque.')}${todo.length > 1 ? ` <button type="button" class="mkAll" data-mkall="1"${qFull ? ' disabled' : ''}>${ic('hammer', 13, 2)} ${qFull ? tr('File pleine') : gearCostLabel(total) ? tr('Tout fabriquer · {price}', { price: gearCostLabel(total) }) : tr('Tout fabriquer')}</button>` : ''}</p>` : '';
     // la boîte de « Tout fabriquer » doit contenir les boutons des pièces (voir le gestionnaire)
     // l'équipement en une ligne fine sous les cartes : titre, pièces, consigne, nombre d'habitants
     const gearBox = `<div class="sPanel sGear gearNeed sSlim"><span class="sgT">${ic('shield', 20, 2)}<b>${tr('Équipement conseillé')}</b></span>
@@ -3513,13 +3531,15 @@ export class UI {
         // un moment, la torche disparaissait après « Fabriquer », testeuse v6)
         const art = GEAR_ART.has(g.id) ? `<img src="./icons/gear/${g.id}.webp" alt="" decoding="sync">` : ic(g.icon, 40, 1.6);
         const crafting = st.craft.filter((x) => x === g.id).length;
-        // fabricable : « Fabriquer » en bleu, le prix en info-bulle ; sinon une pilule grise avec le prix
+        // fabricable : « Fabriquer » en bleu, le prix en info-bulle ; sinon une pilule grise avec le prix, ou « File pleine » quand
+        // la file est au complet (elle montrait le prix, le bois en réserve ne manquait pourtant pas : testeurs du 27 nov. 2026)
+        const full = !!why && st.craft.length >= MAX_CRAFT;
         return `<div class="gear" data-gear="${g.id}" title="${g.desc}">
           <div class="gart${GEAR_ART.has(g.id) ? '' : ' none'}">${art}</div>
           <div class="gbody">
           <div class="ghead"><b class="gname">${g.name}</b><span class="cnt" title="${tr('En réserve')}${crafting ? tr(', en fabrication') : ''}${out ? tr(', en route') : ''}">${n}${crafting ? ` · ${pic('⏳', 14)}${crafting}` : ''}${out ? ` · ${hudPic('boussole', 14)}${out}` : ''}</span></div>
           <small class="gd" title="${g.guards ? DANGER_VS[g.guards] : tr('Utile partout')}${g.also ? tr(' et les {d}', { d: DANGER_NAME[g.also] }) : ''} · ${per(g)}">${hudPic('securite', 16)} ${tr('−{n} % de risque', { n: Math.round(g.cut * 100) })}</small>
-          <button data-craft="${g.id}" class="${why ? '' : 'go'}" ${why ? 'disabled' : ''} title="${why ?? (price ? tr('Fabriquer : {t} s, {price}', { t: g.time, price }) : tr('Fabriquer : {t} s', { t: g.time }))}">${why ? hudPic('cadenas', 15) : ic('eq-craft', 16, 1.9)} ${why ? price || tr('Fabriquer') : tr('Fabriquer')}</button>
+          <button data-craft="${g.id}" class="${why ? '' : 'go'}" ${why ? 'disabled' : ''} title="${why ?? (price ? tr('Fabriquer : {t} s, {price}', { t: g.time, price }) : tr('Fabriquer : {t} s', { t: g.time }))}">${why ? hudPic('cadenas', 15) : ic('eq-craft', 16, 1.9)} ${full ? tr('File pleine') : why ? price || tr('Fabriquer') : tr('Fabriquer')}</button>
           ${st.craft[0] === g.id ? `<div class="bar gnbar cbar"><i style="width:${Math.round(ex.craftProgress() * 100)}%"></i></div>` : ''}
           </div>
         </div>`;
@@ -4065,10 +4085,16 @@ export function drawPreview(canvas: HTMLCanvasElement, heights: ArrayLike<number
   g.putImageData(img, 0, 0);
 }
 
-/** La carte de la mesure d'audience : ce qui est mesuré et pourquoi (Crédits, et lien « Confidentialité » de l'accueil) */
-const privacyCard = () => `<section class="credCard">
+/**
+ * La carte de la mesure d'audience : ce qui est mesuré et pourquoi (Crédits, et lien « Confidentialité » de l'accueil). Depuis
+ * l'accueil (`home`), le bouton pour refuser est sur la carte même : le texte renvoyait à Paramètres › Divers, qu'on
+ * n'atteint pas avant de lancer une partie (testeurs du 27 nov. 2026)
+ */
+const privacyCard = (home = false) => `<section class="credCard">
       <h4>${ic('heart', 18, 2)}${tr('Statistiques anonymes')}</h4>
-      <p>${tr('Pour savoir combien de personnes jouent, combien de temps et jusqu’à quel âge elles vont, le jeu envoie à son serveur un signal à l’ouverture de la page, puis, pendant une partie, un petit signal par minute de jeu : un numéro tiré au hasard, l’âge du village, le mode, la difficulté, la langue, la version du jeu, le nom de votre île, l’étape du tutoriel, les conditions de l’âge suivant déjà remplies et celles qui manquent encore, la taille du village (habitants, bâtiments, bois et pierre en réserve) et le compte de vos expéditions (lancées, réussies, ratées ou perdues). Jamais votre nom, ni d’empreinte du navigateur. Votre adresse IP sert un instant à bloquer les abus, elle n’est jamais enregistrée. Le numéro change au bout de 13 mois, et les chiffres de plus de 13 mois sont effacés. Ils servent seulement à améliorer le jeu. Les polices viennent aussi du serveur du jeu. Vous pouvez refuser dans Paramètres › Divers.')}</p>
+      <p>${tr('Pour savoir combien de personnes jouent, combien de temps et jusqu’à quel âge elles vont, le jeu envoie à son serveur un signal à l’ouverture de la page, puis, pendant une partie, un petit signal par minute de jeu : un numéro tiré au hasard, l’âge du village, le mode, la difficulté, la langue, la version du jeu, le nom de votre île, l’étape du tutoriel, les conditions de l’âge suivant déjà remplies et celles qui manquent encore, la taille du village (habitants, bâtiments, bois et pierre en réserve) et le compte de vos expéditions (lancées, réussies, ratées ou perdues). Jamais votre nom, ni d’empreinte du navigateur. Votre adresse IP sert un instant à bloquer les abus, elle n’est jamais enregistrée. Le numéro change au bout de 13 mois, et les chiffres de plus de 13 mois sont effacés. Ils servent seulement à améliorer le jeu. Les polices viennent aussi du serveur du jeu.')}</p>
+      ${home ? `<div class="row"><label>${tr('Mesure d’audience')}</label><button id="pAudience" class="${audienceOff() ? '' : 'active'}">${tr(audienceOff() ? 'Désactivée' : 'Activée')}</button></div>
+      <p class="hint">${tr('Un clic la coupe ou la rallume. En partie, le même bouton est dans Paramètres › Divers.')}</p>` : `<p>${tr('Vous pouvez refuser dans Paramètres › Divers.')}</p>`}
     </section>`;
 
 /**
@@ -4076,7 +4102,14 @@ const privacyCard = () => `<section class="credCard">
  * version 0.0.9, un signal de visite part à l'ouverture de la page) : la même carte que dans les Crédits, dans la même fenêtre peinte
  */
 export function showPrivacy(root: HTMLElement) {
-  return menuPop(root, 'credits privacy', 'credits', tr('Confidentialité'), `<div class="credPane">${privacyCard()}</div>`, undefined, tr('Ce que le jeu mesure, et pourquoi.'));
+  const r = menuPop(root, 'credits privacy', 'credits', tr('Confidentialité'), `<div class="credPane">${privacyCard(true)}</div>`, undefined, tr('Ce que le jeu mesure, et pourquoi.'));
+  const b = $<HTMLButtonElement>('#pAudience', r.ov);
+  b.onclick = () => {
+    setAudienceOff(!audienceOff());
+    b.textContent = tr(audienceOff() ? 'Désactivée' : 'Activée');
+    b.classList.toggle('active', !audienceOff());
+  };
+  return r;
 }
 
 /**
