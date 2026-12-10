@@ -719,8 +719,14 @@ export class Hell {
       return;
     }
     let t = this.entity(u.target);
-    // attaque d'une cible désignée : jusqu'à sa mort ; puis on reprend l'attaque du point, ou on attend
-    if (o && o.kind === 'attack' && o.target !== undefined && !t) { u.order = o.x !== undefined ? { kind: 'attack', x: o.x, z: o.z } : null; }
+    // attaque d'une cible désignée : jusqu'à sa mort ; puis on reprend l'attaque du point, ou on attend. Une riposte (le roi qui
+    // frappe un soldat parti sur sa citadelle) abattue, on revient à la cible de l'ordre si elle tient encore (testeur des Enfers,
+    // 27 nov. 2026 : le roi tombé, l'armée restait plantée devant la citadelle)
+    if (o && o.kind === 'attack' && o.target !== undefined && !t) {
+      const goal = o.target !== u.blocked ? this.entity(o.target) : null;
+      if (goal) t = goal;
+      else u.order = o.x !== undefined ? { kind: 'attack', x: o.x, z: o.z } : null;
+    }
     if (!t) t = this.nearestFoe(u, live, u.stats.sight);
     u.target = t ? t.id : null;
     if (t) { this.fight(u, t, dt, true); return; }

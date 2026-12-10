@@ -24,11 +24,8 @@ describe('les Enfers adoucis à la demande', () => {
   }
   const lose = (war: War, type: 'campLost' | 'occupied' = 'campLost') => { war.base!.events.push({ type, zone: 1 } as never); war.update(0.1, 1); };
 
-  it('un camp perdu ne suffit pas, deux de suite ouvrent la carte ; une contre-attaque repoussée remet le compte à zéro', () => {
+  it('un camp perdu ne suffit pas, deux de suite ouvrent la carte', () => {
     const war = arrive();
-    lose(war);
-    expect(war.easeAsk).toBe(false);
-    war.base!.events.push({ type: 'counterEnd', zone: 1 } as never); war.update(0.1, 1);
     lose(war);
     expect(war.easeAsk).toBe(false);
     lose(war, 'occupied');
@@ -102,6 +99,23 @@ describe('les Enfers adoucis à la demande', () => {
   it('jamais au bac à sable (ancien équilibre)', () => {
     const war = arrive('sandbox');
     lose(war); lose(war);
+    expect(war.easeAsk).toBe(false);
+  });
+
+  it('le joueur qui piétine : une contre-attaque repoussée ou une zone reprise entre deux camps perdus ne remet pas le compte à zéro (10 déc. 2026)', () => {
+    const war = arrive();
+    lose(war);
+    war.base!.events.push({ type: 'counterEnd', zone: 1 } as never); war.update(0.1, 1);
+    war.faction!.events.push({ type: 'conquered', zone: 1 } as never); war.update(0.1, 1);
+    expect(war.easeAsk).toBe(false);
+    // (le camp tombé pendant que l'armée tient le front plus loin compte aussi)
+    war.base!.events.push({ type: 'campLost', zone: 1, held: true } as never); war.update(0.1, 1);
+    expect(war.easeAsk).toBe(true);
+    // une zone jamais conquise avant, elle, remet le compte à zéro
+    war.answerEase(false);
+    lose(war);
+    war.faction!.events.push({ type: 'conquered', zone: 2, first: true } as never); war.update(0.1, 1);
+    lose(war);
     expect(war.easeAsk).toBe(false);
   });
 });

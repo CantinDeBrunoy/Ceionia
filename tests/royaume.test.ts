@@ -129,6 +129,28 @@ describe('Le royaume des Enfers', () => {
     for (const t of [100, 1e4, 1e6]) expect(h.raidDue(t)).toBe(false);
   });
 
+  it('le roi abattu, les soldats envoyés sur la citadelle reprennent leur ordre au lieu de rester plantés (testeur, 27 nov. 2026)', () => {
+    const { h, f, k } = lone();
+    // (seuls le roi et ses bâtiments : on retire les tours pour que le soldat vive)
+    for (const b of h.standing(Z_KINGDOM)) if (b.kind !== 'kingdom') { b.hp = 0; b.down = true; }
+    const cit = f.citadel!;
+    cit.power = 0;
+    const u = soldierNear(h, k, 3);
+    u.hp = u.maxHp = 1e6;
+    h.order([u.id], { kind: 'attack', target: cit.id });
+    // le roi le frappe : il riposte (sa cible devient le roi)
+    h.damage(u, 1, k.id);
+    expect(u.target).toBe(k.id);
+    f.step(0.05);
+    expect(f.phase).toBe(1);
+    h.damage(k, 1e7, u.id);
+    for (let i = 0; i < 20 * 20; i++) { h.step(0.05); f.step(0.05); }
+    expect(f.phase).toBe(3);
+    expect(u.order?.target).toBe(cit.id);
+    expect(u.target).toBe(cit.id);
+    expect(cit.hp).toBeLessThan(cit.maxHp);
+  });
+
   it('se sauvegarde : la rage du roi se retrouve au chargement, la victoire aussi', () => {
     const { h, f, k } = lone();
     soldierNear(h, k, 5);
