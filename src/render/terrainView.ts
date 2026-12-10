@@ -74,8 +74,6 @@ const STRATA = [0xb58c66, 0xd2bda2, 0xb5a08c, 0x9c8a7c, 0x857869].map((c) => new
 /** Profondeur relative des rangées de la falaise (0 = bord du relief, 1 = base) */
 const STRATA_T = [0, 0.05, 0.27, 0.5, 0.75, 1];
 const SKIRT_BOTTOM = -3.5;
-/** Étendue du large autour de la carte (cases) : au-delà du brouillard le plus lointain (dézoom maximal) */
-const OPEN_SEA = 3000;
 /** Distances au bord des rangées du fond de la marge (s'y ajoutent la mi-marge et la marge) */
 const MARGIN_D = [0, 0.6, 1.5, 3, SEA_SLOPE];
 /** Part de la normale de face dans l'ombrage : garde un léger facettage low-poly sur un relief lissé */
@@ -131,6 +129,7 @@ export class TerrainView {
   margin: THREE.Mesh;
   water: THREE.Mesh;
   waterMat: THREE.MeshStandardMaterial;
+  private sideMat: THREE.MeshStandardMaterial;
   private waterU = {
     uTime: { value: 0 },
     /** amplitude de la houle (plus calme par gros temps) */
@@ -468,9 +467,6 @@ ${BLIGHT_GLSL}
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.42, 0.33), calm * 0.65);
   // eau limpide au printemps et l'été (on voit le fond des hauts-fonds), plus sombre et plus opaque l'automne
   diffuseColor.a = mix(mix(0.32 / uClarity, 0.93, smoothstep(0.0, 1.8 * uClarity, depth)), 0.88, calm * 0.7);
-  // vers le bout de la marge, l'eau devient opaque : elle rejoint sans couture le large qui continue jusqu'à l'horizon
-  // (\`makeOpenSea\`, où l'on ne voit plus le fond)
-  if (off > 0.0) diffuseColor.a = mix(diffuseColor.a, 1.0, smoothstep(0.0, ${(this.M * 0.6).toFixed(1)}, off));
   // écume : bande claire qui respire le long du rivage, découpée par un bruit qui dérive
   float n = texture2D(uDetail, vWater * 0.45 + vec2(uTime * 0.02, uTime * 0.013)).b;
   float band = 1.0 - smoothstep(0.0, 0.16 + 0.06 * sin(uTime * 1.4 + vWater.x * 1.3 + vWater.y * 0.9), depth);
@@ -555,8 +551,9 @@ ${BLIGHT_GLSL}
     this.water.receiveShadow = true;
     this.water.frustumCulled = false;
     this.water.renderOrder = 2;
+    this.sideMat = new THREE.MeshStandardMaterial({ color: 0x5fa6bf, transparent: true, opacity: 0.8, roughness: 0.3, depthWrite: false });
 
-    this.group.add(this.top, this.skirt, this.margin, this.water, this.makeOpenSea());
+    this.group.add(this.top, this.skirt, this.margin, this.water, this.makeWaterSides(), this.makeRock());
     const sx = new Simplex(77);
     for (let z = 0; z < VS; z++) for (let x = 0; x < VS; x++) this.patch[z * VS + x] = clamp(sx.fbm((x / VR) * 0.085, (z / VR) * 0.085, 3) * 1.6, -1, 1);
     for (let z = 0; z < VS; z++) for (let x = 0; x < VS; x++) this.wobble[z * VS + x] = sx.noise2((x / VR) * 0.8 + 50, (z / VR) * 0.8);
@@ -578,27 +575,50 @@ ${BLIGHT_GLSL}
     this.flowTex.needsUpdate = true;
   }
 
-  /**
-   * Le large : la mer continue jusqu'à l'horizon autour de la carte, au-delà de la marge (`M`). Quatre bandes de la même eau
-   * (même matériau, mêmes coordonnées de texture : pas de couture), opaque comme l'eau du bout de la marge. Au dézoom, on voyait le bord du monde, un plateau carré flottant dans le ciel avec ses flancs d'eau et son socle
-   * rocheux (testeurs du 27 nov. 2026) ; le brouillard fond le large dans l'horizon
-   */
-  private makeOpenSea() {
-    const g = new THREE.Group(), W = N + 2 * this.M, B = OPEN_SEA, lo = -this.M, hi = N + this.M;
-    // (x0, z0, largeur, profondeur) : au nord et au sud sur toute la largeur, à l'ouest et à l'est entre les deux
-    const bands: [number, number, number, number][] = [[lo - B, lo - B, W + 2 * B, B], [lo - B, hi, W + 2 * B, B], [lo - B, lo, B, W], [hi, lo, B, W]];
-    for (const [x0, z0, w, d] of bands) {
-      // des carreaux de 16 cases : la houle se calcule aux sommets, le reflet suit la carte de normales
-      const sea = new THREE.PlaneGeometry(w, d, Math.max(1, Math.round(w / 16)), Math.max(1, Math.round(d / 16))).rotateX(-Math.PI / 2).translate(x0 + w / 2, 0, z0 + d / 2);
-      const pos = sea.attributes.position, uv = sea.attributes.uv;
-      // les coordonnées de texture de l'eau de la carte, prolongées (voir le plan de `this.water`)
-      for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - N / 2) / W + 0.5, 0.5 - (pos.getZ(i) - N / 2) / W);
-      const m = new THREE.Mesh(sea, this.waterMat);
-      m.frustumCulled = false;
+  private makeWaterSides() {
+    const g = new THREE.Group();
+    const depth = 3.6, e = 0.012 + this.M, W = N + 2 * this.M;
+    const sides: [number, number, number, number][] = [[N / 2, -e, 0, 0], [N / 2, N + e, 0, Math.PI], [-e, N / 2, 0, -Math.PI / 2], [N + e, N / 2, 0, Math.PI / 2]];
+    for (const [x, z, , ry] of sides) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(W, depth), this.sideMat);
+      m.position.set(x, -depth / 2, z);
+      m.rotation.y = ry;
       m.renderOrder = 2;
       g.add(m);
     }
     return g;
+  }
+
+  /** Socle rocheux sous la falaise, plus sombre vers la pointe */
+  private makeRock() {
+    const R = (N / 2 + this.M) * Math.SQRT2;
+    const geo = new THREE.CylinderGeometry(R, 3, 13, 4, 4, true).rotateY(Math.PI / 4);
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i);
+      if (y < 6.4 && y > -6.4) {
+        const j = 1 + (hash2(Math.round(p.getX(i) * 10), Math.round(y * 10), 3) - 0.5) * 0.28;
+        p.setX(i, p.getX(i) * j); p.setZ(i, p.getZ(i) * j);
+        p.setY(i, y + (hash2(i, 9, 3) - 0.5) * 1.2);
+      }
+    }
+    const ng = geo.index ? geo.toNonIndexed() : geo;
+    ng.deleteAttribute('uv');
+    ng.computeVertexNormals();
+    const c = new Float32Array(ng.attributes.position.count * 3);
+    const col = new THREE.Color();
+    const top = STRATA[STRATA.length - 1], tip = new THREE.Color(0x6f6676);
+    for (let i = 0; i < ng.attributes.position.count; i++) {
+      const t = (ng.attributes.position.getY(i) + 6.5) / 13;
+      col.copy(tip).lerp(top, t);
+      col.multiplyScalar(0.92 + hash2(Math.floor(i / 3), 5, 5) * 0.14);
+      c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b;
+    }
+    ng.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    const m = new THREE.Mesh(ng, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }));
+    m.position.set(N / 2, SKIRT_BOTTOM - 6.5, N / 2);
+    m.castShadow = true;
+    return m;
   }
 
   /**
@@ -1142,6 +1162,7 @@ ${BLIGHT_GLSL}
     // l'eau des bâtiments (fontaines, bassins) gèle avec la mer
     WATER_ICE.value = s.iceNow;
     this.waterMat.roughness = w.roughness;
+    this.sideMat.color.copy(w.deep);
   }
 
   animateWater(t: number, calm = 1, s?: SeasonState) {
