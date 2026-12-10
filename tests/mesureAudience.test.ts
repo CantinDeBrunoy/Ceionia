@@ -16,7 +16,7 @@ import { MISSIONS } from '../src/sim/missions';
 // ---------- un faux D1 : la vraie base SQLite en mémoire, avec le schéma des migrations ----------
 function fakeD1(): D1Database & { sql: DatabaseSync } {
   const sql = new DatabaseSync(':memory:');
-  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql', '0004_nom_ile.sql', '0005_source.sql', '0006_visites_tutoriel.sql', '0007_partie_guidee.sql', '0008_conditions_manquantes.sql', '0009_noms_joueurs.sql', '0010_village_expeditions.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
+  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql', '0004_nom_ile.sql', '0005_source.sql', '0006_visites_tutoriel.sql', '0007_partie_guidee.sql', '0008_conditions_manquantes.sql', '0009_noms_joueurs.sql', '0010_village_expeditions.sql', '0011_peuple_joue.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
   const stmt = (q: string, v: unknown[] = []): D1Statement & { exec(): unknown[] } => ({
     bind: (...b: unknown[]) => stmt(q, b),
     exec: () => sql.prepare(q).all(...(v as never[])).map((r) => ({ ...r })),
@@ -471,7 +471,7 @@ describe('mesure d’audience : rapport calculé par la base', () => {
     pl.run('b', NOW - 4 * day, NOW - 3 * day, 1200, 2, 'en', 'x');
     pl.run('c', NOW - 11 * day, NOW - 10 * day, 60, 0, '<b>', 'x');
     pl.run('d', NOW - 2 * day, NOW - 2 * day, 0, -1, 'fr', 'x');
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, 0, ?, 'normal', 'normal', 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, 0, ?, 'normal', 'normal', 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
     se.run('s1', 'a', NOW, NOW, 300, 1); se.run('s2', 'a', NOW - day, NOW - day, 300, 0); se.run('s3', 'b', NOW - 3 * day, NOW - 3 * day, 1260, 2);
     db.sql.exec("INSERT INTO days VALUES ('2026-11-26', 'a', 600), ('2026-11-23', 'b', 1260), ('2026-01-01', 'z', 9)");
     const r = await loadReport(db, NOW);
@@ -497,14 +497,14 @@ describe('mesure d’audience : rapport calculé par la base', () => {
   it('âge atteint en jouant : rouvrir une vieille sauvegarde ne compte pas (cas réel, 27 nov. 2026)', async () => {
     const db = fakeD1();
     db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 4269, 4, 'fr', 'x', 4, NULL, NULL)").run(NOW - 9000, NOW);
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, 'ami', ?, ?, ?, ?, ?, 'normal', 'normal', ?, 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, 'ami', ?, ?, ?, ?, ?, 'normal', 'normal', ?, 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
     se.run('o1', NOW - 9000, NOW - 9000, 20, 4, 4, 'continue');
     se.run('o2', NOW - 8900, NOW - 8900, 53, 0, 0, 'new');
     se.run('o3', NOW - 8800, NOW - 7000, 1465, 0, 1, 'continue');
     se.run('o4', NOW - 7000, NOW, 2731, 1, 2, 'continue');
     // un autre joueur n'a fait que rouvrir une partie au Moderne : faute de mieux, cet âge
     db.sql.prepare("INSERT INTO players VALUES ('vieux', ?, ?, 30, 4, 'fr', 'x', 1, NULL, NULL)").run(NOW - 100, NOW - 100);
-    db.sql.prepare("INSERT INTO sessions VALUES ('v1', 'vieux', ?, ?, 30, 4, 4, 'normal', 'normal', 'continue', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)").run(NOW - 100, NOW - 100);
+    db.sql.prepare("INSERT INTO sessions VALUES ('v1', 'vieux', ?, ?, 30, 4, 4, 'normal', 'normal', 'continue', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)").run(NOW - 100, NOW - 100);
     const r = await loadReport(db, NOW);
     expect(r.ages.map((a) => a.players)).toEqual([0, 0, 1, 0, 1, 0]);
     expect(r.list.find((p) => p.id === 'ami')?.max_age).toBe(2);
@@ -514,7 +514,7 @@ describe('mesure d’audience : rapport calculé par la base', () => {
     db.sql.exec('DELETE FROM player_ages');
     db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 900, 2, 'fr', 'x', 2, NULL, NULL)").run(NOW - 900, NOW);
     db.sql.prepare("INSERT INTO players VALUES ('bac', ?, ?, 600, -1, 'fr', 'x', 1, NULL, NULL)").run(NOW - 600, NOW);
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
     se.run('a1', 'ami', NOW, NOW, 600, 0, 2, 'normal', 'normal'); // 200 s dans chacun des trois âges
     se.run('a2', 'ami', NOW, NOW, 300, 2, 2, 'normal', 'normal');
     se.run('b1', 'bac', NOW, NOW, 600, 4, 4, 'sandbox', 'sandbox');
@@ -604,6 +604,12 @@ describe('mesure d’audience : côté jeu', () => {
   it('la partie guidée est marquée à part (g: 1), et le serveur la garde', () => {
     expect(parsePing(payload(uuid(), uuid(), 'tick', 60, { ...st, guided: () => true }))).toMatchObject({ k: 'tick', g: 1 });
     expect(parsePing(payload(uuid(), uuid(), 'tick', 60, { ...st, guided: () => false }))).not.toHaveProperty('g');
+  });
+  it('le peuple joué part s’il n’est pas l’Europe (v), un peuple inconnu est laissé de côté', () => {
+    expect(parsePing(payload(uuid(), uuid(), 'tick', 60, { ...st, civ: () => 'polynesiens' }))).toMatchObject({ k: 'tick', v: 'polynesiens' });
+    expect(parsePing(payload(uuid(), uuid(), 'tick', 60, { ...st, civ: () => 'europe' }))).not.toHaveProperty('v');
+    const odd = JSON.parse(payload(uuid(), uuid(), 'tick', 60, st));
+    expect(parsePing(JSON.stringify({ ...odd, v: 'martiens' }))).not.toHaveProperty('v');
   });
   it('l’identifiant change au bout de 13 mois, le refus l’efface', () => {
     const t = Date.UTC(2026, 0, 1);
@@ -783,6 +789,15 @@ describe('mesure d’audience : le début de partie (visites, tutoriel, conditio
     expect(tutoLabel('<x>')).toBe('&#60;x&#62;');
     expect(SOURCE_RE.test('site:youtube.com')).toBe(true);
     expect(SOURCE_RE.test('site:x OR 1')).toBe(false);
+  });
+  it('le peuple joué : rangé en base, montré sur la fiche, une partie européenne reste sans', async () => {
+    const db = fakeD1();
+    await recordPing(db, pingOf({ p: uid(1), s: uid(201), k: 'start', t: 0, r: 'new', a: 0, v: 'polynesiens' }), NOW, 'itch');
+    await recordPing(db, pingOf({ p: uid(1), s: uid(201), k: 'tick', t: 60, a: 0 }), NOW + 60, 'itch');
+    await recordPing(db, pingOf({ p: uid(1), s: uid(202), k: 'start', t: 0, r: 'new', a: 0 }), NOW + 120, 'itch');
+    expect(db.sql.prepare('SELECT id, civ FROM sessions ORDER BY id').all().map((x) => ({ ...x }))).toEqual([{ id: uid(201), civ: 'polynesiens' }, { id: uid(202), civ: null }]);
+    const h = reportPage(await loadReport(db, NOW + 1000, 0, uid(1)));
+    expect(h.match(/\(Mahina\)/g)?.length).toBe(1);
   });
   it('la partie guidée : rangée en base, hors de l’entonnoir, du tutoriel et de l’âge atteint, comptée à part', async () => {
     const db = fakeD1();

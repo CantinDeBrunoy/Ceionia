@@ -2162,6 +2162,14 @@ body.cinematic #foeMarks { display: none !important; }
 .ageBtns { display: flex; flex-wrap: wrap; gap: 6px; }
 .ageBtn { min-height: 34px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 700; border: 2px solid transparent; }
 .ageBtn[aria-pressed="true"] { border-color: var(--good); background: rgba(18, 163, 126, 0.14); color: var(--good); }
+/* le choix du peuple d'une nouvelle partie (bac à sable), au-dessus des âges */
+.civRow { margin: 0 0 10px; }
+.civRow > span { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 800; color: var(--ink2); }
+.civBtns { display: flex; flex-wrap: wrap; gap: 6px; }
+.civBtn { min-height: 34px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 700; border: 2px solid transparent; }
+.civBtn[aria-pressed="true"] { border-color: var(--good); background: rgba(18, 163, 126, 0.14); color: var(--good); }
+.agePick .civRow { margin-top: 14px; text-align: center; }
+.agePick .civBtns { justify-content: center; }
 #agePanel.sandbox .ageGauge > i { background: linear-gradient(90deg, #4cc39f, var(--good)); }
 #ageReq .ageSet { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-height: 36px; padding: 4px 10px; margin-top: 4px; text-align: left; font-size: 13px; font-weight: 800; border-radius: 9px; }
 #ageReq .ageSet small { font-size: 11px; font-weight: 600; }

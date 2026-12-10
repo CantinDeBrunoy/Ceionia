@@ -7,9 +7,30 @@
 import { localize } from './index';
 import { KINDS, AGES, SEASONS, BUILD_CATS, BUILD_SUBS } from '../build/catalog';
 import { MISSIONS } from '../sim/missions';
+import { currentCiv, MAHINA_AGES, MAHINA_NAMES } from '../civ';
 
 for (const d of Object.values(KINDS)) localize(d, ['names', 'desc', 'perk']);
 for (const a of AGES) localize(a, ['name', 'tagline']);
+
+/**
+ * Un champ localisé qui prend une autre valeur selon le peuple joué (`src/civ.ts`) : `alt` rend celle du peuple, ou
+ * `undefined` pour garder la valeur européenne
+ */
+function byCiv<T extends object>(o: T, f: keyof T, alt: (eu: unknown) => unknown) {
+  const d = Object.getOwnPropertyDescriptor(o, f);
+  if (!d?.get) return;
+  const get = d.get;
+  Object.defineProperty(o, f, { ...d, get() { const eu = get.call(o); const v = alt(eu); return v === undefined ? eu : v; } });
+}
+// les âges des Mahina ont leur nom et leur phrase ; leurs bâtiments, les noms de `MAHINA_NAMES` (une case vide : le nom européen)
+for (const a of MAHINA_AGES) localize(a, ['name', 'tagline']);
+localize(MAHINA_NAMES, Object.keys(MAHINA_NAMES) as (keyof typeof MAHINA_NAMES)[]);
+AGES.forEach((a, i) => {
+  for (const f of ['name', 'tagline'] as const) byCiv(a, f, () => (currentCiv() === 'polynesiens' ? MAHINA_AGES[i][f] : undefined));
+});
+for (const k of Object.keys(MAHINA_NAMES) as (keyof typeof MAHINA_NAMES)[]) {
+  byCiv(KINDS[k], 'names', (eu) => (currentCiv() === 'polynesiens' ? (eu as string[]).map((n, i) => MAHINA_NAMES[k]![i] || n) : undefined));
+}
 localize(SEASONS, [0, 1, 2, 3]);
 for (const c of BUILD_CATS) localize(c, ['label']);
 for (const subs of Object.values(BUILD_SUBS)) for (const s of subs) localize(s, ['label']);

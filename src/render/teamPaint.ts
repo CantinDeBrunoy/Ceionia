@@ -126,14 +126,21 @@ const FRAG_BODY = `
       float tShape = tPlain ? 0.0 : uTeamShape;
       float tU = clamp(vColor.r / tF, 0.0, 1.0), tG = vColor.g / tF;
       float tAsp = max(0.1, floor(tG + 0.02) / 10.0), tV = clamp(fract(tG + 0.02) / 0.9 - 0.022, 0.0, 1.0);
-      // la forme : queue d'aronde ou flamme, au bout du drapeau ou en bas de la bannière
+      // la forme, au bout du drapeau ou en bas de la bannière (tD : de la hampe au bout, tA : en travers, de -1 à 1). L'Europe :
+      // queue d'aronde (1), flamme (2) ; les Mahina : voile en pince de crabe (3), disque de lune (4), pale de pagaie (5).
+      // Mêmes contours que SHAPE_PATH (sim/blason.ts)
       float tEnd = tBanner ? tV : 1.0 - tU, tAcross = tBanner ? tU : tV;
-      if (tShape > 0.5 && tShape < 1.5 && 1.0 - tEnd > 1.0 - 0.24 * (1.0 - abs(2.0 * tAcross - 1.0))) discard;
-      if (tShape > 1.5 && abs(2.0 * tAcross - 1.0) > 1.0 - 0.73 * (1.0 - tEnd)) discard;
-      // l'emblème dans un carré centré (vers la hampe pour une forme découpée)
+      float tD = 1.0 - tEnd, tA = 2.0 * tAcross - 1.0;
       vec2 tP = vec2(tU * tAsp, tV);
+      if (tShape > 0.5 && tShape < 1.5 && tD > 1.0 - 0.24 * (1.0 - abs(tA))) discard;
+      if (tShape > 1.5 && tShape < 2.5 && abs(tA) > 1.0 - 0.73 * tD) discard;
+      if (tShape > 2.5 && tShape < 3.5 && (abs(tA) > 0.6 + 0.4 * tD || tD > 1.0 - 0.17 * (1.0 - tA * tA))) discard;
+      if (tShape > 3.5 && tShape < 4.5 && length(tP - vec2(0.5 * tAsp, 0.5)) > 0.5) discard;
+      if (tShape > 4.5 && abs(tA) > 0.95 * (tD < 0.6 ? 0.15 + 0.85 * sin(tD / 0.6 * 1.5708) : sqrt(max(0.0, 1.0 - pow((tD - 0.6) / 0.4, 2.0))))) discard;
+      // l'emblème dans un carré centré (vers la hampe pour une forme découpée, au milieu du disque)
+      bool tCut = tShape > 0.5 && abs(tShape - 4.0) > 0.5;
       float tSide = 0.74 * min(1.0, tAsp);
-      vec2 tC = tBanner ? vec2(0.5 * tAsp, tShape > 0.5 ? 0.58 : 0.5) : vec2(tAsp * (tShape > 0.5 ? 0.42 : 0.5), 0.5);
+      vec2 tC = tBanner ? vec2(0.5 * tAsp, tCut ? 0.58 : 0.5) : vec2(tAsp * (tCut ? 0.42 : 0.5), 0.5);
       vec2 tE = (tP - tC) / tSide + 0.5;
       float tM = 0.0;
       if (tE.x > 0.0 && tE.x < 1.0 && tE.y > 0.0 && tE.y < 1.0) tM = texture2D(uTeamEmb, vec2(tE.x, tE.y)).r;

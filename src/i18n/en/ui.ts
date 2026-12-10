@@ -69,6 +69,16 @@ registerDict('ui', {
   'Briques, cheminées et gares': 'Bricks, chimneys and stations',
   'Tours, éoliennes et parcs': 'Towers, wind turbines and parks',
   'Arcologies, maglev et fusées': 'Arcologies, maglev and rockets',
+  // les peuples jouables (src/civ.ts) et les âges des Mahina
+  'Peuple': 'People', 'Europe': 'Europe', 'Les Mahina': 'The Mahina',
+  'Les Premiers Rivages': 'The First Shores', 'L’Âge des Grands Voyages': 'The Age of Great Voyages', 'Le Temps des Chefferies': 'The Time of Chiefdoms',
+  'L’Âge de la Vapeur': 'The Age of Steam', 'Le Temps des Lagons': 'The Time of Lagoons', 'Les Cités-Récifs': 'The Reef Cities',
+  'Pirogues et fare de palmes': 'Canoes and palm fare',
+  'Paepae, marae et tarodières': 'Paepae, marae and taro terraces',
+  'Pirogues doubles, grands voyages et pā': 'Double canoes, great voyages and pā',
+  'Corail, coprah et vapeurs': 'Coral, copra and steamers',
+  'Grands toits de bois, béton et lagons': 'Great timber roofs, concrete and lagoons',
+  'Cités-récifs, nacre et voiles solaires': 'Reef cities, nacre and solar sails',
   'Printemps': 'Spring', 'Été': 'Summer', 'Automne': 'Autumn', 'Hiver': 'Winter',
 
   // ---- barre du haut : besoins
@@ -755,6 +765,9 @@ registerDict('goals', {
   'Azur': 'Azure', 'Bleu nuit': 'Midnight blue', 'Pourpre': 'Purple', 'Bordeaux': 'Burgundy', 'Gueules': 'Red', 'Sinople': 'Green', 'Ocre': 'Ochre', 'Argent': 'Silver', 'Sable': 'Black',
   'Soleil': 'Sun', 'Arbre': 'Tree', 'Épis': 'Wheat', 'Étoile': 'Star', 'Vagues': 'Waves', 'Couronne': 'Crown',
   'Droit': 'Straight', 'À queue d’aronde': 'Swallowtail', 'En flamme': 'Pennant',
+  'Croissant de lune': 'Crescent moon', 'Étoile de navigation': 'Navigator’s star', 'Pirogue double': 'Double canoe', 'Frégate': 'Frigatebird',
+  'Fleur de tiaré': 'Tiare flower', 'Cocotier': 'Coconut palm', 'Frise de tapa': 'Tapa frieze',
+  'Voile de grande pirogue': 'Voyaging canoe sail', 'Disque de lune': 'Moon disc', 'Pale de pagaie': 'Paddle blade',
   'Les Enfers : vos troupes et votre base, de l’autre côté du portail': 'Hell: your troops and your base, on the other side of the portal',
   // la carte d'un équipement survolé : la consommation du village (needUse)
   'À loger : {n} habitants': 'To house: {n} residents',

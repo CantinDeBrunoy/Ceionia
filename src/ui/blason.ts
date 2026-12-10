@@ -1,6 +1,7 @@
+import { currentCiv } from '../civ';
 import { tr } from '../i18n';
 import {
-  Blason, BlasonColor, BLASON_COLORS, COLOR_KEYS, COLOR_NAME, EMBLEMS, EMBLEM_NAME, EMBLEM_PATH, EMBLEM_HOLE, SHAPES, SHAPE_NAME,
+  Blason, BlasonColor, BLASON_COLORS, COLOR_KEYS, COLOR_NAME, CIV_EMBLEMS, EMBLEM_NAME, EMBLEM_PATH, EMBLEM_HOLE, CIV_SHAPES, SHAPE_NAME,
   emblemSvg, flagSvg, hex, randomBlason, ISLE_MAX, randomIsleName, readIsleName,
 } from '../sim/blason';
 import { ic } from './icons';
@@ -46,8 +47,8 @@ export function blasonPickerHtml() {
           <h4><label for="blIsleIn">${tr('Nom de l’île')}</label></h4><div class="blRow blIsle"><input id="blIsleIn" type="text" data-isle maxlength="${ISLE_MAX}" spellcheck="false" autocomplete="off"><small class="blCount" aria-hidden="true"></small></div>
           <h4>${tr('Couleur du champ')}</h4><div class="blRow">${COLOR_KEYS.map((k) => swatch('a', k)).join('')}</div>
           <h4>${tr('Couleur de l’emblème')}</h4><div class="blRow">${COLOR_KEYS.map((k) => swatch('b', k)).join('')}</div>
-          <h4>${tr('Emblème')}</h4><div class="blRow blEmb">${EMBLEMS.map((e) => `<button type="button" data-e="${e}" title="${tr(EMBLEM_NAME[e])}" aria-label="${tr(EMBLEM_NAME[e])}">${emblemSvg(e, 'currentColor', 30, 'transparent')}</button>`).join('')}</div>
-          <h4>${tr('Forme du drapeau')}</h4><div class="blRow blShape">${SHAPES.map((s) => `<button type="button" data-s="${s}">${tr(SHAPE_NAME[s])}</button>`).join('')}</div>
+          <h4>${tr('Emblème')}</h4><div class="blRow blEmb">${CIV_EMBLEMS[currentCiv()].map((e) => `<button type="button" data-e="${e}" title="${tr(EMBLEM_NAME[e])}" aria-label="${tr(EMBLEM_NAME[e])}">${emblemSvg(e, 'currentColor', 30, 'transparent')}</button>`).join('')}</div>
+          <h4>${tr('Forme du drapeau')}</h4><div class="blRow blShape">${CIV_SHAPES[currentCiv()].map((s) => `<button type="button" data-s="${s}">${tr(SHAPE_NAME[s])}</button>`).join('')}</div>
         </div>
       </div>`;
 }
@@ -98,7 +99,7 @@ export function bindBlasonPicker(el: HTMLElement, cur: Blason, change: (b: Blaso
   el.querySelectorAll<HTMLButtonElement>('[data-s]').forEach((b) => (b.onclick = () => { bl.s = b.dataset.s as Blason['s']; draw(); }));
   const rand = el.querySelector<HTMLButtonElement>('[data-rand]');
   if (rand) rand.onclick = () => {
-    Object.assign(bl, randomBlason());
+    Object.assign(bl, randomBlason(Math.random, currentCiv()));
     if (field) { name = randomIsleName(Math.random, name); field.value = name; isle?.change(name); field.dispatchEvent(new Event('blur')); }
     draw();
   };

@@ -4,7 +4,7 @@ import { drawVoyage } from './voyageArt';
 import { END_FILM, END_FILM_SRC, endFilmCaptionAt } from '../endFilm';
 import { ic } from './icons';
 import { tr } from '../i18n';
-import { BLASON_COLORS, Blason, DEFAULT_BLASON, EMBLEM_HOLE, EMBLEM_PATH, SHAPE_PATH, hex } from '../sim/blason';
+import { BLASON_COLORS, Blason, DEFAULT_BLASON, EMBLEM_HOLE, EMBLEM_PATH, SHAPE_PATH, hex, shapeCut } from '../sim/blason';
 import { skipAsk } from './skipAsk';
 
 /**
@@ -25,7 +25,7 @@ const W = 360, H = 216;
  */
 export function moonFlag(bl: Blason = DEFAULT_BLASON) {
   const side = 66 * 0.74;
-  return { field: hex(BLASON_COLORS[bl.a]), emblem: hex(BLASON_COLORS[bl.b]), shape: SHAPE_PATH[bl.s], mark: EMBLEM_PATH[bl.e], hole: EMBLEM_HOLE[bl.e] ?? null, cx: bl.s === 'droit' ? 50 : 42, side };
+  return { field: hex(BLASON_COLORS[bl.a]), emblem: hex(BLASON_COLORS[bl.b]), shape: SHAPE_PATH[bl.s], mark: EMBLEM_PATH[bl.e], hole: EMBLEM_HOLE[bl.e] ?? null, cx: shapeCut(bl.s) ? 42 : 50, side };
 }
 
 /** Un nombre de 0 à 1, toujours le même pour (i, k) : les étoiles, les cratères */

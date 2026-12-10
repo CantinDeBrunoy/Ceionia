@@ -1,10 +1,10 @@
 # Civilisation jouable : les Polynésiens (la bible)
 
-> Fichiers (à venir) : `src/render/models/civ-polynesiens.ts` (les modèles du peuple, un dossier au-delà de 2 000 lignes), `src/render/models.ts` (`getModel` aiguille), `src/world/world.ts` (`world.civ`)
-> Tests (à venir) : `tests/civ-polynesiens.test.ts` (couverture, budgets, sauvegardes)
+> Fichiers : `src/civ.ts` (le peuple joué, `CIV_OPEN`, noms des âges et des bâtiments, `CIV_DONE`), `src/render/models/civ-polynesiens.ts` (palettes, table de recoloration `civTint`, modèles `mahinaModel` ; un dossier au-delà de 2 000 lignes), `src/render/models.ts` (`getModel` aiguille), `src/render/parts.ts` (`setTint`), `src/world/world.ts` (`world.civ`), `src/i18n/data.ts` (`byCiv` : noms selon le peuple), `src/sim/blason.ts` (formes et symboles des Mahina), `src/ui/ui.ts` (le choix « Peuple » au bac à sable)
+> Tests : `tests/civ-polynesiens.test.ts` (sauvegarde, âges, blason, palette, couverture et budgets), `tests/mesureAudience.test.ts` (le peuple dans le signal)
 > Voir aussi : skill `nouvelle-civilisation` (la méthode), skill `nouveau-batiment` (chaque modèle), [iles.md](iles.md) (Sablais et Jadéens), [rendu-modeles.md](rendu-modeles.md), [batiments-catalogue.md](batiments-catalogue.md), [blason.md](blason.md)
 
-**État du chantier** : bible validée par l'auteur le 11 déc. 2026 (ses retours en section 11). Prochaine étape : la vague 0, l'aiguillage. Le peuple s'appelle **les Mahina** dans le jeu, `polynesiens` dans le code.
+**État du chantier** : bible validée par l'auteur le 11 déc. 2026 (ses retours en section 11). **Vague 0 (l'aiguillage) faite le 11 déc. 2026**, à faire relire et fusionner par le manager. Prochaine étape : la vague 1 (maisons, place, bûcheron, pierrier). Le peuple s'appelle **les Mahina** dans le jeu, `polynesiens` dans le code.
 
 Choix de l'auteur (10 déc. 2026) : les Polynésiens, première civilisation jouable en plus de l'Europe. Règle : que du bonus, jamais de malus. Jouer ce peuple ne retire rien à qui joue l'Europe, et les règles du jeu (coûts, effets, conditions d'âge) ne changent pas : seuls les dessins, les noms et l'ambiance changent.
 
@@ -113,13 +113,13 @@ Trois ou quatre par âge, sur presque chaque bâtiment. Ce qui reste d'un âge �
 
 **Les âges ont leur propre nom** dans une partie mahina (décision de l'auteur, 11 déc. 2026 : « le nom mahina », seul, sans le nom commun dessous). Ailleurs (conditions, tutoriel, `/bo`, code), l'âge commun reste l'index 0 à 5. Seul l'affichage d'une partie mahina change : nom de l'âge et phrase de l'âge (`tagline`).
 
-Noms proposés par le manager, avec les âges 1 et 2 échangés : les grands voyages (le peuplement des îles) viennent avant les chefferies et leurs pā, comme les formes signatures de l'Antiquité et du Médiéval.
+Noms choisis par l'auteur (11 déc. 2026), dans cet ordre : les chefferies à l'Antiquité, les grands voyages au Médiéval. La phrase du Médiéval parle donc des pirogues doubles et des voyages.
 
 | Âge | Nom européen | Nom mahina (FR) | EN | Phrase mahina (FR) | EN |
 |---|---|---|---|---|---|
 | 0 | Préhistoire | Les Premiers Rivages | The First Shores | Pirogues et fare de palmes | Canoes and palm fare |
-| 1 | Antiquité | L'Âge des Grands Voyages | The Age of Great Voyages | Paepae, marae et tarodières | Paepae, marae and taro terraces |
-| 2 | Médiéval | Le Temps des Chefferies | The Time of Chiefdoms | Chefferies, pirogues doubles et pā | Chiefdoms, double canoes and pā |
+| 1 | Antiquité | Le Temps des Chefferies | The Time of Chiefdoms | Paepae, marae et tarodières | Paepae, marae and taro terraces |
+| 2 | Médiéval | L'Âge des Grands Voyages | The Age of Great Voyages | Pirogues doubles, grands voyages et pā | Double canoes, great voyages and pā |
 | 3 | Industriel | L'Âge de la Vapeur | The Age of Steam | Corail, coprah et vapeurs | Coral, copra and steamers |
 | 4 | Moderne | Le Temps des Lagons | The Time of Lagoons | Grands toits de bois, béton et lagons | Great timber roofs, concrete and lagoons |
 | 5 | Futuriste | Les Cités-Récifs | The Reef Cities | Cités-récifs, nacre et voiles solaires | Reef cities, nacre and solar sails |
@@ -236,7 +236,9 @@ Bilan : environ **123 modèles propres** et **9 repris** sur 393 paires. Le rest
 
 ## 9. Les vagues
 
-Vague 0, l'aiguillage (pas de modèle) : `world.civ` et sa sauvegarde, la table de recoloration du commun, l'aiguillage de `getModel` (clé de cache avec le peuple), `CIV_DONE`, le squelette du test de couverture, le choix « Peuple » visible au bac à sable, le peuple dans le signal de partie et la fiche de `/bo` (carte de confidentialité à jour).
+Vague 0, l'aiguillage (pas de modèle), **faite le 11 déc. 2026** : `world.civ` et sa sauvegarde, la table de recoloration du commun (`civTint`, appliquée par `setTint` dans `Parts.add`), l'aiguillage de `getModel` (clé de cache avec le peuple, `mahinaModel` pour les paires de `CIV_DONE`), le test de couverture, le choix « Peuple » au bac à sable (fenêtre de l'âge de départ à l'accueil, et « Nouvelle partie » en jeu ; les noms des âges des boutons suivent le peuple), les noms des âges des Mahina partout dans l'interface (`byCiv`), le mécanisme des noms de bâtiments (`MAHINA_NAMES`, vide : chaque vague ajoute les siens), le blason des Mahina (trois formes, sept symboles à eux et les vagues, défaut bleu nuit et argent au croissant de lune, en voile), le peuple dans le signal de partie (`v`), la base (migration 0011) et la fiche de `/bo`, la carte de confidentialité.
+
+Pour l'essayer : accueil › Bac à sable › Jouer, choisir « Les Mahina » au-dessus des âges. Pour l'ouvrir à tous après la vague 3 : `CIV_OPEN = true` dans `src/civ.ts`, puis montrer la rangée « Peuple » hors du bac à sable (fenêtre de l'accueil et `chooseDifficulty`).
 
 | Vague | Modèles | Nombre |
 |---|---|---|

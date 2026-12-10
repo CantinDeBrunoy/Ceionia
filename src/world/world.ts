@@ -18,6 +18,7 @@ import { DiploState, newDiplo, readDiplo, saveDiplo, spaceportWhy, archipelagoOn
 import { FleetState, newFleet, readFleet, saveFleet } from '../sim/fleet';
 import { RoadCurve, cutCurve, rasterize, roundPts, sampleCurve } from './curves';
 import { Blason, DEFAULT_BLASON, DEFAULT_ISLE, readBlason, readIsleName } from '../sim/blason';
+import { type Civ, readCiv } from '../civ';
 import { readGuide, type Guide } from '../build/prologue';
 import { readIlls, readDeaths, readUnburied } from '../sim/mishaps';
 import { ShowState, newShowState, readShowState, showStateEmpty } from '../sim/shows';
@@ -478,6 +479,11 @@ export class World {
   modernSteps: boolean | null = true;
   /** le nom de l'île du joueur, choisi avec le blason (`sim/blason.ts`) ; une ancienne partie : `DEFAULT_ISLE` */
   isleName = DEFAULT_ISLE;
+  /**
+   * Le peuple joué, choisi au lancement et qui ne change plus (`src/civ.ts`, `docs/civ-polynesiens.md`). Sauvé s'il n'est
+   * pas l'Europe ; absent (toutes les parties d'avant) : l'Europe
+   */
+  civ: Civ = 'europe';
   /** malades restés sans soins : soins en moins jusqu'à l'horloge des expéditions (`until`), voir `sim/mishaps.ts` */
   ills: { n: number; until: number }[] = [];
   /** deuils d'un village sans cimetière : bien-être en moins jusqu'à l'horloge des expéditions (`until`), voir `sim/mishaps.ts` */
@@ -2052,6 +2058,7 @@ export class World {
       ...(this.blasonSeen ? { blasonSeen: 1 } : {}),
       ...(this.guide ? { guide: this.guide } : {}),
       ...(this.isleName !== DEFAULT_ISLE ? { isleName: this.isleName } : {}),
+      ...(this.civ !== 'europe' ? { civ: this.civ } : {}),
       ...(this.exploredAt !== null ? { exploredAt: this.exploredAt } : {}),
       ...(this.coast ? { coast: 1 } : {}),
       ...(this.zoneGen && this.isles ? { zoneGen: 1 } : {}),
@@ -2212,7 +2219,8 @@ export class World {
     this.explore = d.explore === 'no' ? 'no' : 'ask';
     this.crossroads = d.crossroads === true;
     this.staff = readStaff(d.staff);
-    this.blason = readBlason(d.blason);
+    this.civ = readCiv(d.civ);
+    this.blason = readBlason(d.blason, this.civ);
     this.isleName = readIsleName(d.isleName);
     // une ancienne partie (sans blason) ne voit pas la fenêtre s'ouvrir d'elle-même : le blason se change dans les paramètres
     this.blasonSeen = d.blasonSeen === 1 || d.blason === undefined;

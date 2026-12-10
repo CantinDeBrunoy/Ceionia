@@ -1,3 +1,4 @@
+import { type Civ, CIV_OPEN, readCiv, setCiv } from './civ';
 import './style.css';
 import { isTyping } from './core/typing';
 import './hudTheme.css';
@@ -68,7 +69,7 @@ import { AudioEngine, soundSettings, VOL_V, type MusicScene } from './audio/audi
 import { UI, showMenu, UIHost, chooseControls } from './ui/ui';
 import { chooseBlason } from './ui/blason';
 import { setTeamBlason } from './render/teamPaint';
-import { Blason, readIsleName } from './sim/blason';
+import { Blason, CIV_BLASON, readIsleName } from './sim/blason';
 import { Controls, loadControls, saveControls, guessLayout } from './core/controls';
 import { Tutorial } from './ui/tutorial';
 import { readGuide, type Guide } from './build/prologue';
@@ -603,7 +604,7 @@ class Game implements UIHost {
    * `seed` : graine d'une nouvelle partie (tirée au hasard sans elle) ; `difficulty` : la sienne (normale sans elle) ;
    * `startAge` : l'âge où commence une partie de bac à sable (la Préhistoire sans lui ; ignoré dans les autres modes)
    */
-  constructor(mapId: number, mode: 'continue' | 'new', seed?: number, difficulty: Difficulty = DEFAULT_DIFFICULTY, startAge = 0, guide: Guide | null = null) {
+  constructor(mapId: number, mode: 'continue' | 'new', seed?: number, difficulty: Difficulty = DEFAULT_DIFFICULTY, startAge = 0, guide: Guide | null = null, civ: Civ = 'europe') {
     const w = this.world;
     // une sauvegarde illisible est mise de côté (la partie neuve ne l'écrase pas) ; le joueur est prévenu au lancement
     const slot = openSlot(mapId), save = mode === 'continue' ? slot.save : null;
@@ -646,7 +647,13 @@ class Game implements UIHost {
       w.wood = rulesOf(difficulty).startWood; w.stone = rulesOf(difficulty).startStone;
       // le bac à sable commence à l'âge choisi, tout ouvert
       if (w.sandbox) this.sim.age = Math.max(0, Math.min(AGES.length - 1, Math.round(startAge) || 0));
+      // le peuple joué : au bac à sable seulement, tant que son choix n'est pas ouvert à tous (`CIV_OPEN`)
+      w.civ = w.sandbox || CIV_OPEN ? civ : 'europe';
+      // (son blason : celui du peuple, que le joueur change à sa guise)
+      w.blason = { ...CIV_BLASON[w.civ] };
     }
+    // (les modèles, les noms des âges et ceux des bâtiments suivent le peuple de la partie)
+    setCiv(w.civ);
     this.war.load(w.war);
     // les équipes en route repartent : celles notées avant un rechargement dans le même onglet (la traversée en garde la
     // raison), sinon celles de la sauvegarde (`ExpState.teams`, depuis le 10 déc. 2026 : avant, un onglet fermé les perdait).
@@ -1270,9 +1277,9 @@ class Game implements UIHost {
       location.reload();
     } catch (e) { this.ui.toast(tr('Import impossible : {why}', { why: (e as Error).message })); }
   }
-  newGame(difficulty: Difficulty, age = 0, guide: Guide | null = null) {
+  newGame(difficulty: Difficulty, age = 0, guide: Guide | null = null, civ: Civ = 'europe') {
     deleteSlot(this.world.mapId);
-    sessionStorage.setItem(AUTOSTART, `${this.world.mapId}|fresh|${difficulty}|${age}|${guide ?? ''}`);
+    sessionStorage.setItem(AUTOSTART, `${this.world.mapId}|fresh|${difficulty}|${age}|${guide ?? ''}|${civ}`);
     this.running = false;
     location.reload();
   }
@@ -1306,6 +1313,7 @@ class Game implements UIHost {
       lang: getLang,
       guided: guidedOn,
       isle: () => this.world.isleName,
+      civ: () => this.world.civ,
       tuto: () => this.tutorial?.audienceState(),
       progress: () => {
         const ap = this.sim.ageProgress();
@@ -4480,7 +4488,7 @@ async function boot() {
   const modelsReady = loadModels((done, total) => { modelsAt = [done, total]; showModels(); });
 
   let started = false;
-  const start = async (map: number, mode: 'continue' | 'new', seed?: number, difficulty?: Difficulty, age?: number, guide: Guide | null = null) => {
+  const start = async (map: number, mode: 'continue' | 'new', seed?: number, difficulty?: Difficulty, age?: number, guide: Guide | null = null, civ: Civ = 'europe') => {
     if (started) return;
     started = true;
     // les anciennes cartes (île, vallée, plateaux) n'existent plus : on joue sur le continent
@@ -4513,7 +4521,7 @@ async function boot() {
     setMapSize(devN && mode === 'new' && mapDef(map)?.sizes.includes(devN) ? devN : playSize(map, mode === 'continue' ? loadSlot(map)?.world.n : undefined));
     syncChunks();
     const t0 = performance.now();
-    const game = new Game(map, mode, seed, difficulty, age, guide);
+    const game = new Game(map, mode, seed, difficulty, age, guide, civ);
     game.loadStats.build = performance.now() - t0;
     (window as any).__game = game;
     game.voyage = voyage && game.world.reveal;
@@ -4536,8 +4544,8 @@ async function boot() {
   if (devN) { void start(CONTINENT, 'new', Number(dev?.get('seed')) || undefined); return; }
   if (auto) {
     sessionStorage.removeItem(AUTOSTART);
-    const [m, mode, diff, ageS, guide] = auto.split('|');
-    void start(+m, mode === 'continue' ? 'continue' : 'new', undefined, isDifficulty(diff) ? diff : undefined, +ageS || 0, readGuide(guide));
+    const [m, mode, diff, ageS, guide, civ] = auto.split('|');
+    void start(+m, mode === 'continue' ? 'continue' : 'new', undefined, isDifficulty(diff) ? diff : undefined, +ageS || 0, readGuide(guide), readCiv(civ));
     return;
   }
   // l'accueil, tout de suite (les modèles continuent de venir derrière) ; un écran couvrira la vue au lancement de la partie
@@ -4554,7 +4562,7 @@ async function boot() {
     saveSettings({ ...loadSettings(), musicVol: audio.musicVol, volV: VOL_V, music: !audio.muteMusic, musicChosen: audio.musicChosen } as Settings);
   };
   menu = showMenu(uiRoot, {
-    start: (map, mode, seed, difficulty, age, guide) => start(map, mode, seed, difficulty, age, guide),
+    start: (map, mode, seed, difficulty, age, guide, civ) => start(map, mode, seed, difficulty, age, guide, civ),
     importFile: async (f) => {
       try { const d = await readSaveFile(f); saveSlot(d); void start(d.map, 'continue'); }
       catch (e) { alert(tr('Import impossible : {why}', { why: (e as Error).message })); }

@@ -3,6 +3,7 @@ import { isTyping } from '../core/typing';
 import { armWhy, costText, fleetCap, harbored, shipCost, PER_PORT } from '../sim/fleet';
 import { tr, plural, nplural, getLang, setLang, colon, pct as pctText, LANGS, type Lang, bothOf, bothLangs, isEnglish } from '../i18n';
 import { ToolController, ToolId, SCULPT_TOOLS, VEG_TOOLS, SINGLE_TOOLS, RoadMode } from '../build/tools';
+import { type Civ, CIVS, CIV_NAME, CIV_OPEN, MAHINA_AGES } from '../civ';
 import { KINDS, KIND_ORDER, AGES, KindId, KindDef, SEASONS, BUILD_CATS, BUILD_SUBS, KIND_SUB, KIND_ALSO, BuildCat, sizeOf, hasDoor, UPGRADES, Building, lineOf } from '../build/catalog';
 import { rampartTower } from '../build/rampart';
 import { isZoned } from '../build/zones';
@@ -88,7 +89,7 @@ export interface UIHost {
   saveNow(): void;
   exportSave(): void;
   importFile(f: File): void;
-  newGame(difficulty: Difficulty, age?: number, guide?: Guide | null): void;
+  newGame(difficulty: Difficulty, age?: number, guide?: Guide | null, civ?: Civ): void;
   /** la partie guidée, à part du vrai village (voir `save.ts` › `guidedOn`), et le retour au vrai village (l'accueil sans lui) */
   guidedGame(difficulty: Difficulty): void;
   backHome(): void;
@@ -565,28 +566,45 @@ export function confirmBox(root: HTMLElement, message: string, ok = 'Confirmer')
 }
 
 /** Les boutons de choix de l'âge de départ (bac à sable) : `data-a` porte l'âge, `aria-pressed` celui qui est choisi */
-const ageButtons = (cls: string, pick: number) => AGES.map((a, i) => `<button type="button" class="${cls}" data-a="${i}" aria-pressed="${i === pick}">${a.name}</button>`).join('');
+const ageButtons = (cls: string, pick: number) => AGES.map((a, i) => `<button type="button" class="${cls}" data-a="${i}" aria-pressed="${i === pick}"><span class="ageNm">${a.name}</span></button>`).join('');
+/**
+ * Le choix du peuple d'une nouvelle partie (`src/civ.ts`) : une rangée de boutons (`data-c`), sous le titre « Peuple ». Au bac
+ * à sable seulement, tant que `CIV_OPEN` est faux. Le nom des âges des boutons voisins (`[data-a]`) suit le peuple choisi
+ */
+const civRow = (pick: Civ) => `<div class="civRow"><span>${tr('Peuple')}</span><div class="civBtns">${CIVS.map((c) => `<button type="button" class="civBtn" data-c="${c}" aria-pressed="${c === pick}">${tr(CIV_NAME[c])}</button>`).join('')}</div></div>`;
+/** Le nom d'un âge chez un peuple (les Mahina ont les leurs) */
+const ageNameOf = (i: number, civ: Civ) => (civ === 'polynesiens' ? MAHINA_AGES[i].name : AGES[i].name);
+/** Branche la rangée des peuples de `box` : `on` reçoit le peuple choisi ; les boutons des âges prennent ses noms */
+function bindCivRow(box: HTMLElement, on: (c: Civ) => void) {
+  box.querySelectorAll<HTMLButtonElement>('.civBtn').forEach((b) => (b.onclick = () => {
+    const c = b.dataset.c as Civ;
+    box.querySelectorAll('.civBtn').forEach((x) => x.setAttribute('aria-pressed', `${x === b}`));
+    box.querySelectorAll<HTMLElement>('[data-a] .ageNm').forEach((x) => { x.textContent = ageNameOf(+x.closest<HTMLElement>('[data-a]')!.dataset.a!, c); });
+    on(c);
+  }));
+}
 
 /**
  * Choix de la difficulté d'une nouvelle partie : trois cartes (celle de `current` choisie d'avance), puis « Commencer » ;
  * `note` prévient de ce qui sera écrasé. Au bac à sable, on choisit aussi l'âge de départ (`age` d'avance).
  * Rend la difficulté et l'âge choisis, ou null si le joueur renonce
  */
-export function chooseDifficulty(root: HTMLElement, opts: { current?: Difficulty; age?: number; note?: string; ok?: string } = {}): Promise<{ d: Difficulty; age: number } | null> {
+export function chooseDifficulty(root: HTMLElement, opts: { current?: Difficulty; age?: number; civ?: Civ; note?: string; ok?: string } = {}): Promise<{ d: Difficulty; age: number; civ: Civ } | null> {
   const T = DIFF_TEXT;
-  let pick: Difficulty = opts.current ?? DEFAULT_DIFFICULTY, age = opts.age ?? 0;
+  let pick: Difficulty = opts.current ?? DEFAULT_DIFFICULTY, age = opts.age ?? 0, civ: Civ = opts.civ ?? 'europe';
   return new Promise((resolve) => {
     const ov = document.createElement('div');
     ov.className = 'overlay';
     ov.style.zIndex = '40';
     ov.innerHTML = `<div class="modal panel diffpick"><div class="mtitle"><h3>${ic('target', 22)} ${T.choose}</h3></div><p class="hint">${T.chooseSub}</p>
       <div class="diffs">${DIFFICULTIES.map((d) => `<button class="diff ${d}" data-d="${d}" aria-pressed="${d === pick}"><b>${ic(T.icon[d], 30, 1.6)}</b><strong>${T.name[d]}</strong><em>${T.tagline[d]}</em><ul>${T.points[d].map((x) => `<li>${x}</li>`).join('')}</ul></button>`).join('')}</div>
-      <div class="pickAges" ${pick === 'sandbox' ? '' : 'hidden'}><span>${T.startAge}</span><div class="ageBtns">${ageButtons('ageBtn', age)}</div></div>
+      <div class="pickAges" ${pick === 'sandbox' ? '' : 'hidden'}>${civRow(civ)}<span>${T.startAge}</span><div class="ageBtns">${ageButtons('ageBtn', age)}</div></div>
       ${opts.note ? `<p class="hint warn">${ic('alert', 14, 2)}${opts.note}</p>` : ''}
       <div class="row foot"><span class="grow"></span><button data-r="0">${T.cancel}</button><button data-r="1" class="active">${opts.ok ?? T.start}</button></div></div>`;
-    const done = (r: { d: Difficulty; age: number } | null) => { ov.remove(); resolve(r); };
-    // l'âge de départ ne compte qu'au bac à sable
-    const res = (d: Difficulty) => ({ d, age: d === 'sandbox' ? age : 0 });
+    const done = (r: { d: Difficulty; age: number; civ: Civ } | null) => { ov.remove(); resolve(r); };
+    // l'âge de départ et le peuple ne comptent qu'au bac à sable
+    const res = (d: Difficulty) => ({ d, age: d === 'sandbox' ? age : 0, civ: d === 'sandbox' || CIV_OPEN ? civ : 'europe' as Civ });
+    bindCivRow(ov, (c) => { civ = c; });
     const sel = () => { ov.querySelectorAll<HTMLElement>('[data-d]').forEach((x) => x.setAttribute('aria-pressed', `${x.dataset.d === pick}`)); $('.pickAges', ov).hidden = pick !== 'sandbox'; };
     ov.querySelectorAll<HTMLButtonElement>('[data-d]').forEach((b) => {
       b.onclick = () => { pick = b.dataset.d as Difficulty; sel(); };
@@ -4080,10 +4098,10 @@ export class UI {
     q('#gImport').onclick = () => fi.click();
     fi.onchange = () => { if (fi.files?.[0]) h.importFile(fi.files[0]); };
     q('#gNew').onclick = async () => {
-      const r = await chooseDifficulty(this.root, { current: h.world.difficulty, age: h.world.sandbox ? h.sim.age : 0, note: DIFF_TEXT.restartNote, ok: DIFF_TEXT.restart });
+      const r = await chooseDifficulty(this.root, { current: h.world.difficulty, age: h.world.sandbox ? h.sim.age : 0, civ: h.world.civ, note: DIFF_TEXT.restartNote, ok: DIFF_TEXT.restart });
       if (!r) return;
       // hors bac à sable, une partie neuve commence par le prologue (« Passer le tutoriel » le met de côté)
-      h.newGame(r.d, r.age, r.d === 'sandbox' ? null : 'prologue');
+      h.newGame(r.d, r.age, r.d === 'sandbox' ? null : 'prologue', r.civ);
     };
     q('#gMenu').onclick = () => h.toMenu();
     this.tutorial?.bindSettings(ov, close);
@@ -4093,7 +4111,7 @@ export class UI {
 // ---------------- Menu principal ----------------
 export interface MenuHost {
   /** `seed` : graine d'une nouvelle partie (celle du continent montré en aperçu) ; `difficulty` : celle qu'a choisie le joueur */
-  start(map: number, mode: 'continue' | 'new', seed?: number, difficulty?: Difficulty, age?: number, guide?: Guide | null): void;
+  start(map: number, mode: 'continue' | 'new', seed?: number, difficulty?: Difficulty, age?: number, guide?: Guide | null, civ?: Civ): void;
   importFile(f: File): void;
   /** le volume de la musique (0 à 1) et sa coupure, réglés depuis les options de l'accueil (même réglage qu'en jeu) */
   music: { vol: number; muted: boolean; setVol(v: number): void; setMuted(on: boolean): void };
@@ -4134,7 +4152,7 @@ export function drawPreview(canvas: HTMLCanvasElement, heights: ArrayLike<number
  */
 const privacyCard = (home = false) => `<section class="credCard">
       <h4>${ic('heart', 18, 2)}${tr('Statistiques anonymes')}</h4>
-      <p>${tr('Pour savoir combien de personnes jouent, combien de temps et jusqu’à quel âge elles vont, le jeu envoie à son serveur un signal à l’ouverture de la page, puis, pendant une partie, un petit signal par minute de jeu : un numéro tiré au hasard, l’âge du village, le mode, la difficulté, la langue, la version du jeu, le nom de votre île, l’étape du tutoriel, les conditions de l’âge suivant déjà remplies et celles qui manquent encore, la taille du village (habitants, bâtiments, bois et pierre en réserve) et le compte de vos expéditions (lancées, réussies, ratées ou perdues). Jamais votre nom, ni d’empreinte du navigateur. Votre adresse IP sert un instant à bloquer les abus, elle n’est jamais enregistrée. Le numéro change au bout de 13 mois, et les chiffres de plus de 13 mois sont effacés. Ils servent seulement à améliorer le jeu. Les polices viennent aussi du serveur du jeu.')}</p>
+      <p>${tr('Pour savoir combien de personnes jouent, combien de temps et jusqu’à quel âge elles vont, le jeu envoie à son serveur un signal à l’ouverture de la page, puis, pendant une partie, un petit signal par minute de jeu : un numéro tiré au hasard, l’âge du village, le mode, la difficulté, la langue, la version du jeu, le nom de votre île, le peuple joué, l’étape du tutoriel, les conditions de l’âge suivant déjà remplies et celles qui manquent encore, la taille du village (habitants, bâtiments, bois et pierre en réserve) et le compte de vos expéditions (lancées, réussies, ratées ou perdues). Jamais votre nom, ni d’empreinte du navigateur. Votre adresse IP sert un instant à bloquer les abus, elle n’est jamais enregistrée. Le numéro change au bout de 13 mois, et les chiffres de plus de 13 mois sont effacés. Ils servent seulement à améliorer le jeu. Les polices viennent aussi du serveur du jeu.')}</p>
       ${home ? `<div class="row"><label>${tr('Mesure d’audience')}</label><button id="pAudience" class="${audienceOff() ? '' : 'active'}">${tr(audienceOff() ? 'Désactivée' : 'Activée')}</button></div>
       <p class="hint">${tr('Un clic la coupe ou la rallume. En partie, le même bouton est dans Paramètres › Divers.')}</p>` : `<p>${tr('Vous pouvez refuser dans Paramètres › Divers.')}</p>`}
     </section>`;
@@ -4260,14 +4278,15 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
   const play = async () => {
     const d = pick;
     // bac à sable : l'âge où la partie commence, d'abord
-    const age = d === 'sandbox' ? await pickAge(root) : 0;
-    if (age === null) return;
+    const got = d === 'sandbox' ? await pickAge(root) : { age: 0, civ: 'europe' as Civ };
+    if (got === null) return;
+    const { age, civ } = got;
     // hors bac à sable, toujours le prologue guidé : le joueur qui n'en veut pas fait « Passer le tutoriel » (demande de
     // l'auteur, 9 déc. 2026 : plus de fenêtre « Comment commencer ? »)
     const guide: Guide | null = d === 'sandbox' ? null : 'prologue';
     // seule une sauvegarde de la carte que la nouvelle partie écraserait demande confirmation
     if (save && !(await menuConfirm(root, DIFF_TEXT.overwrite, DIFF_TEXT.play(d)))) return;
-    host.start(map, 'new', seed, d, age, guide);
+    host.start(map, 'new', seed, d, age, guide, civ);
   };
   $('.mGo', ov).onclick = play;
   $('.mPrivacy', ov).onclick = () => showPrivacy(root);
@@ -4389,14 +4408,15 @@ export function chooseControls(root: HTMLElement, cur: Controls, first = false):
   });
 }
 
-/** Bac à sable : l'âge où commence la partie ; null si le joueur renonce */
-function pickAge(root: HTMLElement): Promise<number | null> {
+/** Bac à sable : le peuple et l'âge où commence la partie ; null si le joueur renonce */
+function pickAge(root: HTMLElement): Promise<{ age: number; civ: Civ } | null> {
   return new Promise((resolve) => {
-    let age: number | null = null;
-    const btns = AGES.map((a, i) => `<button type="button" class="ageBtn" data-a="${i}" aria-pressed="${i === 0}">${AGE_ICON[i] ? popIc(`epoque_${AGE_ICON[i]}`) : ''}${a.name}</button>`).join('');
+    let got: { age: number; civ: Civ } | null = null, civ: Civ = 'europe';
+    const btns = AGES.map((a, i) => `<button type="button" class="ageBtn" data-a="${i}" aria-pressed="${i === 0}">${AGE_ICON[i] ? popIc(`epoque_${AGE_ICON[i]}`) : ''}<span class="ageNm">${a.name}</span></button>`).join('');
     const { ov, close } = menuPop(root, 'agePick', 'age_calendrier', DIFF_TEXT.startAge,
-      `<p class="hint">${DIFF_TEXT.points.sandbox[0]}</p><div class="ageBtns">${btns}</div>`, () => resolve(age));
-    ov.querySelectorAll<HTMLButtonElement>('.ageBtn').forEach((b) => (b.onclick = () => { age = +b.dataset.a!; close(); }));
+      `<p class="hint">${DIFF_TEXT.points.sandbox[0]}</p>${civRow(civ)}<div class="ageBtns">${btns}</div>`, () => resolve(got));
+    bindCivRow(ov, (c) => { civ = c; });
+    ov.querySelectorAll<HTMLButtonElement>('.ageBtn').forEach((b) => (b.onclick = () => { got = { age: +b.dataset.a!, civ }; close(); }));
   });
 }
 export type { SaveData };

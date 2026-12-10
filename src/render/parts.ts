@@ -15,11 +15,20 @@ const _s = new THREE.Vector3(1, 1, 1);
  */
 export type Glow = boolean | 'neon';
 
+/**
+ * Recoloration en cours (une couleur européenne → celle d'un autre peuple, voir `models/civ-polynesiens.ts` › `civTint`) :
+ * posée par `getModel` le temps de dessiner un modèle commun pour un peuple qui n'a pas encore le sien. Seules les couleurs
+ * de la table changent, jamais une sentinelle du blason
+ */
+let tint: ReadonlyMap<number, number> | null = null;
+export function setTint(t: ReadonlyMap<number, number> | null) { tint = t; }
+
 export class Parts {
   body: THREE.BufferGeometry[] = [];
   glow: THREE.BufferGeometry[] = [];
 
   add(g: THREE.BufferGeometry, x: number, y: number, z: number, color: number, ry = 0, glow: Glow = false, rz = 0, rx = 0) {
+    if (tint && !isTeam(color)) color = tint.get(color) ?? color;
     const ng = this.place(g, x, y, z, color, ry, rz, rx);
     if (glow) {
       // la graine de cette lumière (voir LIGHTS) : une fenêtre (> 0) a son heure, une flamme ou une lanterne (< 0, teinte

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Parts, type Glow } from './parts';
+import { Parts, setTint, type Glow } from './parts';
 import { TEAM_A, TEAM_B, TEAM_BANNER, TEAM_EMBLEM, TEAM_FLAG, TEAM_FLAG_R } from './teamPaint';
 import { discWater, rectWater, ringWater, splashWater, splashRing, fallWater, curtainWater, sheetWater, waterTint } from './buildingWater';
 import { KindId, KINDS, smallSize, isRampart, isLinear } from '../build/catalog';
@@ -21,6 +21,8 @@ import { rod, shipHull } from './models/orientShips';
 import { frontInfirmary, frontForge, fortModel, coastBattery, garrisonBarracks, milHospital, soldierClub, garrisonHouse, milHeliport, radarStation, type FrontKit } from './models/frontline';
 import { allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, type ConcessionKit } from './models/concession';
 import type { People } from '../world/archipelago';
+import { currentCiv, civDone } from '../civ';
+import { civTint, mahinaModel } from './models/civ-polynesiens';
 
 /**
  * Bâtiments importés (CC0), par sorte puis par âge : leurs variantes ; null ou absent, le modèle procédural. Il ne reste que
@@ -14392,14 +14394,19 @@ const DECOR_KIT: DecorKit = { flame, waterPool, waterJet, sway };
 
 export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   const size = o.small ? smallSize(kind) : KINDS[kind].size;
-  const imported = importedModel(kind, age, o.v, size);
+  const civ = currentCiv(), own = civDone(civ, kind, age);
+  // (un modèle importé, pièce choisie de l'Europe, s'efface devant le modèle propre d'un autre peuple)
+  const imported = own ? null : importedModel(kind, age, o.v, size);
   if (imported) return imported;
   // (le bloc ne compte qu'au Moyen Âge, pour la couleur des toits ; le rang dans la ligne d'horizon, à l'âge futuriste)
-  const key = kind === 'house' ? `${kind}|${age}|${o.v}|${+o.L}${+o.R}${+o.F}|${age === 2 ? o.row ?? '' : ''}|${age >= 5 ? o.tier ?? '' : ''}`
-    : `${kind}|${age}|${o.v % 3}|${size}${age >= 5 && kind === 'workshop' ? `|${o.tier ?? ''}` : ''}${isRampart(kind) || isLinear(kind) ? `|m${o.mask ?? 0}` : ''}${o.bare ? '|bare' : ''}${ZONE_STYLED.has(kind) ? `|${modelAlly}` : ''}${kind === 'garrisonHouse' ? `|v${o.v % 12}` : ''}`;
+  const key = (civ === 'europe' ? '' : `${civ}${own ? '+' : '-'}|`) + (kind === 'house' ? `${kind}|${age}|${o.v}|${+o.L}${+o.R}${+o.F}|${age === 2 ? o.row ?? '' : ''}|${age >= 5 ? o.tier ?? '' : ''}`
+    : `${kind}|${age}|${o.v % 3}|${size}${age >= 5 && kind === 'workshop' ? `|${o.tier ?? ''}` : ''}${isRampart(kind) || isLinear(kind) ? `|m${o.mask ?? 0}` : ''}${o.bare ? '|bare' : ''}${ZONE_STYLED.has(kind) ? `|${modelAlly}` : ''}${kind === 'garrisonHouse' ? `|v${o.v % 12}` : ''}`);
   let m = cache.get(key);
   if (m) return m;
   const p = new Parts();
+  // un autre peuple que l'Europe : son modèle propre s'il l'a dessiné, sinon le modèle commun à sa palette (pas dans les
+  // zones de l'allié, qui gardent son style)
+  setTint(civ === 'polynesiens' && !own && !ZONE_STYLED.has(kind) ? civTint(age) : null);
   smokeOut = [];
   attachOut = [];
   sinkOut = 0;
@@ -14413,7 +14420,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   const up = upOf(kind, size);
   lifeK = 1 / up;
   // à l'âge futuriste : le modèle dessiné pour lui, sinon celui de l'époque moderne, rehaussé (voir futureExtras)
-  const zoned = zoneModel(p, kind, age, o.v, size);
+  const zoned = own ? mahinaModel(p, kind, age, o, size) : zoneModel(p, kind, age, o.v, size);
   const future = !zoned && age >= 5 && futureModel(p, kind, o, size), extras = !zoned && age >= 5 && !future;
   // (le port de pêche a son modèle du futur à lui, le port aquacole : il garde l'âge 5, les ajouts du futur viennent en plus)
   if (extras && kind !== 'pier') age = 4;
@@ -14494,6 +14501,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'gate': rampartGate(p, age, o.mask ?? 0, DEF_KIT); break;
   }
   if (extras) futureExtras(p, kind, kind === 'forum' && size === 3 ? 2 : size);
+  setTint(null);
   lifeK = 1;
   // un modèle fait seulement de pièces importées (le point d'eau préhistorique) n'a pas de partie procédurale
   if (!p.body.length && attachOut.length) m = { body: mergeGeometries(attachOut, false)!, glow: null, smoke: smokeOut };
