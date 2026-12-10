@@ -292,6 +292,29 @@ const destName = (c: Choice) => tr(c.sea ? 'la mer' : DEST_NAME[c.dest]);
 /** L'âge du cheval : celui de l'écurie, des chevaux sauvages et de la cavalerie (l'Antiquité). Avant, les équipes vont à pied */
 export const HORSE_AGE = 1;
 export const PORTAL_SAIL = 2.2, PORTAL_RETURN = 0.17;
+/**
+ * Le terrain devant l'antre du dragon : la bête, sa place pour rôder et s'envoler, et l'arc de la troupe tiennent dans un disque
+ * de `LAIR_ROOM` cases autour de l'équipe. Plus de `LAIR_RELIEF` de dénivelé dans ce disque (une grotte à flanc de volcan) :
+ * l'équipe descend sur le replat le plus proche, à `LAIR_SEARCH` cases au plus, la pente dans le dos
+ */
+export const LAIR_ROOM = 2, LAIR_RELIEF = 0.6, LAIR_SEARCH = 7;
+
+/**
+ * Dénivelé (plus haut moins plus bas) de la terre ferme dans un disque de rayon `r` autour de (x, z) : l'eau ne compte pas, la
+ * scène n'y pose personne (une grotte au bord d'une falaise sur la mer tient sur le plateau)
+ */
+export function reliefAround(w: World, x: number, z: number, r = LAIR_ROOM) {
+  let lo = Infinity, hi = -Infinity;
+  for (const [rr, n] of [[0, 1], [r / 3, 6], [(r * 2) / 3, 12], [r, 16]] as [number, number][])
+    for (let i = 0; i < n; i++) {
+      const px = x + Math.cos((i / n) * Math.PI * 2) * rr, pz = z + Math.sin((i / n) * Math.PI * 2) * rr;
+      const cx = Math.floor(px), cz = Math.floor(pz);
+      if (!w.inCells(cx, cz) || w.isWet(cx, cz)) continue;
+      const h = w.hAt(px, pz);
+      lo = Math.min(lo, h); hi = Math.max(hi, h);
+    }
+  return hi > lo ? hi - lo : 0;
+}
 const FALLBACK: Record<DestKind, DestKind | null> = { cave: 'mountain', mountain: 'far', river: 'plain', forest: 'plain', far: 'plain', plain: null, spaceport: null };
 /**
  * Une équipe de plus à 20 et 80 habitants, et une avec la maison des explorateurs : quatre au plus. La deuxième venait à 30 :
@@ -646,6 +669,9 @@ export class Expeditions {
     let hop: AirTrip | null = null;
     if (!dest && c.dest === 'spaceport') { const h = this.spaceHop(base, age); if (h) { dest = h.dest; hop = h.air; kind = 'spaceport'; } }
     if (!dest || !kind) return null;
+    // le dragon : devant sa grotte, un replat assez grand pour la bête et la troupe (retour de l'auteur, 6 déc. 2026 : au pied
+    // du volcan, le dragon et l'équipe passaient à moitié dans la montagne)
+    if (c.scene === 'dragon') dest = this.lairGround(base, dest);
     // une fois la course automobile gagnée ET l'usine automobile bâtie, les équipes (hors troupes armées) partent en petites voitures d'époque, pas à cheval
     const motor = age >= 3 && this.world.exp.done.includes('motorcar') && this.has('carworks') && !c.troop;
     // la montagne et le bout du monde se gagnent en l'air quand le village a de quoi s'envoler : pas de chevaux, pas de voiture
@@ -1231,6 +1257,32 @@ export class Expeditions {
    * Cœur du village : la place du village (le feu de camp, l'agora…), sinon le milieu des maisons ; on s'y rassemble sur la
    * case libre la plus proche, au bord de la place (d'abord au milieu de son côté sud)
    */
+  /**
+   * Où se tient l'équipe qui affronte le dragon : la case trouvée devant la grotte si le terrain y est assez plat (voir
+   * `LAIR_ROOM`), sinon le replat le plus proche (le plus plat d'abord, puis le plus près de la grotte), libre et atteignable
+   */
+  private lairGround(base: [number, number], dest: [number, number]): [number, number] {
+    const w = this.world;
+    if (reliefAround(w, dest[0], dest[1]) <= LAIR_RELIEF) return dest;
+    const rails = this.avoidCells?.() ?? null, cand: [number, number, number][] = [];
+    const [x0, z0] = [Math.floor(dest[0]), Math.floor(dest[1])];
+    for (let dz = -LAIR_SEARCH; dz <= LAIR_SEARCH; dz++)
+      for (let dx = -LAIR_SEARCH; dx <= LAIR_SEARCH; dx++) {
+        const x = x0 + dx, z = z0 + dz, d = Math.hypot(dx, dz);
+        if (d > LAIR_SEARCH || !w.inCells(x, z)) continue;
+        const k = w.ci(x, z);
+        if (w.occ[k] || w.lake[k] || w.decor[k] || w.cellAvg(x, z) < 0.15 || rails?.has(k)) continue;
+        // un replat qui tient tout d'abord ; parmi eux, un replat franc vaut mieux qu'un replat proche (chaque dixième de
+        // dénivelé compte comme une case de plus)
+        const r = reliefAround(w, x + 0.5, z + 0.5);
+        cand.push([x + 0.5, z + 0.5, (r > LAIR_RELIEF ? 100 : 0) + Math.max(0, r - LAIR_RELIEF * 0.5) * 10 + d]);
+      }
+    cand.sort((p, q) => p[2] - q[2]);
+    const from = w.ci(Math.floor(base[0]), Math.floor(base[1]));
+    for (const [x, z] of cand.slice(0, 12)) if (this.agents.findPath(from, w.ci(Math.floor(x), Math.floor(z)))) return [x, z];
+    return dest;
+  }
+
   base(): [number, number] | null {
     const w = this.world, bs = [...w.buildings.values()];
     const g = bs.find((b) => b.kind === 'gather');

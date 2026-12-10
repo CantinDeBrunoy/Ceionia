@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { TEAM_A, TEAM_B, TEAM_EMBLEM, TEAM_FLAG } from './teamPaint';
-import { World, N, SEA, VEG_FOREST, VEG_CAVE } from '../world/world';
+import { World, N, SEA, VEG_FOREST, VEG_CAVE, VEG_FISSURE } from '../world/world';
 import { Agents, type Act, type Ride } from '../sim/agents';
-import { ActiveExpedition, seaClearance, SEA_CLEAR, openWater, seaRoomMap, huntSpot, PEACE_TRIPS, TRIP_OUT, TRIP_MEET, TRIP_LEAVE, TRIP_BOARD, TRIP_HOME } from '../sim/expeditions';
+import { ActiveExpedition, seaClearance, SEA_CLEAR, openWater, seaRoomMap, huntSpot, LAIR_SEARCH, PEACE_TRIPS, TRIP_OUT, TRIP_MEET, TRIP_LEAVE, TRIP_BOARD, TRIP_HOME } from '../sim/expeditions';
 import { HerdKind, Scene, BoatKind, boatKindFor, VOLCANIC } from '../sim/missions';
 import { nearestVolcano, volcanoGate, volcanoIsle } from '../sim/volcano';
 import { VolcanoSite } from './volcanoSite';
@@ -6368,13 +6368,22 @@ export class ExpeditionScene {
       real = gap(mx, mz, Math.sin(f), Math.cos(f)) <= LAIR_STEP;
     }
     if (!real) {
-      // au pied de la pente de préférence, mais sur le replat de l'équipe : de tous les côtés, le plus plat d'abord
-      const [ux, uz] = this.uphill(cx, cz), up = Math.atan2(ux, uz);
+      // du côté de la vraie grotte (l'équipe en est descendue jusqu'au replat, voir `lairGround`), sinon au pied de la pente :
+      // dos à elle, dès que le sol y est au niveau de l'équipe (à moins de `LAIR_STEP`) ; sinon, de tous les côtés, le plus plat
+      // d'abord (retour de l'auteur, 6 déc. 2026 : au pied du volcan, l'antre tournait le dos à la plaine et la troupe au volcan)
+      let [ux, uz] = this.uphill(cx, cz), cd = Infinity;
+      const R = LAIR_SEARCH + 3, x0 = Math.floor(cx), z0 = Math.floor(cz);
+      for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
+        if (!w.inCells(x0 + dx, z0 + dz)) continue;
+        const t = w.veg[w.ci(x0 + dx, z0 + dz)], dd = Math.hypot(x0 + dx + 0.5 - cx, z0 + dz + 0.5 - cz);
+        if ((t === VEG_CAVE || t === VEG_FISSURE) && dd < cd && dd > 0.5) { cd = dd; ux = (x0 + dx + 0.5 - cx) / dd; uz = (z0 + dz + 0.5 - cz) / dd; }
+      }
+      const up = Math.atan2(ux, uz);
       let best = Infinity;
       for (let i = 0; i < 16; i++) for (const r of [0.9, 1.3]) {
         const ang = up + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 8), [px, pz] = this.near(cx + Math.sin(ang) * r, cz + Math.cos(ang) * r, cx, cz);
         if (Math.hypot(px - cx, pz - cz) < 0.5) continue;
-        const f = Math.atan2(cx - px, cz - pz), sc = gap(px, pz, Math.sin(f), Math.cos(f)) * 4 + Math.ceil(i / 2) * 0.05;
+        const f = Math.atan2(cx - px, cz - pz), g = gap(px, pz, Math.sin(f), Math.cos(f)), sc = (g > LAIR_STEP ? 10 + g * 4 : 0) + Math.ceil(i / 2) * 0.05;
         if (sc < best) { best = sc; mx = px; mz = pz; }
       }
       if (best === Infinity) [mx, mz] = this.near(cx + ux * 0.9, cz + uz * 0.9, cx, cz);
