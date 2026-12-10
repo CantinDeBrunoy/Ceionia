@@ -16,6 +16,7 @@ import { rulesOf } from './difficulty';
 import { securityK } from './security';
 import { FORGE_PERK, FORGE_RISK, FORGE_CRAFT } from './kingdom';
 import { hasPerk, perkYield, COAL_CRAFT, HOUND_BEAST, METEO_WEATHER, SAT_SEA } from './legacy';
+import { researchCraft, researchRisk, researchWork } from './research';
 import { AirTrip, AirKind, AirPose, airTrip, airSeats, flightPose } from './airlift';
 import { tr, plural } from '../i18n';
 import { peacePerks, SCHOOL_ISLE_RISK, RESEARCH_RISK } from './concession';
@@ -435,6 +436,8 @@ export class Expeditions {
       // les savoir-faire des expéditions (`legacy.ts`) : les chiens flairent les bêtes, la station météo annonce le mauvais
       // temps, les satellites guident les navires
       * this.legacyK(c)
+      // la radio du laboratoire (`research.ts`)
+      * researchRisk(this.world)
       // la concession de la paix : l'école commune rend les visites sur les îles plus sûres, le centre de recherche commun toutes les expéditions
       * (this.has('commonSchool') && peacePerks(this.world, { commonSchool: 1 }).school && isleChoice(c) ? SCHOOL_ISLE_RISK : 1)
       * (this.has('researchCenter') && peacePerks(this.world, { researchCenter: 1 }).research ? (this.world.diplo.games.end === 'union' ? RESEARCH_RISK * RESEARCH_RISK : RESEARCH_RISK) : 1)
@@ -755,7 +758,8 @@ export class Expeditions {
         continue;
       }
       // avec une écurie, les équipes vont à cheval : le travail sur place avance plus vite
-      a.t += dt * (a.phase === 'work' && this.has('stable') ? 1.25 : 1);
+      // (sur place, les chevaux de l'écurie et les recherches de l'école et du laboratoire font aller plus vite)
+      a.t += dt * (a.phase === 'work' ? (this.has('stable') ? 1.25 : 1) * researchWork(this.world) : 1);
       // (une équipe d'une ancienne sauvegarde, encore rassemblée au village, part à son tour)
       // les adieux durent un peu, le temps que le village acclame les colons
       if (a.phase === 'gather' && ((ag.partyDone(a.party) && a.t > (a.m.farewell ? 20 : 0)) || a.t > 40)) {
@@ -1232,7 +1236,7 @@ export class Expeditions {
     const s = this.world.exp;
     if (!s.craft.length) return;
     const g = GEAR_BY[s.craft[0]];
-    s.craftT += dt * (this.has('workshop') ? 1.5 : 1) * (s.perks.includes(FORGE_PERK) ? FORGE_CRAFT : 1) * (s.perks.includes(SMITHS_PERK) ? SMITHS_CRAFT : 1) * (s.perks.includes('coalfire') ? COAL_CRAFT : 1);
+    s.craftT += dt * (this.has('workshop') ? 1.5 : 1) * (s.perks.includes(FORGE_PERK) ? FORGE_CRAFT : 1) * (s.perks.includes(SMITHS_PERK) ? SMITHS_CRAFT : 1) * (s.perks.includes('coalfire') ? COAL_CRAFT : 1) * researchCraft(this.world);
     if (s.craftT < g.time) return;
     s.craftT = 0;
     s.craft.shift();

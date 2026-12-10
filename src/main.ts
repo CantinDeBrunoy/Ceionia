@@ -80,6 +80,7 @@ import { SpotBeacon } from './render/spotBeacon';
 import { AGES, BUILD_CATS, KINDS, KIND_ORDER, Building, sizeOf, lineOf, type KindId } from './build/catalog';
 import { MISSIONS, VICTORY, applyEffects, noteTry, TRY_LOST } from './sim/missions';
 import { hasPerk, WAKE_WARN, SAT_WAKE_WARN } from './sim/legacy';
+import { LINE_KINDS, stepResearch, type ResearchLine } from './sim/research';
 import { stepGoals, rewardEffects, type GoalCtx } from './sim/goals';
 import { SpaceCast, showVictory, showVoyage } from './ui/spaceViews';
 import { L_GONE, L_LIFT } from './render/expeditionScenes';
@@ -2808,6 +2809,22 @@ class Game implements UIHost {
    * « Affronter… », « Rouvrir » ou « Refermer » (bandeau de l'île, message des Enfers fermés) : la carte du portail (le PvE en
    * cours, elle confirme la fermeture) ; pas encore choisi, c'est la voie des Enfers du grand choix
    */
+  /**
+   * Les recherches de l'école et du laboratoire avancent avec le temps de jeu (`sim/research.ts`) ; une recherche finie
+   * s'annonce dans une bannière, le bonus dit en clair, et le village est recompté (maisons, soins, champs)
+   */
+  private stepResearch(gdt: number) {
+    const w = this.world;
+    if (!(gdt > 0) || (!w.research.cur.school && !w.research.cur.lab)) return;
+    const has = (line: ResearchLine) => { for (const b of w.buildings.values()) if (LINE_KINDS[line].includes(b.kind)) return true; return false; };
+    for (const r of stepResearch(w.research, gdt / this.time.dayLen, has)) {
+      this.ui.banner(tr('Recherche finie : {name}', { name: tr(r.name) }), tr(r.text));
+      this.audio.sfxGoldBurst();
+      this.sim.recalc();
+      this.saveNow();
+    }
+  }
+
   openPortalChoice() {
     if (this.war.pve !== 'ask') this.portalChoice.show();
     else if (this.war.pve === 'ask') this.worldChoice.show('hell');
@@ -4262,6 +4279,7 @@ class Game implements UIHost {
     for (const a of this.expeditions.active) if (a.phase === 'home' && a.ok && !a.c.oneWay && !this.feted.has(a.id)) { this.feted.add(a.id); this.festAt(a.base[0], a.base[1]); }
     this.fest.update(dt);
     this.shows.update(gdt);
+    this.stepResearch(gdt);
     this.pens.update(gdt);
     // la caméra accompagne l'équipe
     const followed = this.following === null ? null : this.expeditions.active.find((e) => e.id === this.following);
