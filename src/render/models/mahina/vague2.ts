@@ -808,7 +808,7 @@ function farm2(F: Fr, o: ModelOpts) {
   // le cellier enterré à petit pignon, le grenier sur poteau, la palissade derrière
   const v = o.v, seed = 3000 + v;
   F.box(0.96, 0.01, 0.96, 0, 0, 0, 0x8a7a5a);
-  palisade(F, [[-0.47, -0.47], [0.47, -0.47]], 0.13, 0.07, 5);
+  palisade(F, [[-0.47, -0.47], [0.47, -0.47]], 0.13, 0.078, 5);
   const levels = [0.11, 0.06];
   levels.forEach((h, k) => {
     const z = -0.32 + k * 0.22;
@@ -873,7 +873,7 @@ function farm3(F: Fr, o: ModelOpts) {
   W.add(new THREE.ConeGeometry(0.043, 0.02, 10), 0, 0.208, 0, P3.iron);
   F.box(0.004, 0.004, 0.14, 0.43, 0.15, -0.24, P3.iron);
   // le tas de bourres et de coques fendues, la hache, le billot
-  for (let k = 0; k < 10; k++) F.add(new THREE.IcosahedronGeometry(0.018, 0).scale(1.3, 0.6, 0.9), -0.42 + (k % 4) * 0.03, 0.01 + Math.floor(k / 4) * 0.012, 0.3 - (k % 3) * 0.025, k % 2 ? COCO : 0x9a7a4a, k);
+  for (let k = 0; k < 4; k++) F.add(new THREE.IcosahedronGeometry(0.018, 0).scale(1.3, 0.6, 0.9), -0.42 + (k % 4) * 0.03, 0.01 + Math.floor(k / 4) * 0.012, 0.3 - (k % 3) * 0.025, k % 2 ? COCO : 0x9a7a4a, k);
   F.cyl(0.03, 0.032, 0.05, 7, -0.28, 0, 0.18, P0.postD);
   F.rod(0.004, 0.06, -0.28, 0.07, 0.18, P0.post);
   // la clôture de piquets chaulés du côté de la route, la lampe tempête à l'angle

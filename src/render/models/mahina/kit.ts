@@ -354,13 +354,15 @@ export function ironRoof(F: Fr, m: number, R: number, H: number, c: number) {
   shell(F, 0, -0.012, 0, m, [[R + 0.012, 0], [R + 0.004, 0.012]], dark(c, 0.7));
   // les joints des feuilles de tôle, puis les nervures des deux longs pans, du bas jusqu'au faîte
   for (const f of [0.3, 0.62]) shell(F, 0, H * 0.62 * f, 0, m, [[R - R * 0.55 * f + 0.004, 0], [R - R * 0.55 * f - 0.002, 0.01]], dark(c, 0.78));
-  const gap = m > 0.8 ? 0.07 : 0.036, n = Math.max(2, Math.round(m / gap));
+  const gap = m > 0.8 ? 0.1 : 0.055, n = Math.max(2, Math.round(m / gap));
   for (let k = 0; k <= n; k++) for (const t of [-1, 1]) for (const [r0, y0, r1, y1] of [[R, 0, R * 0.45, H * 0.62], [R * 0.45, H * 0.62, 0.01, H]]) {
-    const dz = t * (r1 - r0), dy = y1 - y0, L = Math.hypot(dz, dy);
-    F.add(new THREE.BoxGeometry(0.006, 0.006, L).translate(0, 0.004, L / 2), -m / 2 + (k * m) / n, y0, t * r0, dark(c, k % 2 ? 0.86 : 0.92), 0, false, 0, Math.atan2(-dy, dz));
+    // une bande plate de deux triangles, tournée vers le ciel, au lieu d'une baguette : six fois moins lourd. La pente est
+    // cuite dans la pièce : le rx de Parts tourne autour de l'axe x du monde, pas du repère, et partirait de travers
+    const dz = t * (r1 - r0), dy = y1 - y0, L = Math.hypot(dz, dy), a = Math.atan2(-dy, dz);
+    F.add(new THREE.PlaneGeometry(0.008, L).rotateX(Math.cos(a) >= 0 ? -Math.PI / 2 : Math.PI / 2).translate(0, Math.cos(a) >= 0 ? 0.005 : -0.005, L / 2).rotateX(a), -m / 2 + (k * m) / n, y0, t * r0, dark(c, k % 2 ? 0.8 : 0.88));
   }
   // les traînées de rouille, le faîtage, les gouttières
-  for (let k = 0; k < Math.max(2, n / 3); k++) { const x = -m / 2 + hash2(k, 1, Math.round(m * 100)) * m; F.add(new THREE.BoxGeometry(0.02, 0.004, R * 0.45).translate(0, 0.006, R * 0.22), x, 0.0, R * 0.98, P3.ironRust, 0, false, 0, Math.atan2(-H * 0.62, -R * 0.55)); }
+  for (let k = 0; k < Math.max(2, n / 3); k++) { const x = -m / 2 + hash2(k, 1, Math.round(m * 100)) * m; F.add(new THREE.PlaneGeometry(0.02, R * 0.45).rotateX(Math.PI / 2).translate(0, -0.006, R * 0.22).rotateX(Math.atan2(-H * 0.62, -R * 0.55)), x, 0.0, R * 0.98, P3.ironRust); }
   F.rod(0.01, m + 0.03, 0, H, 0, dark(c, 0.7));
   for (const t of [-1, 1]) F.rod(0.007, m + 0.02, 0, -0.014, t * (R + 0.014), dark(c, 0.6));
 }

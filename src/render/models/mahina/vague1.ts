@@ -198,7 +198,7 @@ function house4(F: Fr, o: ModelOpts) {
   // les côtes de bois lamellé qui enjambent le toit, et leur bouquet dressé au pignon, comme les cases du Centre Tjibaou
   for (const x of [-0.12, 0, 0.12]) for (const [r0, y0, r1, y1] of [[0.29, 0, 0.17, 0.08], [0.17, 0.08, 0, 0.11]]) for (const t of [-1, 1]) {
     const dz = t * (r1 - r0), dy = y1 - y0, L = Math.hypot(dz, dy);
-    G.add(new THREE.BoxGeometry(0.014, 0.012, L).translate(0, 0.008, L / 2), x, 0.24 + y0, t * r0, P4.glulamD, 0, false, 0, Math.atan2(-dy, dz));
+    G.add(new THREE.BoxGeometry(0.014, 0.012, L).translate(0, 0.008, L / 2).rotateX(Math.atan2(-dy, dz)), x, 0.24 + y0, t * r0, P4.glulamD);
   }
   for (let k = 0; k < 5; k++) G.box(0.016, 0.22 + k * 0.05 - Math.abs(k - 2) * 0.06, 0.012, -side * (0.42 + Math.abs(k - 2) * 0.01), 0.18, -0.1 + k * 0.05, P4.glulam);
   for (const [a, b] of stadium(0.3, 0.27, 3)) G.add(new THREE.BoxGeometry(0.012, 0.012, 0.1).translate(0, 0, -0.05), a, 0.235, b, P4.glulamD, Math.atan2(a, b));
