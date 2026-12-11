@@ -870,6 +870,12 @@ registerDict('catalog', {
   'Chantier des va’a': 'Va’a yard',
   'Feu de la passe': 'Pass beacon',
   'Marché du lagon': 'Lagoon market',
+  // la vague 5 des Mahina : services et maisons du chef
+  'Fare du chef': 'Chief’s fare',
+  'Maison du chef': 'Chief’s house',
+  'Maison du conseil': 'Council house',
+  'Fale fono': 'Fale fono',
+  'Poste des vigies': 'Lookouts’ post',
   // les lignes électriques des centrales (sim/power.ts)
   'La centrale a disparu.': 'The power plant is gone.',
   'Une centrale ne se raccorde pas à une autre : choisissez des producteurs, des ateliers ou des maisons.': 'A power plant does not connect to another: pick producers, workshops or homes.',
