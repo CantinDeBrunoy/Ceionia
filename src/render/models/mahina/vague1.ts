@@ -4,6 +4,7 @@ import type { ModelOpts } from '../../models';
 import { hash2 } from '../../../core/rng';
 import { TEAM_B, TEAM_BANNER, TEAM_FLAG } from '../../teamPaint';
 import { COCO, Fr, K, LAMP, LEAF, P0, P1, P2, P3, P4, P5, TARO, WATER, bush, carvedPost, cloth, cocos, dark, drum, fareBody, fareRoof, granary, ironRoof, paepae, sand, shell, stadium, tapa, tapaFrame, taroPatch, torch, umu, vaa } from './kit';
+import { PA, doubleCanoe, kumara, palisade, pataka, terrace, whare } from './pa';
 
 /**
  * Vague 1 des Mahina : les maisons et la place du village aux six âges, le bûcheron et la carrière de la Préhistoire au
@@ -76,39 +77,25 @@ function house1(F: Fr, o: ModelOpts) {
 }
 
 function house2(F: Fr, o: ModelOpts) {
-  const v = o.v, seed = 940 + v, xa = o.L ? -0.5 : -0.46, xb = o.R ? 0.5 : 0.46, side = v % 2 ? 1 : -1;
-  const roof = [P0.thatch, dark(P0.thatch, 0.9), new THREE.Color(P0.thatch).lerp(new THREE.Color(P0.thatchL), 0.5).getHex()][(o.row ?? v) % 3];
-  sand(F, seed, 3);
-  // la plateforme à deux gradins
-  paepae(F, (xa + xb) / 2, -0.1, xb - xa, 0.62, 0.06, seed, P0.basaltL, false);
-  paepae(F, 0, -0.14, 0.64, 0.42, 0.06, seed + 1, P1.coralD);
-  F.box(0.2, 0.06, 0.07, 0, 0, 0.24, P0.basaltL); F.box(0.18, 0.03, 0.06, 0, 0.06, 0.13, P0.basaltL);
-  const G = F.sub(0, 0.12, -0.15);
-  // le fare pote'e : murs de bambou serrés, faîtage aux ligatures noires et rouges
-  fareBody(G, 0.4, 0.14, 0.2, P0.bamboo, 0x2a2220, { lash: [P2.lashBlack, P2.lashRed], roof, R: 0.24, H: 0.4, posts: P1.carved });
-  for (const [a, b] of stadium(0.4, 0.143, 4)) G.box(0.006, 0.2, 0.006, a, 0, b, dark(P0.bamboo, 0.75));
-  // la ceinture de ligatures noires et rouges en losanges, en haut des murs
-  for (let k = 0; k < 9; k++) G.add(new THREE.CircleGeometry(0.011, 4), -0.2 + k * 0.05, 0.18, 0.146, k % 2 ? P2.lashRed : P2.lashBlack);
-  // aux deux bouts du faîte, les planches de rive sculptées qui se croisent et dépassent, leurs dents rouges
-  for (const sx of [-1, 1]) for (const t of [-1, 1]) {
-    G.add(new THREE.BoxGeometry(0.018, 0.11, 0.01).translate(0, 0.055, 0), sx * 0.26, 0.38, -t * 0.02, P1.carvedD, Math.PI / 2, false, t * 0.5);
-    G.add(new THREE.CircleGeometry(0.008, 3), sx * 0.27, 0.44, t * 0.03, P2.lashRed, sx * Math.PI / 2);
-  }
-  // la planche sculptée au-dessus de la porte, ses ligatures en losanges, les deux poteaux gardiens
-  G.box(0.2, 0.035, 0.012, 0, 0.13, 0.17, P1.carved);
-  for (let k = 0; k < 5; k++) G.add(new THREE.CircleGeometry(0.01, 4), -0.08 + k * 0.04, 0.1475, 0.177, k % 2 ? P2.lashRed : P2.lashBlack);
-  for (const s of [-1, 1]) carvedPost(G, s * 0.085, 0.2, 0.16, 0.013);
-  // les abords : palissade de bambou et taros (côté jardin), grenier sur pilotis, pirogue sous son abri, palmiers
-  if (!o.F) {
-    for (let i = 0; i < 9; i++) F.cyl(0.008, 0.008, 0.1 + (i % 2) * 0.02, 4, -0.42 + i * 0.105, 0, 0.46, P0.bamboo);
-    F.rod(0.005, 0.86, 0, 0.07, 0.46, P0.postD);
-    taroPatch(F, -side * 0.2, 0.36, 0.34, 0.1, seed);
-    bush(F, side * 0.3, 0.36, 1, 0xf4f0e8);
-  } else { F.fig(side * 0.22, 0.4, cloth(2, v), 0.3); F.fig(side * 0.32, 0.36, cloth(2, v + 2), -2.4); }
-  if (v % 2) granary(F, side * 0.38, -0.36, roof); else { vaa(F, side * 0.32, 0.2, Math.PI / 2, 0.32); }
-  F.palm(-side * 0.42, -0.4, 0.62);
-  umu(F, -side * 0.38, 0.24);
-  G.fig(side * 0.2, 0.25, cloth(2, v + 1), Math.PI / 2 * side, true);
+  const v = o.v, sh = v % 3, seed = 940 + v, xa = o.L ? -0.5 : -0.44, xb = o.R ? 0.5 : 0.44, side = v % 2 ? 1 : -1;
+  const roof = [PA.reed, PA.reedD, P0.thatchD][(o.row ?? v) % 3];
+  sand(F, seed, 2);
+  // la terrasse de terre du pā, la maison à pignon dessus, son porche tourné vers la rue
+  terrace(F, (xa + xb) / 2, -0.12, xb - xa, 0.6, 0.07, seed);
+  const G = F.sub(sh === 2 ? -side * 0.08 : 0, 0.078, -0.15);
+  whare(G, 0, 0, { wd: 0.36, d: 0.48, h: 0.16, porch: 0.11, roof });
+  G.fig(side * 0.09, 0.21, cloth(2, v + 1), 0, true);
+  // la palissade de pieux derrière et sur les côtés, ouverte devant
+  palisade(F, [[-0.46, -0.02], [-0.46, -0.46], [0.46, -0.46], [0.46, -0.02]], 0.17, 0.068, 6);
+  // les abords : grenier sur un poteau, abri du four, ou pirogue sous son abri
+  if (sh === 0) pataka(F.sub(0, 0.078, 0), side * 0.33, -0.26, side * 0.3, 0.9);
+  else if (sh === 1) { whare(F.sub(0, 0.078, 0), side * 0.32, -0.26, { wd: 0.14, d: 0.16, h: 0.08, open: true, eyes: false, roof: PA.reedD }); umu(F.sub(0, 0.078, 0), side * 0.32, -0.26); }
+  else { pataka(F.sub(0, 0.078, 0), side * 0.3, -0.28, -side * 0.2, 0.8); F.box(0.05, 0.3, 0.04, side * 0.34, 0.078, 0.06, PA.red); F.sphere(0.03, side * 0.34, 0.39, 0.06, PA.redD, 1.2); }
+  // devant : les buttes de patates douces, ou les gens qui passent côté rue
+  if (!o.F) kumara(F, -side * 0.16, 0.36, 5, 2, seed);
+  else { F.fig(-side * 0.22, 0.38, cloth(2, v), 0.3); F.fig(-side * 0.32, 0.36, cloth(2, v + 2), -2.4); }
+  F.fig(side * 0.26, 0.34, cloth(2, v + 3), Math.PI * 0.8);
+  F.palm(-side * 0.38, -0.36, 0.6);
 }
 
 /** Toit de tôle peinte qui garde la forme arrondie, ses nervures */function house3(F: Fr, o: ModelOpts) {
@@ -292,40 +279,37 @@ function gather1(F: Fr, o: ModelOpts) {
 
 function gather2(F: Fr, o: ModelOpts) {
   const seed = 1140 + o.v;
-  sand(F, seed, 5, 1.25);
-  // deux terrasses de basalte : la grande maison des fêtes au fond, la place devant
-  paepae(F, 0, -0.75, 2.4, 1.1, 0.08, seed, P0.basaltL, false);
-  paepae(F, 0, -0.9, 1.6, 0.6, 0.07, seed + 1, P1.coralD, false);
-  for (const s of [-1, 1]) F.box(0.3, 0.07, 0.1, s * 0.35, 0.0, -0.15, P0.basaltL);
-  F.box(2.24, 0.014, 1.04, 0, 0, 0.62, P0.basalt);
-  F.box(2.16, 0.016, 0.96, 0, 0, 0.62, P1.coral);
-  for (let i = 0; i < 10; i++) F.box(0.2, 0.003, 0.2, -0.9 + i * 0.2, 0.016, 0.62 + (i % 2 ? 0.2 : -0.2), P1.coralD);
-  const G = F.sub(0, 0.15, -0.9);
-  // la maison des fêtes : grands poteaux sculptés, côtés ouverts, toit immense aux ligatures noires et rouges
-  for (const [a, b] of stadium(0.9, 0.22, 2)) carvedPost(G, a, b, 0.26, 0.016, false);
-  for (let k = 0; k < 4; k++) carvedPost(G, -0.45 + k * 0.3, 0.22, 0.26, 0.016, false);
-  G.box(1.3, 0.006, 0.4, 0, 0, 0, P1.mat);
-  fareRoof(G, 0, 0.26, 0, 0.9, 0.36, 0.48, { lash: [P2.lashBlack, P2.lashRed], segs: 6 });
-  for (let k = 0; k < 6; k++) G.add(new THREE.CircleGeometry(0.014, 4), -0.5 + k * 0.2, 0.245, 0.24, k % 2 ? P2.lashRed : P2.lashBlack);
-  G.box(1.12, 0.03, 0.01, 0, 0.23, 0.235, P1.carved);
-  for (let i = 0; i < 5; i++) G.fig(-0.4 + i * 0.2, -0.05 + (i % 2) * 0.08, cloth(2, i), 0, true);
-  // le festin posé sur les feuilles, les porteurs de paniers
-  F.box(0.9, 0.006, 0.18, 0, 0.15, -0.5, 0x5f8a3e);
-  for (let k = 0; k < 8; k++) F.sphere(0.022, -0.38 + k * 0.11, 0.16, -0.5, [0x8ab04a, COCO, 0xd8b040, 0xc8784a][k % 4]);
-  // les danseurs, les tambours, les bannières de tapa aux couleurs du chef qui ondulent
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; F.fig(Math.cos(a) * 0.4, 0.6 + Math.sin(a) * 0.28, cloth(2, i + 1), -a, false, 'cheer', 0.016); }
-  for (let i = 0; i < 3; i++) { drum(F, -1.0 + i * 0.14, 0.95, 0.14); F.fig(-1.0 + i * 0.14, 1.05, cloth(2, i + 3), Math.PI, true); }
-  for (const [x, z] of [[-1.1, 0.15], [1.1, 0.15], [-1.1, 1.1], [1.1, 1.1]]) {
-    F.cyl(0.01, 0.012, 0.6, 4, x, 0, z, P1.carved);
-    const [wx, wz] = F.at(x, z), sw = K.sway([wx, F.y + 0.58, wz], [0, 1, 0], 0.35, 0.7);
+  sand(F, seed, 4, 1.25);
+  // le pā sur sa butte : la terrasse haute et sa palissade, la grande maison de réunion à pignon et porche
+  terrace(F, 0, -0.62, 2.7, 1.5, 0.12, seed);
+  palisade(F, [[-1.38, 0.1], [-1.38, -1.4], [1.38, -1.4], [1.38, 0.1]], 0.24, 0.085, 7);
+  const T = F.sub(0, 0.128, 0);
+  whare(T, 0, -0.66, { wd: 0.86, d: 0.96, h: 0.3, porch: 0.24 });
+  for (const sx of [-1, 1]) { carvedPost(T, sx * 0.26, -0.12, 0.3, 0.02); T.fig(sx * 0.18, 0.0, cloth(2, sx + 3), 0, true); }
+  for (const sx of [-1, 1]) { pataka(T, sx * 0.95, -0.95, sx * 0.4, 1.1); T.palm(sx * 1.15, -0.4, 0.75); }
+  // devant, la place nue (marae) où l'on accueille les invités, et sa porte sculptée dans la palissade basse
+  F.box(2.5, 0.01, 1.2, 0, 0, 0.8, 0xa58a62);
+  for (const sx of [-1, 1]) {
+    palisade(F, [[sx * 1.38, 1.38], [sx * 0.32, 1.38]], 0.18, 0.085, 5);
+    F.box(0.07, 0.6, 0.06, sx * 0.22, 0, 1.38, PA.red);
+    F.sphere(0.04, sx * 0.22, 0.64, 1.38, PA.redD, 1.25);
+    for (const k of [0.2, 0.38]) F.add(new THREE.CircleGeometry(0.008, 5), sx * 0.22 + sx * 0.012, k + 0.1, 1.412, P1.nacre);
+  }
+  F.box(0.52, 0.05, 0.05, 0, 0.56, 1.38, PA.redD);
+  F.box(0.08, 0.08, 0.03, 0, 0.61, 1.39, PA.red);
+  // les guerriers qui dansent l'accueil en deux rangs, les invités en face
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 5; i++) F.fig(-0.5 + i * 0.25, 0.48 + r * 0.2, cloth(2, i + r), Math.PI, false, 'cheer', 0.01);
+  for (let i = 0; i < 4; i++) F.fig(-0.36 + i * 0.24, 1.12, cloth(2, i + 5), 0);
+  // les bannières aux couleurs du chef, les torches, la grande pirogue double des invités tirée au bord, les patates douces
+  for (const x of [-0.95, 0.95]) {
+    F.cyl(0.01, 0.012, 0.6, 4, x, 0, 0.3, P1.carved);
+    const [wx, wz] = F.at(x, 0.3), sw = K.sway([wx, F.y + 0.58, wz], [0, 1, 0], 0.35, 0.7);
     sw.box(0.02, 0.24, 0.08, 0.012, -0.25, 0.04, TEAM_BANNER); sw.box(0.022, 0.012, 0.08, 0.012, -0.03, 0.04, TEAM_B);
   }
-  for (const [x, z] of [[-0.5, 1.15], [0.5, 1.15]]) torch(F, x, z, 0.34);
-  // le public, les palmiers, les pirogues doubles qui ont amené les invités
-  for (let i = 0; i < 6; i++) F.fig(1.1, 0.4 + i * 0.12, cloth(2, i + 2), -Math.PI / 2, true);
-  for (const [x, z, h] of [[-1.35, -1.3, 0.85], [1.35, -1.3, 0.85], [-1.35, 0.5, 0.75], [1.35, 1.3, 0.7]]) F.palm(x, z, h);
-  vaa(F, 0.7, 1.35, 0, 0.4); vaa(F, 0.7, 1.22, 0, 0.4, P0.postD);
-  umu(F, -1.15, 0.55);
+  for (const [x, z] of [[-0.5, 1.2], [0.5, 1.2]]) torch(F, x, z, 0.32);
+  doubleCanoe(F, 0.95, 0.85, -0.3, 0.72);
+  kumara(F, -1.0, 0.85, 4, 3, seed);
+  F.palm(-1.35, 1.35, 0.7);
 }
 
 function gather3(F: Fr, o: ModelOpts) {
@@ -460,25 +444,24 @@ function lumber1(F: Fr) {
 }
 
 function lumber2(F: Fr) {
-  K.workGround(F.p, 1220, [[0, -0.15, 0.32]], { patches: 5, chips: 16, pebbles: 2 });
-  // la grande scierie ouverte, ses poteaux sculptés, son faîtage aux ligatures noires et rouges
-  paepae(F, 0, -0.2, 0.84, 0.44, 0.04, 1221, P0.basaltL, false);
-  const G = F.sub(0, 0.05, -0.2);
-  for (const [a, b] of stadium(0.44, 0.16, 1)) carvedPost(G, a, b, 0.24, 0.012, false);
-  fareRoof(G, 0, 0.24, 0, 0.44, 0.24, 0.26, { lash: [P2.lashBlack, P2.lashRed] });
-  // la fosse de sciage : le tronc sur ses tréteaux, le scieur en haut et celui d'en bas, la longue scie
-  for (const s of [-1, 1]) { G.box(0.02, 0.12, 0.16, s * 0.16, 0, 0, P0.postD); }
-  G.rod(0.03, 0.52, 0, 0.14, 0, 0x9a7452);
-  G.box(0.006, 0.2, 0.03, 0.05, 0.02, 0.0, 0x8a8f94);
-  G.fig(0.05, -0.06, cloth(2, 1), Math.PI / 2, false, 'idle', 0.17);
-  G.fig(0.05, 0.08, cloth(2, 3), Math.PI / 2, false, 'idle', 0);
-  // les planches empilées, les troncs qui attendent, un porteur de planche, les palmiers
-  for (let k = 0; k < 4; k++) F.box(0.4, 0.012, 0.08, -0.12, k * 0.013, 0.3, k % 2 ? 0xc8a070 : 0xb89060, 0.05);
-  for (let k = 0; k < 3; k++) F.rod(0.026, 0.42, 0.26, 0.026 + (k > 1 ? 0.045 : 0), 0.24 + (k % 2) * 0.055, 0x9a7452, 1.4);
-  F.fig(0.2, 0.42, cloth(2, 2), 1.2);
-  F.box(0.3, 0.01, 0.05, 0.2, 0.2, 0.42, 0xc8a070, 1.2);
-  F.palm(-0.42, 0.2, 0.6);
-  F.palm(0.42, -0.42, 0.55);
+  K.workGround(F.p, 1220, [[0, -0.1, 0.34]], { patches: 5, chips: 20, pebbles: 2 });
+  // le chantier des pirogues : l'abri à pignon sur poteaux, sans murs
+  whare(F, 0, -0.18, { wd: 0.5, d: 0.4, h: 0.17, open: true });
+  // sous l'abri, le grand tronc qu'on creuse en coque : son creux sombre, les copeaux, deux tailleurs à l'herminette
+  F.add(new THREE.CylinderGeometry(0.045, 0.045, 0.56, 7).rotateZ(Math.PI / 2).scale(1, 0.8, 1), 0, 0.045, -0.18, 0x9a7452);
+  for (const s of [-1, 1]) F.add(new THREE.ConeGeometry(0.045, 0.1, 7).rotateZ(-s * Math.PI / 2).scale(1, 0.8, 1), s * 0.32, 0.045, -0.18, 0x9a7452);
+  F.box(0.44, 0.006, 0.05, 0, 0.079, -0.18, 0x4a3828);
+  for (const s of [-1, 1]) F.box(0.03, 0.03, 0.12, s * 0.2, 0, -0.18, P0.postD);
+  F.fig(-0.08, -0.05, cloth(2, 1), Math.PI, false, 'run');
+  F.fig(0.12, -0.31, cloth(2, 3), 0, false, 'run');
+  // l'étrave sculptée rouge qui attend sa coque, les troncs, la pirogue finie tirée devant, palmiers
+  F.add(new THREE.BoxGeometry(0.04, 0.2, 0.015).translate(0, 0.1, 0), -0.36, 0, 0.1, PA.red, 0.4, false, 0.25);
+  F.sphere(0.022, -0.38, 0.19, 0.1, PA.redD, 1.2);
+  for (let k = 0; k < 3; k++) F.rod(0.03, 0.4, 0.2, 0.03 + (k > 1 ? 0.05 : 0), 0.18 + (k % 2) * 0.06, 0x9a7452, 0.15);
+  vaa(F, -0.05, 0.38, 0, 0.42);
+  F.fig(0.3, 0.38, cloth(2, 2), -1.2);
+  F.palm(-0.42, -0.42, 0.6);
+  F.palm(0.44, -0.4, 0.5);
 }
 
 /** Bloc de basalte en prismes (les colonnes à six pans) */

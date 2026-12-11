@@ -847,8 +847,8 @@ registerDict('catalog', {
   'Un bassin d’eau de mer, ses coraux de toutes les couleurs et ses poissons du récif.': 'A seawater pool with corals of every colour and reef fish.',
   'mares': 'ponds', 'bassins à coraux': 'coral pools',
   // les noms des bâtiments des Mahina (src/civ.ts, MAHINA_NAMES)
-  'Fare de palmes': 'Palm fare', 'Fare sur paepae': 'Fare on a paepae', 'Fare pote’e': 'Oval fare', 'Maison de corail': 'Coral house',
+  'Fare de palmes': 'Palm fare', 'Fare sur paepae': 'Fare on a paepae', 'Maison du pā': 'Pā house', 'Maison de corail': 'Coral house',
   'Résidence à grand toit': 'Great-roof residence', 'Tour-récif': 'Reef tower',
   'Place des danses': 'Dance ground', 'Grande place des fêtes': 'Great festival ground',
-  'Coupe des cocotiers': 'Palm cutters', 'Taille du basalte': 'Basalt cutting', 'Carrière de corail': 'Coral quarry',
+  'Coupe des cocotiers': 'Palm cutters', 'Taille du basalte': 'Basalt cutting', 'Carrière de corail': 'Coral quarry', 'Chantier des pirogues': 'Canoe yard',
 });

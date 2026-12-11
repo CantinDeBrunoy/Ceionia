@@ -10,8 +10,8 @@ export const DONE: Partial<Record<KindId, number[]>> = {
 };
 
 export const NAMES: Partial<Record<KindId, string[]>> = {
-  house: ['Fare de palmes', 'Fare sur paepae', 'Fare pote’e', 'Maison de corail', 'Résidence à grand toit', 'Tour-récif'],
+  house: ['Fare de palmes', 'Fare sur paepae', 'Maison du pā', 'Maison de corail', 'Résidence à grand toit', 'Tour-récif'],
   gather: ['', 'Place des danses', 'Grande place des fêtes', 'Marché couvert', '', ''],
-  lumber: ['', 'Coupe des cocotiers', '', '', '', ''],
+  lumber: ['', 'Coupe des cocotiers', 'Chantier des pirogues', '', '', ''],
   quarry: ['', 'Taille du basalte', 'Carrière de corail', '', '', ''],
 };
