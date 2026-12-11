@@ -1,5 +1,6 @@
 import { placeGiantTree } from './giantTree';
-import { World, N, SEA_FLOOR, VEG_FOREST, VEG_ROCKS, VEG_CAVE, VEG_WRECK, VEG_FISSURE, VEG_VOLCANO, MIN_H, MAX_H, TREE_LINE, MOUNTAIN_H, BIOME_TEMPERATE, BIOME_TAIGA, BIOME_DESERT, BIOME_TROPICAL, BIOME_MARSH, ISLET_MIN, CANYON } from './world';
+import { shapeLagoon } from './lagoon';
+import { World, type Carte, N, SEA_FLOOR, VEG_FOREST, VEG_ROCKS, VEG_CAVE, VEG_WRECK, VEG_FISSURE, VEG_VOLCANO, MIN_H, MAX_H, TREE_LINE, MOUNTAIN_H, BIOME_TEMPERATE, BIOME_TAIGA, BIOME_DESERT, BIOME_TROPICAL, BIOME_MARSH, ISLET_MIN, CANYON } from './world';
 import { raiseVolcano } from './terraform';
 import { addPortalIsland } from './portal';
 import { Simplex } from './noise';
@@ -90,12 +91,14 @@ function archHeights(hts: Float32Array, N: number, seed: number, gen: number, s:
 
 /**
  * Crée le monde d'une graine. Sans `gen`, c'est le continent de référence des tests (version 2, qui ne bouge plus) ; une
- * nouvelle partie passe `GEN`
+ * nouvelle partie passe `GEN`. `carte` : le continent, ou l'île de lagon d'une partie mahina (`shapeLagoon`, seulement sur
+ * le continent de 192 : pas sur la carte de l'archipel)
  */
-export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PLAN) {
+export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PLAN, carte: Carte = 'continent') {
   world.mapId = mapId;
   world.seed = seed;
   world.gen = gen;
+  world.carte = gen === GEN_ARCH ? 'continent' : carte;
   world.isles = gen === GEN_ARCH ? archLayout(seed, N) : null;
   world.zoneGen = world.isles && zoneReliefOn() ? 1 : 0;
   const plan = gen === GEN_FIXED ? null : continentPlan(seed, gen), v3 = gen >= GEN_VAR;
@@ -160,6 +163,9 @@ export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PL
   addDefaultDecor(world, seed);
   // l'île du portail, au large, une fois le continent achevé (pas sur le continent figé de la version 1, qui ne change plus)
   if (plan) addPortalIsland(world, seed);
+  // l'île de lagon des Mahina : seule la mer change (lagon, récif, passes, motu), une fois la terre achevée, île du portail
+  // comprise (elle a la même place et la même taille que sur le continent de la graine, et son lagon)
+  if (world.carte === 'lagon') shapeLagoon(world, seed);
   if (v3) clearStart(world);
   // la zone de chaque île rivale (concession, tête de pont), tout à la fin : les forêts, les étangs, le décor et l'île du
   // portail se tirent sur le relief d'avant, et rien d'autre ne bouge sur la carte (`World.zoneGen`, `world/concession.ts`)

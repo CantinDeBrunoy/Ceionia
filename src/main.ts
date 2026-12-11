@@ -42,7 +42,7 @@ import { closeRoute, destName, lightRoute, openRoute, routedPorts, stepRoutes, u
 import { ecoPace } from './sim/economy';
 import { VegView, syncChunks } from './render/vegetation';
 import { Environment } from './render/env';
-import { computeSeason, makeSeasonState } from './render/season';
+import { computeSeason, makeSeasonState, setTropicSeasons } from './render/season';
 import { CameraRig, SURFACE_MIN_PITCH, PointerInfo, ToolInput, CAM_SENS } from './core/camera';
 import { GameTime } from './core/time';
 import { SurfaceGate } from './core/surface';
@@ -661,22 +661,25 @@ class Game implements UIHost {
         newWorld(w, mapId, mapDef(mapId)!.defaultSeed);
       }
     } else {
-      // une carte de 384 : l'archipel (version 4) ; sinon le continent seul
-      newWorld(w, mapId, seed ?? newSeed(), N >= ARCH_N ? GEN_ARCH : GEN);
+      // le peuple joué : au bac à sable seulement, tant que son choix n'est pas ouvert à tous (`CIV_OPEN`)
+      const people: Civ = difficulty === 'sandbox' || CIV_OPEN ? civ : 'europe';
+      // une carte de 384 : l'archipel (version 4) ; sinon le continent seul, ou l'île de lagon d'une partie mahina (vague 11)
+      newWorld(w, mapId, seed ?? newSeed(), N >= ARCH_N ? GEN_ARCH : GEN, people === 'polynesiens' ? 'lagon' : 'continent');
       w.difficulty = difficulty;
       // (le prologue ou pas : choisi au lancement ; le bac à sable n'a pas de guide)
       w.guide = difficulty === 'sandbox' ? null : guide;
       w.wood = rulesOf(difficulty).startWood; w.stone = rulesOf(difficulty).startStone;
       // le bac à sable commence à l'âge choisi, tout ouvert
       if (w.sandbox) this.sim.age = Math.max(0, Math.min(AGES.length - 1, Math.round(startAge) || 0));
-      // le peuple joué : au bac à sable seulement, tant que son choix n'est pas ouvert à tous (`CIV_OPEN`)
-      w.civ = w.sandbox || CIV_OPEN ? civ : 'europe';
+      w.civ = people;
       // (son blason : celui du peuple, que le joueur change à sa guise)
       w.blason = { ...CIV_BLASON[w.civ] };
     }
     // (les modèles, les noms des âges et ceux des bâtiments suivent le peuple de la partie)
     setCiv(w.civ);
     if (w.civ === 'polynesiens') markMahinaPlayed();
+    // (l'île de lagon des Mahina : saison humide et saison sèche, sans neige ; voir `World.carte`)
+    setTropicSeasons(w.carte === 'lagon');
     this.war.load(w.war);
     // les équipes en route repartent : celles notées avant un rechargement dans le même onglet (la traversée en garde la
     // raison), sinon celles de la sauvegarde (`ExpState.teams`, depuis le 10 déc. 2026 : avant, un onglet fermé les perdait).
@@ -721,6 +724,7 @@ class Game implements UIHost {
     this.paving = new PavingView(w);
     this.scene.add(this.paving.group);
     this.env = new Environment(this.scene, renderer, coarse);
+    this.env.tropic = w.carte === 'lagon';
     // effets de la météo coupés dans les réglages (absents des anciennes sauvegardes : tout s'affiche)
     this.env.show = { rain: !settings.hideRain, snow: !settings.hideSnow, fog: !settings.hideFog };
     this.agents = new Agents(w);

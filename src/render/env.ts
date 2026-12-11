@@ -52,6 +52,8 @@ export class Environment {
    * rapproché), mais le temps qu'il fait continue (`weatherKind`, `rainK` : champs, habitants à l'abri, sons, orages)
    */
   show = { rain: true, snow: true, fog: true };
+  /** l'île de lagon des Mahina (`World.carte`) : jamais de neige à l'écran, des averses à la place */
+  tropic = false;
   /** part visible de la pluie, de la neige, du brouillard et du ciel couvert (0 … 1), après les réglages : pour le décor */
   shownRain = 0;
   shownSnow = 0;
@@ -209,8 +211,9 @@ export class Environment {
     else this.weatherK = 0;
     const wk = this.weatherK;
     // ce qui se voit : un effet coupé dans les réglages ne grise plus le ciel ni ne rapproche le brouillard
-    const rainK = this.weatherKind === 'rain' && this.show.rain ? wk : 0;
-    const snowK = this.weatherKind === 'snow' && this.show.snow ? wk : 0;
+    // (sur l'île de lagon des Mahina, le temps de neige tombe en averses tièdes : seulement à l'écran, `rainK` ne change pas)
+    const rainK = (this.weatherKind === 'rain' || (this.tropic && this.weatherKind === 'snow')) && this.show.rain ? wk : 0;
+    const snowK = this.weatherKind === 'snow' && !this.tropic && this.show.snow ? wk : 0;
     const fogK = this.weatherKind === 'fog' && this.show.fog ? wk : 0;
     const overcast = clamp(rainK * 0.8 + snowK * 0.6 + fogK * 0.5, 0, 1);
     this.shownRain = rainK; this.shownSnow = snowK; this.shownFog = fogK; this.shownOvercast = overcast;

@@ -15,6 +15,7 @@ import { linearMask } from '../build/decor';
 import { WALL_N, WALL_E, WALL_S, WALL_W } from './hellBase';
 import { birchShape, roundTreeShape, bareBirchShape, fernShape, pineShape, bushShape, rockShapes } from './treeShapes';
 import { addSnow } from './snow';
+import { pandanusShape, breadfruitShape, treeFernShape } from './tropicalTrees';
 import { SHADOW_LAYER } from './materials';
 import { addPalette, addCover, pickPalette, PaletteHandle, COVER } from './seasonShaders';
 import { SPECIES, PETAL_COLORS } from './seasonConfig';
@@ -74,6 +75,8 @@ const SPORES_PER_FISSURE = 10;
 const CAVE_ROCK = [0xa59f97, 0x98a0a8, 0xd2a273, 0x9d9b8b, 0x8f8b7b].map((c) => new THREE.Color(c));
 const CAVE_TOP = [0x76a05e, 0x5f8f6a, 0xe6cf9a, 0x5aa850, 0x7d9a58].map((c) => new THREE.Color(c));
 /** Fougères : teinte par biome (multiplie la couleur de saison) */
+/** Rochers de l'île de lagon : basalte sombre */
+const BASALT_TINT = new THREE.Color(0.5, 0.48, 0.47);
 const FERN_TINT = [[1, 1, 1], [0.8, 0.95, 0.9], [1, 1, 0.8], [0.85, 1.1, 0.8], [0.9, 1, 0.8]].map(([r, g, b]) => new THREE.Color(r, g, b));
 const BOLETE = new THREE.Color(0.82, 0.62, 0.44);
 /** Mousse des rochers de forêt (multiplie le gris de la pierre) : tempérée, humide des tropiques */
@@ -340,6 +343,16 @@ export class VegView {
   private pineVars: Species[] = [];
   private snowPines: Species[] = [];
   private palms: Species[] = [];
+  /**
+   * L'île de lagon des Mahina (`World.carte`, vague 11) : ses essences à la place des sapins, des feuillus, des saules et des
+   * cactus (cocotiers, pandanus, arbres à pain, fougères arborescentes), ses rochers de basalte, ses coraux sur le récif.
+   * Sur la carte de l'archipel, seulement dans le cadre de l'île principale
+   */
+  private lagon = false;
+  private basaltCol = new THREE.Color();
+  private pandanus: Species[] = [];
+  private breadfruit: Species[] = [];
+  private treeFerns: Species[] = [];
   private cacti: Species[] = [];
   private willows: Species[] = [];
   private deadTrees: Species[] = [];
@@ -480,6 +493,16 @@ export class VegView {
       return { layer: layer([{ geo: sp.green, mat: this.pineMat }, { geo: sp.snow!, mat: std(0xf4f8fb, true) }, { geo: sp.trunk, mat: wood }], { lod: true }), height: sp.top };
     });
     this.palms = keep([species('palm', 1.3, /^$/, palmMat, palmMat), species('palm2', 1.6, /^$/, palmMat, palmMat), species('palm3', 1.25, /^$/, palmMat, palmMat)]);
+    // les essences du lagon, seulement sur sa carte (rien de plus à préparer pour une partie européenne)
+    this.lagon = world.carte === 'lagon';
+    if (this.lagon) {
+      const tropMat = soft(true);
+      addWind(tropMat, this.uTime, 0.035);
+      const sp = (t: { green: THREE.BufferGeometry; wood: THREE.BufferGeometry; top: number }): Species => ({ layer: layer([{ geo: t.green, mat: tropMat }, { geo: t.wood, mat: wood }], { lod: true }), height: t.top });
+      this.pandanus = [0, 1, 2].map((v) => sp(pandanusShape(v)));
+      this.breadfruit = [0, 1].map((v) => sp(breadfruitShape(v)));
+      this.treeFerns = [0, 1].map((v) => sp(treeFernShape(v)));
+    }
     this.cacti = keep([species('cactus2', 0.95, /^$/, wood, wood), species('cactus_flowers', 0.72, /^$/, wood, wood), species('cactus', 0.42, /^$/, wood, wood, /black|brown/i)]);
     this.willows = keep([species('willow', 1.2, /green/i, this.willowMat, wood)]);
     this.deadTrees = keep([species('dead_tree', 0.95, /^$/, wood, wood)]);
@@ -891,7 +914,8 @@ export class VegView {
     const rr = r.radius * sc;
     let y = w.hAt(px, pz);
     for (const [ox, oz] of [[rr, 0], [-rr, 0], [0, rr], [0, -rr], [rr * 0.7, rr * 0.7], [-rr * 0.7, -rr * 0.7], [rr * 0.7, -rr * 0.7], [-rr * 0.7, rr * 0.7]]) y = Math.min(y, w.hAt(px + ox, pz + oz));
-    r.layer.put(this.at(px, y - 0.01 * sy, pz, h1 * 6.28, sc, sy, sc), c);
+    // (sur l'île de lagon, du basalte sombre)
+    r.layer.put(this.at(px, y - 0.01 * sy, pz, h1 * 6.28, sc, sy, sc), this.lagonAt(Math.floor(px), Math.floor(pz)) ? this.basaltCol.copy(BASALT_TINT).multiply(c) : c);
   }
 
   private perch(x: number, y: number, z: number) { this.perches[Layer.chunk].push(x, y, z); }
@@ -941,6 +965,27 @@ export class VegView {
     }
   }
 
+  /** La case est-elle sur l'île de lagon des Mahina (sur la carte de l'archipel : dans le cadre de l'île principale) */
+  private lagonAt(cx: number, cz: number) { return this.lagon && this.world.inMain(cx, cz); }
+
+  /**
+   * L'essence d'un arbre du lagon, et son échelle : cocotiers sur le rivage, pandanus au bord de l'eau et sur les terres
+   * sèches, arbres à pain dans les plaines, fougères arborescentes en altitude et en forêt de nuages (taïga du continent).
+   * `h`, `hv` : deux tirages de la place
+   */
+  private tropicTree(cx: number, cz: number, b: number, y: number, h: number, hv: number): [Species, number] {
+    const w = this.world, d = w.waterDist[w.ci(cx, cz)];
+    const pick = (list: Species[]) => list[Math.floor(hv * list.length) % list.length];
+    const palm = this.palms.length ? pick(this.palms) : pick(this.pandanus);
+    if (y > 3.2 || b === BIOME_TAIGA) return h < 0.68 ? [pick(this.treeFerns), 1] : [pick(this.breadfruit), 0.9];
+    if (d <= 2 && y < 1.2) return h < 0.62 ? [palm, 0.95] : [pick(this.pandanus), 0.95];
+    if (b === BIOME_MARSH) return h < 0.7 ? [pick(this.pandanus), 0.95] : [palm, 0.9];
+    if (b === BIOME_DESERT) return h < 0.6 ? [pick(this.pandanus), 0.85] : [palm, 0.85];
+    if (b === BIOME_TROPICAL) return h < 0.5 ? [palm, 0.95] : h < 0.78 ? [pick(this.pandanus), 0.95] : [pick(this.breadfruit), 1];
+    if (y > 2.2 && h < 0.3) return [pick(this.treeFerns), 0.95];
+    return h < 0.45 ? [pick(this.breadfruit), 1] : h < 0.72 ? [palm, 0.95] : [pick(this.pandanus), 0.95];
+  }
+
   /** Arbre importé posé au sol, cime notée comme perchoir ; près d'un bâtiment, sa cime reste hors des murs */
   private tree(sp: Species, x: number, y: number, z: number, rot: number, sc: number, c: THREE.Color) {
     if (!(sc = this.fit(x, z, sp.layer.reach, sc))) return;
@@ -956,7 +1001,8 @@ export class VegView {
     const edgeDist = this.edge(cx, cz);
     const pick = <T,>(list: T[], h: number) => list[Math.floor(h * list.length)];
     // grands arbres importés : moins d'instances par case (une seule pour les palmiers et les cactus)
-    const big = b === BIOME_TROPICAL || b === BIOME_DESERT;
+    const lg = this.lagonAt(cx, cz);
+    const big = lg || b === BIOME_TROPICAL || b === BIOME_DESERT;
     // au cœur d'un massif (les quatre voisines boisées), la futaie se serre : un arbre de plus, des cimes plus larges
     const inner = [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dz]) => w.inCells(cx + dx, cz + dz) && w.veg[w.ci(cx + dx, cz + dz)] === VEG_FOREST);
     const cnt = (big ? (hash2(cx, cz, 1) > 0.7 ? 2 : 1) : this.imported ? (hash2(cx, cz, 1) > 0.55 ? 2 : 1) : hash2(cx, cz, 1) > 0.45 ? 3 : 2) + (inner && b !== BIOME_DESERT ? 1 : 0);
@@ -967,6 +1013,7 @@ export class VegView {
       const sc = (0.75 + hash2(cx, cz, 30 + k) * 0.7) * (0.75 + 0.25 * smoothstep(0, 0.45, edgeDist(px, pz))) * grow;
       const rot = hash2(cx, cz, 50 + k) * 6.28, h = hash2(cx, cz, 40 + k), hv = hash2(cx, cz, 90 + k);
       col.setScalar(0.85 + hash2(cx, cz, 60 + k) * 0.25);
+      if (lg) { const [sp, k] = this.tropicTree(cx, cz, b, y, h, hv); this.tree(sp, px, y, pz, rot, sc * k, col); continue; }
       if (b === BIOME_TROPICAL && this.palms.length) { this.tree(pick(this.palms, hv), px, y, pz, rot, sc * 0.95, col); continue; }
       if (b === BIOME_DESERT && this.cacti.length) {
         if (h < 0.12 && this.deadTrees.length) this.tree(this.deadTrees[0], px, y, pz, rot, sc * 0.8, col.setHex(0xb8a48c));
@@ -1242,9 +1289,11 @@ export class VegView {
   private reefNoise = new Simplex(6113);
   reefAt(cx: number, cz: number, depth: number) {
     const w = this.world, k = w.ci(cx, cz);
-    if (depth < 0.15 || depth > 1.1 || w.lake[k] || w.biome[k] !== BIOME_TROPICAL) return 0;
+    // (sur l'île de lagon, le récif à fleur d'eau, en eau libre, est couvert de coraux, quel que soit le climat)
+    const lg = this.lagonAt(cx, cz), crest = lg && depth >= 0.05 && depth < 0.22;
+    if (w.lake[k] || (!crest && (depth < 0.15 || depth > 1.1 || (w.biome[k] !== BIOME_TROPICAL && !lg)))) return 0;
     const p = this.reefNoise.fbm(cx * 0.07, cz * 0.07, 2);
-    if (p < -0.05) return 0;
+    if (p < -0.05 && !crest) return 0;
     let wet = 0;
     for (let dz = -4; dz <= 4; dz++)
       for (let dx = -4; dx <= 4; dx++) {
@@ -1252,6 +1301,9 @@ export class VegView {
         if (!w.inCells(x, z) || w.cellAvg(x, z) < 0.08) wet++;
       }
     if (wet < 72) return 0;
+    if (crest) return 0.9;
+    // (au fond du lagon, du sable blanc et quelques pâtés de corail épars)
+    if (lg) return depth < 0.6 ? (p > 0.3 ? 0.2 : 0) : 0.35 + 0.5 * smoothstep(-0.05, 0.25, p);
     return 0.35 + 0.5 * smoothstep(-0.05, 0.25, p);
   }
 
@@ -1259,7 +1311,8 @@ export class VegView {
   private seabed(cx: number, cz: number, depth: number, s: SeasonState) {
     const w = this.world, col = this.col;
     if (s.snow > 0.9) return;
-    if (depth > 0.3 && depth < 2.2 && hash2(cx, cz, 601) < 0.3 && this.nearShore(cx, cz, 3)) {
+    // (pas d'algues sur le sable du lagon : au-delà du récif seulement)
+    if (depth > (this.lagonAt(cx, cz) ? 0.6 : 0.3) && depth < 2.2 && hash2(cx, cz, 601) < 0.3 && this.nearShore(cx, cz, 3)) {
       const n = 2 + Math.floor(hash2(cx, cz, 602) * 3);
       for (let i = 0; i < n; i++) {
         const px = cx + 0.15 + hash2(cx, cz, 603 + i) * 0.7, pz = cz + 0.15 + hash2(cx, cz, 610 + i) * 0.7;
@@ -1508,7 +1561,8 @@ export class VegView {
     if (h < lone && slope < 1) {
       // arbre isolé de l'essence du biome
       const pick = <T,>(list: T[]) => list[Math.floor(hash2(cx, cz, 826) * list.length)];
-      if (b === BIOME_TROPICAL && this.palms.length) this.tree(pick(this.palms), qx, qy, qz, rot, sc, col);
+      if (this.lagonAt(cx, cz)) { const [sp, k] = this.tropicTree(cx, cz, b, qy, hash2(cx, cz, 827), hash2(cx, cz, 826)); this.tree(sp, qx, qy, qz, rot, sc * k, col); }
+      else if (b === BIOME_TROPICAL && this.palms.length) this.tree(pick(this.palms), qx, qy, qz, rot, sc, col);
       else if (b === BIOME_MARSH && this.willows.length) this.tree(this.willows[0], qx, qy, qz, rot, sc * 0.9, col);
       else if ((b === BIOME_TAIGA || hash2(cx, cz, 827) < SPECIES.lonePine) && this.pineVars.length) this.tree(pick(this.pineVars), qx, qy, qz, rot, sc, col);
       else this.broadleaf(qx, qy, qz, rot, sc, col, s, this.blossomAt(qx, qz, hash2(cx, cz, 828)));
