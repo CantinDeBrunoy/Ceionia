@@ -252,25 +252,44 @@ function rampFlag(G: Fr, S: Sway, x: number, y: number, z: number, h: number) {
 }
 
 /**
- * Bras de l'Industriel, du centre (x = 0) au bord (x = 0,5) : socle de basalte, mur de chaux de corail épais, parapet du
- * dehors (+z) à couvertine arrondie et meurtrières, chemin de ronde de planches au dedans (WALK : y 0,44, z −0,04)
+ * Bras de l'Industriel, du centre (x = 0) au bord (x = 0,5) : socle de basalte, appareil de blocs de corail au pied, mur de
+ * chaux de corail, contrefort, parapet du dehors (+z) à merlons arrondis percés de meurtrières et chaperon de tôle rouillée,
+ * chemin de ronde de planches au dedans (WALK : y 0,44, z −0,04), un peu de verdure au pied
  */
 function arm3(G: Fr, side: number) {
   const h = (i: number, k: number) => hash2(i, k + side * 7, 91), wk = WALK[3];
   G.box(0.5, 0.1, 0.34, 0.25, 0, 0.01, P0.basalt);
-  for (let i = 0; i < 6; i++) G.box(0.07 + h(i, 1) * 0.02, 0.04 + h(i, 2) * 0.02, 0.01, 0.04 + i * 0.085, 0.02 + (i % 2) * 0.03, 0.182, h(i, 3) > 0.5 ? P0.basaltL : dark(P0.basalt, 0.8));
   G.box(0.5, 0.012, 0.35, 0.25, 0.1, 0.01, P0.basaltL);
-  // le mur : la chaux, les joints suggérés, le bandeau du pied, la frise de tapa sur le dehors
+  // le mur de chaux, et au dehors deux assises de blocs de corail en quinconce au-dessus du socle
   G.box(0.5, wk.y - 0.12, 0.3, 0.25, 0.11, 0.0, P3.lime);
-  for (let i = 0; i < 4; i++) G.box(0.09, 0.05, 0.004, 0.08 + i * 0.12 + (i % 2) * 0.03, 0.17 + (i % 2) * 0.12, 0.152, h(i, 5) > 0.5 ? P3.limeD : dark(P3.lime, 0.95));
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) {
+    const w = 0.115, x = 0.065 + i * 0.125 + (r ? 0.06 : 0);
+    if (x + w / 2 > 0.5) continue;
+    G.box(w, 0.088, 0.01, x, 0.114 + r * 0.094, 0.153, [P0.basaltL, 0x7d776e, P1.coralD][(i + r * 2 + Math.floor(h(i, r) * 2)) % 3]);
+  }
   tapa(G, 0.25, 0.36, 0.153, 0.5, 0.03);
-  // le chemin de ronde de planches au dedans, son bord
+  // le contrefort de chaux au milieu du dehors, son glacis
+  G.box(0.07, 0.2, 0.06, 0.25, 0.1, 0.18, P3.limeD);
+  G.add(new THREE.BoxGeometry(0.07, 0.012, 0.085).rotateX(0.75), 0.25, 0.31, 0.172, P3.ironRust);
+  // le chemin de ronde de planches au dedans
   G.box(0.5, 0.02, 0.2, 0.25, wk.y - 0.02, -0.05, P0.post);
-  for (let i = 0; i < 6; i++) G.box(0.006, 0.021, 0.2, 0.04 + i * 0.085, wk.y - 0.02, -0.05, P0.postD);
-  // le parapet au dehors, sa couvertine arrondie, ses meurtrières
-  G.box(0.5, 0.2, 0.1, 0.25, wk.y - 0.02, 0.1, P3.lime);
-  G.add(new THREE.CylinderGeometry(0.052, 0.052, 0.5, 6).rotateZ(PI / 2).scale(1, 0.45, 1), 0.25, wk.y + 0.18, 0.1, P3.limeD);
-  for (const x of [0.12, 0.38]) { G.box(0.02, 0.07, 0.104, x, wk.y + 0.05, 0.1, BARS); G.box(0.04, 0.008, 0.11, x, wk.y + 0.12, 0.1, P3.limeD); }
+  for (let i = 0; i < 3; i++) G.box(0.006, 0.021, 0.2, 0.08 + i * 0.17, wk.y - 0.02, -0.05, P0.postD);
+  // le parapet bas, son chaperon de tôle rouillée à nervures, deux merlons arrondis percés de meurtrières
+  G.box(0.5, 0.11, 0.1, 0.25, wk.y - 0.02, 0.1, P3.lime);
+  G.box(0.5, 0.012, 0.12, 0.25, wk.y + 0.09, 0.1, P3.ironRust);
+  for (const x of [0.06, 0.44]) G.box(0.008, 0.016, 0.124, x, wk.y + 0.09, 0.1, dark(P3.ironRust, 0.72));
+  for (const x of [0.12, 0.38]) {
+    G.box(0.11, 0.08, 0.1, x, wk.y + 0.1, 0.1, P3.lime);
+    G.add(new THREE.CylinderGeometry(0.055, 0.055, 0.1, 6, 1, false, -PI / 2, PI).rotateX(PI / 2), x, wk.y + 0.18, 0.1, P3.limeD);
+    G.box(0.018, 0.06, 0.104, x, wk.y + 0.11, 0.1, BARS);
+  }
+  // au pied du dehors : un buisson et une bougainvillée qui grimpe (un bras sur deux)
+  if (h(0, 9) > 0.45) {
+    const x = 0.06 + h(1, 9) * 0.1;
+    G.sphere(0.045, x, 0.02, 0.21, 0x4f8a3e, 0.8); G.sphere(0.03, x + 0.05, 0.02, 0.22, LEAF2, 0.7);
+    G.box(0.012, 0.22, 0.006, x + 0.03, 0.1, 0.158, LEAF2); G.box(0.05, 0.01, 0.006, x + 0.05, 0.3, 0.158, LEAF2);
+    for (const [dx, y] of [[0.02, 0.2], [0.05, 0.31], [0.08, 0.27]]) G.sphere(0.016, x + dx, y, 0.162, 0xc8387a);
+  }
   // au dedans : la rampe de marches (est, nord) ou un réverbère au mur et une banquette de corail
   if (side === WALL_E || side === WALL_N) for (let k = 0; k < 4; k++) G.box(0.12, 0.1 * (k + 1), 0.06, 0.3, 0, -0.18 - (3 - k) * 0.06 + 0.06 - 0.06, P3.limeD);
   else { G.box(0.012, 0.05, 0.03, 0.3, wk.y - 0.12, -0.155, BARS); G.box(0.03, 0.04, 0.03, 0.3, wk.y - 0.19, -0.16, LAMP, 0, true); G.box(0.2, 0.05, 0.06, 0.25, 0, -0.19, P1.coral); }
@@ -290,15 +309,17 @@ function node3(G: Fr, k: NodeKind, S: Sway) {
   G.cyl(r + 0.03, r + 0.04, 0.1, 10, 0, 0, 0, P0.basalt);
   G.cyl(r, r, 0.68, 10, 0, 0.1, 0, P3.lime);
   for (const y of [0.3, 0.55]) G.cyl(r + 0.004, r + 0.004, 0.012, 10, 0, y, 0, P3.limeD);
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2 + 0.3; G.box(0.02, 0.07, 0.01, Math.sin(a) * (r + 0.002), 0.42, Math.cos(a) * (r + 0.002), BARS, a); }
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * PI * 2 + PI / 4; G.box(0.02, 0.07, 0.01, Math.sin(a) * (r + 0.002), 0.42, Math.cos(a) * (r + 0.002), BARS, a); }
+  // l'appareil de blocs de corail au pied du bastion
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * PI * 2 + PI / 4; G.box(0.12, 0.06, 0.01, Math.sin(a) * (r + 0.004), 0.12 + (i % 2) * 0.07, Math.cos(a) * (r + 0.004), i % 2 ? P1.coral : P1.coralD, a); }
   // la plate-forme qui couronne le bastion, son garde-corps, le toit de tôle arrondi sur quatre poteaux sculptés
   G.cyl(r + 0.04, r + 0.04, 0.03, 10, 0, 0.78, 0, P0.post);
   G.add(new THREE.TorusGeometry(r + 0.03, 0.005, 3, 10).rotateX(PI / 2), 0, 0.88, 0, P2.lashBlack);
-  for (let i = 0; i < 10; i++) { const a = (i / 10) * PI * 2; G.box(0.006, 0.08, 0.006, Math.cos(a) * (r + 0.03), 0.81, Math.sin(a) * (r + 0.03), P2.lashBlack); }
-  for (const [x, z] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) carvedPost(G.sub(0, 0.81, 0), x, z, 0.24, 0.011, false);
+  for (const [x, z] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) lightPost(G.sub(0, 0.81, 0), x, z, 0.24, 0.011);
   ironRoof(G.sub(0, 1.05, 0), 0.04, 0.27, 0.2, P3.paintRust);
-  G.fig(0.06, 0.06, P3.paintBlue, 0.6, false, 'idle', 0.81);
-  if (k !== 'junction') rampFlag(G, S, -0.18, 0.81, 0.18, 0.42);
+  // la sentinelle au bord du dehors, son fusil, et le drapeau du blason
+  G.fig(0.1, 0.2, P3.paintBlue, 0.4, false, 'idle', 0.81); G.box(0.006, 0.2, 0.006, 0.14, 0.86, 0.2, BARS);
+  rampFlag(G, S, -0.18, 0.81, 0.18, 0.42);
 }
 
 /** Le raccord d'un bras à une tour de garde voisine : le mur continue jusqu'à la face de la tour, une porte y est percée */
