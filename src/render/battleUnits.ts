@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Hell, HellEvent, DemonKind, DEMONS } from '../sim/hell';
 import { caveLit } from './caveLight';
 import { CombatFx } from './combatFx';
+import { currentCiv } from '../civ';
 import { makeSoldier, soldierStep, Soldier, SoldierRole } from './soldiers';
 import { peopleRole } from './peopleSoldiers';
 import { makeRider, rideStep, Rider } from './riders';
@@ -432,6 +433,9 @@ export class BattleLayer {
           if (tank) { this.fx.blast(mx, my, mz, dx, dz); this.fx.tracer(mx, my, mz, ev.x1, y1, ev.z1, this.age >= 5 ? 0x5af0ff : 0xffc86a, 16); this.fx.hit(ev.x1, y1, ev.z1, this.age >= 5 ? 0x5af0ff : 0xffc070, 10, 'shot'); }
           else if (this.age >= 5) { this.fx.flash(mx, my, mz, 0x5af0ff); this.fx.tracer(mx, my, mz, ev.x1, y1, ev.z1, 0x5af0ff, 20); this.fx.hit(ev.x1, y1, ev.z1, 0x5af0ff, 8, 'shot'); }
           else { this.fx.shot(mx, my, mz, ev.x1, y1, ev.z1); this.fx.puff(mx + (dx / d) * 0.1, my, mz + (dz / d) * 0.1, this.age >= 4 ? 2 : 5); }
+        } else if (!ev.fire && currentCiv() === 'polynesiens' && (!su || (su.side === 'player' && su.kind === 'archer'))) {
+          // (une partie mahina : le frondeur, et la tour de garde, lancent une pierre ronde)
+          this.fx.stone(ev.x0, y0, ev.z0, ev.x1, y1, ev.z1);
         } else this.fx.arrow(ev.x0, y0, ev.z0, ev.x1, y1, ev.z1, ev.fire);
       } else if (ev.type === 'death') {
         const y = this.groundY(ev.x, ev.z) + 0.2;

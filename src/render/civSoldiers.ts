@@ -18,7 +18,7 @@ export const MAHINA_SKINS = [0xa8744e, 0xb07a52, 0x9a6a44, 0xb8845a];
 /** (la couleur de peau que `makeSoldier` remplace par le teint du soldat) */
 const SKIN = 0xe8b894;
 const BODY = 0xa8744e, HAIR = 0x1e1814, TAPA = 0xe8dcc0, TAPA_B = 0x7a4a2e, SENNIT = 0xb8955a, WOOD = 0x5a3a24, WOOD_L = 0x8a6038;
-const FLAX = 0x8a6a3a, FEATHER = 0xf0ece0, WHITE = 0xf0ece0, NACRE = 0xe8e4f0, NACRE_D = 0xb8b0c8, NEON = 0x9a8cff, LEATHER = 0x5a3e2c;
+const JADE = 0x4a8a5a, FLAX = 0x8a6a3a, FEATHER = 0xf0ece0, WHITE = 0xf0ece0, NACRE = 0xe8e4f0, NACRE_D = 0xb8b0c8, NEON = 0x9a8cff, LEATHER = 0x5a3e2c;
 const dark = (c: number, k: number) => (isTeam(c) ? teamShade(c, k) : new THREE.Color(c).multiplyScalar(k).getHex());
 
 // ---------- Les pièces ----------
@@ -101,48 +101,132 @@ function taiaha(p: Parts) {
   p.box(0.013, 0.008, 0.013, 0, 0.176, 0, TEAM_B);
 }
 
+/** La massue courte et plate de pierre verte des pā (mere), son cordon au poignet */
+function mere(p: Parts) {
+  p.box(0.012, 0.03, 0.012, 0, -0.01, 0, WOOD);
+  p.add(new THREE.CylinderGeometry(0.018, 0.012, 0.075, 6).scale(1, 1, 0.35), 0, 0.055, 0, JADE);
+  p.add(new THREE.CylinderGeometry(0.003, 0.018, 0.016, 6).scale(1, 1, 0.35), 0, 0.1, 0, JADE);
+  p.box(0.004, 0.024, 0.004, 0.008, -0.022, 0, SENNIT);
+}
+
+/** La cuirasse de bourre de coco tressée (fantassin de l'Antiquité) : le plastron épais, ses rangs de tressage, le haut col dans le dos */
+function fibreArmour(p: Parts) {
+  p.box(0.086, 0.09, 0.06, 0, 0.11, 0, SENNIT);
+  for (let k = 0; k < 4; k++) p.add(new THREE.BoxGeometry(0.088, 0.006, 0.062), 0, 0.12 + k * 0.022, 0, dark(SENNIT, 0.62), 0, false, k % 2 ? 0.25 : -0.25);
+  p.box(0.07, 0.05, 0.014, 0, 0.19, -0.03, SENNIT);
+  p.box(0.072, 0.006, 0.016, 0, 0.215, -0.03, dark(SENNIT, 0.62));
+  for (const s of [-1, 1]) p.box(0.026, 0.026, 0.05, s * 0.05, 0.18, 0, dark(SENNIT, 0.85));
+}
+
+/** Le manteau de lin (kaitaka) des pā : il tombe des épaules dans le dos, la bordure tissée (tāniko) aux couleurs du blason */
+function flaxCloak(p: Parts) {
+  p.box(0.1, 0.14, 0.012, 0, 0.065, -0.034, TAPA);
+  p.box(0.102, 0.022, 0.014, 0, 0.06, -0.034, TEAM_A);
+  for (let k = 0; k < 5; k++) p.add(new THREE.CircleGeometry(0.008, 3), -0.04 + k * 0.02, 0.06, -0.0415, k % 2 ? HAIR : WHITE, Math.PI, false, k % 2 ? Math.PI / 2 : -Math.PI / 2);
+  for (const s of [-1, 1]) p.box(0.022, 0.03, 0.056, s * 0.046, 0.185, -0.004, TAPA);
+  p.box(0.07, 0.012, 0.012, 0, 0.198, 0.024, TEAM_A);
+  p.box(0.012, 0.012, 0.006, 0.026, 0.19, 0.03, JADE);
+}
+
+/** Le poncho de tapa (tiputa) du frondeur : il couvre le buste devant et derrière, ses motifs en dents et en losanges */
+function tiputa(p: Parts, c: number, motif: number) {
+  p.box(0.09, 0.11, 0.064, 0, 0.1, 0, c);
+  p.box(0.1, 0.024, 0.066, 0, 0.18, 0, c);
+  for (const z of [0.0325, -0.0325]) for (let k = 0; k < 4; k++) {
+    p.add(new THREE.CircleGeometry(0.009, 3), -0.03 + k * 0.02, 0.115, z * 1.02, motif, z < 0 ? Math.PI : 0, false, Math.PI / 2);
+    p.add(new THREE.CircleGeometry(0.007, 4), -0.03 + k * 0.02, 0.15, z * 1.02, k % 2 ? motif : TEAM_A, z < 0 ? Math.PI : 0);
+  }
+  p.box(0.092, 0.008, 0.066, 0, 0.095, 0, motif);
+}
+
+/** Le bouclier tressé de pandanus, rond et bombé, sa bordure au blason (le lancier ; le bras gauche le porte) */
+function wovenShield(era: number) {
+  return (p: Parts) => {
+    const r = era >= 2 ? 0.05 : 0.044;
+    p.add(new THREE.CylinderGeometry(r, r, 0.012, 10).rotateZ(Math.PI / 2), 0.012, -0.04, 0.01, era >= 2 ? FLAX : 0xc8a868);
+    p.add(new THREE.TorusGeometry(r, 0.006, 3, 10).rotateY(Math.PI / 2), 0.012, -0.04, 0.01, TEAM_EMBLEM);
+    for (let k = 0; k < 3; k++) p.add(new THREE.TorusGeometry(r * (0.3 + k * 0.22), 0.002, 3, 10).rotateY(Math.PI / 2), 0.019, -0.04, 0.01, dark(FLAX, 0.6));
+    p.add(new THREE.IcosahedronGeometry(0.01, 0), 0.02, -0.04, 0.01, era >= 2 ? JADE : SENNIT);
+  };
+}
+
+/** La crête de plumes noires du lancier, en éventail sur le crâne, son bandeau au blason */
+function featherCrest(p: Parts, era: number) {
+  p.box(0.046, 0.012, 0.046, 0, 0.236, -0.002, HAIR);
+  p.box(0.048, 0.008, 0.048, 0, 0.24, -0.002, TEAM_B);
+  const n = era >= 2 ? 7 : 5;
+  for (let k = 0; k < n; k++) { const a = (k / (n - 1) - 0.5) * 1.3; p.add(new THREE.BoxGeometry(0.008, 0.05, 0.004).translate(0, 0.025, 0), Math.sin(a) * 0.02, 0.244, -0.004, k % 2 ? HAIR : era >= 2 ? WHITE : dark(HAIR, 1.8), 0, false, -a); }
+}
+
 // ---------- Les tenues des premiers âges ----------
 
-/** Le fantassin : pagne de tapa (puis jupe de lanières aux pā), écharpe au blason, massue */
+/**
+ * Le fantassin, à la massue : pagne de tapa, buste nu (0) ; cuirasse de bourre de coco tressée, écharpe au blason (1) ;
+ * manteau de lin à bordure au blason, jupe de lanières, massue de pierre verte (2)
+ */
 function warrior(era: number): Kit {
   return {
     leg: SKIN, boot: BODY, hip: TAPA, torso: BODY, arm: SKIN, hand: SKIN, hold: 'blade',
     dress(p) {
       bareChest(p);
-      if (era >= 2) flaxKilt(p); else tapaWrap(p);
-      sash(p);
-      necklace(p);
+      if (era >= 2) { flaxKilt(p); flaxCloak(p); }
+      else { tapaWrap(p); if (era >= 1) { fibreArmour(p); sash(p); } else necklace(p); }
     },
-    shin(p) { p.box(0.032, 0.006, 0.036, 0, -0.04, 0, SENNIT); },
-    sleeve(p) { p.box(0.026, 0.008, 0.03, 0, -0.012, 0, SENNIT); },
+    shin(p) { p.box(0.032, 0.006, 0.036, 0, -0.04, 0, SENNIT); if (era >= 1) p.box(0.033, 0.006, 0.037, 0, -0.06, 0, era >= 2 ? TEAM_A : SENNIT); },
+    sleeve(p) { p.box(0.026, 0.008, 0.03, 0, -0.012, 0, era >= 2 ? JADE : SENNIT); },
     head(p) { topknot(p, era >= 1); },
-    right: club,
-    left() { /* la main gauche est libre : pas de bouclier chez les Mahina */ },
+    right: era >= 2 ? mere : club,
+    left() { /* la main gauche est libre : le fantassin se bat à deux mains */ },
   };
 }
 
-/** Le lancier : même tenue, la lance barbelée, un petit poignard de dents de requin à la ceinture */
+/**
+ * Le lancier : pagne sombre et courte pèlerine de tapa brune, la lance barbelée (0) ; puis le bouclier tressé de pandanus et
+ * la crête de plumes noires (1) ; aux pā, jupe de lanières, bouclier de lin à bossette de jade, crête noire et blanche (2)
+ */
 function spearWarrior(era: number): Kit {
-  const w = warrior(era);
   return {
-    ...w, hold: 'spear',
-    dress(p) { w.dress(p); p.add(new THREE.BoxGeometry(0.01, 0.04, 0.006), -0.046, 0.11, 0.01, WOOD, 0, false, 0, 0.3); },
+    leg: SKIN, boot: BODY, hip: TAPA_B, torso: BODY, arm: SKIN, hand: SKIN, hold: 'spear',
+    dress(p) {
+      bareChest(p);
+      if (era >= 2) flaxKilt(p); else tapaWrap(p, TEAM_A);
+      if (era < 2) p.box(0.087, 0.05, 0.061, 0, 0.09, 0, TAPA_B);
+      // la pèlerine de tapa brune sur les épaules, son liseré au blason
+      p.box(0.096, 0.034, 0.064, 0, 0.18, 0, era >= 2 ? HAIR : TAPA_B);
+      p.box(0.098, 0.006, 0.066, 0, 0.165, 0, TEAM_A);
+      p.add(new THREE.BoxGeometry(0.01, 0.04, 0.006), -0.046, 0.11, 0.01, WOOD, 0, false, 0, 0.3);
+    },
+    shin(p) { p.box(0.032, 0.012, 0.036, 0, -0.03, 0, HAIR); },
+    sleeve(p) { p.box(0.026, 0.01, 0.03, 0, -0.03, 0, HAIR); },
+    head(p) { featherCrest(p, era); },
     right: woodSpear,
+    left: era >= 1 ? wovenShield(era) : () => { /* pas de bouclier au début */ },
   };
 }
 
-/** Le frondeur (à la place de l'archer) : la fronde de fibre tressée dans la main droite, la bourse de pierres rondes à gauche */
+/**
+ * Le frondeur (à la place de l'archer) : poncho de tapa crème à motifs bruns (tiputa), la fronde de rechange enroulée autour
+ * de la tête, la bourse de pierres ; aux pā, poncho teint à l'ocre et jupe de lanières
+ */
 function slinger(era: number): Kit {
-  const w = warrior(era);
+  const poncho = era >= 2 ? 0xc8783a : TAPA, motif = era >= 2 ? HAIR : TAPA_B;
   return {
-    ...w, hold: 'blade',
+    leg: SKIN, boot: BODY, hip: TAPA, torso: poncho, arm: SKIN, hand: SKIN, hold: 'blade',
     dress(p) {
-      w.dress(p);
-      // la bourse de pierres à la hanche, la fronde de rechange enroulée autour de la tête
-      p.box(0.026, 0.03, 0.018, 0.046, 0.09, 0.012, SENNIT);
-      for (const x of [0.04, 0.052]) p.add(new THREE.IcosahedronGeometry(0.006, 0), x, 0.108, 0.012, 0x4a4744);
+      bareChest(p);
+      if (era >= 2) flaxKilt(p); else tapaWrap(p);
+      tiputa(p, poncho, motif);
+      // la bourse de pierres à la hanche
+      p.box(0.026, 0.03, 0.018, 0.048, 0.075, 0.016, SENNIT);
+      for (const x of [0.042, 0.054]) p.add(new THREE.IcosahedronGeometry(0.006, 0), x, 0.093, 0.016, 0x4a4744);
     },
-    head(p) { topknot(p, false); p.box(0.048, 0.004, 0.048, 0, 0.245, -0.002, SENNIT); },
+    shin(p) { p.box(0.032, 0.006, 0.036, 0, -0.05, 0, SENNIT); },
+    head(p) {
+      p.box(0.044, 0.01, 0.044, 0, 0.236, -0.002, HAIR);
+      p.box(0.044, 0.03, 0.01, 0, 0.212, -0.019, HAIR);
+      for (const y of [0.238, 0.244]) p.box(0.048, 0.004, 0.048, 0, y, -0.002, y > 0.24 ? TEAM_B : SENNIT);
+      p.box(0.004, 0.03, 0.004, 0.024, 0.22, -0.018, SENNIT);
+    },
     right(p) {
       // les deux cordons de la fronde, la poche de cuir au bout, la pierre dedans
       p.box(0.003, 0.09, 0.003, -0.004, 0.04, 0, SENNIT);
@@ -159,24 +243,31 @@ function slinger(era: number): Kit {
 
 /** Le champion des pā (le rôle du chevalier) : cape de plumes aux couleurs du blason, jupe de lanières, long bâton sculpté */
 function champion(): Kit {
-  const w = warrior(2);
   return {
-    ...w, hold: 'spear',
+    leg: SKIN, boot: BODY, hip: FLAX, torso: BODY, arm: SKIN, hand: SKIN, hold: 'spear',
     dress(p) {
       bareChest(p);
       flaxKilt(p);
-      // la cape de plumes (kahu huruhuru) : elle tombe des épaules dans le dos, rangs de plumes, bordure au blason
-      p.box(0.1, 0.15, 0.01, 0, 0.055, -0.034, FEATHER);
-      for (let k = 0; k < 4; k++) p.box(0.102, 0.008, 0.012, 0, 0.07 + k * 0.034, -0.034, k % 2 ? dark(FLAX, 0.8) : TAPA_B);
-      p.box(0.104, 0.014, 0.013, 0, 0.05, -0.034, TEAM_A);
-      for (const s of [-1, 1]) p.box(0.016, 0.03, 0.05, s * 0.05, 0.18, -0.004, FEATHER);
-      p.box(0.06, 0.012, 0.05, 0, 0.198, 0, TEAM_A);
+      // la cape de plumes (kahu huruhuru) : elle tombe des épaules jusqu'aux mollets, rangs de plumes, bordure au blason
+      p.box(0.11, 0.2, 0.012, 0, 0.0, -0.036, FEATHER);
+      for (let k = 0; k < 6; k++) p.box(0.112, 0.008, 0.014, 0, 0.02 + k * 0.032, -0.036, k % 2 ? dark(FLAX, 0.8) : TAPA_B);
+      p.box(0.114, 0.016, 0.015, 0, 0.0, -0.036, TEAM_A);
+      for (const s of [-1, 1]) { p.box(0.02, 0.05, 0.06, s * 0.052, 0.165, -0.006, FEATHER); p.box(0.021, 0.006, 0.061, s * 0.052, 0.142, -0.006, TEAM_A); }
+      p.box(0.06, 0.014, 0.05, 0, 0.198, 0, TEAM_A);
       necklace(p);
-      // le pendentif de jade vert (hei-tiki) sur la poitrine
-      p.box(0.012, 0.016, 0.004, 0, 0.165, 0.028, 0x4a8a5a);
+      // le pendentif de jade vert (hei-tiki) sur la poitrine, la ceinture tissée
+      p.box(0.014, 0.018, 0.004, 0, 0.165, 0.028, JADE);
+      p.box(0.086, 0.016, 0.06, 0, 0.13, 0, TEAM_B);
     },
-    head(p) { topknot(p, true); p.add(new THREE.BoxGeometry(0.006, 0.05, 0.012), -0.01, 0.282, -0.012, FEATHER, 0, false, 0.3, -0.3); },
+    shin(p) { p.box(0.032, 0.012, 0.036, 0, -0.03, 0, FEATHER); },
+    sleeve(p) { p.box(0.026, 0.012, 0.03, 0, -0.06, 0, JADE); },
+    head(p) {
+      topknot(p, true);
+      p.add(new THREE.BoxGeometry(0.006, 0.05, 0.012), -0.01, 0.282, -0.012, FEATHER, 0, false, 0.3, -0.3);
+      p.add(new THREE.BoxGeometry(0.004, 0.012, 0.012), 0.024, 0.222, 0, JADE);
+    },
     right: taiaha,
+    left() { /* le long bâton se tient à deux mains */ },
   };
 }
 
