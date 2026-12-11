@@ -153,23 +153,66 @@ export function shell(F: Fr, u: number, v: number, w: number, m: number, prof: n
  */
 export function fareRoof(F: Fr, u: number, v: number, w: number, m: number, R: number, H: number, o: { c?: number; ry?: number; lash?: number[]; ridge?: boolean; segs?: number; fringe?: boolean } = {}) {
   const c = o.c ?? P0.thatch, ry = o.ry ?? 0, segs = o.segs ?? 5;
-  shell(F, u, v, w, m, [[R, 0], [0, H]], c, { ry, segs });
+  shell(F, u, v, w, m, [[R, 0], [0, H]], dark(c, 0.8), { ry, segs });
   shell(F, u, v, w, m, [[R + 0.02, -0.035], [R * 0.6, H * 0.4 - 0.03]], dark(c, 0.72), { ry, segs });
-  const light = new THREE.Color(c).lerp(new THREE.Color(P0.thatchL), 0.35).getHex();
-  // les rangs de palmes, chacun posé un peu au-dessus du précédent
-  for (const [f, col] of [[0.25, dark(c, 0.94)], [0.5, light], [0.72, c]] as [number, number][]) shell(F, u, v, w, m, [[R * (1 - f) + 0.014, H * f], [0, H + 0.012 + f * 0.006]], col, { ry, segs });
+  // les rangs de palmes posés en bottes inégales qui se chevauchent, le rang de l'égout effiloché
+  const light = new THREE.Color(c).lerp(new THREE.Color(P0.thatchL), 0.5).getHex(), tints = [c, dark(c, 0.86), light, dark(c, 0.94), dark(light, 0.95)];
+  const rows = H > 0.22 ? 5 : H > 0.1 ? 4 : 3, seed = Math.round((R * 97 + H * 131 + m * 53) * 100);
+  thatchRows(F.sub(u, v, w, ry), m, R, H, rows, tints, segs, seed);
   // la frange : des mèches de palmes qui pendent sous l'égout
   if (o.fringe !== false) {
     const G = F.sub(u, v, w, ry);
-    stadium(m, R + 0.012, segs * 2).forEach(([a, b], i) => { if (i % 2 === 0) G.box(0.018, 0.04, 0.006, a, -0.05, b, dark(c, 0.62 + (i % 3) * 0.06), Math.atan2(a - Math.max(-m / 2, Math.min(m / 2, a)), b)); });
+    stadium(m, R + 0.016, segs * 2).forEach(([a, b], i) => { if (i % 2 === 0) G.box(0.018, 0.035 + hash2(i, 1, seed) * 0.025, 0.006, a, -0.05, b, dark(c, 0.62 + (i % 3) * 0.06), Math.atan2(a - Math.max(-m / 2, Math.min(m / 2, a)), b)); });
   }
+  const G = F.sub(u, v, w, ry);
+  // le boudin de palmes qui coiffe le faîte (ou le toupet d'un toit rond)
+  if (m > 0.01) G.add(new THREE.CylinderGeometry(0.024, 0.024, m + 0.03, 6).rotateZ(Math.PI / 2).scale(1, 0.8, 1), 0, H - 0.004, 0, dark(c, 0.78));
+  else G.add(new THREE.ConeGeometry(0.035, 0.06, 6).translate(0, 0.03, 0), 0, H - 0.02, 0, dark(c, 0.78));
   if (o.ridge === false) return;
-  const G = F.sub(u, v, w, ry), L = m + 0.1;
+  const L = m + 0.1;
   G.rod(0.012, L, 0, H + 0.02, 0, P0.postD);
   for (const s of [-1, 1]) G.add(new THREE.CylinderGeometry(0.009, 0.012, 0.09, 4).translate(0, 0.045, 0), s * L / 2, H + 0.015, 0, P0.postD, 0, false, -s * 0.9);
   const lash = o.lash ?? [P0.sennit];
   const n = Math.max(2, Math.round(L / 0.09));
   for (let i = 0; i <= n; i++) G.add(new THREE.CylinderGeometry(0.016, 0.016, 0.014, 6).rotateZ(Math.PI / 2), -L / 2 + 0.03 + (i * (L - 0.06)) / n, H + 0.02, 0, lash[i % lash.length]);
+}
+
+/** Le tour d'un stade de rayon r, les côtés droits recoupés tous les ~8 cm (même nombre de points à tout rayon) */
+export function perim(m: number, r: number, segs: number): [number, number][] {
+  const out: [number, number][] = [], ns = m > 0.01 ? Math.max(1, Math.round(m / 0.08)) : 1;
+  for (let i = 0; i <= segs; i++) { const a = -Math.PI / 2 + (i / segs) * Math.PI; out.push([m / 2 + r * Math.cos(a), r * Math.sin(a)]); }
+  for (let k = 1; k < ns; k++) out.push([m / 2 - (k * m) / ns, r]);
+  for (let i = 0; i <= segs; i++) { const a = Math.PI / 2 + (i / segs) * Math.PI; out.push([-m / 2 + r * Math.cos(a), r * Math.sin(a)]); }
+  for (let k = 1; k < ns; k++) out.push([-m / 2 + (k * m) / ns, -r]);
+  return out;
+}
+
+/**
+ * Rangs de chaume sur un toit en stade (rayon R à l'égout, faîte de longueur m à la hauteur H) : chaque rang est une
+ * suite de bottes de teintes inégales, un peu soulevées, qui chevauchent le rang du dessous ; celles de l'égout
+ * descendent plus ou moins bas
+ */
+export function thatchRows(G: Fr, m: number, R: number, H: number, rows: number, tints: number[], segs: number, seed: number) {
+  const at = (t: number) => perim(m, R * (1 - t), segs * 2);
+  for (let j = 0; j < rows; j++) {
+    const t0 = j / rows - (j ? 0.04 : 0), t1 = Math.min(0.96, (j + 1) / rows + 0.06), lo = at(t0), hi = at(t1), lift = 0.024 - j * 0.0025;
+    for (let k = 0; k < lo.length; k++) {
+      const k2 = (k + 1) % lo.length, a0 = lo[k], a1 = lo[k2];
+      if (Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) < 1e-5) continue;
+      const h = (q: number) => hash2(k, j * 5 + q, seed), drop = (j === 0 ? 0.008 : 0.002) + h(1) * (j === 0 ? 0.02 : 0.012), out = lift + h(2) * 0.008;
+      const push = (p: [number, number], d: number): number[] => { const cx = Math.max(-m / 2, Math.min(m / 2, p[0])), dx = p[0] - cx, dz = p[1], l = Math.hypot(dx, dz) || 1; return [p[0] + (dx / l) * d, 0, p[1] + (dz / l) * d]; };
+      const b0 = push(a0, out), b1 = push(a1, out), c0 = push(hi[k], out * 0.35), c1 = push(hi[k2], out * 0.35), i0 = push(a0, 0), i1 = push(a1, 0);
+      b0[1] = b1[1] = i0[1] = i1[1] = H * t0 - drop; c0[1] = c1[1] = H * t1;
+      const mid = [(b0[0] + b1[0]) / 2, (b0[2] + b1[2]) / 2], ox = mid[0] - Math.max(-m / 2, Math.min(m / 2, mid[0])), oz = mid[1];
+      const ux = b1[0] - b0[0], uy = b1[1] - b0[1], uz = b1[2] - b0[2], vx = c1[0] - b0[0], vy = c1[1] - b0[1], vz = c1[2] - b0[2];
+      const nx = uy * vz - uz * vy, nz = ux * vy - uy * vx, flip = nx * ox + nz * oz < 0;
+      // le dessus de la botte, puis sa tranche sous le bord, qui fait l'ombre du rang
+      const pos = flip ? [...b0, ...c1, ...b1, ...b0, ...c0, ...c1, ...b0, ...b1, ...i1, ...b0, ...i1, ...i0] : [...b0, ...b1, ...c1, ...b0, ...c1, ...c0, ...b0, ...i1, ...b1, ...b0, ...i0, ...i1];
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      G.add(g, 0, 0, 0, tints[Math.floor(h(3) * tints.length)]);
+    }
+  }
 }
 
 /** Paepae : plateforme de basalte en assises de deux tons, dalle du dessus, marche devant (largeur le long de x) */
@@ -309,8 +352,19 @@ export function granary(F: Fr, u: number, w: number, roof: number) {
 export function ironRoof(F: Fr, m: number, R: number, H: number, c: number) {
   shell(F, 0, 0, 0, m, [[R, 0], [R * 0.45, H * 0.62], [0, H]], c);
   shell(F, 0, -0.012, 0, m, [[R + 0.012, 0], [R + 0.004, 0.012]], dark(c, 0.7));
-  for (let k = 0; k < 4; k++) { const x = -m / 2 + (k * m) / 3; F.add(new THREE.BoxGeometry(0.008, 0.006, R * 1.15).translate(0, 0, R * 0.55), x, H * 0.28, 0, dark(c, 0.8), 0, false, 0); }
-  F.rod(0.008, m + 0.02, 0, H, 0, dark(c, 0.7));
+  // les joints des feuilles de tôle, puis les nervures des deux longs pans, du bas jusqu'au faîte
+  for (const f of [0.3, 0.62]) shell(F, 0, H * 0.62 * f, 0, m, [[R - R * 0.55 * f + 0.004, 0], [R - R * 0.55 * f - 0.002, 0.01]], dark(c, 0.78));
+  const gap = m > 0.8 ? 0.1 : 0.055, n = Math.max(2, Math.round(m / gap));
+  for (let k = 0; k <= n; k++) for (const t of [-1, 1]) for (const [r0, y0, r1, y1] of [[R, 0, R * 0.45, H * 0.62], [R * 0.45, H * 0.62, 0.01, H]]) {
+    // une bande plate de deux triangles, tournée vers le ciel, au lieu d'une baguette : six fois moins lourd. La pente est
+    // cuite dans la pièce : le rx de Parts tourne autour de l'axe x du monde, pas du repère, et partirait de travers
+    const dz = t * (r1 - r0), dy = y1 - y0, L = Math.hypot(dz, dy), a = Math.atan2(-dy, dz);
+    F.add(new THREE.PlaneGeometry(0.008, L).rotateX(Math.cos(a) >= 0 ? -Math.PI / 2 : Math.PI / 2).translate(0, Math.cos(a) >= 0 ? 0.005 : -0.005, L / 2).rotateX(a), -m / 2 + (k * m) / n, y0, t * r0, dark(c, k % 2 ? 0.8 : 0.88));
+  }
+  // les traînées de rouille, le faîtage, les gouttières
+  for (let k = 0; k < Math.max(2, n / 3); k++) { const x = -m / 2 + hash2(k, 1, Math.round(m * 100)) * m; F.add(new THREE.PlaneGeometry(0.02, R * 0.45).rotateX(Math.PI / 2).translate(0, -0.006, R * 0.22).rotateX(Math.atan2(-H * 0.62, -R * 0.55)), x, 0.0, R * 0.98, P3.ironRust); }
+  F.rod(0.01, m + 0.03, 0, H, 0, dark(c, 0.7));
+  for (const t of [-1, 1]) F.rod(0.007, m + 0.02, 0, -0.014, t * (R + 0.014), dark(c, 0.6));
 }
 
 // ---------- Les formes des âges suivants (simples au départ, chaque vague les enrichit) ----------
@@ -331,6 +385,8 @@ export function nacreShell(F: Fr, u: number, v: number, w: number, m: number, R:
   shell(F, u, v, w, m, [[R * 0.8, 0], [R, H * 0.3], [R * 0.9, H * 0.75], [R * 0.68, H]], c, { segs: 4, ry: o.ry, cap: 'both' });
   shell(F, u, v + H * 0.32, w, m, [[R + 0.006, 0], [R + 0.006, H * 0.22]], P5.pearlGlass, { segs: 4, ry: o.ry, glow: true });
   if (o.neon !== false) shell(F, u, v + H * 0.72, w, m, [[R * 0.92 + 0.004, 0], [R * 0.92 + 0.004, 0.008]], P5.neon, { segs: 4, ry: o.ry, glow: 'neon' });
+  // les rangs du tressage, plus sombres
+  for (const [f, k] of [[0.12, 0.85], [0.6, 0.88], [0.9, 0.85]]) shell(F, u, v + H * f, w, m, [[R * (f < 0.3 ? 0.88 : f < 0.7 ? 0.98 : 0.74) + 0.006, 0], [R * (f < 0.3 ? 0.9 : f < 0.7 ? 0.96 : 0.72) + 0.006, 0.01]], dark(c, k), { segs: 4, ry: o.ry });
 }
 
 /** Voile solaire en pince de crabe sur son mât, comme une voile de pirogue (h : hauteur de la voile, ry : son cap) */

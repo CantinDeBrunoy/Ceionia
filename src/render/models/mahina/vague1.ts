@@ -189,10 +189,16 @@ function house4(F: Fr, o: ModelOpts) {
   // le grand toit en coque, inspiré du fale, ses côtes de bois sous l'avancée, les panneaux solaires
   shell(G, 0, 0.24, 0, 0.34, [[0.29, 0], [0.26, 0.035], [0.17, 0.08], [0.06, 0.105], [0, 0.11]], roofC, { segs: 6 });
   shell(G, 0, 0.226, 0, 0.34, [[0.3, 0], [0.295, 0.016]], wood ? P4.glulamD : P4.concreteD, { segs: 6 });
+  // les rangs de bardeaux de bois (ou les joints du béton), les deux lucarnes, la gouttière
+  const prof = [[0.29, 0], [0.26, 0.035], [0.17, 0.08], [0.06, 0.105], [0, 0.11]];
+  const rAt = (y: number) => { for (let k = 1; k < prof.length; k++) if (y <= prof[k][1]) { const [r0, y0] = prof[k - 1], [r1, y1] = prof[k]; return r0 + ((r1 - r0) * (y - y0)) / (y1 - y0); } return 0; };
+  for (const y of wood ? [0.012, 0.026, 0.042, 0.058, 0.074, 0.09] : [0.03, 0.07]) shell(G, 0, 0.24 + y, 0, 0.34, [[rAt(y) + 0.004, 0], [rAt(y + 0.006) + 0.002, 0.006]], wood ? (y * 1000) % 2 ? P4.glulamD : dark(P4.glulam, 0.9) : P4.concreteD, { segs: 6 });
+  for (const x of [-0.1, 0.1]) { G.add(new THREE.BoxGeometry(0.08, 0.012, 0.06), x, 0.338, 0.06, P4.glass, 0, true, 0, -0.35); G.add(new THREE.BoxGeometry(0.09, 0.008, 0.07), x, 0.333, 0.06, P4.glulamD, 0, false, 0, -0.35); }
+  G.rod(0.006, 0.36, 0, 0.226, 0.305, P4.steel); G.rod(0.006, 0.36, 0, 0.226, -0.305, P4.steel);
   // les côtes de bois lamellé qui enjambent le toit, et leur bouquet dressé au pignon, comme les cases du Centre Tjibaou
   for (const x of [-0.12, 0, 0.12]) for (const [r0, y0, r1, y1] of [[0.29, 0, 0.17, 0.08], [0.17, 0.08, 0, 0.11]]) for (const t of [-1, 1]) {
     const dz = t * (r1 - r0), dy = y1 - y0, L = Math.hypot(dz, dy);
-    G.add(new THREE.BoxGeometry(0.014, 0.012, L).translate(0, 0.008, L / 2), x, 0.24 + y0, t * r0, P4.glulamD, 0, false, 0, Math.atan2(-dy, dz));
+    G.add(new THREE.BoxGeometry(0.014, 0.012, L).translate(0, 0.008, L / 2).rotateX(Math.atan2(-dy, dz)), x, 0.24 + y0, t * r0, P4.glulamD);
   }
   for (let k = 0; k < 5; k++) G.box(0.016, 0.22 + k * 0.05 - Math.abs(k - 2) * 0.06, 0.012, -side * (0.42 + Math.abs(k - 2) * 0.01), 0.18, -0.1 + k * 0.05, P4.glulam);
   for (const [a, b] of stadium(0.3, 0.27, 3)) G.add(new THREE.BoxGeometry(0.012, 0.012, 0.1).translate(0, 0, -0.05), a, 0.235, b, P4.glulamD, Math.atan2(a, b));
@@ -236,8 +242,10 @@ function house5(F: Fr, o: ModelOpts) {
     const ry = kind === 1 ? i * 0.45 : 0, garden = kind === 2 ? 0.05 : 0.03;
     shell(F, 0, y, -0.04, m, [[r * 0.82, 0], [r, step * 0.3], [r * 0.9, step * 0.75], [r * 0.7, step]], c, { segs: 4, ry, cap: i === n - 1 ? 'top' : undefined });
     shell(F, 0, y + step * 0.32, -0.04, m, [[r + 0.006, 0], [r + 0.006, step * 0.22]], P5.pearlGlass, { segs: 4, ry, glow: true });
-    if (i % 2 === 0 || kind === 2) shell(F, 0, y + step * 0.02, -0.04, m, [[r * 0.86 + garden, 0], [r * 0.86 + garden, 0.03]], P5.algae, { segs: 4, ry });
+    if (i % 2 === 0 || (kind === 2 && (n <= 8 || i % 3 === 1))) shell(F, 0, y + step * 0.02, -0.04, m, [[r * 0.86 + garden, 0], [r * 0.86 + garden, 0.03]], P5.algae, { segs: 4, ry });
     if (i % 3 === 1) shell(F, 0, y + step * 0.72, -0.04, m, [[r * 0.92 + 0.004, 0], [r * 0.92 + 0.004, 0.008]], P5.neon, { segs: 4, ry, glow: 'neon' });
+    // les rangs du tressage de la coque, plus sombres, en haut et en bas
+    for (const [f0, f1] of (n > 8 ? (i % 2 ? [] : [[0.12, 0.82]]) : [[0.12, 0.82], [0.88, 0.85]])) shell(F, 0, y + step * f0, -0.04, m, [[r * (f0 < 0.5 ? 0.88 : 0.86) + 0.006, 0], [r * (f0 < 0.5 ? 0.9 : 0.84) + 0.006, 0.01]], dark(c, f1), { segs: 4, ry });
   }
   // au sommet : le mât et la voile solaire en pince de crabe
   const top = 0.26 + n * step;
@@ -258,8 +266,8 @@ function house5(F: Fr, o: ModelOpts) {
   for (let i = 0; i < n; i++) {
     const kind = v % 3, t = i / n, r = 0.25 - t * (kind === 2 ? 0.04 : 0.09), m = 0.14 - t * 0.06, ry = kind === 1 ? i * 0.45 : 0, y = 0.26 + i * step + step * 0.55;
     const W = F.sub(0, 0, -0.04, ry);
-    for (const [a, b] of stadium(m, r * 0.97, 2)) { const ang = Math.atan2(a - Math.sign(a) * Math.min(Math.abs(a), m / 2), b); W.box(0.05, step * 0.2, 0.006, a, y, b, i % 2 ? 0x3e5f86 : 0x4a6a92, ang, true); }
-    if (i % 2) for (const [a, b] of stadium(m, r + 0.03, 1)) W.sphere(0.032, a, 0.26 + i * step + step * 0.08, b, (i + a) % 2 > 1 ? 0x5fa84a : 0x4f8a3e, 0.65);
+    for (const [a, b] of stadium(m, r * 0.97, n > 8 ? 1 : 2)) { const ang = Math.atan2(a - Math.sign(a) * Math.min(Math.abs(a), m / 2), b); W.box(0.05, step * 0.2, 0.006, a, y, b, i % 2 ? 0x3e5f86 : 0x4a6a92, ang, true); }
+    if (n > 8 ? i % 3 === 1 : i % 2) for (const [a, b] of stadium(m, r + 0.03, 1)) W.sphere(0.032, a, 0.26 + i * step + step * 0.08, b, (i + a) % 2 > 1 ? 0x5fa84a : 0x4f8a3e, 0.65);
   }
 }
 
@@ -362,7 +370,7 @@ function gather2(F: Fr, o: ModelOpts) {
   sand(F, seed, 4, 1.25);
   // le pā sur sa butte : la terrasse haute et sa palissade, la grande maison de réunion à pignon et porche
   terrace(F, 0, -0.62, 2.7, 1.5, 0.12, seed);
-  palisade(F, [[-1.38, 0.1], [-1.38, -1.4], [1.38, -1.4], [1.38, 0.1]], 0.24, 0.085, 7);
+  palisade(F, [[-1.38, 0.1], [-1.38, -1.4], [1.38, -1.4], [1.38, 0.1]], 0.24, 0.1, 6);
   const T = F.sub(0, 0.128, 0);
   whare(T, 0, -0.66, { wd: 0.86, d: 0.96, h: 0.3, porch: 0.24 });
   for (const sx of [-1, 1]) { carvedPost(T, sx * 0.26, -0.12, 0.3, 0.02); T.fig(sx * 0.18, 0.0, cloth(2, sx + 3), 0, true); }
@@ -370,7 +378,7 @@ function gather2(F: Fr, o: ModelOpts) {
   // devant, la place nue (marae) où l'on accueille les invités, et sa porte sculptée dans la palissade basse
   F.box(2.5, 0.01, 1.2, 0, 0, 0.8, 0xa58a62);
   for (const sx of [-1, 1]) {
-    palisade(F, [[sx * 1.38, 1.38], [sx * 0.32, 1.38]], 0.18, 0.085, 5);
+    palisade(F, [[sx * 1.38, 1.38], [sx * 0.32, 1.38]], 0.18, 0.1, 5);
     F.box(0.07, 0.6, 0.06, sx * 0.22, 0, 1.38, PA.red);
     F.sphere(0.04, sx * 0.22, 0.64, 1.38, PA.redD, 1.25);
     for (const k of [0.2, 0.38]) F.add(new THREE.CircleGeometry(0.008, 5), sx * 0.22 + sx * 0.012, k + 0.1, 1.412, P1.nacre);

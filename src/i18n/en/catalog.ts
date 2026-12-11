@@ -851,6 +851,11 @@ registerDict('catalog', {
   'Résidence à grand toit': 'Great-roof residence', 'Tour-récif': 'Reef tower',
   'Place des danses': 'Dance ground', 'Grande place des fêtes': 'Great festival ground',
   'Coupe des cocotiers': 'Palm cutters', 'Taille du basalte': 'Basalt cutting', 'Carrière de corail': 'Coral quarry', 'Chantier des pirogues': 'Canoe yard',
+  // vague 2 : lieu de culte, atelier, champ, point d'eau
+  'Marae': 'Marae', 'Grand marae': 'Great marae', 'Temple de corail': 'Coral church', 'Dôme des étoiles': 'Dome of the stars',
+  'Tailleur d’herminettes': 'Adze maker', 'Atelier de tapa': 'Tapa workshop', 'Atelier des sculpteurs': 'Carvers’ workshop',
+  'Jardin d’ignames': 'Yam garden', 'Tarodière': 'Taro patch', 'Jardins en terrasses': 'Terraced gardens', 'Séchoir à coprah': 'Copra dryer',
+  'Source captée': 'Tapped spring', 'Citerne de pierre': 'Stone cistern',
   // vague 3 : soins, écoles, résidence du grand chef, râperie
   'Fare des remèdes': 'House of remedies', 'Maison des soins': 'House of care',
   'École des navigateurs': 'School of navigators', 'Maison du savoir': 'House of learning',
