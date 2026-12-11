@@ -3,7 +3,7 @@
 > Fichiers (rien n'est codé : cette bible prépare le chantier) : ce qu'il faudra habiller, `src/sim/staff.ts`, `src/render/founderStaff.ts`, `src/staffCine.ts`, `src/staffStage.ts`, `src/portalCine.ts`, `src/portalStage.ts`, `src/sim/hell.ts` (`DEMONS`), `src/world/hell.ts` (`HELL_ZONES`, sites), `src/render/battleUnits.ts` (`demonParts`), `src/render/hellView.ts`, `src/render/hellSites.ts`, `src/render/hellDecor.ts`, `src/render/hellCritters.ts`, `src/kingdomEnd.ts`, `src/kingdomStage.ts`, `src/ui/command.ts` (frise), `src/ui/staffIcon.ts`, `src/audio/audio.ts`, `src/i18n/data.ts` (`byCiv`), `src/i18n/en/war.ts`
 > Voir aussi : [civ-polynesiens.md](civ-polynesiens.md) (le peuple), [lore-enfers.md](lore-enfers.md) (le bâton et le vol), [enfers.md](enfers.md) (zones, bastions, base), [fin-du-royaume.md](fin-du-royaume.md) (le roi, la chute), [grand-choix.md](grand-choix.md), [portail-ile.md](portail-ile.md), [ouverture.md](ouverture.md), skill `nouvelle-civilisation`
 
-**État** (11 déc. 2026) : bible écrite, **à valider par l'auteur** avant toute ligne de code. Ses choix vont en section 8 (questions) et 9. Tranché le 11 déc. 2026 : **on garde le bâton du fondateur** (pas de pagaie), **les pirates sont humains**, **le portail et la fin s'habillent**, **le capitaine Coque-Noire garde son nom**. Les questions 5, 6, 7 et 8 attendent. Idée de l'auteur du 11 déc. 2026 : donner aux Mahina une autre histoire principale, avec des pirates.
+**État** (11 déc. 2026) : bible **complète**, en attente seulement du choix des musiques par l'auteur. Ses choix vont en section 8 (questions) et 9. Tranché le 11 déc. 2026 : **on garde le bâton du fondateur** (pas de pagaie), **les pirates sont humains**, **le portail et la fin s'habillent**, **le capitaine Coque-Noire garde son nom**. Toutes les questions sont tranchées. Reste le choix des musiques par l'auteur, sur la sélection de la section 5. Idée de l'auteur du 11 déc. 2026 : donner aux Mahina une autre histoire principale, avec des pirates.
 
 **La règle** : que du bonus, jamais de malus. Dans une partie mahina, la descente aux Enfers devient une expédition dans l'archipel des pirates. **Tout est habillage** : les mêmes zones, les mêmes bastions, les mêmes unités avec les mêmes statistiques, les mêmes coûts, le même bonus. Le code garde ses noms (`hell`, `demon`, `staff`, `king`). Les Ceioniens (Europe) gardent les Enfers, rien ne change pour eux.
 
@@ -182,12 +182,36 @@ Prompt de l'animation : *The pirate runs toward the water carrying the staff, th
 
 **Le remplacement** (`PORTAL_FALLBACK`) : le même fondu, avec un tourbillon gris-vert et bleu nuit au lieu du violet, magenta et orange.
 
-### La chute du capitaine (`END_PLAN`, 30 s, en direct)
-Elle se joue déjà dans le jeu, sans film : on garde le direct et on l'habille (pas de film à faire, voir la question 5).
-- `collapse` : la Grande Épave sombre, la mer monte au lieu de la lave, la brume se déchire, la lune reparaît.
+### La chute du capitaine : un film, puis le direct habillé
+**Décision de l'auteur (11 déc. 2026)** : un film Flow ouvre la fin, puis la scène en direct (`END_PLAN`) se joue comme aujourd'hui, habillée. Il souhaite aussi « peut-être une vidéo pour la fin des deux royaumes » : **la vidéo de fin des Enfers des Ceioniens est souhaitée**, mais elle ne relève pas de ce chantier.
+
+**Le film** (≈ 15 s, deux plans de 8 s collés par un fondu d'une demi-seconde, muet). Il se joue à la chute de la Grande Épave, à la place du plan `collapse`. **Le capitaine n'y paraît pas** : il est déjà tombé dans le jeu (phase 3 du combat), et Veo perd les personnages dès qu'il y a de l'action. Le bâton non plus : il revient en direct, sur la place.
+1. **La Grande Épave sombre** (8 s). Image fixe : la Grande Épave la nuit sur son récif, coque noire de goudron, ponts superposés, voiles noires en lambeaux, lanternes vertes, drapeau de l'Arête et du Grappin, deux mâts-vigies autour du lagon intérieur, brume épaisse, la lune cachée. Animation : les mâts craquent et penchent, les lanternes s'éteignent l'une après l'autre, la coque se fend et glisse du récif dans le lagon à remous, la brume tourbillonne autour. Bandeau : « Le capitaine Coque-Noire est tombé · La Grande Épave sombre ».
+2. **La lune revient** (8 s). Image fixe : le lagon plus calme, couvert de brume, des planches et des voiles qui flottent, le **bicorne du capitaine** qui dérive au premier plan (le seul signe de lui, cartoon, sans corps), la lune pâle derrière la brume. Animation : la brume se déchire et se retire vers l'horizon, la pleine lune paraît et se reflète dans l'eau, la caméra monte lentement vers elle, la lumière de lune envahit l'image. Bandeau : « La brume se lève · La lune revient sur la Mer d'Ombre ».
+
+Prompt de l'image fixe du plan 1 (à ajuster avec les références : un rendu de la Grande Épave et d'un mât-vigie du jeu sur fond crème) : *Low-poly stylized 3D game scene at night, a huge patched shipwreck fortress with a black tarred hull and stacked decks stranded on a coral reef, tattered black sails, green lanterns, a flag with a white fish bone crossed with a grappling hook, two tall crow's-nest masts around an inner lagoon, thick grey-green fog, the moon hidden, cartoon mood, no people, no skulls, no national flags, no galleon.*
+
+Prompt de l'animation du plan 1 : *The masts crack and lean, the green lanterns go out one by one, the black hull splits and slowly slides off the reef into the swirling lagoon, fog swirling around it. Slow steady camera, no cuts.*
+
+Prompt de l'image fixe du plan 2 : *Low-poly stylized 3D game scene at night, a calm dark lagoon covered in grey-green fog, floating planks and torn black sails, a worn black bicorne hat drifting in the foreground, a pale full moon faintly visible behind the mist, no people.*
+
+Prompt de l'animation du plan 2 : *The fog tears apart and drifts away toward the horizon, the full moon appears and reflects on the water, the camera slowly rises toward the moon until soft white moonlight fills the frame. No cuts.*
+
+**L'enchaînement avec le direct** (rien ne doit gêner) :
+- Le film finit sur un **fondu vers la lumière** (ajouté à l'encodage, comme le noir de la fin du portail), de la couleur du voile de lumière du plan `travel`. Le direct part alors de `travel` (le mécanisme existe déjà : `endShotStart`, qui saute les premiers plans quand la fin se lance de la surface). Le plan `collapse` n'est pas rejoué, puisque le film l'a montré.
+- Pendant le film, la vue du jeu passe sous lui à l'état englouti (`HellView.startCollapse` posé d'un coup), pour qu'un retour aux ruines ou une partie reprise montre le même monde que le film.
+- Sans film (fichier absent, illisible, lecture refusée, ou rien qui joue au bout de quelques secondes, comme `STAFF_FILM_WAIT`) : la fin d'aujourd'hui, `collapse` compris, habillée. Rien ne bloque.
+- Lancée de la surface (partie quittée aux Enfers, voir [fin-du-royaume.md](fin-du-royaume.md)) : le film, puis le direct à partir de `portal`, comme aujourd'hui.
+- La musique (« Egmont », scène `king`) commence avec le film et continue d'un seul tenant dans le direct, comme le vol et le portail partagent leur morceau. Bruitages calés sur le film : craquements, vagues, une dernière corne de brume qui s'éteint.
+- Passer : comme les autres cinématiques, en deux temps. Passer le film mène au direct, qu'on peut passer à son tour.
+- Une seule fois : `endSeen` est posé au lancement, comme aujourd'hui.
+- Fichiers : `public/fin-mahina/` (WebM VP9 et MP4 H.264, 1920 × 1080, recette du début de la section 4).
+
+**Le direct habillé** (`END_PLAN`, ce qui reste après le film) :
+- `collapse` (seulement sans film) : la Grande Épave sombre, la mer monte au lieu de la lave, la brume se déchire, la lune reparaît.
 - `travel`, `portal`, `isle` : inchangés, sauf le remous de brume qui s'éteint dans l'arche (l'explosion dorée reste).
 - `village`, `staff` : la fête, puis le bâton qui remonte sur son monument, sous la lune.
-- Bandeaux : « Le capitaine Coque-Noire est tombé », « L'arche s'éteint », « L'île est sauvée », « Le bâton du fondateur revient sur la place ».
+- Bandeaux du direct : « L'arche s'éteint », « L'île est sauvée », « Le bâton du fondateur revient sur la place ». « Le capitaine Coque-Noire est tombé » passe dans le film (il reste dans le direct quand le film manque).
 
 ## 5. La musique et les textes
 
@@ -228,7 +252,7 @@ Le lexique :
 | la citadelle | la Grande Épave | the Great Hulk |
 | le royaume démoniaque | le Repaire de Coque-Noire | Blackhull's Lair |
 | la couronne du roi (trophée) | la cloche de la Grande Épave | the Great Hulk's bell |
-| la forge infernale (récompense) | la forge des épaves | the wreck forge |
+| la forge infernale (récompense) | la forge des épaves (la récompense, à ne pas confondre avec l'embarcadère, le bastion ennemi qui remplace la forge des Enfers) | the wreck forge |
 | « Le portail est éteint : la guerre est finie » | « L'arche est éteinte : la guerre est finie » | (même sens) |
 
 Où sont les textes : environ 620 mentions de « démon », « Enfers » ou « bâton » dans une trentaine de fichiers (dont `sim/war.ts`, `ui/command.ts`, `main.ts`, `sim/hell.ts`, `sim/hellBase.ts`, `founderStaff.ts`, `staffCine.ts`, `portalCine.ts`, `kingdomEnd.ts`, `ui/kingdom.ts`, `ui/worldChoice.ts`, `ui/ways.ts`, `ui/portalChoice.ts`, `ui/tutorialChapters.ts`, `ui/warTips.ts`, `sim/objective.ts`, `world/hell.ts`). Beaucoup sont des commentaires : l'inventaire exact des textes affichés se fait au début de la vague 1. Le bouton rond « Les Enfers » du village (flamme) prend une voile. « Revoir la cinématique » joue le vol et la traversée des Mahina.
@@ -273,7 +297,7 @@ Chaque vague se fait sur la branche du chef de chantier, se fusionne seule et la
 - Critère de fin : captures des sept zones, images par seconde aux Enfers d'une partie mahina contre la même partie européenne (pas plus de quelques images de moins).
 
 **Vague 5 : les films et la musique**
-- Les films faits par l'auteur dans Flow (vol et traversée), branchés dans des dossiers à eux (`public/vol-mahina/`, `public/portail-mahina/`), leurs bandeaux et bruitages recalés (`STAFF_FILM`, `PORTAL_FILM` par peuple), tests des bandeaux dans la durée.
+- Les films faits par l'auteur dans Flow (vol, traversée et chute), branchés dans des dossiers à eux (`public/vol-mahina/`, `public/portail-mahina/`, `public/fin-mahina/`), le départ du direct de la fin à `travel` après le film, leurs bandeaux et bruitages recalés (`STAFF_FILM`, `PORTAL_FILM` par peuple), tests des bandeaux dans la durée.
 - La musique choisie par l'auteur sur la sélection, par scène.
 - Critère de fin : un essai complet en jeu, son coupé (skill `essai-en-jeu`), du vol à la victoire, dans une partie mahina, et une partie européenne qui n'a pas bougé.
 
@@ -283,10 +307,10 @@ Chaque vague se fait sur la branche du chef de chantier, se fusionne seule et la
 2. **La relique** : **tranché par l'auteur le 11 déc. 2026 : « on garde le bâton »**. Ma recommandation était la pagaie du fondateur. La relique reste le bâton du fondateur, dessiné en bâton d'orateur sculpté dans une partie mahina, et le chef le plante dans le sable à la fin du plan 2 de l'ouverture mahina.
 3. **Le portail et la fin** : **tranché par l'auteur le 11 déc. 2026 : on les habille** (traversée de l'arche refaite, chute en direct habillée). Ils ne restent pas neutres, contrairement à ce que disait [civ-polynesiens.md](civ-polynesiens.md) le matin même.
 4. **Les noms** : **tranché pour le capitaine le 11 déc. 2026** (« Capitaine Coque-Noire, pas mal ») : le nom reste, pour un capitaine humain, d'après la coque noire de son navire. La Mer d'Ombre, les Écumeurs et la Grande Épave restent tant que l'auteur ne dit rien contre, comme les noms des zones et des unités des sections 2 et 3.
-5. **La chute du capitaine** : recommandation, **la garder en direct** dans le jeu, habillée (vague 4), sans film à faire. L'autre voie : un film de 8 s de la Grande Épave qui sombre avant le direct (un plan Flow de plus).
-6. **Quand ouvrir le peuple à tous ?** Recommandation : **ne pas attendre tout le chantier**, mais faire au moins la vague 1 avant d'ouvrir (`CIV_OPEN`), pour qu'un joueur ne voie pas son village passer des démons aux Écumeurs en pleine partie (textes, monument du bâton). Les vagues 2 à 5 arrivent ensuite comme un bonus, sans rien casser.
+5. **La chute du capitaine** : **tranché par l'auteur le 11 déc. 2026 : un film Flow**, joué avant la scène en direct, qui reste habillée (ma recommandation était le direct seul). Scénario et plans en section 4. Il souhaite aussi une vidéo de fin pour les Enfers des Ceioniens, hors de ce chantier.
+6. **Quand ouvrir le peuple à tous ?** **Tranché par l'auteur le 11 déc. 2026** : on ouvre les Mahina à tous les joueurs (`CIV_OPEN`) **au plus tôt après la vague 1**, comme je le recommandais. Les vagues 2 à 5 arrivent ensuite comme un bonus.
 7. **La musique** : **l'auteur veut écouter avant de choisir** (11 déc. 2026). La sélection, avec un lien d'écoute par morceau, est en section 5. Ma recommandation : « The Path of the Goblin King » et « Myst on the Moor » pour la Mer d'Ombre, « Netherworld Shanty » et « Darkling » pour les combats, « The Other Side of the Door » pour le vol et l'arche, et garder « Egmont » pour la fin.
-8. **Le trophée et la récompense** : recommandation, **la cloche de la Grande Épave** à la place de la couronne du roi sur la place, et **la forge des épaves** à la place de la forge infernale (mêmes effets).
+8. **Le trophée et la récompense** : **tranché par l'auteur le 11 déc. 2026**, comme je le recommandais : **la cloche de la Grande Épave** (la cloche du navire du capitaine) à la place de la couronne du roi sur la place, et **la forge des épaves** à la place de la forge infernale, mêmes effets. La forge des épaves est la récompense du village. L'embarcadère, lui, est le bastion des Écumeurs qui remplace la forge des Enfers. Les deux noms restent.
 
 ## 9. Les retours de l'auteur
 (à remplir à la validation de la bible, puis à chaque vague)
@@ -296,3 +320,6 @@ Chaque vague se fait sur la branche du chef de chantier, se fusionne seule et la
 - 11 déc. 2026, le portail et la fin (question 3) : on les habille, ils ne restent pas neutres.
 - 11 déc. 2026, les noms (question 4) : « Capitaine Coque-Noire, pas mal ». Le nom reste, pour un capitaine humain nommé d'après la coque noire de son navire. Les autres noms restent tant qu'il ne dit rien contre.
 - 11 déc. 2026, la musique (question 7) : il veut écouter avant de choisir. Une sélection de morceaux composés par des gens, libres de droits, avec un lien d'écoute chacun, est en section 5. Rien n'est téléchargé.
+- 11 déc. 2026, la chute du capitaine (question 5) : une vidéo Flow, jouée avant la scène en direct, qui reste habillée (section 4). Il veut « peut-être une vidéo pour la fin des deux royaumes et de l'arc pirate » : celle des Enfers des Ceioniens est souhaitée, hors de ce chantier.
+- 11 déc. 2026, l'ouverture du peuple (question 6) : les Mahina s'ouvrent à tous au plus tôt après la vague 1.
+- 11 déc. 2026, le trophée et la récompense (question 8) : la cloche de la Grande Épave et la forge des épaves, mêmes effets.
