@@ -167,7 +167,7 @@ Les noms des bâtiments qui changent (`names` de `KINDS`, par âge ; « = » : l
 | wall, gate | — / Palissade / Remblai du pā / = / = / = (porte : Porte de palissade / Porte du pā / =) | — / Palisade / Pā earthwork / … |
 | arcology | — / … / Arcologie-récif | Reef arcology |
 
-Le **bâton du fondateur** ([lore-enfers.md](lore-enfers.md)) reste un bâton, dessiné comme un bâton d'orateur sculpté. Son nom ne change pas.
+Le **bâton du fondateur** ([lore-enfers.md](lore-enfers.md)) reste un bâton, dessiné comme un bâton d'orateur sculpté. Son nom ne change pas. Proposé le 11 déc. 2026, à valider par l'auteur : une autre histoire principale pour les Mahina, où des pirates de la brume volent **la pagaie du fondateur** et où les Enfers deviennent un archipel d'épaves, voir [histoire-pirates-mahina.md](histoire-pirates-mahina.md).
 
 ## 6. Le Moderne et le Futuriste
 
