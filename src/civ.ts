@@ -21,6 +21,15 @@ export const CIV_ORIGIN: Record<Civ, string> = { europe: 'Europe', polynesiens: 
  */
 export const CIV_OPEN = false;
 
+/** clé du `localStorage` : '1' quand une partie mahina a été lancée ou rechargée sur ce navigateur (absente : jamais) */
+const MAHINA_PLAYED_KEY = 'village-lowpoly:mahina-jouee';
+/**
+ * La pastille « Nouveau » du peuple des Mahina (sur son bouton et sur « Nouvelle partie ») : pour que les anciens joueurs
+ * sachent où cliquer (demande de l'auteur, 11 déc. 2026). Elle s'en va dès qu'ils ont joué une partie mahina
+ */
+export function mahinaIsNew(): boolean { try { return localStorage.getItem(MAHINA_PLAYED_KEY) !== '1'; } catch { return false; } }
+export function markMahinaPlayed() { try { localStorage.setItem(MAHINA_PLAYED_KEY, '1'); } catch { /* sans stockage */ } }
+
 /** Relit le peuple d'une sauvegarde (absent ou inconnu : l'Europe) */
 export const readCiv = (v: unknown): Civ => (CIVS.includes(v as Civ) ? (v as Civ) : 'europe');
 

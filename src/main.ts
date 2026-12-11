@@ -1,4 +1,4 @@
-import { type Civ, CIV_OPEN, currentCiv, readCiv, setCiv } from './civ';
+import { type Civ, CIV_OPEN, currentCiv, markMahinaPlayed, readCiv, setCiv } from './civ';
 import './style.css';
 import { isTyping } from './core/typing';
 import './hudTheme.css';
@@ -676,6 +676,7 @@ class Game implements UIHost {
     }
     // (les modèles, les noms des âges et ceux des bâtiments suivent le peuple de la partie)
     setCiv(w.civ);
+    if (w.civ === 'polynesiens') markMahinaPlayed();
     this.war.load(w.war);
     // les équipes en route repartent : celles notées avant un rechargement dans le même onglet (la traversée en garde la
     // raison), sinon celles de la sauvegarde (`ExpState.teams`, depuis le 10 déc. 2026 : avant, un onglet fermé les perdait).

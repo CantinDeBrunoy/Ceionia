@@ -3,7 +3,7 @@ import { isTyping } from '../core/typing';
 import { armWhy, costText, fleetCap, harbored, shipCost, PER_PORT } from '../sim/fleet';
 import { tr, plural, nplural, getLang, setLang, colon, pct as pctText, LANGS, type Lang, bothOf, bothLangs, isEnglish } from '../i18n';
 import { ToolController, ToolId, SCULPT_TOOLS, VEG_TOOLS, SINGLE_TOOLS, RoadMode } from '../build/tools';
-import { type Civ, CIVS, CIV_NAME, CIV_OPEN, CIV_ORIGIN, MAHINA_AGES } from '../civ';
+import { type Civ, CIVS, CIV_NAME, CIV_OPEN, CIV_ORIGIN, MAHINA_AGES, mahinaIsNew } from '../civ';
 import { KINDS, KIND_ORDER, AGES, KindId, KindDef, SEASONS, BUILD_CATS, BUILD_SUBS, KIND_SUB, KIND_ALSO, BuildCat, sizeOf, hasDoor, UPGRADES, Building, lineOf } from '../build/catalog';
 import { rampartTower } from '../build/rampart';
 import { isZoned } from '../build/zones';
@@ -609,7 +609,9 @@ const ageButtons = (cls: string, pick: number) => AGES.map((a, i) => `<button ty
  * Le choix du peuple d'une nouvelle partie (`src/civ.ts`) : une rangée de boutons (`data-c`), sous le titre « Peuple ». Au bac
  * à sable seulement, tant que `CIV_OPEN` est faux. Le nom des âges des boutons voisins (`[data-a]`) suit le peuple choisi
  */
-const civRow = (pick: Civ) => `<div class="civRow"><span>${tr('Peuple')}</span><div class="civBtns">${CIVS.map((c) => `<button type="button" class="civBtn" data-c="${c}" aria-pressed="${c === pick}">${tr(CIV_NAME[c])} <small class="civOr">(${tr(CIV_ORIGIN[c])})</small></button>`).join('')}</div></div>`;
+const civRow = (pick: Civ) => `<div class="civRow"><span>${tr('Peuple')}</span><div class="civBtns">${CIVS.map((c) => `<button type="button" class="civBtn" data-c="${c}" aria-pressed="${c === pick}">${tr(CIV_NAME[c])} <small class="civOr">(${tr(CIV_ORIGIN[c])})</small>${c === 'polynesiens' && mahinaIsNew() ? newTag() : ''}</button>`).join('')}</div></div>`;
+/** La petite étiquette dorée « Nouveau » d'un peuple pas encore joué (`mahinaIsNew`) */
+const newTag = () => `<span class="newTag">${tr('Nouveau')}</span>`;
 /** Le nom d'un âge chez un peuple (les Mahina ont les leurs) */
 const ageNameOf = (i: number, civ: Civ) => (civ === 'polynesiens' ? MAHINA_AGES[i].name : AGES[i].name);
 /** Branche la rangée des peuples de `box` : `on` reçoit le peuple choisi ; les boutons des âges prennent ses noms */
@@ -4401,7 +4403,7 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
         <span class="mArt"><img src="./menu/mode-${d}.webp" alt="" decoding="async"></span>
         <span class="mRec${d === 'normal' && d !== DEFAULT_DIFFICULTY ? ' alt' : ''}">${d === DEFAULT_DIFFICULTY ? DIFF_TEXT.recommended : d === 'normal' ? DIFF_TEXT.challenge : ''}</span>
         <h2>${DIFF_TEXT.mode(d)}</h2><em>${DIFF_TEXT.blurb[d]}</em>${CHEVRON}</button>`).join('')}</div>
-      <div class="mPlay"><button class="mResume" hidden>${playIcon()}<span>${tr('Continuer')}</span></button><button class="mGo">${playIcon()}<span>${tr('Nouvelle partie')}</span></button></div>
+      <div class="mPlay"><button class="mResume" hidden>${playIcon()}<span>${tr('Continuer')}</span></button><button class="mGo">${playIcon()}<span>${tr('Nouvelle partie')}</span>${CIV_OPEN && mahinaIsNew() ? newTag() : ''}</button></div>
       <p class="mSave" hidden></p>
     </div>
     <button class="mPrivacy" type="button">${tr('Confidentialité')}</button>

@@ -2173,6 +2173,11 @@ body.cinematic #foeMarks { display: none !important; }
 .civRow > span { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 800; color: var(--ink2); }
 .civBtns { display: flex; flex-wrap: wrap; gap: 6px; }
 .civBtn { min-height: 34px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 700; border: 2px solid transparent; }
+/* la pastille « Nouveau » d'un peuple pas encore joué (bouton du peuple, « Nouvelle partie » de l'accueil) */
+.newTag { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: linear-gradient(180deg, #f6c35a, #e39a2f); color: #3a2a14; font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 16px; vertical-align: middle; box-shadow: 0 1px 3px rgba(120, 85, 50, 0.25); }
+/* (sur « Nouvelle partie », en coin du bouton : dans le texte, elle le faisait passer sur deux lignes) */
+.mGo { position: relative; }
+.mGo .newTag { position: absolute; top: -10px; right: 26px; margin: 0; font-size: 12px; line-height: 18px; padding: 2px 10px; }
 .civBtn .civOr { font-size: 11.5px; font-weight: 600; opacity: 0.75; }
 .civBtn[aria-pressed="true"] { border-color: var(--good); background: rgba(18, 163, 126, 0.14); color: var(--good); }
 .agePick .civRow { margin-top: 14px; text-align: center; }
