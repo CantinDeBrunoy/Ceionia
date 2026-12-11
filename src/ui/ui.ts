@@ -50,9 +50,11 @@ import { replayFilm } from './filmReplay';
 import { VOY_FILES } from './voyage';
 import { VOY_FILM } from '../voyageCine';
 import { PORTAL_FILM } from '../portalCine';
+import { cargoOf, destName, destPeople, destWhy, isLit, litOf, litPath, returnIn, routeDests, routeOf, routePath, routeWhy, tripSeconds, LIT_RISK, LIT_SPEED, type Cargo, type RouteDest } from '../sim/seaRoutes';
 import { buy, buyQuote, sell, sellQuote, SAT_MAX, SAT_RECOVER, TRADE_RES, TradeRes, HALL_STEP, SAT_STEP, passivePost, passiveChoices, passiveOf } from '../sim/trade';
 import { flowOf, flowOfBuilding, ledgerOf, LedgerRow, Flow, refundTotal, shortText } from '../sim/ledger';
 import { gap, railBoost, railStation, railWant, freightBonus, FREIGHT_BONUS, RAIL_REACH } from '../sim/freight';
+import { PowerLine, POWER_BONUS, POWER_CRAFT, POWER_SPAN, isPlant, plantLoad, powerBonus, powerCap, powered, powerJoy, powerName, powerUse } from '../sim/power';
 import { Difficulty, DIFFICULTIES, DIFF_TEXT, DEFAULT_DIFFICULTY, readDifficulty, rulesOf } from '../sim/difficulty';
 import { TEAM_COLORS } from '../render/expeditionView';
 import { ic, KIND_ICON, SUB_ICON, SEASON_ICONS } from './icons';
@@ -180,6 +182,12 @@ export interface UIHost {
   /** la flotte de guerre (chantier B) : armer un navire au chantier naval (ce qui l'empêche, ou null), le nom de nos navires */
   armShip?(): string | null;
   shipName?(age?: number): string;
+  /** les routes de la mer (`sim/seaRoutes.ts`) : ouvrir ou fermer la route d'un port, éclairer celle d'un phare, suivre un cargo */
+  openRoute?(port: number, dest: RouteDest): string | null;
+  closeRoute?(port: number): void;
+  lightRoute?(tower: number, dest: RouteDest): string | null;
+  unlightRoute?(tower: number): void;
+  followCargo?(port: number): void;
   /** chemin de fer de gare en gare, et la caméra qui suit le train */
   railway: Railway;
   followTrain(line: number): void;
@@ -198,6 +206,14 @@ export interface UIHost {
   railUndo(): void;
   railFinish(): void;
   railCancel(): void;
+  /** ligne électrique en cours de tracé (la centrale, puis les bâtiments raccordés), et ce qu'on en fait (voir `sim/power.ts`) */
+  powerEdit: { stops: number[]; line: number | null } | null;
+  startPowerEdit(from: { plant?: number; line?: number }): void;
+  powerUndo(): void;
+  powerFinish(): void;
+  powerCancel(): void;
+  removePower(id: number): void;
+  powerLinesOf(plant: Building): PowerLine[];
   /** le guidage pas à pas de la première ligne, rejoué depuis le début (onglet Chemin de fer) */
   railGuide?(): void;
   /** vignette 3D d'un bâtiment à un âge (data URL), null tant qu'elle n'est pas rendue */
@@ -271,6 +287,28 @@ function railStat(h: UIHost, b: Building): [string, string] | null {
   const served = (prod && freight) || (space && pass);
   return served ? [`${t} ${tr('Sert ses voisins')}`, tr('Sert ses voisins : {names}', { names })]
     : [`${t} ${tr('Voisins à servir')}`, tr('À côté : {names}. {tip} (bouton 📦 / 🧳 d’une ligne : marchandises ou voyageurs).', { names, tip: prod ? tr('Une ligne de marchandises d’ici les ferait produire {n} % de plus', { n: bonus }) : tr('Une ligne de voyageurs d’ici y amènerait les équipes') })];
+}
+/**
+ * Ce que le courant apporte à ce bâtiment, pour sa fiche : « Raccordé : +25 % » (ou le bien-être d'une maison, l'équipement
+ * plus vite à l'atelier) ; sans ligne, ce qu'une ligne lui apporterait, seulement si le village a déjà sa centrale
+ */
+function powerStat(h: UIHost, b: Building): [string, string] | null {
+  const w = h.world, use = powerUse(b.kind);
+  if (!use) return null;
+  const on = powered(w), plant = on.get(b.id), z = ic('bulb', 14, 2), name = plant ? powerName(plant) : '';
+  if (plant) {
+    if (use === 'prod') return [`${z} ${tr('Raccordé : +{n} %', { n: Math.round(powerBonus(w, b, on) * 100) })}`, tr('Raccordé au courant de « {name} » : il produit {n} % de plus.', { name, n: Math.round(POWER_BONUS * 100) })];
+    if (use === 'shop') return [`${z} ${tr('Raccordé : +{n} %', { n: Math.round(POWER_CRAFT * 100) })}`, tr('Raccordé au courant de « {name} » : l’équipement se fabrique {n} % plus vite.', { name, n: Math.round(POWER_CRAFT * 100) })];
+    return [`${z} ${tr('Raccordé : +{n} bien-être', { n: powerJoy(b, on) })}`, tr('Raccordé au courant de « {name} » : la maison a l’électricité, ses habitants sont plus heureux.', { name })];
+  }
+  if (![...w.buildings.values()].some(isPlant)) return null;
+  return [`${z} ${tr('À raccorder')}`, tr('Une ligne tirée depuis la centrale (bouton « Nouvelle ligne » de sa fiche) le raccorderait : {what}.', { what: use === 'prod' ? tr('{n} % de production en plus', { n: Math.round(POWER_BONUS * 100) }) : use === 'shop' ? tr('l’équipement fabriqué {n} % plus vite', { n: Math.round(POWER_CRAFT * 100) }) : tr('un peu de bien-être') })];
+}
+/** Le conseil du courant sur la fiche d'un bâtiment qu'on s'apprête à bâtir (dès qu'on peut avoir une centrale) */
+function powerTip(k: KindId, age: number) {
+  const use = powerUse(k);
+  if (!use || age < KINDS.powerplant.minAge) return '';
+  return `<p class="perk">⚡ ${use === 'prod' ? tr('Raccordé à une centrale électrique, il produit {n} % de plus.', { n: Math.round(POWER_BONUS * 100) }) : use === 'shop' ? tr('Raccordé à une centrale électrique, il fabrique l’équipement {n} % plus vite.', { n: Math.round(POWER_CRAFT * 100) }) : tr('Raccordée à une centrale électrique, elle donne un peu de bien-être.')}</p>`;
 }
 /** Le conseil du rail sur la fiche d'un bâtiment qu'on s'apprête à bâtir */
 function railTip(k: KindId) {
@@ -1687,7 +1725,7 @@ export class UI {
     // la carte d'explication (à droite du menu) : la vignette 3D, le nom, « 2 × 2 · Médiéval », à quoi il sert ; le détail
     // (effets, conseil) quand on le survole dans la barre, pas quand on l'a en main
     box.innerHTML = `<div class="ihead">${this.cardThumb(k, a)}<div class="grow"><h4>${d.names[a]}</h4><small class="xsub">${d.size} × ${d.size} · ${AGES[a].name}</small><small class="xcount">${count}</small></div></div>
-      <p class="xdesc">${d.desc}</p>${brief ? '' : `${effs ? `<div class="effs">${effs}</div>` : ''}${this.needUse(k, a)}${d.perk ? `<p class="perk">✦ ${d.perk}</p>` : ''}${railTip(k)}`}
+      <p class="xdesc">${d.desc}</p>${brief ? '' : `${effs ? `<div class="effs">${effs}</div>` : ''}${this.needUse(k, a)}${d.perk ? `<p class="perk">✦ ${d.perk}</p>` : ''}${railTip(k)}${powerTip(k, this.host.sim.age)}`}
       ${tl.tracingWall && tl.wallCost ? `<p class="cost">${ic('hammer', 14, 2)} ${tl.wallCost}</p>` : cost ? `<p class="cost ${rich ? '' : 'short'}">${ic('hammer', 14, 2)} ${rich ? tr(k === 'wall' ? 'Coût par pan : {cost}' : 'Coût : {cost}', { cost: costLabel(cost) }) : shortLabel(w, cost)}</p>` : gift ? `<p class="cost offered">${ic('hammer', 14, 2)} ${k === START_KIND ? tr(w.buildings.size ? 'Offert : le village n’a plus de place' : 'Offert : la première pose du village') : DIFF_TEXT.firstFree}</p>` : free ? `<p class="cost offered">${ic('hammer', 14, 2)} ${tr(k === 'gather' ? 'Gratuit : en Facile, la place du village ne coûte rien' : 'Gratuit : en Facile, les petits bâtiments ne coûtent rien')}</p>` : ''}
       ${lock ? `<p class="lock">${pic('🔒', 16)} ${lock}</p>` : brief && placeWhy && !(cost && !rich && placeWhy === shortLabel(w, cost)) ? `<p class="lock">✗ ${placeWhy}</p>` : tl.tool === 'build' && brief ? `<p class="keys">${k === 'wall' ? tr(tl.freeStage === 2 ? 'Cliquez le point B : le mur se pose d’un trait (il saute les routes)' : 'Cliquez le point A, puis le point B : le mur se pose d’un trait') : tl.tracingWall ? tr(tl.freeStage === 2 ? 'Cliquez le point B : la ligne se pose d’un trait, en angles droits' : 'Cliquez le point A, puis le point B : la ligne se pose d’un trait') : `${tr(tl.placeStage === 2 ? 'Cliquez du côté de la porte, ou sur le bâtiment pour la laisser où elle est' : tl.placeStage === 1 ? 'Un clic : l’endroit, un second : le côté de l’entrée (en or)' : hasDoor(k) ? 'L’entrée est marquée en or' : 'Sans entrée : on y vient de tous côtés')} · ${tr('R : tourner')}`} · ${tr('Échap ou clic droit : lâcher')}</p>` : ''}
       ${tl.tool === 'build' && brief && !lock && k !== 'wall' && !tl.tracingWall ? `<p class="keys glegend"><span><i class="gok"></i>${tr('Vert : on peut bâtir ici')}</span><span><i class="gno"></i>${tr('Rouge : pas ici')}</span>${hasDoor(k) ? `<span><i class="gdoor"></i>${tr('Or : la porte')}</span>` : ''}</p>` : ''}
@@ -1751,6 +1789,11 @@ export class UI {
     // (en pastille courte : l'explication entière passe en info-bulle)
     const railLine = railStat(h, b);
     const railChip = railLine ? `<span class="eff rail" title="${attr(railLine[1])}">${railLine[0]}</span>` : '';
+    // ce que le courant d'une centrale lui apporte (ou lui apporterait)
+    const powerLine = powerStat(h, b);
+    const powerChip = powerLine ? `<span class="eff power${powerLine[0].includes('+') ? ' on' : ''}" title="${attr(powerLine[1])}">${powerLine[0]}</span>` : '';
+    // une centrale : ses lignes électriques, et en tirer une nouvelle
+    const wires = isPlant(b) ? this.powerBlock(b) : '';
     // gare : les lignes qui s'y arrêtent, une ligne compacte chacune (noms courts, le reste en info-bulle) ;
     // au-delà de trois, la liste défile ; en tracer une nouvelle d'ici
     const r = h.railway, stop = isStation(b) ? r.stopOf(b) : null, lines = stop ? r.linesAt(b) : [];
@@ -1771,7 +1814,7 @@ export class UI {
     // le chantier naval : notre flotte de guerre (chantier B), armer un navire
     const fleet = b.kind === 'shipyard' && h.sim.age >= 2 && h.armShip ? this.fleetBlock() : b.kind === 'harbor' && h.sim.age >= 2 && h.armShip ? this.harborBlock(b) : '';
     // le comptoir : la ressource que notre allié livre chaque jour
-    const pass = b.kind === 'tradepost' ? this.passiveBlock() : '';
+    const pass = (b.kind === 'tradepost' ? this.passiveBlock() : '') + (b.kind === 'harbor' && h.openRoute ? this.routeBlock(b) : b.kind === 'lighthouse' && h.lightRoute ? this.litBlock(b) : '');
     // le poste de police et la caserne de pompiers : leurs patrouilles, qui étendent leur portée
     const patrol = hasPatrols(b) ? this.patrolBlock(b) : '';
     // l'école et le laboratoire : leurs recherches (en choisir une, celle en cours, celles finies)
@@ -1796,7 +1839,7 @@ export class UI {
     // ce qu'il produit ou consomme par jour, gare de marchandises comprise
     const flow = flowChips(flowOfBuilding(h.world, b));
     // (« Commander la garnison » n'a de sens que le portail ouvert : avant, le bouton ne menait à rien, testeur v6)
-    const key = `${b.id}|${b.rot}|${b.age}|${b.auto}|${stats.join()}|${flow}|${railChip}|${rails}|${show}|${fleet}|${pass}|${patrol}|${lab}|${upgrades}|${h.world.portalOpen}`;
+    const key = `${b.id}|${b.rot}|${b.age}|${b.auto}|${stats.join()}|${flow}|${railChip}|${powerChip}|${wires}|${rails}|${show}|${fleet}|${pass}|${patrol}|${lab}|${upgrades}|${h.world.portalOpen}`;
     if (key === this.selKey) return;
     const same = box.dataset.id === String(b.id) && box.classList.contains('show');
     this.selKey = key;
@@ -1811,7 +1854,7 @@ export class UI {
     const perk = d.perk ? `<details class="perk" data-k="perk"><summary>✦ <span>${perkHead}</span></summary>${perkRest}</details>` : '';
     const size = sizeOf(b) > 1 ? `${sizeOf(b)} × ${sizeOf(b)}` : '', facing = tr(b.auto ? 'façade tournée vers la route' : 'orientée à la main');
     box.innerHTML = `<div class="ihead">${this.cardThumb(b.kind, a)}<div class="grow"><h4>${d.names[a]}</h4><small class="xsub" title="${attr(`${AGES[b.age].name}${size ? tr(' · {size} cases', { size }) : ''} · ${facing}`)}">${sizeOf(b)} × ${sizeOf(b)} · ${AGES[b.age].name}</small></div><button class="xfold" data-act="fold" title="${tr('Replier ou déplier')}" aria-label="${tr('Replier ou déplier')}">▾</button><button class="x" data-act="close" title="${tr('Fermer (Échap)')}" aria-label="${tr('Fermer')}">${ic('close', 16, 2)}</button></div>
-      ${folded(d.desc, 'desc')}${effs || railChip ? `<div class="effs">${effs}${railChip}</div>` : ''}${stats.map((s) => `<p class="stat">${s}</p>`).join('')}${perk}${rails}${show}${fleet}${pass}${patrol}${lab}${upgrades}
+      ${folded(d.desc, 'desc')}${effs || railChip || powerChip ? `<div class="effs">${effs}${railChip}${powerChip}</div>` : ''}${stats.map((s) => `<p class="stat">${s}</p>`).join('')}${perk}${rails}${wires}${show}${fleet}${pass}${patrol}${lab}${upgrades}
       ${(b.kind === 'watchtower' || b.kind === 'barracks') && h.commandIsle && h.world.portalOpen && h.isleGarrison?.() ? `<div class="acts"><button data-act="command" class="primary" title="${tr('Choisir les troupes, leur donner des ordres, recruter à la caserne')}">⚔️ ${tr('Commander la garnison')}</button></div>` : ''}
       <div class="acts xacts"><button data-act="move">${hudPic('deplacer', 18)} ${tr('Déplacer')}</button><button data-act="rot">${ic('rotate', 16, 2)} ${tr('Tourner')} <kbd>R</kbd></button><button data-act="del" class="danger xdel" title="${tr('Démolir')}" aria-label="${tr('Démolir')}">${ic('demolish', 17, 2)}</button></div>`;
     box.querySelectorAll<HTMLDetailsElement>('details[data-k]').forEach((x) => { if (opened.includes(x.dataset.k)) x.open = true; });
@@ -1831,11 +1874,21 @@ export class UI {
       else if (act === 'del') tl.demolishSelected();
       else if (act === 'command') { h.audio.sfxClick(); tl.select(null); h.commandIsle?.(); }
       else if (act === 'newline') { h.audio.sfxClick(); h.startRailEdit({ stop: b.id }); }
+      else if (act === 'pnew') { h.audio.sfxClick(); h.startPowerEdit({ plant: b.id }); }
+      else if (act?.startsWith('pedit:')) { h.audio.sfxClick(); h.startPowerEdit({ line: +act.slice(6) }); }
+      else if (act?.startsWith('pdrop:')) {
+        if (await confirmBox(this.root, tr('Retirer cette ligne électrique ? Ses bâtiments ne seront plus raccordés.'), tr('Retirer la ligne'))) h.removePower(+act.slice(6));
+      }
       else if (act === 'arm') { const why = h.armShip?.() ?? null; if (why !== null) { h.audio.sfxDeny(); if (why) this.toast(why); } this.selKey = ''; }
       else if (act === 'show') { if (h.shows.run?.b.id === b.id) h.shows.goSee(); else { const why = h.shows.launch(b); if (why) { h.audio.sfxDeny(); this.toast(why); } } this.selKey = ''; }
       else if (act?.startsWith('pass:')) { this.choosePassive(act.slice(5) as TradeRes); this.selKey = ''; }
       else if (act === 'rpick') { h.audio.sfxClick(); this.researchPick = this.researchPick ? null : lineOfKind(b.kind); this.selKey = ''; }
       else if (act?.startsWith('rgo:')) { if (startResearch(h.world.research, act.slice(4) as ResearchId, h.sim.age)) { h.audio.sfxPlace(); this.researchPick = null; } else h.audio.sfxDeny(); this.selKey = ''; }
+      else if (act?.startsWith('route:')) { const why = h.openRoute?.(b.id, act.slice(6) as RouteDest) ?? null; if (why) { h.audio.sfxDeny(); this.toast(why); } this.selKey = ''; }
+      else if (act === 'unroute') { h.closeRoute?.(b.id); this.selKey = ''; }
+      else if (act === 'cargo') { h.followCargo?.(b.id); }
+      else if (act?.startsWith('light:')) { const why = h.lightRoute?.(b.id, act.slice(6) as RouteDest) ?? null; if (why) { h.audio.sfxDeny(); this.toast(why); } this.selKey = ''; }
+      else if (act === 'unlight') { h.unlightRoute?.(b.id); this.selKey = ''; }
       else if (act === 'badges') { h.setHideUpBadges(!h.hideUpBadges); h.audio.sfxClick(); this.selKey = ''; }
       else if (act === 'tower') tl.toggleSelectedTower();
       else if (act === 'patrol') { tl.addPatrolSelected(); this.selKey = ''; }
@@ -1946,6 +1999,68 @@ export class UI {
     this.renderResources();
   }
 
+  /** Une durée de jeu en jours et heures (« 2 j 6 h », « 5 h ») */
+  private gameSpan(secs: number) {
+    const hours = Math.max(1, Math.round((secs / this.host.time.dayLen) * 24)), d = Math.floor(hours / 24), hh = hours % 24;
+    return d ? (hh ? tr('{d} j {h} h', { d, h: hh }) : tr('{d} j', { d })) : tr('{h} h', { h: hh });
+  }
+  /** Une cargaison en pastilles (« 💰 6 · 🧱 5 ») */
+  private cargoChips(c: Cargo, size = 13) {
+    return (['gold', 'ore', 'fuel', 'brick', 'wood', 'stone'] as (keyof Cargo)[]).filter((r) => (c[r] ?? 0) > 0).map((r) => `<span class="rc">${resPic(r, size)}${c[r]}</span>`).join('');
+  }
+  /** Une cargaison en mots (« 6 or et 5 briques ») */
+  private cargoWords(c: Cargo) {
+    const names: Record<keyof Cargo, string> = { gold: tr('or'), wood: tr('bois'), stone: tr('pierre'), ore: tr('minerai'), brick: tr('briques'), fuel: tr('carburant') };
+    const parts = (['gold', 'ore', 'fuel', 'brick', 'wood', 'stone'] as (keyof Cargo)[]).filter((r) => (c[r] ?? 0) > 0).map((r) => `${c[r]} ${names[r]}`);
+    return parts.length > 1 ? tr('{a} et {b}', { a: parts.slice(0, -1).join(', '), b: parts[parts.length - 1] }) : parts[0] ?? '';
+  }
+
+  /**
+   * La route de commerce d'un port (voir `sim/seaRoutes.ts`) : vers quelle île va son cargo, ce que rapporte chaque voyage,
+   * quand il revient, et les îles où l'on peut l'envoyer (chacune avec sa cargaison et la durée d'un voyage, ou ce qui
+   * manque). Un clic change la route, « Fermer la route » la ferme. Rien sans l'archipel
+   */
+  private routeBlock(b: Building) {
+    const h = this.host, w = h.world, age = h.sim.age, dests = routeDests(w);
+    if (!dests.length || age < 2) return '';
+    const r = routeOf(w, b.id), a = Math.max(age, b.age);
+    const btns = dests.map((d) => {
+      const why = routeWhy(w, b, d, age), p = why === null ? routePath(w, b, d) : null, on = r?.dest === d;
+      const c = p ? cargoOf(d, w.diplo.ally, a, p.len) : null, span = p ? this.gameSpan(tripSeconds(p.len, a, isLit(w, d))) : '';
+      const tip = why ?? tr('Chaque voyage (environ {t}) rapporte {what}.', { t: span, what: c ? this.cargoWords(c) : '' });
+      return `<button data-act="route:${d}" class="${on ? 'on' : ''}"${why !== null ? ' disabled' : ''} aria-pressed="${on}" title="${attr(tip)}">${pic(destPeople(d) ? '🏯' : '🏝️', 16)}<span>${destName(d)}<small>${c ? `${this.cargoChips(c)} · ${span}` : tr('fermée')}</small></span></button>`;
+    }).join('');
+    let state = `<p class="hint warn pstate">${tr('Choisissez une île : le cargo du port y fera le voyage et rapportera sa cargaison.')}</p>`;
+    if (r) {
+      const p = routePath(w, b, r.dest), c = p ? cargoOf(r.dest, w.diplo.ally, a, p.len) : null, back = returnIn(w, r, age);
+      const where = r.leg === 'load' ? tr('charge au quai') : r.leg === 'out' ? tr('en route vers l’île') : r.leg === 'stay' ? tr('décharge sur l’île') : tr('rentre chargé');
+      state = `<p class="hint ok pstate">${tr('Le cargo {where}. Il revient dans {t} avec {what}.', { where, t: back === null ? '?' : this.gameSpan(back), what: c ? this.cargoWords(c) : '' })}${isLit(w, r.dest) ? ` ${tr('Route éclairée : il va plus vite.')}` : ''}</p>
+        <div class="acts showAct routeActs"><button data-act="cargo" title="${attr(tr('La vue suit le cargo'))}">${ic('eye', 14, 2)} ${tr('Suivre le cargo')}</button><button data-act="unroute" title="${attr(tr('Le cargo rentre au quai. S’il revenait chargé, sa cargaison est livrée.'))}">${ic('close', 14, 2)} ${tr('Fermer la route')}</button></div>`;
+    }
+    return `<div class="passive routes"><div class="chead">${pic('⚓', 14)} ${tr('Route de commerce')}</div><div class="pgrid">${btns}</div>${state}</div>`;
+  }
+
+  /**
+   * La route éclairée d'un phare : l'île vers laquelle son feu guide les navires (ses cargos vont plus vite, les expéditions
+   * qui s'y rendent sont plus sûres et plus rapides), et les îles qu'il peut éclairer
+   */
+  private litBlock(b: Building) {
+    const h = this.host, w = h.world, age = h.sim.age, dests = routeDests(w);
+    if (!dests.length || age < 2) return '';
+    const l = litOf(w, b.id);
+    const btns = dests.map((d) => {
+      const other = w.lit.find((x) => x.dest === d && x.tower !== b.id && w.buildings.get(x.tower)?.kind === 'lighthouse');
+      const why = destWhy(w, d, age) ?? (other ? tr('Un autre phare éclaire déjà cette route.') : !litPath(w, b, d) ? tr('Ce phare ne voit pas de passage par la mer jusqu’à cette île.') : null);
+      const on = l?.dest === d;
+      return `<button data-act="light:${d}" class="${on ? 'on' : ''}"${why ? ' disabled' : ''} aria-pressed="${on}" title="${attr(why ?? tr('Éclairer la route de {isle}', { isle: destName(d) }))}">${pic(destPeople(d) ? '🏯' : '🏝️', 16)}<span>${destName(d)}<small>${why ? (other ? tr('déjà éclairée') : tr('fermée')) : on ? tr('éclairée') : tr('à éclairer')}</small></span></button>`;
+    }).join('');
+    const gain = tr('cargos {s} % plus rapides, expéditions {r} % moins risquées et plus rapides', { s: Math.round((LIT_SPEED - 1) * 100), r: Math.round((1 - LIT_RISK) * 100) });
+    const state = l
+      ? `<p class="hint ok pstate">${tr('Le phare éclaire la route de {isle} : {gain}. Son feu et ses bouées se voient la nuit.', { isle: destName(l.dest), gain })}</p><div class="acts showAct routeActs"><button data-act="unlight">${ic('close', 14, 2)} ${tr('Éteindre la route')}</button></div>`
+      : `<p class="hint warn pstate">${tr('Choisissez la route à éclairer : {gain}.', { gain })}</p>`;
+    return `<div class="passive routes"><div class="chead">${pic('🗼', 14)} ${tr('Route éclairée')}</div><div class="pgrid">${btns}</div>${state}</div>`;
+  }
+
   private fleetBlock() {
     const h = this.host, w = h.world, f = w.fleet, age = h.sim.age, yards = h.sim.counts.shipyard ?? 0, ports = h.sim.counts.harbor ?? 0, cap = fleetCap(ports);
     const why = armWhy(w, age, yards, ports), name = h.shipName?.(age) ?? '';
@@ -2005,13 +2120,34 @@ export class UI {
     }));
   }
 
+  /**
+   * Les lignes électriques d'une centrale, sur sa fiche : combien de bâtiments elle alimente, « Nouvelle ligne » en or, puis
+   * une ligne compacte par ligne (ses bâtiments, la modifier, la retirer)
+   */
+  private powerBlock(b: Building) {
+    const h = this.host, w = h.world, lines = h.powerLinesOf(b), load = plantLoad(w, b.id), cap = powerCap(b), full = load >= cap;
+    const tip = tr('Tirez une ligne jusqu’à des producteurs (+{p} %), des ateliers ou des maisons, {r} cases au plus entre deux bâtiments.', { p: Math.round(POWER_BONUS * 100), r: POWER_SPAN });
+    const list = lines.map((l) => {
+      const names = l.stops.slice(1).map((id) => w.buildings.get(id)).filter((x): x is Building => !!x).map((x) => shortStop(powerName(x)));
+      const n = names.length;
+      return `<div class="rline" title="${attr(names.join(' → '))}"><i class="lineDot" style="background:#f2c23a"></i><span class="grow">${names.join(' → ') || '—'}</span><small>${n}</small>
+        <button data-act="pedit:${l.id}" title="${tr('Modifier la ligne : ses bâtiments raccordés')}" aria-label="${tr('Modifier la ligne')}">${ic('road', 14, 2)}</button><button data-act="pdrop:${l.id}" title="${tr('Retirer la ligne')}" aria-label="${tr('Retirer la ligne')}">${ic('close', 14, 2)}</button></div>`;
+    }).join('');
+    return `<div class="rails wires"><div class="rhead"><b>${ic('bulb', 14, 2)} ${tr('Lignes électriques')}</b>
+      <button data-act="pnew" class="newline gold"${full ? ` disabled title="${attr(tr('La centrale alimente déjà {n} bâtiments, tout ce qu’elle peut.', { n: cap }))}"` : ` title="${attr(tip)}"`}>${ic('bulb', 14, 2)} ${tr('Nouvelle ligne')}</button></div>
+      <small class="wLoad"><i style="width:${Math.round((100 * Math.min(load, cap)) / cap)}%"></i></small><small class="wHow">${tr('Raccordés : {n} sur {max}', { n: load, max: cap })}${lines.length ? '' : ` · ${tip}`}</small>
+      ${lines.length ? `<div class="rlist${lines.length > 3 ? ' many' : ''}">${list}</div>` : ''}</div>`;
+  }
+
   /** La carte du bâtiment choisi, repliée (au téléphone seulement : ailleurs le chevron est caché) */
   private selFold = true;
 
   /** Tracé d'une ligne : ses arrêts jusqu'ici, et de quoi la valider ou l'abandonner */
   private railKey = '';
   private renderRailEdit() {
+    if (this.host.powerEdit) { this.renderPowerEdit(); return; }
     const h = this.host, e = h.railEdit, box = $('#railEdit');
+    box.classList.remove('power');
     const trouble = e ? h.railTrouble() : null, points = e ? e.via.reduce((n, v) => n + v.length, 0) : 0;
     const key = e ? `${e.stops.join('.')}|${e.line}|${points}|${trouble}` : '';
     if (key === this.railKey) return;
@@ -2030,6 +2166,27 @@ export class UI {
     box.querySelectorAll<HTMLButtonElement>('[data-r]').forEach((b) => (b.onclick = () => {
       const r = b.dataset.r;
       if (r === 'undo') h.railUndo(); else if (r === 'auto') h.railAuto(); else if (r === 'ok') h.railFinish(); else h.railCancel();
+    }));
+  }
+
+  /** Tracé d'une ligne électrique : la centrale et les bâtiments raccordés jusqu'ici, de quoi valider ou abandonner */
+  private renderPowerEdit() {
+    const h = this.host, e = h.powerEdit!, box = $('#railEdit'), w = h.world;
+    const plant = w.buildings.get(e.stops[0]), cap = plant ? powerCap(plant) : 0, load = plant ? plantLoad(w, plant.id, e.line) + e.stops.length - 1 : 0;
+    const key = `p|${e.stops.join('.')}|${e.line}|${load}`;
+    if (key === this.railKey) return;
+    this.railKey = key;
+    box.classList.add('show', 'power');
+    const names = e.stops.map((id) => w.buildings.get(id)).map((b) => (b ? powerName(b) : '?'));
+    box.innerHTML = `<div class="rhead"><i class="lineDot" style="background:#f2c23a"></i><b>${tr(e.line !== null ? 'Modifier la ligne électrique' : 'Nouvelle ligne électrique')}</b></div>
+      <p class="rroute">${ic('bulb', 18, 2)}<span>${names.join(' → ')}</span></p>
+      <small>${tr(e.stops.length < 2 ? 'Cliquez un producteur, un atelier ou une maison à {r} cases au plus de la centrale.' : 'Cliquez d’autres bâtiments pour prolonger la ligne ({r} cases au plus entre deux), ou validez.', { r: POWER_SPAN })} ${tr('Recliquer le dernier le retire.')}</small>
+      <small class="rtip">${ic('bulb', 13, 2)} ${tr('Bâtiments alimentés : {n} sur {max}. Raccordés, les producteurs font +{p} %, les ateliers +{c} %, les maisons gagnent un peu de bien-être.', { n: load, max: cap, p: Math.round(POWER_BONUS * 100), c: Math.round(POWER_CRAFT * 100) })}</small>
+      <div class="acts"><button data-r="undo" ${e.stops.length > 1 ? '' : 'disabled'}>${ic('undo', 15, 2)} ${tr('Retirer le dernier')}</button><button data-r="cancel">${ic('close', 15, 2)} ${tr('Annuler')} <kbd>${tr('Échap')}</kbd></button><button data-r="ok" class="primary" ${e.stops.length >= 2 ? '' : 'disabled'}>${ic('check', 15, 2)} ${tr('Valider')} <kbd>${tr('Entrée')}</kbd></button></div>`;
+    box.style.setProperty('--exp-banner', `url(./expeditions/banniere-${Math.max(0, Math.min(5, h.sim.age))}.webp)`);
+    box.querySelectorAll<HTMLButtonElement>('[data-r]').forEach((b) => (b.onclick = () => {
+      const r = b.dataset.r;
+      if (r === 'undo') h.powerUndo(); else if (r === 'ok') h.powerFinish(); else h.powerCancel();
     }));
   }
 

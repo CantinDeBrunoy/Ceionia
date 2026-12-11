@@ -3,6 +3,8 @@ import { Parts } from '../parts';
 import { TEAM_A, TEAM_B, TEAM_FLAG_R, team } from '../teamPaint';
 import { rod, sail3, sailor, shipHull, squareSail, type V3 } from './orientShips';
 import type { OurShip } from '../../sim/fleet';
+import { currentCiv } from '../../civ';
+import { civWarship } from './civShips';
 
 /**
  * Nos navires de guerre (chantier B du nouveau monde) et ceux des pirates. Aux couleurs du blason du village (sentinelles
@@ -362,14 +364,15 @@ function pirateDhow(p: Parts): Partial<ShipModel> {
 export type ShipLook = OurShip | 'pirateCaravel' | 'pirateDhow';
 const DRAW: Record<ShipLook, (p: Parts) => Partial<ShipModel>> = { galleon: warGalleon, ironclad, destroyer, pirateCaravel, pirateDhow };
 
-const cache = new Map<ShipLook, ShipModel>();
-/** Le modèle d'un de nos navires ou d'un navire pirate (géométries partagées) */
+const cache = new Map<string, ShipModel>();
+/** Le modèle d'un de nos navires ou d'un navire pirate (géométries partagées) ; une partie mahina a les siens (civShips.ts) */
 export function ourShipModel(look: ShipLook): ShipModel {
-  let m = cache.get(look);
+  const civ = currentCiv() === 'polynesiens' && look !== 'pirateCaravel' && look !== 'pirateDhow', key = civ ? `m|${look}` : look;
+  let m = cache.get(key);
   if (!m) {
-    const p = new Parts(), extra = DRAW[look](p), built = p.build(false);
+    const p = new Parts(), extra = civ ? civWarship(p, look as OurShip) : DRAW[look](p), built = p.build(false);
     m = { body: built.body, glow: built.glow, muzzles: extra.muzzles ?? [[0, 0.1, 0.3]], funnels: extra.funnels ?? [] };
-    cache.set(look, m);
+    cache.set(key, m);
   }
   return m;
 }

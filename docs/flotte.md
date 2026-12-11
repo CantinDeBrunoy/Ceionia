@@ -65,6 +65,7 @@ Le même moteur, autre but : amener **trois navires marchands** (`MERCHANTS`, `m
 - [diplomatie.md](diplomatie.md) : les chapitres et la campagne ; la bataille navale vient avant le débarquement et le port, l'escorte avant les émissaires.
 - [trafic.md](trafic.md) : `navalSites`, `waterPath`, les navires des peuples (`warships.ts`), le conflit vivant qui se tait pendant la bataille.
 - [interface.md](interface.md) : la fiche d'un bâtiment, la barre de commandement.
+- [routes-maritimes.md](routes-maritimes.md) : la route de commerce du port, sous le bloc de la flotte dans sa fiche, et la route éclairée du phare.
 
 ## Pièges et invariants
 - La classe de nos navires ne se sauvegarde pas : ne pas l'écrire dans `world.fleet`, sinon une flotte armée au Médiéval resterait de galions.
@@ -79,3 +80,4 @@ Le même moteur, autre but : amener **trois navires marchands** (`MERCHANTS`, `m
 - **La mer de la bataille des deux îles** (chantier D) : `NavalKind` `isles`, comme le bras de mer (mêmes forces par âge, même lieu, `navalFrame`), lancée par `Game.epicPlan` après la carte du plan ; elle ne note aucune `SeaStep` : son issue (`Game.epicSea`) passe à la bataille à terre (les batteries côtières se taisent ou tirent), et la terre suit tout de suite, gagnée ou perdue (voir [diplomatie.md](diplomatie.md), « La bataille des deux îles »). Ses textes : `navalHtml` (« Leurs vedettes et leurs batteries côtières gardent… »), la bannière « La mer des deux îles ».
 - **Ajouter une bataille navale** (le sauvetage de la paix) : un `NavalKind`, ses forces dans le constructeur de `NavalBattle`, ses options dans `options()`, son lieu dans `navalFrame`, une `SeaStep` dans `saga.ts` (`sagaSteps`, `stepTitle`, `subOf`, `ICON`), ses textes et leur anglais, une ligne dans `saga.test.ts`.
 - **Un nouveau modèle de navire** : une fonction dans `models/ourShips.ts` (proue vers +z, flottaison à y = 0, environ une case de long, couleurs du blason par `TEAM_A` / `TEAM_B` / `TEAM_FLAG_R`), son budget dans `tests/flotte.test.ts` (3 500 triangles au plus pour les nôtres, 1 800 pour un pirate), et une seconde passe de détails avant de livrer (règle de l'auteur).
+- **Les Mahina** ([civ-polynesiens.md](civ-polynesiens.md)) : quand le village joue les Mahina, `ourShipModel` dessine nos navires par `civWarship` (`models/civShips.ts`, clé de cache `m|…`) : pirogue double de guerre (`galleon`), vapeur à balancier (`ironclad`), catamaran à moteur (`destroyer`). Les pirates ne changent pas.

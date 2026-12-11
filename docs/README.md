@@ -56,6 +56,7 @@ Le `README.md` à la racine décrit le jeu côté joueur (contenu, bâtiments, c
 - [expeditions.md](expeditions.md) : départ, déroulé, imprévus, retour, gains, suivi par la caméra, véhicules.
 - [equipement.md](equipement.md) : pièces, fabrication, exigences des missions.
 - [flotte.md](flotte.md) : nos navires de guerre (armés au chantier naval, réparés, modernisés), la bataille navale réglée par des choix tactiques (le bras de mer, le blocus du port) et l'escorte du convoi contre les pirates, étapes des chapitres du conflit.
+- [routes-maritimes.md](routes-maritimes.md) : les routes de commerce du port (un cargo de l'époque fait l'aller-retour vers une île et rapporte sa cargaison) et les routes éclairées du phare (cargos plus rapides, expéditions moins risquées), faisceau et bouées la nuit.
 - [diplomatie.md](diplomatie.md) : les îles rivales (archipel accepté) : choix de l'allié après la cinématique ; au Médiéval, la paix (pourparlers, trêve) ou la guerre (éclaireurs, campagne de l'île rivale), en trois chapitres du Médiéval au Moderne, chacun une condition d'âge (`sim/saga.ts`) ; la concession chez l'allié et la tête de pont chez le rival (zones bornées, fort, ville de garnison, port marchand) ; cosmodrome chez l'allié.
 - [monde-souterrain.md](monde-souterrain.md) : retiré côté joueur ; ce qui en reste (moteur de rendu repris par les Enfers, données gardées pour les sauvegardes).
 
@@ -68,6 +69,7 @@ Le `README.md` à la racine décrit le jeu côté joueur (contenu, bâtiments, c
 
 ### Transports, vie, fin de partie
 - [chemin-de-fer.md](chemin-de-fer.md) : gares, voies, trains, fret, bonus de proximité.
+- [centrale-electrique.md](centrale-electrique.md) : lignes électriques tirées depuis la centrale, bâtiments raccordés et leur bonus.
 - [trafic.md](trafic.md) : véhicules, bateaux, aéronefs, services ; le conflit vivant entre les îles rivales (escarmouches, incursions, commerce, patrouilles).
 - [faune.md](faune.md) : animaux par biome, comportements, enclos, zoo.
 - [fin-de-partie.md](fin-de-partie.md) : fusée, voyage, parade, écran de fin.

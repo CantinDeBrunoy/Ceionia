@@ -8,6 +8,8 @@ import { freighter } from './models';
 import { rod, sail3, sailor, shipHull, triGeo, type V3 } from './models/orientShips';
 import { harborBerths, harborsOf, stepSailing, type Berth, type Sailing } from './berths';
 import { harbored } from '../sim/fleet';
+import { currentCiv } from '../civ';
+import { civVessel } from './models/civShips';
 
 /**
  * La circulation en mer : les navires de l'époque qui sortent des chantiers navals (caravelle, galion, vapeur, cargo, navire
@@ -299,10 +301,11 @@ const vessels = new Map<string, { geo: THREE.BufferGeometry; funnel: [number, nu
  * Le modèle d'un navire de commerce (géométrie partagée, et la bouche de sa cheminée s'il en a une) : sert aussi au commerce
  * entre les îles rivales (`ours` faux : leurs navires ne portent pas le pavillon du village)
  */
-export function vesselModel(kind: VesselKind, mine = true) {
-  const key = `${kind}|${mine ? 1 : 0}`;
+export function vesselModel(kind: VesselKind, mine = true, fish = false) {
+  // (une partie mahina : leurs navires, la pirogue à balancier pour la pêche, voir civShips.ts)
+  const civ = mine && currentCiv() === 'polynesiens', key = `${kind}|${mine ? 1 : 0}${civ ? `|m${+fish}` : ''}`;
   let g = vessels.get(key);
-  if (!g) { ours = mine; const p = new Parts(); const f = BUILD[kind](p); ours = true; g = { geo: p.build(false).body, funnel: f }; vessels.set(key, g); }
+  if (!g) { ours = mine; const p = new Parts(); const f = civ ? civVessel(p, kind, fish) : BUILD[kind](p); ours = true; g = { geo: p.build(false).body, funnel: f }; vessels.set(key, g); }
   return g;
 }
 /** Vitesse (cases par seconde) : la voile est lente, le vapeur plus vif, le cargo et le navire à foils filent */
@@ -377,10 +380,10 @@ export class SeaTraffic {
     return w.lake[k] ? w.lakeLevel[k] : SEA;
   }
 
-  private geoOf(kind: VesselKind) { return vesselModel(kind); }
+  private geoOf(kind: VesselKind, fish: boolean) { return vesselModel(kind, true, fish); }
 
   private makeVessel(kind: VesselKind, size: number, t: number, berth: Berth | null = null): Vessel {
-    const g = this.geoOf(kind), root = new THREE.Group(), mesh = new THREE.Mesh(g.geo, mats.body);
+    const g = this.geoOf(kind, size === FISH_SIZE), root = new THREE.Group(), mesh = new THREE.Mesh(g.geo, mats.body);
     mesh.castShadow = true;
     root.add(mesh);
     root.visible = !!berth;

@@ -19,6 +19,7 @@ import { SEEDS_PERK, SEEDS_FIELDS } from './isleMissions';
 import { guardReach, perkFood, perkJoy } from './legacy';
 import { researchFields, researchHealth, researchHousing } from './research';
 import { DAMAGED_K } from './calamity';
+import { powered, powerJoy } from './power';
 import { allServed, isStation, railNet, railStation, railWant, spaceRail, freightBonus, RAIL_REACH } from './freight';
 
 export interface Need { cap: number; demand: number; ok: boolean }
@@ -193,7 +194,7 @@ export class Sim {
   recalc() {
     const w = this.world;
     let H = 0, F = 0, W = 0, J = 0, Jy = 0, He = 0, deco = 0;
-    const counts: Record<string, number> = {};
+    const counts: Record<string, number> = {}, on = powered(w);
     for (const m of Object.values(this.src)) m.clear();
     const add = (need: NeedId, key: string, v: number) => {
       if (v <= 0) return;
@@ -227,6 +228,9 @@ export class Sim {
       // (les décorations comptent à part, plafonnées ensemble : DECOR_JOY_MAX)
       if (DECOR.includes(b.kind)) deco += v('joy');
       else Jy += give('joy');
+      // une maison raccordée au courant d'une centrale : un peu de bien-être en plus
+      const wj = powerJoy(b, on);
+      if (wj) { Jy += wj; add('joy', 'power', wj); }
       He += give('health');
       if (b.kind === 'house' && w.nearWater(b.x, b.z, 3)) W += v('housing');
     }
@@ -303,7 +307,7 @@ export class Sim {
   /** Le détail d'un besoin pour sa fiche : ce qui le fournit (du plus gros apport au plus petit) et le bâtiment qui le comble */
   needDetail(k: NeedId): NeedDetail {
     const e = this.world.exp, L = this.land;
-    const rows = [...this.src[k]].map(([key, s]) => ({ label: key === 'riverside' ? tr('Maisons au bord de l’eau') : key === 'decor' ? tr('Décorations (au plus {n} ensemble)', { n: DECOR_JOY_MAX }) : this.nameOf(key as KindId), n: s.n, v: s.v }));
+    const rows = [...this.src[k]].map(([key, s]) => ({ label: key === 'riverside' ? tr('Maisons au bord de l’eau') : key === 'power' ? tr('Maisons raccordées au courant') : key === 'decor' ? tr('Décorations (au plus {n} ensemble)', { n: DECOR_JOY_MAX }) : this.nameOf(key as KindId), n: s.n, v: s.v }));
     if (k === 'food' && L.fields) rows.push({ label: tr(L.fertile ? 'Champs (récolte double sur les cendres)' : 'Champs (selon la pluie)'), n: L.fields, v: this.fieldsFood });
     if (k === 'jobs' && L.fields >= 2) rows.push({ label: tr('Champs'), n: L.fields, v: Math.floor(L.fields / 2) });
     if (k === 'joy' && this.coverage.joy > 0) rows.push({ label: tr('Sécurité (pompiers et police)'), n: this.coverage.both, v: this.coverage.joy });
@@ -603,7 +607,7 @@ export class Sim {
     // une ancienne partie à l'archipel échangeait sans comptoir : le premier qu'elle bâtit prend le relais
     if (this.world.trade.legacy && (this.counts.tradepost ?? 0) > 0) this.world.trade.legacy = false;
     // (un bâtiment qui change d'âge change ses capacités sans toucher au plan : `ageVersion`)
-    const v = `${this.world.version}|${this.world.ageVersion}`;
+    const v = `${this.world.version}|${this.world.ageVersion}|${this.world.powerVersion}`;
     if (v !== this.lastVersion && this.recalcTimer <= 0) {
       this.lastVersion = v;
       this.recalcTimer = 0.25;
