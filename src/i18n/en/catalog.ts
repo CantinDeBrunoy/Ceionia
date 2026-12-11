@@ -851,4 +851,9 @@ registerDict('catalog', {
   'Résidence à grand toit': 'Great-roof residence', 'Tour-récif': 'Reef tower',
   'Place des danses': 'Dance ground', 'Grande place des fêtes': 'Great festival ground',
   'Coupe des cocotiers': 'Palm cutters', 'Taille du basalte': 'Basalt cutting', 'Carrière de corail': 'Coral quarry', 'Chantier des pirogues': 'Canoe yard',
+  // vague 3 : soins, écoles, résidence du grand chef, râperie
+  'Fare des remèdes': 'House of remedies', 'Maison des soins': 'House of care',
+  'École des navigateurs': 'School of navigators', 'Maison du savoir': 'House of learning',
+  'Résidence du grand chef': 'High chief’s residence', 'Palais du roi': 'King’s palace', 'Musée des voyages': 'Museum of voyages',
+  'Râperie de coco': 'Coconut grater', 'Huilerie de coprah': 'Copra oil mill',
 });
