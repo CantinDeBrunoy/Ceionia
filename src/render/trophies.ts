@@ -4,6 +4,7 @@ import { Building, sizeOf } from '../build/catalog';
 import { Parts } from './parts';
 import { mats } from './materials';
 import { tube } from './festivities';
+import { currentCiv } from '../civ';
 
 /**
  * Les trophées de la grande place : un par gros monstre vaincu, posé sur son socle (pierre brute à la Préhistoire, marbre à
@@ -259,10 +260,104 @@ function starstone(p: Parts, age: number) {
     p.box(0.05, 0.006, 0.006, x, y + yy, z, vein, ry, 'neon', rz);
 }
 
+// ---------- Les trophées des Mahina (la bible, section 10 : les expéditions remplacées) ----------
+
+/** Le socle des Mahina : un bloc de basalte sur un lit de galets blancs ; une dalle de corail taillé dès l'âge 2 */
+function ahu(p: Parts, age: number, w: number): number {
+  if (age <= 1) {
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; p.add(new THREE.IcosahedronGeometry(0.022, 0).scale(1, 0.5, 1), Math.cos(a) * w * 0.55, 0.008, Math.sin(a) * w * 0.5, 0xeae6dc); }
+    p.add(new THREE.DodecahedronGeometry(w * 0.5, 0).scale(1, 0.22, 0.85), 0, 0.03, 0, 0x3a3c40);
+    return 0.06;
+  }
+  return plinth(p, age, w);
+}
+
+/**
+ * Le trophée du moa : son crâne au bec court, dressé sur la longue colonne de son cou, une cape de plumes brunes jetée sur le
+ * socle, et devant, son œuf géant (plus gros qu'une tête d'homme) dans un anneau de fibre tressée
+ */
+function moaTrophy(p: Parts, age: number) {
+  const y = ahu(p, age, 0.3), feather = [0x6e4a2c, 0x8e6640, 0x4e3420];
+  // la cape de plumes : des rangs de longues plumes plates qui se chevauchent, liseré de fibre rouge en haut
+  for (let r = 0; r < 4; r++) for (let i = 0; i < 8; i++)
+    p.add(new THREE.IcosahedronGeometry(0.02, 1).scale(0.75, 0.08, 2.4), -0.105 + i * 0.03 + (r % 2) * 0.015, y + 0.003 + r * 0.002, 0.075 - r * 0.026, feather[(i + r) % 3], 0.15 * Math.sin(i * 3 + r));
+  p.box(0.24, 0.006, 0.008, 0, y + 0.012, -0.03, 0xa83a28);
+  // la colonne du cou : vertèbres empilées qui se courbent, le crâne au sommet
+  const neck: number[][] = [];
+  for (let k = 0; k <= 8; k++) { const t = k / 8; neck.push([-0.04, y + 0.02 + t * 0.28, -0.06 + Math.sin(t * 2.6) * 0.06]); }
+  for (let k = 0; k < 8; k++) { const a = neck[k]; p.add(new THREE.CylinderGeometry(0.016 - k * 0.0008, 0.018 - k * 0.0008, 0.026, 6), a[0], a[1] + 0.017, a[2], BONE); }
+  const top = neck[8];
+  p.add(new THREE.IcosahedronGeometry(0.03, 1).scale(0.85, 0.75, 1.1), top[0], top[1] + 0.02, top[2] + 0.01, BONE);
+  p.add(new THREE.ConeGeometry(0.016, 0.05, 5).rotateX(Math.PI / 2).scale(1, 0.6, 1), top[0], top[1] + 0.012, top[2] + 0.055, 0xcdb88c);
+  for (const s of [-1, 1]) p.sphere(0.008, top[0] + s * 0.02, top[1] + 0.026, top[2] + 0.02, 0x3a3028);
+  // l'œuf, couché dans son anneau tressé
+  p.add(new THREE.TorusGeometry(0.04, 0.009, 5, 12).rotateX(Math.PI / 2), 0.07, y + 0.012, 0.04, 0xb89a62);
+  p.add(new THREE.IcosahedronGeometry(0.05, 2).scale(0.82, 0.8, 1.1), 0.07, y + 0.05, 0.04, 0xeee6d2, 0.5);
+}
+
+/**
+ * Les serres du Pouākai : ses deux grandes pattes jaunes dressées, serres ouvertes et crochues comme des poignards, et
+ * derrière elles ses deux plus grandes plumes d'aile en éventail, barrées de clair ; le crâne au bec crochu à leur pied
+ */
+function pouakaiTrophy(p: Parts, age: number) {
+  const y = ahu(p, age, 0.32), yellow = 0xd8b040, claw = 0x1c1814;
+  // l'éventail des grandes plumes, derrière
+  for (let i = -2; i <= 2; i++) {
+    const a = i * 0.32, len = 0.32 - Math.abs(i) * 0.03;
+    p.add(new THREE.IcosahedronGeometry(1, 1).scale(0.028, len / 2, 0.006).translate(0, len / 2, 0), Math.sin(a) * 0.02, y + 0.02, -0.08, i % 2 ? 0x2e2018 : 0x4a3424, 0, false, -a);
+    p.add(new THREE.BoxGeometry(0.05, 0.008, 0.008).translate(0, len * 0.6, 0), Math.sin(a) * 0.02, y + 0.02, -0.074, 0xd8ccb4, 0, false, -a);
+  }
+  // les deux pattes, la jambe emplumée en bas, le tarse jaune, les serres qui s'ouvrent vers le haut et vers l'avant
+  for (const s of [-1, 1]) {
+    const x = s * 0.06, base = [x, y + 0.01, 0.0];
+    p.add(new THREE.IcosahedronGeometry(0.035, 0).scale(1, 0.8, 1), x, y + 0.02, -0.01, 0x2e2018);
+    const top = [x + s * 0.02, y + 0.17, 0.02];
+    tube(p, base, top, 0.014, 0.012, yellow, 6);
+    for (const [a, up] of [[-0.6, 0.06], [0, 0.07], [0.6, 0.06], [Math.PI, 0.05]]) {
+      const tip = [top[0] + Math.sin(a) * 0.05, top[1] + up, top[2] + Math.cos(a) * 0.05];
+      curve(p, [top, [top[0] + Math.sin(a) * 0.03, top[1] + up * 0.4, top[2] + Math.cos(a) * 0.03], tip], 0.008, 0.006, () => yellow, 4);
+      curve(p, [tip, [tip[0] + Math.sin(a) * 0.012, tip[1] + 0.02, tip[2] + Math.cos(a) * 0.012], [tip[0] + Math.sin(a) * 0.004, tip[1] + 0.034, tip[2] + Math.cos(a) * 0.004]], 0.006, 0.0015, () => claw, 4);
+    }
+  }
+  // le crâne au bec crochu, couché devant
+  p.add(new THREE.IcosahedronGeometry(0.035, 1).scale(0.9, 0.8, 1.1), 0.0, y + 0.03, 0.1, BONE);
+  curve(p, [[0, y + 0.035, 0.13], [0, y + 0.03, 0.17], [0, y + 0.01, 0.185]], 0.014, 0.003, (k) => (k > 0.6 ? 0x3a3028 : 0xe2b848), 5);
+}
+
+/**
+ * Le dard de la raie géante : la longue épine dentelée, dressée dans une monture de bois sculpté liée de fibre rouge, devant la
+ * silhouette de la raie gravée sur une dalle ; des coquillages à son pied
+ */
+function rayTrophy(p: Parts, age: number) {
+  const y = ahu(p, age, 0.3), wood = 0x6a4a2c, lash = 0xa83a28, spine = 0xd8ccb0;
+  // la dalle gravée, derrière : la raie en losange, sa queue
+  p.box(0.22, 0.2, 0.024, 0, y, -0.08, age >= 2 ? 0xd8d0bc : 0x4a4c50);
+  const ray = new THREE.Shape();
+  ray.moveTo(0, 0.08); ray.quadraticCurveTo(0.03, 0.02, 0.09, -0.01); ray.quadraticCurveTo(0.03, -0.03, 0, -0.05); ray.quadraticCurveTo(-0.03, -0.03, -0.09, -0.01); ray.quadraticCurveTo(-0.03, 0.02, 0, 0.08);
+  p.add(new THREE.ShapeGeometry(ray), 0, y + 0.12, -0.0675, 0x2a3440);
+  p.box(0.004, 0.06, 0.002, 0, y + 0.04, -0.067, 0x2a3440);
+  // la monture : deux pièces de bois liées, l'épine dressée au milieu
+  p.box(0.08, 0.03, 0.05, 0, y, 0.02, wood);
+  for (let i = 0; i < 3; i++) p.box(0.084, 0.004, 0.054, 0, y + 0.006 + i * 0.009, 0.02, lash);
+  const sh = new THREE.Shape();
+  sh.moveTo(-0.012, 0); sh.lineTo(0, 0.26); sh.lineTo(0.012, 0); sh.lineTo(-0.012, 0);
+  p.add(new THREE.ExtrudeGeometry(sh, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 1 }).translate(0, 0, -0.003), 0, y + 0.03, 0.02, spine);
+  // la dentelure, pointée vers la base, des deux côtés
+  for (let k = 1; k < 10; k++) {
+    const t = k / 10, w = 0.012 * (1 - t);
+    for (const s of [-1, 1]) p.add(new THREE.ConeGeometry(0.0035, 0.012, 3).rotateZ(Math.PI + s * 0.5), s * (w + 0.003), y + 0.03 + t * 0.26, 0.02, IVORY_TIP);
+  }
+  // les coquillages et le corail
+  for (const [x, z, c] of [[0.09, 0.07, 0xe8dcd4], [-0.1, 0.06, 0xf0c8b0], [0.06, 0.1, 0xbcd8d8]] as number[][]) p.add(new THREE.SphereGeometry(0.018, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1), x, y, z, c, x * 9);
+  for (let i = 0; i < 3; i++) p.cyl(0.004, 0.006, 0.04 + i * 0.01, 4, -0.08 + i * 0.012, y, 0.1 - i * 0.008, 0xe86a5a);
+}
+
 const DRAW: Record<TrophyId, (p: Parts, age: number) => void> = { mammoth, kraken, megalodon, dragon, hellking, stag, starstone };
+/** Dans une partie mahina, trois trophées changent avec leurs expéditions : le moa, le Pouākai et la raie géante */
+const DRAW_MAHINA: Partial<Record<TrophyId, (p: Parts, age: number) => void>> = { mammoth: moaTrophy, dragon: pouakaiTrophy, stag: rayTrophy };
 
 /** Ajoute à `p` le trophée de ce monstre, posé en (0, 0, 0), sa face (sa plaque) vers +z, pour une place de cet âge */
-export function trophyParts(p: Parts, id: TrophyId, age: number) { DRAW[id](p, Math.max(0, Math.min(5, age))); }
+export function trophyParts(p: Parts, id: TrophyId, age: number) { ((currentCiv() === 'polynesiens' && DRAW_MAHINA[id]) || DRAW[id])(p, Math.max(0, Math.min(5, age))); }
 
 /**
  * Les trophées posés sur la grande place : on les refait seulement quand la place change (déplacée, d'un autre âge, le terrain
@@ -295,7 +390,7 @@ export class Trophies {
     const w = this.world, s = plaza ? sizeOf(plaza) : 0;
     const hs: number[] = [];
     if (plaza) for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) hs.push(w.h(plaza.x + i, plaza.z + j));
-    const key = plaza && ids.length ? `${plaza.id}|${plaza.x},${plaza.z}|${plaza.rot}|${plaza.age}|${ids.join(',')}|${hs.map((h) => h.toFixed(3)).join(',')}` : '';
+    const key = plaza && ids.length ? `${currentCiv()}|${plaza.id}|${plaza.x},${plaza.z}|${plaza.rot}|${plaza.age}|${ids.join(',')}|${hs.map((h) => h.toFixed(3)).join(',')}` : '';
     if (key === this.key) return;
     this.key = key;
     this.clear();

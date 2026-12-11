@@ -2710,7 +2710,7 @@ const PIG_COATS: Coat[] = [
  * Cochon : tonneau court sur pattes brèves, nuque épaisse, groin en disque aux narines sombres, oreilles tombant sur les
  * yeux, jambons ronds, queue en tire-bouchon ; trottine, fouille du groin, s'ébroue, dort couché
  */
-function pig(c: Coat): { rig: Rig; clips: ClipDef[] } {
+function pig(c: Coat, wild = false): { rig: Rig; clips: ClipDef[] } {
   const r = new Rig();
   r.bone('hips', null, 0, 0.06, -0.03);
   r.bone('chest', 'hips', 0, 0.062, 0.03);
@@ -2742,8 +2742,8 @@ function pig(c: Coat): { rig: Rig; clips: ClipDef[] } {
     r.add('head', ell(0.0024, 0.0026, 0.0018, 0), [s * 0.0135, 0.078, 0.095], 0x161010, [0, s * 0.5, 0]);
   });
   r.put('jaw', seg([0, 0.053, 0.09], [0, 0.054, 0.103], 0.0075, 0.0052, 5), c.belly);
-  // oreilles qui tombent vers l'avant, sur les yeux
-  r.both((s, L) => {
+  // oreilles qui tombent vers l'avant, sur les yeux (le sanglier les a dressées, voir `boar`)
+  if (!wild) r.both((s, L) => {
     r.add(`e${L}`, ell(0.011, 0.0028, 0.014), [s * 0.017, 0.09, 0.088], c.skin, [0.55, 0, -s * 0.45], c.top);
     r.add(`e${L}`, ell(0.007, 0.0014, 0.009, 0), [s * 0.0165, 0.0885, 0.089], c.inner, [0.55, 0, -s * 0.45]);
   });
@@ -3588,8 +3588,469 @@ function whitestag(c: Coat): { rig: Rig; clips: ClipDef[] } {
 
 // ---------- Catalogue ----------
 
+// ---------- Les bêtes des expéditions mahina : moa, Pouākai, raie géante, sanglier ----------
+// (la bible des Mahina, section 10 : le moa remplace le mammouth, le Pouākai le dragon, la raie géante le cerf blanc, les
+// sangliers le loup ; voir `sim/missionsMahina.ts`)
+
+const MOA_COATS: Coat[] = [
+  // brun roux, brun sombre, fauve
+  { f: 0x6e4a2c, top: 0x8e6640, shag: 0x4e3420, neck: 0x7a5636, head: 0x5a3e2a, beak: 0xcdb88c, leg: 0x6c665a, claw: 0x2a2420 },
+  { f: 0x4e3a2a, top: 0x6a523a, shag: 0x34261a, neck: 0x5e4630, head: 0x463426, beak: 0xc0ac80, leg: 0x5e5a50, claw: 0x221c18 },
+  { f: 0x8a6a44, top: 0xa88658, shag: 0x6a4e30, neck: 0x96764c, head: 0x6e5236, beak: 0xd8c496, leg: 0x76705e, claw: 0x2e2622 },
+];
+
+/**
+ * Moa : l'oiseau géant de trois mètres, sans aile. Grand corps en goutte couvert d'un plumage hirsute qui pend en mèches sur
+ * les flancs, long cou épais tenu en avant (trois os), petite tête au bec court et plat, cuisses énormes, pattes écailleuses à
+ * trois doigts griffus et un ergot. Marche à grandes enjambées la tête en avant, court, fouille les fougères du bec, siffle le
+ * cou dressé, frappe du pied, dort accroupi
+ */
+function moa(c: Coat): { rig: Rig; clips: ClipDef[] } {
+  const r = new Rig(), rnd = mulberry32(77);
+  r.bone('hips', null, 0, 0.13, -0.012);
+  r.bone('ribs', 'hips', 0, 0.136, 0.022);
+  r.bone('neck1', 'ribs', 0, 0.152, 0.05);
+  r.bone('neck2', 'neck1', 0, 0.182, 0.07);
+  r.bone('neck3', 'neck2', 0, 0.206, 0.085);
+  r.bone('head', 'neck3', 0, 0.226, 0.096);
+  r.bone('jaw', 'head', 0, 0.222, 0.108);
+  r.bone('tail1', 'hips', 0, 0.138, -0.064);
+  r.both((s, L) => {
+    r.bone(`l${L}1`, 'hips', s * 0.028, 0.112, -0.004);
+    r.bone(`l${L}2`, `l${L}1`, s * 0.03, 0.062, 0.01);
+  });
+
+  // corps : croupe et poitrine, dos plus clair ; le plumage hirsute qui pend en mèches sur les flancs et sous le ventre
+  r.add('hips', ell(0.052, 0.048, 0.06), [0, 0.136, -0.024], c.f, [-0.12, 0, 0], c.top);
+  r.add('ribs', ell(0.05, 0.05, 0.052), [0, 0.14, 0.02], c.f, [-0.3, 0, 0], c.top);
+  for (let i = 0; i < 26; i++) {
+    const lon = (i / 26) * TAU, side = Math.sin(lon), back = Math.cos(lon), len = 0.022 + rnd() * 0.014;
+    const bone = back > 0.1 ? 'ribs' : 'hips', x = side * 0.05, z = back * 0.045 - 0.004, y = 0.118 + rnd() * 0.012;
+    r.add(bone, new THREE.ConeGeometry(0.009, len, 4).translate(0, -len / 2, 0), [x, y, z], i % 3 ? c.shag : c.f, [back * 0.18, 0, -side * 0.22]);
+  }
+  // la queue : un court panache retombant
+  for (let i = -1; i <= 1; i++) r.add('tail1', new THREE.ConeGeometry(0.012, 0.04, 4).translate(0, -0.02, 0), [i * 0.012, 0.142, -0.07], c.shag, [-1.1, 0, i * 0.2]);
+  // le cou : trois tronçons, du plus épais au plus fin, plumes ébouriffées à la base
+  r.put('neck1', seg([0, 0.15, 0.048], [0, 0.184, 0.072], 0.019, 0.015, 7), c.neck, c.top);
+  r.put('neck2', seg([0, 0.182, 0.07], [0, 0.208, 0.087], 0.015, 0.012, 7), c.neck);
+  r.put('neck3', seg([0, 0.205, 0.085], [0, 0.226, 0.097], 0.012, 0.0105, 7), c.neck);
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; r.add('neck1', ell(0.008, 0.012, 0.006, 0), [Math.cos(a) * 0.018, 0.152, 0.05 + Math.sin(a) * 0.016], c.shag, [0.3, a, 0]); }
+  // la tête : petite et plate, l'œil sombre, le bec court légèrement courbé, en deux pièces
+  r.add('head', ell(0.0115, 0.0105, 0.0155), [0, 0.229, 0.1], c.head);
+  r.both((s) => r.add('head', ell(0.0022, 0.0024, 0.0016, 0), [s * 0.0098, 0.2315, 0.104], 0x141010, [0, s * 0.5, 0]));
+  r.add('head', ell(0.0064, 0.0042, 0.0135), [0, 0.2265, 0.117], c.beak, [0.15, 0, 0]);
+  r.add('jaw', ell(0.0052, 0.0028, 0.011), [0, 0.2218, 0.115], c.beak, [0.1, 0, 0]);
+  // les pattes : cuisse énorme emplumée, jambe écailleuse, trois doigts griffus vers l'avant et un ergot
+  r.both((s, L) => {
+    const x = s * 0.028, x2 = s * 0.03;
+    r.add(`l${L}1`, ell(0.022, 0.03, 0.026), [x, 0.108, 0.0], c.f, [0.15, 0, 0], c.top);
+    r.put(`l${L}1`, seg([x, 0.09, 0.004], [x2, 0.062, 0.01], 0.011, 0.0085, 6), c.leg);
+    r.put(`l${L}2`, seg([x2, 0.062, 0.01], [x2, 0.005, 0.006], 0.0085, 0.0068, 6), c.leg);
+    for (const a of [-0.5, 0, 0.5]) {
+      r.put(`l${L}2`, seg([x2, 0.004, 0.006], [x2 + Math.sin(a) * 0.022, 0.0025, 0.006 + Math.cos(a) * 0.022], 0.0036, 0.0026, 4), c.leg);
+      r.add(`l${L}2`, new THREE.ConeGeometry(0.0022, 0.007, 4), [x2 + Math.sin(a) * 0.025, 0.0024, 0.006 + Math.cos(a) * 0.025], c.claw, [Math.PI / 2, 0, -a]);
+    }
+    r.put(`l${L}2`, seg([x2, 0.006, 0.004], [x2, 0.004, -0.008], 0.003, 0.0022, 4), c.leg);
+  });
+
+  /** pas : chaque patte se porte en avant en se pliant */
+  const legs = (P: Pose, u: number, A: number, L: number) => {
+    for (const [l, ph] of [['lL', 0], ['lR', 0.5]] as [string, number][]) {
+      const w = TAU * (u - ph);
+      R(P, l + '1', -A * Math.sin(w) + L * 0.25 * pos(Math.cos(w)));
+      R(P, l + '2', -L * pos(Math.cos(w)));
+    }
+  };
+  const neck = (P: Pose, x: number, y = 0) => { R(P, 'neck1', x * 0.4, y * 0.3); R(P, 'neck2', x * 0.35, y * 0.35); R(P, 'neck3', x * 0.25, y * 0.35); };
+  const clips: ClipDef[] = [
+    ['Walk', 0.9, (u, P) => {
+      legs(P, u, 0.42, 0.8);
+      R(P, 'hips', 0, 0.05 * sn(u), 0.05 * sn(u));
+      M(P, 'hips', 0, -0.0025 * cs(u, 2), 0);
+      // la tête avance à chaque pas
+      neck(P, 0.08 + 0.06 * sn(u, 2), 0.06 * sn(u));
+      R(P, 'head', -0.05 * sn(u, 2));
+      R(P, 'tail1', 0.08 * sn(u, 2), 0.1 * sn(u));
+      breathe(P, u, 2, 0.6);
+    }],
+    ['Gallop', 0.5, (u, P) => {
+      legs(P, u, 0.75, 1.15);
+      R(P, 'hips', 0.25, 0, 0.06 * sn(u));
+      M(P, 'hips', 0, 0.006 * pos(sn(u, 2)), 0);
+      neck(P, 0.5 + 0.06 * sn(u, 2));
+      R(P, 'head', -0.35);
+      R(P, 'tail1', -0.3);
+    }],
+    ['Idle', 6, (u, P) => {
+      breathe(P, u, 3, 1.3);
+      const look = Math.sin(TAU * u) * win(u, 0.05, 0.95, 0.15);
+      neck(P, 0.04 * sn(u, 2, 0.3), 0.45 * look);
+      R(P, 'head', 0.08 * sn(u, 3), 0.35 * look, 0.1 * sn(u, 2));
+      R(P, 'jaw', 0.2 * blip(u, 0.62, 0.03));
+      R(P, 'tail1', 0, 0.14 * sn(u, 5) * win(u, 0.7, 0.85, 0.03));
+    }],
+    // fouille les fougères : le cou plonge jusqu'au sol, le bec arrache, la tête remonte en mâchant
+    ['Eating', 1.8, (u, P) => {
+      const dip = win(u, 0.05, 0.7, 0.15), tug = pos(sn(u, 4)) * dip;
+      R(P, 'hips', 0.35 * dip);
+      neck(P, 1.35 * dip + 0.15 * tug);
+      R(P, 'head', 0.35 * dip - 0.2 * tug);
+      R(P, 'jaw', 0.25 * tug + 0.15 * pos(sn(u, 8)) * (1 - dip));
+      for (const l of ['lL', 'lR']) { R(P, l + '1', -0.25 * dip); R(P, l + '2', 0.15 * dip); }
+      R(P, 'tail1', -0.25 * dip);
+    }],
+    // accroupi, le cou replié sur le dos
+    ['Sleep', 8, (u, P) => {
+      breathe(P, u, 2, 1.6);
+      M(P, 'hips', 0, -0.062, 0);
+      for (const l of ['lL', 'lR']) { R(P, l + '1', 1.0); R(P, l + '2', -1.8); }
+      neck(P, -0.9, 0.5);
+      R(P, 'head', 1.0, 0.9);
+      R(P, 'tail1', 0.25);
+    }],
+    // se dresse de toute sa hauteur, cou tendu vers le ciel, et siffle bec ouvert
+    ['Idle_2', 2.6, (u, P) => {
+      const k = win(u, 0.08, 0.9, 0.12);
+      R(P, 'hips', -0.35 * k);
+      M(P, 'hips', 0, 0.01 * k, 0);
+      for (const l of ['lL', 'lR']) { R(P, l + '1', 0.25 * k); R(P, l + '2', -0.2 * k); }
+      neck(P, -0.75 * k, 0.12 * k * sn(u, 2));
+      R(P, 'head', 0.5 * k);
+      R(P, 'jaw', 0.55 * k * (0.8 + 0.2 * sn(u, 9)));
+      R(P, 'tail1', -0.3 * k);
+      breathe(P, u, 4, 2.2);
+    }],
+    // frappe du pied : il se cabre et lance la patte en avant, griffes ouvertes
+    ['Attack', 0.9, (u, P) => {
+      const up = win(u, 0.05, 0.75, 0.1), kick = blip(u, 0.45, 0.14);
+      R(P, 'hips', -0.4 * up);
+      neck(P, -0.3 * up + 0.3 * kick);
+      R(P, 'lR1', -1.1 * kick - 0.3 * up); R(P, 'lR2', 0.4 * up - 0.5 * kick);
+      R(P, 'lL1', 0.25 * up);
+      R(P, 'jaw', 0.4 * up);
+    }],
+    ['Hit', 0.5, (u, P) => {
+      const k = Math.sin(Math.PI * u);
+      M(P, 'hips', 0, 0.008 * k, -0.006 * k);
+      neck(P, -0.45 * k, 0.3 * k);
+      R(P, 'head', 0.2 * k);
+      R(P, 'jaw', 0.35 * k);
+    }],
+  ];
+  return { rig: r, clips };
+}
+
+const POUAKAI_COATS: Coat[] = [
+  // brun noir à tête claire, brun roux, brun sombre au cimier rouge
+  { body: 0x2e2018, top: 0x4a3424, breast: 0x5a4430, head: 0xe0d2b4, crest: 0x6a4a30, beak: 0xe2b848, tip: 0x3a3028, leg: 0xd8b040, claw: 0x1c1814, wing: 0x2a1c14, cover: 0x4e3826, prim: 0x1a1410, tail: 0x3a2a1e, band: 0xd8ccb4 },
+  { body: 0x4a2e1c, top: 0x6a4428, breast: 0x7a5636, head: 0xd8c09a, crest: 0x8a5a34, beak: 0xd8ac44, tip: 0x3a3028, leg: 0xd0a43a, claw: 0x1c1814, wing: 0x3e2818, cover: 0x6a482c, prim: 0x241a12, tail: 0x4e3422, band: 0xe0d0b0 },
+  { body: 0x261c16, top: 0x3a2c22, breast: 0x4a3a2e, head: 0xcab89a, crest: 0xa83a28, beak: 0xe0b44a, tip: 0x302824, leg: 0xd4aa3e, claw: 0x161210, wing: 0x221812, cover: 0x40302a, prim: 0x161210, tail: 0x30241c, band: 0xcfc2a8 },
+];
+
+/**
+ * Le Pouākai : l'aigle géant des falaises (la légende maorie, l'aigle de Haast). Corps dressé, plumage brun noir au poitrail
+ * strié, tête et cou clairs, bec crochu jaune, sourcils sombres, « culottes » de plumes, pattes jaunes aux serres énormes, queue
+ * en éventail barrée. Deux paires d'ailes sur leurs os : repliées le long du corps (`wfL`), ou grandes ouvertes (`wL1`, `wL2` :
+ * le bras et la main aux rémiges écartées) ; chaque clip règle l'échelle des deux (`wings`), si bien qu'elles s'ouvrent quand
+ * on passe d'un clip à l'autre. Les mêmes clips que le dragon, qu'il remplace dans l'antre (`dragonLair`) : marche, course,
+ * repos, vol, cri ailes ouvertes, attaque en piqué, coup, mort, sommeil
+ */
+function pouakai(c: Coat): { rig: Rig; clips: ClipDef[] } {
+  const r = new Rig(), rnd = mulberry32(53);
+  r.bone('hips', null, 0, 0.15, -0.04);
+  r.bone('ribs', 'hips', 0, 0.17, 0.02);
+  r.bone('chest', 'ribs', 0, 0.19, 0.04);
+  r.bone('neck', 'chest', 0, 0.215, 0.07);
+  r.bone('head', 'neck', 0, 0.248, 0.09);
+  r.bone('jaw', 'head', 0, 0.242, 0.122);
+  r.bone('tail1', 'hips', 0, 0.14, -0.1);
+  r.both((s, L) => {
+    r.bone(`l${L}1`, 'hips', s * 0.036, 0.118, -0.01);
+    r.bone(`l${L}2`, `l${L}1`, s * 0.038, 0.07, 0.008);
+    r.bone(`wf${L}`, 'chest', s * 0.055, 0.205, 0.04);
+    r.bone(`w${L}1`, 'chest', s * 0.055, 0.205, 0.04);
+    r.bone(`w${L}2`, `w${L}1`, s * 0.3, 0.212, 0.03);
+  });
+
+  // corps dressé : croupe, poitrail strié plus clair
+  r.add('hips', ell(0.052, 0.058, 0.07), [0, 0.15, -0.04], c.body, [-0.6, 0, 0], c.top);
+  r.add('ribs', ell(0.056, 0.064, 0.062), [0, 0.18, 0.02], c.body, [-0.7, 0, 0], c.top);
+  r.add('chest', ell(0.045, 0.05, 0.04), [0, 0.19, 0.05], c.breast, [-0.8, 0, 0]);
+  for (let i = 0; i < 10; i++) r.add('chest', ell(0.006, 0.012, 0.003, 0), [(rnd() - 0.5) * 0.06, 0.165 + rnd() * 0.05, 0.085], c.top, [0.3, 0, 0]);
+  // cou et tête clairs, cimier de plumes, sourcils sombres, œil jaune cerclé de noir
+  r.put('neck', seg([0, 0.205, 0.06], [0, 0.245, 0.088], 0.033, 0.024, 8), c.body, c.head);
+  r.add('head', ell(0.026, 0.024, 0.031), [0, 0.252, 0.098], c.head);
+  for (let i = 0; i < 5; i++) r.add('head', new THREE.ConeGeometry(0.007, 0.03, 4), [(i - 2) * 0.008, 0.268, 0.078 - Math.abs(i - 2) * 0.004], c.crest, [-1.1, 0, (i - 2) * 0.15]);
+  r.both((s) => {
+    r.add('head', ell(0.007, 0.0065, 0.006, 0), [s * 0.019, 0.258, 0.11], 0x161210, [0, s * 0.4, 0]);
+    r.add('head', ell(0.004, 0.004, 0.003, 0), [s * 0.0215, 0.258, 0.113], 0xe8b830, [0, s * 0.4, 0]);
+    r.add('head', bx(0.014, 0.004, 0.016), [s * 0.016, 0.266, 0.11], 0x2a2018, [0.2, s * 0.3, -s * 0.25]);
+  });
+  // le bec crochu : la base (cire) jaune, la pointe qui se recourbe vers le bas, plus sombre
+  r.put('head', seg([0, 0.252, 0.118], [0, 0.25, 0.142], 0.011, 0.007, 6), c.beak);
+  r.put('head', seg([0, 0.25, 0.141], [0, 0.236, 0.15], 0.007, 0.002, 5), c.tip);
+  r.put('jaw', seg([0, 0.24, 0.12], [0, 0.238, 0.138], 0.007, 0.004, 5), c.beak);
+  // la queue en éventail, barrée de clair
+  for (let i = -2; i <= 2; i++) {
+    r.add('tail1', ell(0.014, 0.004, 0.06), [i * 0.014, 0.12, -0.14], i % 2 ? c.tail : c.band, [0.75, 0, i * 0.18]);
+    r.add('tail1', ell(0.013, 0.0035, 0.02), [i * 0.016, 0.098, -0.175], c.tail, [0.75, 0, i * 0.18]);
+  }
+  // les ailes repliées le long du corps, les rémiges croisées sur la queue
+  r.both((s, L) => {
+    r.add(`wf${L}`, ell(0.024, 0.065, 0.1), [s * 0.054, 0.17, -0.02], c.wing, [0.45, 0, s * 0.1], c.cover);
+    r.add(`wf${L}`, ell(0.016, 0.03, 0.075), [s * 0.04, 0.118, -0.12], c.prim, [0.6, 0, s * 0.12]);
+  });
+  // les ailes ouvertes : le bras (couvertures, rémiges secondaires) et la main (rémiges primaires écartées en doigts)
+  r.both((s, L) => {
+    r.add(`w${L}1`, ell(0.13, 0.012, 0.06), [s * 0.18, 0.208, 0.04], c.cover, [0, 0, 0], c.cover);
+    for (let k = 0; k < 6; k++) r.add(`w${L}1`, ell(0.024, 0.004, 0.06), [s * (0.08 + k * 0.042), 0.204, -0.03], k % 2 ? c.wing : c.prim, [0, s * 0.08, 0]);
+    r.add(`w${L}2`, ell(0.1, 0.01, 0.05), [s * 0.38, 0.212, 0.022], c.cover);
+    for (let k = 0; k < 6; k++) {
+      const a = -0.35 + k * 0.16;
+      r.add(`w${L}2`, ell(0.075, 0.0035, 0.013), [s * (0.48 + Math.cos(a) * 0.04), 0.21, 0.01 - Math.sin(a) * 0.06], c.prim, [0, s * a, 0]);
+    }
+  });
+  // culottes de plumes, pattes jaunes écailleuses, serres énormes (trois devant, une derrière)
+  r.both((s, L) => {
+    const x = s * 0.036, x2 = s * 0.038;
+    r.add(`l${L}1`, ell(0.024, 0.036, 0.027), [x, 0.11, -0.005], c.body, [0.2, 0, 0], c.breast);
+    r.put(`l${L}2`, seg([x2, 0.075, 0.008], [x2, 0.012, 0.016], 0.008, 0.0072, 6), c.leg);
+    for (const a of [-0.5, 0, 0.5]) {
+      r.put(`l${L}2`, seg([x2, 0.009, 0.016], [x2 + Math.sin(a) * 0.024, 0.006, 0.016 + Math.cos(a) * 0.024], 0.0045, 0.0035, 4), c.leg);
+      r.add(`l${L}2`, new THREE.ConeGeometry(0.003, 0.014, 4), [x2 + Math.sin(a) * 0.029, 0.003, 0.016 + Math.cos(a) * 0.029], c.claw, [Math.PI / 2 + 0.6, 0, -a]);
+    }
+    r.put(`l${L}2`, seg([x2, 0.009, 0.014], [x2, 0.006, -0.006], 0.0042, 0.0032, 4), c.leg);
+    r.add(`l${L}2`, new THREE.ConeGeometry(0.003, 0.013, 4), [x2, 0.003, -0.011], c.claw, [-Math.PI / 2 - 0.6, 0, 0]);
+  });
+
+  /** les ailes : repliées (0) ou grandes ouvertes (1) ; chaque clip règle les deux paires */
+  const wings = (P: Pose, k: number) => {
+    const f = Math.max(0.01, 1 - k), o = Math.max(0.01, k);
+    r.both((_s, L) => { S(P, `wf${L}`, f, f, f); S(P, `w${L}1`, o, o, o); });
+  };
+  /** coup d'aile : `f` de -1 (aile basse) à 1 (aile haute) ; la main suit avec retard (`g`) */
+  const flap = (P: Pose, f: number, g: number) => {
+    r.both((s, L) => { R(P, `w${L}1`, 0, 0, s * (0.1 + 0.6 * f)); R(P, `w${L}2`, 0, s * 0.08 * g, s * (0.05 + 0.4 * g)); });
+  };
+  const legs = (P: Pose, u: number, A: number, L: number) => {
+    for (const [l, ph] of [['lL', 0], ['lR', 0.5]] as [string, number][]) {
+      const w = TAU * (u - ph);
+      R(P, l + '1', -A * Math.sin(w) + L * 0.25 * pos(Math.cos(w)));
+      R(P, l + '2', -L * pos(Math.cos(w)) * 0.6);
+    }
+  };
+  const clips: ClipDef[] = [
+    ['Walk', 1.1, (u, P) => {
+      wings(P, 0);
+      legs(P, u, 0.35, 0.6);
+      R(P, 'hips', 0.08, 0.06 * sn(u), 0.07 * sn(u));
+      M(P, 'hips', 0, -0.003 * cs(u, 2), 0);
+      R(P, 'neck', 0.1 * sn(u, 2)); R(P, 'head', -0.08 * sn(u, 2), 0.1 * sn(u, 1, 0.2));
+      R(P, 'tail1', 0, 0.08 * sn(u));
+      breathe(P, u, 2, 0.6);
+    }],
+    // bonds rapides, ailes à demi ouvertes
+    ['Gallop', 0.6, (u, P) => {
+      wings(P, 0.55);
+      legs(P, u, 0.6, 1);
+      flap(P, 0.4 * sn(u, 2), 0.4 * sn(u, 2, -0.1));
+      R(P, 'hips', 0.45);
+      M(P, 'hips', 0, 0.012 * pos(sn(u, 2)), 0);
+      R(P, 'neck', 0.2); R(P, 'head', -0.3);
+    }],
+    ['Idle', 6, (u, P) => {
+      wings(P, 0);
+      breathe(P, u, 3);
+      const look = Math.round(sn(u, 1) * 2) / 2, tilt = Math.round(sn(u, 2, 0.15) * 2) / 2;
+      R(P, 'neck', 0.05 * tilt, 0.3 * look);
+      R(P, 'head', 0.1 * tilt, 0.5 * look, 0.2 * tilt);
+      R(P, 'jaw', 0.25 * blip(u, 0.42, 0.02));
+      R(P, 'tail1', 0, 0.12 * sn(u, 6) * win(u, 0.7, 0.85, 0.03));
+      // il ébroue ses plumes de temps en temps
+      const shrug = win(u, 0.3, 0.42, 0.04);
+      S(P, 'ribs', 1 + 0.08 * shrug, 1 + 0.06 * shrug, 1);
+    }],
+    // en vol : corps à l'horizontale, grands coups d'ailes, serres repliées sous le ventre
+    ['Fly', 1, (u, P) => {
+      wings(P, 1);
+      const f = sn(u);
+      flap(P, f, sn(u, 1, -0.12));
+      R(P, 'hips', 1.05);
+      M(P, 'hips', 0, -0.03 * f, 0);
+      R(P, 'neck', -0.55); R(P, 'head', -0.3);
+      for (const L of ['L', 'R']) { R(P, `l${L}1`, 1.0); R(P, `l${L}2`, 0.6); }
+      R(P, 'tail1', -0.4 + 0.08 * sn(u, 1, 0.3));
+      breathe(P, u, 1, 0.8);
+    }],
+    // se dresse, ailes grandes ouvertes et levées, et crie bec ouvert
+    ['Idle_2', 3, (u, P) => {
+      const k = win(u, 0.06, 0.92, 0.16);
+      wings(P, k);
+      flap(P, 0.55 * k + 0.08 * k * sn(u, 3), 0.3 * k);
+      R(P, 'hips', -0.15 * k);
+      R(P, 'neck', -0.3 * k, 0.12 * k * sn(u, 2)); R(P, 'head', 0.25 * k);
+      R(P, 'jaw', 0.6 * k * (0.85 + 0.15 * sn(u, 7)));
+      R(P, 'tail1', -0.3 * k);
+      breathe(P, u, 3, 2);
+    }],
+    // attaque : il bondit, ailes ouvertes qui battent, serres lancées en avant, bec ouvert
+    ['Attack', 2, (u, P) => {
+      wings(P, 0.9);
+      flap(P, 0.25 + 0.5 * sn(u, 3), 0.4 * sn(u, 3, -0.1));
+      R(P, 'hips', 0.35 + 0.15 * sn(u, 3));
+      M(P, 'hips', 0, 0.02 * pos(sn(u, 3)), 0);
+      R(P, 'neck', 0.2); R(P, 'head', -0.35);
+      R(P, 'jaw', 0.5 + 0.15 * sn(u, 6));
+      for (const L of ['L', 'R']) { R(P, `l${L}1`, -0.9 + 0.2 * sn(u, 3)); R(P, `l${L}2`, -0.4); }
+      R(P, 'tail1', -0.2);
+    }],
+    ['Hit', 0.7, (u, P) => {
+      const k = Math.sin(Math.PI * u);
+      wings(P, 0.6 * k);
+      flap(P, 0.6 * k, 0.4 * k);
+      R(P, 'neck', -0.35 * k, 0.3 * k); R(P, 'head', 0.2 * k, 0.2 * k);
+      R(P, 'jaw', 0.5 * k);
+      M(P, 'hips', 0, 0.01 * k, -0.012 * k);
+    }],
+    // il s'abat : les pattes cèdent, les ailes s'étalent au sol, le cou retombe
+    ['Death', 2.4, (u, P) => {
+      const k = smooth(u * 1.3), j = smooth(u * 2.2);
+      wings(P, 0.3 + 0.7 * j);
+      flap(P, 0.5 * j * (1 - k) - 0.25 * k, -0.2 * k);
+      M(P, 'hips', 0, -0.1 * k, 0);
+      R(P, 'hips', 0.9 * k, 0, 0);
+      for (const L of ['L', 'R']) { R(P, `l${L}1`, -0.6 * k); R(P, `l${L}2`, 0.9 * k); }
+      R(P, 'neck', -0.4 * j * (1 - k) + 0.9 * k, 0.5 * k);
+      R(P, 'head', 0.4 * k, 0.3 * k);
+      R(P, 'jaw', 0.5 * j);
+    }],
+    // dort perché, accroupi, la tête dans les plumes du dos
+    ['Sleep', 8, (u, P) => {
+      wings(P, 0);
+      breathe(P, u, 2, 1.6);
+      M(P, 'hips', 0, -0.05, 0);
+      for (const L of ['L', 'R']) { R(P, `l${L}1`, 0.9); R(P, `l${L}2`, -1.4); }
+      R(P, 'neck', -0.5); R(P, 'head', 0.8, 2.2);
+      R(P, 'tail1', 0.2);
+    }],
+  ];
+  return { rig: r, clips };
+}
+
+const RAY_COATS: Coat[] = [
+  // dos ardoise tacheté de clair (raie léopard), dos brun sable, dos presque noir (manta)
+  { belly: 0xe8e2d4, top: 0x34404e, spot: 0xd8e0e4, tail: 0x2a323c, spine: 0xd8ccb0, eye: 0x101418 },
+  { belly: 0xeae2d0, top: 0x6a5a44, spot: 0xe0d4b8, tail: 0x4a3e30, spine: 0xd8ccb0, eye: 0x101418 },
+  { belly: 0xe4e0d8, top: 0x22262c, spot: 0x8a96a2, tail: 0x1a1d22, spine: 0xd0c8b4, eye: 0x0c0e10 },
+];
+
+/**
+ * La raie géante du lagon : un grand losange plat, dos sombre tacheté de clair et ventre blanc, deux ailes sur deux os
+ * chacune (`wL1` près du corps, `wL2` vers la pointe), deux lobes de tête, une longue queue fouet en trois os avec son dard.
+ * Plane en ondulant des ailes, nage vite à grands battements, meurt les ailes retombées. Elle nage à plat : l'avant vers +z,
+ * le dos vers +y, environ 0,9 de large à l'échelle 1
+ */
+function giantray(c: Coat): { rig: Rig; clips: ClipDef[] } {
+  const r = new Rig(), rnd = mulberry32(19);
+  r.bone('body', null, 0, 0, 0);
+  r.bone('head', 'body', 0, 0, 0.16);
+  r.bone('tail1', 'body', 0, 0, -0.18);
+  r.bone('tail2', 'tail1', 0, 0, -0.4);
+  r.bone('tail3', 'tail2', 0, 0, -0.62);
+  r.both((s, L) => {
+    r.bone(`w${L}1`, 'body', s * 0.1, 0, 0);
+    r.bone(`w${L}2`, `w${L}1`, s * 0.28, 0, -0.03);
+  });
+  // le corps : un disque épais au milieu, ventre clair, dos sombre, qui fond dans les ailes
+  r.add('body', ell(0.12, 0.034, 0.2), [0, 0, 0], c.belly, [0, 0, 0], c.top);
+  r.add('head', ell(0.07, 0.026, 0.06), [0, 0.002, 0.17], c.belly, [0, 0, 0], c.top);
+  // les lobes de la tête, les yeux sur les côtés
+  r.both((s) => {
+    r.add('head', ell(0.018, 0.012, 0.05), [s * 0.06, -0.002, 0.21], c.belly, [0, s * 0.2, 0], c.top);
+    r.add('head', ell(0.008, 0.008, 0.008, 0), [s * 0.066, 0.016, 0.16], c.eye);
+  });
+  /** une pièce d'aile plate, du contour donné (x, z), épaisse de `th` (ventre clair, dos sombre) */
+  const wing = (bone: string, pts: [number, number][], th: number) => {
+    const sh = new THREE.Shape();
+    pts.forEach(([x, z], i) => (i ? sh.lineTo(x, -z) : sh.moveTo(x, -z)));
+    const g = new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -th / 2, 0);
+    r.add(bone, g, [0, 0, 0], c.belly, [0, 0, 0], c.top);
+  };
+  // les ailes : un grand triangle d'une seule venue, la pièce près du corps (épaisse) et la pointe qui recule (fine)
+  r.both((s, L) => {
+    const W = (pts: [number, number][]) => (s > 0 ? pts : pts.map(([x, z]) => [-x, z] as [number, number]).reverse());
+    wing(`w${L}1`, W([[0.06, 0.19], [0.17, 0.12], [0.29, 0.04], [0.29, -0.09], [0.17, -0.12], [0.06, -0.16]]), 0.032);
+    wing(`w${L}2`, W([[0.28, 0.045], [0.4, -0.04], [0.5, -0.13], [0.47, -0.16], [0.4, -0.14], [0.28, -0.09]]), 0.014);
+  });
+  // les taches claires du dos, posées à plat sur lui
+  for (let i = 0; i < 30; i++) {
+    const x = (rnd() - 0.5) * 0.76, ax = Math.abs(x), z = (rnd() - 0.5) * Math.max(0.04, 0.26 - ax * 0.45) - Math.max(0, ax - 0.2) * 0.4;
+    if (ax > 0.38) continue;
+    const bone = ax < 0.08 ? 'body' : `w${x > 0 ? 'L' : 'R'}${ax < 0.28 ? 1 : 2}`, h = ax < 0.08 ? 0.034 * Math.sqrt(Math.max(0, 1 - (z / 0.2) ** 2)) + 0.001 : ax < 0.28 ? 0.017 : 0.008;
+    const rr = 0.008 + rnd() * 0.008;
+    r.add(bone, ell(rr, 0.0015, rr, 1), [x, h, z], c.spot);
+  }
+  // la queue fouet, son dard dentelé à la base
+  r.put('tail1', seg([0, 0.004, -0.16], [0, 0.004, -0.41], 0.018, 0.009, 5), c.tail);
+  r.put('tail2', seg([0, 0.004, -0.4], [0, 0.004, -0.63], 0.009, 0.005, 4), c.tail);
+  r.put('tail3', seg([0, 0.004, -0.62], [0, 0.004, -0.86], 0.005, 0.0015, 4), c.tail);
+  r.add('tail1', new THREE.ConeGeometry(0.006, 0.09, 4), [0, 0.022, -0.27], c.spine, [-Math.PI / 2 + 0.25, 0, 0]);
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) r.add('tail1', new THREE.ConeGeometry(0.0025, 0.012, 3), [s * 0.005, 0.024 + k * 0.004, -0.3 - k * 0.02], c.spine, [0, 0, -s * 1.2]);
+
+  const tail = (P: Pose, a: number, u: number, f = 1) => { for (let i = 1; i <= 3; i++) R(P, `tail${i}`, 0.05 * a * sn(u, f, -i * 0.15), a * (0.15 + i * 0.12) * sn(u, f, -i * 0.15)); };
+  const flap = (P: Pose, a: number, u: number, f = 1) => {
+    r.both((s, L) => { R(P, `w${L}1`, 0, 0, s * a * sn(u, f)); R(P, `w${L}2`, 0, 0, s * a * 1.5 * sn(u, f, -0.14)); });
+  };
+  const clips: ClipDef[] = [
+    // plane : les ailes ondulent lentement, du corps vers la pointe
+    ['Idle', 3, (u, P) => { flap(P, 0.16, u); tail(P, 0.25, u); R(P, 'head', 0.04 * sn(u, 1, 0.2)); }],
+    ['Swim', 1.8, (u, P) => { flap(P, 0.32, u); tail(P, 0.35, u); M(P, 'body', 0, 0.01 * sn(u, 1, 0.25), 0); }],
+    // à grands battements, la queue qui fouette
+    ['Gallop', 0.9, (u, P) => { flap(P, 0.55, u); tail(P, 0.6, u, 2); M(P, 'body', 0, 0.02 * sn(u, 1, 0.25), 0); }],
+    // touchée : elle se cabre, les ailes se relèvent d'un coup
+    ['Hit', 0.6, (u, P) => { const k = Math.sin(Math.PI * u); r.both((s, L) => { R(P, `w${L}1`, 0, 0, s * 0.6 * k); R(P, `w${L}2`, 0, 0, s * 0.5 * k); }); R(P, 'body', -0.25 * k); tail(P, 0.8 * k, u, 3); }],
+    // prise : les ailes retombent, la queue s'immobilise
+    ['Death', 2, (u, P) => {
+      const k = smooth(u * 1.4);
+      r.both((s, L) => { R(P, `w${L}1`, 0, 0, -s * 0.18 * k); R(P, `w${L}2`, 0, 0, -s * 0.3 * k); });
+      for (let i = 1; i <= 3; i++) R(P, `tail${i}`, 0.05 * k, 0.2 * k * (i % 2 ? 1 : -1));
+    }],
+  ];
+  return { rig: r, clips };
+}
+
+const BOAR_COATS: Coat[] = [
+  // brun noir, brun roux, gris sombre
+  { skin: 0x3a2c24, top: 0x52402e, belly: 0x5a4636, snout: 0x4a3a32, hoof: 0x1a1412, inner: 0x5a3e36, mane: 0x241a14, tusk: 0xeee2c4 },
+  { skin: 0x5a3c28, top: 0x76523a, belly: 0x7a5a40, snout: 0x5a4234, hoof: 0x221a16, inner: 0x6a4234, mane: 0x34241a, tusk: 0xeee2c4 },
+  { skin: 0x3c3a36, top: 0x55514a, belly: 0x5c5850, snout: 0x4a4440, hoof: 0x1a1816, inner: 0x5a4844, mane: 0x26241f, tusk: 0xeee2c4 },
+];
+
+/**
+ * Sanglier : le cochon sauvage des îles (pua'a), sur le squelette et les gestes du cochon (`pig`) : poil sombre, crinière de
+ * soies hérissée le long de l'échine, groin plus long, défenses recourbées, oreilles dressées
+ */
+function boar(c: Coat): { rig: Rig; clips: ClipDef[] } {
+  const { rig: r, clips } = pig(c, true), rnd = mulberry32(5);
+  // la crinière : des soies hérissées de la nuque à la croupe
+  for (let i = 0; i < 11; i++) {
+    const z = 0.075 - i * 0.013, h = 0.016 - Math.abs(i - 3) * 0.0011, bone = z > 0.03 ? (z > 0.055 ? 'neck' : 'chest') : z > -0.02 ? 'ribs' : 'hips';
+    r.add(bone, new THREE.ConeGeometry(0.0045, h, 4).translate(0, h / 2, 0), [(rnd() - 0.5) * 0.004, 0.094 - Math.abs(i - 3) * 0.0018, z], c.mane, [-0.25, 0, (rnd() - 0.5) * 0.3]);
+  }
+  // le groin plus long, les défenses qui sortent et se recourbent vers le haut
+  r.put('head', seg([0, 0.064, 0.108], [0, 0.06, 0.122], 0.0105, 0.0095, 6), c.skin);
+  r.add('head', ell(0.0105, 0.009, 0.0026), [0, 0.06, 0.1228], c.snout);
+  r.both((s) => {
+    r.put('head', seg([s * 0.009, 0.056, 0.106], [s * 0.016, 0.066, 0.112], 0.0026, 0.0012, 4), c.tusk);
+    r.put('head', seg([s * 0.016, 0.066, 0.112], [s * 0.014, 0.074, 0.106], 0.0012, 0.0005, 3), c.tusk);
+  });
+  // les oreilles dressées, pointues
+  r.both((s, L) => r.add(`e${L}`, new THREE.ConeGeometry(0.008, 0.02, 4), [s * 0.016, 0.098, 0.074], c.skin, [-0.2, 0, -s * 0.35], c.top));
+  return { rig: r, clips };
+}
+
 export type BeastKind = 'bear' | 'elephant' | 'mammoth' | 'giraffe' | 'camel' | 'moose' | 'wolf' | 'guarddog' | 'captain' | 'croc' | 'lizard' | 'turtle' | 'crab' | 'dragon' | 'sheep' | 'pig' | 'hen'
-  | 'rabbit' | 'duck' | 'duckling' | 'goose' | 'frog' | 'ibex' | 'whitestag';
+  | 'rabbit' | 'duck' | 'duckling' | 'goose' | 'frog' | 'ibex' | 'whitestag' | 'moa' | 'pouakai' | 'giantray' | 'boar';
 interface BeastDef { coats: Coat[]; build: (c: Coat) => { rig: Rig; clips: ClipDef[] }; yaw?: number }
 const DEFS: Record<BeastKind, BeastDef> = {
   bear: { coats: BEAR_COATS, build: bear },
@@ -3622,6 +4083,11 @@ const DEFS: Record<BeastKind, BeastDef> = {
   frog: { coats: FROG_COATS, build: frog },
   ibex: { coats: IBEX_COATS, build: ibex },
   whitestag: { coats: STAG_COATS, build: whitestag },
+  // les bêtes des expéditions mahina (le moa, le Pouākai, la raie géante, le sanglier), pas des bêtes de la faune
+  moa: { coats: MOA_COATS, build: moa },
+  pouakai: { coats: POUAKAI_COATS, build: pouakai },
+  giantray: { coats: RAY_COATS, build: giantray },
+  boar: { coats: BOAR_COATS, build: boar },
 };
 export const BEAST_KINDS = new Set<string>(Object.keys(DEFS));
 /** gestes joués une fois de temps en temps au repos (se dresser, humer l'air…) */

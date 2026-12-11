@@ -4,6 +4,7 @@ import type { Trophies, TrophyId } from './render/trophies';
 import { TrophyRise } from './render/trophyRise';
 import { TrophyCineQueue, TrophyEntry, SHOT, cineView, riseAt, captionAt, CineView, pickAngle } from './trophyCine';
 import { tr } from './i18n';
+import { mahina } from './sim/missionsMahina';
 import { KINGDOM_TEXT } from './ui/kingdom';
 import { skipAsk } from './ui/skipAsk';
 
@@ -50,6 +51,12 @@ const CAPTION: Record<string, () => string> = {
   megalodon: () => tr('La dent du mégalodon rejoint la place'),
   dragon: () => tr('Le crâne du dragon rejoint la place'),
   stag: () => tr('Les bois du cerf blanc rejoignent la place'),
+};
+/** Le bandeau des trophées des Mahina : le moa, le Pouākai et la raie géante (voir `sim/missionsMahina.ts`) */
+const CAPTION_MAHINA: Record<string, () => string> = {
+  mammoth: () => tr('Le trophée du moa rejoint la place'),
+  dragon: () => tr('Les serres du Pouākai rejoignent la place'),
+  stag: () => tr('Le dard de la raie géante rejoint la place'),
 };
 
 /** l'orientation des trophées, tournés vers la vue d'ensemble (voir trophies.ts) : on les voit de face de ce côté */
@@ -126,7 +133,7 @@ export class TrophyStage {
     const fx = new TrophyRise(at.x, at.y, at.z, at.h, SHOT.riseFrom, SHOT.riseTo, SHOT.burst);
     h.scene.add(fx.group);
     this.cur = { e, from, close, h: at.h, fx, chimed: false, cheered: false };
-    this.show(CAPTION[id]?.() ?? '');
+    this.show(((mahina() && CAPTION_MAHINA[id]) || CAPTION[id])?.() ?? '');
     // (son coup de musique, par-dessus celui de l'âge qui baisse le temps qu'il passe)
     h.audio.sting('trophy');
     h.cam.enabled = false;

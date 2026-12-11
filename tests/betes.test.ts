@@ -7,7 +7,8 @@ describe('bêtes articulées', () => {
   it('chaque bête marche, court, se repose et dort', () => {
     for (const k of kinds) {
       const { clips } = beastInfo(k);
-      for (const n of ['Walk', 'Gallop', 'Idle']) expect(clips, `${k} : ${n}`).toContain(n);
+      // (la raie géante des Mahina ne vit que dans l'eau : elle nage au lieu de marcher)
+      for (const n of [k === 'giantray' ? 'Swim' : 'Walk', 'Gallop', 'Idle']) expect(clips, `${k} : ${n}`).toContain(n);
     }
   });
 
@@ -16,7 +17,8 @@ describe('bêtes articulées', () => {
       const { bones } = beastInfo(k);
       expect(bones, k).toContain('head');
       const legs = bones.filter((b) => /1$/.test(b) && bones.includes(b.replace(/1$/, '2')));
-      expect(legs.length, k).toBeGreaterThanOrEqual(4);
+      // (le moa, sans ailes, n'a que ses deux pattes et son long cou ; la raie, ses deux ailes et sa queue)
+      expect(legs.length, k).toBeGreaterThanOrEqual(k === 'moa' || k === 'giantray' ? 3 : 4);
     }
   });
 
