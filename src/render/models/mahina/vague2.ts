@@ -1,0 +1,837 @@
+import * as THREE from 'three';
+import type { KindId } from '../../../build/catalog';
+import type { ModelOpts } from '../../models';
+import { hash2 } from '../../../core/rng';
+import { COCO, Fr, K, LAMP, LEAF, P0, P1, P2, P3, P4, P5, TARO, WATER, bush, carvedPost, cloth, cocos, dark, drum, fareRoof, granary, hullRoof, ironRoof, nacreShell, paepae, sand, shell, solarSail, stadium, tapa, tapaFrame, taroPatch, torch, umu } from './kit';
+
+/**
+ * Vague 2 des Mahina : le lieu de culte (du marae au dôme des étoiles), l'atelier aux six âges (de l'herminette de basalte
+ * à la tour de bureaux tressée), le champ de la Préhistoire à l'Industriel (ignames, tarodières, séchoir à coprah) et le
+ * point d'eau des trois premiers âges. Le temple et l'atelier sont dessinés pour une case et agrandis sur leurs quatre
+ * (`UPSCALE` de models.ts) : les personnages y sont réduits d'autant. Ses paires et ses noms : `src/civ-mahina/vague2.ts`.
+ * Le marae est un lieu respecté : pas de figure grimaçante, rien de macabre, seulement des pierres dressées et des planches
+ * sculptées sobres
+ */
+
+type V3 = [number, number, number];
+
+/** Une perche (ou une poutre ronde) de A à B, dans le repère de F */
+function strut(F: Fr, a: V3, b: V3, r: number, c: number, seg = 4) {
+  const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length();
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  F.add(new THREE.CylinderGeometry(r, r, L, seg).translate(0, L / 2, 0).applyQuaternion(q), a[0], a[1], a[2], c);
+}
+
+/** Une latte plate (bois lamellé, côte de case) de A à B, large de wd, épaisse de th */
+function slat(F: Fr, a: V3, b: V3, wd: number, th: number, c: number, glow: false | 'neon' = false) {
+  const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length();
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  // (la face large regarde vers le centre : on tourne d'abord la latte sur elle-même)
+  const yaw = Math.atan2(a[0], a[2]);
+  F.add(new THREE.BoxGeometry(wd, L, th).rotateY(yaw).translate(0, L / 2, 0).applyQuaternion(q), a[0], a[1], a[2], c, 0, glow);
+}
+
+/** Un triangle de tapa posé à plat (pointe vers +z ou -z) */
+function flatTri(F: Fr, u: number, v: number, w: number, r: number, c: number, up: boolean, ry = 0) {
+  F.add(new THREE.CircleGeometry(r, 3).rotateZ(up ? Math.PI / 2 : -Math.PI / 2).rotateX(-Math.PI / 2), u, v, w, c, ry);
+}
+
+/** Une étoffe de tapa étalée à plat pour sécher : crème, bordure brune, rangs de dents et de losanges */
+function tapaSheet(F: Fr, u: number, w: number, wd: number, d: number, ry: number, seed: number) {
+  const G = F.sub(u, 0, w, ry);
+  G.box(wd, 0.004, d, 0, 0.002, 0, P0.tapa);
+  G.box(wd + 0.01, 0.003, d + 0.01, 0, 0.001, 0, P0.tapaBrown);
+  const n = Math.max(3, Math.round(wd / 0.04)), rows = Math.max(2, Math.round(d / 0.05));
+  for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) {
+    const x = -wd / 2 + ((i + 0.5) * wd) / n, z = -d / 2 + ((j + 0.5) * d) / rows;
+    if ((j + seed) % 2 === 0) flatTri(G, x, 0.0065, z, 0.013, (i + j) % 2 ? P0.tapaBrown : P0.tapaBlack, i % 2 === 0);
+    else G.add(new THREE.CircleGeometry(0.009, 4).rotateX(-Math.PI / 2), x, 0.0065, z, i % 2 ? P0.tapaBlack : P0.tapaBrown);
+  }
+}
+
+/** Un grand arbre du lieu respecté (banian, bois de fer) : tronc, racines, feuillage en étages */
+function bigTree(F: Fr, u: number, w: number, s = 1) {
+  F.cyl(0.03 * s, 0.05 * s, 0.26 * s, 6, u, 0, w, 0x6a5440);
+  for (let k = 0; k < 4; k++) { const a = k * 1.6 + 0.3; strut(F, [u + Math.cos(a) * 0.07 * s, 0, w + Math.sin(a) * 0.07 * s], [u, 0.12 * s, w], 0.008 * s, 0x6a5440); }
+  for (const [dx, dy, dz, r] of [[0, 0.32, 0, 0.13], [-0.08, 0.27, 0.05, 0.09], [0.09, 0.28, -0.03, 0.1], [0.02, 0.4, -0.02, 0.09]]) F.sphere(r * s, u + dx * s, dy * s, w + dz * s, dz > 0 ? 0x4f7a3a : 0x3f6a32, 0.75);
+}
+
+/** Bananier : tronc, grandes feuilles arquées */
+function banana(F: Fr, u: number, w: number, h = 0.2, seed = 0) {
+  F.cyl(0.012, 0.016, h, 5, u, 0, w, 0x7a8a4a);
+  for (let k = 0; k < 5; k++) {
+    const a = k * 1.26 + seed;
+    F.add(new THREE.BoxGeometry(0.04, 0.004, 0.13).translate(0, 0, 0.065).rotateX(-0.5), u, h - 0.01, w, k % 2 ? LEAF : 0x6fb04e, a);
+  }
+}
+
+/** Calebasse ou bouteille de coco pour l'eau */
+function gourd(F: Fr, u: number, w: number, c = 0xc8a060) {
+  F.sphere(0.018, u, 0.016, w, c, 1.1);
+  F.cyl(0.006, 0.008, 0.016, 4, u, 0.034, w, dark(c, 0.8));
+}
+
+// ---------- Le lieu de culte ----------
+
+/** Les pierres dressées qui bordent un marae, le long d'un côté (de A à B, en laissant un passage au milieu si gap) */
+function standingStones(F: Fr, a: [number, number], b: [number, number], n: number, seed: number, h0 = 0.04, gap = 0) {
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? 0.5 : i / (n - 1), x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t;
+    if (gap && Math.abs(t - 0.5) < gap) continue;
+    const h = h0 + hash2(i, 1, seed) * h0 * 0.8, ry = Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.PI / 2;
+    F.box(0.034, h, 0.016, x, 0, z, i % 2 ? P1.coral : P0.basaltL, ry);
+  }
+}
+
+/** Planche sculptée dressée (unu) : sobre, ajourée de crans, coiffée de chevrons, ses ligatures */
+function unu(F: Fr, u: number, w: number, h: number, lash = false) {
+  F.box(0.026, h, 0.01, u, 0, w, P1.carved);
+  for (let k = 1; k < 4; k++) F.box(0.03, 0.008, 0.012, u, h * (k / 4.4), w, P1.carvedD);
+  F.add(new THREE.CircleGeometry(0.018, 3).rotateZ(Math.PI / 2), u, h + 0.012, w + 0.006, P1.carvedD);
+  if (lash) for (let k = 0; k < 2; k++) F.box(0.03, 0.01, 0.013, u, h * 0.3 + k * 0.03, w, k % 2 ? P2.lashRed : P2.lashBlack);
+}
+
+/** L'estrade aux offrandes (fata) : quatre perches, plateau, feuilles et fruits, étoffe de tapa pendue */
+function fata(F: Fr, u: number, w: number, h = 0.16) {
+  for (const [a, b] of [[-0.04, -0.03], [0.04, -0.03], [-0.04, 0.03], [0.04, 0.03]]) F.cyl(0.005, 0.006, h, 4, u + a, 0, w + b, P0.postD);
+  F.box(0.11, 0.008, 0.08, u, h, w, P0.bamboo);
+  F.box(0.1, 0.004, 0.07, u, h + 0.008, w, LEAF);
+  for (let k = 0; k < 3; k++) F.sphere(0.012, u - 0.03 + k * 0.03, h + 0.02, w, [COCO, 0xd8b040, 0x8ab04a][k]);
+  F.box(0.07, 0.06, 0.003, u, h - 0.06, w + 0.031, P0.tapa);
+  for (let k = 0; k < 3; k++) F.add(new THREE.CircleGeometry(0.008, 3), u - 0.02 + k * 0.02, h - 0.03, w + 0.033, k % 2 ? P0.tapaBrown : P0.tapaBlack);
+}
+
+/** Un fanion de tapa sur sa perche, qui ondule */
+function tapaPennant(F: Fr, u: number, w: number, h: number, c2 = P0.tapaBrown) {
+  F.cyl(0.005, 0.007, h, 4, u, 0, w, P1.carved);
+  const [x, z] = F.at(u, w), sw = K.sway([x, F.y + h - 0.01, z], [0, 1, 0], 0.4, 0.6);
+  sw.box(0.004, 0.12, 0.04, 0.006, -0.13, 0.02, P0.tapa, F.ry);
+  sw.box(0.005, 0.02, 0.04, 0.006, -0.04, 0.02, c2, F.ry);
+}
+
+function temple1(F: Fr, o: ModelOpts) {
+  const seed = 2100 + o.v;
+  sand(F, seed, 4, 0.45);
+  // la cour pavée de corail, bordée de pierres dressées, ouverte devant
+  F.box(0.84, 0.012, 0.66, 0, 0, 0.06, P0.basalt);
+  F.box(0.8, 0.014, 0.62, 0, 0, 0.06, P1.coral);
+  for (let i = 0; i < 7; i++) for (let j = 0; j < 5; j++) if ((i * 3 + j) % 4 === 0) F.box(0.1, 0.003, 0.1, -0.33 + i * 0.11, 0.014, -0.18 + j * 0.11, P1.coralD);
+  standingStones(F, [-0.41, -0.26], [-0.41, 0.38], 7, seed);
+  standingStones(F, [0.41, -0.26], [0.41, 0.38], 7, seed + 1);
+  standingStones(F, [-0.41, 0.39], [0.41, 0.39], 9, seed + 2, 0.035, 0.16);
+  // au fond, l'ahu : la plateforme de basalte à deux gradins, ses planches sculptées dressées
+  paepae(F, 0, -0.32, 0.72, 0.16, 0.07, seed, P1.coralD, false);
+  F.box(0.54, 0.05, 0.09, 0, 0.07, -0.34, P0.basalt);
+  F.box(0.53, 0.006, 0.08, 0, 0.12, -0.34, P1.coral);
+  for (let k = 0; k < 5; k++) unu(F.sub(0, 0.126, 0), -0.2 + k * 0.1, -0.35, 0.2 + (k === 2 ? 0.1 : Math.abs(k - 2) === 1 ? 0.05 : 0));
+  for (let k = 0; k < 6; k++) F.box(0.05, 0.03, 0.004, -0.25 + k * 0.1, 0.075, -0.294, k % 2 ? P0.basaltL : dark(P0.basalt, 0.85));
+  // l'estrade aux offrandes, la natte où s'assoient les anciens, le grand arbre du lieu
+  fata(F, 0.26, -0.12);
+  // le petit fare des gardiens du lieu, sur ses poteaux, dans un coin de la cour
+  const H = F.sub(-0.28, 0.014, 0.18);
+  for (const [a, b] of stadium(0.1, 0.07, 1)) H.cyl(0.006, 0.007, 0.12, 4, a, 0, b, P0.post);
+  H.box(0.2, 0.004, 0.13, 0, 0, 0, P1.mat);
+  fareRoof(H, 0, 0.12, 0, 0.1, 0.1, 0.14, { segs: 3 });
+  tapa(H, 0, 0.1, 0.071, 0.12, 0.018);
+  F.box(0.22, 0.004, 0.12, -0.1, 0.014, -0.08, P1.mat);
+  F.fig(-0.16, -0.1, cloth(1, 2), 0, true, 'idle', 0.014);
+  F.fig(-0.04, -0.1, cloth(1, 4), 0, true, 'idle', 0.014);
+  F.fig(0.14, 0.1, cloth(1, 1), Math.PI * 0.9, false, 'idle', 0.014);
+  bigTree(F, -0.38, -0.4, 1.35);
+  // l'entrée : deux poteaux sculptés, deux torches, les fanions de tapa ; le chemin de sable, palmiers et tiaré
+  for (const s of [-1, 1]) { carvedPost(F, s * 0.1, 0.45, 0.2, 0.012); torch(F, s * 0.2, 0.46, 0.18); }
+  for (const s of [-1, 1]) tapaPennant(F, s * 0.44, -0.3, 0.32);
+  F.fig(0.04, 0.46, cloth(1, 3), Math.PI, false);
+  F.palm(0.44, 0.44, 0.55);
+  F.palm(0.46, -0.44, 0.6);
+  bush(F, -0.44, 0.44, 0.8, 0xf4f0e8);
+  bush(F, 0.3, 0.46, 0.7, 0xf4f0e8);
+}
+
+function temple2(F: Fr, o: ModelOpts) {
+  const seed = 2200 + o.v;
+  sand(F, seed, 3, 0.46);
+  // l'enceinte de basalte, la cour de corail
+  F.box(0.92, 0.014, 0.84, 0, 0, 0.02, P0.basalt);
+  F.box(0.86, 0.016, 0.78, 0, 0, 0.02, P1.coral);
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 7; j++) if ((i + j * 2) % 3 === 0) F.box(0.09, 0.003, 0.09, -0.36 + i * 0.1, 0.016, -0.28 + j * 0.1, P1.coralD);
+  for (const s of [-1, 1]) { F.box(0.04, 0.06, 0.78, s * 0.44, 0, 0.02, P0.basalt); F.box(0.042, 0.008, 0.78, s * 0.44, 0.06, 0.02, P0.basaltL); }
+  for (const s of [-1, 1]) { F.box(0.32, 0.05, 0.04, s * 0.28, 0, 0.42, P0.basalt); F.box(0.32, 0.008, 0.042, s * 0.28, 0.05, 0.42, P0.basaltL); }
+  // le grand ahu à trois gradins, parement de corail en damier, ses planches sculptées aux ligatures noires et rouges
+  const steps = [[0.7, 0.22], [0.56, 0.17], [0.42, 0.13], [0.28, 0.09]];
+  steps.forEach(([wd, d], k) => {
+    const y = k * 0.07, z = -0.3 - k * 0.022;
+    F.box(wd, 0.07, d, 0, y, z, P0.basalt);
+    const n = Math.round(wd / 0.06);
+    for (let i = 0; i < n; i++) F.box(wd / n - 0.006, 0.06, 0.006, -wd / 2 + (i + 0.5) * (wd / n), y + 0.005, z + d / 2, (i + k) % 2 ? P1.coral : P1.coralD);
+    F.box(wd - 0.01, 0.005, d - 0.01, 0, y + 0.07, z, P1.coralD);
+  });
+  for (let k = 0; k < 5; k++) unu(F.sub(0, 0.285, 0), -0.1 + k * 0.05, -0.37, 0.16 + (k === 2 ? 0.08 : Math.abs(k - 2) === 1 ? 0.04 : 0), true);
+  // à gauche, la maison des prêtres-navigateurs : poteaux sculptés, toit aux ligatures noires et rouges
+  const G = F.sub(-0.27, 0.016, 0.02);
+  for (const [a, b] of stadium(0.12, 0.08, 1)) carvedPost(G, a, b, 0.12, 0.008, false);
+  G.box(0.24, 0.004, 0.16, 0, 0, 0, P1.mat);
+  fareRoof(G, 0, 0.12, 0, 0.12, 0.13, 0.16, { lash: [P2.lashBlack, P2.lashRed], segs: 4 });
+  for (let k = 0; k < 4; k++) G.add(new THREE.CircleGeometry(0.008, 4), -0.06 + k * 0.04, 0.115, 0.082, k % 2 ? P2.lashRed : P2.lashBlack);
+  G.fig(0.0, -0.02, cloth(2, 1), 0, true);
+  // à droite, l'estrade aux offrandes et les tambours
+  fata(F, 0.28, -0.1, 0.2);
+  for (let i = 0; i < 2; i++) { drum(F, 0.3 + i * 0.07, 0.12, 0.1); F.fig(0.3 + i * 0.07, 0.19, cloth(2, i + 3), Math.PI, true, 'idle', 0.016); }
+  // la procession qui monte vers l'ahu, les anciens assis
+  for (let i = 0; i < 3; i++) F.fig(0.02, 0.24 - i * 0.12, cloth(2, i + 1), Math.PI, false, 'idle', 0.016);
+  for (const x of [-0.12, 0.12]) F.fig(x, -0.12, cloth(2, x > 0 ? 4 : 2), 0, true, 'idle', 0.016);
+  // l'entrée : deux grands poteaux sculptés, torches ; fanions de tapa ; les arbres du lieu
+  for (const s of [-1, 1]) { carvedPost(F, s * 0.1, 0.44, 0.26, 0.014); torch(F, s * 0.16, 0.47, 0.2); }
+  for (const [x, z] of [[-0.44, -0.4], [0.44, -0.4], [-0.44, 0.38], [0.44, 0.38]]) tapaPennant(F, x, z, 0.36, P2.lashRed);
+  bigTree(F, 0.36, -0.44, 0.85);
+  F.palm(-0.47, -0.47, 0.62);
+  F.palm(0.47, 0.47, 0.5);
+  bush(F, -0.47, 0.47, 0.7, 0xf4f0e8);
+}
+
+function temple3(F: Fr, o: ModelOpts) {
+  const seed = 2300 + o.v, roofC = [P3.paintRust, P3.paintGreen, P3.paintBlue][o.v % 3];
+  // la plateforme de corail, l'enclos de chaux et ses piliers d'entrée
+  paepae(F, 0, -0.04, 0.8, 0.76, 0.04, seed, P1.coral, false);
+  for (const s of [-1, 1]) {
+    F.box(0.03, 0.05, 0.86, s * 0.46, 0, 0.0, P3.lime);
+    F.box(0.28, 0.05, 0.03, s * 0.32, 0, 0.44, P3.lime);
+    F.box(0.05, 0.1, 0.05, s * 0.18, 0, 0.44, P3.lime); F.box(0.06, 0.012, 0.06, s * 0.18, 0.1, 0.44, P3.limeD);
+  }
+  F.box(0.95, 0.05, 0.03, 0, 0, -0.44, P3.lime);
+  // la nef ovale de chaux de corail, le long de l'axe ; son toit de tôle peinte arrondi aux deux bouts
+  const N = F.sub(0, 0.04, -0.12, Math.PI / 2);
+  shell(N, 0, 0, 0, 0.4, [[0.19, 0], [0.19, 0.27]], P3.lime, { segs: 4 });
+  shell(N, 0, 0, 0, 0.4, [[0.195, 0], [0.195, 0.035]], P3.limeD, { segs: 4 });
+  tapa(F, -0.191, 0.27, -0.12, 0.38, 0.024, Math.PI / 2);
+  tapa(F, 0.191, 0.27, -0.12, 0.38, 0.024, -Math.PI / 2);
+  ironRoof(N.sub(0, 0.27, 0), 0.4, 0.25, 0.24, roofC);
+  // les fenêtres en arc de chaque côté, leurs volets ; les contreforts de chaux entre elles
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) {
+    const z = -0.31 + k * 0.12, W = F.sub(s * 0.192, 0.04, z, s * Math.PI / 2);
+    W.box(0.045, 0.11, 0.006, 0, 0.07, 0, P3.win, 0, true);
+    W.add(new THREE.CircleGeometry(0.0225, 6, 0, Math.PI), 0, 0.18, 0.003, P3.win, 0, true);
+    W.box(0.06, 0.008, 0.01, 0, 0.065, 0.004, P3.limeD);
+    if (k < 3) W.box(0.025, 0.12, 0.03, -0.06, 0, 0.012, P3.limeD);
+  }
+  // le clocher devant : tour carrée de chaux, l'abat-son, la cloche, la flèche peinte et sa croix
+  const T = F.sub(0, 0.04, 0.18);
+  T.box(0.18, 0.46, 0.15, 0, 0, 0, P3.lime);
+  T.box(0.19, 0.02, 0.16, 0, 0.22, 0, P3.limeD); T.box(0.2, 0.025, 0.17, 0, 0.46, 0, P3.limeD);
+  for (const [s, ry] of [[1, 0], [-1, 0], [1, Math.PI / 2], [-1, Math.PI / 2]] as [number, number][]) {
+    const B = T.sub(ry ? s * 0.091 : 0, 0.33, ry ? 0 : s * 0.076, ry);
+    B.box(0.07, 0.08, 0.006, 0, 0, 0, 0x3a3026);
+    B.add(new THREE.CircleGeometry(0.035, 6, 0, Math.PI), 0, 0.08, 0.002, 0x3a3026);
+  }
+  T.cyl(0.02, 0.028, 0.045, 6, 0, 0.34, 0, 0xb08a3a);
+  T.add(new THREE.ConeGeometry(0.135, 0.24, 4).rotateY(Math.PI / 4).translate(0, 0.12, 0), 0, 0.485, 0, roofC);
+  T.box(0.008, 0.09, 0.008, 0, 0.72, 0, P3.lime); T.box(0.05, 0.008, 0.008, 0, 0.78, 0, P3.lime);
+  // le portail : porte de bois sculpté, frise de tapa peinte, marches
+  T.box(0.07, 0.12, 0.01, 0, 0, 0.076, P1.carvedD);
+  T.add(new THREE.CircleGeometry(0.035, 6, 0, Math.PI), 0, 0.12, 0.0815, P1.carvedD);
+  tapa(T, 0, 0.18, 0.078, 0.17, 0.022);
+  // la rosace au-dessus du portail, ses rayons
+  T.add(new THREE.CircleGeometry(0.026, 8), 0, 0.27, 0.077, P3.win, 0, true);
+  for (let k = 0; k < 4; k++) T.box(0.05, 0.004, 0.004, 0, 0.268, 0.079, P3.limeD, 0, false, (k * Math.PI) / 4);
+  T.box(0.12, 0.02, 0.06, 0, -0.04, 0.1, P1.coralD);
+  // la vie : les fidèles en blanc qui arrivent, l'aïeule sur le banc, les réverbères, hibiscus et palmiers
+  for (let i = 0; i < 4; i++) F.fig(-0.06 + (i % 2) * 0.12, 0.3 + Math.floor(i / 2) * 0.08, i % 2 ? P3.lime : cloth(3, i), Math.PI, false);
+  F.box(0.14, 0.02, 0.04, 0.3, 0.04, 0.2, P0.post); F.box(0.14, 0.04, 0.008, 0.3, 0.06, 0.18, P0.post);
+  F.fig(0.3, 0.21, cloth(3, 2), 0, true, 'idle', 0.04);
+  for (const s of [-1, 1]) { F.cyl(0.005, 0.007, 0.2, 4, s * 0.24, 0.04, 0.36, P3.iron); F.box(0.02, 0.025, 0.02, s * 0.24, 0.24, 0.36, LAMP, 0, true); }
+  bush(F, -0.32, 0.3, 0.8); bush(F, -0.34, 0.12, 0.7, 0xf4f0e8); bush(F, 0.36, 0.38, 0.7, 0xe0a040);
+  F.palm(-0.38, -0.36, 0.6);
+  F.palm(0.4, -0.3, 0.55);
+}
+
+/**
+ * Une case de côtes de bois lamellé, comme celles du Centre Tjibaou : un cœur de béton et de verre, ses côtes dressées
+ * en demi-couronne ouverte devant, plus hautes au dos, qui se recourbent vers le centre, et leurs lisses
+ */
+function ribCase(F: Fr, u: number, w: number, R: number, H: number, n: number) {
+  const G = F.sub(u, 0, w);
+  G.cyl(R * 0.72, R * 0.76, H * 0.42, 8, 0, 0, 0, P4.concrete);
+  G.cyl(R * 0.73, R * 0.73, H * 0.12, 8, 0, H * 0.18, 0, P4.glass, true);
+  G.add(new THREE.ConeGeometry(R * 0.78, H * 0.22, 8).translate(0, H * 0.11, 0), 0, H * 0.42, 0, P4.glulamD);
+  for (let i = 0; i < n; i++) {
+    // de l'avant gauche à l'avant droit, en passant par le dos
+    const a = Math.PI * (0.62 + (i / (n - 1)) * 1.76), x = Math.cos(a), z = Math.sin(a);
+    const back = (1 - z) / 2, h = H * (0.62 + back * 0.38), k = 0.74;
+    slat(G, [x * R, 0, z * R], [x * R, h * k, z * R], 0.022, 0.012, P4.glulam);
+    slat(G, [x * R, h * k, z * R], [x * R * 0.55, h, z * R * 0.55], 0.02, 0.012, P4.glulam);
+  }
+  for (const y of [0.3, 0.55]) G.add(new THREE.TorusGeometry(R + 0.006, 0.005, 3, 12, Math.PI * 1.76).rotateX(Math.PI / 2).rotateY(-Math.PI * 0.62), 0, H * y, 0, P4.glulamD);
+}
+
+function temple4(F: Fr, o: ModelOpts) {
+  // la pelouse, l'allée de béton, le grand motif de tapa incrusté dans le parvis
+  F.box(0.98, 0.01, 0.98, 0, 0, 0, 0x8ab86a);
+  F.box(0.16, 0.004, 0.5, 0, 0.01, 0.24, P4.concreteD);
+  F.box(0.8, 0.004, 0.2, 0, 0.01, 0.08, P4.concrete);
+  for (let i = 0; i < 9; i++) flatTri(F, -0.32 + i * 0.08, 0.016, 0.08 + (i % 2 ? 0.03 : -0.03), 0.03, i % 2 ? P0.tapaBrown : P0.tapaBlack, i % 2 === 0);
+  // la galerie basse qui relie les cases : béton, verre, toit de bois
+  F.box(0.86, 0.12, 0.14, 0, 0.01, -0.12, P4.concrete);
+  F.box(0.84, 0.07, 0.006, 0, 0.03, -0.049, P4.glass, 0, true);
+  for (let k = 0; k < 9; k++) F.box(0.008, 0.07, 0.01, -0.4 + k * 0.1, 0.03, -0.045, P4.glulam);
+  F.box(0.9, 0.014, 0.2, 0, 0.13, -0.11, P4.glulam);
+  // les trois cases de côtes dressées, de hauteurs différentes
+  const v = o.v % 2;
+  ribCase(F, -0.28, -0.3, 0.13, v ? 0.5 : 0.62, 9);
+  ribCase(F, 0.04, -0.33, 0.16, v ? 0.8 : 0.74, 11);
+  ribCase(F, 0.32, -0.28, 0.12, v ? 0.56 : 0.46, 9);
+  // devant : la sculpture de bois (un poteau sobre), le bassin, les visiteurs, bancs, réverbères, palmiers colonnaires
+  carvedPost(F, -0.2, 0.22, 0.24, 0.014);
+  F.box(0.2, 0.02, 0.1, 0.24, 0.01, 0.26, P4.concreteD); F.box(0.18, 0.004, 0.08, 0.24, 0.03, 0.26, WATER);
+  for (let i = 0; i < 5; i++) F.fig(-0.3 + i * 0.13, 0.1 + (i % 2) * 0.06, cloth(4, i), i % 2 ? Math.PI : 0.6, false, 'idle', 0.014);
+  F.fig(0.0, 0.36, cloth(4, 2), Math.PI, false, 'idle', 0.014);
+  for (const x of [-0.36, 0.36]) { F.box(0.12, 0.018, 0.035, x, 0.02, 0.4, P4.glulam); F.box(0.12, 0.03, 0.006, x, 0.038, 0.385, P4.glulamD); }
+  for (const x of [-0.15, 0.15]) { F.cyl(0.004, 0.006, 0.2, 4, x, 0.01, 0.44, P4.steel); F.box(0.03, 0.01, 0.03, x, 0.21, 0.44, LAMP, 0, true); }
+  for (const [x, z, h] of [[-0.46, 0.3, 0.5], [-0.46, -0.46, 0.5], [0.46, -0.46, 0.55]]) F.palm(x, z, h);
+  bush(F, -0.42, 0.42, 0.8); bush(F, 0.42, 0.42, 0.8, 0xf4f0e8);
+}
+
+function temple5(F: Fr, o: ModelOpts) {
+  // le socle rond de nacre, le bassin qui le ceinture, le compas d'étoiles : piliers de nacre en couronne et leurs feux
+  F.box(0.98, 0.02, 0.98, 0, 0, 0, P5.shellD);
+  shell(F, 0, 0.02, 0, 0, [[0.46, 0], [0.46, 0.03]], P5.shell, { segs: 10, cap: 'top' });
+  shell(F, 0, 0.05, 0, 0, [[0.44, 0], [0.44, 0.004]], WATER, { segs: 10, cap: 'top' });
+  shell(F, 0, 0.05, 0, 0, [[0.34, 0], [0.34, 0.012]], P5.weave, { segs: 10, cap: 'top' });
+  F.add(new THREE.TorusGeometry(0.3, 0.006, 3, 24).rotateX(Math.PI / 2), 0, 0.064, 0, P5.neon, 0, 'neon');
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2, big = i % 4 === 0, r = 0.4, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    F.cyl(0.01, 0.014, big ? 0.16 : 0.09, 5, x, 0.05, z, P5.shell);
+    F.sphere(big ? 0.014 : 0.009, x, 0.05 + (big ? 0.17 : 0.1), z, big ? P5.neon2 : P5.neon, 1, 'neon');
+    F.box(0.006, 0.004, big ? 0.18 : 0.08, Math.cos(a) * (0.3 - (big ? 0.09 : 0.04)), 0.064, Math.sin(a) * (0.3 - (big ? 0.09 : 0.04)), big ? P5.neon2 : P5.neon, Math.PI / 2 - a, 'neon');
+  }
+  // la grande coque tressée nacrée sur ses pilotis, et une seconde, plus petite, qui la croise : le dôme des étoiles
+  for (const [a, b] of stadium(0.16, 0.18, 2)) F.cyl(0.012, 0.016, 0.16, 5, a, 0.064, b, P5.shellD);
+  nacreShell(F, 0, 0.22, 0, 0.18, 0.28, 0.3);
+  nacreShell(F, 0, 0.4, 0, 0.08, 0.18, 0.22, P5.weave, { ry: Math.PI / 2 });
+  // les nervures tressées qui l'enserrent
+  for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI; F.add(new THREE.TorusGeometry(0.24, 0.005, 3, 10, Math.PI).scale(1.3, 1.15, 1), 0, 0.32, 0, P5.shellD, a); }
+  // au sommet, le mât, l'étoile de nacre et son anneau ; trois voiles solaires autour
+  F.cyl(0.007, 0.009, 0.26, 4, 0, 0.6, 0, P5.shellD);
+  F.add(new THREE.OctahedronGeometry(0.04, 0), 0, 0.9, 0, P5.neon2, 0, 'neon');
+  F.add(new THREE.TorusGeometry(0.065, 0.005, 3, 12), 0, 0.9, 0, P5.neon, 0, 'neon');
+  F.add(new THREE.TorusGeometry(0.065, 0.005, 3, 12), 0, 0.9, 0, P5.neon, Math.PI / 2, 'neon');
+  for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.5; solarSail(F, Math.cos(a) * 0.34, 0.05, Math.sin(a) * 0.34 - 0.04, 0.3, -a); }
+  // la passerelle d'entrée, les jardins d'algues et de taros, les visiteurs
+  F.box(0.08, 0.012, 0.18, 0, 0.05, 0.36, P5.shell);
+  for (let i = 0; i < 6; i++) { const a = Math.PI * (0.15 + i * 0.14); F.sphere(0.03, Math.cos(a) * 0.46, 0.04, -Math.sin(a) * 0.46, i % 2 ? P5.algae : TARO, 0.6); }
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.4; F.fig(Math.cos(a) * 0.36, Math.sin(a) * 0.36, cloth(5, i), -a - Math.PI / 2, false, i % 3 ? 'idle' : 'cheer', 0.064); }
+  F.palm(-0.46, 0.46, 0.55);
+  F.palm(0.46, 0.46, 0.5);
+  void o;
+}
+
+// ---------- L'atelier ----------
+
+/** Herminette de basalte emmanchée : manche coudé, lame, ligature de fibre */
+function adze(F: Fr, u: number, v: number, w: number, ry: number, s = 1) {
+  const G = F.sub(u, v, w, ry);
+  G.box(0.01 * s, 0.09 * s, 0.01 * s, 0, 0, 0, P0.post);
+  G.box(0.012 * s, 0.012 * s, 0.05 * s, 0, 0.085 * s, 0.02 * s, P0.postD);
+  G.box(0.012 * s, 0.008 * s, 0.045 * s, 0, 0.098 * s, 0.025 * s, P0.basalt);
+  G.box(0.016 * s, 0.014 * s, 0.014 * s, 0, 0.088 * s, 0.006 * s, P0.sennit);
+}
+
+function workshop0(F: Fr, o: ModelOpts) {
+  K.workGround(F.p, 2400 + o.v, [[-0.2, -0.22, 0.2], [0.1, 0.1, 0.18], [0.3, -0.3, 0.1]], { patches: 6, flints: 10, pebbles: 6, ferns: 3, chips: 6, chip: P0.basaltL });
+  // l'abri de palmes sur ses quatre perches
+  const G = F.sub(-0.16, 0, -0.2);
+  for (const [a, b] of stadium(0.24, 0.13, 1)) G.cyl(0.009, 0.011, 0.2, 4, a, 0, b, P0.postD);
+  fareRoof(G, 0, 0.2, 0, 0.24, 0.2, 0.26);
+  // sous l'abri : l'établi bas, les ébauches de lames en rang, les manches qui attendent
+  G.box(0.2, 0.04, 0.07, 0, 0, -0.02, P0.post);
+  for (let k = 0; k < 5; k++) G.box(0.022, 0.01, 0.05, -0.08 + k * 0.04, 0.04, -0.02, k % 2 ? P0.basalt : P0.basaltL, 0.1);
+  for (let k = 0; k < 4; k++) G.add(new THREE.BoxGeometry(0.01, 0.13, 0.01).translate(0, 0.065, 0), 0.12 + k * 0.012, 0, -0.08, P0.post, 0, false, -0.25);
+  G.fig(0.05, 0.07, cloth(0, 1), Math.PI, true);
+  // la meule dormante : la dalle creusée de rainures, l'eau dans une coque de coco, le polisseur à genoux
+  F.box(0.16, 0.04, 0.1, 0.12, 0, 0.06, P0.basaltL);
+  for (let k = 0; k < 3; k++) F.box(0.1, 0.004, 0.008, 0.12, 0.04, 0.03 + k * 0.025, dark(P0.basalt, 0.7));
+  F.box(0.08, 0.002, 0.03, 0.12, 0.041, 0.08, WATER);
+  F.cyl(0.025, 0.018, 0.02, 6, 0.24, 0, 0.1, COCO); F.cyl(0.021, 0.021, 0.003, 6, 0.24, 0.018, 0.1, WATER);
+  F.fig(0.12, 0.15, cloth(0, 3), Math.PI, true);
+  // le râtelier des herminettes finies, emmanchées et liées
+  for (const s of [-1, 1]) F.cyl(0.006, 0.008, 0.16, 4, 0.3 + s * 0.08, 0, -0.32, P0.postD);
+  F.rod(0.005, 0.2, 0.3, 0.15, -0.32, P0.post);
+  for (let k = 0; k < 4; k++) adze(F, 0.24 + k * 0.04, 0.03, -0.31, 0, 1.1);
+  // le tas de rognons de basalte, l'apprenti qui en apporte, la natte des lames finies, les cordes de fibre
+  for (let k = 0; k < 6; k++) F.add(new THREE.DodecahedronGeometry(0.022 + (k % 3) * 0.006, 0), 0.38 + (k % 3) * 0.03 - 0.03, 0.02 + (k > 3 ? 0.02 : 0), 0.0 + (k % 2) * 0.04, k % 2 ? P0.basalt : P0.basaltL, k);
+  F.fig(0.36, 0.2, cloth(0, 4), -2.4);
+  F.box(0.16, 0.004, 0.1, -0.2, 0, 0.2, P1.mat);
+  for (let k = 0; k < 4; k++) adze(F, -0.26 + k * 0.04, 0.004, 0.2, 0, 0.8);
+  for (let k = 0; k < 2; k++) F.add(new THREE.TorusGeometry(0.02, 0.006, 3, 8).rotateX(Math.PI / 2), -0.36, 0.006 + k * 0.01, 0.06, P0.sennit);
+  F.fig(-0.32, 0.28, cloth(0, 2), 0.6, false);
+  umu(F, -0.4, -0.04);
+  F.palm(0.44, 0.38, 0.55);
+  F.palm(-0.44, -0.44, 0.6);
+  cocos(F, 0.0, 0.4, 5);
+}
+
+function workshop1(F: Fr, o: ModelOpts) {
+  const seed = 2500 + o.v;
+  sand(F, seed, 4, 0.44);
+  // le fare ouvert des batteuses, sur sa plateforme, la frise de tapa sous l'égout
+  paepae(F, -0.06, -0.2, 0.6, 0.38, 0.05, seed, P0.basaltL, false);
+  const G = F.sub(-0.06, 0.06, -0.2);
+  for (const [a, b] of stadium(0.3, 0.14, 1)) G.cyl(0.009, 0.01, 0.18, 5, a, 0, b, P0.post);
+  G.box(0.5, 0.004, 0.26, 0, 0, 0, P1.mat);
+  fareRoof(G, 0, 0.18, 0, 0.3, 0.22, 0.26);
+  tapa(G, 0, 0.16, 0.15, 0.3, 0.022);
+  // l'enclume de bois et les deux batteuses agenouillées de part et d'autre, leurs battoirs levés
+  G.rod(0.02, 0.36, 0, 0.012, 0, P0.postD);
+  G.box(0.24, 0.003, 0.03, 0, 0.032, 0, P0.tapa);
+  for (const [x, s] of [[-0.08, 1], [0.1, -1]] as [number, number][]) {
+    G.fig(x, s * 0.07, cloth(1, x > 0 ? 1 : 3), s > 0 ? Math.PI : 0, true);
+    G.box(0.008, 0.008, 0.05, x, 0.07, s * 0.04, P1.carved, 0.3);
+  }
+  // l'auge où trempent les lanières d'écorce, les bols de teinture brune et noire
+  F.box(0.2, 0.04, 0.07, 0.3, 0, -0.24, P1.carved); F.box(0.18, 0.004, 0.05, 0.3, 0.036, -0.24, 0x6a7a6a);
+  for (let k = 0; k < 4; k++) F.box(0.16, 0.003, 0.008, 0.3, 0.04, -0.26 + k * 0.012, P0.tapa);
+  for (const [x, c] of [[0.24, P0.tapaBrown], [0.32, P0.tapaBlack]] as [number, number][]) { F.cyl(0.025, 0.018, 0.025, 6, x, 0, -0.08, P1.carved); F.cyl(0.021, 0.021, 0.003, 6, x, 0.023, -0.08, c); }
+  F.fig(0.36, -0.12, cloth(1, 2), -Math.PI / 2, true);
+  // les étoffes qui sèchent : étalées sur l'herbe, et tendues entre deux perches
+  tapaSheet(F, -0.16, 0.24, 0.28, 0.16, 0.05, seed);
+  tapaSheet(F, 0.18, 0.3, 0.22, 0.14, -0.1, seed + 1);
+  tapaFrame(F, 0.38, 0.1, Math.PI / 2);
+  // les mûriers à papier qu'on cultive pour leur écorce, un panier de lanières, palmier
+  for (let k = 0; k < 4; k++) { const x = -0.42, z = -0.42 + k * 0.1; F.cyl(0.004, 0.005, 0.16, 3, x, 0, z, 0x8a7a5a); F.sphere(0.03, x, 0.16, z, k % 2 ? 0x5f9a48 : LEAF, 0.8); }
+  K.wickerBasket(F.p, ...F.at(0.0, 0.42), P0.tapa, 0.8);
+  F.fig(0.06, 0.42, cloth(1, 4), Math.PI, false);
+  F.palm(0.44, -0.44, 0.6);
+}
+
+function workshop2(F: Fr, o: ModelOpts) {
+  const seed = 2600 + o.v;
+  K.workGround(F.p, seed, [[0, -0.2, 0.3], [0.2, 0.25, 0.15]], { patches: 6, chips: 22, pebbles: 2, ferns: 2 });
+  // le grand hangar des sculpteurs : poteaux sculptés, toit aux ligatures noires et rouges, planches de rive croisées
+  paepae(F, 0, -0.2, 0.84, 0.42, 0.04, seed, P0.basaltL, false);
+  const G = F.sub(0, 0.05, -0.2);
+  for (const [a, b] of stadium(0.44, 0.15, 1)) carvedPost(G, a, b, 0.22, 0.012, false);
+  fareRoof(G, 0, 0.22, 0, 0.44, 0.24, 0.27, { lash: [P2.lashBlack, P2.lashRed] });
+  for (const sx of [-1, 1]) for (const t of [-1, 1]) G.add(new THREE.BoxGeometry(0.016, 0.1, 0.008).translate(0, 0.05, 0), sx * 0.27, 0.43, -t * 0.02, P1.carvedD, Math.PI / 2, false, t * 0.5);
+  for (let k = 0; k < 7; k++) G.add(new THREE.CircleGeometry(0.009, 4), -0.24 + k * 0.08, 0.2, 0.163, k % 2 ? P2.lashRed : P2.lashBlack);
+  // sous le hangar : la coque d'une grande pirogue qu'on creuse, sur ses tréteaux, et les deux sculpteurs à l'herminette
+  for (const s of [-1, 1]) G.box(0.02, 0.06, 0.12, s * 0.18, 0, 0, P0.postD);
+  G.add(new THREE.CylinderGeometry(0.045, 0.045, 0.44, 7).rotateZ(Math.PI / 2).scale(1, 0.8, 1), 0, 0.1, 0, P0.post);
+  for (const s of [-1, 1]) G.add(new THREE.ConeGeometry(0.045, 0.08, 7).rotateZ(-s * Math.PI / 2).scale(1, 0.8, 1), s * 0.26, 0.1, 0, P0.post);
+  G.box(0.38, 0.004, 0.05, 0, 0.137, 0, dark(P0.post, 0.5));
+  G.box(0.03, 0.06, 0.006, 0.28, 0.1, 0, P1.carved);
+  G.fig(-0.08, 0.1, cloth(2, 1), Math.PI, false, 'cheer');
+  G.fig(0.12, -0.1, cloth(2, 3), 0, false, 'cheer');
+  // dehors : le grand poteau qu'on sculpte, couché ; les poteaux finis, dressés ; les panneaux aux ligatures
+  for (const s of [-1, 1]) F.box(0.02, 0.05, 0.08, -0.16 + s * 0.12, 0, 0.22, P0.postD);
+  F.rod(0.03, 0.36, -0.16, 0.08, 0.22, P1.carved);
+  for (let k = 0; k < 5; k++) F.add(new THREE.TorusGeometry(0.031, 0.005, 3, 6).rotateY(Math.PI / 2), -0.28 + k * 0.05, 0.08, 0.22, P1.carvedD);
+  F.fig(-0.16, 0.32, cloth(2, 2), Math.PI, true);
+  for (let k = 0; k < 3; k++) carvedPost(F, 0.18 + k * 0.1, 0.38, 0.2 + (k % 2) * 0.05, 0.014);
+  for (let k = 0; k < 2; k++) {
+    const P = F.sub(0.36, 0, 0.12 + k * 0.06, -0.3);
+    P.add(new THREE.BoxGeometry(0.12, 0.2, 0.01).translate(0, 0.1, 0), 0, 0, 0, P1.carved, 0, false, 0, -0.2);
+    for (let j = 0; j < 3; j++) P.add(new THREE.CircleGeometry(0.012, 4), -0.03 + j * 0.03, 0.12, 0.03, j % 2 ? P2.lashRed : P2.lashBlack, 0, false, 0, -0.2);
+  }
+  // les grumes qui attendent, le porteur, les palmiers
+  for (let k = 0; k < 3; k++) F.rod(0.03, 0.4, -0.2, 0.03 + (k > 1 ? 0.05 : 0), 0.4 + (k % 2) * 0.06 - 0.03, 0x9a7452);
+  F.fig(0.06, 0.44, cloth(2, 4), 1.2);
+  F.palm(-0.45, 0.1, 0.6);
+  F.palm(0.46, -0.44, 0.55);
+}
+
+/** Toit en dents de scie (n sheds le long de x) : les pans vitrés tournés vers -x, comme l'usine des repères */
+function sawtooth(F: Fr, u: number, v: number, w: number, W: number, D: number, n: number, h: number, roof: number) {
+  const s = W / n;
+  for (let i = 0; i < n; i++) {
+    const x0 = u - W / 2 + i * s;
+    F.box(0.006, h, D, x0 + 0.003, v, w, P3.win, 0, true);
+    const L = Math.hypot(s, h);
+    F.add(new THREE.BoxGeometry(L, 0.008, D).translate(L / 2, 0, 0).rotateZ(-Math.atan2(h, s)), x0, v + h, w, roof);
+  }
+}
+
+function workshop3(F: Fr, o: ModelOpts) {
+  const v = o.v, paint = [P3.paintRust, P3.paintGreen, P3.paintBlue][v % 3];
+  // la cour de terre battue et de corail
+  F.box(0.98, 0.012, 0.98, 0, 0, 0, 0xc8b898);
+  sand(F, 2700 + v, 3, 0.4, P1.coral);
+  // la halle de chaux de corail : soubassement de basalte, hautes fenêtres, pilastres, frise de tapa peinte
+  const hx = -0.12, hz = -0.16, HW = 0.62, HD = 0.46, H = 0.3;
+  F.box(HW, H, HD, hx, 0, hz, P3.lime);
+  F.box(HW + 0.01, 0.05, HD + 0.01, hx, 0, hz, P0.basalt);
+  for (let i = 0; i < 5; i++) {
+    const x = hx - HW / 2 + 0.08 + i * ((HW - 0.16) / 4);
+    F.box(0.06, 0.15, 0.006, x, 0.08, hz + HD / 2, P3.win, 0, true);
+    F.add(new THREE.CircleGeometry(0.03, 6, 0, Math.PI), x, 0.23, hz + HD / 2 + 0.002, P3.win, 0, true);
+    F.box(0.02, H, 0.012, x + (HW - 0.16) / 8, 0, hz + HD / 2, P3.limeD);
+  }
+  for (let i = 0; i < 4; i++) F.box(0.006, 0.15, 0.06, hx - HW / 2, 0.08, hz - HD / 2 + 0.08 + i * 0.1, P3.win, 0, true);
+  tapa(F, hx, H - 0.035, hz + HD / 2 + 0.004, HW - 0.02, 0.024);
+  F.box(HW + 0.02, 0.02, HD + 0.02, hx, H, hz, P3.limeD);
+  sawtooth(F, hx, H + 0.02, hz, HW, HD - 0.04, 4, 0.12, paint);
+  // la grande porte et son enseigne, le quai de chargement
+  F.box(0.14, 0.17, 0.008, hx + 0.2, 0, hz + HD / 2 + 0.002, P1.carvedD);
+  F.box(0.2, 0.012, 0.08, hx + 0.2, 0.17, hz + HD / 2 + 0.04, paint);
+  // la cheminée de corail à bagues de tôle, sa fumée ; la citerne de tôle sur ses pieds
+  F.cyl(0.035, 0.05, 0.78, 8, 0.32, 0, -0.34, P3.limeD);
+  for (const k of [0.3, 0.6, 0.95]) F.cyl(0.05 - k * 0.012, 0.05 - k * 0.012, 0.03, 8, 0.32, 0.78 * k - 0.02, -0.34, P3.ironRust);
+  F.smoke(0.32, 0.82, -0.34, 2);
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) F.box(0.012, 0.3, 0.012, -0.36 + a * 0.06, 0, 0.3 + b * 0.06, P3.iron);
+  F.cyl(0.09, 0.09, 0.12, 8, -0.36, 0.3, 0.3, P3.ironRust);
+  F.cyl(0.0, 0.1, 0.06, 8, -0.36, 0.42, 0.3, dark(P3.ironRust, 0.8));
+  // le bureau du contremaître : chaux, toit de tôle arrondi, véranda à poteaux sculptés
+  const B = F.sub(0.34, 0, 0.08);
+  B.box(0.2, 0.16, 0.16, 0, 0, 0, P3.lime);
+  B.box(0.05, 0.06, 0.006, -0.05, 0.06, 0.081, P3.win, 0, true); B.box(0.04, 0.11, 0.006, 0.05, 0, 0.081, P1.carvedD);
+  ironRoof(B.sub(0, 0.16, 0), 0.08, 0.12, 0.12, P3.paintGreen);
+  for (const x of [-0.08, 0.08]) carvedPost(B, x, 0.13, 0.14, 0.007, false);
+  // la cour : la voie étroite, le wagonnet de coprah, les sacs, le tas de noix, les ouvriers, les palmiers
+  for (const s of [-1, 1]) F.box(0.84, 0.008, 0.008, -0.04, 0.012, 0.3 + s * 0.03, 0x5a5a5e);
+  for (let i = 0; i < 9; i++) F.box(0.018, 0.006, 0.09, -0.42 + i * 0.1, 0.012, 0.3, 0x6a5040);
+  F.box(0.14, 0.06, 0.08, -0.06, 0.03, 0.3, 0x5a4a3e); F.box(0.12, 0.03, 0.06, -0.06, 0.09, 0.3, P3.copra);
+  for (let k = 0; k < 6; k++) F.sphere(0.03, 0.08 + (k % 3) * 0.06, 0.02 + Math.floor(k / 3) * 0.04, 0.42, P3.copra, 0.7);
+  cocos(F, -0.3, 0.42, 7);
+  F.fig(0.0, 0.42, cloth(3, v), Math.PI, false);
+  F.fig(0.2, 0.2, cloth(3, v + 2), -0.4, false, 'cheer');
+  F.fig(-0.2, 0.18, cloth(3, v + 1), 2.6, false);
+  F.cyl(0.005, 0.007, 0.24, 4, 0.12, 0, 0.12, P3.iron); F.box(0.02, 0.025, 0.02, 0.12, 0.24, 0.12, LAMP, 0, true);
+  F.palm(-0.46, -0.46, 0.65);
+  F.palm(0.46, 0.46, 0.55);
+}
+
+function workshop4(F: Fr, o: ModelOpts) {
+  const v = o.v, wood = v % 2 === 0, roofC = wood ? P4.glulam : P4.concrete, side = v % 2 ? 1 : -1;
+  // le parvis, le socle
+  F.box(0.98, 0.012, 0.98, 0, 0, 0, P4.concreteD);
+  F.box(0.5, 0.004, 0.3, 0, 0.012, 0.34, P4.concrete);
+  // les bureaux sur deux étages : béton blanc, bandeaux vitrés, brise-soleil de lattes de bois lamellé
+  const G = F.sub(0, 0.012, -0.12);
+  const HH = 0.64;
+  G.box(0.7, HH, 0.42, 0, 0, 0, P4.concrete);
+  for (const y of [0.04, 0.2, 0.36, 0.52]) {
+    G.box(0.66, 0.11, 0.006, 0, y, 0.212, P4.glass, 0, true);
+    G.box(0.006, 0.11, 0.38, side * 0.352, y, 0, P4.glass, 0, true);
+    G.box(0.72, 0.014, 0.44, 0, y + 0.12, 0, P4.concreteD);
+  }
+  for (let k = 0; k < 14; k++) G.box(0.01, HH - 0.06, 0.02, -0.325 + k * 0.05, 0.03, 0.232, P4.glulam);
+  // le grand toit en coque, inspiré du fale, ses côtes de bois sous l'avancée
+  hullRoof(G, 0, HH, 0, 0.38, 0.3, 0.16, roofC, wood ? P4.glulamD : P4.concreteD);
+  for (const [a, b] of stadium(0.38, 0.29, 3)) G.add(new THREE.BoxGeometry(0.012, 0.012, 0.1).translate(0, 0, -0.05), a, HH - 0.01, b, P4.glulamD, Math.atan2(a, b));
+  const S = G.sub(0, HH, -0.1);
+  for (const s of [-1, 1]) S.add(new THREE.BoxGeometry(0.16, 0.008, 0.08), s * 0.1, 0.13, 0, P4.solar, 0, false, 0, -0.3);
+  // le bouquet de côtes dressées au pignon, et le grand motif de tapa sur le mur aveugle de l'autre pignon
+  for (let k = 0; k < 5; k++) G.box(0.016, HH + 0.06 + (2 - Math.abs(k - 2)) * 0.07, 0.012, side * 0.38, 0, -0.12 + k * 0.06, P4.glulam);
+  for (const y of [0.25, 0.5]) G.box(0.012, 0.012, 0.26, side * 0.38, y, 0, P4.glulamD);
+  const T = G.sub(-side * 0.356, 0, 0, -side * Math.PI / 2);
+  T.box(0.32, 0.5, 0.004, 0, 0.06, 0, P0.tapa);
+  for (let k = 0; k < 5; k++) for (const [y, up] of [[0.12, true], [0.22, false], [0.34, true], [0.46, false]] as [number, boolean][]) T.add(new THREE.CircleGeometry(0.028, 3), -0.12 + k * 0.06, y, 0.004, (k + (up ? 0 : 1)) % 2 ? P0.tapaBrown : P0.tapaBlack, 0, false, up ? Math.PI / 2 : -Math.PI / 2);
+  for (const y of [0.28, 0.4]) T.box(0.3, 0.012, 0.005, 0, y, 0, P0.tapaBrown);
+  // l'entrée : l'auvent de bois, la porte vitrée ; les vélos, la voiture, les palmiers en jardinières, les employés
+  G.box(0.24, 0.012, 0.1, 0, 0.17, 0.26, P4.glulam);
+  for (const s of [-1, 1]) G.box(0.01, 0.17, 0.01, s * 0.11, 0, 0.3, P4.steel);
+  for (let k = 0; k < 3; k++) { F.box(0.004, 0.03, 0.06, -0.36 + k * 0.03, 0.012, 0.3, 0x3a3a40); }
+  F.box(0.12, 0.05, 0.22, 0.34, 0.012, 0.3, P3.paintBlue); F.box(0.1, 0.04, 0.1, 0.34, 0.06, 0.28, P4.glass);
+  for (const x of [-0.42, 0.42]) { F.cyl(0.04, 0.035, 0.05, 7, x, 0.012, -0.42, P4.concreteD); F.palm(x, -0.42, 0.6); }
+  for (const x of [-0.2, 0.2]) { F.cyl(0.03, 0.025, 0.04, 7, x, 0.012, 0.44, P4.concreteD); bush(F, x, 0.44, 0.7, x < 0 ? 0xd8484a : 0xf4f0e8); }
+  F.fig(-0.1, 0.36, cloth(4, v), Math.PI, false, 'idle', 0.016);
+  F.fig(0.08, 0.32, cloth(4, v + 2), 0.4, false, 'idle', 0.016);
+  F.fig(-0.24, 0.24, cloth(4, v + 1), 2.4, false, 'idle', 0.016);
+  F.cyl(0.004, 0.006, 0.22, 4, -0.3, 0.012, 0.44, P4.steel); F.box(0.03, 0.01, 0.03, -0.3, 0.232, 0.44, LAMP, 0, true);
+}
+
+/** Étages de la tour de bureaux selon son rang dans la ligne d'horizon (ceux de la tour européenne) */
+const OFFICE_N = [14, 17, 20, 22];
+
+function workshop5(F: Fr, o: ModelOpts) {
+  const v = o.v, tier = o.tier ?? 1, n = OFFICE_N[tier] + (v % 3), step = 0.118;
+  // le parvis de nacre, le bassin et son anneau du compas d'étoiles
+  F.box(0.96, 0.014, 0.9, 0, 0, 0.02, P5.shellD);
+  F.box(0.86, 0.004, 0.24, 0, 0.014, 0.33, WATER);
+  F.add(new THREE.TorusGeometry(0.36, 0.006, 3, 16).rotateX(Math.PI / 2), 0, 0.02, -0.04, P5.neon, 0, 'neon');
+  // le hall : une coque nacrée basse
+  nacreShell(F, 0, 0.014, -0.04, 0.16, 0.24, 0.13);
+  // les étages : des plateaux de verre perle allumés, chacun sous sa dalle de nacre, qui tournent un peu l'un sur l'autre
+  // en s'affinant (la tour-récif des maisons, elle, empile des coques bombées) ; un jardin d'algues tous les quatre étages
+  let y = 0.14;
+  for (let i = 0; i < n; i++) {
+    const t = i / n, r = 0.21 - t * 0.07, m = 0.14 - t * 0.06, ry = i * 0.09 + v;
+    shell(F, 0, y, -0.04, m, [[r, 0], [r, step * 0.82]], i % 3 === 0 ? P5.pearlGlass : P4.glass, { segs: 3, ry, glow: true });
+    shell(F, 0, y + step * 0.82, -0.04, m, [[r + 0.014, 0], [r + 0.014, step * 0.18]], i % 2 ? P5.shell : P5.weave, { segs: 3, ry, cap: i === n - 1 ? 'top' : undefined });
+    if (i % 4 === 2) shell(F, 0, y + step * 0.82, -0.04, m, [[r + 0.028, 0], [r + 0.028, 0.03]], P5.algae, { segs: 3, ry });
+    y += step;
+  }
+  // les quatre côtes tressées de nacre qui montent en vrillant tout du long, et leurs liens croisés
+  for (let k = 0; k < 4; k++) {
+    let prev: V3 | null = null;
+    for (let i = 0; i <= n; i += 2) {
+      const t = i / n, a = (k / 4) * Math.PI * 2 + 0.4 + i * 0.09 + v, r = 0.24 - t * 0.07;
+      const pt: V3 = [Math.cos(a) * r * 1.2, 0.14 + i * step, -0.04 + Math.sin(a) * r];
+      if (prev) strut(F, prev, pt, 0.013, k % 2 ? P5.shell : P5.shellD);
+      prev = pt;
+    }
+  }
+  // le toit : une dernière coque fermée, l'anneau de néon, le mât et sa voile solaire en pince de crabe
+  shell(F, 0, y, -0.04, 0.06, [[0.15, 0], [0.12, 0.04], [0, 0.06]], P5.shell, { segs: 3 });
+  F.add(new THREE.TorusGeometry(0.17, 0.006, 3, 14).rotateX(Math.PI / 2), 0, y + 0.01, -0.04, P5.neon, 0, 'neon');
+  solarSail(F, 0, y + 0.05, -0.04, 0.32, v * 0.7);
+  F.add(new THREE.OctahedronGeometry(0.018, 0), 0, y + 0.42, -0.04, P5.neon2, 0, 'neon');
+  // le parvis : bancs courbes, palmiers, passants
+  for (const s of [-1, 1]) { F.box(0.14, 0.03, 0.05, s * 0.3, 0.014, 0.2, P5.shell); F.palm(s * 0.42, -0.36, 0.55); }
+  F.fig(0.16, 0.26, cloth(5, v), 0.4, false, 'idle', 0.014);
+  F.fig(-0.2, 0.3, cloth(5, v + 2), -0.6, false, 'idle', 0.014);
+}
+
+// ---------- Le champ ----------
+
+function farm0(F: Fr, o: ModelOpts) {
+  const v = o.v, seed = 2800 + v;
+  K.workGround(F.p, seed, [[0.25, 0.25, 0.12]], { patches: 5, ferns: 3, pebbles: 3, tint: 0x8a6a4a });
+  // les buttes d'ignames en rangs, chacune avec sa perche où grimpe la liane
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+    const x = -0.33 + i * 0.16 + (j % 2) * 0.04, z = -0.34 + j * 0.16, h = 0.18 + hash2(i, j, seed) * 0.06;
+    F.sphere(0.055, x, 0, z, 0x7a5a3a, 0.5);
+    F.cyl(0.004, 0.005, h, 3, x, 0.01, z, P0.postD);
+    for (let k = 0; k < 3; k++) F.sphere(0.018, x + Math.cos(k * 2.1) * 0.012, 0.05 + k * h * 0.28, z + Math.sin(k * 2.1) * 0.012, k % 2 ? LEAF : 0x4f8a3e, 0.8);
+  }
+  // les bananiers au bord du jardin
+  banana(F, -0.42, 0.2, 0.22, 0.3); banana(F, 0.42, -0.42, 0.2, 1.1);
+  // le petit abri de palmes où l'on garde les paniers d'ignames, la récolte en tas
+  const G = F.sub(0.26, 0, 0.26);
+  for (const [a, b] of [[-0.06, -0.05], [0.06, -0.05], [-0.06, 0.05], [0.06, 0.05]]) G.cyl(0.005, 0.006, 0.13, 4, a, 0, b, P0.postD);
+  fareRoof(G, 0, 0.13, 0, 0.06, 0.09, 0.1, { ridge: false, segs: 3 });
+  K.wickerBasket(F.p, ...F.at(0.24, 0.26), 0x8a5a3a, 0.7);
+  for (let k = 0; k < 5; k++) F.add(new THREE.IcosahedronGeometry(0.016, 0).scale(1.8, 0.8, 0.8), 0.04 + (k % 3) * 0.035, 0.01 + Math.floor(k / 3) * 0.014, 0.38, 0x8a5a3a, k);
+  // la jardinière au bâton à fouir, l'enfant qui porte le panier
+  F.fig(-0.12, 0.2, cloth(0, v), 0.3, false, 'cheer');
+  F.add(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 3).rotateZ(0.4), -0.08, 0.06, 0.22, P0.post);
+  F.fig(0.08, 0.26, cloth(0, v + 2), -0.8, false);
+  if (v % 2) F.palm(-0.44, -0.44, 0.55);
+}
+
+/** Une diguette de terre autour d'un bassin (x de u - wd/2 à u + wd/2) */
+function dike(F: Fr, u: number, v: number, w: number, wd: number, d: number, c = 0x7a6a4a) {
+  F.box(wd + 0.03, 0.025, 0.015, u, v, w - d / 2 - 0.008, c); F.box(wd + 0.03, 0.025, 0.015, u, v, w + d / 2 + 0.008, c);
+  F.box(0.015, 0.025, d, u - wd / 2 - 0.008, v, w, c); F.box(0.015, 0.025, d, u + wd / 2 + 0.008, v, w, c);
+}
+
+/** Le canal d'irrigation bordé de pierres, le long de z, de w0 à w1 */
+function channel(F: Fr, u: number, v: number, w0: number, w1: number) {
+  const L = Math.abs(w1 - w0), w = (w0 + w1) / 2;
+  F.box(0.05, 0.012, L, u, v, w, 0x5a4a3a);
+  F.box(0.03, 0.004, L, u, v + 0.012, w, WATER);
+  for (let i = 0; i < Math.round(L / 0.075); i++) for (const s of [-1, 1]) F.box(0.016, 0.018, 0.05, u + s * 0.026, v, Math.min(w0, w1) + 0.03 + i * 0.075, (i + s) % 2 ? P0.basalt : P0.basaltL, hash2(i, s, 7) * 0.3);
+}
+
+/**
+ * Un bassin de taros des grandes tarodières : la boue, l'eau qui brille, les taros en rangs moins serrés que le carré de
+ * taros du kit (assez légers pour en mettre trois sur une case), quelques feuilles plus claires
+ */
+function paddy(F: Fr, u: number, v: number, w: number, wd: number, d: number, seed: number) {
+  F.box(wd, 0.012, d, u, v, w, 0x4a3e30);
+  F.box(wd - 0.02, 0.002, d - 0.02, u, v + 0.012, w, WATER);
+  const nx = Math.max(2, Math.round(wd / 0.085)), nz = Math.max(1, Math.round(d / 0.085));
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const x = u - wd / 2 + ((i + 0.5) * wd) / nx + ((j % 2) - 0.5) * 0.02, z = w - d / 2 + ((j + 0.5) * d) / nz, h = 0.045 + hash2(i, j, seed) * 0.035;
+    F.cyl(0.003, 0.003, h, 3, x, v + 0.01, z, 0x6a8a4a);
+    F.add(new THREE.ConeGeometry(0.032, 0.02, 4).rotateX(0.5), x, v + 0.01 + h, z, (i + j) % 3 ? TARO : 0x6aa04a, hash2(i, j + 7, seed) * 6);
+  }
+}
+
+function farm1(F: Fr, o: ModelOpts) {
+  // reprise des rizières des Jadéens (aField) : bassins à diguettes, rangs de pousses, cabane de garde sur pilotis ; ici
+  // des taros dans la boue noyée, un canal bordé de basalte et un grenier de palmes
+  const v = o.v, seed = 2900 + v, n = 2 + (v % 2), W = 0.66, D = 0.7;
+  F.box(0.96, 0.01, 0.96, 0, 0, 0, 0x8a7a5a);
+  for (let i = 0; i < n; i++) {
+    const z = -D / 2 + (D / n) * (i + 0.5) - 0.08, d = D / n - 0.06;
+    dike(F, -0.08, 0.01, z, W, d);
+    paddy(F, -0.08, 0.01, z, W, d, seed + i);
+  }
+  channel(F, 0.36, 0.01, -0.46, 0.3);
+  for (let i = 0; i < n; i++) F.box(0.06, 0.004, 0.02, 0.29, 0.02, -D / 2 + (D / n) * (i + 0.5) - 0.08, WATER);
+  // le tarodier dans l'eau jusqu'aux genoux, celui qui rapporte la récolte au bout de sa perche
+  F.fig(-0.2, -0.1, cloth(1, v), 0.4, false, 'cheer');
+  F.fig(0.2, 0.38, cloth(1, v + 2), -1.4, false);
+  F.rod(0.004, 0.18, 0.2, 0.1, 0.38, P0.post, 0.2);
+  for (const s of [-1, 1]) K.wickerBasket(F.p, ...F.at(0.2 + s * 0.08, 0.36), TARO, 0.5);
+  // le grenier sur pilotis (ou l'abri de palmes), le bananier, la pirogue du canal
+  if (v % 2 === 0) granary(F, 0.36, 0.38, P0.thatchD);
+  else { banana(F, 0.38, 0.4, 0.2, 0.7); umu(F, -0.38, 0.4); }
+  banana(F, -0.44, 0.42, 0.18, 1.6);
+  F.palm(0.44, -0.44, 0.6);
+}
+
+function farm2(F: Fr, o: ModelOpts) {
+  // les tarodières en terrasses : trois gradins tenus par des murets de basalte, l'eau qui descend de l'un à l'autre
+  const v = o.v, seed = 3000 + v, levels = [0.12, 0.06, 0];
+  F.box(0.96, 0.01, 0.96, 0, 0, 0, 0x8a7a5a);
+  levels.forEach((y, k) => {
+    const z = -0.32 + k * 0.24, d = 0.2;
+    if (y > 0) {
+      F.box(0.74, y, d + 0.04, -0.06, 0, z, 0x6a5a44);
+      const n = 10;
+      for (let i = 0; i < n; i++) F.box(0.074 - 0.004, y - 0.006, 0.012, -0.43 + (i + 0.5) * 0.074, 0.003, z + d / 2 + 0.02, (i + k) % 2 ? P0.basalt : P0.basaltL);
+    }
+    dike(F, -0.06, y + 0.01, z, 0.68, d - 0.02, 0x6a5a44);
+    paddy(F, -0.06, y + 0.01, z, 0.68, d - 0.02, seed + k);
+  });
+  // la retenue en haut, le canal qui descend en cascades sur le côté
+  F.box(0.2, 0.16, 0.08, 0.38, 0, -0.42, P0.basalt); F.box(0.18, 0.004, 0.06, 0.38, 0.16, -0.42, WATER);
+  levels.forEach((y, k) => {
+    F.box(0.04, 0.008, 0.22, 0.38, y + 0.012, -0.3 + k * 0.24, WATER);
+    if (k < 2) F.box(0.03, 0.06, 0.006, 0.38, y - 0.05, -0.18 + k * 0.24, WATER);
+    for (const s of [-1, 1]) F.box(0.012, y + 0.02, 0.22, 0.38 + s * 0.028, 0, -0.3 + k * 0.24, P0.basaltL);
+  });
+  // l'abri aux ligatures noires et rouges, la planche où l'on pile le taro, les gens à l'ouvrage
+  const G = F.sub(0.36, 0, 0.36);
+  for (const [a, b] of [[-0.06, -0.05], [0.06, -0.05], [-0.06, 0.05], [0.06, 0.05]]) G.cyl(0.005, 0.006, 0.14, 4, a, 0, b, P0.postD);
+  fareRoof(G, 0, 0.14, 0, 0.06, 0.1, 0.12, { lash: [P2.lashBlack, P2.lashRed], segs: 3 });
+  G.box(0.1, 0.012, 0.05, 0, 0, 0, P1.carved); G.cyl(0.008, 0.014, 0.04, 5, 0.02, 0.012, 0, P0.basalt);
+  G.fig(0, 0.06, cloth(2, v), Math.PI, true);
+  F.fig(-0.2, -0.32, cloth(2, v + 1), 0.6, false, 'cheer', 0.13);
+  F.fig(0.0, 0.1, cloth(2, v + 3), -0.4, false, 'idle', 0.01);
+  for (let k = 0; k < 4; k++) F.add(new THREE.IcosahedronGeometry(0.014, 0).scale(1, 1.3, 1), 0.18 + (k % 2) * 0.03, 0.014, 0.42 + Math.floor(k / 2) * 0.03, 0x7a5a6a, k);
+  banana(F, -0.44, 0.42, 0.2, 0.4);
+  F.palm(-0.45, -0.45, 0.6);
+}
+
+function farm3(F: Fr, o: ModelOpts) {
+  const v = o.v, paint = [P3.paintRust, P3.paintGreen, P3.paintBlue][v % 3], seed = 3100 + v;
+  K.workGround(F.p, seed, [[0, -0.1, 0.3]], { patches: 4, pebbles: 2, tint: 0xb8a070 });
+  // le séchoir : la table de lattes sur ses poteaux, la coprah étalée, le toit de tôle peinte qui roule sur ses rails
+  const T = F.sub(-0.04, 0, -0.1);
+  for (const x of [-0.3, -0.1, 0.1, 0.3]) for (const z of [-0.12, 0.12]) T.box(0.016, 0.12, 0.016, x, 0, z, P0.postD);
+  T.box(0.66, 0.012, 0.28, 0, 0.12, 0, P0.post);
+  for (let i = 0; i < 26; i++) { const x = -0.3 + (i % 13) * 0.05, z = i < 13 ? -0.06 : 0.06; T.add(new THREE.SphereGeometry(0.018, 5, 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.2, 0.5, 1), x, 0.132, z + (i % 2) * 0.02, i % 3 ? P3.copra : 0xf0ead8); }
+  for (const z of [-0.15, 0.15]) T.box(1.0, 0.01, 0.012, 0.16, 0.13, z, P3.iron);
+  // (le toit est roulé à moitié : la coprah sèche au soleil, il revient sur elle à la pluie)
+  const R = T.sub(0.34, 0.16, 0);
+  for (const s of [-1, 1]) R.add(new THREE.BoxGeometry(0.36, 0.008, 0.18).translate(0, 0, s * 0.09), 0, 0.06, 0, paint, 0, false, 0, 0);
+  for (const s of [-1, 1]) { R.add(new THREE.BoxGeometry(0.37, 0.008, 0.18).translate(0, 0, s * 0.085), 0, 0.03, 0, paint, 0, false, 0, -s * 0.35); }
+  for (const x of [-0.17, 0.17]) for (const s of [-1, 1]) R.box(0.012, 0.03, 0.012, x, -0.03, s * 0.15, P3.iron);
+  // le fumoir de chaux sous la table (le foyer), sa fumée
+  T.box(0.12, 0.06, 0.08, -0.2, 0, 0, P3.lime); T.box(0.04, 0.03, 0.004, -0.2, 0, 0.041, 0xff8a2a, 0, true);
+  F.smoke(-0.24, 0.18, -0.1, 1);
+  // la cour : sacs de coprah et leur balance, la charrette, les ouvriers qui fendent les noix, les cocotiers
+  for (let k = 0; k < 5; k++) F.sphere(0.035, -0.32 + (k % 3) * 0.07, 0.02 + Math.floor(k / 3) * 0.045, 0.3, P3.copra, 0.75);
+  F.cyl(0.004, 0.004, 0.16, 3, -0.1, 0, 0.34, P3.iron); F.box(0.08, 0.004, 0.004, -0.1, 0.16, 0.34, P3.iron); F.box(0.04, 0.004, 0.04, -0.13, 0.1, 0.34, P3.iron);
+  F.box(0.14, 0.05, 0.1, 0.28, 0.05, 0.32, P0.post);
+  for (const s of [-1, 1]) F.add(new THREE.CylinderGeometry(0.045, 0.045, 0.01, 8).rotateX(Math.PI / 2), 0.28, 0.045, 0.32 + s * 0.06, P0.postD);
+  F.rod(0.006, 0.16, 0.42, 0.05, 0.32, P0.post);
+  cocos(F, 0.1, 0.42, 7);
+  F.fig(0.06, 0.28, cloth(3, v), Math.PI * 0.8, false, 'cheer');
+  F.fig(-0.2, 0.42, cloth(3, v + 2), 0.4, true);
+  // le magasin de chaux où l'on garde les sacs avant le bateau : toit de tôle arrondi, porte peinte, la lampe
+  const M = F.sub(0.3, 0, -0.36);
+  M.box(0.24, 0.14, 0.16, 0, 0, 0, P3.lime);
+  M.box(0.25, 0.025, 0.17, 0, 0, 0, P3.limeD);
+  M.box(0.07, 0.1, 0.006, 0.04, 0, 0.081, paint);
+  M.box(0.04, 0.04, 0.006, -0.06, 0.06, 0.081, P3.win, 0, true);
+  ironRoof(M.sub(0, 0.14, 0), 0.12, 0.11, 0.1, P3.iron);
+  M.box(0.02, 0.025, 0.02, 0.1, 0.12, 0.09, LAMP, 0, true);
+  for (let k = 0; k < 3; k++) M.sphere(0.03, -0.16, 0.02 + k * 0.035, 0.04, P3.copra, 0.75);
+  F.palm(-0.44, -0.42, 0.62);
+  F.palm(0.45, 0.1, 0.55);
+  if (v % 2) F.palm(-0.44, 0.1, 0.5);
+}
+
+// ---------- Le point d'eau ----------
+
+function well0(F: Fr, o: ModelOpts) {
+  const v = o.v, seed = 3200 + v;
+  sand(F, seed, 3, 0.4);
+  // la source : un creux d'eau claire entre les pierres de basalte moussues, les fougères
+  F.add(new THREE.CircleGeometry(0.17, 9).rotateX(-Math.PI / 2).scale(1.3, 1, 1), 0, 0.006, -0.06, 0x4a6a6a);
+  F.add(new THREE.CircleGeometry(0.15, 9).rotateX(-Math.PI / 2).scale(1.3, 1, 1), 0, 0.01, -0.06, WATER);
+  for (let i = 0; i < 13; i++) { const a = (i / 13) * Math.PI * 2, r = 0.17 + hash2(i, 1, seed) * 0.03; F.add(new THREE.DodecahedronGeometry(0.03 + hash2(i, 2, seed) * 0.02, 0).scale(1, 0.6, 1), Math.cos(a) * r * 1.3, 0.01, Math.sin(a) * r - 0.06, i % 3 ? P0.basalt : 0x4f6a3e, i); }
+  for (const [x, z] of [[-0.3, -0.24], [0.3, -0.28], [-0.12, -0.3]]) for (let k = 0; k < 4; k++) F.add(new THREE.ConeGeometry(0.012, 0.1, 3).translate(0, 0.05, 0).rotateZ(0.5), x, 0, z, 0x4f8a3e, k * 1.6);
+  // au fond, l'eau qui sourd entre deux blocs, guidée par une demi-tige de bambou ; les pierres plates pour s'approcher
+  for (const s of [-1, 1]) F.add(new THREE.DodecahedronGeometry(0.06, 0).scale(1, 1.2, 0.8), s * 0.06, 0.04, -0.27, P0.basalt, s);
+  F.add(new THREE.CylinderGeometry(0.01, 0.01, 0.12, 5).rotateX(Math.PI / 2 - 0.35), 0, 0.09, -0.21, P0.bamboo);
+  F.box(0.01, 0.06, 0.01, 0, 0.02, -0.16, WATER);
+  for (let k = 0; k < 3; k++) F.add(new THREE.CylinderGeometry(0.04, 0.045, 0.014, 6), -0.06 + k * 0.03, 0.004, 0.14 + k * 0.08, P0.basaltL, k);
+  // la natte de palmes tressées où l'on pose calebasses et noix
+  F.box(0.14, 0.004, 0.1, -0.22, 0, 0.3, P1.mat, 0.3);
+  cocos(F, -0.24, 0.3, 4);
+  // les calebasses et les bambous à eau, la femme qui puise à genoux, l'enfant qui attend
+  for (let k = 0; k < 3; k++) gourd(F, 0.18 + k * 0.05, 0.16 + (k % 2) * 0.03);
+  for (let k = 0; k < 3; k++) F.add(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 5).translate(0, 0.1, 0), -0.28 + k * 0.025, 0, 0.18, P0.bamboo, 0, false, 0.2 + k * 0.05);
+  F.fig(0.0, 0.14, cloth(0, v), Math.PI, true);
+  F.fig(0.14, 0.3, cloth(0, v + 2), Math.PI * 0.8, false);
+  F.palm(-0.38, 0.32, 0.55);
+  if (v % 2) F.palm(0.42, -0.4, 0.5); else banana(F, 0.4, -0.38, 0.18);
+  bush(F, 0.38, 0.38, 0.7, 0xf4f0e8);
+}
+
+function well1(F: Fr, o: ModelOpts) {
+  const v = o.v, seed = 3300 + v;
+  sand(F, seed, 3, 0.4);
+  // le mur de basalte d'où sort la source, la gouttière de bambou, le bassin dallé sur sa plateforme
+  paepae(F, 0, 0.0, 0.62, 0.44, 0.04, seed, P1.coralD, false);
+  F.box(0.5, 0.2, 0.08, 0, 0, -0.28, P0.basalt);
+  for (let i = 0; i < 6; i++) F.box(0.075, 0.04, 0.006, -0.19 + i * 0.076, 0.04 + (i % 2) * 0.08, -0.239, P0.basaltL);
+  F.box(0.52, 0.02, 0.1, 0, 0.2, -0.28, P0.basaltL);
+  F.box(0.3, 0.04, 0.18, 0, 0.04, -0.12, P0.basaltL);
+  F.box(0.27, 0.004, 0.15, 0, 0.078, -0.12, WATER);
+  F.add(new THREE.CylinderGeometry(0.012, 0.012, 0.14, 5).rotateX(Math.PI / 2 - 0.25), 0, 0.15, -0.2, P0.bamboo);
+  F.box(0.012, 0.06, 0.012, 0, 0.08, -0.13, WATER);
+  // le trop-plein qui file vers les jardins
+  F.box(0.04, 0.008, 0.3, 0.2, 0.04, 0.12, WATER);
+  for (const s of [-1, 1]) F.box(0.01, 0.02, 0.3, 0.2 + s * 0.025, 0.04, 0.12, P0.basaltL);
+  // le poteau sculpté gardien et sa frise de tapa ; les gens qui puisent, les calebasses
+  carvedPost(F, -0.27, -0.14, 0.24, 0.012);
+  tapa(F, 0, 0.18, -0.239, 0.36, 0.024);
+  F.fig(-0.08, 0.0, cloth(1, v), Math.PI, true, 'idle', 0.04);
+  F.fig(0.1, 0.04, cloth(1, v + 2), Math.PI * 0.9, false, 'idle', 0.04);
+  F.fig(-0.1, 0.34, cloth(1, v + 3), Math.PI, false);
+  for (let k = 0; k < 3; k++) gourd(F.sub(0, 0.04, 0), -0.2 + k * 0.04, 0.1);
+  // les abords : taros nourris par le trop-plein, fougères, palmier, tiaré
+  taroPatch(F, 0.3, 0.36, 0.2, 0.12, seed);
+  for (const [x, z] of [[-0.36, -0.36], [0.34, -0.38]]) for (let k = 0; k < 4; k++) F.add(new THREE.ConeGeometry(0.012, 0.1, 3).translate(0, 0.05, 0).rotateZ(0.5), x, 0, z, 0x4f8a3e, k * 1.6);
+  F.palm(-0.42, 0.3, 0.55);
+  bush(F, 0.42, -0.1, 0.7, 0xf4f0e8);
+}
+
+function well2(F: Fr, o: ModelOpts) {
+  const v = o.v, seed = 3400 + v;
+  sand(F, seed, 3, 0.42);
+  paepae(F, 0, -0.02, 0.66, 0.6, 0.04, seed, P1.coralD, false);
+  // la citerne ronde de blocs de corail, ses assises, son eau
+  const G = F.sub(0, 0.04, -0.06);
+  G.cyl(0.17, 0.18, 0.12, 10, 0, 0, 0, P1.coral);
+  for (const y of [0.03, 0.07]) G.cyl(0.182, 0.182, 0.006, 10, 0, y, 0, P1.coralD);
+  G.cyl(0.19, 0.19, 0.02, 10, 0, 0.12, 0, P0.basaltL);
+  G.cyl(0.15, 0.15, 0.004, 10, 0, 0.125, 0, WATER);
+  // le toit de palmes rond sur quatre poteaux sculptés, son faîtage aux ligatures noires et rouges
+  for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + Math.PI / 4; carvedPost(G, Math.cos(a) * 0.22, Math.sin(a) * 0.22, 0.26, 0.009, false); }
+  fareRoof(G, 0, 0.26, 0, 0.0, 0.3, 0.24, { lash: [P2.lashBlack, P2.lashRed] });
+  // la perche à balancier et son seau de bois, la corde de fibre
+  G.box(0.02, 0.18, 0.02, 0.26, 0, 0.12, P0.postD);
+  G.add(new THREE.BoxGeometry(0.4, 0.012, 0.012).translate(0, 0, 0), 0.16, 0.19, 0.12, P0.post, -0.6, false, 0.25);
+  G.box(0.003, 0.1, 0.003, 0.0, 0.14, 0.0, P0.sennit);
+  G.cyl(0.02, 0.016, 0.03, 6, 0.0, 0.13, 0.0, P1.carved);
+  // le chéneau de bambou qui amène la pluie d'une maison voisine
+  F.add(new THREE.CylinderGeometry(0.01, 0.01, 0.3, 5).rotateZ(Math.PI / 2 - 0.15), -0.3, 0.22, -0.1, P0.bamboo);
+  F.box(0.012, 0.22, 0.012, -0.44, 0, -0.1, P0.postD);
+  // les gens qui puisent et emportent les calebasses à la palanche, les marches, palmier et bananier
+  F.box(0.14, 0.02, 0.05, 0, 0, 0.3, P1.coralD);
+  F.fig(0.12, 0.16, cloth(2, v), Math.PI, false, 'idle', 0.04);
+  F.fig(-0.16, 0.18, cloth(2, v + 2), 0.6, false, 'idle', 0.04);
+  F.fig(0.2, 0.4, cloth(2, v + 1), -1.4, false);
+  F.rod(0.004, 0.2, 0.2, 0.11, 0.4, P0.post, Math.PI / 2 - 1.4);
+  for (let k = 0; k < 3; k++) gourd(F.sub(0, 0.04, 0), -0.24 + k * 0.04, 0.16, k % 2 ? 0xc8a060 : COCO);
+  F.palm(-0.42, 0.36, 0.55);
+  banana(F, 0.42, -0.36, 0.2, 0.9);
+  bush(F, 0.4, 0.28, 0.7);
+}
+
+/** Dessine la paire si elle est de cette vague */
+export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: number): boolean {
+  switch (kind) {
+    case 'temple': if (age < 1) return false; [temple1, temple2, temple3, temple4, temple5][age - 1](F, o); return true;
+    case 'workshop': [workshop0, workshop1, workshop2, workshop3, workshop4, workshop5][age](F, o); return true;
+    case 'farm': if (age > 3) return false; [farm0, farm1, farm2, farm3][age](F, o); return true;
+    case 'well': if (age > 2) return false; [well0, well1, well2][age](F, o); return true;
+  }
+  void size;
+  return false;
+}
