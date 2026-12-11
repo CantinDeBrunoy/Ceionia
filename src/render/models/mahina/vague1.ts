@@ -542,6 +542,14 @@ function lumber0(F: Fr) {
   K.wickerBasket(F.p, ...F.at(-0.42, -0.36), LEAF, 0.8);
   gourds(F, 0.24, -0.04, 3, 1201);
   F.fig(-0.2, -0.02, cloth(0, 2), 0.6, true);
+  // le faisceau de perches dressées en cône, qui sèchent debout, lié en tête
+  for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2; beam(F, [0.3 + Math.cos(a) * 0.1, 0, -0.06 + Math.sin(a) * 0.08], [0.3, 0.46, -0.06], 0.008, k % 2 ? 0x9a7452 : 0x8a6a48); }
+  F.cyl(0.016, 0.016, 0.03, 6, 0.3, 0.4, -0.06, P0.sennit);
+  // le séchoir des perches fendues sur ses fourches, et le poteau sculpté du clan des coupeurs
+  for (const x of [-0.42, -0.18]) beam(F, [x, 0, 0.0], [x, 0.24, 0.0], 0.01, P0.postD);
+  F.rod(0.01, 0.3, -0.3, 0.24, 0.0, P0.post);
+  for (let k = 0; k < 6; k++) F.box(0.012, 0.2, 0.008, -0.4 + k * 0.04, 0.05, 0.004, k % 2 ? 0xb08a5e : 0x9a7452, 0, false, (k % 3 - 1) * 0.06);
+  carvedPost(F, -0.02, -0.4, 0.4, 0.018);
 }
 
 function lumber1(F: Fr) {
@@ -581,7 +589,11 @@ function lumber2(F: Fr) {
   F.add(new THREE.BoxGeometry(0.04, 0.2, 0.015).translate(0, 0.1, 0), -0.36, 0, 0.1, PA.red, 0.4, false, 0.25);
   F.sphere(0.022, -0.38, 0.19, 0.1, PA.redD, 1.2);
   for (let k = 0; k < 3; k++) F.rod(0.03, 0.4, 0.2, 0.03 + (k > 1 ? 0.05 : 0), 0.18 + (k % 2) * 0.06, 0x9a7452, 0.15);
-  vaa(F, -0.05, 0.38, 0, 0.42);
+  // les hautes poupes sculptées rouges qui attendent d'être liées à la coque, debout contre l'abri
+  for (const s of [-1, 1]) { F.add(new THREE.BoxGeometry(0.05, 0.36, 0.014).translate(0, 0.18, 0), s * 0.34, 0, -0.38, PA.red, 0, false, s * 0.12); F.sphere(0.02, s * 0.36, 0.37, -0.38, PA.redD, 1.3); for (let k = 0; k < 3; k++) F.sphere(0.008, s * 0.34, 0.1 + k * 0.09, -0.372, P1.nacre); }
+  // la grande pirogue double finie, sa voile en pince de crabe dressée, prête à partir ; ses chevalets
+  doubleCanoe(F, -0.04, 0.36, 0, 0.6, { sail: true });
+  for (const x of [-0.2, 0.12]) F.box(0.03, 0.02, 0.24, x, 0, 0.36, P0.postD);
   F.fig(0.3, 0.38, cloth(2, 2), -1.2);
   F.palm(-0.42, -0.42, 0.6);
   F.palm(0.44, -0.4, 0.5);
@@ -593,6 +605,25 @@ function basaltColumns(F: Fr, u: number, w: number, seed: number, n = 7) {
     const h = (k: number) => hash2(i, k, seed), a = h(1) * 6.28, r = h(2) * 0.1;
     F.cyl(0.04, 0.042, 0.1 + h(3) * 0.2, 6, u + Math.cos(a) * r, 0, w + Math.sin(a) * r * 0.6, i % 2 ? P0.basalt : dark(P0.basalt, 0.85));
   }
+}
+
+/** Une perche droite d'un point à un autre (u, v, w), posée dans le repère : chèvres de levage, faisceaux, chevalets */
+function beam(F: Fr, a: [number, number, number], b: [number, number, number], r: number, c: number) {
+  const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length();
+  const g = new THREE.CylinderGeometry(r, r * 1.15, L, 5).translate(0, L / 2, 0);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
+  F.add(g, a[0], a[1], a[2], c);
+}
+
+/** Une statue d'ancêtre (tiki) de basalte, debout, la tête large et les yeux creusés ; done < 1 la laisse à moitié dégagée du bloc */
+function tiki(F: Fr, u: number, w: number, h: number, ry = 0, done = 1) {
+  const G = F.sub(u, 0, w, ry);
+  if (done < 1) G.box(h * 0.42, h * (1 - done) * 0.9, h * 0.32, 0, 0, 0, dark(P0.basalt, 0.9));
+  G.cyl(h * 0.13, h * 0.16, h * 0.55, 6, 0, 0, 0, P0.basaltL);
+  G.box(h * 0.36, h * 0.36, h * 0.28, 0, h * 0.55, 0, P0.basaltL);
+  for (const s of [-1, 1]) G.box(h * 0.11, h * 0.08, 0.006, s * h * 0.09, h * 0.74, h * 0.14, dark(P0.basalt, 0.7));
+  G.box(h * 0.2, h * 0.04, 0.006, 0, h * 0.6, h * 0.14, dark(P0.basalt, 0.75));
+  for (const s of [-1, 1]) G.box(h * 0.06, h * 0.26, h * 0.06, s * h * 0.15, h * 0.24, h * 0.06, P0.basaltL, 0, false, s * 0.2);
 }
 
 function quarry0(F: Fr) {
@@ -637,6 +668,20 @@ function quarry1(F: Fr) {
   fareRoof(F, 0.36, 0.18, 0.37, 0.08, 0.11, 0.12, { ridge: false, segs: 3 });
   K.wickerBasket(F.p, ...F.at(0.36, 0.37), P0.basaltL, 0.8);
   F.palm(-0.42, 0.34, 0.55);
+  // la falaise d'orgues, haute, au fond : on l'entame par le haut, gradin après gradin
+  for (let i = 0; i < 9; i++) F.cyl(0.042, 0.045, 0.3 + hash2(i, 3, 1313) * 0.22, 6, -0.36 + i * 0.09, 0, -0.44 + (i % 2) * 0.03, i % 2 ? P0.basalt : dark(P0.basalt, 0.82));
+  // la chèvre de levage : deux perches liées en tête, la corde, le bloc qui monte, celui qui tire
+  for (const s of [-1, 1]) beam(F, [0.04 + s * 0.1, 0, -0.06], [0.04, 0.5, -0.12], 0.009, P0.postD);
+  beam(F, [0.04, 0, 0.12], [0.04, 0.5, -0.12], 0.008, P0.post);
+  F.box(0.004, 0.3, 0.004, 0.04, 0.17, -0.12, P0.sennit);
+  F.box(0.09, 0.06, 0.07, 0.04, 0.11, -0.12, P0.basaltL, 0.3);
+  F.box(0.004, 0.004, 0.16, 0.04, 0.48, -0.04, P0.sennit, 0, false, -0.9);
+  F.fig(0.04, 0.2, cloth(1, 0), Math.PI, false, 'run');
+  // la statue d'ancêtre qu'on dégage du bloc, son tailleur, et une autre finie, debout, qui veille sur la carrière
+  tiki(F, -0.34, -0.12, 0.34, 0.5, 0.45);
+  F.fig(-0.24, -0.04, cloth(1, 4), -2.2, false, 'cheer');
+  tiki(F, 0.42, -0.18, 0.3, -0.5);
+  torch(F, 0.44, 0.04, 0.26);
 }
 
 function quarry2(F: Fr) {
