@@ -70,7 +70,7 @@ registerDict('ui', {
   'Tours, éoliennes et parcs': 'Towers, wind turbines and parks',
   'Arcologies, maglev et fusées': 'Arcologies, maglev and rockets',
   // les peuples jouables (src/civ.ts) et les âges des Mahina
-  'Peuple': 'People', 'Europe': 'Europe', 'Les Mahina': 'The Mahina',
+  'Peuple': 'People', 'Europe': 'Europe', 'Les Ceioniens': 'The Ceionians', 'Les Mahina': 'The Mahina', 'Polynésie': 'Polynesia',
   'Les Premiers Rivages': 'The First Shores', 'L’Âge des Grands Voyages': 'The Age of Great Voyages', 'Le Temps des Chefferies': 'The Time of Chiefdoms',
   'L’Âge de la Vapeur': 'The Age of Steam', 'Le Temps des Lagons': 'The Time of Lagoons', 'Les Cités-Récifs': 'The Reef Cities',
   'Pirogues et fare de palmes': 'Canoes and palm fare',

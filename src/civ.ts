@@ -8,8 +8,12 @@ import type { KindId } from './build/catalog';
 export type Civ = 'europe' | 'polynesiens';
 export const CIVS: readonly Civ[] = ['europe', 'polynesiens'];
 
-/** Le nom affiché d'un peuple */
-export const CIV_NAME: Record<Civ, string> = { europe: 'Europe', polynesiens: 'Les Mahina' };
+/**
+ * Le nom affiché d'un peuple et son origine, montrée entre parenthèses à côté : « Les Ceioniens (Europe) ». Dans les menus,
+ * on ne dit pas « Europe » pour le peuple (décision de l'auteur, 11 déc. 2026). Le code garde `europe`
+ */
+export const CIV_NAME: Record<Civ, string> = { europe: 'Les Ceioniens', polynesiens: 'Les Mahina' };
+export const CIV_ORIGIN: Record<Civ, string> = { europe: 'Europe', polynesiens: 'Polynésie' };
 
 /**
  * Le choix du peuple s'ouvre à tous dans la fenêtre de la nouvelle partie quand les vagues 1 à 3 des Mahina sont faites
