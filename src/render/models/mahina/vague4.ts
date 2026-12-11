@@ -23,7 +23,7 @@ import { doubleHull, foilCat, outrigger, spar, steamOutrigger } from '../civShip
 // ---------- Petites pièces de la mer ----------
 
 /** Un navire de civShips.ts posé dans le repère, tourné de ry et mis à l'échelle s (une coque sur sa cale, un navire à quai) */
-function shipAt(F: Fr, u: number, v: number, w: number, ry: number, s: number, draw: (G: Fr) => void) {
+export function shipAt(F: Fr, u: number, v: number, w: number, ry: number, s: number, draw: (G: Fr) => void) {
   const tmp = new Parts();
   draw(new Fr(tmp));
   const [x, z] = F.at(u, w);
@@ -33,7 +33,7 @@ function shipAt(F: Fr, u: number, v: number, w: number, ry: number, s: number, d
 }
 
 /** Un poisson couché (ou pendu, `hang`) : corps aplati, queue, nageoire */
-function fish(F: Fr, u: number, v: number, w: number, c: number, ry = 0, s = 1, hang = false) {
+export function fish(F: Fr, u: number, v: number, w: number, c: number, ry = 0, s = 1, hang = false) {
   const G = F.sub(u, v, w, ry);
   if (hang) {
     G.add(new THREE.IcosahedronGeometry(0.022 * s, 0).scale(0.45, 1.45, 0.8), 0, 0, 0, c);
@@ -46,7 +46,7 @@ function fish(F: Fr, u: number, v: number, w: number, c: number, ry = 0, s = 1, 
 const FISH = [0xb8c4cc, 0x8a9aa4, 0xe0925a, 0x6a8ab8, 0xd8b28c, 0xc86a5a];
 
 /** Une mouette posée ou qui plane (`fly`) */
-function gull(F: Fr, u: number, v: number, w: number, ry = 0, fly = false) {
+export function gull(F: Fr, u: number, v: number, w: number, ry = 0, fly = false) {
   const G = F.sub(u, v, w, ry);
   G.add(new THREE.IcosahedronGeometry(0.01, 0).scale(1.6, 0.8, 0.8), 0, 0.01, 0, 0xf4f2ee);
   G.sphere(0.006, 0.014, 0.018, 0, 0xf4f2ee);
@@ -55,7 +55,7 @@ function gull(F: Fr, u: number, v: number, w: number, ry = 0, fly = false) {
 }
 
 /** Pieu qui descend dans l'eau (jusqu'au fond, y = -0.56) */
-function pile(F: Fr, u: number, w: number, top: number, c = P0.postD, r = 0.016) { F.cyl(r, r * 1.15, top + 0.56, 5, u, -0.56, w, c); }
+export function pile(F: Fr, u: number, w: number, top: number, c = P0.postD, r = 0.016) { F.cyl(r, r * 1.15, top + 0.56, 5, u, -0.56, w, c); }
 
 /** Panier de pêche tressé (pleinement dans le repère : cylindre, rebord, poissons qui dépassent) */
 function basket(F: Fr, u: number, w: number, s = 1, full = true) {
@@ -96,7 +96,7 @@ function barrel(F: Fr, u: number, w: number, c = 0x8a5a3a) {
 }
 
 /** Bitte d'amarrage de fer et son cordage */
-function bollard(F: Fr, u: number, w: number, y = 0) {
+export function bollard(F: Fr, u: number, w: number, y = 0) {
   F.cyl(0.018, 0.022, 0.05, 6, u, y, w, 0x2a2c30);
   F.cyl(0.024, 0.024, 0.01, 6, u, y + 0.05, w, 0x2a2c30);
   F.add(new THREE.TorusGeometry(0.024, 0.006, 3, 7).rotateX(Math.PI / 2), u, y + 0.03, w, P0.sennit);
@@ -392,7 +392,7 @@ function pier5(F: Fr, o: ModelOpts) {
 // ---------- Le port (harbor) ----------
 
 /** Le terre-plein du port : dalle, murs de quai et de soutènement qui descendent dans le bassin, faces des assises */
-function quayGround(F: Fr, ground: number, wall: number, course: number, seed: number, joints = true) {
+export function quayGround(F: Fr, ground: number, wall: number, course: number, seed: number, joints = true) {
   F.box(2.96, 0.02, 2.96, 0, 0, 0, ground);
   F.box(2.96, 1.3, 0.1, 0, -1.28, 1.45, wall);
   for (const s of [-1, 1]) F.box(0.08, 1.3, 2.96, s * 1.44, -1.28, 0, wall);
@@ -821,7 +821,7 @@ function shipyard5(F: Fr, o: ModelOpts) {
 // ---------- Le feu de la passe (lighthouse) ----------
 
 /** Le rocher du phare : la grève de galets à gauche, les blocs sous la tour, les rochers épars */
-function headland(F: Fr, X: number, Z: number, ground: number, seed: number) {
+export function headland(F: Fr, X: number, Z: number, ground: number, seed: number) {
   K.sink(0.012);
   F.box(0.5, 0.02, 1.9, -0.7, 0, 0, ground);
   for (let i = 0; i < 9; i++) F.sphere(0.04 + (i % 3) * 0.012, -0.44 + ((i * 37) % 7) * 0.012, 0, -0.9 + i * 0.22, i % 2 ? P0.basaltL : P0.basalt, 0.5);
