@@ -1168,43 +1168,90 @@ function senate1(F: Fr) {
   bush(F, 0.0, 0.98, 1, 0xf4f0e8);
 }
 
+/**
+ * Long abri bas du conseil, sans murs : un seul pan de palmes en rangs de bottes, haut devant (côté place, +z local) et bas
+ * derrière, les poteaux rouges sculptés devant, les poteaux bruns derrière, la planche de rive rouge et ses yeux de nacre
+ */
+function councilShed(F: Fr, u: number, w: number, ry: number, len: number, d: number, hF: number, hB: number, seed: number) {
+  const G = F.sub(u, 0, w, ry), a = Math.atan2(hF - hB, d), L = Math.hypot(hF - hB, d), c = P0.thatch;
+  const tints = [c, dark(c, 0.86), new THREE.Color(c).lerp(new THREE.Color(P0.thatchL), 0.45).getHex(), dark(c, 0.93)];
+  const n = Math.max(2, Math.round(len / 0.26));
+  for (let k = 0; k <= n; k++) {
+    const x = -len / 2 + 0.03 + (k * (len - 0.06)) / n;
+    G.box(0.026, hF, 0.024, x, 0, d / 2, PA.red);
+    G.sphere(0.014, x, hF * 0.62, d / 2 + 0.012, PA.redD, 1.2);
+    G.cyl(0.01, 0.012, hB, 5, x, 0, -d / 2, P1.carvedD);
+  }
+  G.add(new THREE.BoxGeometry(len + 0.08, 0.016, L + 0.06).rotateX(-a), 0, (hF + hB) / 2 + 0.01, 0, dark(c, 0.78));
+  const ny = Math.cos(a), nz = -Math.sin(a), rows = 2;
+  for (let j = 0; j < rows; j++) {
+    const t = (j + 0.5) / rows, y = hB + t * (hF - hB) + 0.01, z = -d / 2 + t * d, off = 0.012 + j * 0.003;
+    for (let x = -len / 2 - 0.04, i = 0; x < len / 2 + 0.03; i++) {
+      const hh = (q: number) => hash2(i, j * 9 + q, seed), bw = Math.min(0.08 + hh(1) * 0.07, len / 2 + 0.04 - x);
+      G.add(new THREE.BoxGeometry(bw - 0.005, 0.014, L / rows + 0.035).rotateX(-a), x + bw / 2, y + ny * off, z + nz * off, tints[Math.floor(hh(2) * tints.length)]);
+      x += bw;
+    }
+  }
+  // la planche de rive rouge sous l'égout, ses yeux de nacre ; les nattes fines au sol
+  G.box(len + 0.08, 0.034, 0.012, 0, hF - 0.03, d / 2 + 0.032, PA.red);
+  for (let k = 0; k < 5; k++) G.add(new THREE.CircleGeometry(0.006, 5), -len * 0.4 + k * len * 0.2, hF - 0.013, d / 2 + 0.04, P1.nacre);
+  G.box(len - 0.04, 0.005, d - 0.02, 0, 0, 0, P1.mat);
+}
+
 function senate2(F: Fr) {
-  const seed = 5910, th = 0.1;
+  const seed = 5910, th = 0.08;
   sand(F, seed, 6, 0.86);
-  // la grande terrasse du conseil, sa palissade aux coins ; le fale fono du pā : une grande maison ouverte sous son toit de
-  // roseaux, ses poteaux rouges sculptés, le cercle des anciens assis dedans (pas la maison fermée de la place des fêtes)
-  terrace(F, 0, -0.36, 1.84, 1.16, th, seed, true);
+  // la terrasse du conseil et sa palissade aux coins ; pas de maison : une place ouverte, le malae, entourée sur trois côtés
+  // de longs abris bas sans murs où s'assoient les anciens. Au fond, la tribune de pierre des orateurs ; devant, le très
+  // haut poteau sculpté aux bannières qu'on voit de loin
+  terrace(F, 0, -0.3, 1.84, 1.3, th, seed, true);
   palisade(F, [[-0.95, -0.4], [-0.95, -0.95], [-0.4, -0.95]], 0.26, 0.11, 5);
   palisade(F, [[0.4, -0.95], [0.95, -0.95], [0.95, -0.4]], 0.26, 0.11, 5);
   const T = F.sub(0, th, 0);
-  const top = whare(T, 0, -0.46, { wd: 0.92, d: 0.86, h: 0.32, open: true });
-  for (const x of [-0.3, -0.15, 0.15, 0.3]) for (const z of [-0.88, -0.04]) { T.box(0.03, 0.32, 0.026, x, 0, z, PA.red); T.sphere(0.016, x, 0.24, z + (z > -0.5 ? 0.016 : -0.016), PA.redD, 1.2); }
-  poupou(T, 0, 0.0, -0.87, 0.84, 0.3);
-  T.cyl(0.024, 0.028, top, 6, 0, 0, -0.46, PA.red);
-  for (let k = 0; k < 3; k++) T.sphere(0.03, 0, 0.1 + k * 0.12, -0.44, PA.redD, 1.1);
-  T.box(0.86, 0.006, 0.8, 0, 0, -0.46, P1.mat);
-  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2 + 0.4, x = Math.cos(a) * 0.3, z = -0.46 + Math.sin(a) * 0.26; T.fig(x, z, cloth(2, i), Math.atan2(-x, -0.46 - z) + 0, true); }
-  // l'orateur debout devant, son bâton sculpté (taiaha), le banc sculpté des orateurs
-  T.fig(0.0, 0.08, cloth(2, 1), Math.PI, false, 'cheer');
-  T.cyl(0.005, 0.005, 0.34, 3, 0.05, 0, 0.08, P1.carved);
-  T.sphere(0.01, 0.05, 0.34, 0.08, PA.red);
-  T.box(0.5, 0.05, 0.08, -0.5, 0, 0.12, P1.carved);
-  T.box(0.52, 0.1, 0.02, -0.5, 0.05, 0.08, PA.red);
-  for (const x of [-0.62, -0.5, -0.38]) T.fig(x, 0.14, cloth(2, x * 20), Math.PI, true, 'idle', 0.05);
-  // les deux grands poteaux sculptés à l'entrée de la terrasse et leurs têtes, la bannière, les tambours, le pātaka
-  for (const s of [-1, 1]) { carvedPost(F, s * 0.24, 0.32, 0.96, 0.036); F.sphere(0.04, s * 0.24, 1.04, 0.32, PA.red, 1.2); for (const t of [-1, 1]) F.add(new THREE.CircleGeometry(0.008, 5), s * 0.24 + t * 0.014, 1.05, 0.355, P1.nacre); }
-  banner(T, 0.76, 0.06, 0.94);
-  drum(T, 0.52, 0.12, 0.14);
-  pataka(T, 0.78, -0.66, -0.3, 1.0);
-  // ceux qui montent au conseil, les présents de nattes et de kūmara, les gardes, le chemin
-  stonePath(F, [[0.0, 0.94], [0.0, 0.3]], seed, P0.basaltL, 0.11);
-  for (const [x, z, r, k] of [[-0.1, 0.62, Math.PI, 3], [0.1, 0.7, Math.PI, 4], [0.0, 0.84, Math.PI * 1.1, 2]] as [number, number, number, number][]) F.fig(x, z, cloth(2, k), r);
-  for (let k = 0; k < 4; k++) F.box(0.12, 0.012, 0.08, 0.5 + (k % 2) * 0.02, k * 0.012, 0.6, k % 2 ? P1.mat : dark(P1.mat, 0.88));
-  K.wickerBasket(F.p, ...F.at(0.66, 0.66), 0xb87a4a, 0.9);
-  F.palm(-0.92, 0.9, 0.74); F.palm(0.92, 0.9, 0.66);
-  kid(F, 0.72, 0.84, cloth(2, 3), -2.4, 'idle');
-  dog(F, -0.26, 0.56, 0.6, 0xc8a070, true);
-  bush(F, 0.36, 0.94, 1);
+  councilShed(T, 0, -0.74, 0, 1.36, 0.3, 0.3, 0.16, seed);
+  for (const s of [-1, 1]) councilShed(T, s * 0.72, -0.18, -s * Math.PI / 2, 0.66, 0.28, 0.27, 0.15, seed + s);
+  // le malae : terre battue claire bordée de pierres blanches
+  T.box(0.96, 0.004, 0.7, 0, 0, -0.22, P0.sand);
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; T.box(0.04, 0.022, 0.035, Math.cos(a) * 0.5, 0, -0.22 + Math.sin(a) * 0.37, P1.coral, a); }
+  // la tribune des orateurs : deux gradins de basalte, les marches, le panneau sculpté derrière ; l'orateur debout, son bâton
+  T.box(0.44, 0.08, 0.26, 0, 0, -0.44, P0.basalt);
+  T.box(0.32, 0.06, 0.18, 0, 0.08, -0.47, P0.basaltL);
+  T.box(0.16, 0.04, 0.06, 0, 0, -0.28, P0.basaltL);
+  T.box(0.4, 0.024, 0.006, 0, 0.03, -0.308, PA.red);
+  for (let k = 0; k < 5; k++) T.add(new THREE.CircleGeometry(0.006, 5), -0.16 + k * 0.08, 0.042, -0.304, P1.nacre);
+  poupou(T, 0, 0.14, -0.55, 0.3, 0.22);
+  T.fig(0, -0.45, cloth(2, 1), 0, false, 'cheer', 0.14);
+  T.cyl(0.005, 0.005, 0.34, 3, 0.05, 0.14, -0.45, P1.carved);
+  T.sphere(0.01, 0.05, 0.48, -0.45, PA.red);
+  // les anciens assis sous les abris, tournés vers la tribune et la place ; le bol de kava et celui qui le sert
+  const elders: [number, number][] = [[-0.4, -0.72], [0.4, -0.72], [-0.68, -0.34], [-0.68, -0.04], [0.68, -0.34], [0.68, -0.04]];
+  elders.forEach(([x, z], i) => T.fig(x, z, cloth(2, i), Math.atan2(-x * 0.6, -0.22 - z + (z < -0.6 ? 0.3 : 0)), true));
+  kavaBowl(T, 0.2, -0.16, 0, 1);
+  T.fig(0.26, -0.08, cloth(2, 5), -2.4, true);
+  // le haut poteau des ancêtres : figures empilées, la tête rouge, la vergue et ses deux bannières, les flammes de tapa
+  const px = -0.62, pz = 0.16, ph = 1.42;
+  carvedPost(T, px, pz, ph, 0.042);
+  for (let k = 0; k < 3; k++) { T.sphere(0.05, px, 0.3 + k * 0.32, pz + 0.02, k % 2 ? PA.red : P1.carvedD, 0.9); for (const t of [-1, 1]) T.add(new THREE.CircleGeometry(0.008, 5), px + t * 0.018, 0.32 + k * 0.32, pz + 0.068, P1.nacre); }
+  T.sphere(0.05, px, ph + 0.03, pz, PA.red, 1.3);
+  T.box(0.4, 0.024, 0.024, px, ph - 0.2, pz, PA.redD);
+  for (const t of [-1, 1]) {
+    const [x, z] = T.at(px + t * 0.16, pz), sw = K.sway([x, T.y + ph - 0.21, z], [0, 1, 0], 0.35, 0.7);
+    sw.box(0.1, 0.32, 0.012, 0, -0.33, 0, t < 0 ? TEAM_BANNER : P0.tapa);
+    sw.box(0.102, 0.02, 0.014, 0, -0.06, 0, TEAM_B);
+    sw.box(0.102, 0.016, 0.014, 0, -0.24, 0, P0.tapaBlack);
+  }
+  for (const t of [-1, 1]) { const [x, z] = T.at(px, pz + t * 0.03), sw = K.sway([x, T.y + ph + 0.04, z], [0, 1, 0], 0.5, 0.9); sw.box(0.012, 0.2, 0.03, 0, -0.2, 0, t < 0 ? PA.red : P0.tapa); }
+  // de l'autre côté, la bannière du conseil, les tambours qui appellent, les torches de l'entrée
+  banner(T, 0.64, 0.18, 0.9);
+  for (const s of [-1, 1]) drum(T, s * 0.34, 0.2, 0.13);
+  for (const s of [-1, 1]) torch(F, s * 0.2, 0.46, 0.32);
+  // ceux qui montent au conseil, les présents de nattes, le chemin ; les palmiers, l'enfant, le chien
+  stonePath(F, [[0.0, 0.96], [0.0, 0.4]], seed, P0.basaltL, 0.11);
+  for (const [x, z, r, k] of [[-0.1, 0.64, Math.PI, 3], [0.1, 0.74, Math.PI, 4]] as [number, number, number, number][]) F.fig(x, z, cloth(2, k), r);
+  for (let k = 0; k < 4; k++) F.box(0.12, 0.012, 0.08, 0.5 + (k % 2) * 0.02, k * 0.012, 0.62, k % 2 ? P1.mat : dark(P1.mat, 0.88));
+  F.palm(-0.92, 0.9, 0.74); F.palm(0.92, 0.88, 0.66);
+  kid(F, 0.74, 0.84, cloth(2, 3), -2.4, 'idle');
+  dog(F, -0.3, 0.58, 0.6, 0xc8a070, true);
 }
 
 function senate4(F: Fr) {
