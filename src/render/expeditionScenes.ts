@@ -16,6 +16,9 @@ import type { CombatFx } from './combatFx';
 import { rocketGeo, ROCKET_H, ROCKET_R, RocketKind } from './rocket';
 import { SPACEPAD, sharkGeometry, sharkSwim, crocodile, tentacle, krakenHead, harpoon } from './models';
 import { makeBeast } from './beasts';
+import { mahina } from '../sim/missionsMahina';
+import { doubleHull } from './models/civShips';
+import { Fr } from './models/mahina/kit';
 import { Building, sizeOf } from '../build/catalog';
 import { FloatIsles, FLOAT_LAND, FLOAT_BACK } from './floatIsles';
 import { Salvage } from './galleon';
@@ -80,8 +83,13 @@ const WOLF_LEN = 0.34;
  * Le loup des expéditions : la bête articulée de la faune (trot, galop, hurlement, morsure), longue de `len` ; ses gestes
  * répondent aussi aux noms de ceux des modèles importés (course, coup de tête, sursaut) qu'emploient les scènes
  */
-function wolfActor(len: number, seed: number): Actor {
-  const a = makeBeast('wolf', Math.floor(Math.abs(seed * 7)) % 3, len / WOLF_LEN, 0.92 + (Math.abs(seed * 13) % 1) * 0.14);
+function wolfActor(len: number, seed: number): Actor { return huntActor('wolf', len / WOLF_LEN, seed); }
+/** Longueur du sanglier articulé à l'échelle 1 (du groin à la queue) */
+const BOAR_LEN = 0.2;
+/** Le sanglier des Mahina (`beasts.ts`), qui remplace le loup de la chasse : les mêmes gestes, sous les mêmes noms */
+function boarActor(len: number, seed: number): Actor { return huntActor('boar', len / BOAR_LEN, seed); }
+function huntActor(kind: 'wolf' | 'boar', size: number, seed: number): Actor {
+  const a = makeBeast(kind, Math.floor(Math.abs(seed * 7)) % 3, size, 0.92 + (Math.abs(seed * 13) % 1) * 0.14);
   for (const [alias, clip] of [['Run', 'Gallop'], ['Headbutt', 'Attack'], ['Jump_Start', 'Hit'], ['Idle_Eating', 'Eating'], ['WalkSlow', 'Walk']]) {
     const c = a.actions.get(clip);
     if (c && !a.actions.has(alias)) a.actions.set(alias, c);
@@ -240,7 +248,13 @@ const BOAT_MAKE: Record<BoatKind, (p: Parts) => void> = {
     for (let k = 0; k < 3; k++) p.box(0.21, 0.05, 0.006, 0, 0.18 + k * 0.05, 0.04, k % 2 ? TEAM_A : 0xf4ecdc);
   },
 };
-export const boatGeo = (kind: BoatKind = 'rowboat') => geo(`boat:${kind}`, BOAT_MAKE[kind]);
+/**
+ * La pirogue double des Mahina (`doubleHull` de `civShips.ts`, sans son équipage dessiné : l'équipe y monte), à la place de la
+ * caravelle dans une partie mahina (le grand voyage aux étoiles, et tout bateau à voile de l'âge des grands voyages)
+ */
+const pahiGeo = () => geo('boat:pahi', (p) => { doubleHull(new Fr(p), 'ride'); });
+const isPahi = (kind: BoatKind) => kind === 'sail' && mahina();
+export const boatGeo = (kind: BoatKind = 'rowboat') => (isPahi(kind) ? pahiGeo() : geo(`boat:${kind}`, BOAT_MAKE[kind]));
 /** La galère de guerre (partagée avec la traversée vers l'île du portail, voir `isleFerry`) */
 export const galleyGeo = () => boatGeo('galley');
 /** Hauteur du siège des passagers au-dessus de l'eau selon l'embarcation, et haut de la cheminée du vapeur (pour sa fumée) */
@@ -252,6 +266,9 @@ const BOAT_SEAT: Record<BoatKind, number> = { canoe: 0.0, rowboat: 0.03, sail: 0
  * des imprévus (`boatGeo` posé tel quel) gardent leur taille de modèle
  */
 export const BOAT_SCALE: Record<BoatKind, number> = { canoe: 1.25, rowboat: 1.4, sail: 1.8, steam: 2.2, launch: 1.8, hover: 2.2, galley: 1.6 };
+/** Hauteur du pont de la pirogue double (`doubleHull`) et sa taille : une case et quart de long, comme la caravelle */
+const PAHI_SEAT = 0.076, PAHI_SCALE = 1.25;
+const boatSeat = (kind: BoatKind) => (isPahi(kind) ? PAHI_SEAT : BOAT_SEAT[kind]);
 const STEAM_FUNNEL: [number, number, number] = [0, 0.26, -0.02];
 /** La faune marine : à défaut du modèle de Quaternius, un dauphin, une baleine, une raie dessinés (longueur 1, nez vers +z) */
 type SwimKind = 'dolphin' | 'whale' | 'manta' | 'school';
@@ -270,7 +287,8 @@ interface Swimmer {
  * le prochain harpon, la mort (secondes)
  */
 interface Monster {
-  kind: 'megalodon' | 'kraken'; obj: THREE.Group; cx: number; cz: number; level: number; r: number; ang: number;
+  /** (`ray` : la raie géante du lagon des Mahina, à la place du cerf blanc, voir `makeRay`) */
+  kind: 'megalodon' | 'kraken' | 'ray'; obj: THREE.Group; cx: number; cz: number; level: number; r: number; ang: number;
   breach: number; bs: number; done: number; hits: number; flinch: number; dart: number; death: number;
   /** tentacules du kraken : leur base (angle, rayon), leur élan (0 … 1), le temps qu'elles repoussent après un coup de harpon */
   tents: { obj: THREE.Mesh; ang: number; r: number; up: number; cut: number; ph: number }[];
@@ -278,6 +296,8 @@ interface Monster {
   arms: THREE.Object3D[];
   /** l'issue est tombée (voir `ActiveExpedition.fate`) : la dernière volée de harpons est partie */
   ended: boolean;
+  /** la raie géante articulée (`beasts.ts`) */
+  ray?: Actor;
 }
 /** Écart entre le point de combat et chacune des deux galères qui encadrent le monstre des mers */
 const DUEL_GAP = 1.6;
@@ -749,6 +769,25 @@ const hoardGeo = () => geo('hoard', (p) => {
   p.sphere(0.03, -0.14, 0.02, -0.06, 0xe8e0cc, 0, 0.9);
   for (const s of [-1, 1]) p.box(0.008, 0.008, 0.004, -0.14 + s * 0.011, 0.025, -0.034, 0x2a2420);
 });
+/**
+ * Le nid du Pouākai, à l'entrée de son aire : une couronne de branches entrecroisées, et dedans son trésor (nacre, herminettes
+ * de basalte, dents de cachalot), des os et des plumes
+ */
+const nestGeo = () => geo('nest', (p) => {
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * Math.PI * 2, r = 0.13 + (i % 3) * 0.012;
+    p.box(0.012, 0.012, 0.12, Math.cos(a) * r, 0.01 + (i % 2) * 0.016, Math.sin(a) * r, i % 3 ? 0x6a5236 : 0x4e3c28, -a + 0.4 * ((i % 2) * 2 - 1), false, 0.2 * Math.sin(i));
+  }
+  p.add(new THREE.IcosahedronGeometry(0.12, 1).scale(1, 0.22, 1), 0, 0, 0, 0x5a4630);
+  // la nacre : des coquilles irisées
+  for (let i = 0; i < 9; i++) { const a = i * 2.3, r = 0.02 + (i % 4) * 0.02; p.add(new THREE.SphereGeometry(0.022, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.35, 1), Math.cos(a) * r, 0.03, Math.sin(a) * r, i % 3 ? 0xe8dcd4 : 0xbcd8d8, a, false, 0.3 * Math.sin(i)); }
+  // les herminettes de basalte, emmanchées et liées
+  for (const [x, z, ry] of [[0.05, -0.04, 0.6], [-0.06, 0.03, -0.9]]) { p.box(0.016, 0.014, 0.05, x, 0.03, z, 0x34363a, ry); p.box(0.008, 0.008, 0.07, x + 0.02, 0.04, z, 0x8a6a44, ry + 1.2); }
+  // les dents de cachalot, un os, des plumes
+  for (const [x, z] of [[0.0, 0.06], [-0.03, -0.06]]) p.add(new THREE.ConeGeometry(0.009, 0.04, 5).rotateZ(Math.PI / 2), x, 0.035, z, 0xf4ecd8, x * 20);
+  p.box(0.09, 0.012, 0.012, -0.16, 0.012, 0.08, 0xe0d6c0, 0.5);
+  for (let i = 0; i < 4; i++) p.add(new THREE.IcosahedronGeometry(0.02, 0).scale(0.4, 0.1, 1.4), 0.17 * Math.cos(i * 1.7), 0.03, 0.17 * Math.sin(i * 1.7), i % 2 ? 0x3a2a1e : 0xe0d2b4, i);
+});
 /** Couleurs des étincelles des feux d'artifice, et celles du souffle du dragon */
 const SPARK = [0xffe08a, 0xff6a6a, 0x8ad0ff, 0xb0ff8a, 0xffffff].map((c) => new THREE.MeshBasicMaterial({ color: c }));
 const EMBER = [0xffa040, 0xffe08a, 0xff6a2a].map((c) => new THREE.MeshBasicMaterial({ color: c }));
@@ -761,6 +800,12 @@ const FUR = 0x7a4a2a, FUR_DARK = 0x5a3620;
 const MAMMOTH_SCALE = 1.5;
 /** Le cerf blanc : bien plus grand qu'un cerf de la forêt (ses bois dépassent la tête des chasseurs) */
 const STAG_SCALE = 1.9;
+/** Le moa des Mahina (`beasts.ts`) : 0,23 de haut à l'échelle 1, trois mètres sur la carte (presque deux habitants) */
+const MOA_SCALE = 1.5;
+/** Le Pouākai, l'aigle géant (`beasts.ts`) : 0,27 de haut à l'échelle 1, plus d'une case et demie d'envergure */
+const POUAKAI_SCALE = 1.7;
+/** La raie géante du lagon (`beasts.ts`) : 0,95 d'envergure à l'échelle 1, large comme la pirogue double */
+const RAY_SCALE = 1.5;
 /** Le halo pâle du cerf blanc, posé au sol sous lui */
 const STAG_HALO = new THREE.MeshBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending });
 /** Un tronçon de cylindre de a à b, du rayon r0 au rayon r1 (pattes, trompe, queue, perches) */
@@ -946,7 +991,7 @@ interface Beast { obj: THREE.Object3D; actor: Actor | null; x: number; z: number
  * Un mammouth de la scène : la bête (son groupe tourne et avance), ses pattes et sa trompe, sa taille, la cadence de son pas,
  * sa vitesse lissée, et ce qu'il fait : il barrit (trompe levée, 0 … 1), se couche (0 … 1), s'enfonce dans la fosse
  */
-interface Mammoth { b: Beast; actor: Actor; size: number; ph: number; px: number; pz: number; v: number; trumpet: number; lie: number; sink: number }
+interface Mammoth { b: Beast; actor: Actor; size: number; ph: number; px: number; pz: number; v: number; trumpet: number; lie: number; sink: number; bird?: boolean }
 /**
  * Le dragon de la grotte : la bête articulée, où elle se tient (devant la bouche de la grotte) et son cap, sa hauteur en vol,
  * ce qu'elle fait (dort, rugit, crache le feu, marche, vole, est touchée, meurt, s'enfuit) et depuis quand, le roulis de sa
@@ -955,6 +1000,8 @@ interface Mammoth { b: Beast; actor: Actor; size: number; ph: number; px: number
 interface DragonLair {
   actor: Actor; x: number; z: number; heading: number; lift: number; act: 'sleep' | 'roar' | 'breath' | 'prowl' | 'fly' | 'hit' | 'dead' | 'flee'; actT: number;
   roll: number; mouth: [number, number]; face: number; home: [number, number]; hoard: THREE.Object3D; smoke: boolean; hits: number; ended: boolean; next: number;
+  /** le Pouākai des Mahina, l'aigle géant (son aire, son nid, et des coups d'ailes au lieu du souffle de feu) */
+  eagle: boolean;
 }
 /** Le décor s'efface en ce temps-là (secondes), une fois l'équipe repartie */
 const FADE = 1.2;
@@ -1033,6 +1080,11 @@ export class ExpeditionScene {
   private boatKind: BoatKind = 'rowboat';
   /** l'expédition prend la mer : sa barque file bien plus loin que la rive, sur l'eau profonde, et revient au bout du travail */
   private offshore = false;
+  /**
+   * La chasse à la raie géante du lagon (une partie mahina, la mission du cerf blanc) : une chasse en mer, sur le modèle de
+   * celle du mégalodon (la pirogue, la bête qui tourne autour, les harpons, l'issue sous les yeux de l'équipe)
+   */
+  private ray = false;
   /** avancement du travail (0 … 1) à la dernière image : la barque du large part, reste et revient avec lui */
   private workK = 0;
   /**
@@ -1166,9 +1218,10 @@ export class ExpeditionScene {
     this.ammo = a.age >= 5 ? 'plasma' : a.age >= 3 ? 'bullet' : 'spear';
     const [cx, cz] = a.dest;
     this.story = a.c.scene;
+    this.ray = this.story === 'stag' && mahina();
     this.offshore = !!a.sea;
     this.boatKind = boatKindFor(a.age, this.story === 'megalodon' || this.story === 'kraken' || this.story === 'portal');
-    let kind = BEHAVIOR[this.story] ?? 'camp';
+    let kind = this.ray ? 'boat' : BEHAVIOR[this.story] ?? 'camp';
     // le volcan gagné à pied : pas de barque, l'équipe monte depuis le pied du cône
     if (VOLCANIC.has(this.story) && !a.sea) { kind = 'volcano'; this.volcanoSite(a, [cx, cz]); }
     if (kind === 'boat' || kind === 'fish' || this.story === 'bridge') { this.water = this.findWater(cx, cz); if (!this.water && kind !== 'build') kind = 'camp'; }
@@ -1305,7 +1358,7 @@ export class ExpeditionScene {
     const w = this.world, age = a.m.age, st = this.story, y = (x: number, z: number) => w.surfaceAt(x, z);
     if (st === 'launch' || st === 'moon' || st === 'colony') this.launchpad(a, cx, cz);
     else if (st === 'mammoth') this.mammothHunt(a, cx, cz);
-    else if (st === 'stag') this.stagHunt(a, cx, cz);
+    else if (st === 'stag' && !this.ray) this.stagHunt(a, cx, cz);
     else if (st === 'games') this.gamesStage(a, cx, cz);
     else if (st === 'dragon') this.dragonLair(a, cx, cz);
     else if (st === 'salt') {
@@ -1792,14 +1845,15 @@ export class ExpeditionScene {
    * (robe tirée de sa taille). Ses gestes sont menés par `stepMammoths`, pas par `sMove` (sa bête n'a pas d'`actor`)
    */
   private addMammoth(x: number, z: number, size: number, heading: number): Mammoth {
-    const actor = makeBeast('mammoth', Math.floor(size * 7), MAMMOTH_SCALE * size, 0.94 + (size % 0.1));
+    // (dans une partie mahina, le moa : le même pas, les mêmes gestes ; il siffle au lieu de barrir)
+    const bird = mahina(), actor = makeBeast(bird ? 'moa' : 'mammoth', Math.floor(size * 7), (bird ? MOA_SCALE : MAMMOTH_SCALE) * size, 0.94 + (size % 0.1));
     const o = actor.root;
     o.position.set(x, this.world.surfaceAt(x, z), z);
     o.rotation.y = heading;
     this.group.add(o);
     const b: Beast = { obj: o, actor: null, x, z, tx: x, tz: z, heading, wait: 1 + size * 2, speed: 0.1 };
     this.beasts.push(b);
-    const m: Mammoth = { b, actor, size, ph: size * 3, px: x, pz: z, v: 0, trumpet: 0, lie: 0, sink: 0 };
+    const m: Mammoth = { b, actor, size, ph: size * 3, px: x, pz: z, v: 0, trumpet: 0, lie: 0, sink: 0, bird };
     this.mammoths.push(m);
     play(actor, ['Idle']);
     return m;
@@ -1973,9 +2027,9 @@ export class ExpeditionScene {
   }
 
   /** Une bête de l'imprévu (loup, meneur du troupeau, laie, cerf…), à la taille voulue */
-  private sBeast(s: Staging, k: HerdKind | 'wolf' | 'deer', x: number, z: number, size = 1): Beast {
-    const [name, len]: [ModelName, number] = k === 'deer' ? ['deer', 0.3] : ANIMAL[k];
-    const actor = k === 'wolf' ? wolfActor(len * size, x + z) : hasModel(name) ? makeActor(name, len * size) : null;
+  private sBeast(s: Staging, k: HerdKind | 'wolf' | 'deer' | 'boar', x: number, z: number, size = 1): Beast {
+    const [name, len]: [ModelName, number] = k === 'deer' ? ['deer', 0.3] : k === 'boar' ? ['pig', 0.24] : ANIMAL[k];
+    const actor = k === 'boar' ? boarActor(len * size, x + z) : k === 'wolf' ? wolfActor(len * size, x + z) : hasModel(name) ? makeActor(name, len * size) : null;
     const obj: THREE.Object3D = actor ? actor.root : new THREE.Mesh(new THREE.IcosahedronGeometry(len * size * 0.5, 0), mats.body);
     if (actor) { actor.mixer.setTime(x * 3); s.own.push({ dispose: () => releaseActor(actor) }); } else s.own.push((obj as THREE.Mesh).geometry);
     obj.position.set(x, this.world.surfaceAt(x, z), z);
@@ -2224,7 +2278,8 @@ export class ExpeditionScene {
   /** La meute du loup : deux autres loups tournent autour de lui, leurs traces au sol ; les pièges de corde posés autour */
   private stagePack(s: Staging, a: ActiveExpedition) {
     const w0 = this.beasts[0], [wx, wz] = w0 ? [w0.x, w0.z] : this.focus, [tx, tz] = this.teamAt(a);
-    const extra = [0, 1].map((i) => this.sBeast(s, 'wolf', wx + (i ? 0.5 : -0.5), wz + 0.4));
+    // (dans une partie mahina, la harde du vieux sanglier)
+    const extra = [0, 1].map((i) => this.sBeast(s, mahina() ? 'boar' : 'wolf', wx + (i ? 0.5 : -0.5), wz + 0.4));
     for (let i = 0; i < 8; i++) { const k = (i + 1) / 9, x = tx + (wx - tx) * k + (i % 2 ? 0.05 : -0.05), z = tz + (wz - tz) * k; this.sPut(s, pawGeo(), x, z, Math.atan2(wx - tx, wz - tz), 0.004); }
     let snares = false;
     return (dt: number) => {
@@ -2305,7 +2360,8 @@ export class ExpeditionScene {
   /** La laie et ses marcassins sur le sentier : elle gronde, charge un instant si l'on passe sous son nez, puis s'en va */
   private stageBoar(s: Staging, a: ActiveExpedition) {
     const [tx, tz] = this.teamAt(a), [bx, bz] = this.near(tx + 0.9, tz + 0.5, tx, tz);
-    const sow = this.sBeast(s, 'pig', bx, bz, 1.3), young = [0, 1, 2].map((i) => this.sBeast(s, 'pig', bx + Math.cos(i * 2.1) * 0.24, bz + Math.sin(i * 2.1) * 0.24, 0.5));
+    // (sur l'île des Mahina, une laie sauvage au poil sombre, la harde des sangliers)
+    const pig = mahina() ? 'boar' : 'pig', sow = this.sBeast(s, pig, bx, bz, 1.3), young = [0, 1, 2].map((i) => this.sBeast(s, pig, bx + Math.cos(i * 2.1) * 0.24, bz + Math.sin(i * 2.1) * 0.24, 0.5));
     this.sFace(sow, tx, tz);
     let around = false;
     return (dt: number) => {
@@ -2770,7 +2826,7 @@ export class ExpeditionScene {
       hull.rotation.set(Math.sin(this.t * 1.2) * 0.03, hd, Math.sin(this.t) * 0.04);
       folks.forEach((f, i) => {
         const lz = (n > 1 ? 0.08 - i * (0.16 / (n - 1)) : 0) * hull.scale.x;
-        f.folk.root.position.set(x + fx * lz, bt.y + BOAT_SEAT[kind] + 0.01, z + fz * lz);
+        f.folk.root.position.set(x + fx * lz, bt.y + boatSeat(kind) + 0.01, z + fz * lz);
         f.folk.root.rotation.y = Math.atan2(o.x - x, o.z - z);
       });
       return [x, z] as [number, number];
@@ -3310,7 +3366,8 @@ export class ExpeditionScene {
     const [rx, rz] = this.near(tx - uz / l * 0.5, tz + ux / l * 0.5, tx, tz);
     const rocks = this.sPut(s, rocksGeo(), rx, rz, 0.3);
     rocks.scale.setScalar(1.6); rocks.visible = false;
-    const jets = Array.from({ length: 6 }, () => { const f = this.sFlame(s, mx, mz, 0.9); f.visible = false; return f; });
+    // (le Pouākai ne crache pas le feu : il fond sur la troupe, et la poussière vole sur son passage)
+    const eagle = !!d?.eagle, jets = eagle ? [] : Array.from({ length: 6 }, () => { const f = this.sFlame(s, mx, mz, 0.9); f.visible = false; return f; });
     const shields: THREE.Object3D[] = [];
     let sent = false;
     return () => {
@@ -3323,6 +3380,7 @@ export class ExpeditionScene {
         f.position.set(x, this.world.surfaceAt(x, z) + (p === 1 ? 0.3 : 0.06) + Math.sin(this.t * 9 + i) * 0.02, z);
         f.scale.setScalar(0.8 + 0.4 * Math.sin(this.t * 13 + i));
       });
+      if (eagle && on && Math.random() < 0.35) { const k = Math.random() * reach, x = mx + ux * k, z = mz + uz * k; this.puffAt(x, this.world.surfaceAt(x, z) + (p === 1 ? 0.25 : 0.04), z, 'puff', ux / l * 0.3, uz / l * 0.3); }
       if (p < 0) return true;
       if (!sent) {
         sent = true;
@@ -3404,6 +3462,8 @@ export class ExpeditionScene {
    * du cerf
    */
   private stageGaze(s: Staging, a: ActiveExpedition) {
+    // (la raie géante des Mahina : la colonne de lumière monte de l'eau, au-dessus d'elle, et l'équipe se tapit dans la pirogue)
+    const ray = this.ray && this.monster ? this.monster : null;
     const h = this.stagH, [tx, tz] = this.teamAt(a), b = h?.m.b;
     const [bx, bz] = b ? [b.x, b.z] : [tx + 1, tz];
     const beam = this.sAdd(s, new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.4, 12, 1, true), STAG_HALO));
@@ -3411,7 +3471,8 @@ export class ExpeditionScene {
     const motes = [0, 1, 2, 3, 4].map(() => { const m2 = this.sAdd(s, new THREE.Mesh(new THREE.OctahedronGeometry(0.02, 0), STAG_HALO)); s.own.push(m2.geometry); m2.visible = false; return m2; });
     let acted = false;
     return (dt: number) => {
-      const p = s.pick, t = s.after, x = b?.x ?? bx, z = b?.z ?? bz, y = this.world.surfaceAt(x, z);
+      const p = s.pick, t = s.after, x = ray?.obj.position.x ?? b?.x ?? bx, z = ray?.obj.position.z ?? b?.z ?? bz, y = ray ? ray.level : this.world.surfaceAt(x, z);
+      if (ray && p >= 0 && t < 8) { this.crewAct = p === 0 ? 'sit' : 'cheer'; this.crewFace = Math.atan2(x - tx, z - tz); }
       if (b) { b.heading = Math.atan2(tx - b.x, tz - b.z); b.obj.rotation.y = b.heading; }
       beam.position.set(x, y + 0.7, z);
       beam.scale.setScalar(p === 0 ? Math.max(0.3, 1 - t * 0.15) : 1);
@@ -4162,7 +4223,8 @@ export class ExpeditionScene {
    */
   private stageBlizzard(s: Staging, a: ActiveExpedition, fail: boolean) {
     const [tx, tz] = this.teamAt(a), cx = (tx + this.focus[0]) / 2, cz = (tz + this.focus[1]) / 2, [fx, fz] = a.dest;
-    const snow = this.sSnow(s, cx, cz, 3, 2.4), fog = this.sFog(s, cx, cz, 2.6), gloom = this.sGloom(s, cx, cz, 3.4);
+    // (sur l'île des Mahina, une averse tropicale : de la pluie au lieu de la neige)
+    const snow = mahina() ? this.sRain(s, cx, cz, 3, 2.4) : this.sSnow(s, cx, cz, 3, 2.4), fog = this.sFog(s, cx, cz, 2.6), gloom = this.sGloom(s, cx, cz, 3.4);
     if (fail) for (const m of this.mammoths) m.b.flee ??= Math.atan2(m.b.x - tx, m.b.z - tz);
     let k = 0.8, sent = false;
     return (dt: number) => {
@@ -4392,12 +4454,20 @@ export class ExpeditionScene {
 
   private addBeast(k: HerdKind | 'wolf', cx: number, cz: number, r: number, ang: number) {
     const [name, len] = ANIMAL[k];
-    const actor = k === 'wolf' ? wolfActor(len, cx + cz) : hasModel(name) ? makeActor(name, len) : null;
+    // (dans une partie mahina, le loup de la chasse est un vieux sanglier, et deux autres de sa harde le suivent : `stepHunt`)
+    const boars = k === 'wolf' && mahina();
+    const actor = boars ? boarActor(len * 0.6, cx + cz) : k === 'wolf' ? wolfActor(len, cx + cz) : hasModel(name) ? makeActor(name, len) : null;
     const obj: THREE.Object3D = actor ? actor.root : new THREE.Mesh(new THREE.IcosahedronGeometry(len * 0.5, 0), mats.body);
     if (actor) actor.mixer.setTime(ang);
     const [x, z] = this.near(cx + Math.cos(ang) * r, cz + Math.sin(ang) * r, cx, cz);
     this.group.add(obj);
     this.beasts.push({ obj, actor, x, z, tx: x, tz: z, heading: ang, wait: 1 + ang, speed: k === 'wolf' ? 0.55 : 0.16, kind: k });
+    if (boars) for (let i = 0; i < 2; i++) {
+      const mate = boarActor(len * (0.48 - i * 0.05), cx + cz + i + 1), [mx, mz] = this.near(x + (i ? 0.3 : -0.3), z - 0.3, cx, cz);
+      mate.mixer.setTime(ang + i);
+      this.group.add(mate.root);
+      this.beasts.push({ obj: mate.root, actor: mate, x: mx, z: mz, tx: mx, tz: mz, heading: ang, wait: 0, speed: 0.55, kind: k });
+    }
   }
 
   /** L'eau la plus proche : un point assez profond pour une barque, et le dernier point sec avant lui */
@@ -4419,7 +4489,7 @@ export class ExpeditionScene {
    * Taille du bateau de l'équipe (`BOAT_SCALE`) ; au galion englouti, la gabare de relevage (`Salvage`) s'accroche au bateau
    * et y place l'équipe : il garde la taille de son modèle
    */
-  private boatScale() { return this.story === 'wreck' && this.offshore ? 1 : BOAT_SCALE[this.boatKind]; }
+  private boatScale() { return this.story === 'wreck' && this.offshore ? 1 : isPahi(this.boatKind) ? PAHI_SCALE : BOAT_SCALE[this.boatKind]; }
 
   /** Niveau de l'eau en (x, z) s'il y a assez de fond pour une barque, sinon null */
   private depth(x: number, z: number) {
@@ -4515,7 +4585,7 @@ export class ExpeditionScene {
     // la chasse armée : toute la troupe embarque, sur deux galères (`riders` : tout l'équipage ; la seconde a sa moitié) ;
     // l'équipe du portail aussi, sur une seule
     // (au galion englouti, tout l'équipage est à bord de la gabare de relevage)
-    const riders = a.party.slice(0, war || this.isle || this.scout || this.story === 'isles' || (this.story === 'wreck' && this.offshore) ? a.party.length : Math.min(2, a.party.length));
+    const riders = a.party.slice(0, war || this.ray || this.isle || this.scout || this.story === 'isles' || (this.story === 'wreck' && this.offshore) ? a.party.length : Math.min(2, a.party.length));
     this.boat = { obj, home: [wx, wz], out, y: wat.level, riders };
     if (war && this.offshore) {
       // les deux galères encadrent le monstre, de part et d'autre du point de combat, chacune bord à bord face à lui
@@ -4589,6 +4659,7 @@ export class ExpeditionScene {
     const war = this.story === 'megalodon' || this.story === 'kraken', [cx, cz] = this.arena ?? bt.out, room =this.seaRoom(cx, cz, war ? SEA_CLEAR : 2.4), level = bt.y;
     const reef = this.story === 'dive', fishing = this.story === 'boat' || this.story === 'trawl' || this.story === 'voyage' || this.story === 'wreck';
     if (this.story === 'megalodon' || this.story === 'kraken') { this.makeMonster(cx, cz, level, room); return; }
+    if (this.ray) { this.makeRay(cx, cz, level, room); return; }
     if (!this.offshore || (!reef && !fishing)) return;
     // (au galion englouti, ni dauphins ni baleine dans les câbles de la grue : les bancs de l'épave suffisent)
     const plan: [SwimKind, number][] = reef ? [['whale', 1], ['dolphin', 3], ['manta', 2], ['school', 3]] : this.story === 'wreck' ? [['school', 2]] : [['dolphin', 2], ['school', 2]];
@@ -4723,6 +4794,75 @@ export class ExpeditionScene {
   }
 
   /**
+   * La raie géante du lagon (une partie mahina) : elle glisse sous la surface autour de la pirogue, le dos sombre affleurant,
+   * cachée d'abord ; un banc de poissons tourne autour
+   */
+  private makeRay(cx: number, cz: number, level: number, room: number) {
+    const r = Math.max(0.6, Math.min(1.2, room * 0.7)), obj = new THREE.Group(), actor = makeBeast('giantray', Math.floor(Math.abs(cx * 5 + cz * 3)) % 3, RAY_SCALE);
+    obj.visible = false;
+    obj.add(actor.root);
+    this.group.add(obj);
+    this.props.push(obj);
+    play(actor, ['Swim'], 0);
+    this.monster = { kind: 'ray', obj, cx, cz, level, r, ang: 0.6, breach: -1, bs: 0, done: 0, hits: 0, flinch: 0, dart: 1, death: 0, tents: [], arms: [], ended: false, ray: actor };
+    for (let j = 0; j < 2; j++) this.addSwimmer('school', cx, cz, level, room, j, j);
+  }
+
+  /**
+   * La raie géante, à chaque image. À la poursuite (`chase`), rabattue par la pirogue, elle tourne vite en grands cercles et
+   * bondit deux fois hors de l'eau ; à l'affût (`stalk`), elle tourne lentement en cercles qui se resserrent sous la pirogue,
+   * et les harpons ne partent qu'à la fin. L'issue : prise, elle remonte ailes retombées et dérive contre la pirogue ; manquée,
+   * elle plonge et s'éloigne
+   */
+  private stepRay(dt: number, a: ActiveExpedition, k: number, m: Monster, fate: boolean | undefined, over: boolean) {
+    const act = m.ray!, bt = this.boat!, stalk = a.c.variant === 'stalk', won = fate === true, lost = fate === false;
+    m.obj.visible = (k > 0.08 || over) && (!lost || m.death < 4);
+    let x: number, z: number, y = m.level - 0.025 + Math.sin(this.t * 1.3) * 0.004, pitch = 0, roll = 0, heading = m.obj.rotation.y;
+    if (won) {
+      // prise : elle remonte à la surface, ailes retombées, et dérive contre la pirogue
+      const o = m.obj.position, bp = bt.obj.position, yaw = bt.obj.rotation.y, tx = bp.x + Math.cos(yaw) * 0.6, tz = bp.z - Math.sin(yaw) * 0.6;
+      x = o.x + (tx - o.x) * Math.min(1, dt * 0.6); z = o.z + (tz - o.z) * Math.min(1, dt * 0.6);
+      if (this.depth(x, z) === null) { x = o.x; z = o.z; }
+      y = m.level - 0.02 + 0.016 * smooth(Math.min(1, m.death / 2));
+      play(act, ['Death']);
+    } else {
+      const speed = lost ? 0.9 : stalk ? 0.28 : k > 0.3 ? 0.7 : 0.4;
+      m.ang += dt * speed;
+      const near = stalk ? 1.2 - 0.75 * smooth(Math.min(1, Math.max(0, (k - 0.2) / 0.5))) : 1 + 0.25 * Math.sin(this.t * 0.3);
+      const rr = m.r * near * (lost ? 1 + m.death * 0.6 : 1);
+      x = m.cx + Math.cos(m.ang) * rr * 1.1; z = m.cz + Math.sin(m.ang) * rr;
+      heading = Math.atan2(-Math.sin(m.ang) * 1.1, Math.cos(m.ang));
+      // manquée : elle plonge en s'éloignant
+      if (lost) y -= m.death * 0.06;
+      // le bond, hors de l'eau, à plat, comme les mantas (deux à la poursuite, un seul à l'affût)
+      const leaps = stalk ? [0.66] : [0.36, 0.58];
+      if (m.breach < 0 && fate === undefined && m.done < leaps.length && k >= leaps[m.done] && this.depth(x, z) !== null) { m.breach = 0; m.done++; this.splash(x, z, m.level, true); }
+      if (m.breach >= 0) {
+        m.breach += dt / 1.5;
+        const u = Math.min(1, m.breach);
+        y = m.level - 0.02 + Math.sin(u * Math.PI) * 0.42;
+        pitch = -Math.cos(u * Math.PI) * 0.45;
+        roll = Math.sin(u * Math.PI) * 0.35;
+        if (u >= 1) { m.breach = -1; this.splash(x, z, m.level, true); }
+      }
+      play(act, [m.breach >= 0 || lost || (!stalk && k > 0.3) ? 'Gallop' : 'Swim']);
+    }
+    // (au-dessus du récif ou de la terre, elle ne se montre pas)
+    if (this.depth(x, z) === null && !won) m.obj.visible = false;
+    m.flinch = Math.max(0, m.flinch - dt * 2.5);
+    m.obj.position.set(x, y, z);
+    m.obj.rotation.set(pitch, heading + Math.sin(this.t * 38) * 0.12 * m.flinch, roll, 'YXZ');
+    act.mixer.update(dt);
+    const back = new THREE.Vector3(x, m.level + 0.04, z);
+    if (fate !== undefined && !m.ended && m.obj.visible) this.finalVolley(m, back);
+    // son sillage d'écume, quand elle file près de la surface
+    if (m.obj.visible && !won && m.breach < 0 && Math.random() < dt * 3) this.puffAt(x - Math.sin(heading) * 0.45, m.level + 0.01, z - Math.cos(heading) * 0.45);
+    this.rough = m.breach >= 0 && m.breach < 0.6 ? 0.45 : Math.max(0, this.rough - dt * 0.5);
+    // les harpons : à la poursuite dès qu'elle est en vue, à l'affût seulement quand elle passe sous la pirogue
+    if (fate === undefined && !over && m.obj.visible && (stalk ? k > 0.6 : k > 0.22)) this.throwDarts(dt, m, back, -1);
+  }
+
+  /**
    * L'issue du combat tombe (voir `ActiveExpedition.fate`) : toute la troupe lance ses harpons d'un coup sur le monstre, dans une
    * grande gerbe d'écume ; vaincu, il meurt sous ses yeux, sinon il s'échappe
    */
@@ -4743,6 +4883,7 @@ export class ExpeditionScene {
     // l'issue du combat, tombée pendant le travail (ou, pour une ancienne équipe, au départ) : vaincu, ou échappé
     const fate = a.fate ?? (over ? a.ok : undefined), won = fate === true, lost = fate === false;
     if (fate !== undefined) m.death += dt;
+    if (m.kind === 'ray') { this.stepRay(dt, a, k, m, fate, over); this.stepDarts(dt); return; }
     if (m.kind === 'megalodon') {
       const show = k > 0.1 || over, rad = m.r * (1 + (1 - smooth(Math.min(1, Math.max(0, (k - 0.1) / 0.2)))) * 1.6);
       m.obj.visible = show && (!lost || m.death < 2.6);
@@ -5054,6 +5195,16 @@ export class ExpeditionScene {
     b.obj.position.set(b.x, g(b.x, b.z), b.z);
     b.obj.rotation.y = b.heading;
     if (b.actor) { play(b.actor, anim); b.actor.mixer.update(dt); }
+    // les sangliers des Mahina : deux autres de la harde suivent le vieux mâle, un peu en arrière, de part et d'autre
+    for (let i = 1; i < this.beasts.length; i++) {
+      const f = this.beasts[i], back = b.heading + Math.PI + (i === 1 ? 0.7 : -0.7), gx = b.x + Math.sin(back) * 0.32, gz = b.z + Math.cos(back) * 0.32;
+      const fx = gx - f.x, fz = gz - f.z, fd = Math.hypot(fx, fz);
+      if (fd > 0.03) { const st = Math.min(fd, Math.max(speed, 0.5) * 1.2 * dt); f.x += (fx / fd) * st; f.z += (fz / fd) * st; f.heading = Math.atan2(fx, fz); }
+      f.obj.visible = b.obj.visible;
+      f.obj.position.set(f.x, g(f.x, f.z), f.z);
+      f.obj.rotation.y = f.heading;
+      if (f.actor) { play(f.actor, fd > 0.06 ? ['Run'] : h.mode === 'bite' || h.mode === 'stand' ? ['Headbutt', 'Idle'] : ['Idle_Eating', 'Idle']); f.actor.mixer.update(dt); }
+    }
     // les lances des chasseurs, lancées en avant du loup qui court
     if (a.phase === 'work' && h.mode !== 'bite')
       a.party.forEach((id, i) => {
@@ -5215,7 +5366,7 @@ export class ExpeditionScene {
       a.actions.get('Gallop')!.timeScale = Math.min(1.6, Math.max(0.7, m.v / (0.43 * m.size)));
       a.mixer.update(dt);
       o.position.set(b.x, this.world.surfaceAt(b.x, b.z) - m.sink * m.size, b.z);
-      if (up > 0.8 && o.visible && Math.random() < dt * 5) {
+      if (!m.bird && up > 0.8 && o.visible && Math.random() < dt * 5) {
         const f = 0.5 * m.size;
         this.puffAt(b.x + Math.sin(b.heading) * f, o.position.y + 0.62 * m.size, b.z + Math.cos(b.heading) * f, 'puff', Math.sin(b.heading) * 0.1, Math.cos(b.heading) * 0.1);
       }
@@ -5247,7 +5398,8 @@ export class ExpeditionScene {
       u = (ph < 0.3 ? smooth(ph / 0.3) : ph < 0.75 ? 1 : 1 - smooth((ph - 0.75) / 0.25)) * Math.min(1, Math.max(0, (0.95 - this.workK) / 0.07));
       back = ph >= 0.75 || this.workK > 0.88;
     }
-    const war = this.story === 'megalodon' || this.story === 'kraken', es = this.escort;
+    // (la raie géante se chasse comme le monstre : toute l'équipe debout dans la pirogue, harpons en main)
+    const war = this.story === 'megalodon' || this.story === 'kraken' || this.ray, es = this.escort;
     // la seconde galère de la chasse part avec la première, avec sa part de l'équipage, et prend le monstre de l'autre côté
     // (l'équipe du portail débarque sur l'île le temps du travail : la galère l'attend, vide, au bord de la plage)
     const ashore = !!this.isle && this.offshore && this.boatK >= ISLE_LAND && this.boatK < ISLE_BACK;
@@ -5940,7 +6092,7 @@ export class ExpeditionScene {
     obj.rotation.set(Math.sin(t * 1.3) * (0.03 * calm + 0.12 * rough), heading, Math.sin(t * 1.1 + rough * 2) * (0.04 * calm + 0.18 * rough));
     // le bateau à vapeur fume par sa cheminée
     if (this.boatKind === 'steam' && Math.random() < dt * 4) this.puffAt(px - Math.sin(heading) * 0.02, y + STEAM_FUNNEL[1] * obj.scale.x + 0.01, pz - Math.cos(heading) * 0.02, 'smoke', -Math.sin(heading) * 0.04, -Math.cos(heading) * 0.04);
-    const sc = obj.scale.x, seat = BOAT_SEAT[this.boatKind] * sc, m = this.monster, mon = m && m.obj.visible ? m.obj.position : null;
+    const sc = obj.scale.x, seat = boatSeat(this.boatKind) * sc, m = this.monster, mon = m && m.obj.visible ? m.obj.position : null;
     riders.forEach((id, i) => {
       // les hommes d'armes de la galère, répartis le long du bordage, face au monstre dès qu'il paraît ; sinon deux à bord :
       // le pêcheur à l'arrière
@@ -6391,13 +6543,14 @@ export class ExpeditionScene {
     const face = Math.atan2(cx - mx, cz - mz), fx = Math.sin(face), fz = Math.cos(face);
     if (!real) this.put(caveMouthGeo(), mx, mz, face).scale.setScalar(1.7);
     // le trésor, à l'entrée de l'antre ; des os devant
-    const hoard = this.put(hoardGeo(), mx + fx * 0.7 - fz * 0.5, mz + fz * 0.7 + fx * 0.5, face);
+    const eagle = mahina(), hoard = this.put(eagle ? nestGeo() : hoardGeo(), mx + fx * 0.7 - fz * 0.5, mz + fz * 0.7 + fx * 0.5, face);
     hoard.scale.setScalar(1.6);
     for (let i = 0; i < 4; i++) { const [bx, bz] = this.near(mx + fx * (1.5 + i * 0.15) + fz * (i - 1.5) * 0.2, mz + fz * (0.6 + i * 0.15) - fx * (i - 1.5) * 0.2, cx, cz); this.put(pebbleGeo(), bx, bz, i).scale.set(1.4, 0.4, 0.4); }
     const smoke = a.c.variant === 'smoke';
     if (smoke) { const [sx, sz] = this.near(mx + fx * 0.85, mz + fz * 0.85, cx, cz); this.fireAt(sx, sz); this.emits.push({ x: sx, y: y(sx, sz) + 0.08, z: sz, kind: 'smoke', every: 0.15, t: 0 }); }
     // le dragon, couché en travers de l'entrée, tête vers l'équipe (enfumé : encore dans le noir de la grotte)
-    const actor = makeBeast('dragon', Math.floor(Math.abs(cx * 7 + cz * 3)) % 3, 1.5);
+    // (dans une partie mahina, le Pouākai : il dort dans son aire, rugit en criant ailes ouvertes, fond sur la troupe, s'envole)
+    const actor = makeBeast(eagle ? 'pouakai' : 'dragon', Math.floor(Math.abs(cx * 7 + cz * 3)) % 3, eagle ? POUAKAI_SCALE : 1.5);
     const hx = mx + fx * (smoke ? 0.3 : 1.05), hz = mz + fz * (smoke ? 0.3 : 1.05);
     actor.root.position.set(hx, y(hx, hz), hz);
     actor.root.rotation.order = 'YXZ';
@@ -6407,7 +6560,7 @@ export class ExpeditionScene {
     play(actor, ['Sleep'], 0);
     this.lit = true;
     this.focus = [(cx + mx) / 2, (cz + mz) / 2];
-    this.dragon = { actor, x: hx, z: hz, heading: face, lift: 0, act: 'sleep', actT: 0, roll: 0, mouth: [mx, mz], face, home: [mx + fx * 1.05, mz + fz * 1.05], hoard, smoke, hits: 0, ended: false, next: 0 };
+    this.dragon = { actor, x: hx, z: hz, heading: face, lift: 0, act: 'sleep', actT: 0, roll: 0, mouth: [mx, mz], face, home: [mx + fx * 1.05, mz + fz * 1.05], hoard, smoke, hits: 0, ended: false, next: 0, eagle };
   }
 
   /** Où est la gueule du dragon, dans le monde (pour son souffle de feu) */
@@ -6458,7 +6611,10 @@ export class ExpeditionScene {
     } else if (d.act === 'breath') {
       // le souffle : des braises et de la fumée jaillissent de la gueule vers la troupe
       d.heading += Math.max(-dt, Math.min(dt, ((toTeam - d.heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI));
-      if (d.actT > 0.4 && d.actT < 2.4) {
+      if (d.eagle && d.actT > 0.2 && d.actT < 2.4) {
+        // le Pouākai bat des ailes face à la troupe : la poussière vole devant lui, quelques plumes s'envolent
+        if (Math.random() < dt * 10) { const r = 0.25 + Math.random() * 0.7, h = d.heading + (Math.random() - 0.5) * 0.9; this.puffAt(d.x + Math.sin(h) * r, w.surfaceAt(d.x, d.z) + 0.03, d.z + Math.cos(h) * r, 'puff', Math.sin(h) * 0.25, Math.cos(h) * 0.25); }
+      } else if (d.actT > 0.4 && d.actT < 2.4) {
         const m = this.dragonMouth(d);
         for (let i = 0; i < 2; i++) {
           if (Math.random() > dt * 30) continue;

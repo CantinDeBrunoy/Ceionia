@@ -381,7 +381,7 @@ export const EVENTS: ExpEvent[] = [
   },
   // ---------------- La chasse au cerf blanc ----------------
   {
-    id: 'gaze', where: ['forest'], scenes: ['stag'], from: 0.3, title: 'Le regard du cerf blanc',
+    id: 'gaze', where: ['forest', 'river'], scenes: ['stag'], from: 0.3, title: 'Le regard du cerf blanc',
     text: 'Le cerf blanc s’arrête au bord de la clairière et fixe les chasseurs. Une lumière pâle l’entoure. Personne n’ose bouger.',
     options: [
       { label: 'Bander l’arc sans bruit', risk: 0.85, work: 4, text: 'On a bandé l’arc sans un bruit, accroupis dans les fougères.' },

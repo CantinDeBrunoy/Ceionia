@@ -16,8 +16,11 @@ import { PA } from './mahina/pa';
  */
 
 type V3 = [number, number, number];
-/** L'emploi d'un navire ; `build` : en chantier sur sa cale (ni voile, ni équipage, ni cargaison) */
-export type CivUse = 'fish' | 'trade' | 'war' | 'build';
+/**
+ * L'emploi d'un navire ; `build` : en chantier sur sa cale (ni voile, ni équipage, ni cargaison) ; `ride` : le bateau d'une
+ * équipe d'expédition (voiles, sans équipage dessiné ni cargaison : l'équipe y monte, voir `expeditionScenes.ts`)
+ */
+export type CivUse = 'fish' | 'trade' | 'war' | 'build' | 'ride';
 const SKIN = 0x8a5a3c, HAIR = 0x2a221e, ROPE = 0x8a7452, NEON = P5.neon, WHITE = 0xf2efe8;
 
 /** Une perche (espar, cordage, montant) de A à B, dans le repère de F */
@@ -164,12 +167,18 @@ export function doubleHull(F: Fr, use: CivUse = 'trade'): V3[] {
     spar(F, [s * (gap + 0.02), dy + 0.045, -0.3], [s * (gap + 0.02), dy + 0.045, 0.3], 0.003, P0.bamboo);
     for (let k = 0; k < 5; k++) spar(F, [s * (gap + 0.02), dy + 0.01, -0.28 + k * 0.14], [s * (gap + 0.02), dy + 0.045, -0.28 + k * 0.14], 0.0025, P0.postD, 3);
   }
-  // l'abri de palmes au milieu du pont : toit arrondi sur quatre poteaux
+  // l'abri de palmes au milieu du pont : toit arrondi sur quatre poteaux (pas sur le bateau d'une équipe : elle s'y tient debout ;
+  // à sa place, les nattes roulées et les gourdes du voyage, contre la poupe)
   const hz = -0.12;
-  for (const [a, b] of [[-0.06, -0.06], [0.06, -0.06], [-0.06, 0.06], [0.06, 0.06]]) F.cyl(0.004, 0.004, 0.06, 4, a, dy + 0.012, hz + b, P0.postD);
-  F.add(new THREE.CylinderGeometry(0.075, 0.075, 0.16, 7, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).scale(1, 0.6, 1), 0, dy + 0.07, hz, war ? P0.thatchD : P0.thatch);
-  for (const s of [-1, 1]) F.add(new THREE.CylinderGeometry(0.076, 0.076, 0.008, 7, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).scale(1, 0.6, 1), 0, dy + 0.07, hz + s * 0.08, dark(P0.thatch, 0.75));
-  F.box(0.1, 0.03, 0.12, 0, dy + 0.012, hz, P1.mat);
+  if (use !== 'ride') {
+    for (const [a, b] of [[-0.06, -0.06], [0.06, -0.06], [-0.06, 0.06], [0.06, 0.06]]) F.cyl(0.004, 0.004, 0.06, 4, a, dy + 0.012, hz + b, P0.postD);
+    F.add(new THREE.CylinderGeometry(0.075, 0.075, 0.16, 7, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).scale(1, 0.6, 1), 0, dy + 0.07, hz, war ? P0.thatchD : P0.thatch);
+    for (const s of [-1, 1]) F.add(new THREE.CylinderGeometry(0.076, 0.076, 0.008, 7, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).scale(1, 0.6, 1), 0, dy + 0.07, hz + s * 0.08, dark(P0.thatch, 0.75));
+    F.box(0.1, 0.03, 0.12, 0, dy + 0.012, hz, P1.mat);
+  } else {
+    for (const s of [-1, 1]) F.add(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 6).rotateZ(Math.PI / 2), 0, dy + 0.024, -0.27 + s * 0.026, s > 0 ? P1.mat : P0.tapa);
+    for (const x of [-0.08, 0.08]) F.sphere(0.014, x, dy + 0.024, -0.27, P0.bamboo, 0.9);
+  }
   // deux mâts et leurs voiles (le blason à la guerre, la natte au commerce), les haubans, les fanions de tapa
   const sails: [number, number][] = [[0.14, 0.5], [-0.26, 0.4]];
   for (const [z, h] of build ? [] : sails) {
@@ -183,7 +192,7 @@ export function doubleHull(F: Fr, use: CivUse = 'trade'): V3[] {
   F.box(0.006, 0.07, 0.03, 0.095, -0.09, -0.6, P0.post);
   // l'équipage : le barreur, deux à la voile, les autres assis ; la cargaison, ou les guerriers, lances et massues
   const muzzles: V3[] = [];
-  if (build) return muzzles;
+  if (build || use === 'ride') return muzzles;
   crew(F, 0.04, dy + 0.012, -0.32, P2.lashRed, Math.PI * 0.1);
   crew(F, -0.05, dy + 0.012, 0.2, war ? team(TEAM_A, 0.9) : P1.ochre, 0.4);
   crew(F, 0.06, dy + 0.012, 0.05, war ? team(TEAM_B, 0.9) : P0.tapa, -0.5, true);

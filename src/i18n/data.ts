@@ -7,6 +7,8 @@
 import { localize, tr } from './index';
 import { KINDS, AGES, SEASONS, BUILD_CATS, BUILD_SUBS } from '../build/catalog';
 import { MISSIONS } from '../sim/missions';
+import { EVENTS } from '../sim/events';
+import { civMission, mahina, MAHINA_EVENTS, MAHINA_SWAPPED } from '../sim/missionsMahina';
 import { currentCiv, MAHINA_AGES, MAHINA_NAMES } from '../civ';
 
 for (const d of Object.values(KINDS)) localize(d, ['names', 'desc', 'perk']);
@@ -44,4 +46,21 @@ for (const subs of Object.values(BUILD_SUBS)) for (const s of subs) localize(s, 
 for (const m of MISSIONS) {
   localize(m, ['title', 'intro']);
   for (const c of m.choices) localize(c, ['label', 'text', 'doing', 'winText', 'loseText']);
+}
+
+// Les cinq missions qui ont un équivalent mahina (le moa, le Pouākai, la raie géante, les sangliers, le grand voyage aux
+// étoiles) et leurs imprévus propres : leurs textes dans une partie mahina (`sim/missionsMahina.ts`)
+for (const m of MISSIONS) {
+  const cm = () => civMission(m.id);
+  if (!(MAHINA_SWAPPED as readonly string[]).includes(m.id)) continue;
+  for (const f of ['title', 'intro'] as const) byCiv(m, f, () => { const c = cm(); return c ? tr(c[f]) : undefined; });
+  m.choices.forEach((ch, i) => {
+    for (const f of ['label', 'text', 'doing', 'winText', 'loseText'] as const) byCiv(ch, f, () => { const c = cm()?.choices[i]; return c ? tr(c[f]) : undefined; });
+  });
+}
+for (const e of EVENTS) {
+  const ce = MAHINA_EVENTS[e.id];
+  if (!ce) continue;
+  for (const f of ['title', 'text'] as const) byCiv(e, f, () => (mahina() ? tr(ce[f]) : undefined));
+  e.options.forEach((o, i) => { for (const f of ['label', 'text'] as const) byCiv(o, f, () => (mahina() && ce.options[i] ? tr(ce.options[i][f]) : undefined)); });
 }

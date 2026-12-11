@@ -1,4 +1,5 @@
 import { Underground, UZ_STONE, UZ_CRYSTAL, UZ_ICE, UZ_LUSH, UZ_MAGMA } from '../world/underground';
+import { mahina } from './missionsMahina';
 import { World, N, VEG_FOREST, VEG_ROCKS, VEG_CAVE, VEG_FIELD, VEG_GARDEN, BIOME_DESERT, BIOME_TROPICAL, BIOME_MARSH } from '../world/world';
 import { Agents, Kit } from './agents';
 import { MISSIONS, Mission, Choice, DestKind, Effect, applyEffects, effectSummary, penHerds, redoEffects, RECENT_EVENTS, VOLCANIC, isLegendary, noteTry, TRY_SENT, TRY_OK, TRY_FAIL, TRY_LOST } from './missions';
@@ -725,7 +726,8 @@ export class Expeditions {
       // les chasseurs du mammouth ont toujours leurs lances de chasse au poing (les armes du village, emportées en plus, rendent la chasse plus sûre)
       if (c.scene === 'mammoth' || c.scene === 'megalodon' || c.scene === 'kraken' || c.scene === 'dragon') kt.weapon ??= huntWeapon(age);
       // (le cerf blanc se chasse à l'arc, jusqu'à ce que les armes à feu le remplacent)
-      if (c.scene === 'stag') kt.weapon ??= age <= 2 ? 'bow' : huntWeapon(age);
+      // (la raie géante des Mahina se prend au harpon, depuis la pirogue : pas d'arc)
+      if (c.scene === 'stag') kt.weapon ??= age <= 2 && !mahina() ? 'bow' : huntWeapon(age);
       if (i < (take.armor ?? 0) + (take.energyArmor ?? 0)) kt.armor = true;
       if (kits.length - 1 - i < (take.torch ?? 0)) kt.torch = true;
       else if (kits.length - 1 - i < (take.lamp ?? 0)) kt.lamp = true;
