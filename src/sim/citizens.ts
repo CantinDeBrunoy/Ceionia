@@ -1,10 +1,11 @@
 import { hash2 } from '../core/rng';
 import { isEnglish, tr } from '../i18n';
+import { currentCiv } from '../civ';
 
 /**
  * L'identité des habitants qu'on voit (les passants d'`Agents`) : rien n'est sauvegardé, tout se déduit. Le prénom vient du
  * numéro de l'habitant, le nom de famille de sa maison (toute la maisonnée le partage) ; les deux listes changent avec l'âge du
- * village et la langue. La phrase de la fiche dit ce qui lui manque, d'après les vrais besoins du village et sa situation
+ * village, le peuple joué et la langue. La phrase de la fiche dit ce qui lui manque, d'après les vrais besoins du village et sa situation
  * (travail, maison, saison) : voir `citizenWish`
  */
 
@@ -40,21 +41,61 @@ const FAMILY: [string[], string[]][] = [
     ['Altair', 'Kepler', 'Solaris', 'Meridian', 'Cassini', 'Halley', 'Lumen', 'Vesper', 'Hubble', 'Aurora']],
 ];
 
-const listOf = (t: [string[], string[]][], age: number) => t[Math.max(0, Math.min(t.length - 1, age))][isEnglish() ? 1 : 0];
+/**
+ * Prénoms des Mahina, par âge, comme `FIRST` (un homme, une femme, en alternance) : courts et tirés de la nature aux Premiers
+ * Rivages, tahitiens aux chefferies, hawaïens et maoris aux grands voyages, prénoms de la mission à la Vapeur (Ioane, Mere),
+ * prénoms d'aujourd'hui au Moderne, mots de la mer et du ciel aux Cités-Récifs. Aucun nom de dieu, de héros ni de personne
+ * célèbre. Les mêmes en anglais
+ */
+const MAHINA_FIRST: [string[], string[]][] = [
+  [['Tavi', 'Vai', 'Manu', 'Tiare', 'Toa', 'Rani', 'Kaui', 'Lani', 'Hoku', 'Ava', 'Tama', 'Moe', 'Nui', 'Ani', 'Kahu', 'Pua', 'Afa', 'Fetu', 'Koa', 'Ula'],
+    ['Tavi', 'Vai', 'Manu', 'Tiare', 'Toa', 'Rani', 'Kaui', 'Lani', 'Hoku', 'Ava', 'Tama', 'Moe', 'Nui', 'Ani', 'Kahu', 'Pua', 'Afa', 'Fetu', 'Koa', 'Ula']],
+  [['Teiva', 'Vaimiti', 'Heimana', 'Moerani', 'Tehau', 'Manea', 'Rauri', 'Teura', 'Tuarii', 'Poema', 'Arii', 'Hereiti', 'Teiki', 'Vaea', 'Tavae', 'Tumata', 'Mahatu', 'Maeva'],
+    ['Teiva', 'Vaimiti', 'Heimana', 'Moerani', 'Tehau', 'Manea', 'Rauri', 'Teura', 'Tuarii', 'Poema', 'Arii', 'Hereiti', 'Teiki', 'Vaea', 'Tavae', 'Tumata', 'Mahatu', 'Maeva']],
+  [['Kekoa', 'Aroha', 'Hotu', 'Huia', 'Makoa', 'Keala', 'Kauri', 'Noelani', 'Ruawai', 'Tui', 'Kalani', 'Kailani', 'Ikaika', 'Rewa', 'Kaimana', 'Iolana', 'Nalu', 'Mahealani'],
+    ['Kekoa', 'Aroha', 'Hotu', 'Huia', 'Makoa', 'Keala', 'Kauri', 'Noelani', 'Ruawai', 'Tui', 'Kalani', 'Kailani', 'Ikaika', 'Rewa', 'Kaimana', 'Iolana', 'Nalu', 'Mahealani']],
+  [['Ioane', 'Mere', 'Tavita', 'Losa', 'Petelo', 'Ana', 'Iosefa', 'Ruta', 'Paora', 'Akenehi', 'Tamati', 'Mareta', 'Hemi', 'Elisapeta', 'Pita', 'Teresa'],
+    ['Ioane', 'Mere', 'Tavita', 'Losa', 'Petelo', 'Ana', 'Iosefa', 'Ruta', 'Paora', 'Akenehi', 'Tamati', 'Mareta', 'Hemi', 'Elisapeta', 'Pita', 'Teresa']],
+  [['Raihau', 'Heiata', 'Teva', 'Vaitiare', 'Kaleo', 'Leilani', 'Sione', 'Nohea', 'Malakai', 'Talia', 'Manaarii', 'Heilani', 'Mateo', 'Ranitea', 'Iosua', 'Kaia'],
+    ['Raihau', 'Heiata', 'Teva', 'Vaitiare', 'Kaleo', 'Leilani', 'Sione', 'Nohea', 'Malakai', 'Talia', 'Manaarii', 'Heilani', 'Mateo', 'Ranitea', 'Iosua', 'Kaia']],
+  [['Kaiao', 'Mareva', 'Hiapo', 'Tahiri', 'Tevai', 'Hiwa', 'Kanoa', 'Waiora', 'Ataroa', 'Ninamu', 'Ahonui', 'Kealoha', 'Toatea', 'Tumarama', 'Matahi', 'Herenui'],
+    ['Kaiao', 'Mareva', 'Hiapo', 'Tahiri', 'Tevai', 'Hiwa', 'Kanoa', 'Waiora', 'Ataroa', 'Ninamu', 'Ahonui', 'Kealoha', 'Toatea', 'Tumarama', 'Matahi', 'Herenui']],
+];
 
-/** Le prénom d'un habitant (son numéro) à cet âge du village : un prénom de femme pour une femme (`folkTraits`) */
+/** Noms des Mahina, par âge : le clan d'un animal ou d'une plante aux Premiers Rivages, puis des noms de lignée */
+const MAHINA_FAMILY: [string[], string[]][] = [
+  [['de la Tortue', 'du Requin', 'de la Frégate', 'du Cocotier', 'de la Raie', 'du Dauphin', 'du Pandanus', 'de la Pieuvre', 'du Héron', 'de la Baleine'],
+    ['of the Turtle', 'of the Shark', 'of the Frigatebird', 'of the Palm', 'of the Ray', 'of the Dolphin', 'of the Pandanus', 'of the Octopus', 'of the Heron', 'of the Whale']],
+  [['Tetuanui', 'Teriitahi', 'Faatau', 'Raapoto', 'Tehaamoana', 'Tapuarii', 'Teihotu', 'Tauhiro', 'Teamo', 'Pareura'],
+    ['Tetuanui', 'Teriitahi', 'Faatau', 'Raapoto', 'Tehaamoana', 'Tapuarii', 'Teihotu', 'Tauhiro', 'Teamo', 'Pareura']],
+  [['Kahananui', 'Kekumu', 'Makaena', 'Te Awa', 'Te Huia', 'Parata', 'Te Kani', 'Kaleikini', 'Te Wairoa', 'Kaniho'],
+    ['Kahananui', 'Kekumu', 'Makaena', 'Te Awa', 'Te Huia', 'Parata', 'Te Kani', 'Kaleikini', 'Te Wairoa', 'Kaniho']],
+  [['Faleolo', 'Leota', 'Taufa', 'Sapolu', 'Amaru', 'Tauru', 'Mataio', 'Tefaatau', 'Vaiho', 'Lefiti'],
+    ['Faleolo', 'Leota', 'Taufa', 'Sapolu', 'Amaru', 'Tauru', 'Mataio', 'Tefaatau', 'Vaiho', 'Lefiti']],
+  [['Tehei', 'Fonoti', 'Manutahi', 'Pouira', 'Tavana', 'Afamasaga', 'Mauri', 'Tefau', 'Lealofi', 'Palelei'],
+    ['Tehei', 'Fonoti', 'Manutahi', 'Pouira', 'Tavana', 'Afamasaga', 'Mauri', 'Tefau', 'Lealofi', 'Palelei']],
+  [['Te Ao', 'Te Fetia', 'Te Vaka', 'Te Matau', 'Te Uira', 'Te Rua', 'Te Hiti', 'Te Ava', 'Te Nalu', 'Te Ama'],
+    ['Te Ao', 'Te Fetia', 'Te Vaka', 'Te Matau', 'Te Uira', 'Te Rua', 'Te Hiti', 'Te Ava', 'Te Nalu', 'Te Ama']],
+];
+
+const listOf = (t: [string[], string[]][], m: [string[], string[]][], age: number) => {
+  const l = currentCiv() === 'polynesiens' ? m : t;
+  return l[Math.max(0, Math.min(l.length - 1, age))][isEnglish() ? 1 : 0];
+};
+
+/** Le prénom d'un habitant (son numéro) à cet âge du village et selon le peuple joué : un prénom de femme pour une femme (`folkTraits`) */
 export function firstName(id: number, age: number, woman: boolean): string {
-  const l = listOf(FIRST, age), half = l.length >> 1;
+  const l = listOf(FIRST, MAHINA_FIRST, age), half = l.length >> 1;
   return l[Math.floor(hash2(id, 0, 313) * half) * 2 + (woman ? 1 : 0)];
 }
 
 /** Le nom de famille d'une maison (son numéro de bâtiment) à cet âge : toute la maisonnée le porte */
 export function familyName(home: number, age: number): string {
-  const l = listOf(FAMILY, age);
+  const l = listOf(FAMILY, MAHINA_FAMILY, age);
   return l[Math.floor(hash2(home, 0, 317) * l.length)];
 }
 
-/** Prénom et nom (« Mira du Loup », « Guillaume Meunier ») */
+/** Prénom et nom (« Mira du Loup », « Guillaume Meunier », « Teiva Faatau ») */
 export const citizenName = (id: number, home: number, age: number, woman: boolean) => `${firstName(id, age, woman)} ${familyName(home, age)}`;
 
 /** Ce que l'on sait d'un habitant et de son village pour lui faire dire ce qui lui manque */

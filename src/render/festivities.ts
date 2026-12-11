@@ -318,7 +318,7 @@ export class Festivities {
     this.feast(p, ta, age, at, side + 0.03);
     // la ronde des danseurs, habillés à la mode de l'âge
     for (let i = 0; i < 10; i++) {
-      const folk = makeFolk({ age, v: Math.floor(f.x * 31 + f.z * 7) + i * 13, role: 'villager' });
+      const folk = makeFolk({ age, v: Math.floor(f.x * 31 + f.z * 7) + i * 13, role: 'villager', festive: true });
       f.group.add(folk.root);
       f.dancers.push({ f: folk, a: (i / 10) * Math.PI * 2 });
     }
@@ -340,7 +340,7 @@ export class Festivities {
     const cx = Math.cos(a) * r, cz = Math.sin(a) * r, tx = -Math.sin(a), tz = Math.cos(a), face = Math.atan2(-cx, -cz);
     [-1, 1].forEach((s, i) => {
       const x = cx + tx * s * 0.15, z = cz + tz * s * 0.15, y = at(x, z), drum = i === 0;
-      const folk = makeFolk({ age: f.age, v: Math.floor(f.x * 17 + f.z * 5) + i * 7, role: drum ? 'drummer' : 'villager' });
+      const folk = makeFolk({ age: f.age, v: Math.floor(f.x * 17 + f.z * 5) + i * 7, role: drum ? 'drummer' : 'villager', festive: true });
       folk.root.position.set(x, y, z);
       folk.root.rotation.y = face;
       if (drum) {
