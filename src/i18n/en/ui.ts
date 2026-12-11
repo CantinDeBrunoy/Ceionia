@@ -768,7 +768,7 @@ registerDict('goals', {
   'Droit': 'Straight', 'À queue d’aronde': 'Swallowtail', 'En flamme': 'Pennant',
   'Croissant de lune': 'Crescent moon', 'Étoile de navigation': 'Navigator’s star', 'Pirogue double': 'Double canoe', 'Frégate': 'Frigatebird',
   'Fleur de tiaré': 'Tiare flower', 'Cocotier': 'Coconut palm', 'Frise de tapa': 'Tapa frieze',
-  'Voile de grande pirogue': 'Voyaging canoe sail', 'Disque de lune': 'Moon disc', 'Pale de pagaie': 'Paddle blade',
+  'Voile de pirogue': 'Canoe sail', 'Lune': 'Moon', 'Pagaie': 'Paddle',
   'Les Enfers : vos troupes et votre base, de l’autre côté du portail': 'Hell: your troops and your base, on the other side of the portal',
   // la carte d'un équipement survolé : la consommation du village (needUse)
   'À loger : {n} habitants': 'To house: {n} residents',

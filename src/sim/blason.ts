@@ -48,7 +48,7 @@ export const EMBLEM_NAME: Record<Emblem, string> = {
 export const SHAPES = ['droit', 'aronde', 'flamme', 'voile', 'lune', 'pagaie'] as const;
 export type FlagShape = (typeof SHAPES)[number];
 export const SHAPE_NAME: Record<FlagShape, string> = {
-  droit: 'Droit', aronde: 'À queue d’aronde', flamme: 'En flamme', voile: 'Voile de grande pirogue', lune: 'Disque de lune', pagaie: 'Pale de pagaie',
+  droit: 'Droit', aronde: 'À queue d’aronde', flamme: 'En flamme', voile: 'Voile de pirogue', lune: 'Lune', pagaie: 'Pagaie',
 };
 
 /** Les emblèmes et les formes que propose la fenêtre du blason à chaque peuple */
