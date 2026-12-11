@@ -338,6 +338,10 @@ Vague 8, décorations et finitions, **faite le 11 déc. 2026** (11 modèles, `ma
 | 6. Loisirs et vie publique | theater 1-2 et 4, arena 1-2, baths 1-2, acropolis 1-2, forum 1-3, tavern 2, cemetery 0-1, triumph 2-3 | 17 |
 | 7. Le futur et la défense | arcology 5, research 5, offshore 5, terminal 3, station 3-5 (repris), maglev 5 (repris), watchtower 1-2, barracks 1-2, wall 1-2, gate 1-2 | 16 |
 | 8. Décorations et finitions | lamp 0-2, fence 0-2, statue 0-2, pond 1 (repris), notre aile de l'école commune (repris), relecture de tout le commun recoloré sur les planches | 11 et la relecture |
+| 9. Les habitants et leurs prénoms | costumes des habitants par âge (`render/folk.ts`), prénoms et noms mahina par âge (`sim/citizens.ts`) ; puis la mesure des images par seconde | à venir |
+| 10. Le commun qui jure | les reprises lourdes de la section 10 (toits européens de l'Antiquité au Moderne, gare gothique, tours à néons du Futuriste, noms des Enfers) | à venir |
+| 11. La carte des Mahina | une île de lagon pour les parties mahina | à venir |
+| 12. Les expéditions des Mahina | les cinq expéditions remplacées (section 10, « Expéditions ») | à venir, **ne pas coder avant son lancement** |
 
 ## 10. Ce qui n'est pas un bâtiment (et sa vague)
 
@@ -347,6 +351,14 @@ Vague 8, décorations et finitions, **faite le 11 déc. 2026** (11 modèles, `ma
 - **Blason** (vague 0) : bleu nuit et argent au **croissant de lune**, en **voile de grande pirogue** (validé par l'auteur, 11 déc. 2026). Les Mahina ont leurs propres formes (voile en pince de crabe, disque de lune, pale de pagaie, fanion de pirogue) et symboles, pas d'écu de chevalier : voir [blason.md](blason.md), « À venir : le blason des Mahina ». Le nom d'île par défaut reste « Ceionia ».
 - **Textes** (chaque vague, pour ses bâtiments ; les âges à la vague 0) : noms, phrases des âges, conseils et tutoriel qui citent un bâtiment par son nom, en français et en anglais, sans « ; ».
 - **Cinématiques** (vague 8, **[À décider]** avec l'auteur) : je propose de refaire **l'ouverture** (des voyageurs arrivent en pirogues doubles et s'installent sur l'île, au lieu des nomades : ça colle parfaitement au peuple) et **la traversée** (une flotte de va'a). Le portail et la fin restent neutres. Images Google Flow gratuites (720p : une image fixe, puis l'animer).
+- **Expéditions** (vague 12, **décision de l'auteur du 11 déc. 2026**, « Oui je pense que c'est bien » ; pas encore codé) : dans une partie mahina, chaque expédition qui leur va mal est remplacée par un équivalent **de même rôle** : même âge, même statut (obligatoire ou légendaire), mêmes récompenses, même difficulté. Seuls changent l'histoire, la bête, la scène, les textes et le trophée.
+  - mammouth (obligatoire, Préhistoire) → **chasse au moa**, l'oiseau géant de 3 m ;
+  - dragon (obligatoire, Médiéval) → **le Pouākai**, l'aigle géant des falaises, qui reprend les scènes du dragon (vol, aire en falaise, fumée) ;
+  - cerf blanc (légendaire, Médiéval) → **la raie géante du lagon** (pas de baleine : les Polynésiens la respectent, on ne la chasse pas) ;
+  - loup → **les sangliers sauvages** ;
+  - caravelle (obligatoire, Médiéval) → **le grand voyage aux étoiles** en pirogue double.
+  - **Le kraken et le mégalodon restent pour tous**, Européens compris : c'est le jeu de base. Les Européens gardent toutes leurs expéditions.
+  - Sauvegarde : une partie mahina qui a déjà fait une expédition remplacée (le mammouth, par exemple) compte son équivalent comme fait, et inversement.
 - **Archipel** : les Sablais et les Jadéens restent sur leurs îles, rien ne change chez eux.
 - **Musique** (facultatif, **[À décider]**) : des morceaux par âge aux percussions de bois (tambours à fente, pahu) et chants, si l'auteur le souhaite. Sinon la musique actuelle reste.
 - **Mesure d'audience** (vague 0) : le peuple joué dans le signal de partie et la fiche de `/bo`.
