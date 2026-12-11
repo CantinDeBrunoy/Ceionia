@@ -4,6 +4,7 @@ import type { ModelOpts } from '../../models';
 import { hash2 } from '../../../core/rng';
 import { COCO, Fr, K, LAMP, LEAF, P0, P1, P2, P3, P4, P5, TARO, WATER, bush, carvedPost, cloth, cocos, dark, fareRoof, granary, hullRoof, ironRoof, nacreShell, paepae, sand, shell, solarSail, stadium, tapa, tapaFrame, taroPatch, torch, umu } from './kit';
 import { PA, kumara, palisade, pataka, terrace, whare } from './pa';
+import { bench, bike, car, clothesLine, coralGarden, dog, flowerBed, gourds, hen, kid, pig, rolledMats, shellLamp, stonePath } from './vie';
 
 /**
  * Vague 2 des Mahina : le lieu de culte (du marae au dôme des étoiles), l'atelier aux six âges (de l'herminette de basalte
@@ -147,6 +148,9 @@ function temple1(F: Fr, o: ModelOpts) {
   F.palm(0.46, -0.44, 0.6);
   bush(F, -0.44, 0.44, 0.8, 0xf4f0e8);
   bush(F, 0.3, 0.46, 0.7, 0xf4f0e8);
+  // les nattes roulées des anciens près du fare, les calebasses d'eau au pied de l'estrade
+  rolledMats(F.sub(0, 0.014, 0), -0.22, 0.31, 0, 3);
+  gourds(F.sub(0, 0.014, 0), 0.32, 0.02, 3, seed);
 }
 
 function temple2(F: Fr, o: ModelOpts) {
@@ -188,6 +192,10 @@ function temple2(F: Fr, o: ModelOpts) {
   for (const sx of [-1, 1]) torch(F, sx * 0.22, 0.42, 0.2);
   for (const sx of [-1, 1]) redTree(F, sx * 0.43, 0.2, 0.8);
   kumara(F.sub(0, 0.068, 0), 0.1, -0.44, 4, 1, seed);
+  // les nattes et les calebasses des invités posées au bord de la place, le chien couché près de la porte
+  rolledMats(F, -0.36, 0.3, 0, 3);
+  gourds(F, 0.34, 0.34, 3, seed);
+  dog(F, 0.26, 0.42, -0.4, 0xc8a070, true);
 }
 
 /** Arbre du rivage aux fleurs rouges (comme le pōhutukawa) : tronc tordu, houppier large, fleurs */
@@ -261,6 +269,12 @@ function temple3(F: Fr, o: ModelOpts) {
   for (let k = 0; k < 3; k++) F.add(new THREE.TorusGeometry(0.014, 0.005, 3, 8).rotateX(Math.PI / 2), -0.05 + k * 0.05, 0.026, 0.3, [0xd8484a, 0xf4f0e8, 0xe0a040][k]);
   // le jardin de tiaré et d'hibiscus le long de l'enclos
   for (let k = 0; k < 3; k++) bush(F, -0.42 + k * 0.07, -0.22, 0.55, k % 2 ? 0xf4f0e8 : 0xd8484a);
+  // les vélos des fidèles contre l'enclos, la plate-bande devant le presbytère, l'allée de dalles jusqu'au portail
+  const B = F.sub(0, 0.04, 0);
+  bike(B, 0.36, 0.32, 0x3e6aa8, 0.2); bike(B, 0.4, 0.28, 0xd8484a, 0.3);
+  flowerBed(B, 0.32, 0.08, 0.16, 0.06, seed);
+  stonePath(B, [[0, 0.42], [0, 0.3]], seed, P1.coralD, 0.05);
+  kid(B, -0.2, 0.36, cloth(3, 1), 0.6);
 }
 
 /**
@@ -324,6 +338,9 @@ function temple4(F: Fr, o: ModelOpts) {
   for (const x of [-0.15, 0.15]) { F.cyl(0.004, 0.006, 0.2, 4, x, 0.01, 0.44, P4.steel); F.box(0.03, 0.01, 0.03, x, 0.21, 0.44, LAMP, 0, true); }
   for (const [x, z, h] of [[-0.46, 0.3, 0.5], [-0.46, -0.46, 0.5], [0.46, -0.46, 0.55]]) F.palm(x, z, h);
   bush(F, -0.42, 0.42, 0.8); bush(F, 0.42, 0.42, 0.8, 0xf4f0e8);
+  // les vélos des visiteurs au bout de l'allée, les enfants qui courent sur la pelouse
+  bike(F, 0.04, 0.46, 0x3e6aa8, Math.PI / 2); bike(F, 0.09, 0.46, 0xe0b04a, Math.PI / 2);
+  kid(F, -0.12, 0.3, cloth(4, 3), 0.8); kid(F, 0.3, 0.12, cloth(4, 1), -2.2, 'cheer');
 }
 
 function temple5(F: Fr, o: ModelOpts) {
@@ -357,7 +374,11 @@ function temple5(F: Fr, o: ModelOpts) {
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.4; F.fig(Math.cos(a) * 0.36, Math.sin(a) * 0.36, cloth(5, i), -a - Math.PI / 2, false, i % 3 ? 'idle' : 'cheer', 0.064); }
   F.palm(-0.46, 0.46, 0.55);
   F.palm(0.46, 0.46, 0.5);
-  void o;
+  // les lanternes de coquillage le long de la passerelle, les jardins de coraux dans le bassin
+  for (const s of [-1, 1]) for (const z of [0.3, 0.43]) shellLamp(F.sub(0, 0.05, 0), s * 0.06, z, 0.16);
+  const W = F.sub(0, 0.05, 0);
+  coralGarden(W, 0.28, 0.27, 0.05, 5100 + o.v, 7);
+  coralGarden(W, -0.3, -0.25, 0.05, 5200 + o.v, 7);
 }
 
 // ---------- L'atelier ----------
@@ -403,18 +424,10 @@ function workshop0(F: Fr, o: ModelOpts) {
   F.palm(0.44, 0.38, 0.55);
   F.palm(-0.44, -0.44, 0.6);
   cocos(F, 0.0, 0.4, 5);
-}
-
-/** Une corde tendue entre deux perches, le long de x, et les étoffes qui y pendent */
-function clothLine(F: Fr, u: number, w: number, len: number, h: number, cols: number[]) {
-  for (const s of [-1, 1]) F.cyl(0.004, 0.005, h, 4, u + s * len / 2, 0, w, P0.postD);
-  F.box(len, 0.003, 0.003, u, h - 0.01, w, P0.post);
-  const n = cols.length, step = len / (n + 1);
-  for (let k = 0; k < n; k++) {
-    const x = u - len / 2 + step * (k + 1), hh = 0.05 + (k % 3) * 0.015;
-    F.box(step * 0.8, hh, 0.003, x, h - 0.01 - hh, w, cols[k]);
-    if (k % 2 === 0) F.box(step * 0.8, 0.008, 0.004, x, h - 0.01 - hh * 0.5, w, P0.tapaBlack);
-  }
+  // le chien couché au soleil, les poules qui picorent les éclats, les calebasses d'eau
+  dog(F, 0.18, 0.32, 2.6, 0xc8a070, true);
+  hen(F, -0.08, 0.3, 0.6); hen(F, 0.0, 0.25, -1.2, 0xe8dcc0);
+  gourds(F, -0.06, 0.06, 3, 2400 + o.v);
 }
 
 function workshop1(F: Fr, o: ModelOpts) {
@@ -466,8 +479,8 @@ function workshop1(F: Fr, o: ModelOpts) {
   cocos(F, 0.28, 0.44, 4);
   bush(F, -0.44, 0.44, 0.7, 0xf4f0e8);
   // les cordes où pendent les étoffes peintes, devant et derrière le fare, la femme qui les étend
-  clothLine(F, -0.2, 0.1, 0.3, 0.16, [P0.tapa, 0xd8c8a8, P0.tapaBrown, P0.tapa, 0xd8c8a8]);
-  clothLine(F, -0.04, -0.44, 0.26, 0.15, [0xd8c8a8, P0.tapa, P0.tapaBrown, P0.tapa, 0xd8c8a8]);
+  clothesLine(F, -0.2, 0.1, 0, 0.3, [P0.tapa, 0xd8c8a8, P0.tapaBrown, P0.tapa, 0xd8c8a8]);
+  clothesLine(F, -0.04, -0.44, 0, 0.26, [0xd8c8a8, P0.tapa, P0.tapaBrown, P0.tapa, 0xd8c8a8]);
   // le petit grenier sur pilotis où l'on garde l'étoffe finie à l'abri des rats
   granary(F, 0.24, -0.42, P0.thatch);
   F.fig(-0.26, 0.14, cloth(1, 3), Math.PI, false);
@@ -476,6 +489,9 @@ function workshop1(F: Fr, o: ModelOpts) {
   for (let k = 0; k < 5; k++) F.add(new THREE.ConeGeometry(0.01, 0.08, 3).translate(0, 0.04, 0).rotateZ(0.5), 0.36, 0, 0.42, 0x4f8a3e, k * 1.3);
   F.fig(0.2, 0.16, cloth(1, 2), 0.4, false, 'cheer', 0.03);
   F.fig(0.26, 0.2, cloth(1, 0), -2.4, false, 'cheer', 0.03);
+  // les poules autour du four, les calebasses de teinture qui attendent
+  hen(F, -0.32, 0.4, 0.8); hen(F, -0.25, 0.44, -1.6, 0xe8dcc0); hen(F, -0.3, 0.33, 2.4, 0x3a2a24);
+  gourds(F, 0.3, 0.02, 3, seed);
 }
 
 function workshop2(F: Fr, o: ModelOpts) {
@@ -511,6 +527,10 @@ function workshop2(F: Fr, o: ModelOpts) {
   K.wickerBasket(F.p, ...F.at(0.06, 0.36), P0.basalt, 0.7);
   F.fig(0.08, 0.44, cloth(2, 4), 1.2);
   F.palm(-0.45, 0.2, 0.55);
+  // le cochon qui fouille les copeaux, le chien des sculpteurs, les calebasses d'eau, les nattes roulées
+  pig(F, 0.24, 0.44, 2.8); dog(F, 0.1, 0.1, -0.6);
+  gourds(F, -0.38, 0.3, 3, seed);
+  rolledMats(F.sub(0, 0.048, 0), 0.27, -0.1, Math.PI / 2, 3);
 }
 
 /** Toit en dents de scie (n sheds le long de x) : les pans vitrés tournés vers -x, comme l'usine des repères */
@@ -585,6 +605,10 @@ function workshop3(F: Fr, o: ModelOpts) {
   for (let i = 0; i < 8; i++) F.box(0.016, 0.06, 0.012, -0.44 + i * 0.1, 0.012, 0.47, P3.lime);
   F.box(0.8, 0.01, 0.008, -0.06, 0.05, 0.47, P3.lime);
   bush(F, 0.24, 0.44, 0.6, 0xe0a040);
+  // le vélo du contremaître contre son bureau, les poules qui picorent la coprah tombée, le chien de la cour
+  bike(F, 0.45, 0.26, 0x3e6aa8, Math.PI / 2);
+  hen(F, -0.16, 0.42, 0.6); hen(F, -0.1, 0.38, -2, 0xe8dcc0);
+  dog(F, 0.2, 0.36, 2.2, 0x5a4a3e, true);
 }
 
 function workshop4(F: Fr, o: ModelOpts) {
@@ -617,14 +641,18 @@ function workshop4(F: Fr, o: ModelOpts) {
   // l'entrée : l'auvent de bois, la porte vitrée ; les vélos, la voiture, les palmiers en jardinières, les employés
   G.box(0.24, 0.012, 0.1, 0, 0.17, 0.26, P4.glulam);
   for (const s of [-1, 1]) G.box(0.01, 0.17, 0.01, s * 0.11, 0, 0.3, P4.steel);
-  for (let k = 0; k < 3; k++) { F.box(0.004, 0.03, 0.06, -0.36 + k * 0.03, 0.012, 0.3, 0x3a3a40); }
-  F.box(0.12, 0.05, 0.22, 0.34, 0.012, 0.3, P3.paintBlue); F.box(0.1, 0.04, 0.1, 0.34, 0.06, 0.28, P4.glass);
+  for (let k = 0; k < 3; k++) bike(F, -0.38 + k * 0.035, 0.3, [0x3e6aa8, 0xd8484a, 0xe0b04a][k], Math.PI / 2);
+  car(F, 0.34, 0.3, Math.PI / 2, P3.paintBlue);
   for (const x of [-0.42, 0.42]) { F.cyl(0.04, 0.035, 0.05, 7, x, 0.012, -0.42, P4.concreteD); F.palm(x, -0.42, 0.6); }
   for (const x of [-0.2, 0.2]) { F.cyl(0.03, 0.025, 0.04, 7, x, 0.012, 0.44, P4.concreteD); bush(F, x, 0.44, 0.7, x < 0 ? 0xd8484a : 0xf4f0e8); }
   F.fig(-0.1, 0.36, cloth(4, v), Math.PI, false, 'idle', 0.016);
   F.fig(0.08, 0.32, cloth(4, v + 2), 0.4, false, 'idle', 0.016);
   F.fig(-0.24, 0.24, cloth(4, v + 1), 2.4, false, 'idle', 0.016);
   F.cyl(0.004, 0.006, 0.22, 4, -0.3, 0.012, 0.44, P4.steel); F.box(0.03, 0.01, 0.03, -0.3, 0.232, 0.44, LAMP, 0, true);
+  // les bancs du parvis à l'ombre des palmiers, l'enfant qui attend sa mère, les plates-bandes
+  bench(F, -0.42, 0.1, Math.PI / 2); bench(F, 0.42, 0.06, -Math.PI / 2);
+  kid(F, -0.06, 0.4, cloth(4, 3), 0, 'idle');
+  flowerBed(F.sub(0, 0.012, 0), 0.0, -0.44, 0.4, 0.06, 2900 + v, P4.concrete);
 }
 
 /** Étages de la tour de bureaux selon son rang dans la ligne d'horizon (ceux de la tour européenne) */
@@ -667,6 +695,10 @@ function workshop5(F: Fr, o: ModelOpts) {
   for (const s of [-1, 1]) { F.box(0.14, 0.03, 0.05, s * 0.3, 0.014, 0.2, P5.shell); F.palm(s * 0.42, -0.36, 0.55); }
   F.fig(0.16, 0.26, cloth(5, v), 0.4, false, 'idle', 0.014);
   F.fig(-0.2, 0.3, cloth(5, v + 2), -0.6, false, 'idle', 0.014);
+  // les jardins de coraux du bassin, les lanternes de coquillage aux angles du parvis
+  coralGarden(F.sub(0, 0.018, 0), -0.3, 0.37, 0.06, 3000 + v, 7);
+  coralGarden(F.sub(0, 0.018, 0), 0.32, 0.38, 0.06, 3001 + v, 7);
+  for (const s of [-1, 1]) shellLamp(F.sub(0, 0.014, 0), s * 0.44, 0.1, 0.22);
 }
 
 // ---------- Le champ ----------
@@ -694,6 +726,10 @@ function farm0(F: Fr, o: ModelOpts) {
   F.add(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 3).rotateZ(0.4), -0.08, 0.06, 0.22, P0.post);
   F.fig(0.08, 0.26, cloth(0, v + 2), -0.8, false);
   if (v % 2) F.palm(-0.44, -0.44, 0.55);
+  // la truie noire et ses petits qui retournent la terre au bord du jardin, les poules, les calebasses d'eau
+  pig(F, -0.28, 0.38, 0.4); pig(F, -0.2, 0.44, -0.6, 0x7a5444);
+  hen(F, 0.36, 0.02, 1.2); hen(F, 0.42, 0.08, -0.4, 0xe8dcc0);
+  gourds(F, 0.4, 0.42, 3, seed);
 }
 
 /** Une diguette de terre autour d'un bassin (x de u - wd/2 à u + wd/2) */
@@ -747,6 +783,10 @@ function farm1(F: Fr, o: ModelOpts) {
   else { banana(F, 0.38, 0.4, 0.2, 0.7); umu(F, -0.38, 0.4); }
   banana(F, -0.44, 0.42, 0.18, 1.6);
   F.palm(0.44, -0.44, 0.6);
+  // les poules sur la diguette, le chien qui garde la récolte, les calebasses d'eau des tarodiers
+  hen(F, -0.1, 0.32, 0.4); hen(F, -0.04, 0.36, -1.8, 0xe8dcc0);
+  dog(F, -0.26, 0.32, 0.3, 0xc8a070, true);
+  gourds(F, 0.02, 0.43, 3, seed);
 }
 
 function farm2(F: Fr, o: ModelOpts) {
@@ -830,6 +870,8 @@ function farm3(F: Fr, o: ModelOpts) {
   for (const x of [-0.08, 0.04]) { F.box(0.1, 0.006, 0.08, x, 0.06, 0.12, P0.post); for (const s of [-1, 1]) F.box(0.006, 0.06, 0.006, x + s * 0.045, 0, 0.12, P0.postD); for (let k = 0; k < 4; k++) F.add(new THREE.SphereGeometry(0.016, 5, 2, 0, Math.PI * 2, 0, Math.PI / 2), x - 0.03 + k * 0.02, 0.066, 0.12 + (k % 2) * 0.02, 0xf0ead8); }
   F.fig(0.2, 0.14, cloth(3, v + 1), -0.6, false, 'idle');
   bush(F, -0.12, -0.44, 0.6); bush(F, 0.1, -0.44, 0.5, 0xd8484a);
+  dog(F, 0.36, 0.2, -2.4, 0x5a4a3e, true);
+  hen(F, -0.42, 0.4, 0.4); hen(F, -0.36, 0.43, -2, 0xe8dcc0);
   F.palm(-0.44, -0.42, 0.62);
   F.palm(0.45, 0.1, 0.55);
   if (v % 2) F.palm(-0.44, 0.1, 0.5);
@@ -861,6 +903,11 @@ function well0(F: Fr, o: ModelOpts) {
   F.palm(-0.38, 0.32, 0.55);
   if (v % 2) F.palm(0.42, -0.4, 0.5); else banana(F, 0.4, -0.38, 0.18);
   bush(F, 0.38, 0.38, 0.7, 0xf4f0e8);
+  // le cochon qui vient boire, les poules, le chien couché, les nattes roulées à l'ombre
+  pig(F, 0.38, 0.1, 2.8);
+  hen(F, -0.04, 0.42, 0.6); hen(F, 0.04, 0.44, -1.4, 0xe8dcc0);
+  dog(F, 0.3, -0.12, 2.2, 0xc8a070, true);
+  rolledMats(F, -0.38, 0.08, Math.PI / 2, 3);
 }
 
 function well1(F: Fr, o: ModelOpts) {
@@ -903,7 +950,7 @@ function well1(F: Fr, o: ModelOpts) {
   banana(F, -0.18, -0.42, 0.22, 0.2); banana(F, 0.16, -0.42, 0.2, 1.3);
   for (let k = 0; k < 6; k++) F.sphere(0.02, -0.24 + k * 0.1, 0.205, -0.28, k % 2 ? 0x4f7a3a : 0x5f8a42, 0.6);
   // le linge qu'on a lavé, sur une corde au bout du chemin ; le porteur et ses calebasses à la palanche
-  clothLine(F, -0.28, 0.44, 0.28, 0.14, [P0.tapa, 0xd8484a, 0xf4f0e8, P0.tapaBrown]);
+  clothesLine(F, -0.28, 0.44, 0, 0.28, [P0.tapa, 0xd8484a, 0xf4f0e8, P0.tapaBrown]);
   F.fig(0.06, 0.3, cloth(1, v + 1), 0.2, false);
   F.box(0.004, 0.004, 0.16, 0.06, 0.1, 0.3, P0.bamboo, Math.PI / 2);
   for (const s of [-1, 1]) gourd(F.sub(0, 0.04, 0), 0.06 + s * 0.075, 0.3, COCO);
@@ -911,6 +958,9 @@ function well1(F: Fr, o: ModelOpts) {
   for (let k = 0; k < 3; k++) F.cyl(0.018, 0.02, 0.05, 6, 0.2, 0, 0.0 + k * 0.1, P0.basaltL);
   for (let k = 0; k < 12; k++) F.add(new THREE.IcosahedronGeometry(0.022, 0).scale(1.3, 0.7, 1), 0.46, 0.012 + Math.floor(k / 6) * 0.018, -0.04 + (k % 6) * 0.06, P0.basalt, k);
   F.palm(0.44, 0.44, 0.5);
+  // la poule qui gratte au bout du chemin, le chien couché à l'ombre du mur
+  hen(F, 0.1, 0.44, 0.8);
+  dog(F, -0.42, -0.04, 0.3, 0x5a4a3e, true);
 }
 
 function well2(F: Fr, o: ModelOpts) {
@@ -940,6 +990,10 @@ function well2(F: Fr, o: ModelOpts) {
   F.rod(0.004, 0.2, 0.2, 0.11, 0.42, P0.post, Math.PI / 2 - 1.4);
   redTree(F, 0.4, 0.36, 0.7);
   kumara(F, -0.3, 0.4, 3, 1, seed);
+  // le cochon et les poules au pied de la terrasse, le chien couché près des calebasses
+  pig(F, 0.02, 0.38, 0.4);
+  hen(F, 0.4, 0.2, 1.2); hen(F, 0.42, 0.27, -0.6, 0xe8dcc0);
+  dog(F, -0.42, 0.22, 0.4, 0xc8a070, true);
 }
 
 /** Dessine la paire si elle est de cette vague */
