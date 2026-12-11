@@ -800,7 +800,7 @@ describe('mesure d’audience : le début de partie (visites, tutoriel, conditio
     await recordPing(db, pingOf({ p: uid(1), s: uid(202), k: 'start', t: 0, r: 'new', a: 0 }), NOW + 120, 'itch');
     expect(db.sql.prepare('SELECT id, civ FROM sessions ORDER BY id').all().map((x) => ({ ...x }))).toEqual([{ id: uid(201), civ: 'polynesiens' }, { id: uid(202), civ: null }]);
     const h = reportPage(await loadReport(db, NOW + 1000, 0, uid(1)));
-    expect(h.match(/\(Mahina\)/g)?.length).toBe(1);
+    expect(h.match(/>Mahina</g)?.length).toBe(1);
   });
   it('la partie guidée : rangée en base, hors de l’entonnoir, du tutoriel et de l’âge atteint, comptée à part', async () => {
     const db = fakeD1();
