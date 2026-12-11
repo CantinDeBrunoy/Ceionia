@@ -255,6 +255,10 @@ function temple3(F: Fr, o: ModelOpts) {
   }
   T.cyl(0.02, 0.028, 0.045, 6, 0, 0.34, 0, 0xb08a3a);
   T.add(new THREE.ConeGeometry(0.135, 0.24, 4).rotateY(Math.PI / 4).translate(0, 0.12, 0), 0, 0.485, 0, roofC);
+  // la flèche en tôle : ses rangs de feuilles, ses arêtiers, le coyau qui déborde
+  for (let k = 0; k < 4; k++) { const r = 0.137 * (1 - (k * 0.055) / 0.24); T.add(new THREE.CylinderGeometry(r * 0.94, r + 0.003, 0.012, 4).rotateY(Math.PI / 4), 0, 0.49 + k * 0.055, 0, dark(roofC, 0.82)); }
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) strut(T, [sx * 0.0955, 0.485, sz * 0.0955], [0, 0.725, 0], 0.005, dark(roofC, 0.7));
+  T.add(new THREE.CylinderGeometry(0.15, 0.15, 0.012, 4).rotateY(Math.PI / 4), 0, 0.48, 0, dark(roofC, 0.65));
   T.box(0.008, 0.09, 0.008, 0, 0.72, 0, P3.lime); T.box(0.05, 0.008, 0.008, 0, 0.78, 0, P3.lime);
   // le portail : porte de bois sculpté, frise de tapa peinte, marches
   T.box(0.07, 0.12, 0.01, 0, 0, 0.076, P1.carvedD);
@@ -300,6 +304,8 @@ function ribCase(F: Fr, u: number, w: number, R: number, H: number, n: number) {
   G.cyl(R * 0.72, R * 0.76, H * 0.42, 8, 0, 0, 0, P4.concrete);
   G.cyl(R * 0.73, R * 0.73, H * 0.12, 8, 0, H * 0.18, 0, P4.glass, true);
   G.add(new THREE.ConeGeometry(R * 0.78, H * 0.22, 8).translate(0, H * 0.11, 0), 0, H * 0.42, 0, P4.glulamD);
+  // le toit du cœur en bardeaux de bois : trois rangs qui débordent l'un sur l'autre, l'égout
+  for (let k = 0; k < 3; k++) { const f = k / 3, r = R * 0.78 * (1 - f); G.add(new THREE.CylinderGeometry(r * 0.86, r + 0.006, H * 0.03, 8), 0, H * (0.42 + 0.22 * f), 0, k % 2 ? P4.glulam : dark(P4.glulamD, 0.9)); }
   for (let i = 0; i < n; i++) {
     // de l'avant gauche à l'avant droit, en passant par le dos
     const a = Math.PI * (0.62 + (i / (n - 1)) * 1.76), x = Math.cos(a), z = Math.sin(a);
@@ -334,10 +340,9 @@ function temple4(F: Fr, o: ModelOpts) {
   S.add(new THREE.BoxGeometry(0.2, 0.004, 0.1).rotateX(0.25), 0, 0.16, -0.06, P0.tapa);
   S.fig(-0.03, -0.06, cloth(4, 1), 0, false, 'cheer', 0.03);
   S.fig(0.04, -0.06, cloth(4, 3), 0, false, 'idle', 0.03);
-  // le jardin des plantes du pays le long de la galerie : massifs, fougères, pierres posées, le chemin de dalles
+  // le jardin des plantes du pays le long de la galerie : massifs, fougères, le chemin de dalles
   for (let k = 0; k < 6; k++) bush(F, -0.4 + k * 0.16, -0.02, 0.5, k % 3 === 1 ? 0xd8484a : k % 3 === 2 ? 0xf4f0e8 : undefined);
   for (let k = 0; k < 7; k++) F.box(0.05, 0.006, 0.04, 0.1 + k * 0.04, 0.01, 0.18 + (k % 2) * 0.02, P4.concrete, k * 0.3);
-  for (let k = 0; k < 4; k++) F.add(new THREE.IcosahedronGeometry(0.02, 0).scale(1.2, 0.6, 1), 0.38 + (k % 2) * 0.05, 0.01, 0.1 + k * 0.03, P1.coralD, k);
   // la pirogue sculptée posée sur ses tréteaux, devant l'entrée
   const C = F.sub(0.1, 0, 0.3);
   for (const x of [-0.07, 0.07]) C.box(0.012, 0.03, 0.05, x, 0.01, 0, P4.steel);
@@ -553,8 +558,14 @@ function sawtooth(F: Fr, u: number, v: number, w: number, W: number, D: number, 
   for (let i = 0; i < n; i++) {
     const x0 = u - W / 2 + i * s;
     F.box(0.006, h, D, x0 + 0.003, v, w, P3.win, 0, true);
-    const L = Math.hypot(s, h);
-    F.add(new THREE.BoxGeometry(L, 0.008, D).translate(L / 2, 0, 0).rotateZ(-Math.atan2(h, s)), x0, v + h, w, roof);
+    const L = Math.hypot(s, h), rz = -Math.atan2(h, s);
+    F.add(new THREE.BoxGeometry(L, 0.008, D).translate(L / 2, 0, 0).rotateZ(rz), x0, v + h, w, roof);
+    // la tôle : ses nervures dans le sens de la pente, le joint des feuilles, la rouille qui coule, le faîtage
+    const n = Math.round(D / 0.034);
+    for (let k = 0; k <= n; k++) F.add(new THREE.BoxGeometry(L, 0.006, 0.006).translate(L / 2, 0.006, -D / 2 + (k * D) / n).rotateZ(rz), x0, v + h, w, dark(roof, k % 2 ? 0.86 : 0.92));
+    F.add(new THREE.BoxGeometry(0.006, 0.006, D).translate(L * 0.5, 0.006, 0).rotateZ(rz), x0, v + h, w, dark(roof, 0.78));
+    for (let k = 0; k < 2; k++) F.add(new THREE.BoxGeometry(L * 0.5, 0.004, 0.022).translate(L * 0.72, 0.007, -D / 2 + hash2(i, k, 41) * D).rotateZ(rz), x0, v + h, w, P3.ironRust);
+    F.add(new THREE.BoxGeometry(0.012, 0.012, D + 0.01), x0 + 0.004, v + h + 0.004, w, dark(roof, 0.7));
   }
 }
 
@@ -825,7 +836,7 @@ function farm2(F: Fr, o: ModelOpts) {
   F.fig(0.06, -0.1, cloth(2, v + 3), -0.4, false, 'cheer', 0.068);
   F.fig(0.1, 0.38, cloth(2, v), Math.PI, false);
   K.wickerBasket(F.p, ...F.at(0.18, 0.42), 0x7a5a6a, 0.55);
-  for (let k = 0; k < 5; k++) F.add(new THREE.IcosahedronGeometry(0.014, 0).scale(1.4, 0.9, 0.9), -0.4 + (k % 3) * 0.03, 0.014, 0.42 + Math.floor(k / 3) * 0.03, 0x8a4a5a, k);
+  for (let k = 0; k < 4; k++) F.add(new THREE.IcosahedronGeometry(0.014, 0).scale(1.4, 0.9, 0.9), -0.4 + (k % 3) * 0.03, 0.014, 0.42 + Math.floor(k / 3) * 0.03, 0x8a4a5a, k);
   banana(F, -0.44, 0.42, 0.18, 0.4);
 }
 
@@ -842,6 +853,13 @@ function farm3(F: Fr, o: ModelOpts) {
   const R = T.sub(0.34, 0.16, 0);
   for (const s of [-1, 1]) R.add(new THREE.BoxGeometry(0.36, 0.008, 0.18).translate(0, 0, s * 0.09), 0, 0.06, 0, paint, 0, false, 0, 0);
   for (const s of [-1, 1]) { R.add(new THREE.BoxGeometry(0.37, 0.008, 0.18).translate(0, 0, s * 0.085), 0, 0.03, 0, paint, 0, false, 0, -s * 0.35); }
+  // les nervures de la tôle, les joints, la rouille, le faîtage du toit roulant
+  for (const s of [-1, 1]) {
+    for (let k = 0; k <= 6; k++) R.add(new THREE.BoxGeometry(0.006, 0.006, 0.18).translate(-0.18 + k * 0.06, 0.006, s * 0.085), 0, 0.03, 0, dark(paint, k % 2 ? 0.86 : 0.92), 0, false, 0, -s * 0.35);
+    R.add(new THREE.BoxGeometry(0.37, 0.006, 0.006).translate(0, 0.006, s * 0.09), 0, 0.03, 0, dark(paint, 0.78), 0, false, 0, -s * 0.35);
+    for (let k = 0; k < 2; k++) R.add(new THREE.BoxGeometry(0.024, 0.004, 0.1).translate(-0.1 + k * 0.17, 0.007, s * 0.12), 0, 0.03, 0, P3.ironRust, 0, false, 0, -s * 0.35);
+  }
+  R.rod(0.01, 0.38, 0, 0.065, 0, dark(paint, 0.7));
   for (const x of [-0.17, 0.17]) for (const s of [-1, 1]) R.box(0.012, 0.03, 0.012, x, -0.03, s * 0.15, P3.iron);
   // le fumoir de chaux sous la table (le foyer), sa fumée
   T.box(0.12, 0.06, 0.08, -0.2, 0, 0, P3.lime); T.box(0.04, 0.03, 0.004, -0.2, 0, 0.041, 0xff8a2a, 0, true);
@@ -864,14 +882,6 @@ function farm3(F: Fr, o: ModelOpts) {
   ironRoof(M.sub(0, 0.14, 0), 0.12, 0.11, 0.1, P3.iron);
   M.box(0.02, 0.025, 0.02, 0.1, 0.12, 0.09, LAMP, 0, true);
   for (let k = 0; k < 3; k++) M.sphere(0.03, -0.16, 0.02 + k * 0.035, 0.04, P3.copra, 0.75);
-  // la citerne de tôle sur son chevalet, sa gouttière depuis le magasin
-  const W = F.sub(0.44, 0, -0.14);
-  for (const [x, z] of [[-0.03, -0.03], [0.03, -0.03], [-0.03, 0.03], [0.03, 0.03]]) W.box(0.008, 0.1, 0.008, x, 0, z, P0.postD);
-  W.box(0.08, 0.008, 0.08, 0, 0.1, 0, P0.post);
-  W.cyl(0.04, 0.04, 0.09, 10, 0, 0.108, 0, paint);
-  for (const y of [0.13, 0.17]) W.cyl(0.041, 0.041, 0.004, 10, 0, y, 0, P3.iron);
-  W.add(new THREE.ConeGeometry(0.043, 0.02, 10), 0, 0.208, 0, P3.iron);
-  F.box(0.004, 0.004, 0.14, 0.43, 0.15, -0.24, P3.iron);
   // le tas de bourres et de coques fendues, la hache, le billot
   for (let k = 0; k < 4; k++) F.add(new THREE.IcosahedronGeometry(0.018, 0).scale(1.3, 0.6, 0.9), -0.42 + (k % 4) * 0.03, 0.01 + Math.floor(k / 4) * 0.012, 0.3 - (k % 3) * 0.025, k % 2 ? COCO : 0x9a7a4a, k);
   F.cyl(0.03, 0.032, 0.05, 7, -0.28, 0, 0.18, P0.postD);
@@ -880,8 +890,7 @@ function farm3(F: Fr, o: ModelOpts) {
   for (let k = 0; k < 9; k++) F.box(0.01, 0.06, 0.01, -0.44 + k * 0.11, 0, 0.47, P3.lime);
   for (const y of [0.02, 0.045]) F.box(0.9, 0.006, 0.006, 0, y, 0.47, P3.limeD);
   F.cyl(0.004, 0.005, 0.18, 4, 0.45, 0, 0.47, P0.postD); F.box(0.02, 0.025, 0.02, 0.45, 0.18, 0.47, LAMP, 0, true);
-  // les claies de secours où sèchent les noix ouvertes, le contremaître et son carnet
-  for (const x of [-0.08, 0.04]) { F.box(0.1, 0.006, 0.08, x, 0.06, 0.12, P0.post); for (const s of [-1, 1]) F.box(0.006, 0.06, 0.006, x + s * 0.045, 0, 0.12, P0.postD); for (let k = 0; k < 4; k++) F.add(new THREE.SphereGeometry(0.016, 5, 2, 0, Math.PI * 2, 0, Math.PI / 2), x - 0.03 + k * 0.02, 0.066, 0.12 + (k % 2) * 0.02, 0xf0ead8); }
+  // le contremaître et son carnet
   F.fig(0.2, 0.14, cloth(3, v + 1), -0.6, false, 'idle');
   bush(F, -0.12, -0.44, 0.6); bush(F, 0.1, -0.44, 0.5, 0xd8484a);
   dog(F, 0.36, 0.2, -2.4, 0x5a4a3e, true);
