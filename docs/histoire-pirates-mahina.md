@@ -3,7 +3,7 @@
 > Fichiers (rien n'est codé : cette bible prépare le chantier) : ce qu'il faudra habiller, `src/sim/staff.ts`, `src/render/founderStaff.ts`, `src/staffCine.ts`, `src/staffStage.ts`, `src/portalCine.ts`, `src/portalStage.ts`, `src/sim/hell.ts` (`DEMONS`), `src/world/hell.ts` (`HELL_ZONES`, sites), `src/render/battleUnits.ts` (`demonParts`), `src/render/hellView.ts`, `src/render/hellSites.ts`, `src/render/hellDecor.ts`, `src/render/hellCritters.ts`, `src/kingdomEnd.ts`, `src/kingdomStage.ts`, `src/ui/command.ts` (frise), `src/ui/staffIcon.ts`, `src/audio/audio.ts`, `src/i18n/data.ts` (`byCiv`), `src/i18n/en/war.ts`
 > Voir aussi : [civ-polynesiens.md](civ-polynesiens.md) (le peuple), [lore-enfers.md](lore-enfers.md) (le bâton et le vol), [enfers.md](enfers.md) (zones, bastions, base), [fin-du-royaume.md](fin-du-royaume.md) (le roi, la chute), [grand-choix.md](grand-choix.md), [portail-ile.md](portail-ile.md), [ouverture.md](ouverture.md), skill `nouvelle-civilisation`
 
-**État** (11 déc. 2026) : bible écrite, **à valider par l'auteur** avant toute ligne de code. Ses choix vont en section 8 (questions) et 9. Tranché le 11 déc. 2026 : **on garde le bâton du fondateur** (pas de pagaie). Idée de l'auteur du 11 déc. 2026 : donner aux Mahina une autre histoire principale, avec des pirates.
+**État** (11 déc. 2026) : bible écrite, **à valider par l'auteur** avant toute ligne de code. Ses choix vont en section 8 (questions) et 9. Tranché le 11 déc. 2026 : **on garde le bâton du fondateur** (pas de pagaie), **les pirates sont humains**, **le portail et la fin s'habillent**, **le capitaine Coque-Noire garde son nom**. Les questions 5, 6, 7 et 8 attendent. Idée de l'auteur du 11 déc. 2026 : donner aux Mahina une autre histoire principale, avec des pirates.
 
 **La règle** : que du bonus, jamais de malus. Dans une partie mahina, la descente aux Enfers devient une expédition dans l'archipel des pirates. **Tout est habillage** : les mêmes zones, les mêmes bastions, les mêmes unités avec les mêmes statistiques, les mêmes coûts, le même bonus. Le code garde ses noms (`hell`, `demon`, `staff`, `king`). Les Ceioniens (Europe) gardent les Enfers, rien ne change pour eux.
 
@@ -20,10 +20,10 @@ Pourquoi ça colle au peuple : les Mahina sont des navigateurs de nuit (« la lu
 | La fondation | le chef des nomades plante son bâton au bord de la rivière | les pirogues doubles touchent la plage, et à la fin du plan 2 du nouveau film d'ouverture, **le chef plante son bâton dans le sable**. Bandeau du direct : « Ici, le chef planta son bâton » (inchangé) |
 | La relique sur la place | le bâton sur son monument, habillé à la mode de l'âge | le bâton sur son monument mahina, à chaque âge (ci-dessous) |
 | Le grand choix | « Sous la grande place, la terre gronde… » | « Au large, la brume monte sur le lagon. L'arche de l'île au large s'éveille… » La carte de la voie seule et l'onglet « Grands choix » disent que la brume rôde autour du bâton |
-| Le vol | un chef démon sort d'une faille sous la place et arrache le bâton | à la nuit, la brume roule depuis le lagon et cache la lune. Un navire rapiécé glisse dans le lagon. Le second du capitaine (crabe-sabre) arrache le bâton, la brume se retire avec lui |
+| Le vol | un chef démon sort d'une faille sous la place et arrache le bâton | à la nuit, la brume roule depuis le lagon et cache la lune. Un navire rapiécé glisse dans le lagon. Le second du capitaine, le sabreur, arrache le bâton, la brume se retire avec lui |
 | La traversée | le portail aux runes, le tourbillon violet puis rouge, le canyon de lave | la grande pirogue double passe sous l'arche, entre dans un mur de brume qui tourne en remous, et débouche sur la Mer d'Ombre : récifs, épaves, fort-épave aux voiles noires |
 | Le monde | sept zones de cavernes | sept zones d'un archipel d'épaves (section 3) |
-| Le chef | le roi démon, sur son trône, brandit le bâton | le capitaine Coque-Noire, bernard-l'ermite géant dont la coquille est une proue de navire, tient le bâton dans sa pince |
+| Le chef | le roi démon, sur son trône, brandit le bâton | le capitaine Coque-Noire, colosse à la barbe tressée et au manteau de voiles noires, brandit le bâton |
 | La reconquête | le roi tombe, la citadelle s'effondre, la lave engloutit le royaume | le capitaine tombe, la Grande Épave sombre, la brume se lève et **la lune revient** |
 | Le retour | le bâton remonte de terre sur la place dans une gerbe dorée | le bâton remonte sur son monument dans la même gerbe dorée, sous la lune. Bandeau : « Le bâton du fondateur revient sur la place » (inchangé) |
 
@@ -44,56 +44,58 @@ Le monument suit l'âge **du modèle** de la place (`plaza.age`), comme aujourd'
 | 5 Cités-Récifs | il flotte au centre d'un anneau du compas d'étoiles en néon violet, au-dessus d'un bassin de nacre | l'anneau éteint, le bassin sombre |
 
 ### Les textes qui disent le but (en face de [lore-enfers.md](lore-enfers.md), point 5)
-Le film du portail : « L'arche s'éveille · Au-delà, le bâton volé ». La bannière d'arrivée : « Le bâton du fondateur est tout au fond, dans la pince du capitaine Coque-Noire. » La frise nomme la dernière zone « Le bâton » avec l'icône du bâton (inchangée, halo bleu qui bat). L'objectif final : « Couler la Grande Épave et reprendre le bâton ».
+Le film du portail : « L'arche s'éveille · Au-delà, le bâton volé ». La bannière d'arrivée : « Le bâton du fondateur est tout au fond, aux mains du capitaine Coque-Noire. » La frise nomme la dernière zone « Le bâton » avec l'icône du bâton (inchangée, halo bleu qui bat). L'objectif final : « Couler la Grande Épave et reprendre le bâton ».
 
 ## 2. Les Écumeurs
 
+**Décision de l'auteur (11 déc. 2026) : les pirates sont humains.** La première version de cette bible proposait des crustacés : abandonnée.
+
 ### Qui ils sont
-Un équipage **inventé, venu de nulle part, et pas humain**. Derrière le mur de brume, à l'horizon où aucun navigateur ne va, s'étend la Mer d'Ombre. Tout ce qui s'y perd finit sur ses récifs : navires, cordages, cloches, objets de tous les âges et de tous les peuples. Ses habitants sont des **crabes, homards, crevettes et bernard-l'ermite** qui ont appris à piller. Ils portent des bouts de butin dépareillés : un bandeau, un foulard, un seau en casque, une cloche en coquille. Ils sont cartoon, un peu ridicules, jamais effrayants pour de vrai, comme les démons.
+Un équipage **humain, inventé, venu de nulle part, mêlé**. Derrière le mur de brume, à l'horizon où aucun navigateur ne va, s'étend la Mer d'Ombre. Tout ce qui s'y perd finit sur ses récifs : navires, cordages, cloches, objets de tous les âges. Les Écumeurs y sont nés, on ne sait de qui. Ils ne viennent d'aucun pays et ne ressemblent à aucun peuple réel : leurs habits sont **faits de voiles rapiécées gris-vert et de cordages goudronnés**, et ils portent du **butin dépareillé** en guise d'armure (une casserole en casque, un seau, une cloche, un bout de coque en bouclier). **Leurs yeux luisent d'un vert pâle** dans l'ombre des chapeaux et des foulards : c'est leur signe, celui de la brume, qui dit tout de suite qu'ils ne sont pas des marins ordinaires.
 
-Pourquoi des crustacés :
-- ils marchent sur la terre ferme : ils se battent comme les démons, sur les mêmes cases ;
-- aucun peuple réel ne s'y reconnaît : **ni colons, ni marins européens, ni voisins du Pacifique**. Le récit ne se lit pas comme une colonisation ;
-- le bernard-l'ermite qui vit dans une épave donne un capitaine qu'on n'oublie pas.
+Ils sont **cartoon**, comme les démons : grosses bottes à revers, têtes rondes, nez forts, barbes en broussaille et moustaches, ventres ronds ou silhouettes en fil de fer, gestes larges. Un peu ridicules, jamais effrayants pour de vrai. Leurs peaux sont de tons variés et mêlés, un peu grisés par la brume, sans traits pris à un peuple réel.
 
-Leur nom : **les Écumeurs** (EN « the Reavers »), du vieux « écumeur des mers ». Leur monde : **la Mer d'Ombre** (EN « the Shadow Sea »). Leur chef : **le capitaine Coque-Noire** (EN « Captain Blackhull »).
+Leur nom : **les Écumeurs** (EN « the Reavers »), du vieux « écumeur des mers ». Leur monde : **la Mer d'Ombre** (EN « the Shadow Sea »). Leur chef : **le capitaine Coque-Noire** (EN « Captain Blackhull »), nommé d'après la coque noire de goudron de son navire, la Grande Épave (nom validé par l'auteur, 11 déc. 2026).
 
 ### Ce qu'on évite
-- **La colonisation** : pas de galion à croix, pas de tricorne de marine, pas de conquistador, pas de mousquetaire, pas de pavillon d'un pays réel, pas de chaînes sur des gens, pas de verroterie ni de « troc », pas de mission. Leurs navires sont des épaves rafistolées qui mêlent toutes les époques (section « Navires »).
-- **Les animaux respectés des Polynésiens** : **pas de requin, pas de tortue, pas de raie, pas de baleine, pas d'anguille, pas de pieuvre** chez les méchants. Ce sont des ancêtres protecteurs, des figures de récits (Hina et l'anguille, la pieuvre des origines) ou des bêtes qu'on respecte (la raie et la baleine, voir les expéditions). Les crabes, homards, crevettes et bernacles ne posent pas ce problème.
-- **Les clichés de pirate** lourds : pas de rhum ni de bouteille, pas de crâne sur le drapeau, pas de planche au-dessus des requins, pas de jambe de bois. Un bandeau sur l'œil et un foulard suffisent.
-- **Le macabre** : les crânes et les cages pendues des Enfers deviennent des tonneaux, des ancres, des casiers et des lanternes. Les « carcasses » sont des carcasses de navires (membrures), jamais des os.
-- **Les tatouages recopiés** : ni sur les Écumeurs, ni sur les Mahina. Seulement des frises géométriques génériques (dents, chevrons, vagues), comme dans la bible du peuple.
-- **Le sacré** : l'arche et la Mer d'Ombre ne sont pas le Pō (le monde des morts polynésien). Les Écumeurs ne sont ni des morts ni des esprits, juste des pillards.
+- **La colonisation** : pas de galion à croix, pas d'uniforme ni de tricorne de marine, pas de conquistador, pas de mousquet de conquête, pas de pavillon d'un pays réel, pas de chaînes sur des gens, pas de verroterie ni de « troc », pas de mission, pas de carte qu'on plante. Les Écumeurs ne débarquent pas pour s'installer : ils pillent et repartent dans la brume. Leurs navires sont des épaves rafistolées (section « Navires »).
+- **Un « mélange » fait de costumes réels** : « mêlé » ne veut pas dire un collage de vêtements de peuples réels. Pas de turban, de kimono, de coiffe de plumes, de sombrero, de pareu ni de tapa chez les Écumeurs. Tout ce qu'ils portent vient de la mer : toile de voile, cordage, filet, goudron, butin de métal.
+- **Les animaux respectés des Polynésiens** : aucun requin, tortue, raie, baleine, anguille ou pieuvre chez les méchants, ni en dessin, ni en mascotte, ni sur le drapeau, ni en trophée. Ce sont des ancêtres protecteurs, des figures de récits (Hina et l'anguille, la pieuvre des origines) ou des bêtes qu'on respecte (la raie et la baleine, voir les expéditions). Pas de harpon non plus (il rappelle la chasse à la baleine).
+- **Les clichés de pirate** lourds : pas de rhum ni de bouteille, pas de crâne sur le drapeau, pas de planche au-dessus des requins, pas de perroquet, pas de jambe de bois ni de crochet. Un bandeau sur l'œil et un foulard suffisent.
+- **Le macabre** : les crânes et les cages pendues des Enfers deviennent des tonneaux, des ancres, des casiers et des lanternes. Les « carcasses » sont des carcasses de navires (membrures), jamais des os. Les Écumeurs vaincus tombent et disparaissent dans la brume, comme les démons.
+- **Les tatouages recopiés** : ni sur les Écumeurs, ni sur les Mahina. Pas de tatouage du tout chez les Écumeurs. Chez les Mahina, seulement des frises géométriques génériques (dents, chevrons, vagues), comme dans la bible du peuple.
+- **Le sacré** : l'arche et la Mer d'Ombre ne sont pas le Pō (le monde des morts polynésien). Les Écumeurs ne sont ni des morts, ni des esprits, ni des ancêtres : juste des pillards de la brume.
 
 ### Le drapeau
-Noir délavé, rapiécé, frangé. **Une pince de crabe blanche croisée avec une arête de poisson** (« la Pince et l'Arête »). Pas de crâne. Il remplace le trident de la bannière de la frise (`icons/hell/banniere.webp`) et flotte sur les forts-épaves, les mâts-vigies et la Grande Épave.
+Noir délavé, rapiécé, frangé. **Une arête de poisson blanche croisée avec un grappin** (« l'Arête et le Grappin »). Pas de crâne. Il remplace le trident de la bannière de la frise (`icons/hell/banniere.webp`) et flotte sur les forts-épaves, les mâts-vigies et la Grande Épave.
 
 ### Les unités, en face de chaque démon (mêmes statistiques)
-Mêmes ids (`DemonKind`), mêmes `DEMONS` (vie, dégâts, portée, allure, cadence, vue, rayon), mêmes `SCALE` et `CAP` : seuls le dessin, le nom et le projectile changent.
+Mêmes ids (`DemonKind`), mêmes `DEMONS` (vie, dégâts, portée, allure, cadence, vue, rayon), mêmes `SCALE` et `CAP` : seuls le dessin, le nom et le projectile changent. Les tailles suivent `SCALE` : les petits sont de petits gabarits (mousses), les gros des colosses cartoon, comme les démons. Les pièces articulées restent celles de `demonParts` (tête, buste, bras, jambes), sans cornes, crocs ni griffes.
 
 | Démon (id) | Vie, dégâts, portée | Écumeur (FR) | EN | Allure |
 |---|---|---|---|---|
-| diablotin (`imp`) | 30, 4, 0,5 | crabillon | crab-scamp | petit crabe rouge à foulard, un couteau dans la pince. Il court de côté (au lieu de flotter) |
-| brute (`brute`) | 130, 14, 0,6 | homard cogneur | brawler lobster | gros homard qui frappe avec une petite ancre |
-| archer de braise (`archer`) | 40, 7, 6 | crevette-pistolet | pistol shrimp | crevette au bandana, sa pince claque un jet d'eau (le projectile : une bulle qui éclate, pas de feu) |
-| démon-chef (`chief`) | 220, 16, 0,7 | crabe-sabre | sabre crab | crabe violoniste dont la grande pince est un sabre, gilet et foulard. C'est le second du capitaine, celui qui arrache le bâton |
-| gardien de la zone (`guardian`) | 650, 28, 0,9 | crabe-araignée | spider crab | crabe aux longues pattes, carapace couverte d'algues, une cloche de navire sur le dos |
-| roi des Enfers (`king`) | 1600 × 2,8, 40 × 1,35, 1,2 | capitaine Coque-Noire | Captain Blackhull | bernard-l'ermite géant dans une **proue de navire** en coquille (figure de proue brisée, hublots, un petit mât au drapeau). Le bâton dans sa grande pince. Un bicorne usé, pas un tricorne |
-| garde d'élite (`elite`) | 300, 18, 0,8 | garde de la Coque | Hull guard | bernard-l'ermite casqué d'une marmite, coquille de tonneau cerclé |
-| golem de lave (`golem`, Médiéval) | 340, 24, 0,8 | colosse de bernacles | barnacle colossus | tas de rochers et de bernacles qui marche, des cordages pendus |
-| démon cornu (`horned`, Industriel) | 620, 36, 0,9 | crabe-cuirassé | ironclad crab | gros crabe à plaques rivetées et petite chaudière qui fume dans le dos |
-| seigneur-démon (`lord`, Moderne) | 1100, 52, 1,0 | homard-scaphandrier | diver lobster | homard géant dans un scaphandre de cuivre à hublot |
-| titan infernal (`titan`, Futuriste) | 2200, 85, 1,3 | crabe-titan des abysses | abyssal titan crab | crabe colosse de ferraille et de corail, yeux de néon vert pâle (pas le violet des Mahina) |
+| diablotin (`imp`) | 30, 4, 0,5 | mousse | deckhand | petit gabarit maigre en foulard et culotte rapiécée, un couteau, une poêle en bouclier. Il court à petits bonds (au lieu de flotter) |
+| brute (`brute`) | 130, 14, 0,6 | cogneur | brawler | gros matelot à ventre rond et bras énormes, maillot rayé gris, il frappe avec une petite ancre |
+| archer de braise (`archer`) | 40, 7, 6 | lanceur de grappins | hook-slinger | maigre et long, chapeau mou, rouleau de corde à l'épaule : il fait tournoyer un petit grappin et le lance (le projectile : un grappin et sa corde, pas de feu) |
+| démon-chef (`chief`) | 220, 16, 0,7 | sabreur | cutlass mate | gilet de toile goudronnée, large ceinture, sabre courbe, bandeau sur l'œil. C'est **le second du capitaine**, celui qui arrache le bâton dans le film du vol |
+| gardien de la zone (`guardian`) | 650, 28, 0,9 | maître d'équipage | boatswain | colosse barbu, une cloche de navire en bouclier, une chaîne d'ancre en fléau, un sifflet au cou. Un par zone |
+| roi des Enfers (`king`) | 1600 × 2,8, 40 × 1,35, 1,2 | capitaine Coque-Noire | Captain Blackhull | le plus grand de tous, cartoon. Long manteau taillé dans des voiles noires goudronnées, bicorne usé (pas de tricorne) à plume grise, barbe noire tressée de cordelettes et de petites lanternes vertes, un **petit canon sanglé sur l'épaule**. Il tient **le bâton du fondateur** levé dans une main, un grand sabre dans l'autre |
+| garde d'élite (`elite`) | 300, 18, 0,8 | garde de la Coque | Hull guard | casque de marmite, cuirasse de tonneau cerclé de fer, grande gaffe. La garde du capitaine |
+| golem de lave (`golem`, Médiéval) | 340, 24, 0,8 | colosse des cales | hold colossus | énorme matelot couvert de bernacles et d'algues, des chaînes aux poignets, un mât brisé en massue |
+| démon cornu (`horned`, Industriel) | 620, 36, 0,9 | cuirassé à vapeur | steam ironclad | colosse dans une armure de chaudière rivetée qui fume, une hélice au dos |
+| seigneur-démon (`lord`, Moderne) | 1100, 52, 1,0 | scaphandrier géant | giant diver | colosse en scaphandre de cuivre à hublot, tuyaux, une ancre en masse |
+| titan infernal (`titan`, Futuriste) | 2200, 85, 1,3 | colosse de ferraille | scrap colossus | machine de guerre faite d'épaves, pilotée par un Écumeur dans une cabine de verre sur sa poitrine, yeux de néon vert pâle (pas le violet des Mahina) |
 
-**L'allure par âge** : comme les démons, chaque sorte a un seul dessin. L'âge se voit aux grosses sortes qui arrivent avec lui (`zoneTier`) et à leur butin : bernacles et cordages au Médiéval, chaudière à l'Industriel, scaphandre au Moderne, ferraille et néon au Futuriste.
+**L'allure par âge** : comme les démons, chaque sorte a un seul dessin. L'âge se voit aux colosses qui arrivent avec lui (`zoneTier`) et à leur butin, de plus en plus récent : bernacles et chaînes au Médiéval, chaudière et hélice à l'Industriel, scaphandre au Moderne, ferraille pilotée et néon au Futuriste. Les petits (mousse, cogneur, lanceur, sabreur) restent hors du temps : toile, corde, métal martelé.
 
-**Le combat du capitaine** (`KingFight`, mêmes phases, mêmes chiffres) : il invoque des crabillons (au lieu de diablotins). Ses boules de feu deviennent des **boulets de canon** tirés par les sabords de sa coquille (même cercle d'alerte, même rayon). En rage, les plaques de sol qui s'embrasent deviennent des **flaques de goudron qui fument** (même rougeoiement, même brûlure par ticks, couleur ambre sombre). Son cri fait trembler la vue (une corne de brume au lieu du rugissement).
+**Les gardiens** (`guardian`, un par zone, et ceux de la reprise d'une zone) : le maître d'équipage. Il se tient devant le fort-épave de sa zone et tombe avec lui (même règle qu'aujourd'hui). Pour qu'on le reconnaisse dans chaque zone, son foulard prend la couleur de l'ornement de la zone (corail, pierre de la corniche, bois des membrures, vert des coraux qui luisent) : un détail de teinte, sans nouvelle forme.
 
-**Les peintures de guerre** : la couleur d'équipe des Écumeurs reste le rouge des ennemis (cercle au sol, barre de vie `HELL_C`) : c'est une règle de lecture du combat, pas un habillage.
+**Le combat du capitaine** (`KingFight`, mêmes phases, mêmes chiffres) : il siffle et des **mousses** accourent (au lieu des diablotins invoqués, même nombre, même plafond). Ses boules de feu deviennent des **boulets du canon de son épaule** (même cercle d'alerte, même rayon, même retard). En rage, les plaques de sol qui s'embrasent deviennent des **flaques de goudron enflammé** (même rougeoiement, même brûlure par ticks). Son cri fait trembler la vue : il **souffle dans une corne de brume** au lieu de rugir.
+
+**La couleur d'équipe** : les Écumeurs gardent le rouge des ennemis (cercle au sol, barre de vie `HELL_C`) : c'est une règle de lecture du combat, pas un habillage.
 
 ### Navires
-Les Écumeurs n'ont pas de navire qui se bat : leurs navires sont du décor et des films. Ce sont des **épaves rafistolées** : une coque faite de morceaux de plusieurs coques (planches, tôle, bambou), des voiles rapiécées grises et brunes, des lanternes vertes, le drapeau de la Pince et l'Arête. Aucune silhouette de navire européen de conquête reconnaissable.
+Les Écumeurs n'ont pas de navire qui se bat : leurs navires sont du décor et des films. Ce sont des **épaves rafistolées** : une coque faite de morceaux de plusieurs coques (planches, tôle, bambou), des voiles rapiécées grises et brunes, des lanternes vertes, le drapeau de l'Arête et du Grappin. Aucune silhouette de navire européen de conquête reconnaissable. La Grande Épave, le navire du capitaine, a la coque noire de goudron qui lui donne son nom.
 
 ## 3. La carte : la Mer d'Ombre
 
@@ -121,7 +123,7 @@ Les articles comptent pour `zoneThe`, `zoneOf`, `zoneTo` : la Passe, les Récifs
 | Enfers (`HellSiteKind`) | Mer d'Ombre (FR) | EN | Allure |
 |---|---|---|---|
 | avant-poste (`outpost`) | poste de guet | lookout post | un mât planté dans le récif, son nid-de-pie, une couleuvrine. Il tire des boulets |
-| forge (`forge`) | vivier | crab pen | grand casier à crabes à moitié dans l'eau, d'où sortent les renforts (bulles au lieu d'étincelles). Même règle `FORGE_EVERY` |
+| forge (`forge`) | embarcadère | landing jetty | un ponton de planches sur pilotis, une chaloupe amarrée, un treuil et des lanternes : les renforts y débarquent de la brume (des chaloupes qui accostent au lieu des étincelles). Même règle `FORGE_EVERY` |
 | forteresse (`fortress`) | fort-épave | hulk fort | un navire échoué changé en fort : coque couchée, sabords, palissade de planches, drapeau. Un ornement par zone, comme aujourd'hui (corail, corniche, membrures, coraux qui luisent) |
 | tour de la citadelle (`spire`) | mât-vigie | crow's-nest mast | haut mât à hune et lanterne verte, autour du lagon intérieur |
 | citadelle (`kingdom`) | la Grande Épave | the Great Hulk | un grand navire de toutes les époques échoué sur son récif, ponts superposés, voiles noires en lambeaux, lanternes. C'est elle qu'on coule |
@@ -162,21 +164,21 @@ Inchangée : elle est déjà mahina aux âges 1 et 2 ([civ-polynesiens.md](civ-p
 
 Méthode de l'auteur (Google Flow gratuit, 720p, 50 crédits par jour) : **d'abord une image fixe** (gratuite) faite avec les références, **puis l'animer** en la donnant comme image de départ. Plans de 8 s. Puis la recette de [lore-enfers.md](lore-enfers.md), « La vidéo » : images en PNG 1280 × 720, Real-ESRGAN ×2, remontage 1920 × 1080 à 24 images/s, fondus, WebM VP9 (`out_range=tv`, `-color_range tv`) et MP4 H.264, muets, sous 25 Mio chacun.
 
-**Les références** : de vrais modèles du jeu sur fond crème, rendus au studio (`.claude/studio/`) : le bâton mahina seul, son monument de l'âge 1, la place des danses mahina, le crabe-sabre, deux crabillons, le capitaine, un fort-épave, la grande pirogue double. À faire à la vague 2, rangées dans `.claude/maquettes-hud/pirates/` (hors dépôt). Leçon du vol des Ceioniens : Veo raccorde mal des plans faits à part et perd l'objet dès qu'il y a de l'action. Donc **peu de plans**, et le plan d'action part d'une image où la pagaie est déjà dans la pince.
+**Les références** : de vrais modèles du jeu sur fond crème, rendus au studio (`.claude/studio/`) : le bâton mahina seul, son monument de l'âge 1, la place des danses mahina, le sabreur, deux mousses, le capitaine, un fort-épave, la grande pirogue double. À faire à la vague 2, rangées dans `.claude/maquettes-hud/pirates/` (hors dépôt). Leçon du vol des Ceioniens : Veo raccorde mal des plans faits à part et perd l'objet dès qu'il y a de l'action. Donc **peu de plans**, et le plan d'action part d'une image où le bâton est déjà dans la main du sabreur.
 
 ### Le vol (`STAFF_FILM` de la partie mahina, ≈ 10 s, deux plans)
 1. **La place au clair de lune** (≈ 3,5 s) : la place des danses mahina la nuit, le bâton sur son paepae, sa pierre bleue qui luit, la lune ronde au-dessus du lagon. La brume commence à rouler sur l'eau. Bandeau : « Le bâton du fondateur · Planté le premier jour du village » (inchangé).
-2. **Le vol** (≈ 7 s), image de départ : le crabe-sabre tient déjà le bâton, devant le paepae, la brume tout autour, un navire rapiécé aux lanternes vertes dans le lagon derrière. Il détale de côté vers l'eau, la brume l'avale et se retire, le paepae est vide, la lune revient à moitié. Bandeaux : « Les Écumeurs surgissent de la brume · Ils emportent le bâton », puis « Le bâton est en Mer d'Ombre · Au-delà de l'arche, chez le capitaine Coque-Noire ».
+2. **Le vol** (≈ 7 s), image de départ : le sabreur tient déjà le bâton, devant le paepae, la brume tout autour, un navire rapiécé aux lanternes vertes dans le lagon derrière. Il court vers l'eau, la brume l'avale et se retire, le paepae est vide, la lune revient à moitié. Bandeaux : « Les Écumeurs surgissent de la brume · Ils emportent le bâton », puis « Le bâton est en Mer d'Ombre · Au-delà de l'arche, chez le capitaine Coque-Noire ».
 
-Prompt de l'image fixe du plan 2 (à ajuster avec les références) : *Low-poly stylized 3D game scene at night, moonlit Polynesian-inspired village plaza with a small black basalt platform, a cartoon red crab pirate with a sword-shaped claw and a headscarf holding a tall carved wooden orator's staff with black and red lashings, two feathers and a glowing blue stone on top, thick grey-green sea fog rolling in, a patched ramshackle ship with green lanterns in the lagoon behind, soft blue light, no humans, no skulls, no European flags.*
+Prompt de l'image fixe du plan 2 (à ajuster avec les références) : *Low-poly stylized 3D game scene at night, moonlit Polynesian-inspired village plaza with a small black basalt platform, a cartoon pirate with a grey-green patched canvas vest, a headscarf, an eye patch, pale green glowing eyes and a curved cutlass, holding a tall carved wooden orator's staff with black and red lashings, two feathers and a glowing blue stone on top, thick grey-green sea fog rolling in, a patched ramshackle ship with green lanterns in the lagoon behind, soft blue light, no villagers, no skulls, no tattoos, no national flags, no galleon.*
 
-Prompt de l'animation : *The crab scuttles sideways toward the water carrying the staff, the fog swallows it and slowly withdraws, revealing the empty platform, the moon reappears through the mist. Slow camera, no cuts.*
+Prompt de l'animation : *The pirate runs toward the water carrying the staff, the fog swallows it and slowly withdraws, revealing the empty platform, the moon reappears through the mist. Slow camera, no cuts.*
 
-**Le remplacement en direct** (`THEFT_PLAN`, s'il n'y a pas de film, ou s'il est illisible) : la place peut être loin de l'eau, donc pas de navire en direct. Les mêmes plans : `calm` (la vue descend vers le bâton, le ciel s'assombrit), `rift` devient la **brume** (un nuage gris-vert qui roule au sol, à la place de la faille, au même endroit), `demons` (un crabe-sabre, un homard cogneur et un crabillon sortent de la brume, le crabe-sabre arrache le bâton et le brandit), `gone` (ils rentrent dans la brume, qui se dissipe). Sons : vagues et corne de brume au lieu de grondement et de rugissement.
+**Le remplacement en direct** (`THEFT_PLAN`, s'il n'y a pas de film, ou s'il est illisible) : la place peut être loin de l'eau, donc pas de navire en direct. Les mêmes plans : `calm` (la vue descend vers le bâton, le ciel s'assombrit), `rift` devient la **brume** (un nuage gris-vert qui roule au sol, à la place de la faille, au même endroit), `demons` (un sabreur, un cogneur et un mousse sortent de la brume, le sabreur arrache le bâton et le brandit), `gone` (ils rentrent dans la brume, qui se dissipe). Sons : vagues et corne de brume au lieu de grondement et de rugissement.
 
 ### La traversée de l'arche (`PORTAL_FILM` de la partie mahina, ≈ 16 à 20 s, deux plans)
 1. **L'arche** (8 s) : la grande pirogue double mahina, voile en pince de crabe, file vers l'arche de corail noir sur l'île au large. Le remous de brume s'allume dans l'arche. Bandeau : « L'arche s'éveille · Au-delà, le bâton volé ».
-2. **La Mer d'Ombre** (8 s), image de départ : la pirogue sort de la brume sur une mer sombre. Récifs, épaves échouées, un fort-épave aux voiles noires et au drapeau de la Pince et l'Arête au loin, la lune voilée. Fondu au noir de 1,2 s, d'où part le direct (`PORTAL_LIVE`, inchangé : « La Mer d'Ombre · La Passe de brume »).
+2. **La Mer d'Ombre** (8 s), image de départ : la pirogue sort de la brume sur une mer sombre. Récifs, épaves échouées, un fort-épave aux voiles noires et au drapeau de l'Arête et du Grappin au loin, la lune voilée. Fondu au noir de 1,2 s, d'où part le direct (`PORTAL_LIVE`, inchangé : « La Mer d'Ombre · La Passe de brume »).
 
 **Le remplacement** (`PORTAL_FALLBACK`) : le même fondu, avec un tourbillon gris-vert et bleu nuit au lieu du violet, magenta et orange.
 
@@ -191,6 +193,23 @@ Elle se joue déjà dans le jeu, sans film : on garde le direct et on l'habille 
 
 ### La musique
 Mêmes scènes (`theft`, `portal`, `hell`, `king`), un aiguillage par peuple. Morceaux libres de droits (CC BY ou domaine public, comme Kevin MacLeod), **instrumentaux**, avec de la mer dedans : percussions de bois, cordes graves, cuivres sourds, un peu de bizarrerie cartoon pour les Écumeurs. Pas de chant de marins européen ni de « shanty » à paroles. **Une sélection est proposée à l'auteur avant tout téléchargement**, comme pour la musique des âges 0 à 2 ([civ-polynesiens.md](civ-polynesiens.md), section 10). Le morceau de la fin (« Egmont », scène `king`) peut rester : il est neutre.
+
+**La sélection à écouter** (11 déc. 2026, demandée par l'auteur) : dix morceaux de Kevin MacLeod (incompetech.com), aucun déjà utilisé dans le jeu. Licence lue sur incompetech : Creative Commons By Attribution 4.0 (CC BY 4.0), comme ses autres morceaux du jeu. Chaque mp3 répond, **rien n'est téléchargé**. Les morceaux n'ont pas été écoutés : le caractère vient des fiches du catalogue. Les pages de morceau se remplissent en JavaScript : les ouvrir dans un navigateur pour revoir la licence. Écartés : « Creeping to Ship » (mp3 introuvable), « Secret of Tiki Island » et « Spellbound » (voix), « Clash Defiant » (chœur, trop lourd).
+
+| Moment | Morceau | Durée | Écouter | Caractère (d'après la fiche) |
+|---|---|---|---|---|
+| La Mer d'Ombre | « The Path of the Goblin King » | 3:26 | [page](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100873) · [mp3](https://incompetech.com/music/royalty-free/mp3-royaltyfree/The%20Path%20of%20the%20Goblin%20King.mp3) | cordes, flûte, clarinette, hautbois, célesta : sombre mais espiègle, boucle bien |
+| La Mer d'Ombre | « Myst on the Moor » | 3:49 | [page](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600007) · [mp3](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Myst%20on%20the%20Moor.mp3) | percussions, marimba de verre, flûtes : la brume et la nuit, reste léger |
+| La Mer d'Ombre (réserve) | « Comfortable Mystery » | 3:56 | [page](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100287) · [mp3](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Comfortable%20Mystery.mp3) | piano électrique seul, lent et étrange : à alterner avec les deux autres |
+| Les combats | « Netherworld Shanty » | 3:15 | [page](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100138) · [mp3](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Netherworld%20Shanty.mp3) | accordéon, flûte irlandaise, kalimba, basson : petite marche cartoon et discordante, sans paroles malgré son titre |
+| Les combats | « Celtic Impulse » | 2:38 | [page](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100297) · [mp3](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Celtic%20Impulse.mp3) | dulcimer, harpe, bouzouki, flûte : air folk entraînant, sans orchestre lourd |
+| Les combats | « Darkling » | 2:50 | [page](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700050) · [mp3](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Darkling.mp3) | cordes, flûtes, percussions : poussé, boucle, pour le duel contre le capitaine |
+| Les combats (réserve) | « Mischief Maker » | 3:22 | [page](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700009) · [mp3](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Mischief%20Maker.mp3) | virginal, xylophone, batterie : le plus comique |
+| Le vol et l'arche | « The Other Side of the Door » | 2:48 | [page](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100744) · [mp3](https://incompetech.com/music/royalty-free/mp3-royaltyfree/The%20Other%20Side%20of%20the%20Door.mp3) | harpe, hautbois, flûte, cordes : du mystère à l'élan. Recommandé : le seul qui contient la tension et le départ |
+| Le vol et l'arche | « Hidden Agenda » | 2:15 | [page](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200102) · [mp3](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Hidden%20Agenda.mp3) | violoncelles, basson, xylophone : le rôdeur de nuit, sans départ en mer (à enchaîner) |
+| Le vol et l'arche | « Sneaky Snitch » | 2:17 | [page](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100772) · [mp3](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Sneaky%20Snitch.mp3) | hautbois, cordes, caisse claire : le vol le plus cartoon, sans départ en mer |
+
+Pour le vol et l'arche, le passage d'environ 30 s qui va de la tension à l'élan est à repérer à l'oreille. Le choix fait, le crédit va dans `docs/audio.md` et l'écran des crédits, comme les autres morceaux de Kevin MacLeod.
 
 ### Les textes
 Tous passent par `tr()` ou `localize`, la traduction anglaise dans `src/i18n/en/` ([traduction.md](traduction.md)). **Pas de « ; »** dans les textes du jeu, en français comme en anglais. L'aiguillage se fait comme les noms des troupes (`MAHINA_TROOPS`, `byCiv` de `src/i18n/data.ts`) : chaque phrase qui change a sa version mahina. Pas de remplacement mot à mot : le genre et les articles changent (« le roi » → « le capitaine », « la citadelle » → « la Grande Épave », « les Enfers » → « la Mer d'Ombre »).
@@ -236,15 +255,15 @@ Chaque vague se fait sur la branche du chef de chantier, se fusionne seule et la
 - Critère de fin : une partie mahina du grand choix à la victoire ne parle plus que des Écumeurs et du bâton. Planche des six monuments, le bâton mahina à côté du bâton de tous.
 
 **Vague 2 : l'équipage**
-- Les onze Écumeurs (`pirateParts` à côté de `demonParts`, mêmes pièces articulées, mêmes pivots, mêmes `SCALE` et `CAP`), leurs projectiles (bulle de la crevette-pistolet, boulet du capitaine et des postes de guet), les flaques de goudron et les sons (corne de brume, vagues).
+- Les onze Écumeurs (`pirateParts` à côté de `demonParts`, mêmes pièces articulées, mêmes pivots, mêmes `SCALE` et `CAP`), leurs projectiles (grappin du lanceur, boulet du canon du capitaine et des postes de guet), les flaques de goudron et les sons (corne de brume, vagues).
 - Le vol en direct (`StaffStage`) : la brume au lieu de la faille, le trio d'Écumeurs.
 - Les images de référence pour les films (section 4).
-- Critère de fin : planche des onze unités avec deux soldats mahina pour l'échelle, une bataille de la zone 1 vue en jeu, images par seconde d'une grosse bataille (moyenne, part sous 50 et sous 30, pire 1 %) égales à celles des démons.
+- Critère de fin : planche des onze unités avec deux soldats mahina pour l'échelle (vérifier qu'aucun Écumeur ne se lit comme un peuple réel), une bataille de la zone 1 vue en jeu, images par seconde d'une grosse bataille (moyenne, part sous 50 et sous 30, pire 1 %) égales à celles des démons.
 
 **Vague 3 : les bastions et l'arche**
-- Poste de guet, vivier, fort-épave et ses cinq ornements de zone, mât-vigie, Grande Épave (`hellSites.ts`).
+- Poste de guet, embarcadère, fort-épave et ses cinq ornements de zone, mât-vigie, Grande Épave (`hellSites.ts`).
 - L'arche de corail noir et son remous sur l'île, la contamination en brume et algues noires, le fondu de remplacement du portail.
-- La frise : sept médaillons et la bannière à la Pince et l'Arête (`public/icons/hell/`, version mahina), à faire dans ChatGPT au style minimaliste des dioramas, découpés par `.claude/decoupe-enfers.py`.
+- La frise : sept médaillons et la bannière à l'Arête et au Grappin (`public/icons/hell/`, version mahina), à faire dans ChatGPT au style minimaliste des dioramas, découpés par `.claude/decoupe-enfers.py`.
 - Critère de fin : planche des bastions par zone, frise vue aux trois tailles d'écran (1366 × 768, 1280 × 720, 1024 × 768).
 
 **Vague 4 : la Mer d'Ombre**
@@ -260,16 +279,20 @@ Chaque vague se fait sur la branche du chef de chantier, se fusionne seule et la
 
 ## 8. Les questions à trancher par l'auteur
 
-1. **Qui sont les pirates ?** Recommandation : **un équipage de crustacés cartoon** (crabes, homards, crevettes, bernard-l'ermite), les Écumeurs. Ils marchent, ne ressemblent à aucun peuple réel et évitent toute lecture coloniale. L'autre voie : des pillards humains inventés, mêlés, venus de partout. Plus « pirates », mais plus risqués (on y verra vite des marins européens ou des voisins du Pacifique).
+1. **Qui sont les pirates ?** **Tranché par l'auteur le 11 déc. 2026 : des humains**, pas des crustacés (ma recommandation). Un équipage inventé, mêlé, venu de nulle part, un peu cartoon, avec les mêmes garde-fous (section 2).
 2. **La relique** : **tranché par l'auteur le 11 déc. 2026 : « on garde le bâton »**. Ma recommandation était la pagaie du fondateur. La relique reste le bâton du fondateur, dessiné en bâton d'orateur sculpté dans une partie mahina, et le chef le plante dans le sable à la fin du plan 2 de l'ouverture mahina.
-3. **Le portail et la fin** : décidés « neutres » le 11 déc. 2026. Avec les pirates, ils ne le sont plus (les démons du film du portail ne collent pas). Recommandation : **les habiller aussi** (traversée de l'arche refaite, chute en direct habillée).
-4. **Les noms** : recommandation, **la Mer d'Ombre**, **les Écumeurs**, **le capitaine Coque-Noire**, **la Grande Épave**, et les noms des zones et des unités des sections 2 et 3. À changer librement.
+3. **Le portail et la fin** : **tranché par l'auteur le 11 déc. 2026 : on les habille** (traversée de l'arche refaite, chute en direct habillée). Ils ne restent pas neutres, contrairement à ce que disait [civ-polynesiens.md](civ-polynesiens.md) le matin même.
+4. **Les noms** : **tranché pour le capitaine le 11 déc. 2026** (« Capitaine Coque-Noire, pas mal ») : le nom reste, pour un capitaine humain, d'après la coque noire de son navire. La Mer d'Ombre, les Écumeurs et la Grande Épave restent tant que l'auteur ne dit rien contre, comme les noms des zones et des unités des sections 2 et 3.
 5. **La chute du capitaine** : recommandation, **la garder en direct** dans le jeu, habillée (vague 4), sans film à faire. L'autre voie : un film de 8 s de la Grande Épave qui sombre avant le direct (un plan Flow de plus).
 6. **Quand ouvrir le peuple à tous ?** Recommandation : **ne pas attendre tout le chantier**, mais faire au moins la vague 1 avant d'ouvrir (`CIV_OPEN`), pour qu'un joueur ne voie pas son village passer des démons aux Écumeurs en pleine partie (textes, monument du bâton). Les vagues 2 à 5 arrivent ensuite comme un bonus, sans rien casser.
-7. **La musique** : recommandation, des morceaux instrumentaux libres, mer et percussions de bois, sans chant de marins, et garder « Egmont » pour la fin. Une sélection d'abord, comme pour les âges.
+7. **La musique** : **l'auteur veut écouter avant de choisir** (11 déc. 2026). La sélection, avec un lien d'écoute par morceau, est en section 5. Ma recommandation : « The Path of the Goblin King » et « Myst on the Moor » pour la Mer d'Ombre, « Netherworld Shanty » et « Darkling » pour les combats, « The Other Side of the Door » pour le vol et l'arche, et garder « Egmont » pour la fin.
 8. **Le trophée et la récompense** : recommandation, **la cloche de la Grande Épave** à la place de la couronne du roi sur la place, et **la forge des épaves** à la place de la forge infernale (mêmes effets).
 
 ## 9. Les retours de l'auteur
 (à remplir à la validation de la bible, puis à chaque vague)
 
 - 11 déc. 2026, la relique (question 2) : « on garde le bâton ». Pas de pagaie : le bâton du fondateur reste, dessiné en bâton d'orateur sculpté, planté dans le sable par le chef à la fin du plan 2 de l'ouverture mahina. Les sept autres questions attendent.
+- 11 déc. 2026, les pirates (question 1) : des **humains**, plus des crustacés. Un équipage inventé, mêlé, venu de nulle part, un peu cartoon, jamais lisible comme une colonisation (ni galion, ni pavillon d'un pays réel, pas de crâne, pas de tatouage recopié, aucun animal respecté par les Polynésiens chez les méchants).
+- 11 déc. 2026, le portail et la fin (question 3) : on les habille, ils ne restent pas neutres.
+- 11 déc. 2026, les noms (question 4) : « Capitaine Coque-Noire, pas mal ». Le nom reste, pour un capitaine humain nommé d'après la coque noire de son navire. Les autres noms restent tant qu'il ne dit rien contre.
+- 11 déc. 2026, la musique (question 7) : il veut écouter avant de choisir. Une sélection de morceaux composés par des gens, libres de droits, avec un lien d'écoute chacun, est en section 5. Rien n'est téléchargé.
