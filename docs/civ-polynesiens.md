@@ -1,6 +1,6 @@
 # Civilisation jouable : les Polynésiens (la bible)
 
-> Fichiers : `src/civ.ts` (le peuple joué, `CIV_OPEN`, noms des âges et des bâtiments, `CIV_DONE`), `src/render/models/civ-polynesiens.ts` (palettes, table de recoloration `civTint`, modèles `mahinaModel` ; un dossier au-delà de 2 000 lignes), `src/render/models.ts` (`getModel` aiguille), `src/render/parts.ts` (`setTint`), `src/world/world.ts` (`world.civ`), `src/i18n/data.ts` (`byCiv` : noms selon le peuple), `src/sim/blason.ts` (formes et symboles des Mahina), `src/ui/ui.ts` (le choix « Peuple » au bac à sable)
+> Fichiers : `src/civ.ts` (le peuple joué, `CIV_OPEN`, noms des âges et des bâtiments, `CIV_DONE`), `src/render/models/civ-polynesiens.ts` (table de recoloration `civTint`, aiguillage `mahinaModel`), `src/render/models/mahina/kit.ts` (palettes et formes signatures communes), `src/render/models/mahina/vagueN.ts` (les modèles d'une vague), `src/civ-mahina/vagueN.ts` (ses paires dessinées et ses noms), `src/render/models.ts` (`getModel` aiguille), `src/render/parts.ts` (`setTint`), `src/world/world.ts` (`world.civ`), `src/i18n/data.ts` (`byCiv` : noms selon le peuple), `src/sim/blason.ts` (formes et symboles des Mahina), `src/ui/ui.ts` (le choix « Peuple » au bac à sable)
 > Tests : `tests/civ-polynesiens.test.ts` (sauvegarde, âges, blason, palette, couverture et budgets), `tests/mesureAudience.test.ts` (le peuple dans le signal)
 > Voir aussi : skill `nouvelle-civilisation` (la méthode), skill `nouveau-batiment` (chaque modèle), [iles.md](iles.md) (Sablais et Jadéens), [rendu-modeles.md](rendu-modeles.md), [batiments-catalogue.md](batiments-catalogue.md), [blason.md](blason.md)
 
@@ -247,6 +247,8 @@ Vague 1, **faite le 11 déc. 2026** (18 modèles, `mahinaModel`) :
 - **Carrière** : pierrier de basalte et tailleur d'herminettes (0) ; taille du basalte, orgues et traîneau tiré à la corde (1) ; carrière de corail, chèvre de levage, four à chaux (2).
 - Noms (`MAHINA_NAMES`) : Fare de palmes, Fare sur paepae, Fare pote’e, Maison de corail, Résidence à grand toit, Tour-récif ; Place des danses, Grande place des fêtes, Marché couvert ; Coupe des cocotiers ; Taille du basalte, Carrière de corail.
 - Planche : le studio du projet (`.claude/studio/`, `?civ=polynesiens&planche=<nom>&list=<âge>:house#0,…,house@eu`), l'image enregistrée par `.claude/studio/save-server.mjs`.
+
+**Une vague, un fichier** (pour que plusieurs sessions avancent en parallèle sans conflit) : les modèles dans `src/render/models/mahina/vagueN.ts`, qui exporte `draw(F, kind, age, o, size)` (vrai s'il a dessiné la paire) ; ses paires (`DONE`) et ses noms (`NAMES`) dans `src/civ-mahina/vagueN.ts`. Les deux dossiers sont chargés d'eux-mêmes (`import.meta.glob`) : on ne touche ni `civ-polynesiens.ts` ni `civ.ts`. Les formes partagées vont dans `mahina/kit.ts` (palettes `P0` à `P5`, repère `Fr`, `shell`, `fareRoof`, `paepae`, `stilts`, `carvedPost`, `tapa`, `vaa`, `umu`, `fareBody`, `granary`, `ironRoof`, `hullRoof`, `nacreShell`, `solarSail`…) : une forme ajoutée là sert à tous, une forme retouchée là se revoit sur les planches de toutes les vagues. Seule la traduction anglaise des noms se partage (`i18n/en/catalog.ts`, à la fin).
 
 | Vague | Modèles | Nombre |
 |---|---|---|

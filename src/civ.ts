@@ -42,29 +42,27 @@ export const MAHINA_AGES: { name: string; tagline: string }[] = [
   { name: 'Les Cités-Récifs', tagline: 'Cités-récifs, nacre et voiles solaires' },
 ];
 
-/**
- * Les noms des bâtiments des Mahina, par âge, pour les sortes qui en changent (une case vide : le nom européen reste).
- * Chaque vague ajoute ceux de ses bâtiments (la bible, section 5) : un nom mahina sur un modèle encore européen tromperait.
- * Localisés dans `i18n/data.ts`
- */
-export const MAHINA_NAMES: Partial<Record<KindId, string[]>> = {
-  // vague 1
-  house: ['Fare de palmes', 'Fare sur paepae', 'Fare pote’e', 'Maison de corail', 'Résidence à grand toit', 'Tour-récif'],
-  gather: ['', 'Place des danses', 'Grande place des fêtes', 'Marché couvert', '', ''],
-  lumber: ['', 'Coupe des cocotiers', '', '', '', ''],
-  quarry: ['', 'Taille du basalte', 'Carrière de corail', '', '', ''],
-};
+/** Les fichiers des vagues des Mahina (`src/civ-mahina/vagueN.ts`), chacun avec ses paires dessinées et ses noms */
+type Wave = { DONE: Partial<Record<KindId, number[]>>; NAMES: Partial<Record<KindId, string[]>> };
+const WAVES = Object.values(import.meta.glob<Wave>('./civ-mahina/vague*.ts', { eager: true }));
 
 /**
- * Les paires sorte × âge que les Mahina ont déjà dessinées (`models/civ-polynesiens.ts`). Les autres prennent le modèle
- * européen à la palette du peuple (`MAHINA_TINT`). Sert à l'aiguillage, au test de couverture et à la planche
+ * Les noms des bâtiments des Mahina, par âge, pour les sortes qui en changent (une case vide : le nom européen reste).
+ * Chaque vague ajoute ceux de ses bâtiments (la bible, section 5) dans son fichier : un nom mahina sur un modèle encore
+ * européen tromperait. Localisés dans `i18n/data.ts`
  */
-export const CIV_DONE: Record<Exclude<Civ, 'europe'>, Partial<Record<KindId, number[]>>> = {
-  polynesiens: {
-    // vague 1
-    house: [0, 1, 2, 3, 4, 5], gather: [0, 1, 2, 3, 4, 5], lumber: [0, 1, 2], quarry: [0, 1, 2],
-  },
-};
+export const MAHINA_NAMES: Partial<Record<KindId, string[]>> = Object.assign({}, ...WAVES.map((w) => w.NAMES));
+
+/**
+ * Les paires sorte × âge que les Mahina ont déjà dessinées (`models/mahina/vagueN.ts`). Les autres prennent le modèle
+ * européen à la palette du peuple (`civTint`). Sert à l'aiguillage, au test de couverture et à la planche. Deux vagues
+ * peuvent dessiner la même sorte à des âges différents : leurs âges s'ajoutent
+ */
+export const CIV_DONE: Record<Exclude<Civ, 'europe'>, Partial<Record<KindId, number[]>>> = { polynesiens: {} };
+for (const w of WAVES) for (const [k, ages] of Object.entries(w.DONE) as [KindId, number[]][]) {
+  const d = CIV_DONE.polynesiens;
+  d[k] = [...new Set([...(d[k] ?? []), ...ages])].sort((x, y) => x - y);
+}
 
 /** La paire a son modèle propre chez ce peuple */
 export const civDone = (c: Civ, kind: KindId, age: number) => c !== 'europe' && !!CIV_DONE[c][kind]?.includes(age);
