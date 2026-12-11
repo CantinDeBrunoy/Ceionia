@@ -808,48 +808,49 @@ function fightStage(F: Fr, u: number, w: number, h = 0.36) {
 
 /** La grande porte sculptée rouge du pā (waharoa) : deux montants à figures, le linteau, la tête au-dessus */
 function paGate(F: Fr, u: number, w: number, h = 0.44) {
-  const G = F.sub(u, 0, w);
+  // f : les montants s'épaississent avec la hauteur de la porte
+  const G = F.sub(u, 0, w), f = Math.max(1, h / 0.5);
   for (const s of [-1, 1]) {
-    G.box(0.05, h, 0.04, s * 0.1, 0, 0, PA.red);
-    for (let k = 0; k < 3; k++) { G.sphere(0.024, s * 0.1, h * (0.25 + k * 0.28), 0.02, PA.redD, 1.1); G.add(new THREE.CircleGeometry(0.006, 5), s * 0.1 + 0.008, h * (0.27 + k * 0.28), 0.043, P1.nacre); }
+    G.box(0.05 * f, h, 0.04 * f, s * 0.1 * f, 0, 0, PA.red);
+    for (let k = 0; k < 3; k++) { G.sphere(0.024 * f, s * 0.1 * f, h * (0.25 + k * 0.28), 0.02 * f, PA.redD, 1.1); G.add(new THREE.CircleGeometry(0.006 * f, 5), s * 0.1 * f + 0.008 * f, h * (0.27 + k * 0.28), 0.043 * f, P1.nacre); }
   }
-  G.box(0.3, 0.05, 0.05, 0, h, 0, PA.red);
-  G.box(0.04, 0.08, 0.03, 0, h + 0.05, 0, PA.redD);
-  G.sphere(0.03, 0, h + 0.15, 0, PA.red, 1.2);
-  for (const s of [-1, 1]) G.add(new THREE.CircleGeometry(0.007, 5), s * 0.012, h + 0.155, 0.03, P1.nacre);
+  G.box(0.3 * f, 0.05 * f, 0.05 * f, 0, h, 0, PA.red);
+  G.box(0.04 * f, 0.08 * f, 0.03 * f, 0, h + 0.05 * f, 0, PA.redD);
+  G.sphere(0.03 * f, 0, h + 0.15 * f, 0, PA.red, 1.2);
+  for (const s of [-1, 1]) G.add(new THREE.CircleGeometry(0.007 * f, 5), s * 0.012 * f, h + 0.155 * f, 0.03 * f, P1.nacre);
 }
 
 function landmark2(F: Fr) {
-  const seed = 3200, th = 0.17;
+  const seed = 3200, th = 0.24;
   sand(F, seed, 6, 0.88);
   // le grand pā sur sa colline : les trois mêmes gradins que la résidence aux autres âges, ici en hautes terrasses de terre
-  // herbue aux talus raides, qui montent à un demi-lot
+  // herbue aux talus raides, qui montent aux trois quarts d'un lot : il doit se voir de loin comme un château
   const T: [number, number, number][] = [[1.84, 1.36, -0.22], [1.38, 0.98, -0.36], [0.94, 0.66, -0.47]];
   let y = 0;
   T.forEach(([wd, d, w], i) => { terrace(F.sub(0, y, 0), 0, w, wd, d, th, seed + i, i === 0); y += th; });
-  // la double palissade : celle du bas, coupée par la grande porte sculptée rouge, et celle du haut autour du sommet
-  palisade(F, [[-0.12, 0.6], [-0.96, 0.6]], 0.22, 0.12, 7);
-  palisade(F, [[-0.96, -0.96], [0.96, -0.96], [0.96, 0.6], [0.12, 0.6]], 0.22, 0.12, 7);
-  paGate(F, 0, 0.6, 0.56);
-  palisade(F.sub(0, th * 2, 0), [[-0.5, -0.12], [-0.5, -0.82], [0.5, -0.82], [0.5, -0.12]], 0.16, 0.12, 6);
-  // au sommet, la maison du chef à pignon et porche, le grand poteau sculpté (pou) et le mât à bannière qui se voient de loin
+  // la double palissade de hauts pieux : celle du bas, coupée par la grande porte sculptée rouge, et celle du haut
+  palisade(F, [[-0.14, 0.6], [-0.96, 0.6]], 0.34, 0.12, 6);
+  palisade(F, [[-0.96, -0.96], [0.96, -0.96], [0.96, 0.6], [0.14, 0.6]], 0.34, 0.12, 6);
+  paGate(F, 0, 0.6, 0.86);
+  palisade(F.sub(0, th * 2, 0), [[-0.5, -0.12], [-0.5, -0.82], [0.5, -0.82], [0.5, -0.12]], 0.24, 0.12, 5);
+  // au sommet, la grande maison du chef à pignon et porche, le grand poteau sculpté (pou) et le mât à bannière
   const S = F.sub(0, y, 0);
-  whare(S, 0, -0.52, { wd: 0.48, d: 0.48, h: 0.22, porch: 0.13 });
-  carvedPost(S, -0.36, -0.3, 0.58, 0.032);
-  banner(S, 0.36, -0.3, 0.62);
-  // les plates-formes de combat : deux aux coins du haut, une au-dessus de la porte, toutes plus hautes que le château n'a de remparts
-  for (const s of [-1, 1]) fightStage(F.sub(0, th * 2, 0), s * 0.6, -0.72, 0.5);
-  fightStage(F.sub(0, th, 0), 0.78, 0.34, 0.66);
+  whare(S, 0, -0.5, { wd: 0.66, d: 0.6, h: 0.3, porch: 0.16 });
+  carvedPost(S, -0.4, -0.22, 0.9, 0.04);
+  banner(S, 0.4, -0.22, 0.95);
+  // les plates-formes de combat : deux aux coins du haut, une au-dessus de la porte
+  for (const s of [-1, 1]) fightStage(F.sub(0, th * 2, 0), s * 0.6, -0.72, 0.62);
+  fightStage(F.sub(0, th, 0), 0.78, 0.34, 0.8);
   // la deuxième terrasse : les tambours d'alarme ; le chef et l'orateur devant la porte d'en haut
   const M = F.sub(0, th * 2, 0);
   for (let i = 0; i < 2; i++) drum(M, 0.32 + i * 0.1, 0.02, 0.12 - i * 0.02);
   M.fig(0.12, 0.04, cloth(2, 4), 0, true);
   M.fig(-0.16, 0.06, cloth(2, 1), 0.3, false, 'cheer');
-  // en bas : les gardes à la porte, les torches, les bannières, le chemin vers la porte, le chien
-  for (const s of [-1, 1]) { F.fig(s * 0.2, 0.7, cloth(2, 3), 0); torch(F, s * 0.26, 0.66, 0.32); }
-  for (const [x, z] of [[-0.86, 0.74], [-0.84, -0.84], [0.84, -0.84]] as [number, number][]) banner(F, x, z, 0.8);
-  F.box(0.2, 0.004, 0.3, 0, 0.002, 0.8, P2.earth);
-  dog(F, 0.28, 0.76, -0.6, 0xc8a070, true);
+  // en bas : les gardes à la porte, les torches, les hautes bannières, le chemin vers la porte, le chien
+  for (const s of [-1, 1]) { F.fig(s * 0.22, 0.7, cloth(2, 3), 0); torch(F, s * 0.28, 0.68, 0.36); }
+  for (const [x, z] of [[-0.86, 0.74], [-0.84, -0.84], [0.84, -0.84]] as [number, number][]) banner(F, x, z, 1.1);
+  F.box(0.22, 0.004, 0.3, 0, 0.002, 0.8, P2.earth);
+  dog(F, 0.3, 0.76, -0.6, 0xc8a070, true);
 }
 
 function landmark3(F: Fr, v: number) {
