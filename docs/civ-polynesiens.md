@@ -325,6 +325,10 @@ Vague 6, loisirs et vie publique, **faite le 11 déc. 2026** (17 modèles, `mahi
 - **Archipel** : les Sablais et les Jadéens restent sur leurs îles, rien ne change chez eux.
 - **Musique** (facultatif, **[À décider]**) : des morceaux par âge aux percussions de bois (tambours à fente, pahu) et chants, si l'auteur le souhaite. Sinon la musique actuelle reste.
 - **Mesure d'audience** (vague 0) : le peuple joué dans le signal de partie et la fiche de `/bo`.
+- **Restes européens à reprendre** (vague 8, relevés le 11 déc. 2026 à la relecture de la vague 6) :
+  - la description du monument de la victoire dans `src/build/catalog.ts` dit encore « un obélisque au Médiéval » chez les Mahina ;
+  - le spectacle du tournoi dans l'arène mahina fait paraître des chevaliers ou des boxeurs européens ;
+  - l'aperçu de la fenêtre du blason montre un chevalier européen à écu.
 
 ## 11. Les retours de l'auteur
 (à remplir à chaque validation : bible, planches des vagues)
