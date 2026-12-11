@@ -4,7 +4,7 @@
  * sont dans src/i18n/en/*.ts, clé = texte français tel qu'il est écrit dans le catalogue. Pour localiser un champ de plus,
  * l'ajouter ici (une ligne), sans toucher aux fichiers de données.
  */
-import { localize } from './index';
+import { localize, tr } from './index';
 import { KINDS, AGES, SEASONS, BUILD_CATS, BUILD_SUBS } from '../build/catalog';
 import { MISSIONS } from '../sim/missions';
 import { currentCiv, MAHINA_AGES, MAHINA_NAMES } from '../civ';
@@ -31,6 +31,10 @@ AGES.forEach((a, i) => {
 for (const k of Object.keys(MAHINA_NAMES) as (keyof typeof MAHINA_NAMES)[]) {
   byCiv(KINDS[k], 'names', (eu) => (currentCiv() === 'polynesiens' ? (eu as string[]).map((n, i) => MAHINA_NAMES[k]![i] || n) : undefined));
 }
+// le monument de la victoire des Mahina est un trilithe, pas un obélisque (les modèles de `mahina/vague6.ts`)
+byCiv(KINDS.triumph, 'desc', () => (currentCiv() === 'polynesiens'
+  ? tr('Le souvenir de la guerre gagnée aux côtés de notre allié : un trilithe de pierres levées au temps des grands voyages, refait en chaux à l’âge de la vapeur, puis un arc de triomphe sous lequel passe l’avenue.')
+  : undefined));
 localize(SEASONS, [0, 1, 2, 3]);
 for (const c of BUILD_CATS) localize(c, ['label']);
 for (const subs of Object.values(BUILD_SUBS)) for (const s of subs) localize(s, ['label']);

@@ -6,6 +6,7 @@ import { firstName } from '../../sim/citizens';
 import { tr } from '../../i18n';
 import { Puffs, Sparks, StandsFx, disposeTree, glowSprite, type Kit, type ShowView, type Spot } from './common';
 import { esc } from '../../core/esc';
+import { currentCiv } from '../../civ';
 
 /**
  * Le tournoi de l'arène (repère du bâtiment, 3 × 3) : deux champions s'affrontent en manches, jusqu'à deux manches gagnées.
@@ -229,7 +230,9 @@ export class TourneyView implements ShowView {
     else { l.x = (w.side ? -1 : 1) * 0.2 * this.s; l.z = b.cz + 0.02; l.heading = 0; }
     // la couronne de l'âge, au-dessus de sa tête : laurier, couronne d'or, anneau de lumière
     const p = new Parts();
-    if (this.age <= 1) { p.add(new THREE.TorusGeometry(0.03, 0.007, 4, 12).rotateX(Math.PI / 2), 0, 0, 0, 0x4a9a3a); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; p.add(new THREE.SphereGeometry(0.009, 5, 4).scale(1.6, 0.6, 1), Math.cos(a) * 0.032, 0.004, Math.sin(a) * 0.032, i % 2 ? 0x5aaa4a : GOLD); } }
+    // (la couronne de laurier ; chez les Mahina, une couronne de fleurs jusqu'aux pā)
+    const lei = this.age <= 2 && currentCiv() === 'polynesiens';
+    if (this.age <= 1 || lei) { p.add(new THREE.TorusGeometry(0.03, 0.007, 4, 12).rotateX(Math.PI / 2), 0, 0, 0, 0x4a9a3a); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; p.add(new THREE.SphereGeometry(0.009, 5, 4).scale(1.6, 0.6, 1), Math.cos(a) * 0.032, 0.004, Math.sin(a) * 0.032, i % 2 ? 0x5aaa4a : lei ? (i % 4 ? 0xf6f0e0 : 0xd8484a) : GOLD); } }
     else if (this.age >= 5) { p.add(new THREE.TorusGeometry(0.035, 0.004, 4, 16).rotateX(Math.PI / 2), 0, 0, 0, GOLD); p.add(new THREE.TorusGeometry(0.035, 0.006, 4, 16).rotateX(Math.PI / 2), 0, 0.01, 0, 0x9ae8ff, 0, 'neon'); }
     else {
       p.add(new THREE.CylinderGeometry(0.03, 0.028, 0.02, 10, 1, true), 0, 0.01, 0, GOLD);

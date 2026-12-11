@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { Parts } from '../parts';
 import type { KindId } from '../../build/catalog';
 import type { ModelOpts } from '../models';
@@ -53,11 +54,60 @@ function tintFor(age: number): Map<number, number> {
       roofdark: P4.solar, stone: f ? P5.shellD : P4.concreteD, darkstone: P0.basalt, brick: f ? P5.weave : P4.glulam, darkbrick: P4.glulamD,
     });
   }
+  // les briques industrielles des remparts, des tours de garde, des casernes et de l'arène (`ramparts.ts`, `defenses.ts`,
+  // `arena.ts`, `frontline.ts`), qui ne sont pas dans `C` : de la chaux de corail chez les Mahina, puis du béton, puis la coque
+  if (age >= 3) {
+    const [w, wd, m] = age === 3 ? [P3.lime, P3.limeD, P1.coralD] : age === 4 ? [P4.concrete, P4.concreteD, P1.coralD] : [P5.shell, P5.shellD, P5.weave];
+    for (const c of [0xa8502e, 0xa4553a, 0xa5523a, 0xa04a38]) t.set(c, w);
+    for (const c of [0x8a3e24, 0x7e3a2a]) t.set(c, wd);
+    t.set(0x6a3424, m); t.set(0x5e2c1a, P0.basalt);
+  }
   return t;
 }
 const TINTS = [0, 1, 2, 3, 4, 5].map(tintFor);
 /** La table de recoloration des Mahina à un âge (0 à 5) */
 export const civTint = (age: number): ReadonlyMap<number, number> => TINTS[Math.max(0, Math.min(5, age))];
+
+/**
+ * La recoloration que pose `getModel` (relecture de la vague 8) : la table, plus les **nuances** de ses couleurs. Un modèle
+ * commun assombrit ou varie souvent sa brique, son ardoise ou sa tuile (`dark(C.brick, 0.8)`, une teinte par brique) : ces
+ * nuances échappaient à la table et laissaient la brique rouge et l'ardoise européennes chez les Mahina. Une couleur de même
+ * teinte et de même saturation qu'une couleur de la table (les gris exceptés, trop proches de tout) prend sa remplaçante, à
+ * sa propre clarté. Chaque réponse est gardée
+ */
+class Recolor {
+  private memo = new Map<number, number | undefined>();
+  private keys: { h: number; s: number; l: number; to: THREE.Color }[] = [];
+  constructor(private t: ReadonlyMap<number, number>) {
+    for (const [from, to] of t) {
+      const hsl = new THREE.Color(from).getHSL({ h: 0, s: 0, l: 0 });
+      if (hsl.s >= 0.15) this.keys.push({ ...hsl, to: new THREE.Color(to) });
+    }
+  }
+  get(c: number): number | undefined {
+    const exact = this.t.get(c);
+    if (exact !== undefined) return exact;
+    if (this.memo.has(c)) return this.memo.get(c);
+    const hsl = new THREE.Color(c).getHSL({ h: 0, s: 0, l: 0 });
+    let best: (typeof this.keys)[number] | null = null, bd = Infinity;
+    if (hsl.s >= 0.15) for (const k of this.keys) {
+      const dh = Math.min(Math.abs(hsl.h - k.h), 1 - Math.abs(hsl.h - k.h)), ds = Math.abs(hsl.s - k.s), r = hsl.l / k.l;
+      if (dh > 0.022 || ds > 0.14 || r < 0.55 || r > 1.2) continue;
+      const d = dh * 4 + ds + Math.abs(1 - r) * 0.5;
+      if (d < bd) { bd = d; best = k; }
+    }
+    let out: number | undefined;
+    if (best) {
+      const to = best.to.getHSL({ h: 0, s: 0, l: 0 });
+      out = new THREE.Color().setHSL(to.h, to.s, Math.min(0.97, to.l * (hsl.l / best.l))).getHex();
+    }
+    this.memo.set(c, out);
+    return out;
+  }
+}
+const RECOLORS = TINTS.map((t) => new Recolor(t));
+/** La recoloration des Mahina à un âge : la table et les nuances de ses couleurs (voir `Recolor`) */
+export const civRecolor = (age: number): { get(c: number): number | undefined } => RECOLORS[Math.max(0, Math.min(5, age))];
 
 // ---------- L'aiguillage des modèles propres ----------
 

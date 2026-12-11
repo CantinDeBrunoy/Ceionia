@@ -927,4 +927,10 @@ registerDict('catalog', {
   'Paepae des ancêtres': 'Ancestors’ paepae',
   // les noms des Mahina, vague 7
   'Arcologie-récif': 'Reef arcology', 'Remblai du pā': 'Pā earthwork', 'Porte du pā': 'Pā gate',
+  // les noms des Mahina, vague 8 (la torche garde son nom), et la description du monument de la victoire chez eux
+  'Torche de bambou': 'Bamboo torch', 'Lampe de bancoulier': 'Candlenut lamp',
+  'Palissade de bambou': 'Bamboo fence', 'Muret de basalte': 'Basalt wall', 'Clôture de roseaux': 'Reed fence',
+  'Pierre dressée': 'Standing stone', 'Poteau sculpté': 'Carved post', 'Sculpture de pierre': 'Stone sculpture',
+  'Mare aux taros': 'Taro pond',
+  'Le souvenir de la guerre gagnée aux côtés de notre allié : un trilithe de pierres levées au temps des grands voyages, refait en chaux à l’âge de la vapeur, puis un arc de triomphe sous lequel passe l’avenue.': 'The memory of the war won alongside our ally: a trilithon of raised stones in the age of great voyages, rebuilt in lime in the age of steam, then a triumphal arch with the avenue running beneath it.',
 });
