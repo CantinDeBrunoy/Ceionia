@@ -413,6 +413,7 @@ registerDict('ui', {
   "La ville rivale se rend, nos drapeaux flottent sur le palais": "The rival city surrenders, our flags fly over the palace",
   "La guerre est gagnée": "The War Is Won",
   "🏛️ Pour s’en souvenir : un obélisque de la victoire à bâtir. Il deviendra un arc de triomphe.": "🏛️ To remember it: a Victory Obelisk to build. It will become a triumphal arch.",
+  "🏛️ Pour s’en souvenir : un trilithe de la victoire à bâtir. Il deviendra un arc de triomphe.": "🏛️ To remember it: a Victory trilithon to build. It will become a triumphal arch.",
   "Objectif {k}/4 : {goal} · {n} défenseurs": "Objective {k}/4: {goal} · {n} defenders",
   "Rembarquer : la bataille est perdue, on pourra la retenter": "Re-embark: the battle is lost, it can be tried again",
   "Retraite": "Retreat",

@@ -1,4 +1,4 @@
-import { type Civ, CIV_OPEN, readCiv, setCiv } from './civ';
+import { type Civ, CIV_OPEN, currentCiv, readCiv, setCiv } from './civ';
 import './style.css';
 import { isTyping } from './core/typing';
 import './hudTheme.css';
@@ -2651,8 +2651,11 @@ class Game implements UIHost {
     if (v === 'rebuild') this.ui.banner(tr('Reconstruire leur ville'), tr('{rival} relèvent leurs murs, et nos marchands les aident', { rival }));
     else this.ui.banner(tr('Le tribut'), tr('{rival} paieront deux fois plus, et s’en souviendront', { rival }));
     audio.sfxAgeUp();
-    // le monument de la victoire est à bâtir (rayon Vie, monuments)
-    setTimeout(() => this.ui.toast(tr('🏛️ Pour s’en souvenir : un obélisque de la victoire à bâtir. Il deviendra un arc de triomphe.'), undefined, 'notice'), 4500);
+    // le monument de la victoire est à bâtir (rayon Vie, monuments) : chez les Mahina, le trilithe (noms de `civ-mahina/vague6.ts`)
+    const monument = currentCiv() === 'polynesiens'
+      ? tr('🏛️ Pour s’en souvenir : un trilithe de la victoire à bâtir. Il deviendra un arc de triomphe.')
+      : tr('🏛️ Pour s’en souvenir : un obélisque de la victoire à bâtir. Il deviendra un arc de triomphe.');
+    setTimeout(() => this.ui.toast(monument, undefined, 'notice'), 4500);
     this.ui.update(); this.saveNow();
   }
 
