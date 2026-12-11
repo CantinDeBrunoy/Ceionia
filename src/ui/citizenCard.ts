@@ -1,4 +1,5 @@
 import { tr } from '../i18n';
+import { currentCiv } from '../civ';
 import { KINDS, Building, sizeOf } from '../build/catalog';
 import type { NeedId } from '../sim/sim';
 import { citizenName, citizenWish, familyName, jobText, WishCtx } from '../sim/citizens';
@@ -19,11 +20,16 @@ const CLOTH = [
   [0xb98a5e, 0xa07850, 0xc9a070], [0xf1e6d0, 0x9ec4d6, 0xe8b4a8], [0xc86a5a, 0x6f9f78, 0x8c7fb8, 0xd8b45a],
   [0x6f7a8a, 0x8a6f5f, 0x5f7f95, 0xb08a6a], [0xf09ab0, 0x7fc4e8, 0xf5d36a, 0x9fd49a], [0xe8ecf2, 0x9fe8f0, 0xd8c8f4, 0xa8f0d0],
 ];
+/** Les mêmes chez les Mahina : tapa crème, ocre et brun, lin des pā, robes mission, chemises à fleurs, nacre tressée */
+const MAHINA_CLOTH = [
+  [0xe9dcc0, 0xc89a68, 0x7a3f22], [0xe9dcc0, 0xb0683a, 0xdcc8a0], [0x9a7a48, 0xb0683a, 0x2a2624, 0xa88a58],
+  [0xe8dcc8, 0x9ab8d8, 0xe8b8b0, 0x24466e], [0xc83a4a, 0x24466e, 0x2a7a5a, 0xd8803a], [0xf4f0ee, 0xe2d6c6, 0xc8d2e0, 0x2c3a52],
+];
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
 /** Le visage de l'habitant : épaules dans l'habit de son époque, cou, tête de sa peau, cheveux (longs pour une femme) */
 export function portrait(id: number, age: number, child: boolean): string {
-  const t = folkTraits(id, child), pal = CLOTH[Math.max(0, Math.min(5, age))], cloth = hex(pal[Math.floor(hash2(id, 1, 7) * pal.length)]);
+  const t = folkTraits(id, child), pal = (currentCiv() === 'polynesiens' ? MAHINA_CLOTH : CLOTH)[Math.max(0, Math.min(5, age))], cloth = hex(pal[Math.floor(hash2(id, 1, 7) * pal.length)]);
   const skin = hex(t.skin), hair = hex(t.hair), r = child ? 11 : 13, cy = child ? 30 : 27;
   const long = t.woman ? `<path d="M${32 - r - 2} ${cy}c0-10 5-${r + 3} ${r + 2}-${r + 3}s${r + 2} ${r - 7} ${r + 2} ${r + 3}v${r + 6}h-${2 * r + 4}z" fill="${hair}"/>` : '';
   const top = t.woman ? `<path d="M${32 - r} ${cy - 2}c1-8 6-${r - 1} ${r}-${r - 1}s${r - 1} ${r - 9} ${r} ${r - 1}c-5-3-11-4-${2 * r}-0z" fill="${hair}"/>`

@@ -168,7 +168,7 @@ export class Parade {
     const flagGeo = new Map<number, THREE.BufferGeometry>();
     spots.forEach((c, i) => {
       const kind: Fig['kind'] = i % 9 === 4 ? 'drum' : i % 9 === 8 ? 'horn' : 'flag';
-      const f = makeFolk({ age, v: 700 + i * 13, role: kind === 'drum' ? 'drummer' : 'villager' });
+      const f = makeFolk({ age, v: 700 + i * 13, role: kind === 'drum' ? 'drummer' : 'villager', festive: true });
       f.root.position.set(c.x, this.world.surfaceAt(c.x, c.z), c.z);
       f.root.rotation.y = c.face + (hash(i, 4) - 0.5) * 0.5;
       this.group.add(f.root);
