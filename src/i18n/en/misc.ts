@@ -197,6 +197,9 @@ registerDict('misc', {
   'Il y a très longtemps…': 'Long, long ago…',
   'La terre était sauvage': 'The land was wild',
   'Un peuple errait': 'A people wandered',
+  // (le film d'ouverture des Mahina)
+  'L’océan était sans fin': 'The ocean was endless',
+  'Un peuple voguait': 'A people sailed',
   'cherchant sa terre': 'in search of a home',
   'Ici, le chef planta son bâton': 'Here, the chief planted his staff',
   'Cinématique d’ouverture': 'Opening cinematic',

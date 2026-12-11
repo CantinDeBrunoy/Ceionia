@@ -1,6 +1,9 @@
 import { tr } from '../i18n';
 import { VoyageFilm } from './voyage';
 import { OpeningFilm } from './opening';
+import type { Civ } from '../civ';
+import { openFilmsFor } from '../openingCine';
+import { voyFilmsFor } from '../voyageCine';
 
 /** les sommets au-dessus du titre (vectoriels, nets à toute taille) : une ombre décalée, puis le crème */
 const PEAK_SHAPES = [
@@ -70,15 +73,16 @@ export class LoadingScreen {
 
   /**
    * `voyage` : la traversée (`true`) ou l'ouverture d'une partie neuve (`'opening'`) ; `hold` (la traversée, avant le
-   * rechargement) : la brume seule, le film attend la page d'après
+   * rechargement) : la brume seule, le film attend la page d'après ; `civ` : le peuple de la partie, dont le film joue (le
+   * film européen tant que le sien manque)
    */
-  constructor(root: HTMLElement, voyage: boolean | 'opening' = false, hold = false) {
+  constructor(root: HTMLElement, voyage: boolean | 'opening' = false, hold = false, civ: Civ = 'europe') {
     const el = (this.el = document.createElement('div'));
     el.id = 'loadScreen';
     el.setAttribute('role', 'status');
     if (voyage === 'opening') {
       el.className = 'opening';
-      this.film = new OpeningFilm(el, `${LOGO_PEAKS}<h1>Ceionia</h1>`);
+      this.film = new OpeningFilm(el, `${LOGO_PEAKS}<h1>Ceionia</h1>`, openFilmsFor(civ));
       this.label = el.querySelector('.ldStep')!;
       this.bar = el.querySelector('.ldBar i')!;
       root.appendChild(el);
@@ -86,7 +90,7 @@ export class LoadingScreen {
     }
     if (voyage) {
       el.className = 'voyage';
-      const film = (this.film = new VoyageFilm(el, hold));
+      const film = (this.film = new VoyageFilm(el, hold, voyFilmsFor(civ)));
       film.onProgress = () => this.draw();
       this.label = el.querySelector('.ldStep')!;
       this.bar = el.querySelector('.ldBar i')!;

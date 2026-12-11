@@ -70,7 +70,7 @@ registerDict('ui', {
   'Tours, éoliennes et parcs': 'Towers, wind turbines and parks',
   'Arcologies, maglev et fusées': 'Arcologies, maglev and rockets',
   // les peuples jouables (src/civ.ts) et les âges des Mahina
-  'Peuple': 'People', 'Europe': 'Europe', 'Les Ceioniens': 'The Ceionians', 'Les Mahina': 'The Mahina', 'Polynésie': 'Polynesia', 'Nouveau': 'New',
+  'Peuple': 'People', 'Europe': 'Europe', 'Les Ceioniens': 'The Ceionians', 'Les Septi': 'The Septi', 'Polynésie': 'Polynesia', 'Nouveau': 'New',
   'Les Premiers Rivages': 'The First Shores', 'L’Âge des Grands Voyages': 'The Age of Great Voyages', 'Le Temps des Chefferies': 'The Time of Chiefdoms',
   'L’Âge de la Vapeur': 'The Age of Steam', 'Le Temps des Lagons': 'The Time of Lagoons', 'Les Cités-Récifs': 'The Reef Cities',
   'Pirogues et fare de palmes': 'Canoes and palm fare',
@@ -205,6 +205,7 @@ registerDict('ui', {
   'continuer comme avant': 'carry on as before',
   // ---- le grand choix de la fin de l'Antiquité, l'onglet « Grands choix » des expéditions, la traversée
   'Un navire prend la mer': 'A ship puts to sea',
+  'Les pirogues prennent la mer': 'The canoes put to sea',
   'Cap sur l’inconnu': 'Bound for the unknown',
   'La brume se lève…': 'The mist rises…',
   'La mer s’ouvre': 'The sea opens up',

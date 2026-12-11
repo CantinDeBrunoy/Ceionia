@@ -936,5 +936,8 @@ registerDict('catalog', {
   'Abri des chevaux': 'Horse shelter', 'Bassin du pā': 'Pā basin',
   'Place des échanges': 'Trading ground', 'Magasin de coprah': 'Copra store', 'Maison des hôtes': 'Guest house',
   'Refuge de la vallée': 'Valley refuge', 'Citerne du village': 'Village cistern',
+  // les noms des Mahina, vague 13
+  'Grotte aux herminettes': 'Adze cave', 'Cercle de la paix': 'Circle of peace', 'Raffinerie d’algues': 'Algae refinery',
+  'Station de la vallée': 'Valley station', 'Station des crêtes': 'Ridge station',
   'Le souvenir de la guerre gagnée aux côtés de notre allié : un trilithe de pierres levées au temps des grands voyages, refait en chaux à l’âge de la vapeur, puis un arc de triomphe sous lequel passe l’avenue.': 'The memory of the war won alongside our ally: a trilithon of raised stones in the age of great voyages, rebuilt in lime in the age of steam, then a triumphal arch with the avenue running beneath it.',
 });

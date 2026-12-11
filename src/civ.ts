@@ -12,7 +12,7 @@ export const CIVS: readonly Civ[] = ['europe', 'polynesiens'];
  * Le nom affiché d'un peuple et son origine, montrée entre parenthèses à côté : « Les Ceioniens (Europe) ». Dans les menus,
  * on ne dit pas « Europe » pour le peuple (décision de l'auteur, 11 déc. 2026). Le code garde `europe`
  */
-export const CIV_NAME: Record<Civ, string> = { europe: 'Les Ceioniens', polynesiens: 'Les Mahina' };
+export const CIV_NAME: Record<Civ, string> = { europe: 'Les Ceioniens', polynesiens: 'Les Septi' };
 export const CIV_ORIGIN: Record<Civ, string> = { europe: 'Europe', polynesiens: 'Polynésie' };
 
 /**
@@ -20,6 +20,9 @@ export const CIV_ORIGIN: Record<Civ, string> = { europe: 'Europe', polynesiens: 
  * (décision de l'auteur, 11 déc. 2026). D'ici là, il n'existe qu'au bac à sable
  */
 export const CIV_OPEN = false;
+
+/** Le peuple d'une partie neuve : celui choisi, au bac à sable seulement tant que son choix n'est pas ouvert à tous */
+export const peopleOf = (difficulty: string | undefined, civ: Civ): Civ => (difficulty === 'sandbox' || CIV_OPEN ? civ : 'europe');
 
 /** clé du `localStorage` : '1' quand une partie mahina a été lancée ou rechargée sur ce navigateur (absente : jamais) */
 const MAHINA_PLAYED_KEY = 'village-lowpoly:mahina-jouee';

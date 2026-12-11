@@ -42,7 +42,7 @@ Que du bonus : sans route, tout marche comme avant. Rien ne se perd, aucune carg
 - `src/main.ts` : `stepRoutes` après `stepFleet`, gestes `openRoute`, `closeRoute`, `lightRoute`, `unlightRoute`, `followCargo` (la caméra suit le cargo, un déplacement de la vue la lâche).
 - `src/ui/ui.ts` : `routeBlock` (fiche du port : une case par île avec cargaison et durée du voyage, état du cargo, retour, « Suivre le cargo », « Fermer la route ») et `litBlock` (fiche du phare). Styles `.passive.routes` dans `style.css`.
 - `src/render/seaRouteView.ts` : cargos, sillage et fumée, pontons des petites îles, faisceau et bouées.
-- `src/render/models/cargoShips.ts` : le cargo de l'époque (`freighter` de la cogue au porte-conteneurs, liseré néon et coupole au Futuriste), feux de route rouge et vert, feux blancs, flamme et pavillon, cargaison sur le pont selon ce qu'il rapporte. Aux Mahina, la coque vient de `civFreighter` et ses mesures de `civCargoDims` (`models/civShips.ts`), sans le liseré cyan du Futuriste européen.
+- `src/render/models/cargoShips.ts` : le cargo de l'époque (`freighter` de la cogue au porte-conteneurs, liseré néon et coupole au Futuriste), feux de route rouge et vert, feux blancs, flamme et pavillon, cargaison sur le pont selon ce qu'il rapporte. Aux Septi, la coque vient de `civFreighter` et ses mesures de `civCargoDims` (`models/civShips.ts`), sans le liseré cyan du Futuriste européen.
 - Traduction : `src/i18n/en/fleet.ts`.
 
 ## À l'écran

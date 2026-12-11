@@ -93,4 +93,15 @@ registerDict('citizens', {
   'On est bien, contre le vieil arbre. Captain dort déjà.': 'It’s nice here, against the old tree. Captain is already asleep.',
   'Le grand arbre est ici': 'The great tree is here',
   'Le pinceau touche le grand arbre : le relief n’y change pas. Éloignez-le, ou réduisez sa taille ([ et ]).': 'The brush touches the great tree: the terrain won’t change there. Move it away, or reduce its size ([ and ]).',
+  // la chute d'eau, à la place du grand arbre dans une partie mahina (ui/giantCard.ts, world/world.ts, build/tools.ts)
+  'La chute d’eau': 'The waterfall', 'Une cascade sur la falaise de basalte': 'A cascade down the basalt cliff',
+  'Personne ne sait d’où vient son eau.': 'Nobody knows where its water comes from.',
+  'Gonflée par les dernières pluies, elle gronde encore.': 'Swollen by the last rains, it still roars.', 'Son bassin est le plus frais de l’île.': 'Its pool is the coolest on the island.',
+  'Même au cœur de la saison sèche, elle ne tarit pas.': 'Even in the heart of the dry season, it never runs dry.', 'Les pluies la font gronder jour et nuit.': 'The rains make it roar day and night.',
+  'Des fougères géantes poussent dans sa bruine. Le soir, les lucioles dansent sur le bassin.': 'Giant ferns grow in its spray. In the evening, fireflies dance over the pool.',
+  'On ne peut ni bâtir, ni tracer de route autour de son bassin.': 'Nothing can be built, and no road laid, around its pool.',
+  'Joue avec son chien près de la chute d’eau': 'Plays with her dog by the waterfall',
+  'On est bien, au bord de l’eau. Captain dort déjà.': 'It’s nice here, by the water. Captain is already asleep.',
+  'La chute d’eau est ici': 'The waterfall is here',
+  'Le pinceau touche la chute d’eau : le relief n’y change pas. Éloignez-le, ou réduisez sa taille ([ et ]).': 'The brush touches the waterfall: the terrain won’t change there. Move it away, or reduce its size ([ and ]).',
 });

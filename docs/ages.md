@@ -19,7 +19,7 @@ Six âges, de 0 à 5. Le village est à un âge (`Sim.age`) ; il passe au suivan
 | 4 | Moderne | Tours, éoliennes et parcs | 110 |
 | 5 | Futuriste | Arcologies, maglev et fusées | 180 |
 
-Dans une partie des **Mahina** (le peuple polynésien jouable, [civ-polynesiens.md](civ-polynesiens.md)), chaque âge prend son nom et sa devise (`MAHINA_AGES` de `src/civ.ts`) : les Premiers Rivages, le Temps des Chefferies, l'Âge des Grands Voyages, l'Âge de la Vapeur, le Temps des Lagons, les Cités-Récifs. Seul l'affichage change : `AGES[n].name` et `tagline` rendent ceux du peuple de la partie (`byCiv` de `i18n/data.ts`, qui lit `currentCiv()`). Les conditions, le tutoriel, la mesure gardent l'index de l'âge.
+Dans une partie des **Septi** (le peuple polynésien jouable, [civ-polynesiens.md](civ-polynesiens.md)), chaque âge prend son nom et sa devise (`MAHINA_AGES` de `src/civ.ts`) : les Premiers Rivages, le Temps des Chefferies, l'Âge des Grands Voyages, l'Âge de la Vapeur, le Temps des Lagons, les Cités-Récifs. Seul l'affichage change : `AGES[n].name` et `tagline` rendent ceux du peuple de la partie (`byCiv` de `i18n/data.ts`, qui lit `currentCiv()`). Les conditions, le tutoriel, la mesure gardent l'index de l'âge.
 
 ### Conditions pour atteindre l'âge `n` (en Facile et Bac à sable)
 Tout est vérifié par `Sim.ageProgress()` : liste `items` avec `have` / `need`, `ratio` = moyenne de `min(1, have/need)`. Dans l'ordre : habitants, bâtiments (`reqKinds`), minerai, briques, or (archipel accepté seulement), expéditions obligatoires de l'âge **actuel**, le grand choix (vers le Médiéval), le chapitre du conflit des deux îles (vers l'Industriel, le Moderne et le Futuriste, archipel), bâtiments de fin d'âge (`reqLate`), chemin de fer.
