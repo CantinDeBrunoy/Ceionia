@@ -418,7 +418,7 @@ Vague 12, les expéditions mahina, **faite le 11 déc. 2026** (décision de l'au
   - Futuriste : **juraient** la gare, les tours sombres à néons magenta et cyan (taverne, barbier, police, pompiers, laboratoire, théâtre, thermes), l'acropole et l'arc : **dessinés ou repris à la vague 10**. les pignons de l'enclos et de l'écurie, le conseil à coupole, les murailles et la porte au liseré cyan, la tour de guet et la statue cyan : **dessinés au second passage**. **Passe** le reste.
   - **Ce qui jure encore** après le second passage de la vague 10 : plus rien de net dans le commun bâti. Restent recolorés, et jugés neutres : l'usine automobile, la raffinerie, la concorde, la mine (2), le port, le phare et les remparts du Moderne, la tour de l'ambassade (4), la caserne du Futuriste, et le refuge, le château d'eau et la statue aux âges 4 et 5. À revoir sur une planche si l'auteur en relève un.
   - Les prénoms et noms des habitants : **réglés à la vague 9** (listes mahina par âge).
-  - Aux Enfers, les noms des troupes (« Archers », « Chevaliers ») et la base avancée restent européens.
+  - Aux Enfers, les noms des troupes : **réglés** (11 déc. 2026). Dans une partie mahina, les archers s'appellent **frondeurs** et les chevaliers **guerriers** (`MAHINA_TROOPS` de `i18n/data.ts`, aiguillé par `byCiv`, test `tests/troupesMahina.test.ts`). Les formes des âges suivants (tirailleur, hallebardier…) restent communes. La base avancée reste européenne.
 - **Restes des expéditions, relevés à la vague 12** (11 déc. 2026) :
   - l'imprévu des chauves-souris reste possible dans l'aire du Pouākai, une falaise ouverte où elles n'ont rien à faire ;
   - l'averse se voit peu la nuit ;

@@ -10,6 +10,7 @@ import { MISSIONS } from '../sim/missions';
 import { EVENTS } from '../sim/events';
 import { civMission, mahina, MAHINA_EVENTS, MAHINA_SWAPPED } from '../sim/missionsMahina';
 import { currentCiv, MAHINA_AGES, MAHINA_NAMES } from '../civ';
+import { TROOPS, type TroopKind } from '../sim/army';
 
 for (const d of Object.values(KINDS)) localize(d, ['names', 'desc', 'perk']);
 for (const a of AGES) localize(a, ['name', 'tagline']);
@@ -63,4 +64,15 @@ for (const e of EVENTS) {
   if (!ce) continue;
   for (const f of ['title', 'text'] as const) byCiv(e, f, () => (mahina() ? tr(ce[f]) : undefined));
   e.options.forEach((o, i) => { for (const f of ['label', 'text'] as const) byCiv(o, f, () => (mahina() && ce.options[i] ? tr(ce.options[i][f]) : undefined)); });
+}
+
+// les troupes des Mahina gardent leurs rôles, seuls leurs premiers noms changent (les dessins sont dans `render/civSoldiers.ts`) :
+// le frondeur à la place de l'archer, le guerrier des pā à la place du chevalier. Les formes des âges suivants (tirailleur,
+// hallebardier…) restent communes
+const MAHINA_TROOPS: Partial<Record<TroopKind, { name: string; plural: string; desc: string }>> = {
+  archer: { name: 'Frondeur', plural: 'Frondeurs', desc: 'Fronde et pierres : il tire de loin, à garder derrière les soldats.' },
+  knight: { name: 'Guerrier', plural: 'Guerriers', desc: 'Long bâton sculpté et cape de plumes (à partir des Grands Voyages) : le plus solide de la garnison.' },
+};
+for (const [k, m] of Object.entries(MAHINA_TROOPS) as [TroopKind, { name: string; plural: string; desc: string }][]) {
+  for (const f of ['name', 'plural', 'desc'] as const) byCiv(TROOPS[k], f, () => (mahina() ? tr(m[f]) : undefined));
 }
