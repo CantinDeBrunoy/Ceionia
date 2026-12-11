@@ -913,4 +913,16 @@ registerDict('catalog', {
   'Cliquez d’autres bâtiments pour prolonger la ligne ({r} cases au plus entre deux), ou validez.': 'Click more buildings to extend the line (at most {r} cells apart), or confirm.',
   'Recliquer le dernier le retire.': 'Clicking the last one again removes it.',
   'Bâtiments alimentés : {n} sur {max}. Raccordés, les producteurs font +{p} %, les ateliers +{c} %, les maisons gagnent un peu de bien-être.': 'Powered buildings: {n} of {max}. Connected, producers make +{p}%, workshops +{c}%, homes gain a little happiness.',
+  // la vague 6 des Mahina : loisirs et vie publique
+  'Place des chants': 'Song ground',
+  'Maison des danses': 'House of dances',
+  'Terrain de lutte': 'Wrestling ground',
+  'Joutes de pirogues': 'Canoe jousts',
+  'Bassins d’eau douce': 'Freshwater pools',
+  'Bains de source': 'Spring baths',
+  'Plateforme des chefs': 'Chiefs’ platform',
+  'Marché du rivage': 'Shore market',
+  'Fare des conteurs': 'Storytellers’ fare',
+  'Trilithe de la victoire': 'Victory trilithon',
+  'Paepae des ancêtres': 'Ancestors’ paepae',
 });
