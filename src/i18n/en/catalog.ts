@@ -913,4 +913,6 @@ registerDict('catalog', {
   'Cliquez d’autres bâtiments pour prolonger la ligne ({r} cases au plus entre deux), ou validez.': 'Click more buildings to extend the line (at most {r} cells apart), or confirm.',
   'Recliquer le dernier le retire.': 'Clicking the last one again removes it.',
   'Bâtiments alimentés : {n} sur {max}. Raccordés, les producteurs font +{p} %, les ateliers +{c} %, les maisons gagnent un peu de bien-être.': 'Powered buildings: {n} of {max}. Connected, producers make +{p}%, workshops +{c}%, homes gain a little happiness.',
+  // les noms des Mahina, vague 7
+  'Arcologie-récif': 'Reef arcology', 'Remblai du pā': 'Pā earthwork', 'Porte du pā': 'Pā gate',
 });
