@@ -4,6 +4,7 @@ import type { ModelOpts } from '../../models';
 import { hash2 } from '../../../core/rng';
 import { TEAM_B, TEAM_BANNER, TEAM_FLAG } from '../../teamPaint';
 import { COCO, Fr, K, LAMP, LEAF, P0, P1, P2, P3, P4, P5, TARO, WATER, bush, carvedPost, cloth, cocos, dark, drum, fareBody, fareRoof, granary, ironRoof, paepae, sand, shell, stadium, tapa, tapaFrame, taroPatch, torch, umu, vaa } from './kit';
+import { bike, breadfruit, flowerBed, canoeOnTrestles, fishRack, kavaBowl, stall, streetLamp, clothesLine, coralGarden, dog, fishNet, gourds, hammock, hen, kid, pig, rolledMats, shellLamp, surfboards } from './vie';
 import { PA, doubleCanoe, kumara, palisade, pataka, terrace, whare } from './pa';
 
 /**
@@ -51,6 +52,12 @@ function house0(F: Fr, o: ModelOpts) {
   F.fig(side * 0.14, 0.4, cloth(0, v), Math.PI, true);
   if (!o.F) { for (let k = 0; k < 3; k++) { F.sphere(0.03, -0.1 + k * 0.1, 0, 0.44, 0x7a5a3a, 0.5); F.add(new THREE.ConeGeometry(0.025, 0.05, 4), -0.1 + k * 0.1, 0.02, 0.44, LEAF); } }
   else { const [x, z] = F.at(side * 0.33, 0.08); K.dryingRack(F.p, x, z, 1.3, true); }
+  // les bêtes et les objets de tous les jours : poules, cochon, calebasses, filet qui sèche derrière
+  hen(F, -side * 0.06, 0.3, 0.5); hen(F, 0.02, 0.36, -1.2, 0xe8e0d0);
+  pig(F, side * 0.2, -0.42, 0.3 * side);
+  gourds(F, side * 0.4, 0.14, 3, seed);
+  if (sh !== 2) fishNet(F, side * 0.05, -0.44, 0, 0.18);
+  else rolledMats(F, -side * 0.38, 0.12, 0.3);
 }
 
 function house1(F: Fr, o: ModelOpts) {
@@ -74,6 +81,13 @@ function house1(F: Fr, o: ModelOpts) {
   F.palm(side * 0.4, -0.42, 0.6);
   if (v % 3) F.palm(-side * 0.42, -0.38, 0.5);
   if (v % 2) tapaFrame(F, side * 0.36, 0.04, Math.PI / 2); else { cocos(F, side * 0.38, 0.06); K.wickerBasket(F.p, ...F.at(side * 0.36, -0.06), 0xd8b040, 0.8); }
+  // les bêtes, les calebasses sur la plateforme, le filet derrière, le kava qu'on partage
+  hen(F, -side * 0.14, 0.31, 0.4); hen(F, -side * 0.2, 0.36, 2.2, 0xe8e0d0);
+  pig(F, -side * 0.22, -0.43, 0.2);
+  gourds(F.sub(0, 0.08, 0), side * 0.3, -0.3, 3, seed);
+  rolledMats(F.sub(0, 0.08, 0), -side * 0.3, -0.3, 0, 3);
+  fishNet(F, side * 0.08, -0.44, 0, 0.2);
+  dog(F, side * 0.06, 0.3, 0.4, 0xb89060, true);
 }
 
 function house2(F: Fr, o: ModelOpts) {
@@ -96,9 +110,15 @@ function house2(F: Fr, o: ModelOpts) {
   else { F.fig(-side * 0.22, 0.38, cloth(2, v), 0.3); F.fig(-side * 0.32, 0.36, cloth(2, v + 2), -2.4); }
   F.fig(side * 0.26, 0.34, cloth(2, v + 3), Math.PI * 0.8);
   F.palm(-side * 0.38, -0.36, 0.6);
+  // les bêtes, le linge sur la terrasse, les calebasses au porche, le filet contre la palissade
+  pig(F, side * 0.1, 0.44, -0.3); hen(F, -side * 0.42, 0.3, 1); hen(F, -side * 0.36, 0.26, -0.5, 0xe8e0d0);
+  clothesLine(F.sub(0, 0.078, 0), -side * 0.38, -0.05, Math.PI / 2, 0.2, [P0.tapa, P2.lashRed, P0.tapaBrown]);
+  gourds(F.sub(0, 0.078, 0), side * 0.2, 0.12, 2, seed);
+  fishNet(F, 0.05, -0.5, 0, 0.22);
+  dog(F, side * 0.38, 0.4, 2.5, 0x3a3230);
 }
 
-/** Toit de tôle peinte qui garde la forme arrondie, ses nervures */function house3(F: Fr, o: ModelOpts) {
+function house3(F: Fr, o: ModelOpts) {
   const v = o.v, seed = 960 + v, xa = o.L ? -0.5 : -0.44, xb = o.R ? 0.5 : 0.44, side = v % 2 ? 1 : -1;
   const paint = [P3.paintRust, P3.paintGreen, P3.paintBlue][(o.row ?? v) % 3], shut = [P3.paintGreen, P3.paintBlue, P3.paintRust][v % 3];
   paepae(F, (xa + xb) / 2, -0.06, xb - xa, 0.6, 0.05, seed, P1.coral, false);
@@ -135,6 +155,19 @@ function house2(F: Fr, o: ModelOpts) {
     bush(F, -0.3, 0.4, 1.1); bush(F, 0.3, 0.4, 1, 0xf4f0e8); bush(F, 0.05, 0.4, 0.8, 0xe0a040);
   } else { F.fig(side * 0.3, 0.4, cloth(3, v + 2), -0.4); }
   F.palm(side * 0.43, 0.1, 0.6);
+  // les fenêtres des pignons, la descente d'eau, les marches de la véranda
+  for (const s of [-1, 1]) for (const z of [-0.07, 0.07]) {
+    G.box(0.01, 0.09, 0.06, s * 0.281, 0.09, z, P3.win, 0, true);
+    for (const t of [-1, 1]) G.box(0.008, 0.09, 0.026, s * 0.284, 0.09, z + t * 0.045, shut);
+  }
+  G.cyl(0.006, 0.006, 0.26, 4, side * 0.29, 0, 0.17, dark(paint, 0.8));
+  for (let k = 0; k < 2; k++) F.box(0.14, 0.02, 0.04, 0, -0.06 + 0.06 - k * 0.02, 0.27 + k * 0.035, P1.coral);
+  // la cour : poules, chien couché, le linge entre la cuisine et la citerne, la pirogue sur ses tréteaux
+  hen(F, side * 0.12, 0.33, 0.3); hen(F, side * 0.19, 0.36, 2, 0xe8e0d0); hen(F, side * 0.06, 0.37, -1, 0x3a3230);
+  dog(F, -side * 0.06, 0.32, 0.2, 0xc8a070, true);
+  clothesLine(F, 0.02, -0.45, 0, 0.26);
+  if (!o.F) canoeOnTrestles(F, -side * 0.3, 0.32, 0, 0.26, P3.paintBlue);
+  else bike(F, -side * 0.38, 0.34, P3.paintRust, 1.4);
 }
 
 function house4(F: Fr, o: ModelOpts) {
@@ -171,6 +204,16 @@ function house4(F: Fr, o: ModelOpts) {
   F.fig(-side * 0.18, 0.2, cloth(4, v), 0.4);
   F.palm(side * 0.42, -0.4, 0.66);
   if (!o.F) { bush(F, -0.25, 0.42, 1); bush(F, 0.05, 0.43, 0.9, 0xf4f0e8); F.box(0.8, 0.03, 0.02, 0, 0, 0.47, P4.glulamD); }
+  // la piscine du jardin et son plongeoir, les planches de surf contre le mur, le hamac derrière, les lampes
+  F.box(0.3, 0.016, 0.16, side * 0.22, 0, 0.36, P4.concrete);
+  F.box(0.26, 0.004, 0.12, side * 0.22, 0.016, 0.36, WATER, 0, true);
+  F.box(0.05, 0.02, 0.03, side * 0.06, 0.016, 0.36, P4.glulam);
+  surfboards(F, side * 0.4, 0.06, side * Math.PI / 2, 3);
+  hammock(F, -side * 0.2, -0.43, 0, 0.24, [0xd8484a, 0x3e6aa8, 0xe0b04a][v % 3]);
+  for (const x of [-0.43, 0.43]) shellLamp(F, x, 0.34, 0.2);
+  bike(F, -side * 0.36, 0.34, 0x3e6aa8, 1.2);
+  dog(F, side * 0.04, 0.22, 1, 0xc8a070, true);
+  kid(F, side * 0.3, 0.26, cloth(4, v + 3), 2, 'run');
 }
 
 /** Hauteurs des tours de l'âge futuriste selon leur rang (comme FUTURE_HOUSE_H de models.ts) */
@@ -205,6 +248,19 @@ function house5(F: Fr, o: ModelOpts) {
   F.add(new THREE.TorusGeometry(0.05, 0.005, 3, 10), 0, top + 0.42, -0.04, P5.neon2, 0, 'neon');
   F.fig(0.3, 0.34, cloth(5, v), 0.4);
   F.fig(-0.28, 0.32, cloth(5, v + 2), -0.5);
+  // au pied : jardins de coraux dans le bassin, cuves d'algues qui luisent, lanternes, enfants ; jardins suspendus aux coques
+  coralGarden(F.sub(0, 0.03, 0), 0.27, -0.27, 0.08, 500 + v);
+  coralGarden(F.sub(0, 0.03, 0), -0.28, 0.18, 0.07, 510 + v, 7);
+  for (const s of [-1, 1]) { F.cyl(0.03, 0.03, 0.12, 8, s * 0.36, 0.03, -0.3, P5.algae, true); F.cyl(0.034, 0.034, 0.01, 8, s * 0.36, 0.15, -0.3, P5.shellD); }
+  for (const x of [-0.4, 0.4]) shellLamp(F, x, 0.28, 0.22);
+  kid(F, 0.05, 0.3, cloth(5, v + 1), 0.5, 'run');
+  // sur chaque coque : une rangée de fenêtres qui luisent, et une coque sur deux ses jardins suspendus
+  for (let i = 0; i < n; i++) {
+    const kind = v % 3, t = i / n, r = 0.25 - t * (kind === 2 ? 0.04 : 0.09), m = 0.14 - t * 0.06, ry = kind === 1 ? i * 0.45 : 0, y = 0.26 + i * step + step * 0.55;
+    const W = F.sub(0, 0, -0.04, ry);
+    for (const [a, b] of stadium(m, r * 0.97, 2)) { const ang = Math.atan2(a - Math.sign(a) * Math.min(Math.abs(a), m / 2), b); W.box(0.05, step * 0.2, 0.006, a, y, b, i % 2 ? 0x3e5f86 : 0x4a6a92, ang, true); }
+    if (i % 2) for (const [a, b] of stadium(m, r + 0.03, 1)) W.sphere(0.032, a, 0.26 + i * step + step * 0.08, b, (i + a) % 2 > 1 ? 0x5fa84a : 0x4f8a3e, 0.65);
+  }
 }
 
 function houseM(F: Fr, age: number, o: ModelOpts) {
@@ -219,6 +275,16 @@ function trunkBench(F: Fr, u: number, w: number, ry: number) { F.add(new THREE.C
 function gather0(F: Fr, o: ModelOpts) {
   const seed = 1100 + o.v;
   sand(F, seed, 9, 1.2);
+  // la terre battue par les danses, sa couronne plus claire
+  F.add(new THREE.CircleGeometry(0.98, 16).rotateX(-Math.PI / 2), 0, 0.004, 0, 0x9a7a52);
+  F.add(new THREE.CircleGeometry(0.6, 14).rotateX(-Math.PI / 2), 0, 0.006, 0, 0xb09068);
+  // les trois poteaux sculptés des ancêtres derrière le feu, l'abri des anciens, le tas de bois du feu
+  for (const [x, z, h] of [[-0.2, -0.62, 0.42], [0, -0.66, 0.5], [0.2, -0.62, 0.42]]) carvedPost(F, x, z, h, 0.024);
+  for (const [a2, b2] of [[0.12, -1.02], [0.48, -1.02], [0.12, -1.24], [0.48, -1.24]]) F.cyl(0.01, 0.012, 0.2, 4, a2, 0, b2, P0.postD);
+  fareRoof(F, 0.3, 0.2, -1.13, 0.22, 0.15, 0.16, { ridge: false });
+  F.box(0.3, 0.006, 0.18, 0.3, 0, -1.13, P1.mat);
+  for (const x of [0.2, 0.32, 0.44]) F.fig(x, -1.12, cloth(0, x * 10), 0, true);
+  for (let k = 0; k < 6; k++) F.rod(0.016, 0.22, 0.75, 0.016 + Math.floor(k / 3) * 0.03, -0.62 + (k % 3) * 0.034, P0.postD, 0.5);
   // le grand feu au milieu, son cercle de pierres, les bûches
   for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; F.sphere(0.035, Math.cos(a) * 0.17, 0.01, Math.sin(a) * 0.17, i % 2 ? P0.basalt : P0.basaltL, 0.6); }
   for (let k = 0; k < 5; k++) F.rod(0.02, 0.24, 0, 0.03, 0, P0.postD, (k / 5) * Math.PI, 0.25);
@@ -243,6 +309,15 @@ function gather0(F: Fr, o: ModelOpts) {
   cocos(F, 1.2, 0.6, 8);
   K.wickerBasket(F.p, ...F.at(-0.85, 0.5), 0xd8b040);
   tapaFrame(F, -1.2, -1.2, 0.6);
+  // la vie du campement : cochons et poules, chiens, enfants qui courent, le kava, filets, calebasses, nattes
+  pig(F, 0.0, 1.05, 0.4); pig(F, 0.16, 1.12, -2.6, 0x8a5a44);
+  hen(F, -0.3, 1.2, 0.5); hen(F, -0.36, 1.1, 2.2, 0xe8e0d0); hen(F, -0.22, 1.08, -1.4, 0x3a3230);
+  dog(F, 0.62, 0.5, 2.2, 0xc8a070, true); dog(F, -0.58, -0.62, 0.6, 0x3a3230);
+  kid(F, 0.3, -0.55, cloth(0, 1), 0.6); kid(F, -0.2, 0.58, cloth(0, 3), 2.2);
+  kavaBowl(F, -0.42, 1.12, 3, 0);
+  fishNet(F, 0.2, -1.25, 0, 0.24); fishRack(F, 1.22, 0.92, Math.PI / 2);
+  gourds(F, -0.9, -0.62, 4, seed); rolledMats(F, 0.85, -0.78, 0.4);
+  canoeOnTrestles(F, -1.06, -0.08, Math.PI / 2, 0.3);
 }
 
 function gather1(F: Fr, o: ModelOpts) {
@@ -275,6 +350,11 @@ function gather1(F: Fr, o: ModelOpts) {
   for (const [x, z, h] of [[-1.3, -1.25, 0.8], [1.3, -1.2, 0.8], [1.35, 1.15, 0.7], [-1.35, 1.2, 0.75]]) F.palm(x, z, h);
   for (const [x, z] of [[-0.6, 1.2], [0.6, 1.2], [1.25, 0.6]]) bush(F, x, z, 1.3, 0xf4f0e8);
   umu(F, -1.1, 1.0);
+  // les bêtes, les enfants, les calebasses des offrandes
+  hen(F, 0.95, 1.05, 0.5); hen(F, 1.02, 1.12, 2.4, 0xe8e0d0);
+  dog(F, -0.85, 1.15, 0.4, 0xb89060, true);
+  kid(F, 0.3, 1.12, cloth(1, 2), 0.3); kid(F, -0.3, 1.18, cloth(1, 4), -2.6);
+  gourds(F, -0.95, -0.85, 4, seed);
 }
 
 function gather2(F: Fr, o: ModelOpts) {
@@ -343,6 +423,19 @@ function gather3(F: Fr, o: ModelOpts) {
   for (const x of [-0.5, 0.5]) { F.box(0.24, 0.03, 0.06, x, 0.04, 1.15, P0.post); F.box(0.24, 0.05, 0.01, x, 0.07, 1.18, P0.post); }
   bush(F, -1.2, 0.4, 1.2); bush(F, 1.2, 0.95, 1.2, 0xf4f0e8);
   sand(F, seed, 3, 1.3);
+  // derrière le marché : les arbres à pain, le cochon, les sacs de coprah ; sur les côtés, les étals sous leur auvent
+  breadfruit(F, -0.6, -1.15, 0.5, 1); breadfruit(F, 0.55, -1.2, 0.46, 2);
+  pig(F, 0.05, -1.1, 0.6); hen(F, -0.15, -1.05, 1.4); hen(F, 0.2, -1.2, -0.4, 0xe8e0d0);
+  for (let k = 0; k < 4; k++) F.sphere(0.04, -1.0 + (k % 2) * 0.08, 0, -0.95 - Math.floor(k / 2) * 0.07, P3.copra, 0.75);
+  stall(F, -1.22, -0.25, Math.PI / 2, 0xe0c040, P3.paintGreen, cloth(3, 2));
+  stall(F, 1.22, -0.3, -Math.PI / 2, 0xc8784a, P3.paintRust, cloth(3, 4));
+  // devant : les lanternes, les vélos, le chien, les enfants
+  for (const x of [-0.9, 0.9]) streetLamp(F, x, 1.0, 0.34);
+  bike(F, -0.8, 1.25, P3.paintRust, 0.2); bike(F, -0.7, 1.27, P3.paintBlue, 0.1);
+  breadfruit(F, -1.15, 0.62, 0.5, 5); breadfruit(F, 0.02, 1.3, 0.46, 6);
+  flowerBed(F, -0.5, 0.98, 0.3, 0.1, seed); flowerBed(F, 0.5, 0.98, 0.3, 0.1, seed + 1);
+  dog(F, -0.7, 0.95, 0.8, 0xc8a070, true); hen(F, 0.22, 1.05, 0.4);
+  kid(F, 0.5, 0.95, cloth(3, 5), 2.4); kid(F, 0.62, 1.0, cloth(3, 6), 2.6);
 }
 
 function gather4(F: Fr, o: ModelOpts) {
@@ -368,6 +461,15 @@ function gather4(F: Fr, o: ModelOpts) {
   for (const [x, z, h] of [[-1.25, -1.2, 0.85], [1.25, -1.2, 0.85], [-1.2, 1.2, 0.8], [1.2, 1.2, 0.8], [-1.25, 0, 0.7], [1.25, 0, 0.7]]) { F.cyl(0.08, 0.07, 0.06, 8, x, 0, z, P4.concreteD); F.palm(x, z, h); }
   for (const [x, z] of [[-0.75, -0.2], [0.75, -0.2], [-0.75, 0.8], [0.75, 0.8]]) { F.cyl(0.006, 0.008, 0.36, 4, x, 0, z, P4.steel); F.box(0.05, 0.015, 0.05, x, 0.36, z, LAMP, 0, true); }
   for (const [x, z] of [[-0.9, -0.6], [0.9, -0.6], [-0.95, 0.75], [0.95, 0.75]]) bush(F, x, z, 1.4, x < 0 ? 0xd8484a : 0xf4f0e8);
+  // des arbres à pain, la mare aux nénuphars, le râtelier de planches de surf, les vélos, enfants et chiens
+  for (const [x, z, k] of [[-0.95, -1.0, 1], [0.95, -1.0, 2], [-0.78, 1.25, 3], [0.78, 1.25, 4]]) breadfruit(F, x, z, 0.5, k);
+  F.add(new THREE.CircleGeometry(0.2, 10).rotateX(-Math.PI / 2), -1.0, 0.016, 0.62, WATER, 0, true);
+  for (let k = 0; k < 4; k++) F.add(new THREE.CircleGeometry(0.03, 6).rotateX(-Math.PI / 2), -1.08 + k * 0.05, 0.019, 0.58 + (k % 2) * 0.08, 0x5e8f3e);
+  surfboards(F, 1.1, 0.62, -Math.PI / 2, 4);
+  bike(F, 1.1, 0.42, 0x3e6aa8, 0); bike(F, 1.16, 0.4, 0xd8484a, 0);
+  kid(F, -0.3, 0.66, cloth(4, 2), 0.5); kid(F, 0.35, 0.7, cloth(4, 4), 2.4);
+  dog(F, 0.6, 1.15, 1.2, 0xc8a070);
+  for (const [x, z] of [[-0.25, -0.2], [0.25, -0.2]]) shellLamp(F, x, z, 0.24);
 }
 
 function gather5(F: Fr, o: ModelOpts) {
@@ -397,6 +499,13 @@ function gather5(F: Fr, o: ModelOpts) {
   for (let i = 0; i < 5; i++) F.fig(-0.4 + i * 0.2, -0.75, cloth(5, i + 1), 0, true, 'idle', 0.145);
   for (const [x, z, h] of [[-1.3, 1.3, 0.85], [1.3, 1.3, 0.85], [-1.3, -1.3, 0.85], [1.3, -1.3, 0.85]]) F.palm(x, z, h);
   for (const s of [-1, 1]) { F.box(0.3, 0.03, 0.3, s * 1.1, 0.02, 0.9, P5.shell); F.box(0.26, 0.004, 0.26, s * 1.1, 0.05, 0.9, WATER); }
+  // jardins de coraux dans les bassins, lanternes de coquillage tout autour, gens assis sur les gradins, enfants
+  for (const s2 of [-1, 1]) coralGarden(F.sub(0, 0.054, 0), s2 * 1.1, 0.9, 0.1, 600 + s2, 8);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.2; shellLamp(F.sub(0, 0.04, 0), Math.cos(a) * 1.22, Math.sin(a) * 1.22, 0.22); }
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.6; if (Math.sin(a) < -0.5) continue; F.fig(Math.cos(a) * 1.07, Math.sin(a) * 1.07, cloth(5, i + 3), -Math.PI / 2 - a, true, 'idle', 0.08); }
+  for (const [x, z, k] of [[-1.25, 0.25, 1], [1.25, 0.25, 2], [-0.5, 1.32, 3], [0.5, 1.32, 4]]) breadfruit(F, x, z, 0.55, k);
+  kid(F.sub(0, 0.145, 0), 0.15, 0.35, cloth(5, 2), 0.3); kid(F.sub(0, 0.145, 0), -0.25, 0.3, cloth(5, 4), 2.3);
+  for (const s2 of [-1, 1]) { F.cyl(0.035, 0.035, 0.14, 8, s2 * 0.85, 0.02, 1.2, P5.algae, true); F.cyl(0.04, 0.04, 0.012, 8, s2 * 0.85, 0.16, 1.2, P5.shellD); }
   void o;
 }
 
@@ -419,6 +528,12 @@ function lumber0(F: Fr) {
   F.fig(0.18, 0.28, cloth(0, 1), Math.PI, false, 'cheer');
   F.fig(-0.05, 0.34, cloth(0, 3), 2.4);
   cocos(F, 0.36, 0.34, 5);
+  // les poules qui picorent les copeaux, le chien, le panier de palmes tressées, les calebasses d'eau
+  hen(F, -0.32, 0.12, 0.4); hen(F, -0.26, 0.18, 2.2, 0xe8e0d0);
+  dog(F, 0.06, 0.12, 2.6, 0xc8a070, true);
+  K.wickerBasket(F.p, ...F.at(-0.42, -0.36), LEAF, 0.8);
+  gourds(F, 0.24, -0.04, 3, 1201);
+  F.fig(-0.2, -0.02, cloth(0, 2), 0.6, true);
 }
 
 function lumber1(F: Fr) {
@@ -487,6 +602,11 @@ function quarry0(F: Fr) {
   F.fig(0.3, 0.32, cloth(0, 4), -2.6);
   K.wickerBasket(F.p, ...F.at(-0.36, 0.34), P0.basalt, 0.9);
   F.palm(0.42, 0.38, 0.5);
+  // les poules, le chien, les calebasses d'eau, un enfant qui trie les éclats
+  hen(F, 0.18, 0.4, 0.6); dog(F, -0.1, 0.38, 2.4, 0x3a3230, true);
+  gourds(F, 0.14, 0.1, 3, 1304);
+  kid(F, -0.1, 0.12, cloth(0, 3), 2.8, 'idle');
+  rolledMats(F, -0.38, 0.06, 0.3, 2);
 }
 
 function quarry1(F: Fr) {
@@ -535,6 +655,13 @@ function quarry2(F: Fr) {
   F.fig(-0.32, 0.38, cloth(2, 4), 0.3, false);
   for (let k = 0; k < 3; k++) F.sphere(0.03, -0.12 + k * 0.05, 0, 0.4, P3.lime, 0.6);
   F.palm(0.42, 0.4, 0.55);
+  // l'abri à pignon des tailleurs, les outils, le chien, la charrette à bras des blocs
+  whare(F, 0.36, -0.12, { wd: 0.16, d: 0.18, h: 0.12, open: true, eyes: false });
+  F.fig(0.36, -0.12, cloth(2, 3), Math.PI, true);
+  dog(F, 0.1, 0.42, 2.8, 0xc8a070, true);
+  gourds(F, -0.42, 0.06, 3, 1325);
+  F.box(0.12, 0.03, 0.08, 0.12, 0.03, 0.34, P0.post); for (const s2 of [-1, 1]) F.add(new THREE.CylinderGeometry(0.03, 0.03, 0.01, 8).rotateX(Math.PI / 2), 0.12, 0.03, 0.34 + s2 * 0.045, P0.postD);
+  F.box(0.06, 0.04, 0.05, 0.12, 0.06, 0.34, P1.coral);
 }
 
 /** Dessine la paire si elle est de cette vague */

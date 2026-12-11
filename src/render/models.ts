@@ -14390,7 +14390,7 @@ function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[
 const ZONE_STYLED = new Set<KindId>(['allyBarracks', 'allyShipyard', 'allyHospital', 'merchantPort', 'exchangeHall', 'commonSchool', 'dispensary', 'researchCenter', 'gamesSite']);
 
 /** Les aides dont les modèles des Mahina (models/civ-polynesiens.ts) ont besoin */
-const MAHINA_KIT: MahinaKit = { figure, smoke, flame, sway, sink, placed, workGround, dryingRack, wickerBasket, palmTree, trampled };
+const MAHINA_KIT: MahinaKit = { figure, smoke, flame, sway, sink, placed, workGround, dryingRack, wickerBasket, palmTree, trampled, car, bike, bench, solar, hvac, kidAt };
 
 /** Les aides dont les décorations (decor.ts) ont besoin */
 const DECOR_KIT: DecorKit = { flame, waterPool, waterJet, sway };
