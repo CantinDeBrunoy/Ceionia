@@ -1,4 +1,4 @@
-import { type Civ, CIV_OPEN, currentCiv, markMahinaPlayed, readCiv, setCiv } from './civ';
+import { type Civ, currentCiv, markMahinaPlayed, peopleOf, readCiv, setCiv } from './civ';
 import './style.css';
 import { isTyping } from './core/typing';
 import './hudTheme.css';
@@ -661,8 +661,8 @@ class Game implements UIHost {
         newWorld(w, mapId, mapDef(mapId)!.defaultSeed);
       }
     } else {
-      // le peuple joué : au bac à sable seulement, tant que son choix n'est pas ouvert à tous (`CIV_OPEN`)
-      const people: Civ = difficulty === 'sandbox' || CIV_OPEN ? civ : 'europe';
+      // le peuple joué : au bac à sable seulement, tant que son choix n'est pas ouvert à tous (`CIV_OPEN`, `peopleOf`)
+      const people = peopleOf(difficulty, civ);
       // une carte de 384 : l'archipel (version 4) ; sinon le continent seul, ou l'île de lagon d'une partie mahina (vague 11)
       newWorld(w, mapId, seed ?? newSeed(), N >= ARCH_N ? GEN_ARCH : GEN, people === 'polynesiens' ? 'lagon' : 'continent');
       w.difficulty = difficulty;
@@ -2990,7 +2990,7 @@ class Game implements UIHost {
     this.revealing = true;
     clearFilmMark();
     // (la brume seule avant le rechargement : le film joue une fois, en entier, sur la page d'après ; voir `VoyageFilm`)
-    const film = new LoadingScreen(app, true, true).film as VoyageFilm;
+    const film = new LoadingScreen(app, true, true, w.civ).film as VoyageFilm;
     // la musique de la traversée part tout de suite (le clic l'autorise), et reprendra au même moment après le rechargement
     audio.music('voyage');
     void new Promise<void>((r) => setTimeout(r, 700)).then(async () => {
@@ -4680,7 +4680,9 @@ async function boot() {
   const autoFresh = auto?.split('|');
   const opensNow = !!autoFresh && autoFresh[1] === 'fresh' && openingFor(+autoFresh[0], 'new', isDifficulty(autoFresh[2]) ? autoFresh[2] : undefined, +autoFresh[3] || 0);
   // (l'accueil n'attend rien : pas d'écran de chargement avant lui)
-  let screen: LoadingScreen | null = auto || devN ? new LoadingScreen(app, voyage || (opensNow ? 'opening' : false)) : null;
+  // (le peuple de la partie, pour son film : celui de la sauvegarde pour la traversée, celui choisi pour une partie neuve)
+  const autoCiv = voyage ? readCiv(loadSlot(+(autoFresh?.[0] ?? 0))?.world.civ) : opensNow ? peopleOf(isDifficulty(autoFresh![2]) ? autoFresh![2] : undefined, readCiv(autoFresh![5])) : 'europe';
+  let screen: LoadingScreen | null = auto || devN ? new LoadingScreen(app, voyage || (opensNow ? 'opening' : false), false, autoCiv) : null;
   // les modèles se chargent pendant que l'accueil est déjà là (17 Mo, 17 s à 10 Mb/s : l'accueil les attendait). La partie
   // lancée les attend avant de se bâtir ; leur avancée va à l'écran de chargement du moment (`modelsOn`)
   let modelsOn: LoadingScreen | null = screen, modelsAt = [0, 1];
@@ -4697,7 +4699,7 @@ async function boot() {
     // Une partie neuve : le film de la cinématique d'ouverture
     const opening = openingFor(map, mode, difficulty, age);
     if (screen && opening !== screen.film instanceof OpeningFilm) { screen.done(true); screen = null; }
-    const ld = screen ?? new LoadingScreen(app, opening ? 'opening' : false);
+    const ld = screen ?? new LoadingScreen(app, opening ? 'opening' : false, false, opening ? peopleOf(difficulty, civ) : 'europe');
     screen = null;
     modelsOn = ld;
     showModels();

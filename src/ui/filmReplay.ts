@@ -1,5 +1,5 @@
 import { tr } from '../i18n';
-import { filmOrder, type FilmFiles } from './filmLoad';
+import { filmChain, type FilmFiles } from './filmLoad';
 import { skipAsk } from './skipAsk';
 import { KINGDOM_TEXT } from './kingdom';
 
@@ -14,7 +14,9 @@ export interface ReplayFilm extends FilmFiles { dur: number; captions: { at: num
  * cinématique (`data-scene`, lue par `main.ts`), sa musique joue pendant le film. La vidéo est lue au fil de l'eau (pas
  * de téléchargement préalable : rien ne calcule derrière). Introuvable ou illisible : la fenêtre se ferme d'elle-même
  */
-export function replayFilm(film: ReplayFilm, done: () => void = () => {}, scene = ''): HTMLElement {
+export function replayFilm(films: ReplayFilm | readonly ReplayFilm[], done: () => void = () => {}, scene = ''): HTMLElement {
+  // (plusieurs films : celui du peuple, puis le film européen de repli tant que le sien manque ; les bandeaux suivent)
+  const list = Array.isArray(films) ? films : [films as ReplayFilm];
   document.getElementById('filmReplay')?.remove();
   const el = document.createElement('div');
   el.id = 'filmReplay';
@@ -23,15 +25,21 @@ export function replayFilm(film: ReplayFilm, done: () => void = () => {}, scene 
     <div class="kc-bar t"></div><div class="kc-bar b"></div>
     <button class="kc-skip" type="button">${KINGDOM_TEXT.skip}</button>`;
   const v = el.querySelector('video')!;
-  for (const c of film.captions) {
-    const d = document.createElement('div');
-    d.className = 'kc-cap';
-    d.innerHTML = '<b></b><small></small>';
-    d.querySelector('b')!.textContent = tr(c.text);
-    d.querySelector('small')!.textContent = c.sub ? tr(c.sub) : '';
-    d.dataset.at = String(c.at); d.dataset.dur = String(c.dur);
-    el.appendChild(d);
-  }
+  let shown: ReplayFilm | null = null;
+  const captions = (film: ReplayFilm) => {
+    if (film === shown) return;
+    shown = film;
+    for (const d of el.querySelectorAll('.kc-cap')) d.remove();
+    for (const c of film.captions) {
+      const d = document.createElement('div');
+      d.className = 'kc-cap';
+      d.innerHTML = '<b></b><small></small>';
+      d.querySelector('b')!.textContent = tr(c.text);
+      d.querySelector('small')!.textContent = c.sub ? tr(c.sub) : '';
+      d.dataset.at = String(c.at); d.dataset.dur = String(c.dur);
+      el.appendChild(d);
+    }
+  };
   let over = false;
   const end = () => {
     if (over) return;
@@ -61,11 +69,12 @@ export function replayFilm(film: ReplayFilm, done: () => void = () => {}, scene 
   });
   v.addEventListener('ended', end);
   // (la WebM illisible : le MP4 ; aucun des deux : on ferme)
-  const files = filmOrder(film, (t) => v.canPlayType(t));
+  const files = filmChain(list, (t) => v.canPlayType(t));
   const next = () => {
-    const src = files.shift();
-    if (!src || over) { end(); return; }
-    v.src = src;
+    const f = files.shift();
+    if (!f || over) { end(); return; }
+    captions(f.film);
+    v.src = f.url;
     v.play().catch(() => { /* (un fichier illisible : l'événement « error » passe au suivant) */ });
   };
   v.addEventListener('error', () => next());
