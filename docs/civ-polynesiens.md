@@ -4,7 +4,7 @@
 > Tests : `tests/civ-polynesiens.test.ts` (sauvegarde, âges, blason, palette, couverture et budgets), `tests/civ-polynesiens-habitants.test.ts` (habitants et prénoms), `tests/carteLagon.test.ts` (la carte de lagon : mêmes règles que le continent, sauvegarde), `tests/mesureAudience.test.ts` (le peuple dans le signal)
 > Voir aussi : skill `nouvelle-civilisation` (la méthode), skill `nouveau-batiment` (chaque modèle), [iles.md](iles.md) (Sablais et Jadéens), [rendu-modeles.md](rendu-modeles.md), [batiments-catalogue.md](batiments-catalogue.md), [blason.md](blason.md)
 
-**État du chantier** (11 déc. 2026) : bible validée par l'auteur (ses retours en section 11). **Vagues 0 à 9 et 11 faites et réunies** (la 10 en cours) sur la branche du chef de chantier, pas encore dans `dev`. Vagues 1 à 5 **validées par l'auteur**, vagues 0, 6, 7, 8, 9 et 11 à valider (planches des vagues dans `.claude/civ-polynesiens/`). Le choix du peuple reste au bac à sable (`CIV_OPEN = false` dans `src/civ.ts`). Avant de l'ouvrir à tous : la mesure des images par seconde d'un village mahina avancé contre le même village européen, après les costumes ; la validation de la vague 0 par l'auteur et une ancienne sauvegarde rechargée. Peuvent attendre : les reprises lourdes du commun et les noms des Enfers (section 10), les points **[À décider]** (cinématiques, musique). Le peuple s'appelle **les Mahina** dans le jeu, `polynesiens` dans le code.
+**État du chantier** (11 déc. 2026) : bible validée par l'auteur (ses retours en section 11). **Vagues 0 à 11 faites et réunies** sur la branche du chef de chantier, pas encore dans `dev`. Vagues 1 à 5 **validées par l'auteur**, vagues 0 et 6 à 11 à valider (planches des vagues dans `.claude/civ-polynesiens/`). Le choix du peuple reste au bac à sable (`CIV_OPEN = false` dans `src/civ.ts`). Avant de l'ouvrir à tous : la mesure des images par seconde d'un village mahina avancé contre le même village européen, après les costumes ; la validation de la vague 0 par l'auteur et une ancienne sauvegarde rechargée. Peuvent attendre : ce qui jure encore dans le commun et les noms des Enfers (section 10), les points **[À décider]** (cinématiques, musique). Le peuple s'appelle **les Mahina** dans le jeu, `polynesiens` dans le code.
 
 Choix de l'auteur (10 déc. 2026) : les Polynésiens, première civilisation jouable en plus de l'Europe. Règle : que du bonus, jamais de malus. Jouer ce peuple ne retire rien à qui joue l'Europe, et les règles du jeu (coûts, effets, conditions d'âge) ne changent pas : seuls les dessins, les noms et l'ambiance changent.
 
@@ -193,7 +193,7 @@ Pour que les derniers âges ne redeviennent pas européens :
 | temple | — | P | P | P | P | P | |
 | workshop | P | P | P | R | P | P | 3 : l'usine des repères (`landmarks.ts`, `pal` polynésienne) ; 5 : rang de la ligne d'horizon (`tier`) |
 | farm | P | R | R | P | C | C | 1-2 : les rizières des Jadéens (`aField`) en tarodières |
-| lumber | P | P | P | C | C | C | |
+| lumber | P | P | P | P | C | C | 3 : vague 10 |
 | quarry | P | P | P | C | C | C | |
 | well | P | P | P | C | C | C | |
 | health | P | P | P | P | C | P | |
@@ -206,33 +206,40 @@ Pour que les derniers âges ne redeviennent pas européens :
 | shipyard | — | — | P | P | C | P | |
 | lighthouse | — | — | P | P | C | P | |
 | fishmarket | — | — | P | P | C | P | |
-| pen | P | P | P | C | C | C | |
-| fire | P | P | P | C | C | C | |
-| police | — | P | P | C | C | C | |
+| pen | P | P | P | P | C | C | 3 : vague 10 |
+| fire | P | P | P | P | C | P | 3 et 5 : vague 10 |
+| police | — | P | P | P | C | P | 3 et 5 : vague 10 |
 | explorers | — | — | P | P | C | C | |
-| senate | — | P | P | C | P | C | 4 : le fale fono moderne |
-| theater | — | P | P | C | P | C | |
+| senate | — | P | P | P | P | C | 4 : le fale fono moderne ; 3 : vague 10 |
+| theater | — | P | P | P | P | P | 3 et 5 : vague 10 |
 | arena | — | P | P | C | C | C | |
-| baths | — | P | P | C | C | C | |
-| acropolis | — | P | P | C | C | C | |
+| baths | — | P | P | P | C | P | 3 et 5 : vague 10 |
+| acropolis | — | P | P | R | R | R | 3 à 5 : la plateforme des chefs reprise (vague 10) |
 | forum | — | P | P | P | C | C | |
-| tavern | — | — | P | C | C | C | |
-| triumph | — | — | P | P | C | C | |
-| cemetery | P | P | C | C | C | C | sobre, rien de macabre |
+| tavern | — | — | P | P | C | P | 3 et 5 : vague 10 |
+| triumph | — | — | P | P | R | R | 4 et 5 : le trilithe repris (vague 10) |
+| cemetery | P | P | R | P | C | C | sobre, rien de macabre ; 2 : le paepae des ancêtres (vague 8) ; 3 : vague 10 |
 | arcology | — | — | — | — | — | P | |
 | research | — | — | — | — | — | P | |
 | offshore | — | — | — | — | C | P | |
-| terminal | — | — | — | P | C | C | la gare de brique gothique ferait trop européenne |
+| terminal | — | — | — | P | R | P | la gare de brique gothique ferait trop européenne : 4 reprend la gare centrale, 5 a sa gare nacrée sous la grande voile (vague 10) |
 | station | — | — | — | R | R | R | la gare des repères (`landmarks.ts`, `pal` polynésienne) |
 | maglev | — | — | — | — | — | R | la gare futuriste des repères |
-| watchtower, barracks, wall, gate | — | P | P | C | C | C | pā, palissades, terrasses |
+| watchtower, barracks, wall, gate | — | P | P | P | C | C | pā, palissades, terrasses ; 3 : chaux et tôle (vague 10) |
 | lamp, fence, statue | P | P | P | C | C | C | |
 | pond | — | R | C | C | C | C | 1 : l'étang des jardins jadéens, sans pont en arc |
 | commonSchool | — | — | — | R | R | R | Z, sauf « notre aile » de l’école commune, à notre style (un seul modèle repris pour les trois âges) |
-| stable, apiary, mine, oilwell, refinery, brickworks, carworks, lab, watertower, observatory, airport, heliport, powerplant, racetrack, aerodrome, alpine, stadium, football, basket, tennis, waterpark, funfair, circus, zoo, barber, vfarm, fusion, concord, embassy, tradepost, hedge, flowerbed, bench, paving, fountain, coralpool | C | C | C | C | C | C | aux âges où ils existent |
+| stable | — | P | P | P | C | C | vague 10 |
+| barber | — | P | P | P | C | P | vague 10 |
+| fountain | C | P | P | P | C | C | vague 10 |
+| tradepost | — | — | P | P | C | C | vague 10 |
+| embassy | — | — | P | P | C | C | vague 10 |
+| mine, brickworks | — | — | C | P | C | C | 3 : vague 10 |
+| lab | — | — | — | P | C | P | vague 10 |
+| apiary, oilwell, refinery, carworks, watertower, observatory, airport, heliport, powerplant, racetrack, aerodrome, alpine, stadium, football, basket, tennis, waterpark, funfair, circus, zoo, vfarm, fusion, concord, hedge, flowerbed, bench, paving, coralpool | C | C | C | C | C | C | aux âges où ils existent (tri de la vague 10 en section 10) |
 | spaceport, frontTower, frontInfirmary, fort, battery, frontForge, garrison, milHospital, soldierClub, garrisonHouse, milHeliport, radar, allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, dispensary, researchCenter, gamesSite | Z | | | | | | chez l'allié ou le rival : inchangés (les bâtiments militaires de la tête de pont prennent la palette) |
 
-Bilan : environ **123 modèles propres** et **9 repris** sur 393 paires. Le reste est recoloré ou garde le style de sa zone. À 15 à 20 modèles par vague, **8 vagues**.
+Bilan : environ **123 modèles propres** et **9 repris** sur 393 paires avant la vague 10, qui en ajoute 37 propres et 6 repris. Le reste est recoloré ou garde le style de sa zone. À 15 à 20 modèles par vague, **8 vagues**.
 
 ## 9. Les vagues
 
@@ -335,6 +342,16 @@ Vague 9, les habitants et leurs prénoms, **faite le 11 déc. 2026** (pas de mod
 - **Reste à vérifier en jeu** (bac à sable mahina à deux ou trois âges, une fiche d'habitant) : l'essai n'a pas pu se faire, le panneau du navigateur était caché et le jeu ne se chargeait pas. Le test `civ-polynesiens-habitants` construit tous les habitants et vérifie les prénoms.
 - Densité : 846 triangles en moyenne par habitant sur la planche, contre 652 pour les européens (les frises de tapa et les fleurs) ; 1 600 au plus (test).
 
+Vague 10, le commun qui jure, **faite le 11 déc. 2026** (43 modèles, `mahina/vague10.ts`, paires et noms dans `civ-mahina/vague10.ts`), planches dans `.claude/civ-polynesiens/planche-age<N>-vague10.png` (âges 1 à 5, la maison et le modèle européen à côté) et `commun-age<N>.png` refaites (studio sur le port 5369, enregistrement sur le 5309, dans la copie de la vague). Le tri des communs recolorés est en section 10. L'auteur, devant le commun de l'Industriel : « ça c'est mes bâtiments polynésiens ? ».
+- **L'Industriel, tout ce qui jurait** (chaux de corail, tôle peinte à nervures et rouille, vérandas sur poteaux sculptés, frises de tapa, volets peints, cocotiers et frangipaniers) : taverne en fale ouvert du kava et sa cuisine de chaux ; barbier à fausse façade, poteau rayé de tapa, rasage sous un frangipanier ; laboratoire à étage, serre, mât météo ; scierie à vapeur sous un toit de tôle ; police à longue véranda, tour de guet carrée au toit arrondi et son horloge, violon à barreaux ; pompiers, remise aux portes rouges en arc, haute tour de séchage des tuyaux, pompe à bras ; écurie ; caserne à double véranda, mât, guérite, canon de salut, exercice ; comptoir du coprah sur pilotis bas, bascule, entrepôt de tôle ; enclos ; mine ; briqueterie en fours à chaux ; thermes ; cimetière de chaux aux tombes de galets blancs, les plus grandes sous un petit toit de tôle ; théâtre à galerie de fer ouvragé ; fale fono ovale (le conseil) ; ambassade ; fontaine ; tour de guet ; **murailles et porte** de chaux, raccordées comme à la vague 7 (bras, nœuds en piliers à réverbère ou en bastions ronds sous un toit de tôle, soudure aux tours, `WALK` et `TOWER_R` de l'Industriel). Reprises après la relecture du manager (de grands pans de chaux trop lisses) : deux assises de blocs de basalte et de corail au pied, contrefort à glacis de tôle, merlons arrondis percés de meurtrières sur un chaperon de tôle rouillée à nervures, un bras sur deux une bougainvillée qui grimpe et son buisson, sentinelle au fusil et drapeau sur chaque bastion. Planche : `planche-age3-murailles-vague10.png`. Un pan à quatre bras pèse 2 906 triangles. Raccordé à quatre tours, 4 718, comme l'européen qui dépasse aussi (4 248).
+- **Reprises** : la plateforme des chefs (vague 6) aux âges 3 à 5, réverbères et drapeaux de l'âge ; le trilithe (vague 6) aux âges 4 et 5, lampes de l'âge ; la gare centrale (vague 7) à l'âge 4 (réverbères modernes).
+- **Le Futuriste, à la place des tours sombres à néons magenta et cyan** : nacre, verre perle, tressage, néon violet, mais jamais la pile de coques de la maison de l'âge (règle de l'auteur, reprise après la relecture du manager). Taverne (ponton de nacre sur pilotis au bord d'un lagon, pavillon bas au toit-lentille, comptoir de lumière, terrasse sous une voile tendue, pirogue amarrée) ; barbier (auvent-coquille ouvert sur deux fauteuils, cabine basse de verre perle, poteau d'anneaux de néon, banc sous une voile tendue) ; laboratoire (coupole de verre perle à côtes de nacre, anneau d'étoiles dressé, mât d'antennes à parabole, tubes d'algues) ; police (poste en longue coque, mât de signal haubané au phare d'étoiles, hangar à drones, aéroglisseur) ; pompiers (hangar en coque aux portes orange, nacelle du canon à eau sur trépied, citernes rondes, drones-pompes) ; théâtre (scène ronde sous la coque, deux grandes voiles en pince de crabe derrière, gradins en arc) ; thermes (bassins ronds en gradins cerclés de néon, pavillon-lentille bas sur pilotis, voile tendue sur les chaises longues). **Gare centrale** (`terminal5`, dans l'esprit du Musée des voyages) : les trois voies de la vague 7, quais de nacre, halle d'arches de nacre et de bandes de verre perle et de tressage, bâtiment des voyageurs en longue coque, deux grandes voiles en pince de crabe haubanées qui dominent l'entrée (`bigSail`, `shadeSail` pour les voiles tendues).
+- **Antiquité et Médiéval** : écurie en long abri de palmes sur paepae et paddock de pierres sèches (1), en whare ouvert du pā, pataka et palissade (2) ; barbier sous un abri de nattes sur paepae, rasage au coquillage (1), sur une petite terrasse du pā (2) ; fontaine en source captée dans un bassin de basalte, bambou sur fourches, poteau gardien (1), bassin de pierre entre deux poteaux rouges (2) ; comptoir en place des échanges au bord de la plage, whare ouvert aux marchandises, pirogue double (2) ; ambassade en maison des hôtes, grand whare à porche, maisons des suites, bannières des peuples amis, visiteurs arrivés par la mer (2).
+- Noms : Abri des chevaux ; Source captée, Bassin du pā ; Place des échanges, Magasin de coprah ; Maison des hôtes. Les autres gardent le nom européen.
+- Densité : tous sous leur budget (police et caserne de l'Industriel 4 497 et 4 421, gare du Futuriste 3 020, écuries 4 429 et 4 482, maison des hôtes 4 438). Les modèles du Futuriste restent sous les tours européennes (de 1 098 à 2 026 contre 1 292 à 3 108).
+- Petites formes propres à la vague (dans `vague10.ts`) : `limeBlock` (corps de chaux, fenêtres et volets, rend le repère du toit), `veranda`, `awning`, `lightPost`, `win`, `limeWall`, `gasLamp`, `modernLamp`, `horse`, `goat`, `wagon`, `rails`, le rempart de l'Industriel (`arm3`, `node3`, `gate3`), `stack`, `crabSail`, `starRing`, `dronePad`, `dryWall`, `banner`, `paGate`.
+- Le test « une sorte pas encore dessinée » prend la raffinerie de l'Industriel (l'enclos de l'Industriel est dessiné).
+
 Vague 11, la carte propre aux Mahina, **faite le 11 déc. 2026** (choix de l'auteur : « Carte propre aux Mahina », la carte européenne ne change pas). Captures dans `.claude/civ-polynesiens/carte-vague11/` (vue de haut, village et récif, mahina et européen de la même graine, aux trois tailles d'écran) :
 - **L'île de lagon** (`world/lagoon.ts`, détail dans [monde-carte.md](monde-carte.md)) : une partie mahina neuve garde le continent de sa graine, et seule la mer change. Lagon peu profond et turquoise entre la côte et le récif, récif à fleur d'eau où les vagues cassent, ouvert de passes (chaque partie du lagon a la sienne vers le large), tombant au-delà, 5 à 9 motu de sable à cocotiers sur le récif. Plages de sable de corail plus larges, falaises et montagnes de basalte sombre moussu.
 - **Décor** (voir [vegetation-biomes.md](vegetation-biomes.md)) : cocotiers et pandanus sur le rivage, arbres à pain dans les plaines, fougères arborescentes en altitude (`render/tropicalTrees.ts`), rochers de basalte, coraux sur le récif. Plus de sapins, de feuillus, de cerisiers, de saules ni de cactus.
@@ -355,9 +372,9 @@ Vague 11, la carte propre aux Mahina, **faite le 11 déc. 2026** (choix de l'aut
 | 6. Loisirs et vie publique | theater 1-2 et 4, arena 1-2, baths 1-2, acropolis 1-2, forum 1-3, tavern 2, cemetery 0-1, triumph 2-3 | 17 |
 | 7. Le futur et la défense | arcology 5, research 5, offshore 5, terminal 3, station 3-5 (repris), maglev 5 (repris), watchtower 1-2, barracks 1-2, wall 1-2, gate 1-2 | 16 |
 | 8. Décorations et finitions | lamp 0-2, fence 0-2, statue 0-2, pond 1 (repris), notre aile de l'école commune (repris), relecture de tout le commun recoloré sur les planches | 11 et la relecture |
-| 9. Les habitants et leurs prénoms | costumes des habitants par âge (`render/folk.ts`), prénoms et noms mahina par âge (`sim/citizens.ts`) ; puis la mesure des images par seconde | à venir |
-| 10. Le commun qui jure | les reprises lourdes de la section 10 (toits européens de l'Antiquité au Moderne, gare gothique, tours à néons du Futuriste, noms des Enfers) | à venir |
-| 11. La carte des Mahina | une île de lagon pour les parties mahina | à venir |
+| 9. Les habitants et leurs prénoms | costumes des habitants par âge (`render/folk.ts`), prénoms et noms mahina par âge (`sim/citizens.ts`) ; puis la mesure des images par seconde | faite (11 déc. 2026) |
+| 10. Le commun qui jure | tout l'Industriel qui jurait (21 sortes), acropolis 3-5 et triumph 4-5 (repris), terminal 4-5 (repris), tavern, barber, lab, police, fire, theater, baths au Futuriste, stable 1-2, barber 1-2, fountain 1-2, tradepost 2, embassy 2 | 43 |
+| 11. La carte des Mahina | une île de lagon pour les parties mahina | faite (11 déc. 2026) |
 | 12. Les expéditions des Mahina | les cinq expéditions remplacées (section 10, « Expéditions ») | à venir, **ne pas coder avant son lancement** |
 
 ## 10. Ce qui n'est pas un bâtiment (et sa vague)
@@ -383,10 +400,13 @@ Vague 11, la carte propre aux Mahina, **faite le 11 déc. 2026** (choix de l'aut
   - l'essai en jeu des habitants de la vague 9 : un bac à sable mahina à deux ou trois âges, et une fiche d'habitant (portrait, prénom, nom) ;
   - toutes les mesures d'images par seconde : un village mahina avancé contre le même village européen, vue large (moyenne, part sous 50 et sous 30, pire 1 %), et la carte de lagon de la vague 11.
 - **Restes européens** relevés à la relecture de la vague 6 (monument, tournoi, aperçu du blason) et points à vérifier de la vague 7 (bataille, personnages sans tête) : **réglés à la vague 8** (section 9).
-- **Reprises lourdes, relevées à la relecture du commun de la vague 8** (planches `commun-age<N>.png`), à faire dans une vague de plus si l'auteur le souhaite :
-  - Antiquité et Médiéval : l'écurie et le barbier gardent formes et toits de tuiles européens ; au Médiéval, le comptoir à colombages, l'ambassade néoclassique et la fontaine de pierre.
-  - Industriel : toits d'ardoise à pignon (teints en tôle mais de forme européenne) sur la taverne, le barbier, la police, les pompiers, les thermes, la caserne ; grange rouge de l'enclos ; drapeaux et tuiles rouges çà et là.
-  - Moderne et Futuriste : la gare de brique gothique à horloge (terminal 4 et 5, on pourrait y reprendre la gare centrale de la vague 7) ; l'arc de triomphe (prévu tel quel) ; toits bleu nuit (`roofdark`) sur l'enclos, l'écurie, le bûcheron, la taverne ; au Futuriste, les tours sombres à néons magenta et cyan (taverne, barbier, police, pompiers, laboratoire, thermes, théâtre) et les murs et portes au liseré cyan, proche du turquoise qu'on évite chez les Mahina.
+- **Le tri du commun recoloré (vague 10)**, d'après les planches `commun-age<N>.png` d'avant la vague : **jure** (reste clairement européen une fois recoloré), **passe** (forme neutre ou moderne, la palette suffit), **doute**.
+  - Préhistoire : tout **passe** (rucher, haie, massif, banc, dallage, fontaine de pierres).
+  - Antiquité et Médiéval : **juraient** l'écurie, le barbier et la fontaine (1 et 2), le comptoir à colombages et l'ambassade néoclassique (2) : **dessinés à la vague 10**. **Passent** le rucher, la haie, le massif, le banc, le dallage, le cirque, l'étang. **Doute** : la mine (2) et la concorde.
+  - Industriel : **juraient** l'enclos (grange à pignon), l'écurie, la mine (maison de pierre), la briqueterie, la scierie, la taverne, le barbier, le théâtre baroque, l'acropole grecque, le conseil à coupole, la police, les pompiers, l'ambassade, le comptoir, la tour de guet, la caserne, les murailles et la porte, les thermes, le laboratoire à mansarde, le cimetière à chapelle, la fontaine de pierre : **tous dessinés à la vague 10**, sauf le chalet suisse (`alpine`), qui jure encore. **Doute** : la statue (homme de bronze), le château d'eau, l'usine automobile, la raffinerie, la concorde. **Passent** le rucher, le puits de pétrole, la pompe, le réverbère, le stade, le football, le tennis, la fête foraine, le cirque, la halle de fer, l'aérodrome, la carrière, la haie, la clôture, le massif, le banc, le dallage, l'étang.
+  - Moderne : **juraient** la gare de brique gothique, l'acropole et l'arc de triomphe : **repris à la vague 10**. **Jurent encore** l'enclos et l'écurie (pignons sombres). **Doute** : le port, le phare, les murailles et la porte, la taverne, la tour de l'ambassade. **Passe** le reste (moderne).
+  - Futuriste : **juraient** la gare, les tours sombres à néons magenta et cyan (taverne, barbier, police, pompiers, laboratoire, théâtre, thermes), l'acropole et l'arc : **dessinés ou repris à la vague 10**. **Jurent encore** les pignons de l'enclos et de l'écurie, le conseil à coupole, les murailles et la porte au liseré cyan, la tour de guet et la statue cyan. **Passe** le reste.
+  - **Ce qui jure encore** après la vague 10 (pour une vague de plus si l'auteur le souhaite) : le chalet suisse de l'Industriel (3) ; l'enclos et l'écurie (4 et 5) ; le conseil à coupole (5) ; au Futuriste, les murailles, la porte, la tour de guet et la statue au liseré cyan (5). Puis les « doute ».
   - Les prénoms et noms des habitants : **réglés à la vague 9** (listes mahina par âge).
   - Aux Enfers, les noms des troupes (« Archers », « Chevaliers ») et la base avancée restent européens.
 
