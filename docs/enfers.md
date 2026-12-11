@@ -143,6 +143,7 @@ Demande de l'auteur : abattre le château d'une zone y installe le camp, et l'in
 
 ## Pièges et invariants
 - **Passage direct** : `War.direct` vaut vrai en jeu. Les essais de l'île (invasion, combat sur l'île, garnison qui passe le portail) l'éteignent (`War.directDefault = false` en tête du fichier, comme `wavesDefault`) : sinon leurs troupes passeraient aussitôt aux Enfers. `welcome` ne fait rien sans `direct`, ni le portail fermé ou éteint.
+- **Une partie mahina** : aux âges 1 et 2, les bâtiments, les murs et la porte de la base ont leur forme mahina (`render/hellBaseMahina.ts`, `mahinaBase` dans `hellBaseAges.ts`, voir [civ-polynesiens.md](civ-polynesiens.md), section 10). Ensuite, la base de tous. Une clé de cache de forme (`geoOf`, `wallShape`, `wallPartsAged`, `gatePartsAged`) doit porter le peuple.
 - `Hell.age` vaut 99 par défaut (aucune limite) ; `War.update` le règle à chaque image avant tout calcul. Une `Hell` faite à la main (tests) n'a pas de plafond d'âge.
 - Une zone conquise **reste ouverte** si l'âge est en retard (`frontier`) ; ne pas déduire l'ouverture de `ageCap` seul.
 - Les démons d'une contre-attaque ou d'une vague sont des « raiders » (`zone = −1`) : sans poste ni laisse. À la chute d'un camp de zone, ceux de la contre-attaque repartent dans les profondeurs (`HellUnit.leave`, `HellBase.depths`) : ils marchent sans combattre vers la forteresse de la zone d'où ils venaient, puis disparaissent, et ne sont pas sauvegardés. Au Seuil seulement, ils deviennent la garnison des ruines (`fall`, `occupied`).

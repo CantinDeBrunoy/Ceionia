@@ -91,6 +91,7 @@ Dans une partie mahina (`currentCiv() === 'polynesiens'`, voir [civ-polynesiens.
 - Comme l'id ne change pas, rien à convertir : une mission faite dans une partie compte pour son équivalent, les objectifs, le tutoriel et `/bo` (`exp.tries`) gardent leurs clés.
 - Trophées : `DRAW_MAHINA` dans `render/trophies.ts` (crâne du moa sur son cou, œuf et cape ; serres et plumes du Pouākai ; dard de la raie sur sa dalle gravée), la clé de `Trophies.sync` porte le peuple. Bandeaux : `CAPTION_MAHINA` (`trophyStage.ts`). La cinématique (`CINE_TROPHIES`) garde les mêmes ids.
 - Images des cartes : celles des Européens pour l'instant (prompts dans `.claude/prompts-images-expeditions-mahina.md`).
+- Le reste de la partie mahina, dans toutes les expéditions : le camp de chasse (`camp`) dresse un abri de palmes et sa natte de tapa (`shelterGeo`) au lieu de la tente rayée ; l'imprévu des chauves-souris (`bats`) devient une nuée d'oiseaux de mer, blancs et gris (`stageBats`, texte dans `MAHINA_EVENTS`) ; l'averse du moa est vive (`sRain(…, vivid)` : plus drue, traits plus longs et plus clairs, sans brouillard, dessinée après le voile sombre, pour se voir de nuit) ; l'icône 🐦 du moa a son picto (`moa.webp`, `ui/pics.ts`).
 - Tests : `expeditionsMahina.test.ts`.
 
 ### Un choix (`Choice`)

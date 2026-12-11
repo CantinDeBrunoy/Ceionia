@@ -7,6 +7,8 @@ import { buildSmithy } from './hellBaseSmithy';
 import { buildInfirmary } from './hellBaseInfirmary';
 import { buildTower } from './hellBaseTower';
 import { buildBrazier } from './hellBaseBrazier';
+import { buildMahina } from './hellBaseMahina';
+import { currentCiv } from '../civ';
 
 /**
  * Les bâtiments de la base avancée, âge par âge (1 Antiquité : bois, toile, pieux ; 2 Médiéval : pierre, créneaux, bannières ;
@@ -43,10 +45,15 @@ export interface BaseParts {
 
 const BUILDERS: Partial<Record<BaseKind, (k: Kit) => void>> = { camp: buildCamp, post: buildPost, smithy: buildSmithy, infirmary: buildInfirmary, tower: buildTower, brazier: buildBrazier };
 
+/** Les âges où une partie mahina a sa propre base (ceux où le village a ses propres remparts) ; ensuite, celle de tous */
+export const MAHINA_BASE_MAX = 2;
+/** La base dessinée à la mahina à cet âge ? (sert aussi de clé aux caches des vues) */
+export const mahinaBase = (ageIn: number) => currentCiv() === 'polynesiens' && baseAgeOf(ageIn) <= MAHINA_BASE_MAX;
+
 export function baseAgeGeo(kind: BaseKind, ageIn: number): BaseParts | null {
   const build = BUILDERS[kind];
   if (!build) return null;
   const k = makeKit(baseAgeOf(ageIn));
-  build(k);
+  if (!(mahinaBase(ageIn) && buildMahina(kind, k))) build(k);
   return k.finish(BASE_SCALE);
 }

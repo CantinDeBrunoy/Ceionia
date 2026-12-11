@@ -8,7 +8,7 @@ import { caveLights, caveLit, glowMaterial, MAX_CAVE_LIGHTS } from './caveLight'
 import { BattleLayer, paint, merge } from './battleUnits';
 import { hash2, smoothstep } from '../core/rng';
 import { baseGeo, BASE_FLAG, baseGeoAged, gateAlongX, GATE_HINGE, GATE_OPEN, WALL_N, WALL_E, WALL_S, WALL_W } from './hellBase';
-import { baseAgeOf, BaseParts } from './hellBaseAges';
+import { baseAgeOf, BaseParts, mahinaBase } from './hellBaseAges';
 import { wallPartsAged, gatePartsAged } from './hellWallAges';
 import { BASE_DEFS, BASE_R } from '../sim/hellBase';
 import type { KingFight } from '../sim/kingdom';
@@ -532,7 +532,7 @@ export class HellView {
 
   /** La forme d'un mur selon l'âge et ses côtés reliés (gardée), pour l'aperçu ; une porte fermée, tournée selon l'axe du mur */
   private wallShape(kind: 'palisade' | 'gate', mask: number, age = baseAgeOf(this.age)) {
-    const key = kind === 'palisade' ? `p${age}:${mask}` : `g${age}${gateAlongX(mask) ? 'x' : 'z'}`;
+    const civ = mahinaBase(age) ? 'm' : '', key = kind === 'palisade' ? `p${civ}${age}:${mask}` : `g${civ}${age}${gateAlongX(mask) ? 'x' : 'z'}`;
     let g = this.wallGeos.get(key);
     if (!g) {
       if (kind === 'palisade') g = wallPartsAged(age, mask).solid;
@@ -653,7 +653,7 @@ export class HellView {
 
   /** Les pièces d'un bâtiment de la base pour un âge (les murs n'ont pas de variantes d'âge : forme historique) */
   private geoOf(kind: BaseKind, age = baseAgeOf(this.age)): BaseParts {
-    const key = `${kind}:${age}`;
+    const key = `${kind}:${age}:${mahinaBase(age) ? 'm' : ''}`;
     let g = this.baseGeos.get(key);
     if (!g) {
       g = baseGeoAged(kind, age) ?? (() => { const o = baseGeo(kind); return { solid: o.solid, shine: o.shine, flame: null, field: null, spin: [], flameY: 0, fire: o.fire, flag: o.flag, smoke: [], sparks: [] } as BaseParts; })();
