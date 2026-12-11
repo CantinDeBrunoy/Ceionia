@@ -1,6 +1,7 @@
 import { tr } from '../i18n';
 import { wayBadge, type Way, type WayBadge, type WayState } from '../sim/crossroads';
 import { hudPic } from './pics';
+import { dioSrc } from './dio';
 import type { People } from '../world/archipelago';
 import { crest } from './diploChoice';
 import type { StaffState } from '../sim/staff';
@@ -19,7 +20,8 @@ const WAYS: Record<Way, { img: string; icon: string; title: string; pitch: strin
     gives: ['Une troupe et un camp au Seuil', 'Les Enfers et leur roi'],
   },
   world: {
-    img: './expeditions/dio-caravel.webp', icon: 'boussole', title: 'Explorer le monde',
+    // (la caravelle, ou la pirogue d'une partie mahina)
+    get img() { return dioSrc('caravel'); }, icon: 'boussole', title: 'Explorer le monde',
     pitch: 'Au-delà de l’horizon, deux grandes îles et leurs peuples, rivaux depuis toujours. Allez à leur rencontre.',
     gives: ['Deux îles et leurs villes', 'Une alliance, de l’or, un conflit'],
   },

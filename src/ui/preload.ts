@@ -1,3 +1,5 @@
+import { dioSrc } from './dio';
+
 /**
  * Les images des fenêtres, chargées et décodées d'avance, au repos. Sans cela, la première ouverture d'une fenêtre (grand
  * choix, carte de l'allié, portail, paramètres, expéditions) allait chercher ses images sur le réseau et les décodait à son
@@ -7,11 +9,14 @@
 
 /** Les images des fenêtres qui s'ouvrent d'elles-mêmes, et celles des paramètres */
 export const POPUP_PICS = [
-  './ui/portail.webp', './expeditions/dio-caravel.webp',
+  './ui/portail.webp',
   './icons/hud/boussole.webp', './icons/hud/militaire.webp', './icons/hud/village.webp', './icons/hud/parchemin.webp',
   './menu/popup/montagnes_entete.webp', './menu/popup/montagnes_lointaines.webp', './menu/popup/prairie_collines.webp',
   './menu/popup/icone_options.webp',
 ];
+
+/** Les images des fenêtres qui s'ouvrent d'elles-mêmes, selon le peuple joué (le diorama de la caravelle a sa version mahina) */
+export const popupPics = () => [...POPUP_PICS, dioSrc('caravel')];
 
 /** Les images déjà demandées (gardées : le navigateur les garde en mémoire tant qu'on les tient) */
 const kept = new Map<string, HTMLImageElement>();

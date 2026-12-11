@@ -69,7 +69,8 @@ import { firstName, familyName } from '../sim/citizens';
 import { folkTraits } from '../render/folk';
 import { pic, hudPic, leadPic, withPic } from './pics';
 import { activeGoals, progressOf, type GoalCtx, type GoalDef, type GoalReward } from '../sim/goals';
-import { POPUP_PICS, preloadPics } from './preload';
+import { popupPics, preloadPics } from './preload';
+import { MISSION_DIO, dioSrc, dioFallback } from './dio';
 import { menuBg, LOGO_PEAKS } from './loading';
 import { MiniMap } from './minimap';
 import { placeCard } from './xcard';
@@ -698,18 +699,6 @@ const MISSION_ART = new Set([
   'stars', 'games', 'trawl', 'seafarm', 'rocket', 'moon', 'colony',
 ]);
 const DEST_ART = new Set(['plain', 'forest', 'sea', 'far', 'mountain', 'river', 'cave', 'spaceport']);
-/**
- * Missions dessinées en diorama (`public/expeditions/dio-{id}.webp`, îlot isométrique sur fond transparent) : l'îlot est posé
- * à cheval sur le bord gauche de la carte. Toutes les missions en ont un ; une mission ajoutée sans diorama garde l'image
- * dans son cadre
- */
-const MISSION_DIO = new Set([
-  'herd', 'berries', 'flint', 'honey', 'mammoth', 'seeds', 'horses', 'fishing', 'springs', 'pugilat', 'kraken', 'portal',
-  'megalodon', 'mine', 'wolf', 'fair', 'brewer', 'dragon', 'caravel', 'spice', 'railway', 'coal', 'motorcar', 'flight', 'oil',
-  'galleon', 'summit', 'reef', 'stars', 'games', 'trawl', 'seafarm', 'rocket', 'moon', 'colony', 'allywar', 'envoys', 'truce',
-  'obsidian', 'ascent', 'eruption', 'stag', 'isleFair', 'isleRebuild', 'isleSmiths', 'isleRegatta', 'isleSpy', 'isleDefector',
-  'isleSabotage', 'isleSeeds',
-]);
 /** Équipements illustrés (`public/icons/gear/`) : `{id}.webp` sans décor (cases, file), `{id}-bg.webp` avec décor (cartes) */
 const GEAR_ART = new Set<GearId>([
   'spear', 'rope', 'torch', 'bow', 'boat', 'sword', 'crossbow', 'armor', 'kit', 'rifle', 'lamp', 'assault', 'grenade',
@@ -3300,8 +3289,8 @@ export class UI {
   preloadArt() {
     const age = Math.max(0, Math.min(5, this.host.sim.age));
     const ms = this.host.expeditions.list(age).filter((m) => m.age === age);
-    preloadPics([...POPUP_PICS, `./expeditions/banniere-${age}.webp`,
-      ...ms.map((m) => (MISSION_DIO.has(m.id) ? `./expeditions/dio-${m.id}.webp` : missionArt(m).src)).filter((s): s is string => !!s)]);
+    preloadPics([...popupPics(), `./expeditions/banniere-${age}.webp`,
+      ...ms.map((m) => (MISSION_DIO.has(m.id) ? dioSrc(m.id) : missionArt(m).src)).filter((s): s is string => !!s)]);
   }
 
   openExpeditions(tab: 'missions' | 'gear' | 'rail' | 'ways' | 'blason' = 'missions') {
@@ -3332,7 +3321,7 @@ export class UI {
       // une mission réussie passe en carte compacte, dans la grille du bas : « ✓ réussie », vignette, titre, âge et « Refaire »,
       // à hauteur fixe (les grandes cartes réduites débordaient de leur rangée et se chevauchaient : retour de l'auteur, nov. 2026)
       if (redo && !run) {
-        const thumb = MISSION_DIO.has(m.id) ? `<img src="./expeditions/dio-${m.id}.webp" alt="" loading="lazy" decoding="async">` : art.src ? `<img class="cover" src="${art.src}" alt="" loading="lazy" decoding="async">` : pic(m.icon, 44);
+        const thumb = MISSION_DIO.has(m.id) ? `<img src="${dioSrc(m.id)}"${dioFallback(m.id)} alt="" loading="lazy" decoding="async">` : art.src ? `<img class="cover" src="${art.src}" alt="" loading="lazy" decoding="async">` : pic(m.icon, 44);
         const build = m.unlocks && this.canBuildNow(m.unlocks, done) ? `<button class="go bgo" data-kind="${m.unlocks}" title="${tr('Bâtir')} : ${KINDS[m.unlocks].names[Math.max(age, KINDS[m.unlocks].minAge)]}" aria-label="${tr('Bâtir')}">${ic('hammer', 15, 2)}</button>` : '';
         return `<div class="mission done small ${leg ? 'leg' : ''} ${m.mandatory ? 'must' : ''}" data-id="${m.id}" data-leg="${+leg}">
           <div class="cthumb ${art.dest}">${thumb}</div>
@@ -3340,7 +3329,7 @@ export class UI {
           ${build}<button class="sendBtn redo" data-send="${m.id}" title="${tr('Refaire l’expédition')}">${ic('restart', 15, 2)} ${tr('Refaire')}</button></div>`;
       }
       return `<div class="mission ${done ? 'done' : ''} ${leg ? 'leg' : ''} ${m.mandatory ? 'must' : ''}" data-id="${m.id}" data-leg="${+leg}">
-        <div class="mart ${art.dest}${MISSION_DIO.has(m.id) ? ' dio' : ''}">${MISSION_DIO.has(m.id) ? `<img class="dioImg" src="./expeditions/dio-${m.id}.webp" alt="" loading="lazy" decoding="async">` : art.src ? `<img src="${art.src}" alt="" loading="lazy" decoding="async">` : `<b>${pic(m.icon, 96)}</b>`}${done ? `<span class="mstate ok">✓ ${tr('réussie')}</span>` : run ? `<span class="mstate run">${tr('en route…')}</span>` : ''}</div>
+        <div class="mart ${art.dest}${MISSION_DIO.has(m.id) ? ' dio' : ''}">${MISSION_DIO.has(m.id) ? `<img class="dioImg" src="${dioSrc(m.id)}"${dioFallback(m.id)} alt="" loading="lazy" decoding="async">` : art.src ? `<img src="${art.src}" alt="" loading="lazy" decoding="async">` : `<b>${pic(m.icon, 96)}</b>`}${done ? `<span class="mstate ok">✓ ${tr('réussie')}</span>` : run ? `<span class="mstate run">${tr('en route…')}</span>` : ''}</div>
         <div class="mbody">
           <div class="mhead"><b class="mbadge">${pic(m.icon, 30)}</b><div class="grow"><h4>${m.title}</h4><small>${AGES[m.age].name}</small></div></div>
           ${tags ? `<div class="mtags">${tags}</div>` : ''}
@@ -3697,7 +3686,7 @@ export class UI {
     const needs = ex.missing(m).length ? `<div class="sNeeds req">${this.needsHtml(m)}</div>` : '';
     const L = './expeditions/depart/';
     return `<div class="sScroll">
-      <div class="sTop mart ${art.dest}${MISSION_DIO.has(m.id) ? ' dio' : ''}">${MISSION_DIO.has(m.id) ? `<img class="dioImg" src="./expeditions/dio-${m.id}.webp" alt="" decoding="async">` : art.src ? `<img src="${art.src}" alt="" decoding="async">` : `<b>${pic(m.icon, 120)}</b>`}</div>
+      <div class="sTop mart ${art.dest}${MISSION_DIO.has(m.id) ? ' dio' : ''}">${MISSION_DIO.has(m.id) ? `<img class="dioImg" src="${dioSrc(m.id)}"${dioFallback(m.id)} alt="" decoding="async">` : art.src ? `<img src="${art.src}" alt="" decoding="async">` : `<b>${pic(m.icon, 120)}</b>`}</div>
       <div class="sCap"><h3>${MISSION_DIO.has(m.id) ? '' : pic(m.icon, 28) + ' '}${m.title}</h3><span class="sEraRow"><img class="sLaur" src="${L}laurier-g.webp" alt="" decoding="async"><span class="sEra">${hudPic(AGE_PIC[m.age] ?? AGE_PIC[0], 16)} ${AGES[m.age].name}</span><img class="sLaur" src="${L}laurier-d.webp" alt="" decoding="async"></span><p>${si.head}</p>${this.boonHtml(m)}${redo ? `<small>${ic('restart', 13, 2)} ${tr('Déjà réussie : bonus de {n} jours seulement.', { n: REDO_DAYS })}</small>` : ''}</div>
       ${cards}
       ${gearBox}
