@@ -945,70 +945,105 @@ function landmark4(F: Fr) {
   kid(F, 0.0, 0.66, cloth(4, 2), 0.4, 'run'); kid(F, 0.1, 0.7, cloth(4, 4), -2.2, 'cheer');
 }
 
-/** La grande pirogue double de lumière, qui flotte au-dessus de son socle : coques de verre perle, liserés et vergues de néon */
-function holoCanoe(F: Fr, u: number, v: number, w: number, ry: number, len = 0.6) {
-  const G = F.sub(u, v, w, ry), gap = len * 0.16;
-  for (const s of [-1, 1]) {
-    G.add(new THREE.CylinderGeometry(0.026, 0.026, len * 0.74, 6).rotateZ(Math.PI / 2).scale(1, 0.7, 1), 0, 0.03, s * gap, P5.pearlGlass, 0, true);
-    for (const e of [-1, 1]) {
-      G.add(new THREE.ConeGeometry(0.026, len * 0.12, 6).rotateZ(-e * Math.PI / 2).scale(1, 0.7, 1), e * len * 0.43, 0.03, s * gap, P5.pearlGlass, 0, true);
-      G.add(new THREE.BoxGeometry(0.008, 0.07, 0.008).translate(0, 0.035, 0), e * len * 0.47, 0.04, s * gap, P5.neon, 0, 'neon', -e * 0.45);
+/**
+ * Voile en pince de crabe, celle des grandes pirogues : deux vergues qui s'ouvrent du pied vers le ciel, la toile
+ * creusée entre elles, l'échancrure en haut. Tissée en bandes (bleu nuit, tressage, verre perle), les vergues de
+ * nacre bordées de néon. Dessinée des deux côtés, pour être vue de partout
+ */
+function crabSail(F: Fr, u: number, v: number, w: number, h: number, wd: number, ry: number) {
+  const G = F.sub(u, v, w, ry), NS = 5, NT = 6;
+  const Lb = (t: number): [number, number] => [-wd * 0.32 * t - wd * 0.07 * Math.sin(Math.PI * t), h * t];
+  const Rb = (t: number): [number, number] => [wd * 0.68 * t + wd * 0.1 * Math.sin(Math.PI * t), h * 0.84 * t];
+  const P = (si: number, ti: number): number[] => {
+    const s = si / NS, t = ti / NT, l = Lb(t), r = Rb(t);
+    return [l[0] + (r[0] - l[0]) * s, l[1] + (r[1] - l[1]) * s - h * 0.22 * t * t * t * Math.sin(Math.PI * s), 0.07 * wd * Math.sin(Math.PI * s) * Math.sin(Math.PI * t)];
+  };
+  for (let ti = 0; ti < NT; ti++) {
+    const pos: number[] = [];
+    for (let si = 0; si < NS; si++) {
+      const a = P(si, ti), b = P(si + 1, ti), c = P(si + 1, ti + 1), d = P(si, ti + 1);
+      pos.push(...a, ...b, ...c, ...a, ...c, ...d, ...a, ...c, ...b, ...a, ...d, ...c);
     }
-    G.box(len * 0.76, 0.006, 0.006, 0, 0.048, s * (gap + 0.02), P5.neon, 0, 'neon');
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    G.add(g, 0, 0, 0, ti === 1 ? P5.pearlGlass : ti === 3 || ti === 5 ? P1.nightBlue : ti % 2 ? P5.weave : P5.shell, 0, ti === 1);
   }
-  for (let k = 0; k < 4; k++) G.box(0.008, 0.006, gap * 2 + 0.05, -len * 0.2 + k * len * 0.13, 0.05, 0, P5.neon2, 0, 'neon');
-  G.cyl(0.004, 0.004, len * 0.55, 3, len * 0.08, 0.05, 0, P5.neon2, 'neon');
-  const a = len * 0.27, h = len * 0.6, g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, a, h * 0.92, 0, -0.18 * a, h, 0, 0, 0, 0, -0.18 * a, h, 0, a, h * 0.92, 0], 3));
-  G.add(g, len * 0.08, 0.07, 0, P5.pearlGlass, 0.3, true);
-  for (const [x, y] of [[a, h * 0.92], [-0.18 * a, h]] as [number, number][]) {
-    const L = Math.hypot(x, y), H = G.sub(len * 0.08, 0.07, 0, 0.3);
-    H.add(new THREE.BoxGeometry(0.007, L, 0.007).translate(0, L / 2, 0), 0, 0, 0, P5.neon, 0, 'neon', -Math.atan2(x, y));
+  // les deux vergues de nacre, en quatre tronçons courbes, leur bout de néon
+  for (const E of [Lb, Rb]) for (let k = 0; k < 4; k++) {
+    const [x0, y0] = E(k / 4), [x1, y1] = E((k + 1) / 4);
+    pole(G, [x0, y0, 0], [x1, y1, 0], 0.012, k === 3 ? P5.neon : P5.shellD);
   }
 }
 
+/**
+ * Le Musée des voyages, monument des Cités-Récifs : une immense pirogue double de nacre posée au-dessus d'un bassin,
+ * dont les deux coques abritent les galeries, sous deux voiles géantes en pince de crabe qu'on voit de toute l'île.
+ * Devant, le compas d'étoiles et la vraie pirogue d'origine. Pas une tour : la tour-récif, c'est la maison
+ */
 function landmark5(F: Fr) {
   const seed = 3200;
   F.box(1.96, 0.02, 1.96, 0, 0, 0, P5.shellD);
-  // le premier gradin de basalte, gardé comme une relique ; les autres, de nacre
+  // le premier gradin de basalte, gardé comme une relique, et le bassin de lagon sur lequel la pirogue semble flotter
   const y0 = chiefBase(F.sub(0, 0.02, 0), seed, P5.shellD, 1) + 0.02;
-  shell(F, 0, y0, -0.46, 0.5, [[0.42, 0], [0.42, 0.06]], P5.weave, { segs: 5, cap: 'top' });
-  shell(F, 0, y0 + 0.06, -0.46, 0.5, [[0.4, 0], [0.4, 0.014]], P5.algae, { segs: 5 });
-  const y = y0 + 0.06;
-  // le musée : une grande coque nacrée tressée, sa bande de verre perle, et la verrière où la pirogue d'origine est gardée
-  nacreShell(F, 0, y, -0.52, 0.56, 0.34, 0.66);
-  shell(F, 0, y + 0.66, -0.52, 0.56, [[0.22, 0], [0.1, 0.08], [0, 0.1]], P5.weave, { segs: 4 });
-  F.box(0.5, 0.2, 0.01, 0, y + 0.06, -0.19, P5.pearlGlass, 0, true);
-  paCanoe(F.sub(0, y + 0.02, 0), 0, -0.3, 0, 0.42, { sail: false });
-  // devant : la grande pirogue double en traits de lumière, qui flotte au-dessus de son socle, et ses anneaux d'étoiles
-  F.cyl(0.2, 0.24, 0.06, 10, 0, 0.02, 0.5, P5.shell);
-  F.add(new THREE.CircleGeometry(0.19, 12).rotateX(-Math.PI / 2), 0, 0.081, 0.5, P5.pearlGlass, 0, true);
-  holoCanoe(F, 0, 0.16, 0.5, 0.5, 0.56);
-  F.add(new THREE.TorusGeometry(0.22, 0.006, 3, 20).rotateX(Math.PI / 2), 0, 0.084, 0.5, P5.neon, 0, 'neon');
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; F.box(0.006, 0.004, i % 2 ? 0.05 : 0.1, Math.cos(a) * 0.16, 0.084, 0.5 + Math.sin(a) * 0.16, P5.neon2, Math.PI / 2 - a, 'neon'); }
-  // les poteaux gardiens d'autrefois, les visiteurs, les voiles solaires, les bassins, les palmiers
-  for (const s of [-1, 1]) carvedPost(F.sub(0, 0.02, 0), s * 0.36, 0.2, 0.42, 0.026);
-  for (const [x, z, r] of [[-0.36, 0.66, 0.6], [0.36, 0.7, -0.6], [0.1, 0.86, Math.PI], [-0.62, 0.3, 1.0], [0.6, 0.36, -1.2]] as [number, number, number][]) F.fig(x, z, cloth(5, x * 13), r, false, 'idle', 0.02);
-  for (const s of [-1, 1]) solarSail(F, s * 0.84, 0.02, -0.8, 0.7, s * 0.6);
-  for (const s of [-1, 1]) { F.box(0.3, 0.03, 0.4, s * 0.8, 0.02, 0.62, P5.shell); F.box(0.26, 0.004, 0.36, s * 0.8, 0.05, 0.62, WATER); }
-  for (const [x, z] of [[-0.9, 0.0], [0.9, 0.0]] as [number, number][]) { F.cyl(0.07, 0.06, 0.06, 7, x, 0.02, z, P5.shell); F.palm(x, z, 0.66); }
-  // (seconde passe) les nacelles de la boutique et du café au bord du gradin, leurs pilotis ; les jardins de taros le long
-  // du gradin ; les lanternes de nacre ; un bateau-navette au bassin
-  // le haut mât du compas d'étoiles, ses anneaux de néon, l'étoile au sommet : le musée se voit de loin
-  F.cyl(0.012, 0.03, 1.2, 5, 0.74, y0, -0.36, P5.shell);
-  for (let k = 0; k < 3; k++) F.add(new THREE.TorusGeometry(0.15 - k * 0.035, 0.005, 3, 14).rotateX(Math.PI / 2 + k * 0.25), 0.74, y0 + 0.5 + k * 0.25, -0.36, k % 2 ? P5.neon : P5.neon2, 0, 'neon');
-  F.sphere(0.035, 0.74, y0 + 1.22, -0.36, P5.neon2, 1, 'neon');
-  for (const s of [-1, 1]) {
-    if (s < 0) { stilts(F, s * 0.64, -0.32, 0.06, 0.1, 0.16, P5.shellD, 0.009); nacreShell(F, s * 0.64, 0.17, -0.32, 0.06, 0.12, 0.14, P5.weave, { ry: s * 0.5 }); }
-    F.cyl(0.006, 0.008, 0.3, 4, s * 0.22, 0.02, 0.86, P5.shellD); F.sphere(0.02, s * 0.22, 0.33, 0.86, P5.neon2, 1, 'neon');
+  F.box(1.62, 0.02, 0.86, 0, y0, -0.24, P5.shell);
+  F.box(1.54, 0.006, 0.78, 0, y0 + 0.02, -0.24, WATER);
+  // les deux coques : longues, galbées, leurs bandes de galeries en verre perle, leurs proues relevées et sculptées
+  const yH = y0 + 0.2, zc = -0.24, gap = 0.22, Lh = 1.0;
+  for (const sz of [-1, 1]) {
+    const z = zc + sz * gap;
+    shell(F, 0, yH, z, Lh, [[0.04, 0], [0.1, 0.06], [0.115, 0.14], [0.11, 0.18]], P5.shell, { segs: 4 });
+    shell(F, 0, yH + 0.09, z, Lh, [[0.112, 0], [0.114, 0.035]], P5.pearlGlass, { segs: 4, glow: true });
+    shell(F, 0, yH + 0.06, z, Lh, [[0.104, 0], [0.108, 0.008]], P5.neon, { segs: 4, glow: 'neon' });
+    for (const sx of [-1, 1]) {
+      // la proue et la poupe qui se relèvent en manu, leur tête sculptée, l'œil de nacre
+      const x = sx * (Lh / 2 + 0.1);
+      pole(F, [sx * (Lh / 2 + 0.02), yH + 0.12, z], [x, yH + 0.38, z], 0.035, P5.shellD);
+      F.sphere(0.04, x + sx * 0.01, yH + 0.4, z, P5.weave, 1.3);
+      F.sphere(0.012, x + sx * 0.03, yH + 0.41, z + 0.03 * sz, P1.nacre);
+    }
+    // les pylônes qui la portent au-dessus de l'eau
+    for (const x of [-0.36, 0, 0.36]) F.cyl(0.016, 0.024, 0.2, 5, x, y0 + 0.02, z, P5.shellD);
   }
-  for (let i = 0; i < 12; i++) F.add(new THREE.ConeGeometry(0.022, 0.045, 4), -0.82 + i * 0.15, y0, 0.47, i % 3 ? 0x4f8a3e : P5.algae, i);
-  vaa(F.sub(0, 0.054, 0), 0.8, 0.62, 0.3, 0.22, P5.shellD);
-  // (passe de vie) les coraux des bassins, les lanternes de nacre, les planches de surf, les enfants
-  for (const s of [-1, 1]) coralGarden(F.sub(0, 0.05, 0), s * 0.8, 0.62, 0.1, 3210 + s, 6);
-  for (const s of [-1, 1]) shellLamp(F.sub(0, 0.02, 0), s * 0.56, 0.3, 0.26);
-  surfboards(F.sub(0, 0.02, 0), -0.6, 0.9, 0, 3);
-  kid(F.sub(0, 0.02, 0), -0.1, 0.72, cloth(5, 2), 0.4, 'run'); kid(F.sub(0, 0.02, 0), 0.0, 0.76, cloth(5, 4), -2.2, 'cheer');
+  // le pont entre les coques, ses lisses de néon, la petite case de pont (le fale du navigateur), ses lanternes
+  F.box(0.92, 0.018, gap * 2 + 0.06, 0, yH + 0.18, zc, P5.weave);
+  for (let k = 0; k < 7; k++) F.box(0.006, 0.02, gap * 2 + 0.06, -0.42 + k * 0.14, yH + 0.18, zc, P5.shellD);
+  for (const sz of [-1, 1]) F.box(0.92, 0.004, 0.004, 0, yH + 0.24, zc + sz * (gap + 0.03), P5.neon, 0, 'neon');
+  nacreShell(F, 0.06, yH + 0.198, zc, 0.12, 0.1, 0.12, P5.weave, { neon: false });
+  for (const x of [-0.38, 0.4]) { F.cyl(0.004, 0.004, 0.08, 3, x, yH + 0.2, zc + 0.24, P5.shellD); F.sphere(0.014, x, yH + 0.29, zc + 0.24, P5.neon2, 1, 'neon'); }
+  // les deux voiles géantes, la grande à l'arrière ; leurs mâts, les haubans de lumière, la flamme du blason au sommet
+  const deck = yH + 0.2;
+  for (const [x, h, wd, ry] of [[-0.22, 1.08, 0.62, 0.35], [0.26, 1.32, 0.72, 0.25]] as [number, number, number, number][]) {
+    crabSail(F, x, deck, zc, h, wd, ry);
+    F.cyl(0.012, 0.016, h * 0.5, 5, x, deck, zc, P5.shellD);
+    for (const sz of [-1, 1]) pole(F, [x, deck + h * 0.48, zc], [x + 0.05, deck, zc + sz * (gap + 0.02)], 0.003, P5.neon2);
+  }
+  {
+    const tip = F.sub(0.26, deck, zc, 0.25), tx = -0.72 * 0.32 - 0.0, ty = 1.32;
+    tip.box(0.004, 0.1, 0.004, tx, ty, 0, P5.shellD);
+    tip.box(0.1, 0.05, 0.004, tx + 0.05, ty + 0.05, 0, TEAM_FLAG);
+  }
+  // le parvis : le compas d'étoiles de pierres et de néon, la pirogue d'origine sur son socle au centre
+  const cz = 0.62;
+  F.add(new THREE.CircleGeometry(0.32, 16).rotateX(-Math.PI / 2), 0, 0.022, cz, P5.shell);
+  F.add(new THREE.TorusGeometry(0.3, 0.006, 3, 20).rotateX(Math.PI / 2), 0, 0.026, cz, P5.neon, 0, 'neon');
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; F.box(0.026, i % 2 ? 0.03 : 0.06, 0.026, Math.cos(a) * 0.27, 0.022, cz + Math.sin(a) * 0.27, i % 2 ? P5.shellD : P0.basalt); }
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; F.box(0.005, 0.004, i % 2 ? 0.1 : 0.2, Math.cos(a) * 0.12, 0.026, cz + Math.sin(a) * 0.12, P5.neon2, Math.PI / 2 - a, 'neon'); }
+  F.box(0.36, 0.04, 0.14, 0, 0.022, cz, P5.shellD);
+  F.box(0.34, 0.004, 0.12, 0, 0.062, cz, P5.pearlGlass, 0, true);
+  paCanoe(F.sub(0, 0.064, 0), 0, cz, 0, 0.3, { sail: false });
+  // les poteaux gardiens d'autrefois de part et d'autre de l'escalier, les visiteurs, les enfants
+  for (const s of [-1, 1]) carvedPost(F.sub(0, 0.02, 0), s * 0.22, 0.32, 0.42, 0.026);
+  for (const [x, z, r] of [[-0.36, 0.66, 0.6], [0.36, 0.7, -0.6], [0.12, 0.92, Math.PI], [-0.62, 0.3, 1.0], [0.6, 0.36, -1.2], [-0.2, 0.86, 2.4]] as [number, number, number][]) F.fig(x, z, cloth(5, x * 13), r, false, 'idle', 0.02);
+  F.fig(-0.1, -0.24, cloth(5, 3), 1.2, false, 'cheer', yH + 0.2);
+  F.fig(0.36, -0.2, cloth(5, 1), -2.0, false, 'idle', yH + 0.2);
+  kid(F.sub(0, 0.02, 0), -0.46, 0.62, cloth(5, 2), 0.4, 'run'); kid(F.sub(0, 0.02, 0), 0.46, 0.58, cloth(5, 4), -2.2, 'cheer');
+  // les bassins des côtés et leurs coraux, les palmiers sur leurs bacs, les lanternes de nacre, la nacelle de la boutique
+  for (const s of [-1, 1]) { F.box(0.3, 0.03, 0.36, s * 0.78, 0.02, 0.66, P5.shell); F.box(0.26, 0.004, 0.32, s * 0.78, 0.05, 0.66, WATER); coralGarden(F.sub(0, 0.05, 0), s * 0.78, 0.66, 0.09, 3220 + s, 5); }
+  for (const [x, z] of [[-0.9, 0.2], [0.88, -0.86]] as [number, number][]) { F.cyl(0.07, 0.06, 0.06, 7, x, 0.02, z, P5.shell); F.palm(x, z, 0.66); }
+  for (const [x, z] of [[-0.5, 0.36], [0.5, 0.36], [-0.5, 0.9], [0.5, 0.9]] as [number, number][]) shellLamp(F.sub(0, 0.02, 0), x, z, 0.26);
+  stilts(F, 0.66, 0.24, 0.06, 0.1, 0.14, P5.shellD, 0.009);
+  nacreShell(F, 0.66, 0.15, 0.24, 0.06, 0.11, 0.12, P5.weave, { ry: -0.5 });
+  surfboards(F.sub(0, 0.02, 0), -0.7, 0.92, 0, 3);
 }
 
 // ---------- La râperie de coco et l'huilerie de coprah ----------
