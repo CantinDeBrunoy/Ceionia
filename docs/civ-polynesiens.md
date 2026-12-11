@@ -419,6 +419,11 @@ Vague 12, les expéditions mahina, **faite le 11 déc. 2026** (décision de l'au
   - **Ce qui jure encore** après le second passage de la vague 10 : plus rien de net dans le commun bâti. Restent recolorés, et jugés neutres : l'usine automobile, la raffinerie, la concorde, la mine (2), le port, le phare et les remparts du Moderne, la tour de l'ambassade (4), la caserne du Futuriste, et le refuge, le château d'eau et la statue aux âges 4 et 5. À revoir sur une planche si l'auteur en relève un.
   - Les prénoms et noms des habitants : **réglés à la vague 9** (listes mahina par âge).
   - Aux Enfers, les noms des troupes (« Archers », « Chevaliers ») et la base avancée restent européens.
+- **Restes des expéditions, relevés à la vague 12** (11 déc. 2026) :
+  - l'imprévu des chauves-souris reste possible dans l'aire du Pouākai, une falaise ouverte où elles n'ont rien à faire ;
+  - l'averse se voit peu la nuit ;
+  - l'icône 🐦 du moa s'affiche comme un oiseau rouge, loin d'un grand oiseau brun ;
+  - le camp de chasse garde la tente rouge européenne.
 
 ## 11. Les retours de l'auteur
 (à remplir à chaque validation : bible, planches des vagues)
