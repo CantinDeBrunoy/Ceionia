@@ -854,6 +854,6 @@ registerDict('catalog', {
   // vague 2 : lieu de culte, atelier, champ, point d'eau
   'Marae': 'Marae', 'Grand marae': 'Great marae', 'Temple de corail': 'Coral church', 'Dôme des étoiles': 'Dome of the stars',
   'Tailleur d’herminettes': 'Adze maker', 'Atelier de tapa': 'Tapa workshop', 'Atelier des sculpteurs': 'Carvers’ workshop',
-  'Jardin d’ignames': 'Yam garden', 'Tarodière': 'Taro patch', 'Tarodière en terrasses': 'Taro terraces', 'Séchoir à coprah': 'Copra dryer',
+  'Jardin d’ignames': 'Yam garden', 'Tarodière': 'Taro patch', 'Jardins en terrasses': 'Terraced gardens', 'Séchoir à coprah': 'Copra dryer',
   'Source captée': 'Tapped spring', 'Citerne de pierre': 'Stone cistern',
 });

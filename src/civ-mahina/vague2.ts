@@ -11,6 +11,6 @@ export const DONE: Partial<Record<KindId, number[]>> = {
 export const NAMES: Partial<Record<KindId, string[]>> = {
   temple: ['', 'Marae', 'Grand marae', 'Temple de corail', '', 'Dôme des étoiles'],
   workshop: ['Tailleur d’herminettes', 'Atelier de tapa', 'Atelier des sculpteurs', '', '', ''],
-  farm: ['Jardin d’ignames', 'Tarodière', 'Tarodière en terrasses', 'Séchoir à coprah', '', ''],
+  farm: ['Jardin d’ignames', 'Tarodière', 'Jardins en terrasses', 'Séchoir à coprah', '', ''],
   well: ['', 'Source captée', 'Citerne de pierre', '', '', ''],
 };
