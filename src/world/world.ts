@@ -50,6 +50,10 @@ const FORT6 = 1;
 /** Côté de la carte en cases : propre à chaque carte, fixé (setMapSize) avant de créer le monde et ses vues */
 export let N = 96;
 export const SEA = 0;
+/** La carte d'une partie : le continent, ou l'île de lagon des Mahina (`World.carte`) */
+export type Carte = 'continent' | 'lagon';
+/** Relit la carte d'une sauvegarde (absente ou inconnue : le continent) */
+export const readCarte = (v: unknown): Carte => (v === 'lagon' ? 'lagon' : 'continent');
 export const MAX_H = 16;
 export const MIN_H = -2.4;
 /** Étages de montagne : plus d'arbres au-dessus de TREE_LINE ; neiges éternelles entre les deux altitudes de SNOW_LINE */
@@ -491,6 +495,12 @@ export class World {
    * pas l'Europe ; absent (toutes les parties d'avant) : l'Europe
    */
   civ: Civ = 'europe';
+  /**
+   * La carte de la partie (vague 11 des Mahina) : le continent de toujours, ou l'île de lagon d'une partie mahina neuve
+   * (`shapeLagoon` de `mapgen.ts` : lagon, récif, motu ; décor tropical, sans neige). Choisie à la génération, sauvée si
+   * c'est le lagon ; absente (toutes les parties d'avant, mahina comprises) : le continent, qui garde son décor
+   */
+  carte: Carte = 'continent';
   /** malades restés sans soins : soins en moins jusqu'à l'horloge des expéditions (`until`), voir `sim/mishaps.ts` */
   ills: { n: number; until: number }[] = [];
   /** deuils d'un village sans cimetière : bien-être en moins jusqu'à l'horloge des expéditions (`until`), voir `sim/mishaps.ts` */
@@ -2074,6 +2084,7 @@ export class World {
       ...(this.guide ? { guide: this.guide } : {}),
       ...(this.isleName !== DEFAULT_ISLE ? { isleName: this.isleName } : {}),
       ...(this.civ !== 'europe' ? { civ: this.civ } : {}),
+      ...(this.carte !== 'continent' ? { carte: this.carte } : {}),
       ...(this.exploredAt !== null ? { exploredAt: this.exploredAt } : {}),
       ...(this.coast ? { coast: 1 } : {}),
       ...(this.zoneGen && this.isles ? { zoneGen: 1 } : {}),
@@ -2240,6 +2251,7 @@ export class World {
     this.crossroads = d.crossroads === true;
     this.staff = readStaff(d.staff);
     this.civ = readCiv(d.civ);
+    this.carte = readCarte(d.carte);
     this.blason = readBlason(d.blason, this.civ);
     this.isleName = readIsleName(d.isleName);
     // une ancienne partie (sans blason) ne voit pas la fenêtre s'ouvrir d'elle-même : le blason se change dans les paramètres

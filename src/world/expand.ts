@@ -1,4 +1,4 @@
-import { World, setMapSize } from './world';
+import { World, readCarte, setMapSize } from './world';
 import { newWorld } from './mapgen';
 import { GEN_FIXED, GEN_VAR, GEN_ARCH } from './continent';
 import { ARCH_N, MAIN_N, archLayout } from './archipelago';
@@ -39,7 +39,7 @@ export function expandWorld(old: any, map: number, seed: number): any {
   setMapSize(n0);
   const first = new World();
   first.seed = seed;
-  newWorld(first, map, seed, base);
+  newWorld(first, map, seed, base, readCarte(old.carte));
   const untouched = (x: number, z: number) => Math.abs(Math.round(first.heights[z * (n0 + 1) + x] * 100) - old.heights[z * (n0 + 1) + x]) <= 1;
   setMapSize(n);
   const fresh = new World();
@@ -140,7 +140,7 @@ export function repairCoast(d: any, map: number, seed: number): any {
   setMapSize(n0);
   const orig = new World();
   orig.seed = seed;
-  newWorld(orig, map, seed, d.mainGen ?? GEN_VAR);
+  newWorld(orig, map, seed, d.mainGen ?? GEN_VAR, readCarte(d.carte));
   const first = Array.from(orig.heights);
   setMapSize(n);
   const fresh = new World();
