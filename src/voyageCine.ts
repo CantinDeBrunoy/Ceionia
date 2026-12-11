@@ -1,7 +1,8 @@
 /**
  * La cinématique « Explorer le monde » : sa partition, sans rien de graphique (la mise en scène est dans `voyageStage.ts`,
  * le film dans `ui/voyage.ts`). Elle fait office d'écran de chargement, en deux temps :
- * - **le film** : une vidéo enregistrée, la même pour tous (une caravelle en pleine mer, puis la brume ; `VOY_FILM`). Elle joue
+ * - **le film** : une vidéo enregistrée, celle du peuple joué (une caravelle en pleine mer, puis la brume, `VOY_FILM` ; une flotte de
+ *   pirogues chez les Mahina, `VOY_FILM_MAHINA`). Elle joue
  *   pendant la sauvegarde, l'agrandissement, le rechargement, la génération des îles et des villes et la préparation des
  *   shaders, sans à-coups (une vidéo joue même quand le jeu calcule). Finie avant la fin du chargement, la brume peinte tient ;
  * - **le survol en direct** (`VOY_ACT2`), une fois tout prêt et le film fini : la brume se dissipe et l'horizon recule, l'île
@@ -13,18 +14,48 @@
  * (Avant, un acte en direct sur le monde d'avant ouvrait la cinématique, et l'attente était une brume animée en CSS : l'auteur
  * l'a vue saccader en partie réelle, le 15 nov. 2026. Mesure en build de production : voir docs/grand-choix.md)
  */
+import type { Civ } from './civ';
 
 export type VoyShot = 'horizon' | 'orient' | 'asie' | 'fleets' | 'home';
 export interface VoyPlan { id: VoyShot; dur: number }
 
+/** Un film de la traversée : ses fichiers (WebM puis MP4), sa durée (s) et ses bandeaux, au temps de la vidéo */
+export interface VoyFilm {
+  webm: string; mp4: string; dur: number;
+  captions: { at: number; dur: number; text: string; sub?: string }[];
+}
+
 /** Le film (s) : sa durée, et ses bandeaux, au temps de la vidéo (deux plans collés à 9,5 s ; la brume monte de 15,5 à 19,5 s, voir docs/grand-choix.md) */
-export const VOY_FILM = {
+export const VOY_FILM: VoyFilm = {
+  webm: './voyage/traversee.webm',
+  mp4: './voyage/traversee.mp4',
   dur: 19.5,
   captions: [
     { at: 1.2, dur: 5.6, text: 'Un navire prend la mer', sub: 'Cap sur l’inconnu' },
     { at: 15.6, dur: 3.9, text: 'La brume se lève…' },
-  ] as { at: number; dur: number; text: string; sub?: string }[],
+  ],
 };
+
+/**
+ * Le film des Mahina (scénario validé par l'auteur le 11 déc. 2026, prompts dans `.claude/prompts-video-mahina.md`) : une
+ * grande pirogue double et trois va'a quittent le lagon à la voile, puis au crépuscule la navigatrice lit les étoiles avant
+ * que la brume n'avale la flotte. Mêmes durées et même brume de fin que le film européen. Tant que ses fichiers manquent, le
+ * film européen joue (`voyFilmsFor`)
+ */
+export const VOY_FILM_MAHINA: VoyFilm = {
+  webm: './voyage/traversee-mahina.webm',
+  mp4: './voyage/traversee-mahina.mp4',
+  dur: 19.5,
+  captions: [
+    { at: 1.2, dur: 5.6, text: 'Les pirogues prennent la mer', sub: 'Cap sur l’inconnu' },
+    { at: 15.6, dur: 3.9, text: 'La brume se lève…' },
+  ],
+};
+
+/** Les films de la traversée d'un peuple, dans l'ordre où les essayer : le sien, puis le film européen tant que le sien manque */
+export function voyFilmsFor(civ: Civ): VoyFilm[] {
+  return civ === 'polynesiens' ? [VOY_FILM_MAHINA, VOY_FILM] : [VOY_FILM];
+}
 
 /** Le survol en direct (secondes) : l'horizon, les deux îles, les deux flottes, le retour (≈ 30 s) */
 // (sans le plan de l'horizon, une caravelle en pleine mer : il redisait le film, et le joueur voyait trois fois la même
@@ -53,9 +84,9 @@ export const VOY_DIP = 0.55;
 export const VOY_LIFT = 2.6;
 
 /** Le bandeau du film au temps `t` de la vidéo ; le film fini, celui de l'attente ; null entre deux */
-export function voyFilmCaptionAt(t: number, ended: boolean): { text: string; sub?: string } | null {
+export function voyFilmCaptionAt(t: number, ended: boolean, film: VoyFilm = VOY_FILM): { text: string; sub?: string } | null {
   if (ended) return VOY_WAIT;
-  return VOY_FILM.captions.find((c) => t >= c.at && t < c.at + c.dur) ?? null;
+  return film.captions.find((c) => t >= c.at && t < c.at + c.dur) ?? null;
 }
 
 /** Où en est le survol à l'instant t : le plan, son avancée (0 … 1) et le temps passé dedans ; null une fois fini */

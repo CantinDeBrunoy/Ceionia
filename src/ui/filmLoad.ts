@@ -38,6 +38,20 @@ export function filmOrder(f: FilmFiles, can: (type: string) => string): string[]
 }
 
 /**
+ * Les fichiers à essayer pour une suite de films (celui du peuple, puis le film européen de repli), chacun avec son film :
+ * les bandeaux suivent le fichier qui joue vraiment
+ */
+export function filmChain<F extends FilmFiles>(films: readonly F[], can: (type: string) => string): { url: string; film: F }[] {
+  return films.flatMap((film) => filmOrder(film, can).map((url) => ({ url, film })));
+}
+
+/**
+ * Un fichier absent répond quand même : le site (et le serveur de Vite) renvoient la page du jeu à toute adresse inconnue.
+ * Une réponse en HTML n'est donc pas un film
+ */
+export const notFilm = (type: string | null) => !!type && /^text\/html/i.test(type);
+
+/**
  * Télécharge le film en entier et rend l'adresse de sa copie en mémoire (à rendre avec `URL.revokeObjectURL`), ou null :
  * aucun fichier lisible, ou trop lent (`signal` arrêté). `progress` : l'avancée de 0 à 1 (sans taille connue, rien)
  */
@@ -46,7 +60,7 @@ export async function fetchFilm(urls: string[], progress: (k: number) => void, s
     if (signal.aborted) return null;
     try {
       const res = await fetch(url, { signal });
-      if (!res.ok || !res.body) continue;
+      if (!res.ok || !res.body || notFilm(res.headers.get('content-type'))) continue;
       const total = Number(res.headers.get('content-length')) || 0, reader = res.body.getReader(), parts: BlobPart[] = [];
       let got = 0;
       for (;;) {
@@ -62,6 +76,19 @@ export async function fetchFilm(urls: string[], progress: (k: number) => void, s
     } catch {
       // (coupé, ou réseau en panne : le fichier suivant)
     }
+  }
+  return null;
+}
+
+/**
+ * Le premier film de la suite qui se télécharge (celui du peuple, puis le film européen de repli), avec son adresse en
+ * mémoire ; null si aucun ne vient. Les bandeaux à poser sont ceux du film rendu
+ */
+export async function fetchFirstFilm<F extends FilmFiles>(films: readonly F[], can: (type: string) => string, progress: (k: number) => void, signal: AbortSignal): Promise<{ url: string; film: F } | null> {
+  for (const film of films) {
+    const url = await fetchFilm(filmOrder(film, can), progress, signal);
+    if (url) return { url, film };
+    if (signal.aborted) return null;
   }
   return null;
 }

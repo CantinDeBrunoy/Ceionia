@@ -205,6 +205,7 @@ registerDict('ui', {
   'continuer comme avant': 'carry on as before',
   // ---- le grand choix de la fin de l'Antiquité, l'onglet « Grands choix » des expéditions, la traversée
   'Un navire prend la mer': 'A ship puts to sea',
+  'Les pirogues prennent la mer': 'The canoes put to sea',
   'Cap sur l’inconnu': 'Bound for the unknown',
   'La brume se lève…': 'The mist rises…',
   'La mer s’ouvre': 'The sea opens up',

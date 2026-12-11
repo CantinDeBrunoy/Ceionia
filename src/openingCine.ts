@@ -3,7 +3,8 @@
  * `openingStage.ts`). Elle se joue une fois, au début d'une partie neuve, et raconte le passage des nomades aux sédentaires
  * (demande de l'auteur, 20 nov. 2026 : aux tests, le début de partie était le moment le plus fragile). Même schéma que la
  * traversée de l'archipel (`voyageCine.ts`) :
- * - **le film** (`OPEN_FILM`, deux plans faits par l'auteur avec Gemini, `public/ouverture/`) : la vallée sauvage au lever du
+ * - **le film** (`OPEN_FILM`, deux plans faits par l'auteur avec Gemini, `public/ouverture/` ; celui des Mahina, `OPEN_FILM_MAHINA`,
+ *   tant qu'il existe, voir `openFilmsFor`) : la vallée sauvage au lever du
  *   jour (mammouths, cerfs, oiseaux), puis une tribu qui s'arrête au bord de la rivière, le chef qui plante son bâton, et la
  *   caméra qui monte dans les nuages. Il tient lieu d'écran de chargement. Sans vidéo, un fondu de remplacement
  *   (`OPEN_FALLBACK` : l'image de l'accueil qui s'approche lentement, puis la nuée) ;
@@ -11,17 +12,53 @@
  *   faune et se pose là où le joueur va allumer le premier feu de camp. Le tutoriel et le choix des contrôles viennent après.
  * Habillage de la traversée : bandes noires, bandeaux dorés, fondus, « Passer ».
  */
+import type { Civ } from './civ';
+
+/** Un film de cinématique : sa durée (s), ses fichiers (WebM puis MP4), ses bandeaux au temps de la vidéo, et pour l'ouverture
+ * l'image de son fondu de remplacement */
+export interface CineFilm {
+  dur: number; webm: string; mp4: string;
+  captions: { at: number; dur: number; text: string; sub?: string }[];
+  still?: string;
+}
 
 /** Le film (s) : sa durée, ses fichiers, et ses bandeaux, au temps de la vidéo (deux plans de 8 s collés) */
-export const OPEN_FILM = {
+export const OPEN_FILM: CineFilm = {
   dur: 19.58,
   webm: './ouverture/ouverture.webm',
   mp4: './ouverture/ouverture.mp4',
   captions: [
     { at: 1, dur: 5.6, text: 'Il y a très longtemps…', sub: 'La terre était sauvage' },
     { at: 10.2, dur: 6, text: 'Un peuple errait', sub: 'cherchant sa terre' },
-  ] as { at: number; dur: number; text: string; sub?: string }[],
+  ],
+  still: './ouverture/vallee.webp',
 };
+
+/**
+ * Le film des Mahina (scénario validé par l'auteur le 11 déc. 2026, prompts dans `.claude/prompts-video-mahina.md`) :
+ * l'océan sauvage à l'aube et une île volcanique au loin, puis deux pirogues doubles qui franchissent la passe du récif, le
+ * chef qui plante son bâton dans le sable et la caméra qui monte dans la même nuée. Mêmes durées et même enchaînement que le
+ * film européen (deux plans de 10 s, un fondu d'une demi-seconde) : le plan en direct qui suit ne change pas. Son image de
+ * remplacement : la première image du plan 1. Tant que ses fichiers manquent, le film européen joue (`openFilmsFor`)
+ */
+export const OPEN_FILM_MAHINA: CineFilm = {
+  dur: 19.58,
+  webm: './ouverture/ouverture-mahina.webm',
+  mp4: './ouverture/ouverture-mahina.mp4',
+  captions: [
+    { at: 1, dur: 5.6, text: 'Il y a très longtemps…', sub: 'L’océan était sans fin' },
+    { at: 10.2, dur: 6, text: 'Un peuple voguait', sub: 'cherchant sa terre' },
+  ],
+  still: './ouverture/lagon.webp',
+};
+
+/**
+ * Les films d'ouverture d'un peuple, dans l'ordre où les essayer : le sien, puis le film européen, qui reste le repli tant
+ * que le fichier du peuple manque (ou ne se lit pas)
+ */
+export function openFilmsFor(civ: Civ): CineFilm[] {
+  return civ === 'polynesiens' ? [OPEN_FILM_MAHINA, OPEN_FILM] : [OPEN_FILM];
+}
 
 /** Le fondu de remplacement, sans vidéo (s) : l'image de l'accueil s'approche, puis la nuée ; les bandeaux du film y tiennent */
 export const OPEN_FALLBACK = 8;
@@ -39,8 +76,8 @@ export const OPEN_LIVE_CAPTION = { at: 1.4, dur: 4.6, text: 'Ici, le chef planta
 const fade = (t: number, at: number, dur: number) => Math.max(0, Math.min(1, (t - at) / 0.6, (at + dur - t) / 0.6));
 
 /** Le bandeau du film au temps `t` de la vidéo, avec son opacité ; null entre deux */
-export function openFilmCaptionAt(t: number): { text: string; sub?: string; alpha: number } | null {
-  const c = OPEN_FILM.captions.find((x) => t >= x.at && t < x.at + x.dur);
+export function openFilmCaptionAt(t: number, film: CineFilm = OPEN_FILM): { text: string; sub?: string; alpha: number } | null {
+  const c = film.captions.find((x) => t >= x.at && t < x.at + x.dur);
   return c ? { text: c.text, sub: c.sub, alpha: fade(t, c.at, c.dur) } : null;
 }
 
@@ -49,10 +86,10 @@ export function openFilmCaptionAt(t: number): { text: string; sub?: string; alph
  * (une minuterie restait figée des secondes entières pendant la construction du monde, et le second bandeau sautait). Les
  * bandeaux du film y passent à la même place, ramenés à sa durée ; la nuée recouvre l'image sur le dernier cinquième
  */
-export function openFallbackPlan(): { captions: { text: string; sub?: string; delay: number; dur: number }[]; cloudAt: number; cloudDur: number } {
-  const k = OPEN_FALLBACK / OPEN_FILM.dur;
+export function openFallbackPlan(film: CineFilm = OPEN_FILM): { captions: { text: string; sub?: string; delay: number; dur: number }[]; cloudAt: number; cloudDur: number } {
+  const k = OPEN_FALLBACK / film.dur;
   return {
-    captions: OPEN_FILM.captions.map((c) => ({ text: c.text, sub: c.sub, delay: c.at * k, dur: c.dur * k })),
+    captions: film.captions.map((c) => ({ text: c.text, sub: c.sub, delay: c.at * k, dur: c.dur * k })),
     cloudAt: OPEN_FALLBACK * 0.8, cloudDur: OPEN_FALLBACK * 0.2,
   };
 }

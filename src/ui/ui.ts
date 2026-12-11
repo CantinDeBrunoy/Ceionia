@@ -3,7 +3,7 @@ import { isTyping } from '../core/typing';
 import { armWhy, costText, fleetCap, harbored, shipCost, PER_PORT } from '../sim/fleet';
 import { tr, plural, nplural, getLang, setLang, colon, pct as pctText, LANGS, type Lang, bothOf, bothLangs, isEnglish } from '../i18n';
 import { ToolController, ToolId, SCULPT_TOOLS, VEG_TOOLS, SINGLE_TOOLS, RoadMode } from '../build/tools';
-import { type Civ, CIVS, CIV_NAME, CIV_OPEN, CIV_ORIGIN, MAHINA_AGES, mahinaIsNew } from '../civ';
+import { type Civ, CIVS, CIV_NAME, CIV_OPEN, CIV_ORIGIN, MAHINA_AGES, currentCiv, mahinaIsNew } from '../civ';
 import { KINDS, KIND_ORDER, AGES, KindId, KindDef, SEASONS, BUILD_CATS, BUILD_SUBS, KIND_SUB, KIND_ALSO, BuildCat, sizeOf, hasDoor, UPGRADES, Building, lineOf } from '../build/catalog';
 import { rampartTower } from '../build/rampart';
 import { isZoned } from '../build/zones';
@@ -47,8 +47,7 @@ import { archipelagoOn } from '../world/expand';
 import { waysTabShown, type Way, type WayState } from '../sim/crossroads';
 import { waysHtml, type ConflictWay } from './ways';
 import { replayFilm } from './filmReplay';
-import { VOY_FILES } from './voyage';
-import { VOY_FILM } from '../voyageCine';
+import { voyFilmsFor } from '../voyageCine';
 import { PORTAL_FILM } from '../portalCine';
 import { cargoOf, destName, destPeople, destWhy, isLit, litOf, litPath, returnIn, routeDests, routeOf, routePath, routeWhy, tripSeconds, LIT_RISK, LIT_SPEED, type Cargo, type RouteDest } from '../sim/seaRoutes';
 import { buy, buyQuote, sell, sellQuote, SAT_MAX, SAT_RECOVER, TRADE_RES, TradeRes, HALL_STEP, SAT_STEP, passivePost, passiveChoices, passiveOf } from '../sim/trade';
@@ -3460,7 +3459,7 @@ export class UI {
       close();
       // (avec la musique de sa cinématique : le portail ou la traversée ; les Enfers en deux parties, le vol du bâton puis le
       // film du portail)
-      if (b.dataset.replay !== 'hell') { replayFilm({ ...VOY_FILES, ...VOY_FILM }, undefined, 'voyage'); return; }
+      if (b.dataset.replay !== 'hell') { replayFilm(voyFilmsFor(currentCiv()), undefined, 'voyage'); return; }
       const portal = () => { replayFilm(PORTAL_FILM, undefined, 'portal'); };
       if (h.replayTheft) h.replayTheft(portal); else portal();
     });

@@ -22,7 +22,7 @@ describe('la cinématique « Explorer le monde » : le film', () => {
       // (bien sous la limite de taille par fichier des ressources de Cloudflare Workers, 25 Mio)
       expect(size, f).toBeLessThan(16 * 1024 * 1024);
     }
-    const ui = readFileSync('src/ui/voyage.ts', 'utf8');
+    const ui = readFileSync('src/voyageCine.ts', 'utf8');
     expect(ui).toContain('./voyage/traversee.webm');
     expect(ui).toContain('./voyage/traversee.mp4');
   });
