@@ -12,6 +12,7 @@ import { SMITHS_PERK, SMITHS_CRAFT } from './isleMissions';
 import { YIELD, Resource, REFINE_CRUDE, FUEL_PER_CRUDE, CAR_FUEL, ecoPace } from './economy';
 import { recover, passivePost, passiveFlow } from './trade';
 import { allServed, railBoost, spaceRail, SPACE_RAIL_RISK, SPACE_RAIL_WORK } from './freight';
+import { powerBonus, powered, shopPowered, POWER_CRAFT } from './power';
 import { rulesOf } from './difficulty';
 import { securityK } from './security';
 import { FORGE_PERK, FORGE_RISK, FORGE_CRAFT } from './kingdom';
@@ -21,6 +22,7 @@ import { AirTrip, AirKind, AirPose, airTrip, airSeats, flightPose } from './airl
 import { tr, plural } from '../i18n';
 import { peacePerks, SCHOOL_ISLE_RISK, RESEARCH_RISK } from './concession';
 import { gamesGold } from './islandGames';
+import { expeditionDest, isLit, LIT_RISK, LIT_SAIL } from './seaRoutes';
 
 /**
  * Étapes d'une expédition : aller, travail sur place, retour, fête (ou mine déconfite) au village ; « gather » (le rassemblement
@@ -28,6 +30,12 @@ import { gamesGold } from './islandGames';
  */
 /** Le choix est-il celui d'une visite sur les îles de l'archipel ? */
 const isleChoice = (c: Choice) => MISSIONS.some((m) => !!m.isle && m.choices.includes(c));
+/** Le choix va-t-il par la mer vers une île dont un phare éclaire la route ? (voir `sim/seaRoutes.ts`) */
+function litChoice(w: World, c: Choice) {
+  if (!w.lit.length) return false;
+  const m = MISSIONS.find((x) => x.choices.includes(c)), d = m ? expeditionDest(w, m.id, c) : null;
+  return !!d && isLit(w, d);
+}
 
 export type Phase = 'gather' | 'out' | 'work' | 'back' | 'home';
 
@@ -433,6 +441,8 @@ export class Expeditions {
       * (this.world.exp.perks.includes(FORGE_PERK) ? FORGE_RISK : 1)
       // en mer : le feu du phare guide les marins, le chantier naval répare et arme les bateaux
       * (c.sea ? (this.has('lighthouse') ? LIGHTHOUSE_RISK : 1) * (this.has('shipyard') ? SHIPYARD_RISK : 1) : 1)
+      // la route éclairée par un phare vers l'île où l'on va : les marins voient les récifs (voir `sim/seaRoutes.ts`)
+      * (litChoice(this.world, c) ? LIT_RISK : 1)
       // les savoir-faire des expéditions (`legacy.ts`) : les chiens flairent les bêtes, la station météo annonce le mauvais
       // temps, les satellites guident les navires
       * this.legacyK(c)
@@ -705,7 +715,8 @@ export class Expeditions {
     // (la barque du volcan de même : sa traversée tient dans le début du travail, voir `ISLE_LAND`)
     if (volc > 0) a.extra = Math.max(a.extra, volc / (PORTAL_SAIL * PORTAL_RETURN) - c.work);
     // les pourparlers de la paix traversent jusqu'aux îles (voir `TRIP_OUT`) : le travail s'allonge avec la traversée
-    if (PEACE_TRIPS.has(m.id) || c.visit) a.extra = Math.max(a.extra, this.peaceCrossing(dest, c) / (TRIP_SAIL * TRIP_OUT) - c.work);
+    // (sur une route éclairée par un phare, le bateau file plus vite : la traversée raccourcit)
+    if (PEACE_TRIPS.has(m.id) || c.visit) a.extra = Math.max(a.extra, this.peaceCrossing(dest, c) / (TRIP_SAIL * TRIP_OUT * (litChoice(this.world, c) ? LIT_SAIL : 1)) - c.work);
     // chacun reçoit sa part : l'arme, la torche, la corde, l'armure, et son cheval (tous en selle, ou tous à pied) ; on part en selle
     const kits = party.map((): Kit => ({}));
     // (l'arme d'obsidienne se tient comme l'épée ou la lance)
@@ -1148,12 +1159,12 @@ export class Expeditions {
   /** Ce que le village tire chaque jour de ses bâtiments : bois, pierre, minerai, briques, pétrole brut des puits (avant raffinage) */
   yields(): Record<Resource, number> {
     const rate: Record<Resource, number> = { wood: 0, stone: 0, ore: 0, crude: 0, fuel: 0, brick: 0, gold: 0 };
-    // une gare de marchandises à côté : le bâtiment produit davantage
-    const st = allServed(this.world);
+    // une gare de marchandises à côté, ou le courant d'une centrale : le bâtiment produit davantage
+    const st = allServed(this.world), on = powered(this.world);
     for (const b of this.world.buildings.values()) {
       const y = YIELD[b.kind];
       if (!y) continue;
-      const k = railBoost(this.world, b, st) * perkYield(this.world, b.kind);
+      const k = (railBoost(this.world, b, st) + powerBonus(this.world, b, on)) * perkYield(this.world, b.kind);
       for (const r of Object.keys(y) as Resource[]) rate[r] += (y[r]![b.age] ?? 0) * k;
     }
     // la livraison du comptoir : la ressource choisie sur sa fiche, chaque jour
@@ -1164,9 +1175,9 @@ export class Expeditions {
 
   /** Pétrole brut que les raffineries peuvent traiter par jour */
   refining() {
-    const st = allServed(this.world);
+    const st = allServed(this.world), on = powered(this.world);
     let n = 0;
-    for (const b of this.world.buildings.values()) if (b.kind === 'refinery') n += REFINE_CRUDE * railBoost(this.world, b, st);
+    for (const b of this.world.buildings.values()) if (b.kind === 'refinery') n += REFINE_CRUDE * (railBoost(this.world, b, st) + powerBonus(this.world, b, on));
     return n;
   }
 
@@ -1236,7 +1247,7 @@ export class Expeditions {
     const s = this.world.exp;
     if (!s.craft.length) return;
     const g = GEAR_BY[s.craft[0]];
-    s.craftT += dt * (this.has('workshop') ? 1.5 : 1) * (s.perks.includes(FORGE_PERK) ? FORGE_CRAFT : 1) * (s.perks.includes(SMITHS_PERK) ? SMITHS_CRAFT : 1) * (s.perks.includes('coalfire') ? COAL_CRAFT : 1) * researchCraft(this.world);
+    s.craftT += dt * (this.has('workshop') ? 1.5 : 1) * (shopPowered(this.world) ? 1 + POWER_CRAFT : 1) * (s.perks.includes(FORGE_PERK) ? FORGE_CRAFT : 1) * (s.perks.includes(SMITHS_PERK) ? SMITHS_CRAFT : 1) * (s.perks.includes('coalfire') ? COAL_CRAFT : 1) * researchCraft(this.world);
     if (s.craftT < g.time) return;
     s.craftT = 0;
     s.craft.shift();

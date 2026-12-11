@@ -37,6 +37,9 @@ import { ShowDirector } from './shows';
 import { AlpineView } from './render/alpine';
 import { Emergencies } from './render/emergency';
 import { Transports } from './render/transports';
+import { SeaRouteView } from './render/seaRouteView';
+import { closeRoute, destName, lightRoute, openRoute, routedPorts, stepRoutes, unlightRoute, type Cargo, type RouteDest } from './sim/seaRoutes';
+import { ecoPace } from './sim/economy';
 import { VegView, syncChunks } from './render/vegetation';
 import { Environment } from './render/env';
 import { computeSeason, makeSeasonState } from './render/season';
@@ -92,6 +95,8 @@ import type { CalamityKind } from './sim/calamity';
 import { Traffic } from './render/traffic';
 import { Halos } from './render/halos';
 import { RailBoost } from './render/railBoost';
+import { PowerView } from './render/powerLines';
+import { PowerLine, isPlant, pickWhy, powerName } from './sim/power';
 import { UpgradeBadges } from './render/upgradeBadges';
 import { Expeditions, readTeamNote, type Report, type TeamNote } from './sim/expeditions';
 import { Railway, LINE_COLORS } from './sim/railway';
@@ -290,6 +295,12 @@ function readLateReports(): Report[] {
   } catch { return []; }
 }
 
+/** Une cargaison en mots : « 6 or, 5 briques » */
+function cargoText(c: Cargo) {
+  const names: Record<keyof Cargo, string> = { gold: tr('or'), wood: tr('bois'), stone: tr('pierre'), ore: tr('minerai'), brick: tr('briques'), fuel: tr('carburant') };
+  return (['gold', 'ore', 'fuel', 'brick', 'wood', 'stone'] as (keyof Cargo)[]).filter((r) => (c[r] ?? 0) > 0).map((r) => `${c[r]} ${names[r]}`).join(', ');
+}
+
 class Game implements UIHost {
   scene = new THREE.Scene();
   cam = new CameraRig(canvas);
@@ -372,6 +383,10 @@ class Game implements UIHost {
   citizenCam: number | null = null;
   /** ligne en cours de tracé : ses arrêts dans l'ordre, ses points de passage, et la ligne qu'elle remplacera (null : une nouvelle) */
   railEdit: RailEditState | null = null;
+  /** ligne électrique en cours de tracé : la centrale puis les bâtiments raccordés, et la ligne qu'elle remplacera (null : une nouvelle) */
+  powerEdit: { stops: number[]; line: number | null } | null = null;
+  /** les lignes électriques sur la carte (pylônes, poteaux, câbles) */
+  powerView: PowerView;
   /** clé du dernier calcul des arrêts possibles mis en valeur */
   private candCk = '';
   /** éditeur du tracé de la voie (la ligne en cours de tracé) */
@@ -450,6 +465,13 @@ class Game implements UIHost {
   private navalCamT = 0;
   /** nos navires au mouillage devant les chantiers navals */
   fleetMoor!: FleetMoorings;
+  /** les cargos des routes de commerce et les feux des routes éclairées (`render/seaRouteView.ts`) */
+  routeView!: SeaRouteView;
+  /** le port dont la vue suit le cargo (null : aucun) */
+  cargoCam: number | null = null;
+  /** les cargaisons livrées pas encore dites (un message toutes les 20 s au plus), et l'heure du dernier */
+  private cargoNews: { cargo: Cargo; from: Set<RouteDest>; port: number } | null = null;
+  private cargoSaidAt = -1e9;
   private rivalLayer: BattleLayer | null = null;
   /** la bataille rejouable a été annoncée (une fois par défaite) */
   private retrySaid = false;
@@ -770,6 +792,7 @@ class Game implements UIHost {
     this.naval.onClash = (k) => this.audio.sfxClash(k);
     this.naval.onFirst = (x, z, seen) => this.firstSkirmish(x, z, seen);
     this.fleetMoor = new FleetMoorings(w);
+    this.routeView = new SeaRouteView(w, this.buildings);
     // halos de lumière des feux et des lanternes, la nuit
     this.halos = new Halos(w);
     this.upBadges = new UpgradeBadges(w);
@@ -809,6 +832,7 @@ class Game implements UIHost {
     this.pens = new PenView(w);
     this.seeps = new OilSeeps(w);
     this.railBoost = new RailBoost(w);
+    this.powerView = new PowerView(w);
     this.portalView = new PortalView(w);
     this.scene.add(this.portalView.group);
     this.blightView = new BlightView(w);
@@ -841,7 +865,7 @@ class Game implements UIHost {
     // le hurlement d'une meute, plus faible au loin
     this.fauna.onSea = (k, x, z, size) => this.life.seaFx(k, x, z, size);
     this.fauna.onHowl = (x, z) => { const k = (1 - Math.min(1, Math.hypot(x - this.cam.target.x, z - this.cam.target.z) / 40)) * Math.min(1, 50 / this.cam.dist); if (k > 0.05) audio.sfxHowl(k); };
-    this.scene.add(this.terrain.group, this.roads.group, this.veg.group, this.buildings.group, this.agents.group, this.patrolView.group, this.houndView.group, this.giantView.group, this.sentinelView.group, ...this.postWalkViews.map((v) => v.group), this.fauna.group, this.eruptions.group, this.calam.group, this.streams.group, this.atmosphere.group, this.life.group, this.fires.group, this.traffic.group, this.helis.group, this.airships.group, this.alpine.group, this.emergencies.group, this.transports.group, this.halos.mesh, this.upBadges.points, this.expView.group, this.fest.group, this.parade.group, this.funeral.group, this.pens.group, this.railView.group, this.seeps.group, this.railBoost.group, this.naval.group, this.fleetMoor.group, this.harborBeacon.group);
+    this.scene.add(this.terrain.group, this.roads.group, this.veg.group, this.buildings.group, this.agents.group, this.patrolView.group, this.houndView.group, this.giantView.group, this.sentinelView.group, ...this.postWalkViews.map((v) => v.group), this.fauna.group, this.eruptions.group, this.calam.group, this.streams.group, this.atmosphere.group, this.life.group, this.fires.group, this.traffic.group, this.helis.group, this.airships.group, this.alpine.group, this.emergencies.group, this.transports.group, this.halos.mesh, this.upBadges.points, this.expView.group, this.fest.group, this.parade.group, this.funeral.group, this.pens.group, this.railView.group, this.seeps.group, this.railBoost.group, this.powerView.group, this.naval.group, this.fleetMoor.group, this.routeView.group, this.harborBeacon.group);
     this.applyQuality();
 
     const host = this;
@@ -1003,7 +1027,7 @@ class Game implements UIHost {
     this.expeditions.onNews = (m) => this.ui.toast(m, undefined, m.startsWith('⚔️') ? 'danger' : 'info');
     this.railway.onNews = (m) => this.ui.info(m);
     // bouger la vue (glisser ou touches) lâche tout ce que la caméra suivait : train, incident, équipe d'expédition
-    this.cam.onPan = () => { this.ageShot?.stop(); this.hellFollow = false; this.trainCam = null; this.incidentCam = null; this.citizenCam = null; if (this.following !== null) { this.follow(null); this.ui.update(); } };
+    this.cam.onPan = () => { this.ageShot?.stop(); this.hellFollow = false; this.trainCam = null; this.cargoCam = null; this.incidentCam = null; this.citizenCam = null; if (this.following !== null) { this.follow(null); this.ui.update(); } };
     // tracer une ligne : un clic sur une gare l'ajoute aux arrêts ; la voie prévue se saisit et se déplace
     this.tools.pickStop = (b) => this.railPick(b);
     this.tools.overlay = this.trackEdit;
@@ -1421,7 +1445,7 @@ class Game implements UIHost {
   private ageShot: { t: number; stop: () => void; c: [number, number]; off: number } | null = null;
   private ageShotStart() {
     const c = this.villageCenter();
-    if (!c || this.mode !== 'surface' || this.railEdit || this.voyageStage.playing || this.kingStage.playing || this.trophyStage.playing || this.portalStage?.playing || this.staffStage?.playing || this.revealing || this.peaceCine) return;
+    if (!c || this.mode !== 'surface' || this.railEdit || this.powerEdit || this.voyageStage.playing || this.kingStage.playing || this.trophyStage.playing || this.portalStage?.playing || this.staffStage?.playing || this.revealing || this.peaceCine) return;
     // l'étendue du village : la distance de son centre aux quatre cinquièmes de ses bâtiments
     const ds = [...this.world.buildings.values()].map((b) => Math.hypot(b.x + sizeOf(b) / 2 - c[0], b.z + sizeOf(b) / 2 - c[1])).sort((a, b) => a - b);
     const r = ds[Math.floor(ds.length * 0.8)] ?? 8;
@@ -1705,7 +1729,7 @@ class Game implements UIHost {
     // (au passage direct, l'île n'est plus qu'un décor : pas d'interface de commandement)
     this.isleNear = this.mode === 'surface' && !!p && this.world.portalOpen && !this.war.direct && nearIsle(this.isleNear, Math.hypot(v.x - p.x, v.z - p.z), p.r);
     if (!this.isleNear) { if (this.isleCmd) this.leaveIsle(); return; }
-    if (this.isleCmd || this.fading || this.tools.tool !== 'none' || this.following !== null || this.trainCam !== null || this.incidentCam !== null || this.citizenCam !== null || this.railEdit || this.kingStage.playing || this.trophyStage.playing) return;
+    if (this.isleCmd || this.fading || this.tools.tool !== 'none' || this.following !== null || this.trainCam !== null || this.incidentCam !== null || this.citizenCam !== null || this.railEdit || this.powerEdit || this.kingStage.playing || this.trophyStage.playing) return;
     this.enterIsle();
   }
 
@@ -2256,6 +2280,85 @@ class Game implements UIHost {
     this.ui.toast(tr('⚒️ Le chantier naval arme un navire ({name}) : il sera prêt dans une demi-journée.', { name: this.shipName() }), undefined, 'notice');
     this.ui.update(); this.saveNow();
     return null;
+  }
+
+  /**
+   * Le temps qui passe pour les routes de la mer (`sim/seaRoutes.ts`) : les cargos font leur voyage, leur cargaison entre
+   * dans les stocks à leur retour au quai. Un message le dit, au plus toutes les 20 secondes (les cargaisons arrivées entre
+   * deux messages s'additionnent)
+   */
+  private stepRoutes(gdt: number) {
+    const w = this.world;
+    if (!w.routes.length && !w.lit.length) return;
+    for (const d of stepRoutes(w, gdt, this.sim.age, ecoPace(this.time.speed))) {
+      const n = (this.cargoNews ??= { cargo: {}, from: new Set(), port: d.port });
+      for (const [r, k] of Object.entries(d.cargo) as [keyof Cargo, number][]) n.cargo[r] = (n.cargo[r] ?? 0) + k;
+      n.from.add(d.dest); n.port = d.port;
+    }
+    const now = performance.now();
+    if (this.cargoNews && now - this.cargoSaidAt > 20000) {
+      const n = this.cargoNews, port = n.port, what = cargoText(n.cargo);
+      this.cargoNews = null; this.cargoSaidAt = now;
+      if (!what) return;
+      const msg = n.from.size === 1 ? tr('⚓ Le cargo rentre de {isle} : {what}.', { isle: destName([...n.from][0]), what }) : tr('⚓ Les cargos rentrent de leurs routes : {what}.', { what });
+      this.ui.toast(msg, () => this.goPort(port), 'notice');
+      this.ui.update();
+    }
+  }
+
+  /** La vue va au port et ouvre sa fiche (le message d'un cargo rentré) */
+  private goPort(id: number) {
+    const b = this.world.buildings.get(id);
+    if (!b) return;
+    if (this.mode !== 'surface' || this.isleCmd) { this.ensureSurface(() => this.goPort(id)); return; }
+    this.cam.goTo(b.x + 1.5, b.z + 1.5, Math.max(this.cam.dist, 14));
+    this.tools.select(id);
+  }
+
+  /** Ouvre (ou change) la route de commerce d'un port vers une île (le bouton de sa fiche) ; renvoie ce qui l'empêche, ou null */
+  openRoute(port: number, dest: RouteDest): string | null {
+    const w = this.world, b = w.buildings.get(port);
+    if (!b) return '';
+    const before = w.routes.find((r) => r.port === port && r.leg === 'back') ? 1 : 0;
+    const why = openRoute(w, b, dest, this.sim.age, ecoPace(this.time.speed));
+    if (why !== null) return why;
+    this.audio.sfxClick();
+    this.ui.toast(before ? tr('⚓ Route ouverte vers {isle}. Le cargo qui rentrait a livré sa cargaison.', { isle: destName(dest) }) : tr('⚓ Route ouverte vers {isle} : le cargo charge au quai et part.', { isle: destName(dest) }), () => this.followCargo(port), 'notice');
+    this.ui.update(); this.saveNow();
+    return null;
+  }
+
+  /** Ferme la route d'un port : un cargo qui rentrait chargé livre aussitôt (rien ne se perd) */
+  closeRoute(port: number) {
+    const c = closeRoute(this.world, port, this.sim.age, ecoPace(this.time.speed)), what = c ? cargoText(c) : '';
+    this.audio.sfxClick();
+    this.ui.toast(what ? tr('⚓ Route fermée. Le cargo rentre et livre sa cargaison : {what}.', { what }) : tr('⚓ Route fermée : le cargo reste au quai.'), undefined, 'notice');
+    this.ui.update(); this.saveNow();
+  }
+
+  /** Éclaire (ou change) la route d'un phare (le bouton de sa fiche) ; renvoie ce qui l'empêche, ou null */
+  lightRoute(tower: number, dest: RouteDest): string | null {
+    const w = this.world, b = w.buildings.get(tower);
+    if (!b) return '';
+    const why = lightRoute(w, b, dest, this.sim.age);
+    if (why !== null) return why;
+    this.audio.sfxClick();
+    this.ui.toast(tr('🗼 Le phare éclaire la route de {isle}. On voit son feu et ses bouées la nuit.', { isle: destName(dest) }), undefined, 'notice');
+    this.ui.update(); this.saveNow();
+    return null;
+  }
+
+  /** Éteint la route d'un phare */
+  unlightRoute(tower: number) { unlightRoute(this.world, tower); this.audio.sfxClick(); this.ui.update(); this.saveNow(); }
+
+  /** La vue suit le cargo d'un port */
+  followCargo(port: number) {
+    if (this.mode !== 'surface' || this.isleCmd) { this.ensureSurface(() => this.followCargo(port)); return; }
+    const p = this.routeView.shipAt(port);
+    if (!p) return;
+    this.follow(null); this.trainCam = null; this.incidentCam = null; this.citizenCam = null;
+    this.cargoCam = port;
+    this.cam.follow(p[0], p[1], 16);
   }
 
   /** Le temps qui passe pour la flotte : les navires prêts mettent à l'eau, les coques se réparent au chantier */
@@ -3237,7 +3340,7 @@ class Game implements UIHost {
     // (la barre du bas et le HUD : la carte visible entre leurs blocs ne fait pas défiler la vue)
     this.cam.edgeShields = () => ['dockRow', 'hud'].map((id) => document.getElementById(id)?.getBoundingClientRect()).filter((r): r is DOMRect => !!r && r.width > 0);
     // à la souris, un glissé du clic gauche déplace la vue quand l'outil Voir est en main (un clic sans bouger choisit toujours)
-    this.cam.dragPan = mouse ? () => this.cam.handler === this.tools && this.tools.tool === 'none' && !this.railEdit && !this.tools.picking : null;
+    this.cam.dragPan = mouse ? () => this.cam.handler === this.tools && this.tools.tool === 'none' && !this.railEdit && !this.powerEdit && !this.tools.picking : null;
   }
   /**
    * Premier lancement : avant tout, le joueur choisit comment déplacer la vue (souris ou clavier ZQSD / WASD). Le jeu
@@ -3471,7 +3574,7 @@ class Game implements UIHost {
     return cineCalm({
       loading: !!this.warming || !!document.getElementById('loadScreen'),
       away: this.mode !== 'surface' || this.isleCmd || this.fading || this.revealing || this.voyageStage.playing,
-      placing: this.tools.pressing || !!this.railEdit || !!this.islePlace || this.command.active,
+      placing: this.tools.pressing || !!this.railEdit || !!this.powerEdit || !!this.islePlace || this.command.active,
       window: !!this.ui.root.querySelector('.overlay:not(#menu)') || this.portalChoice.visible || this.worldChoice.visible || !!document.querySelector('#warAlert.show'),
       other: this.kingStage.playing || !!this.staffStage?.playing || document.body.classList.contains('photo') || document.hidden,
       banner: !!document.querySelector('#banner.show'),
@@ -3558,6 +3661,7 @@ class Game implements UIHost {
   /** Commence une ligne à partir de cette gare, ou reprend une ligne existante (ses arrêts, le tracé de sa voie) */
   startRailEdit(from: { stop?: number; line?: number }) {
     if (this.mode === 'hell' || this.isleCmd) { this.ensureSurface(() => this.startRailEdit(from)); return; }
+    if (this.powerEdit) this.powerCancel();
     const l = from.line !== undefined ? this.world.lines.find((x) => x.id === from.line) : undefined;
     const used = new Set(this.world.lines.map((x) => x.color));
     this.railEdit = l ? { stops: [...l.stops], line: l.id, color: l.color, via: l.stops.slice(1).map((_, i) => [...(l.via?.[i] ?? [])]) }
@@ -3627,6 +3731,86 @@ class Game implements UIHost {
     this.tools.picking = false;
     this.ui.update();
   }
+
+  // ---------- Tirer une ligne électrique depuis une centrale (voir src/sim/power.ts) ----------
+
+  /** Commence une ligne depuis cette centrale, ou reprend une ligne existante */
+  startPowerEdit(from: { plant?: number; line?: number }) {
+    if (this.mode === 'hell' || this.isleCmd) { this.ensureSurface(() => this.startPowerEdit(from)); return; }
+    if (this.railEdit) this.railCancel();
+    const l = from.line !== undefined ? this.world.power.find((x) => x.id === from.line) : undefined;
+    if (l) this.powerEdit = { stops: l.stops.filter((id) => this.world.buildings.has(id)), line: l.id };
+    else if (from.plant !== undefined) this.powerEdit = { stops: [from.plant], line: null };
+    else return;
+    this.tools.setTool('none');
+    this.tools.select(null);
+    this.tools.pickStop = (b) => this.powerPick(b);
+    this.tools.picking = true;
+    this.ui.update();
+  }
+
+  /** Un clic pendant le tracé : le bâtiment se raccorde à la suite (recliquer le dernier le retire) */
+  powerPick(b: Building | undefined) {
+    const e = this.powerEdit;
+    if (!e || !b) return;
+    if (e.stops.length > 1 && e.stops[e.stops.length - 1] === b.id) { this.powerUndo(); audio.sfxClick(); return; }
+    if (e.stops.includes(b.id)) { this.ui.toast(tr('⚡ {name} est déjà sur la ligne.', { name: powerName(b) })); return; }
+    const why = pickWhy(this.world, e.stops, b, e.line);
+    if (why) { audio.sfxDeny(); this.ui.toast(`⚡ ${why}`); return; }
+    e.stops.push(b.id);
+    audio.sfxClick();
+    this.ui.update();
+  }
+
+  /** Les bâtiments qu'on peut encore raccorder à la ligne en cours de tracé (mis en valeur sur la carte) */
+  powerCands() {
+    const e = this.powerEdit;
+    if (!e) return [];
+    return [...this.world.buildings.values()].filter((b) => !e.stops.includes(b.id) && !pickWhy(this.world, e.stops, b, e.line));
+  }
+
+  /** Retire le dernier bâtiment de la ligne en cours de tracé (la centrale reste) */
+  powerUndo() {
+    const e = this.powerEdit;
+    if (!e || e.stops.length < 2) return;
+    e.stops.pop();
+    this.ui.update();
+  }
+
+  /** Valide la ligne tracée : les bâtiments raccordés produisent plus dès maintenant */
+  powerFinish() {
+    const e = this.powerEdit, w = this.world;
+    if (!e || e.stops.length < 2) return;
+    this.powerCancel();
+    const old = e.line !== null ? w.power.find((x) => x.id === e.line) : undefined;
+    if (old) old.stops = [...e.stops];
+    else w.power.push({ id: Math.max(0, ...w.power.map((x) => x.id)) + 1, stops: [...e.stops] });
+    w.powerVersion++;
+    audio.sfxPlace();
+    const n = e.stops.length - 1;
+    this.ui.toast(old ? tr('⚡ Ligne modifiée. Raccordés : {n}.', { n }) : n > 1 ? tr('⚡ Ligne tirée : {n} bâtiments raccordés.', { n }) : tr('⚡ Ligne tirée : un bâtiment raccordé.'));
+    this.ui.update();
+  }
+
+  /** Abandonne le tracé (rien ne change) */
+  powerCancel() {
+    this.powerEdit = null;
+    this.tools.picking = false;
+    this.tools.pickStop = (b) => this.railPick(b);
+    this.ui.update();
+  }
+
+  /** Retire une ligne électrique : ses bâtiments ne sont plus raccordés */
+  removePower(id: number) {
+    const w = this.world, i = w.power.findIndex((x) => x.id === id);
+    if (i < 0) return;
+    w.power.splice(i, 1);
+    w.powerVersion++;
+    this.ui.update();
+  }
+
+  /** Les lignes qui partent de cette centrale */
+  powerLinesOf(plant: Building): PowerLine[] { return isPlant(plant) ? this.world.power.filter((l) => l.stops[0] === plant.id) : []; }
 
   // ---------- Le guidage de la première ligne (voir src/ui/tutorialRail.ts) ----------
 
@@ -3876,7 +4060,7 @@ class Game implements UIHost {
    */
   midGesture() { return this.tools.midGesture || performance.now() - this.cam.lastDown < GESTURE_MS; }
 
-  handsBusy() { return this.tools.tool !== 'none' || this.tools.picking || !!this.railEdit || performance.now() - this.cam.lastDown < HANDS_MS; }
+  handsBusy() { return this.tools.tool !== 'none' || this.tools.picking || !!this.railEdit || !!this.powerEdit || performance.now() - this.cam.lastDown < HANDS_MS; }
 
   /** Réveille le volcan de la case donnée : éruption, grondement et animaux qui détalent */
   erupt(cell: number) {
@@ -4033,6 +4217,8 @@ class Game implements UIHost {
       else if (k === 't') this.tools.rotate();
       else if (k === 'escape' && this.railEdit) this.railCancel();
       else if (k === 'enter' && this.railEdit) this.railFinish();
+      else if (k === 'escape' && this.powerEdit) this.powerCancel();
+      else if (k === 'enter' && this.powerEdit) this.powerFinish();
       else if (k === 'escape') { this.tools.escape(); this.setPhoto(false); }
       else if (k === ' ') { e.preventDefault(); this.time.paused = !this.time.paused; }
       else if (k === 'v' || k === 'home') this.goHome();
@@ -4276,6 +4462,7 @@ class Game implements UIHost {
     this.stepCeremony(this.time.paused ? 0 : dt);
     this.lastGdt = gdt;
     this.stepFleet(gdt);
+    this.stepRoutes(gdt);
     this.stepFarewell(dt);
     this.stepAgeShot(dt);
     this.stepKingCrowd();
@@ -4379,21 +4566,26 @@ class Game implements UIHost {
       this.syncBlight(dt);
       this.blightView.update(dt, this.env.night, this.cam.target, this.cam.dist);
       this.terrain.setNight(this.env.night);
-      this.transports.update(gdt, this.sim.age, afloat(this.world.fleet));
+      this.transports.update(gdt, this.sim.age, afloat(this.world.fleet), routedPorts(this.world));
+      this.routeView.update(gdt, this.sim.age, this.mode === 'surface' && !this.navalBattle);
       this.naval.quiet = !!this.navalBattle;
       this.naval.update(gdt, this.sim.age, this.cam.camera, this.mode === 'surface');
       this.fleetMoor.update(dt, this.sim.age, afloat(this.world.fleet), this.mode === 'surface' && !this.navalBattle);
       this.railView.update(dt, this.sim.age);
+      this.powerView.update(this.sim.age, this.powerEdit);
       this.railBoost.update(dt, this.cam.target.x, this.cam.target.z, this.cam.dist, this.env.night);
       if (this.railView.lightsVersion !== this.railLightsV) { this.railLightsV = this.railView.lightsVersion; this.refreshHalos(); }
       // la ligne en cours de tracé : une borne à chaque arrêt ; la voie prévue entre eux, que l'on saisit pour la déplacer
       this.railView.setPreview(this.railEdit ? this.railEdit.stops.map((id) => this.world.buildings.get(id)).filter((b): b is Building => !!b) : [], this.railEdit?.color ?? 0, false);
       // pendant le tracé : les gares qu'on peut encore ajouter à la ligne sont mis en valeur
-      const re = this.railEdit;
-      const ck = re ? `${this.world.version}|${this.railway.version}|${re.stops.join('.')}` : '';
-      if (ck !== this.candCk) { this.candCk = ck; this.railView.setCandidates(re ? [...this.world.buildings.values()].filter((b) => !re.stops.includes(b.id) && !!this.railway.stopOf(b)) : []); }
+      // (et, pendant le tracé d'une ligne électrique, les bâtiments qu'on peut encore y raccorder)
+      const re = this.railEdit, pe = this.powerEdit;
+      const ck = re ? `${this.world.version}|${this.railway.version}|${re.stops.join('.')}` : pe ? `p|${this.world.version}|${this.world.powerVersion}|${pe.stops.join('.')}` : '';
+      if (ck !== this.candCk) { this.candCk = ck; this.railView.setCandidates(re ? [...this.world.buildings.values()].filter((b) => !re.stops.includes(b.id) && !!this.railway.stopOf(b)) : pe ? this.powerCands() : []); }
       this.trackEdit.update();
       if (this.railPin !== null || this.railPinEl) this.placeRailPin();
+      // le cargo suivi : la vue reste sur lui tant qu'il fait sa route
+      if (this.cargoCam !== null) { const cp = this.routeView.shipAt(this.cargoCam); if (cp) this.cam.follow(cp[0], cp[1]); else this.cargoCam = null; }
       const train = this.trainCam === null ? undefined : this.railway.trains.get(this.trainCam), tp = train ? this.railway.trainAt(train) : null;
       if (tp) this.cam.follow(tp[0], tp[1]);
       else this.trainCam = null;

@@ -2,6 +2,7 @@ import { KINDS, KindId, Building } from '../build/catalog';
 import { YIELD, REFINE_CRUDE, FUEL_PER_CRUDE, CAR_FUEL, Resource, Cost, costOf, costLabel, refundOf } from './economy';
 import { tr } from '../i18n';
 import { railBoost, allServed } from './freight';
+import { powerBonus, powered } from './power';
 import { perkYield } from './legacy';
 import { passiveFlow } from './trade';
 import type { World } from '../world/world';
@@ -34,9 +35,9 @@ export function flowOf(kind: KindId, age: number, boost = 1, unlimited = false):
 }
 
 /** Ce que fait par jour ce bâtiment du village (son âge, sa gare de marchandises) */
-export function flowOfBuilding(w: World, b: Building, st = allServed(w)): Flow {
+export function flowOfBuilding(w: World, b: Building, st = allServed(w), on = powered(w)): Flow {
   const boosted = YIELD[b.kind] || b.kind === 'refinery';
-  const out = flowOf(b.kind, b.age, boosted ? railBoost(w, b, st) * perkYield(w, b.kind) : 1, w.unlimited);
+  const out = flowOf(b.kind, b.age, boosted ? (railBoost(w, b, st) + powerBonus(w, b, on)) * perkYield(w, b.kind) : 1, w.unlimited);
   // le comptoir : la livraison choisie par le joueur (sans gare ni savoir-faire)
   const p = passiveFlow(w, b);
   if (p) out[p.res] = (out[p.res] ?? 0) + p.n;
@@ -48,11 +49,11 @@ export function flowOfBuilding(w: World, b: Building, st = allServed(w)): Flow {
  * qu'il y a du brut en réserve, sinon ce que tirent les puits) ; le carburant qu'elles en tirent suit
  */
 export function ledgerOf(w: World, r: Resource): Ledger {
-  const st = allServed(w), prod = new Map<KindId, LedgerRow>(), use = new Map<KindId, LedgerRow>();
+  const st = allServed(w), on = powered(w), prod = new Map<KindId, LedgerRow>(), use = new Map<KindId, LedgerRow>();
   const add = (m: Map<KindId, LedgerRow>, k: KindId, v: number) => { const row = m.get(k) ?? { kind: k, n: 0, v: 0 }; row.n++; row.v += v; m.set(k, row); };
   let drawn = 0, cap = 0;
   for (const b of w.buildings.values()) {
-    const f = flowOfBuilding(w, b, st);
+    const f = flowOfBuilding(w, b, st, on);
     if (b.kind === 'refinery') { cap -= f.crude ?? 0; continue; }
     if (YIELD[b.kind]?.crude) drawn += f.crude ?? 0;
     const v = f[r];
@@ -63,7 +64,7 @@ export function ledgerOf(w: World, r: Resource): Ledger {
     const done = Math.min(cap, w.crude >= 1 ? cap : drawn);
     for (const b of w.buildings.values()) {
       if (b.kind !== 'refinery') continue;
-      const part = done * (-(flowOfBuilding(w, b, st).crude ?? 0) / cap);
+      const part = done * (-(flowOfBuilding(w, b, st, on).crude ?? 0) / cap);
       if (r === 'crude') add(use, b.kind, -part); else add(prod, b.kind, part * FUEL_PER_CRUDE);
     }
     // (une raffinerie à l'arrêt, sans brut, se compte quand même : on la voit dans la liste, à 0)

@@ -291,6 +291,12 @@ button.pop:hover { background: rgba(255, 255, 255, 0.7); }
 #needInfo .tlot .tpassHead { margin-left: auto; display: flex; align-items: center; gap: 4px; font-weight: 800; color: var(--ink); }
 #needInfo .hint.pstate { margin: 6px 0 0; }
 #needInfo .hint.ok.pstate { color: var(--good); }
+/* les routes de la mer : la route de commerce d'un port, la route éclairée d'un phare (voir sim/seaRoutes.ts) */
+.passive.routes .pgrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.passive.routes .pgrid button small { display: flex; align-items: center; flex-wrap: wrap; gap: 0 4px; white-space: normal; }
+.passive.routes .rc { display: inline-flex; align-items: center; gap: 1px; }
+.passive .routeActs { display: flex; gap: 6px; margin-top: 6px; }
+.passive .routeActs button { flex: 1; margin: 0; }
 #info .cost { font-weight: 700; display: flex; align-items: center; gap: 6px; }
 #info .cost.short { color: var(--bad); }
 #census { position: absolute; z-index: 7; width: 290px; max-width: calc(100vw - 16px); padding: 12px 14px; pointer-events: auto; animation: rise 0.18s ease-out; border-radius: 18px; }
