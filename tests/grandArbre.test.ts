@@ -5,7 +5,9 @@ import { GEN } from '../src/world/continent';
 import { placeGiantTree, villageHome, giantCenter, GIANT_FAR } from '../src/world/giantTree';
 import { sculpt } from '../src/world/terraform';
 import { KINDS } from '../src/build/catalog';
-import { giantTreeGeo, damarisLook, DAMARIS_SKIN, DAMARIS_HAIR } from '../src/render/giantTree';
+import { giantTreeGeo, damarisLook, DAMARIS_SKIN, DAMARIS_HAIR, GiantTreeView, DAMARIS_ID, GIANT_ID } from '../src/render/giantTree';
+import { giantFallsGeo, POOL_U, POOL_R, CLIFF_H } from '../src/render/giantFalls';
+import { seasonOf } from '../src/render/season';
 import { folkTraits } from '../src/render/folk';
 import { setCiv } from '../src/civ';
 
@@ -142,6 +144,77 @@ describe('son modèle, Damaris et Captain', () => {
       expect(damarisLook()).toBe(v);
     } finally { setCiv('europe'); }
     expect(folkTraits(damarisLook(), false)).toMatchObject({ skin: DAMARIS_SKIN, hair: DAMARIS_HAIR });
+  });
+});
+
+
+describe('la chute d’eau des Mahina, à la place du grand camphrier', () => {
+  /** Les triangles d'une géométrie (indexée ou non) */
+  const tris = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  /** Une vue du grand arbre sur une partie neuve, dans le peuple donné, après quelques secondes de jeu */
+  function viewOf(civ: 'europe' | 'polynesiens', night = false) {
+    const w = fresh(2026);
+    w.civ = civ;
+    setCiv(civ);
+    const v = new GiantTreeView(w);
+    for (let i = 0; i < 80; i++) v.update(0.1, seasonOf(1), 1, night);
+    return { w, v };
+  }
+  const shaders = (v: GiantTreeView) => {
+    const keys: string[] = [];
+    v.group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && !Array.isArray(m)) keys.push(m.customProgramCacheKey()); });
+    return keys;
+  };
+
+  it('en mahina, la vue construit la chute d’eau, en Europe le camphrier', () => {
+    try {
+      const m = viewOf('polynesiens');
+      expect(m.v.present).toBe(true);
+      expect(m.v.waterfall).toBe(true);
+      expect(shaders(m.v)).toContain('giantFalls-fall');
+      expect(shaders(m.v)).toContain('giantFalls-pool');
+      const e = viewOf('europe');
+      expect(e.v.present).toBe(true);
+      expect(e.v.waterfall).toBe(false);
+      expect(shaders(e.v).some((k) => k.startsWith('giantFalls'))).toBe(false);
+      // (même place, même emprise : les règles ne changent pas)
+      expect(m.w.giant).toBe(e.w.giant);
+      expect(m.w.canPlace('house', m.w.giant % N + 1, Math.floor(m.w.giant / N))).toBe('La chute d’eau est ici');
+      expect(e.w.canPlace('house', e.w.giant % N + 1, Math.floor(e.w.giant / N))).toBe('Le grand arbre est ici');
+    } finally { setCiv('europe'); }
+  });
+
+  it('elle tient dans l’emprise, plus légère que le camphrier, et le bassin laisse la place de Damaris', () => {
+    const f = giantFallsGeo(() => 0, 0.4, 7), t = giantTreeGeo(() => 0, 0.4, 7);
+    const all = (o: object) => Object.values(o).flat().filter((g): g is THREE.BufferGeometry => !!g && typeof g === 'object' && 'attributes' in g);
+    const n = (o: object) => all(o).reduce((a, g) => a + tris(g), 0);
+    expect(n(f)).toBeLessThan(n(t));
+    for (const g of all(f)) {
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) expect(Math.hypot(p.getX(i), p.getZ(i))).toBeLessThanOrEqual(GIANT_R + 0.6);
+    }
+    f.rock.computeBoundingBox();
+    expect(f.rock.boundingBox!.max.y).toBeGreaterThan(CLIFF_H * 0.9);
+    // (Damaris s'assied le soir au bord du bassin, pas dedans ; elle joue devant, hors de l'eau)
+    expect(f.seatR).toBeGreaterThan(POOL_U + POOL_R);
+  });
+
+  it('la nuit, Damaris s’assied au bord du bassin, hors de l’eau ; une sauvegarde mahina se recharge avec sa chute d’eau', () => {
+    try {
+      const { w, v } = viewOf('polynesiens', true);
+      expect(v.doing()).toBe('night');
+      const [cx, cz] = v.posOf(GIANT_ID)!, [dx, dz] = v.posOf(DAMARIS_ID)!;
+      expect(Math.hypot(dx - cx, dz - cz)).toBeGreaterThan(POOL_R + POOL_U);
+      const d = JSON.parse(JSON.stringify(w.toJSON()));
+      const w2 = new World();
+      w2.fromJSON(d);
+      expect(w2.civ).toBe('polynesiens');
+      expect(w2.giant).toBe(w.giant);
+      w2.updateVis();
+      const v2 = new GiantTreeView(w2);
+      v2.update(0.1, seasonOf(3), 1, false);
+      expect(v2.waterfall).toBe(true);
+    } finally { setCiv('europe'); }
   });
 });
 

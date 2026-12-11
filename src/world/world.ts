@@ -1463,7 +1463,7 @@ export class World {
         // la case devant la porte d'un bâtiment reste libre pour son chemin (sauf un rempart devant une tour de garde : le mur
         // vient se souder à la tour de tous côtés, on y monte par le chemin de ronde)
         if (!this.road[k]) { const d = this.doorOf(cx, cz); if (d && !(isRampart(kind) && d.kind === 'watchtower')) return tr('Devant la porte d’un bâtiment : son chemin passe ici'); }
-        if (this.decor[k] === VEG_GIANT) return tr('Le grand arbre est ici');
+        if (this.decor[k] === VEG_GIANT) return this.civ === 'polynesiens' ? tr('La chute d’eau est ici') : tr('Le grand arbre est ici');
         if (this.decor[k]) return tr('Une grotte ou une faille est ici');
         // (le fond du cratère est plat : un bâtiment y effaçait la marque du volcan)
         if (this.veg[k] === VEG_VOLCANO) return tr('Le cratère d’un volcan est ici');
@@ -1652,7 +1652,7 @@ export class World {
     if (!this.inCells(x, z)) return tr('Hors de la carte');
     const k = this.ci(x, z);
     if (this.paving[k]) return tr('Déjà pavé');
-    if (this.decor[k] === VEG_GIANT) return tr('Le grand arbre est ici');
+    if (this.decor[k] === VEG_GIANT) return this.civ === 'polynesiens' ? tr('La chute d’eau est ici') : tr('Le grand arbre est ici');
     if (this.decor[k]) return tr('Une grotte ou une faille est ici');
     if (this.veg[k] === VEG_VOLCANO) return tr('Le cratère d’un volcan est ici');
     if (this.lake[k]) return tr('Un lac est ici');
