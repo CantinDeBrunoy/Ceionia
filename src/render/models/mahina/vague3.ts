@@ -219,12 +219,10 @@ function health0(F: Fr) {
   for (let i = 0; i < 6; i++) F.add(new THREE.CircleGeometry(0.04, 6).rotateX(-Math.PI / 2), -0.36 + i * 0.1, 0.008, -0.16 + Math.sin(i) * 0.04, i % 2 ? P0.basaltL : P0.basalt, i);
   F.box(0.24, 0.004, 0.14, 0.1, 0.004, 0.36, P1.mat, 0.3);
   for (let k = 0; k < 8; k++) F.add(new THREE.CircleGeometry(0.018, 4).rotateX(-Math.PI / 2).scale(1.6, 1, 0.7), 0.02 + (k % 4) * 0.05, 0.009, 0.33 + Math.floor(k / 4) * 0.06, k % 3 ? 0x6fa35a : 0x6e2c3a, 0.3 + k);
-  for (let i = 0; i < 5; i++) ti(F, -0.86 + i * 0.09, -0.32, 0.12 + (i % 2) * 0.04, i % 2 === 0);
+  for (let i = 0; i < 3; i++) ti(F, -0.86 + i * 0.12, -0.32, 0.12 + (i % 2) * 0.04, i % 2 === 0);
   F.add(new THREE.ConeGeometry(0.022, 0.07, 5).rotateZ(Math.PI / 2), -0.62, 0.02, -0.24, P1.nacre, 0.4);
-  // (passe de vie) le cochon qui fouille près des noix, la poule, le chien couché près du feu
+  // (passe de vie) le cochon qui fouille près des noix
   pig(F, 0.6, 0.1, 2.0);
-  hen(F, -0.5, 0.16, 0.8);
-  dog(F, 0.26, 0.12, -0.4, 0xc8a070, true);
 }
 
 function health1(F: Fr) {
@@ -271,10 +269,8 @@ function health1(F: Fr) {
   kumete(F.sub(0, 0.06, 0), -0.62, -0.14, WATER, 0.045);
   bush(F, 0.86, 0.48, 1.2);
   bush(F, 0.62, 0.62, 0.9, 0xf4f0e8);
-  // (passe de vie) la poule et le coq au bord du chemin de corail, le chien couché, les nattes roulées
-  hen(F, 0.4, -0.16, 1.2); hen(F, 0.46, -0.12, -0.6, 0xe8e0d0);
+  // (passe de vie) le chien couché
   dog(F, -0.62, 0.1, 0.4, 0x8a6a4a, true);
-  rolledMats(F, 0.3, 0.84, 0, 3);
 }
 
 function health2(F: Fr) {
@@ -354,7 +350,7 @@ function health3(F: Fr, v: number) {
       W.box(0.022, 0.1, 0.006, x + 0.05, 0.11, ws * 0.134, P3.paintGreen);
     }
     W.box(0.86, 0.012, 0.12, 0, 0.04, ws * 0.19, P0.post);
-    for (let k = 0; k < 5; k++) carvedPost(W.sub(0, 0.04, 0), -0.4 + k * 0.2, ws * 0.245, 0.2, 0.009, false);
+    for (let k = 0; k < 3; k++) carvedPost(W.sub(0, 0.04, 0), -0.4 + k * 0.4, ws * 0.245, 0.2, 0.009, false);
     W.add(new THREE.BoxGeometry(0.9, 0.01, 0.15).translate(0, 0, 0.075), 0, 0.26, ws * 0.13, paint, ws < 0 ? Math.PI : 0, false, 0, 0.3);
     W.fig(-0.2, ws * 0.18, P3.lime, ws < 0 ? Math.PI : 0, true, 'idle', 0.05);
     W.fig(0.2, ws * 0.2, cloth(3, s + 2), ws < 0 ? Math.PI * 0.9 : 0.1, true, 'idle', 0.05);
@@ -367,7 +363,7 @@ function health3(F: Fr, v: number) {
   F.box(0.14, 0.004, 1.2, 0, 0.012, 0.3, P1.coralD);
   for (const s of [-1, 1]) {
     F.box(0.22, 0.01, 0.5, s * 0.2, 0.012, 0.12, 0x7fae5e);
-    bush(F, s * 0.2, -0.04, 1); bush(F, s * 0.2, 0.12, 0.9, 0xf4f0e8); bush(F, s * 0.2, 0.28, 1, 0xe0a040);
+    bush(F, s * 0.2, 0.0, 1); bush(F, s * 0.2, 0.24, 1, 0xe0a040);
     bench(F, s * 0.2, 0.48, -s * Math.PI / 2, P3.paintGreen);
     gasLamp(F, s * 0.12, 0.66);
   }
@@ -384,13 +380,11 @@ function health3(F: Fr, v: number) {
   flag(F, -0.36, 0.84);
   for (let i = 0; i < 14; i++) { const x = -0.92 + i * 0.142; if (Math.abs(x) < 0.12) continue; F.box(i % 3 === 0 ? 0.035 : 0.01, i % 3 === 0 ? 0.12 : 0.09, i % 3 === 0 ? 0.035 : 0.01, x, 0.012, 0.94, i % 3 === 0 ? P3.lime : P2.lashBlack); }
   for (const s of [-1, 1]) F.box(0.8, 0.01, 0.01, s * 0.52, 0.08, 0.94, P2.lashBlack);
-  // derrière : la citerne de tôle, le linge qui sèche, la cuisine qui fume ; les palmiers
+  // derrière : la citerne de tôle, le linge qui sèche, le four qui fume ; les palmiers
   F.cyl(0.08, 0.08, 0.2, 8, 0.66, 0, -0.84, P3.iron);
   for (const h of [0.06, 0.13]) F.cyl(0.082, 0.082, 0.006, 8, 0.66, h, -0.84, dark(P3.iron, 0.8));
   laundry(F, -0.62, -0.86, 0.1);
-  F.box(0.16, 0.1, 0.12, 0.88, 0, -0.6, P0.bamboo);
-  fareRoof(F, 0.88, 0.1, -0.6, 0.06, 0.1, 0.12, { ridge: false, segs: 3 });
-  F.smoke(0.88, 0.24, -0.6, 0);
+  umu(F, 0.88, -0.6);
   F.palm(-0.92, -0.92, 0.74);
   F.palm(0.92, -0.92, 0.66);
   F.palm(-0.92, 0.66, 0.6);
@@ -566,8 +560,7 @@ function school1(F: Fr) {
   K.wickerBasket(F.p, ...F.at(0.62, 0.9), 0xd8b040, 0.7);
   for (let k = 0; k < 3; k++) F.add(new THREE.TorusGeometry(0.03, 0.008, 3, 8).rotateX(Math.PI / 2), 0.3 + k * 0.07, 0.008, 0.92, P0.sennit);
   bush(F, 0.88, 0.22, 1.1, 0xf4f0e8);
-  // (passe de vie) les poules au pied du paepae, le chien couché, l'enfant qui court
-  hen(F, 0.4, -0.12, 0.6); hen(F, 0.34, -0.08, 2.2, 0xe8e0d0);
+  // (passe de vie) le chien couché, l'enfant qui court
   dog(F, 0.68, 0.44, -0.8, 0xc8a070, true);
   kid(F, -0.36, 0.7, cloth(1, 1), 0.4, 'run');
 }
@@ -604,7 +597,7 @@ function school2(F: Fr) {
   F.add(new THREE.ConeGeometry(0.022, 0.07, 5).rotateZ(Math.PI / 2), 0.38, 0.02, -0.46, P1.nacre, 0.4);
   umu(F, 0.84, 0.2);
   K.wickerBasket(F.p, ...F.at(0.84, 0.4), COCO, 0.8);
-  kid(F, 0.64, 0.74, cloth(2, 3), 0.8, 'run'); kid(F, 0.74, 0.8, cloth(2, 1), -2.2, 'cheer');
+  kid(F, 0.68, 0.76, cloth(2, 3), 0.8, 'run');
   dog(F, 0.5, 0.66, -0.4, 0xc8a070, true);
   for (const s of [-1, 1]) banner(F, s * 0.84, -0.84, 0.62);
   F.palm(-0.9, 0.2, 0.72);
@@ -632,7 +625,7 @@ function school3(F: Fr, v: number) {
   G.box(0.2, 0.05, 0.01, 0, 0.21, 0.196, paint);
   // la véranda, le tableau noir sous l'auvent, le maître et ses élèves
   G.box(1.2, 0.012, 0.14, 0, 0, 0.26, P0.post);
-  for (let k = 0; k < 6; k++) carvedPost(G, -0.55 + k * 0.22, 0.32, 0.21, 0.01, false);
+  for (let k = 0; k < 4; k++) carvedPost(G, -0.55 + k * 0.3667, 0.32, 0.21, 0.01, false);
   G.add(new THREE.BoxGeometry(1.24, 0.01, 0.18).translate(0, 0, 0.09), 0, 0.235, 0.19, paint, 0, false, 0, 0.3);
   G.box(0.2, 0.12, 0.01, -0.3, 0.06, 0.205, 0x2c3a34);
   for (let k = 0; k < 3; k++) G.box(0.12 - k * 0.03, 0.005, 0.003, -0.32, 0.1 + k * 0.025, 0.211, P3.lime);
@@ -678,9 +671,6 @@ function school3(F: Fr, v: number) {
   F.cyl(0.07, 0.07, 0.18, 8, -0.6, 0, -0.86, P3.iron);
   F.cyl(0.072, 0.072, 0.006, 8, -0.6, 0.12, -0.86, dark(P3.iron, 0.8));
   for (let k = 0; k < 3; k++) F.box(0.04, 0.004, 0.03, 0.66 + k * 0.05, 0.05, 0.18, 0x2c3a34, Math.PI / 2);
-  // (passe de vie) le vélo du maître contre le râtelier, le chien de l'école
-  bike(F, 0.44, 0.06, paint, 0.3);
-  dog(F, 0.04, 0.16, 0.8);
 }
 
 function school4(F: Fr) {
@@ -843,14 +833,13 @@ function landmark2(F: Fr) {
   fightStage(F.sub(0, th, 0), 0.78, 0.34, 0.8);
   // la deuxième terrasse : les tambours d'alarme ; le chef et l'orateur devant la porte d'en haut
   const M = F.sub(0, th * 2, 0);
-  for (let i = 0; i < 2; i++) drum(M, 0.32 + i * 0.1, 0.02, 0.12 - i * 0.02);
+  drum(M, 0.34, 0.02, 0.12);
   M.fig(0.12, 0.04, cloth(2, 4), 0, true);
   M.fig(-0.16, 0.06, cloth(2, 1), 0.3, false, 'cheer');
-  // en bas : les gardes à la porte, les torches, les hautes bannières, le chemin vers la porte, le chien
+  // en bas : les gardes à la porte, les torches, les hautes bannières, le chemin vers la porte
   for (const s of [-1, 1]) { F.fig(s * 0.22, 0.7, cloth(2, 3), 0); torch(F, s * 0.28, 0.68, 0.36); }
-  for (const [x, z] of [[-0.86, 0.74], [-0.84, -0.84], [0.84, -0.84]] as [number, number][]) banner(F, x, z, 1.1);
+  for (const [x, z] of [[-0.84, -0.84], [0.84, -0.84]] as [number, number][]) banner(F, x, z, 1.1);
   F.box(0.22, 0.004, 0.3, 0, 0.002, 0.8, P2.earth);
-  dog(F, 0.3, 0.76, -0.6, 0xc8a070, true);
 }
 
 function landmark3(F: Fr, v: number) {
@@ -894,8 +883,8 @@ function landmark3(F: Fr, v: number) {
   for (const [x, z, h] of [[-0.92, -0.6, 0.82], [0.92, -0.6, 0.82], [-0.92, 0.2, 0.74], [0.92, 0.2, 0.74]] as [number, number, number][]) F.palm(x, z, h);
   F.fig(-0.6, 0.86, cloth(3, 3), 2.4); F.fig(0.46, 0.86, cloth(3, 4), -0.6);
   F.fig(0.3, -0.06 + 0.0, cloth(3, 2), 0.3, false, 'idle', y);
-  // (passe de vie) les massifs de fleurs sur le gradin du bas, le vélo du messager, le chien du palais, les enfants
-  for (const s of [-1, 1]) flowerBed(F.sub(0, 0.07, 0), s * 0.58, 0.32, 0.24, 0.1, 3201 + s);
+  // (passe de vie) le massif de fleurs sur le gradin du bas, le vélo du messager, le chien du palais, les enfants
+  flowerBed(F.sub(0, 0.07, 0), -0.58, 0.32, 0.24, 0.1, 3200);
   bike(F, 0.62, 0.8, roof, 0.4);
   dog(F, 0.24, 0.5, -0.6);
   kid(F, -0.36, 0.6, cloth(3, 2), 0.6, 'run'); kid(F, -0.26, 0.64, cloth(3, 4), -2.4, 'cheer');
@@ -1174,14 +1163,7 @@ function mill3(F: Fr, v: number) {
   F.palm(-0.92, -0.92, 0.8);
   F.palm(-0.92, 0.3, 0.7);
   F.palm(0.3, -0.94, 0.66);
-  // (seconde passe) l'abri de palmes où l'on fend les noix, le billot et les demi-noix ; les rails du wagonnet qui part
-  // vers le port, son wagonnet de sacs
-  const S = F.sub(-0.74, 0.012, -0.02);
-  for (const [a2, b2] of [[-0.12, -0.1], [0.12, -0.1], [-0.12, 0.1], [0.12, 0.1]] as [number, number][]) S.cyl(0.008, 0.01, 0.2, 4, a2, 0, b2, P0.postD);
-  fareRoof(S, 0, 0.2, 0, 0.18, 0.16, 0.16, { ridge: false, segs: 3 });
-  S.cyl(0.04, 0.05, 0.05, 6, 0, 0, 0.02, 0x9a7452);
-  for (let k = 0; k < 6; k++) S.sphere(0.018, -0.08 + (k % 3) * 0.03, 0.008, -0.06 + Math.floor(k / 3) * 0.03, k % 2 ? P3.copra : COCO, 0.5);
-  S.fig(0.06, 0.06, cloth(3, 1), -2.4, true);
+  // (seconde passe) les rails du wagonnet qui part vers le port, son wagonnet de sacs
   for (const t of [-1, 1]) F.box(0.012, 0.008, 1.0, 0.36 + t * 0.05, 0.012, 0.4, P3.iron);
   for (let k = 0; k < 9; k++) F.box(0.14, 0.008, 0.02, 0.36, 0.008, -0.06 + k * 0.11, P0.postD);
   F.box(0.14, 0.06, 0.18, 0.36, 0.04, 0.82, P3.paintRust);
