@@ -73,6 +73,8 @@ export interface MahinaKit {
   solar(p: Parts, x: number, y: number, z: number, n: number, w?: number, d?: number): void;
   hvac(p: Parts, x: number, y: number, z: number, w?: number): void;
   kidAt(p: Parts, x: number, z: number, body: number, ry: number, pose?: Pose, hair?: number): void;
+  /** le faisceau tournant d'un phare (voir beacon.ts) : sa lanterne, sa couleur, sa vitesse en tours par seconde */
+  beam?(x: number, y: number, z: number, color: number, speed: number): void;
 }
 export let K: MahinaKit;
 /** Le kit prêté par models.ts, posé par mahinaModel avant chaque dessin */

@@ -23,6 +23,7 @@ import { allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, c
 import type { People } from '../world/archipelago';
 import { currentCiv, civDone } from '../civ';
 import { civTint, mahinaModel, type MahinaKit } from './models/civ-polynesiens';
+import { civFreighter } from './models/civShips';
 
 /**
  * Bâtiments importés (CC0), par sorte puis par âge : leurs variantes ; null ou absent, le modèle procédural. Il ne reste que
@@ -7503,6 +7504,8 @@ export function airliner(p: Parts, x: number, y: number, z: number, ry = 0, S = 
  * conteneurs (époque moderne) ; renvoie le haut de sa cheminée
  */
 export function freighter(p: Parts, age: number, ours = true): [number, number, number] | null {
+  // (une partie mahina : leur navire de l'époque, voir civShips.ts)
+  if (ours && currentCiv() === 'polynesiens') return civFreighter(p, age);
   /** coque effilée : pont de largeur w, profondeur d sous la flottaison, longueur L ; proue en pointe, poupe arrondie */
   const hull = (w: number, d: number, L: number, top: number, color: number, band: number | null, deck: number) => {
     // flancs droits au-dessus, carène plus étroite en dessous
@@ -14390,7 +14393,7 @@ function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[
 const ZONE_STYLED = new Set<KindId>(['allyBarracks', 'allyShipyard', 'allyHospital', 'merchantPort', 'exchangeHall', 'commonSchool', 'dispensary', 'researchCenter', 'gamesSite']);
 
 /** Les aides dont les modèles des Mahina (models/civ-polynesiens.ts) ont besoin */
-const MAHINA_KIT: MahinaKit = { figure, smoke, flame, sway, sink, placed, workGround, dryingRack, wickerBasket, palmTree, trampled, car, bike, bench, solar, hvac, kidAt };
+const MAHINA_KIT: MahinaKit = { figure, smoke, flame, sway, sink, placed, workGround, dryingRack, wickerBasket, palmTree, trampled, car, bike, bench, solar, hvac, kidAt, beam: (x, y, z, color, speed) => { beamOut = { pivot: [x, y, z], color, speed }; } };
 
 /** Les aides dont les décorations (decor.ts) ont besoin */
 const DECOR_KIT: DecorKit = { flame, waterPool, waterJet, sway };

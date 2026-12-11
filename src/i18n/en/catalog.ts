@@ -856,6 +856,15 @@ registerDict('catalog', {
   'Tailleur d’herminettes': 'Adze maker', 'Atelier de tapa': 'Tapa workshop', 'Atelier des sculpteurs': 'Carvers’ workshop',
   'Jardin d’ignames': 'Yam garden', 'Tarodière': 'Taro patch', 'Jardins en terrasses': 'Terraced gardens', 'Séchoir à coprah': 'Copra dryer',
   'Source captée': 'Tapped spring', 'Citerne de pierre': 'Stone cistern',
+  // vague 4 : la mer (ponton, port, chantier, phare, halle aux poissons)
+  'Ponton des pirogues': 'Canoe landing',
+  'Parc à poissons': 'Stone fish weir',
+  'Mouillage des pirogues': 'Canoe anchorage',
+  'Port des pirogues doubles': 'Double-canoe harbour',
+  'Port-récif': 'Reef harbour',
+  'Chantier des va’a': 'Va’a yard',
+  'Feu de la passe': 'Pass beacon',
+  'Marché du lagon': 'Lagoon market',
   // les lignes électriques des centrales (sim/power.ts)
   'La centrale a disparu.': 'The power plant is gone.',
   'Une centrale ne se raccorde pas à une autre : choisissez des producteurs, des ateliers ou des maisons.': 'A power plant does not connect to another: pick producers, workshops or homes.',
