@@ -9,6 +9,7 @@ import { addSnow } from './snow';
 import { fernShape } from './treeShapes';
 import { makeFolk, folkStep, disposeFolk, folkTraits, Folk, FolkPose } from './folk';
 import { makeBeast } from './beasts';
+import { type Civ, currentCiv } from '../civ';
 import { Actor, play, releaseActor, HUMAN } from './assets';
 
 /**
@@ -54,11 +55,26 @@ export const DAMARIS_ID = -1951, GIANT_ID = -1952;
 export const DAMARIS_SKIN = 0xdeaa86;
 /** ses cheveux : bruns (`HAIRS` de `folk.ts`) */
 export const DAMARIS_HAIR = 0x4a3020;
-/** Le tirage de l'allure de Damaris : une femme, pas une ancienne, à la peau blanche bronzée et aux cheveux bruns, la même dans toutes les parties */
-let damarisV = -1;
+/**
+ * Le tirage de l'allure de Damaris, le même dans toutes les parties d'un peuple : chez les Européens, une femme, pas une
+ * ancienne, à la peau blanche bronzée et aux cheveux bruns. Chez les Mahina, dont les habitants tirent leur teint et leurs
+ * cheveux ailleurs (ce teint n'y existe pas : la recherche tournait sans fin et figeait le chargement), la première jeune
+ * femme du tirage. Une borne arrête la recherche dans tous les cas
+ */
+const damarisV = new Map<Civ, number>();
+const DAMARIS_FROM = 5150, DAMARIS_TRIES = 20000;
 export function damarisLook(): number {
-  if (damarisV < 0) { let v = 5150; for (;;) { const t = folkTraits(v, false); if (t.woman && !t.old && t.skin === DAMARIS_SKIN && t.hair === DAMARIS_HAIR) break; v++; } damarisV = v; }
-  return damarisV;
+  const civ = currentCiv();
+  let v = damarisV.get(civ);
+  if (v === undefined) {
+    v = DAMARIS_FROM;
+    for (let i = 0; i < DAMARIS_TRIES; i++) {
+      const t = folkTraits(DAMARIS_FROM + i, false);
+      if (t.woman && !t.old && (civ !== 'europe' || (t.skin === DAMARIS_SKIN && t.hair === DAMARIS_HAIR))) { v = DAMARIS_FROM + i; break; }
+    }
+    damarisV.set(civ, v);
+  }
+  return v;
 }
 
 // ---------- Géométrie ----------

@@ -7,6 +7,7 @@ import { sculpt } from '../src/world/terraform';
 import { KINDS } from '../src/build/catalog';
 import { giantTreeGeo, damarisLook, DAMARIS_SKIN, DAMARIS_HAIR } from '../src/render/giantTree';
 import { folkTraits } from '../src/render/folk';
+import { setCiv } from '../src/civ';
 
 /** Une partie neuve du continent (générateur des nouvelles parties), relief affiché calculé */
 function fresh(seed: number) {
@@ -129,6 +130,18 @@ describe('son modèle, Damaris et Captain', () => {
     const v = damarisLook();
     expect(folkTraits(v, false)).toMatchObject({ woman: true, old: false, skin: DAMARIS_SKIN, hair: DAMARIS_HAIR });
     expect(damarisLook()).toBe(v);
+  });
+
+  it('chez les Mahina, Damaris est une jeune femme du tirage mahina, trouvée sans boucle sans fin', () => {
+    // (ce teint n'existe pas chez les Mahina : la recherche tournait sans fin et figeait le chargement d'une partie mahina)
+    setCiv('polynesiens');
+    try {
+      const v = damarisLook();
+      expect(typeof v).toBe('number');
+      expect(folkTraits(v, false)).toMatchObject({ woman: true, old: false });
+      expect(damarisLook()).toBe(v);
+    } finally { setCiv('europe'); }
+    expect(folkTraits(damarisLook(), false)).toMatchObject({ skin: DAMARIS_SKIN, hair: DAMARIS_HAIR });
   });
 });
 
