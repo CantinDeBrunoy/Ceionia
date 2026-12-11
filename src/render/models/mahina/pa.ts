@@ -51,10 +51,8 @@ export function whare(F: Fr, u: number, w: number, o: { wd: number; d: number; h
   G.add(prism(wd / 2, rise * (wd / 2) / s, o.open ? d - 0.02 : body), 0, h, o.open ? 0 : zb, wall);
   if (o.open || porch > 0) G.add(prism(wd / 2, rise * (wd / 2) / s, 0.012), 0, h, d / 2 - 0.004, o.open ? PA.plankD : PA.plank);
   const pw = s / Math.cos(pitch) + 0.02;
-  for (const sx of [-1, 1]) {
-    G.add(new THREE.BoxGeometry(pw, 0.024, d + 0.04), (sx * s) / 2, h + rise / 2 + 0.006, 0, roof, 0, false, -sx * pitch);
-    G.add(new THREE.BoxGeometry(pw, 0.008, d + 0.05), (sx * s) / 2, h + rise / 2 + 0.02, 0, PA.reedD, 0, false, -sx * pitch);
-  }
+  for (const sx of [-1, 1]) G.add(new THREE.BoxGeometry(pw, 0.024, d + 0.04), (sx * s) / 2, h + rise / 2 + 0.006, 0, dark(roof, 0.82), 0, false, -sx * pitch);
+  reedRows(G, h + rise + 0.018, pw, d + 0.05, pitch, roof, Math.round((wd * 71 + d * 37 + h * 13) * 100));
   // le faîte qui dépasse devant, les planches de rive rouges (maihi) et leurs bouts recourbés, la tête de faîte
   G.add(new THREE.CylinderGeometry(0.01, 0.01, d + 0.1, 5).rotateX(Math.PI / 2), 0, h + rise + 0.012, 0.03, PA.redD);
   for (const sx of [-1, 1]) {
@@ -66,6 +64,28 @@ export function whare(F: Fr, u: number, w: number, o: { wd: number; d: number; h
   G.sphere(0.019, 0, h + rise + 0.075, d / 2 + 0.035, PA.redD, 1.15);
   if (o.eyes !== false) for (const sx of [-1, 1]) G.add(new THREE.CircleGeometry(0.005, 5), sx * 0.008, h + rise + 0.078, d / 2 + 0.054, P1.nacre);
   return h + rise;
+}
+
+/**
+ * Les deux pans de roseaux d'un toit à pignon, en rangs de bottes inégales qui se chevauchent (comme le chaume européen) :
+ * chaque botte montre son dessus et sa tranche vers l'égout. Origine au faîte, pans de longueur pw le long de la pente
+ */
+function reedRows(G: Fr, top: number, pw: number, len: number, pitch: number, roof: number, seed: number) {
+  const rows = pw > 0.3 ? 4 : 3, tints = [roof, dark(roof, 0.9), new THREE.Color(roof).lerp(new THREE.Color(0xc8b080), 0.3).getHex(), dark(roof, 0.96)];
+  for (const sx of [-1, 1]) for (let j = 0; j < rows; j++) {
+    const x0 = (j * pw) / rows - (j ? 0.02 : 0), x1 = ((j + 1) * pw) / rows + (j === rows - 1 ? 0.015 : 0.01), th = 0.012 + j * 0.002;
+    for (let z = -len / 2, i = 0; z < len / 2 - 0.01; i++) {
+      const hh = (k: number) => hash2(i, j * 7 + k + (sx > 0 ? 0 : 40), seed), bw = Math.min(0.06 + hh(1) * 0.06, len / 2 - z), xe = x1 + (j === rows - 1 ? hh(2) * 0.02 : 0);
+      const za = z + 0.002, zb = z + bw - 0.002, y = th + hh(3) * 0.004;
+      const p = [x0, y, za, x0, y, zb, xe, y, zb, x0, y, za, xe, y, zb, xe, y, za, xe, y, za, xe, y, zb, xe, 0, zb, xe, y, za, xe, 0, zb, xe, 0, za];
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      if (sx < 0) g.rotateY(Math.PI);
+      g.rotateZ(-sx * pitch);
+      G.add(g, 0, top, 0, tints[Math.floor(hh(4) * tints.length)]);
+      z += bw;
+    }
+  }
 }
 
 /** Terrasse de terre du pā : son talus en deux gradins, l'herbe dessus, les marches de rondins devant */
