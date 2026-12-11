@@ -67,6 +67,12 @@ export interface MahinaKit {
   wickerBasket(p: Parts, x: number, z: number, fill: number, s?: number): void;
   palmTree(p: Parts, x: number, z: number, h: number, y0?: number): void;
   trampled(p: Parts, x: number, z: number, r: number, seed: number, y?: number): void;
+  car(p: Parts, x: number, z: number, ry: number, body: number, y?: number): void;
+  bike(p: Parts, x: number, z: number, color: number, ry?: number, y?: number): void;
+  bench(p: Parts, x: number, z: number, ry?: number, y?: number): void;
+  solar(p: Parts, x: number, y: number, z: number, n: number, w?: number, d?: number): void;
+  hvac(p: Parts, x: number, y: number, z: number, w?: number): void;
+  kidAt(p: Parts, x: number, z: number, body: number, ry: number, pose?: Pose, hair?: number): void;
 }
 export let K: MahinaKit;
 /** Le kit prêté par models.ts, posé par mahinaModel avant chaque dessin */
