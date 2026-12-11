@@ -554,18 +554,24 @@ function lumber0(F: Fr) {
 
 function lumber1(F: Fr) {
   K.workGround(F.p, 1210, [[0, -0.18, 0.28]], { patches: 5, ferns: 2, chips: 12, pebbles: 2 });
-  paepae(F, -0.05, -0.2, 0.6, 0.34, 0.04, 1211, P0.basaltL, false);
-  const G = F.sub(-0.05, 0.05, -0.2);
-  for (const [a, b] of stadium(0.3, 0.12, 1)) G.cyl(0.011, 0.012, 0.2, 5, a, 0, b, P0.post);
-  fareRoof(G, 0, 0.2, 0, 0.3, 0.19, 0.22);
-  // sous l'abri : les troncs sur leur chevalet, les tresses de fibre de coco qu'on roule en cordes
-  for (const s of [-1, 1]) G.box(0.02, 0.06, 0.18, s * 0.18, 0, 0, P0.postD);
-  for (let k = 0; k < 3; k++) G.rod(0.024, 0.48, 0, 0.08, -0.05 + k * 0.05, 0x9a7452);
-  for (let k = 0; k < 3; k++) G.add(new THREE.TorusGeometry(0.025, 0.008, 3, 8).rotateX(Math.PI / 2), 0.2 - k * 0.06, 0.008, 0.12, P0.sennit);
-  G.fig(0.12, 0.16, cloth(1, 2), Math.PI, true);
+  // la coupe à ciel ouvert (la maison, elle, est un fare sur paepae) : les chevalets en croix, les troncs dessus
+  const G = F.sub(-0.05, 0, -0.2);
+  for (const x of [-0.18, 0.18]) for (const s of [-1, 1]) beam(G, [x, 0, s * 0.06], [x, 0.14, -s * 0.06], 0.008, P0.postD);
+  for (let k = 0; k < 3; k++) G.rod(0.024, 0.48, 0, 0.13 + (k === 1 ? 0.04 : 0), -0.03 + k * 0.03, k % 2 ? 0x8a6a48 : 0x9a7452);
+  G.fig(0.0, 0.12, cloth(1, 2), Math.PI, false, 'cheer');
+  // les tresses de fibre de coco qu'on roule en cordes, la fileuse assise
+  for (let k = 0; k < 3; k++) G.add(new THREE.TorusGeometry(0.025, 0.008, 3, 8).rotateX(Math.PI / 2), 0.2 - k * 0.06, 0.008, 0.16, P0.sennit);
+  G.fig(0.26, 0.2, cloth(1, 3), Math.PI, true);
+  // le haut séchoir des cordes entre deux poteaux sculptés, les cordes qui pendent en boucles
+  for (const x of [-0.42, -0.04]) carvedPost(F, x, -0.44, 0.42, 0.014);
+  for (const y of [0.26, 0.38]) F.rod(0.006, 0.4, -0.23, y, -0.44, P0.post);
+  for (let k = 0; k < 8; k++) F.box(0.006, 0.1 + (k % 3) * 0.04, 0.006, -0.38 + k * 0.045, (k % 2 ? 0.26 : 0.38) - 0.1 - (k % 3) * 0.04, -0.44, k % 2 ? P0.sennit : dark(P0.sennit, 0.85));
   // le grimpeur dans le cocotier, son compagnon qui ramasse les noix, le tas de cocos, les paniers
-  F.palm(0.34, 0.24, 0.66);
-  F.fig(0.35, 0.28, cloth(1, 1), Math.PI, false, 'idle', 0.3);
+  F.palm(0.44, 0.42, 0.66);
+  F.fig(0.45, 0.46, cloth(1, 1), Math.PI, false, 'idle', 0.3);
+  // l'échelle à encoches posée contre le cocotier
+  beam(F, [0.36, 0, 0.42], [0.43, 0.3, 0.42], 0.01, P0.post);
+  for (let k = 1; k < 6; k++) F.box(0.03, 0.004, 0.012, 0.36 + k * 0.0117, k * 0.05, 0.42, P0.postD);
   F.fig(0.18, 0.36, cloth(1, 4), -0.6);
   cocos(F, 0.08, 0.36, 8);
   K.wickerBasket(F.p, ...F.at(-0.2, 0.32), COCO, 0.9);

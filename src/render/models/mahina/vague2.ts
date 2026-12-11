@@ -458,13 +458,18 @@ function workshop0(F: Fr, o: ModelOpts) {
 function workshop1(F: Fr, o: ModelOpts) {
   const seed = 2500 + o.v;
   sand(F, seed, 4, 0.44);
-  // le fare ouvert des batteuses, sur sa plateforme, la frise de tapa sous l'égout
-  paepae(F, -0.06, -0.2, 0.6, 0.38, 0.05, seed, P0.basaltL, false);
-  const G = F.sub(-0.06, 0.06, -0.2);
-  for (const [a, b] of stadium(0.3, 0.14, 1)) G.cyl(0.009, 0.01, 0.18, 5, a, 0, b, P0.post);
+  // les batteuses travaillent dehors, sur leur grande natte (la maison, elle, est un fare sur paepae) ; derrière elles,
+  // les trois hauts cadres où sèchent les grandes étoffes peintes, qu'on voit de loin
+  const G = F.sub(-0.06, 0, -0.16);
   G.box(0.5, 0.004, 0.26, 0, 0, 0, P1.mat);
-  fareRoof(G, 0, 0.18, 0, 0.3, 0.22, 0.26);
-  tapa(G, 0, 0.16, 0.15, 0.3, 0.022);
+  for (let i = 0; i < 3; i++) {
+    const x = -0.4 + i * 0.18, h = 0.42 - (i % 2) * 0.06, c = [P0.tapa, 0xd8c8a8, P0.tapa][i];
+    for (const s of [-1, 1]) carvedPost(F, x + s * 0.08, -0.44, h, 0.008, false);
+    F.rod(0.005, 0.18, x, h - 0.01, -0.44, P0.post);
+    F.box(0.15, h * 0.62, 0.006, x, h * 0.3, -0.44, c);
+    for (let k = 0; k < 4; k++) F.box(0.15, 0.012, 0.008, x, h * 0.36 + k * h * 0.12, -0.44, k % 2 ? P0.tapaBlack : P0.tapaBrown);
+    for (let k = 0; k < 3; k++) F.box(0.012, h * 0.5, 0.008, x - 0.05 + k * 0.05, h * 0.34, -0.44, P0.tapaBrown);
+  }
   // l'enclume de bois et les deux batteuses agenouillées de part et d'autre, leurs battoirs levés
   G.rod(0.02, 0.36, 0, 0.012, 0, P0.postD);
   G.box(0.24, 0.003, 0.03, 0, 0.032, 0, P0.tapa);
@@ -505,7 +510,6 @@ function workshop1(F: Fr, o: ModelOpts) {
   bush(F, -0.44, 0.44, 0.7, 0xf4f0e8);
   // les cordes où pendent les étoffes peintes, devant et derrière le fare, la femme qui les étend
   clothesLine(F, -0.2, 0.1, 0, 0.3, [P0.tapa, 0xd8c8a8, P0.tapaBrown, P0.tapa, 0xd8c8a8]);
-  clothesLine(F, -0.04, -0.44, 0, 0.26, [0xd8c8a8, P0.tapa, P0.tapaBrown, P0.tapa, 0xd8c8a8]);
   // le petit grenier sur pilotis où l'on garde l'étoffe finie à l'abri des rats
   granary(F, 0.24, -0.42, P0.thatch);
   F.fig(-0.26, 0.14, cloth(1, 3), Math.PI, false);
