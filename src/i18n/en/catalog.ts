@@ -856,4 +856,9 @@ registerDict('catalog', {
   'Tailleur d’herminettes': 'Adze maker', 'Atelier de tapa': 'Tapa workshop', 'Atelier des sculpteurs': 'Carvers’ workshop',
   'Jardin d’ignames': 'Yam garden', 'Tarodière': 'Taro patch', 'Jardins en terrasses': 'Terraced gardens', 'Séchoir à coprah': 'Copra dryer',
   'Source captée': 'Tapped spring', 'Citerne de pierre': 'Stone cistern',
+  // vague 3 : soins, écoles, résidence du grand chef, râperie
+  'Fare des remèdes': 'House of remedies', 'Maison des soins': 'House of care',
+  'École des navigateurs': 'School of navigators', 'Maison du savoir': 'House of learning',
+  'Résidence du grand chef': 'High chief’s residence', 'Palais du roi': 'King’s palace', 'Musée des voyages': 'Museum of voyages',
+  'Râperie de coco': 'Coconut grater', 'Huilerie de coprah': 'Copra oil mill',
 });
