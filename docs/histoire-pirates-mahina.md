@@ -1,21 +1,21 @@
-# L'île des pirates (la bible, partie mahina)
+# L'île des pirates (la bible, partie septi)
 
 > Fichiers (rien n'est codé : cette bible prépare le chantier) : ce qu'il faudra toucher, `src/world/archipelago.ts` (la place des îles, une île neuve), `src/world/expand.ts` (`expandWorld`), `src/world/concession.ts` et `zoneSite` (la tête de pont), `src/sim/diplomacy.ts`, `src/sim/saga.ts` (les étapes, inchangées dans leurs règles), `src/sim/campaign.ts`, `src/sim/rivalBattle.ts`, `src/sim/navalBattle.ts`, `src/sim/isleMissions.ts`, `src/sim/peoples.ts`, `src/sim/diploRoad.ts`, `src/ui/diploChoice.ts`, `src/ui/peoples.ts`, `src/world/rivalTown.ts`, `src/world/townCampaign.ts`, `src/render/townModels.ts`, `src/render/townRuins.ts`, `src/render/rivalTowns.ts`, `src/render/peopleSoldiers.ts`, `src/render/navalConflict.ts`, `src/render/models/ourShips.ts` (`pirateLook`), `src/voyageStage.ts`, `src/voyageCine.ts`
 > Voir aussi : [civ-polynesiens.md](civ-polynesiens.md) (le peuple), [diplomatie.md](diplomatie.md) et [iles.md](iles.md) (l'archipel d'aujourd'hui, dont on garde les règles), [grand-choix.md](grand-choix.md), [flotte.md](flotte.md), [trafic.md](trafic.md), [expeditions.md](expeditions.md), skill `nouvelle-civilisation`
 
-**État** (11 déc. 2026) : troisième version, **à valider par l'auteur**. Ses mots : « il faut réinventer le truc, on fait une seule île pirate un peu comme dans Anno, et on reste juste : les pirates volent et pillent. Ils doivent avoir une île dans leur DA aussi, pas reprendre les îles d'avant. » Elle remplace la version des Marama et des Écumeurs (a3978c11) et la première, celle des Enfers habillés (section 9). **Le nom de notre peuple** est en suspens (l'auteur a écrit « on renomme les Mahina en sept », puis « les septi ») : cette bible écrit « Mahina » en attendant.
+**État** (11 déc. 2026) : troisième version, **à valider par l'auteur**. Ses mots : « il faut réinventer le truc, on fait une seule île pirate un peu comme dans Anno, et on reste juste : les pirates volent et pillent. Ils doivent avoir une île dans leur DA aussi, pas reprendre les îles d'avant. » Elle remplace la version des Marama et des Écumeurs (a3978c11) et la première, celle des Enfers habillés (section 9). **Notre peuple s'appelle désormais les Septi** (l'auteur : « les Mahina, on les renomme en Septi », 11 déc. 2026, EN « the Septi », invariable). Le code garde `polynesiens`, et les noms de fichiers en « mahina » ne changent pas.
 
 **La règle** : que du bonus, jamais de malus. Les pirates prennent et pillent dans le récit, jamais dans les stocks du joueur (question 2). Mêmes conditions d'âge, mêmes chiffres de bataille qu'aujourd'hui. **Les Enfers ne changent pas**, chez personne. Les Ceioniens gardent les Sablais et les Jadéens.
 
 ## 0. L'idée en une phrase
 
-**Au bout d'« Explorer le monde », les Mahina découvrent que l'horizon cache un repaire : l'île des Écumeurs, une crique fermée de falaises où le capitaine Coque-Noire entasse tout ce qu'il vole sur nos côtes. On repousse ses pillards, puis on va les chercher chez eux, jusqu'à la chute du repaire.**
+**Au bout d'« Explorer le monde », les Septi découvrent que l'horizon cache un repaire : l'île des Écumeurs, une crique fermée de falaises où le capitaine Coque-Noire entasse tout ce qu'il vole sur nos côtes. On repousse ses pillards, puis on va les chercher chez eux, jusqu'à la chute du repaire.**
 
 Un seul ennemi, pas d'allié, pas de diplomatie. L'histoire est simple et se lit de loin : une île repaire qu'on voit depuis la mer, et le butin qu'on va reprendre.
 
 ## 1. Ce qui remplace quoi
 
-| Aujourd'hui (Ceioniens) | Partie mahina |
+| Aujourd'hui (Ceioniens) | Partie septi |
 |---|---|
 | Deux îles rivales (Sablais, Jadéens), la moitié de notre île chacune | **une seule île, l'île des Écumeurs**, générée pour elle (section 3), au même endroit de la mer que les deux îles d'aujourd'hui. Les petites îles et les îlots restent |
 | Le survol de l'arrivée, puis la carte du choix de l'allié | le survol de l'île repaire, puis une carte d'annonce : « Les Écumeurs · Ils pillent nos côtes », sans choix |
@@ -38,7 +38,7 @@ Un seul ennemi, pas d'allié, pas de diplomatie. L'histoire est simple et se lit
 ## 2. Le récit
 
 ### L'arrivée
-« Explorer le monde » : la carte s'agrandit, le film de la traversée (refait pour les Mahina par une autre session), puis le survol en direct (`VOY_ACT2`) :
+« Explorer le monde » : la carte s'agrandit, le film de la traversée (refait pour les Septi par une autre session), puis le survol en direct (`VOY_ACT2`) :
 1. **Le repaire** (7 s) : la caméra longe les falaises, passe l'entrée étroite et découvre la crique, le port sur pilotis, les navires amarrés. Bandeau : « L'île des Écumeurs · Le repaire du capitaine Coque-Noire ».
 2. **Les pillards** (7 s) : trois navires des Écumeurs sortent de la passe et filent vers notre île. Bandeau : « Ils pillent nos côtes · Nos filets, nos pirogues, nos récoltes ».
 3. Le retour au village, sans bandeau.
@@ -59,13 +59,13 @@ Dès l'arrivée, les Écumeurs viennent. **Les pillages sont du décor et des no
 | Industriel | « Le blocus de la crique » | le blocus de la crique, la prise du mouillage extérieur (le port), la tour à canons de l'éperon (la tour du rempart), le fort dans la tête de pont |
 | Moderne | « La chute du repaire » | la ville de garnison, puis la bataille du repaire : forcer la gorge, les remparts de la baie et leurs casemates, le port-forteresse sur pilotis où Coque-Noire se bat (le chef de la bataille), son cri (une corne de brume), sa garde qui se rend |
 
-La victoire : « Le repaire est tombé · Le butin revient aux Mahina ». Le butin revient en gerbe dorée sur la place (les mêmes gains qu'aujourd'hui : le compte du butin n'est qu'un habillage), puis la carte des vainqueurs.
+La victoire : « Le repaire est tombé · Le butin revient aux Septi ». Le butin revient en gerbe dorée sur la place (les mêmes gains qu'aujourd'hui : le compte du butin n'est qu'un habillage), puis la carte des vainqueurs.
 
 Arrivée tardive, bac à sable, sorties ennemies, corps de 25, 30, 35, nouvel essai après `RETRY_DAYS`, bataille toujours gagnable sans ordres : comme aujourd'hui.
 
 ### Les visites sur les îles (Médiéval, facultatives, mêmes effets, `BOON_MAX` inchangés)
 
-| Visite (id) | Aujourd'hui | Partie mahina |
+| Visite (id) | Aujourd'hui | Partie septi |
 |---|---|---|
 | `isleSpy` | espionner leur port | espionner la crique depuis les falaises |
 | `isleSeeds` | le secret de leurs jardins (acheter ou voler) | la carte des récifs (la racheter à un pillard ou la voler), même dilemme, même effet |
@@ -123,7 +123,7 @@ Leur nom : **les Écumeurs** (EN « the Reavers »). Leur chef : **le capitaine 
 - **Pas de tatouage** chez les Écumeurs.
 
 ### Le drapeau
-Noir délavé, rapiécé, frangé, **une arête de poisson blanche croisée avec un grappin** (« l'Arête et le Grappin »). Pas de crâne. C'est leur blason dans les cartes et le panneau, et le pavillon de leurs navires et du repaire. Le blason pirate de l'escorte d'aujourd'hui (`pirateCrest`) devient celui-là dans une partie mahina.
+Noir délavé, rapiécé, frangé, **une arête de poisson blanche croisée avec un grappin** (« l'Arête et le Grappin »). Pas de crâne. C'est leur blason dans les cartes et le panneau, et le pavillon de leurs navires et du repaire. Le blason pirate de l'escorte d'aujourd'hui (`pirateCrest`) devient celui-là dans une partie septi.
 
 ### Les soldats (une tenue par âge, mêmes statistiques)
 Dans les batailles, l'ennemi prend la forme de notre troupe du même âge (`foeOf`) : seuls le dessin et le nom changent.
@@ -136,13 +136,13 @@ Dans les batailles, l'ennemi prend la forme de notre troupe du même âge (`foeO
 | Futuriste | exo-armure de ferraille rivetée, néon vert pâle | canon à rivets sur l'épaule, masque de soudeur |
 
 ### Leurs navires
-Des **épaves rafistolées** : coques faites de plusieurs coques, voiles rapiécées grises et brunes, lanternes, le drapeau. Par âge : brigantin rapiécé, vapeur de tôle dépareillée à roues, vedettes rouillées, hydroglisseurs de ferraille. Aucune silhouette de navire de conquête reconnaissable. La caravelle et le boutre aux voiles noires d'aujourd'hui (`pirateLook`) deviennent le brigantin rapiécé dans une partie mahina.
+Des **épaves rafistolées** : coques faites de plusieurs coques, voiles rapiécées grises et brunes, lanternes, le drapeau. Par âge : brigantin rapiécé, vapeur de tôle dépareillée à roues, vedettes rouillées, hydroglisseurs de ferraille. Aucune silhouette de navire de conquête reconnaissable. La caravelle et le boutre aux voiles noires d'aujourd'hui (`pirateLook`) deviennent le brigantin rapiécé dans une partie septi.
 
 ## 5. Les textes et la musique
 
 Tous par `tr()` ou `localize`, l'anglais dans `src/i18n/en/` ([traduction.md](traduction.md)), **pas de « ; »**. Les textes de l'archipel ont une version « île des pirates », choisie d'après la carte de la partie (section 6), pas d'après le peuple joué.
 
-| Aujourd'hui | Partie mahina (FR) | EN |
+| Aujourd'hui | Partie septi (FR) | EN |
 |---|---|---|
 | les deux îles, l'île des Sables, l'île de Jade | l'île des Écumeurs | the Reavers' Isle |
 | les Sablais, les Jadéens | les Écumeurs | the Reavers |
@@ -158,11 +158,11 @@ La musique : rien d'obligatoire. Pour un air pirate dans les batailles contre le
 
 ## 6. La sauvegarde
 
-- **Un champ nouveau**, la sorte d'archipel, posé une fois pour toutes par `expandWorld` : par exemple `isles.kind = 'pirates'` dans une partie mahina, absent ailleurs. C'est lui, pas le peuple, qui dit quelle carte et quels textes on voit.
-- Absent (toutes les parties d'aujourd'hui, et **les parties mahina déjà dans l'archipel**) : les deux îles rivales, la partie se recharge à l'identique.
+- **Un champ nouveau**, la sorte d'archipel, posé une fois pour toutes par `expandWorld` : par exemple `isles.kind = 'pirates'` dans une partie septi, absent ailleurs. C'est lui, pas le peuple, qui dit quelle carte et quels textes on voit.
+- Absent (toutes les parties d'aujourd'hui, et **les parties septi déjà dans l'archipel**) : les deux îles rivales, la partie se recharge à l'identique.
 - L'île des Écumeurs garde, dans le code, la place d'un rival (`orient`), pour que la campagne, `camp`, `battle`, `retry`, `victors` et `wonAt` se relisent sans conversion. `ally` reste vide, `path` vaut toujours la guerre, `games` et les champs de la paix gardent leur valeur par défaut.
 - Le compte du butin se déduit des jours écoulés depuis l'arrivée (pas de champ), ou un petit compteur avec une valeur par défaut nulle.
-- Tests : une partie mahina pirate au milieu de la campagne se recharge à l'identique. Une partie mahina sans le champ garde ses deux îles. Une carte pirate a une crique navigable reliée à la mer par la passe, une plage extérieure, et la gorge comme seul passage terrestre entre les deux.
+- Tests : une partie septi pirate au milieu de la campagne se recharge à l'identique. Une partie septi sans le champ garde ses deux îles. Une carte pirate a une crique navigable reliée à la mer par la passe, une plage extérieure, et la gorge comme seul passage terrestre entre les deux.
 
 ## 7. Les vagues
 
@@ -171,7 +171,7 @@ Tout derrière un interrupteur (`PIRATE_ISLE`, faux) jusqu'à la dernière vague
 1. **L'île** : le générateur (crique, falaises, passe, éperons, plage extérieure, gorge), la sorte d'archipel dans la sauvegarde, la tête de pont posée dessus. Critère de fin : captures de cinq graines, la crique toujours navigable, la passe et la gorge toujours ouvertes, images par seconde comme l'archipel d'aujourd'hui.
 2. **Le récit et les règles** : la voie unique, les étapes et leurs textes, la carte d'annonce, les pillages en décor et en nouvelles, le compte du butin, le panneau à une fiche, les visites déplacées, le cosmodrome sur notre île, en français et en anglais. Critère de fin : les tests d'équilibre (`batailleArchipel`, `campagneIle`, `batailleNavale`, `saga`) verts avec la carte pirate, aucun texte ne parle d'allié, de Sablais ou de Jadéens.
 3. **Le repaire** : port-forteresse sur pilotis, Grande Épave, passerelles, tours, phare, remparts, ruines, par âge, avec ruine et reconstruction. Critère de fin : planche par âge et par état, budgets de triangles.
-4. **L'équipage et les navires** : les tenues par âge, Coque-Noire, les navires, le conflit vivant (pillards et patrouilles). Critère de fin : planche des soldats avec deux soldats mahina pour l'échelle, la bataille du repaire en jeu, images par seconde égales à celles de la bataille des deux îles.
+4. **L'équipage et les navires** : les tenues par âge, Coque-Noire, les navires, le conflit vivant (pillards et patrouilles). Critère de fin : planche des soldats avec deux soldats septi pour l'échelle, la bataille du repaire en jeu, images par seconde égales à celles de la bataille des deux îles.
 5. **L'arrivée et l'ouverture** : le survol, l'interrupteur ouvert. Critère de fin : un essai complet en jeu, son coupé (skill `essai-en-jeu`), d'« Explorer le monde » à la chute du repaire, et une partie européenne qui n'a pas bougé.
 
 ## 8. Les questions à l'auteur
@@ -191,6 +191,6 @@ Tout derrière un interrupteur (`PIRATE_ISLE`, faux) jusqu'à la dernière vague
   - les pirates humains (1) et le nom de Coque-Noire (4) : **gardés** ;
   - le bâton du fondateur dessiné en bâton d'orateur (2) : **vaut toujours**, mais relève de la bible du peuple. Le travail jeté (le bâton et ses six monuments) est hors du dépôt, dans les notes du manager (`vague1-abandonnee/`) ;
   - le portail et la fin habillés (3), le film de la chute du capitaine aux Enfers (5), la cloche et la forge des épaves aux Enfers (8) : **ne valent plus**. La cloche se transpose peut-être en trophée (question 4) ;
-  - ouvrir les Mahina à tous après la vague 1 (6) : à revoir, les pirates ne bloquant plus rien (une partie mahina sans eux a l'archipel d'aujourd'hui) ;
+  - ouvrir les Septi à tous après la vague 1 (6) : à revoir, les pirates ne bloquant plus rien (une partie septi sans eux a l'archipel d'aujourd'hui) ;
   - la musique (7) : la sélection reste, pour les batailles seulement.
-- En suspens : le nom de notre peuple (« sept », « les septi »).
+- 11 déc. 2026, le nom du peuple : « les Mahina, on les renomme en Septi ». Les Septi (EN « the Septi »), le code garde `polynesiens`.
