@@ -20,8 +20,8 @@ export type Glow = boolean | 'neon';
  * posée par `getModel` le temps de dessiner un modèle commun pour un peuple qui n'a pas encore le sien. Seules les couleurs
  * de la table changent, jamais une sentinelle du blason
  */
-let tint: ReadonlyMap<number, number> | null = null;
-export function setTint(t: ReadonlyMap<number, number> | null) { tint = t; }
+let tint: { get(c: number): number | undefined } | null = null;
+export function setTint(t: { get(c: number): number | undefined } | null) { tint = t; }
 
 export class Parts {
   body: THREE.BufferGeometry[] = [];

@@ -28,6 +28,11 @@ export type Pose = 'idle' | 'cheer' | 'run';
 export interface ConcessionKit extends ModelKit {
   figure?: (p: Parts, x: number, z: number, body: number, ry?: number, sit?: boolean, hair?: number, pose?: Pose, up?: number) => void;
   life?: (p: Parts, x: number, y: number, z: number, draw: () => void, k?: number) => void;
+  /**
+   * notre côté de l'école commune, dessiné par le peuple que joue le village (les Mahina, `mahina/vague8.ts`) : il remplace
+   * notre aile européenne, son préau et notre arbre. L'aile de l'allié, le porche et la cour restent
+   */
+  ourSide?: (p: Parts, age: number) => void;
 }
 
 type V3 = [number, number, number];
@@ -1239,8 +1244,8 @@ export function exchangeHall(p: Parts, age: number, people: People, kit: Concess
  */
 export function commonSchool(p: Parts, age: number, people: People, kit: ConcessionKit) {
   const a = Math.min(5, Math.max(3, age)), c = pal(people, a), o = ours(a), or = people === 'orient';
-  // les deux ailes
-  ourWing(p, kit, a, -0.54, -0.62, 0.72, 0.6, { floors: 2, fh: 0.26, door: 0.15 });
+  // les deux ailes (la nôtre au style du peuple joué, s'il l'a dessinée)
+  if (kit.ourSide) kit.ourSide(p, a); else ourWing(p, kit, a, -0.54, -0.62, 0.72, 0.6, { floors: 2, fh: 0.26, door: 0.15 });
   allyWing(p, people, a, 0.54, -0.62, 0.72, 0.6, { floors: 2, fh: 0.26, door: -0.15, mash: true });
   // le porche de liaison : la cloche ou l'horloge, nos deux drapeaux au-dessus
   const px = 0, pz = -0.6;
@@ -1288,13 +1293,14 @@ export function commonSchool(p: Parts, age: number, people: People, kit: Concess
     for (const s of [-1, 1]) { const sw = kit.swing ? kit.swing([sx + s * 0.06, 0.3, sz], [1, 0, 0], 0.4, 0.5) : kit.sway([sx + s * 0.06, 0.3, sz], [1, 0, 0], 0.2, 0.5); sw.box(0.003, 0.2, 0.003, -0.02, -0.2, 0, 0x5a5a60); sw.box(0.003, 0.2, 0.003, 0.02, -0.2, 0, 0x5a5a60); sw.box(0.06, 0.008, 0.03, 0, -0.21, 0, 0xf2c23a); }
     p.add(new THREE.BoxGeometry(0.06, 0.01, 0.3).rotateX(0.6), -0.72, 0.11, 0.32, 0x3c7fd8);
     p.box(0.06, 0.22, 0.06, -0.72, 0, 0.17, 0xf2c23a);
-  } else {
+  } else if (!kit.ourSide) {
     // le préau : la petite halle de bois à côté de notre aile
     for (const [x, z] of [[-0.86, 0.0], [-0.6, 0.0], [-0.86, 0.3], [-0.6, 0.3]]) p.box(0.025, 0.28, 0.025, x, 0, z, o.accent);
     p.add(new THREE.BoxGeometry(0.34, 0.02, 0.42), -0.73, 0.29, 0.15, o.roof, 0, false, -0.08);
   }
   // les arbres des deux îles : le nôtre à gauche, le leur à droite ; les massifs, les lanternes, la grille
-  ourTree(p, -0.84, 0.62, 0.66); tree(p, people, 0.8, 0.1, 0.62, 1); tree(p, people, 0.84, 0.72, 0.5, 2);
+  if (!kit.ourSide) ourTree(p, -0.84, 0.62, 0.66);
+  tree(p, people, 0.8, 0.1, 0.62, 1); tree(p, people, 0.84, 0.72, 0.5, 2);
   for (const x of [-0.25, 0.25]) shrub(p, x, -0.28, 0.04, Math.round(x * 8));
   for (let x = -0.92; x <= 0.92; x += 0.08) if (Math.abs(x) > 0.14) p.box(0.012, 0.1, 0.012, x, 0, 0.93, a >= 5 ? c.trim : 0x3a3a3e);
   for (const s of [-1, 1]) p.box(0.78, 0.01, 0.01, s * 0.53, 0.1, 0.93, a >= 5 ? c.neon : 0x3a3a3e, 0, a >= 5 ? 'neon' : false);
