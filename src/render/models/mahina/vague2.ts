@@ -154,50 +154,64 @@ function temple1(F: Fr, o: ModelOpts) {
 }
 
 function temple2(F: Fr, o: ModelOpts) {
-  // le grand marae des pā : sur la terrasse, la grande maison sculptée et son porche ; devant, la place nue où l'on
-  // accueille ; la porte rouge dans la palissade ; tout est sobre, les têtes sculptées restent des gardiens
+  // le grand marae du pā : pas une maison mais une cour sacrée de pierre, comme le marae de l'âge 1, en plus grand. Au
+  // fond, l'ahu de basalte à trois gradins et sa rangée de grands poteaux rouges sculptés, plus hauts que toute maison
+  // du pā ; la cour pavée bordée de pierres dressées ; l'autel ; la petite maison du prêtre ; devant, la porte rouge.
+  // Tout reste sobre : les têtes sculptées sont des gardiens, rien de grimaçant
   const seed = 2200 + o.v;
   sand(F, seed, 3, 0.46);
-  terrace(F, 0, -0.22, 0.92, 0.5, 0.06, seed);
-  palisade(F, [[-0.47, 0.03], [-0.47, -0.47], [0.47, -0.47], [0.47, 0.03]], 0.14, 0.055, 6);
-  const T = F.sub(0, 0.068, 0);
-  whare(T, 0, -0.24, { wd: 0.4, d: 0.44, h: 0.19, porch: 0.12 });
-  // les panneaux sculptés du porche (poupou), rouges aux points de nacre, et les tressages noirs et crème des murs
-  for (const sx of [-1, 1]) for (let k = 0; k < 2; k++) {
-    const P = T.sub(sx * 0.17, 0, -0.04 + k * 0.05);
-    P.box(0.006, 0.17, 0.035, 0, 0.01, 0, PA.red);
-    for (let j = 0; j < 3; j++) P.add(new THREE.CircleGeometry(0.006, 5).rotateY(-sx * Math.PI / 2), -sx * 0.004, 0.05 + j * 0.05, 0, P1.nacre);
+  // la cour de corail en damier de basalte, ses rangs de pierres dressées, ouverts devant pour la porte
+  F.box(0.88, 0.014, 0.74, 0, 0, 0.01, P1.coral);
+  for (let i = 0; i < 7; i++) for (let j = 0; j < 6; j++) if ((i + j) % 3 === 0) F.box(0.1, 0.003, 0.1, -0.36 + i * 0.12, 0.014, -0.24 + j * 0.11, P0.basaltL);
+  standingStones(F, [-0.43, -0.3], [-0.43, 0.36], 8, seed, 0.05);
+  standingStones(F, [0.43, -0.3], [0.43, 0.36], 8, seed + 1, 0.05);
+  standingStones(F, [-0.43, 0.39], [0.43, 0.39], 11, seed + 2, 0.045, 0.16);
+  // l'ahu : trois gradins de basalte de plus en plus étroits, leurs pierres de parement claires
+  for (let k = 0; k < 3; k++) {
+    const wd = 0.84 - k * 0.14, d = 0.2 - k * 0.04, z = -0.34 + k * 0.012, y = 0.014 + k * 0.055;
+    F.box(wd, 0.055, d, 0, y, z, k % 2 ? P0.basaltL : P0.basalt);
+    for (let i = 0; i < Math.round(wd / 0.08); i++) F.box(0.06, 0.035, 0.004, -wd / 2 + 0.04 + i * 0.08, y + 0.01, z + d / 2 + 0.002, (i + k) % 2 ? P0.basaltL : dark(P0.basalt, 0.85));
   }
-  for (const sx of [-1, 1]) for (let j = 0; j < 4; j++) T.box(0.004, 0.02, 0.26, sx * 0.201, 0.04 + j * 0.035, -0.32, j % 2 ? P0.tapa : P2.lashBlack);
-  for (const sx of [-1, 1]) T.fig(sx * 0.08, -0.06, cloth(2, sx + 3), 0, true);
-  T.fig(0, -0.08, cloth(2, 1), 0, true);
-  // à gauche, l'autel de pierres dressées et son poteau ; à droite, le grenier des trésors
-  for (let k = 0; k < 3; k++) T.box(0.03, 0.06 + k * 0.025, 0.02, -0.38 + k * 0.035, 0, -0.3, k % 2 ? P0.basaltL : P0.basalt, 0.2);
-  T.box(0.03, 0.26, 0.025, -0.36, 0, -0.38, PA.red); T.sphere(0.022, -0.36, 0.28, -0.38, PA.redD, 1.2);
-  pataka(T, 0.36, -0.32, -0.3, 0.85);
-  // la place nue devant, ses deux rangs qui chantent l'accueil, les invités en face
-  F.box(0.92, 0.006, 0.4, 0, 0, 0.24, 0xa58a62);
-  for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) F.fig(-0.18 + i * 0.12, 0.12 + r * 0.07, cloth(2, i + r), Math.PI, false, r ? 'idle' : 'cheer', 0.006);
-  for (let i = 0; i < 3; i++) F.fig(-0.12 + i * 0.12, 0.36, cloth(2, i + 4), 0, false, 'idle', 0.006);
-  // la porte sculptée rouge (waharoa) dans la palissade basse de devant, ses têtes, son linteau
+  // sur l'ahu, les cinq grands poteaux rouges (pou), entre eux les planches sculptées : le plus haut au milieu, têtes de gardiens, yeux de nacre,
+  // ligatures noires et rouges
+  const top = 0.014 + 3 * 0.055;
+  for (let k = 0; k < 5; k++) {
+    const x = -0.28 + k * 0.14, h = 0.24 + (2 - Math.abs(k - 2)) * 0.09;
+    F.box(0.036, h, 0.03, x, top, -0.32, PA.red);
+    F.sphere(0.026, x, top + h + 0.016, -0.32, PA.redD, 1.1);
+    for (const sx of [-1, 1]) F.add(new THREE.CircleGeometry(0.006, 5), x + sx * 0.009, top + h + 0.02, -0.297, P1.nacre);
+    for (const [y, c] of [[0.3, P2.lashBlack], [0.36, P2.lashRed], [0.62, P2.lashBlack]] as [number, number][]) F.box(0.04, 0.012, 0.034, x, top + h * y, -0.32, c);
+    for (let j = 0; j < 2; j++) F.add(new THREE.TorusGeometry(0.01, 0.003, 3, 6), x, top + h * (0.46 + j * 0.1), -0.304, P1.nacre);
+  }
+  for (let k = 0; k < 4; k++) unu(F.sub(0, top, 0), -0.21 + k * 0.14, -0.33, 0.14 + (k % 3 ? 0.04 : 0), true);
+  // les fanions de tapa sur leurs hautes perches, aux deux bouts de l'ahu
+  for (const s of [-1, 1]) tapaPennant(F, s * 0.44, -0.42, 0.52, P2.lashRed);
+  // l'autel au milieu de la cour : les pierres dressées, le poteau court, l'estrade aux offrandes, le prêtre debout
+  const A = F.sub(0, 0.014, 0);
+  for (let k = 0; k < 4; k++) A.box(0.03, 0.06 + (k % 2) * 0.04, 0.02, -0.26 + k * 0.035, 0, -0.08, k % 2 ? P0.basaltL : P0.basalt, 0.2);
+  A.box(0.028, 0.18, 0.024, -0.12, 0, -0.1, PA.red); A.sphere(0.02, -0.12, 0.2, -0.1, PA.redD, 1.1);
+  fata(A, 0.18, -0.1);
+  A.fig(0.0, -0.14, cloth(2, 1), Math.PI, false, 'cheer');
+  // les fidèles assis en rangs face à l'ahu, leurs nattes, les calebasses d'eau
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 5; i++) A.fig(-0.2 + i * 0.1 + r * 0.05, 0.06 + r * 0.09, cloth(2, i + r), 0, true);
+  A.box(0.5, 0.004, 0.2, 0, 0, 0.1, P1.mat);
+  gourds(A, 0.32, 0.12, 3, seed);
+  // la petite maison du prêtre, tournée vers la cour, et le grenier des objets sacrés
+  whare(A, -0.32, 0.22, { wd: 0.14, d: 0.16, h: 0.08, porch: 0.04, ry: Math.PI / 2, eyes: false });
+  pataka(A, 0.33, 0.26, -Math.PI / 2, 0.6);
+  // la porte sculptée rouge (waharoa) dans le rang de pierres de devant, ses têtes, son linteau ; les torches
   for (const sx of [-1, 1]) {
-    palisade(F, [[sx * 0.47, 0.46], [sx * 0.13, 0.46]], 0.1, 0.05, 5);
-    F.box(0.03, 0.3, 0.025, sx * 0.1, 0, 0.46, PA.red);
-    F.sphere(0.02, sx * 0.1, 0.32, 0.46, PA.redD, 1.2);
-    for (const y of [0.12, 0.22]) F.add(new THREE.CircleGeometry(0.005, 5), sx * 0.1, y, 0.474, P1.nacre);
+    F.box(0.03, 0.3, 0.025, sx * 0.1, 0, 0.42, PA.red);
+    F.sphere(0.02, sx * 0.1, 0.32, 0.42, PA.redD, 1.2);
+    for (const y of [0.12, 0.22]) F.add(new THREE.CircleGeometry(0.005, 5), sx * 0.1, y, 0.434, P1.nacre);
+    torch(F, sx * 0.2, 0.46, 0.2);
   }
-  F.box(0.24, 0.025, 0.025, 0, 0.28, 0.46, PA.redD);
-  F.box(0.04, 0.04, 0.012, 0, 0.3, 0.474, PA.red);
-  // les torches, les arbres en fleurs rouges du rivage, les patates douces derrière la palissade
-  for (const sx of [-1, 1]) torch(F, sx * 0.22, 0.42, 0.2);
-  for (const sx of [-1, 1]) redTree(F, sx * 0.43, 0.2, 0.8);
-  kumara(F.sub(0, 0.068, 0), 0.1, -0.44, 4, 1, seed);
-  // les nattes et les calebasses des invités posées au bord de la place, le chien couché près de la porte
-  rolledMats(F, -0.36, 0.3, 0, 3);
-  gourds(F, 0.34, 0.34, 3, seed);
-  dog(F, 0.26, 0.42, -0.4, 0xc8a070, true);
+  F.box(0.24, 0.025, 0.025, 0, 0.28, 0.42, PA.redD);
+  F.box(0.04, 0.04, 0.012, 0, 0.3, 0.434, PA.red);
+  F.fig(0.04, 0.47, cloth(2, 4), Math.PI, false);
+  // les arbres aux fleurs rouges du rivage aux coins de devant
+  for (const sx of [-1, 1]) redTree(F, sx * 0.45, 0.45, 0.65);
 }
-
 /** Arbre du rivage aux fleurs rouges (comme le pōhutukawa) : tronc tordu, houppier large, fleurs */
 function redTree(F: Fr, u: number, w: number, s = 1) {
   F.cyl(0.018 * s, 0.03 * s, 0.16 * s, 5, u, 0, w, 0x6a5440);
