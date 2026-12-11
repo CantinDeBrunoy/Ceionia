@@ -82,6 +82,8 @@ const PICS: Record<string, string> = {
   '🔔': 'bell',
   // la carte du village : un picto par âge
   '🦣': 'mammoth',
+  // le moa des expéditions mahina (l'émoji 🐦 s'affichait en petit oiseau rouge) : rendu depuis son modèle articulé
+  '🐦': 'moa',
   '🏰': 'castle',
   '🏙': 'cityscape',
   // dangers des expéditions

@@ -118,6 +118,31 @@ const tentGeo = () => geo('tent', (p) => {
   p.box(0.014, 0.34, 0.014, 0.18, 0, 0, 0x7a6355);
   p.box(0.014, 0.34, 0.014, -0.18, 0, 0, 0x7a6355);
 });
+/**
+ * L'abri du camp de chasse des Mahina, à la place de la tente : un toit de palmes à deux pans sur quatre poteaux, ouvert
+ * aux deux bouts (le faîte le long de x, comme la tente), les palmes vertes qui pendent au bord du toit, une natte de tapa
+ * à motifs au sol, une natte roulée, des gourdes et deux lances appuyées au poteau
+ */
+const shelterGeo = () => geo('shelter', (p) => {
+  const POST = 0x7a5a3a, THATCH = 0xb89a5a, ROW = 0x8a7040;
+  for (const x of [-0.16, 0.16]) for (const z of [-0.15, 0.15]) p.box(0.018, 0.15, 0.018, x, 0, z, POST);
+  p.gable(0.42, 0.17, 0.42, 0, 0.13, 0, THATCH);
+  p.box(0.46, 0.018, 0.018, 0, 0.295, 0, POST);
+  // les rangs de palmes, posés sur les deux pans, et les franges qui pendent au bord
+  const ang = Math.atan2(0.17, 0.21);
+  for (const sg of [-1, 1]) {
+    for (const f of [0.25, 0.55, 0.82]) p.add(new THREE.BoxGeometry(0.43, 0.01, 0.028).rotateX(sg * ang), 0, 0.13 + 0.17 * f + 0.008, sg * 0.21 * (1 - f), ROW);
+    for (let i = 0; i < 7; i++) p.add(new THREE.BoxGeometry(0.05, 0.045, 0.006), -0.18 + i * 0.06, 0.105, sg * 0.212, i % 2 ? 0x6a9a4a : 0x9aae5a, 0, false, (i % 3 - 1) * 0.15);
+  }
+  // la natte de tapa : fond crème, bandes brunes et rangée de losanges
+  p.box(0.3, 0.006, 0.24, 0, 0, 0, 0xe4d2aa);
+  for (const z of [-0.09, 0.09]) p.box(0.3, 0.007, 0.016, 0, 0, z, 0x7a4a2a);
+  for (let i = 0; i < 5; i++) p.box(0.03, 0.008, 0.03, -0.12 + i * 0.06, 0, 0, 0x5a3420, Math.PI / 4);
+  p.add(new THREE.CylinderGeometry(0.024, 0.024, 0.2, 7).rotateZ(Math.PI / 2), 0, 0.024, 0.1, 0xc8b07a);
+  // les gourdes et les lances
+  for (const [x, z, r] of [[0.11, -0.07, 0.03], [0.15, -0.03, 0.024]]) { p.sphere(r, x, r, z, 0xb08a3a, 1); p.cyl(0.008, 0.01, 0.03, 5, x, r * 1.8, z, 0x8a6a2a); }
+  for (const dz of [-0.02, 0.02]) p.box(0.008, 0.38, 0.008, 0.2, 0, 0.13 + dz, 0x6a4a2a, 0, false, 0.28 + dz * 3);
+});
 const fireGeo = () => geo('fire', (p) => {
   for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; p.sphere(0.025, Math.cos(a) * 0.075, 0.012, Math.sin(a) * 0.075, 0x8a857c); }
   for (const r of [0, 1.05, 2.1]) p.box(0.022, 0.022, 0.13, 0, 0.01, 0, 0x6a4a34, r);
@@ -2096,18 +2121,20 @@ export class ExpeditionScene {
   }
 
   /** La pluie qui tombe sur un disque de rayon r autour de (cx, cz) ; de quoi l'animer (k : sa force, 0 … 1) */
-  private sRain(s: Staging, cx: number, cz: number, r: number, top: number, y0?: number) {
-    const n = 160, pos = new Float32Array(n * 6), drop: number[] = [];
+  private sRain(s: Staging, cx: number, cz: number, r: number, top: number, y0?: number, vivid = false) {
+    // (`vivid` : l'averse du moa, plus drue, aux traits plus longs et plus clairs, que ni le brouillard de la nuit ni le
+    // voile sombre de l'orage n'éteignent : sans cela, de nuit, on ne la voyait presque plus)
+    const n = vivid ? 300 : 160, len = vivid ? 0.2 : 0.14, pos = new Float32Array(n * 6), drop: number[] = [];
     // (en mer, elle tombe jusqu'à l'eau : `y0`, pas jusqu'au fond)
     for (let i = 0; i < n; i++) { const ang = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * r, x = cx + Math.cos(ang) * d, z = cz + Math.sin(ang) * d; drop.push(x, z, y0 ?? this.world.surfaceAt(x, z), Math.random()); }
     const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const mat = new THREE.LineBasicMaterial({ color: 0xc4d8ee, transparent: true, opacity: 0.8, depthWrite: false });
-    const l = new THREE.LineSegments(g, mat);
-    // (après l'eau, transparente elle aussi, pour qu'elle ne passe pas par-dessus)
-    l.frustumCulled = false; l.userData.flat = true; l.renderOrder = 3;
+    const mat = new THREE.LineBasicMaterial({ color: vivid ? 0xe4eefa : 0xc4d8ee, transparent: true, opacity: 0.8, depthWrite: false, fog: !vivid });
+    const l = new THREE.LineSegments(g, mat), op = vivid ? 0.6 : 0.8;
+    // (après l'eau, transparente elle aussi, pour qu'elle ne passe pas par-dessus ; l'averse vive, après le voile sombre)
+    l.frustumCulled = false; l.userData.flat = true; l.renderOrder = vivid ? 4 : 3;
     this.sAdd(s, l); s.own.push(g, mat);
     return (dt: number, k: number) => {
-      mat.opacity = 0.8 * k;
+      mat.opacity = op * k;
       l.visible = k > 0.02;
       if (!l.visible) return;
       for (let i = 0; i < n; i++) {
@@ -2115,7 +2142,7 @@ export class ExpeditionScene {
         if (f < 0) f += 1;
         drop[i * 4 + 3] = f;
         const x = drop[i * 4], z = drop[i * 4 + 1], y = drop[i * 4 + 2] + f * top;
-        pos[i * 6] = x; pos[i * 6 + 1] = y; pos[i * 6 + 2] = z; pos[i * 6 + 3] = x - 0.012; pos[i * 6 + 4] = y + 0.14; pos[i * 6 + 5] = z;
+        pos[i * 6] = x; pos[i * 6 + 1] = y; pos[i * 6 + 2] = z; pos[i * 6 + 3] = x - 0.012; pos[i * 6 + 4] = y + len; pos[i * 6 + 5] = z;
       }
       g.attributes.position.needsUpdate = true;
     };
@@ -3922,7 +3949,9 @@ export class ExpeditionScene {
   /** La nuée de chauves-souris : elles jaillissent de la grotte, tourbillonnent devant l'entrée, puis s'égaillent vers le ciel */
   private stageBats(s: Staging) {
     const [mx, mz] = this.mouth?.at ?? this.focus, y0 = this.world.surfaceAt(mx, mz) + 0.15, dir = this.mouth ? Math.atan2(this.mouth.heap[0] - mx, this.mouth.heap[1] - mz) : 0;
-    const bats = Array.from({ length: 24 }, (_, i) => ({ m: this.sAdd(s, new THREE.Mesh(wingGeo(0x2a2228), mats.body)), a: i * 0.9, r: 0.18 + (i % 5) * 0.12, h: 0.1 + (i % 4) * 0.12, sp: 2.2 + (i % 3) * 0.6 }));
+    // (en partie mahina, des oiseaux de mer blancs et gris, plus grands, à la place des chauves-souris)
+    const sea = mahina(), wide = sea ? 1.5 : 1;
+    const bats = Array.from({ length: 24 }, (_, i) => ({ m: this.sAdd(s, new THREE.Mesh(wingGeo(sea ? (i % 3 ? 0xf2f2ee : 0x5a6068) : 0x2a2228), mats.body)), a: i * 0.9, r: 0.18 + (i % 5) * 0.12, h: 0.1 + (i % 4) * 0.12, sp: (2.2 + (i % 3) * 0.6) * (sea ? 0.7 : 1) }));
     return (dt: number) => {
       const away = s.pick >= 0 ? s.after * (s.pick === 1 ? 1.4 : 0.9) : Math.max(0, 1 - s.t) * -0.4;
       const cx = mx + Math.sin(dir) * (0.5 + away * 0.6), cz = mz + Math.cos(dir) * (0.5 + away * 0.6);
@@ -3931,7 +3960,7 @@ export class ExpeditionScene {
         const r = b.r * (1 + Math.max(0, away) * 0.8), x = cx + Math.cos(b.a) * r, z = cz + Math.sin(b.a) * r;
         b.m.position.set(x, y0 + b.h + Math.max(0, away) * 0.7 + Math.sin(b.a * 2) * 0.05, z);
         b.m.rotation.y = Math.atan2(-Math.sin(b.a), Math.cos(b.a));
-        b.m.scale.set(1, 0.4 + Math.abs(Math.sin(this.t * 22 + b.a)) * 1.2, 1);
+        b.m.scale.set(wide, (0.4 + Math.abs(Math.sin(this.t * (sea ? 12 : 22) + b.a)) * 1.2) * wide, wide);
       }
       return s.pick < 0 || s.after < 4;
     };
@@ -4224,7 +4253,7 @@ export class ExpeditionScene {
   private stageBlizzard(s: Staging, a: ActiveExpedition, fail: boolean) {
     const [tx, tz] = this.teamAt(a), cx = (tx + this.focus[0]) / 2, cz = (tz + this.focus[1]) / 2, [fx, fz] = a.dest;
     // (sur l'île des Mahina, une averse tropicale : de la pluie au lieu de la neige)
-    const snow = mahina() ? this.sRain(s, cx, cz, 3, 2.4) : this.sSnow(s, cx, cz, 3, 2.4), fog = this.sFog(s, cx, cz, 2.6), gloom = this.sGloom(s, cx, cz, 3.4);
+    const snow = mahina() ? this.sRain(s, cx, cz, 3, 2.4, undefined, true) : this.sSnow(s, cx, cz, 3, 2.4), fog = this.sFog(s, cx, cz, 2.6), gloom = this.sGloom(s, cx, cz, 3.4);
     if (fail) for (const m of this.mammoths) m.b.flee ??= Math.atan2(m.b.x - tx, m.b.z - tz);
     let k = 0.8, sent = false;
     return (dt: number) => {
@@ -4443,7 +4472,8 @@ export class ExpeditionScene {
   /** Tente et feu de camp ; l'équipe s'assied autour */
   private camp(cx: number, cz: number) {
     const [tx, tz] = this.near(cx + 0.7, cz - 0.35, cx, cz);
-    this.put(tentGeo(), tx, tz, Math.atan2(cx - tx, cz - tz) + Math.PI / 2);
+    // (sur l'île des Mahina, un abri de palmes et sa natte de tapa au lieu de la tente rayée)
+    this.put(mahina() ? shelterGeo() : tentGeo(), tx, tz, Math.atan2(cx - tx, cz - tz) + Math.PI / 2);
     const fire = this.put(fireGeo(), cx, cz, 0);
     this.flame = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.13, 5).translate(0, 0.065, 0), FLAME);
     const inner = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.08, 5).translate(0, 0.04, 0), FLAME_IN);

@@ -171,6 +171,16 @@ export const MAHINA_EVENTS: Record<string, CivEventText> = {
       { label: 'Baisser les harpons et la saluer', text: 'On a baissé les harpons et salué la raie géante. Le village ne parle que de ce moment.' },
     ],
   },
+  // dans l'aire du Pouākai et les grottes des îles : des oiseaux de mer qui nichent dans les rochers, pas des chauves-souris
+  bats: {
+    title: 'Une nuée d’oiseaux de mer',
+    text: 'Un grand battement d’ailes : des centaines d’oiseaux de mer jaillissent des rochers en criant !',
+    options: [
+      { label: 'Se coucher entre les rochers', text: 'Couchés entre les rochers, on a laissé passer la nuée blanche.' },
+      { label: 'Agiter les torches vers la nuée', text: 'Les torches agitées ont chassé les oiseaux vers la mer.' },
+      { label: 'Foncer à travers les ailes', text: 'On a foncé à travers les ailes et les cris, les bras devant les yeux.' },
+    ],
+  },
   pack: {
     title: 'Les traces des sangliers',
     text: 'Les traces sont fraîches, et deux autres sangliers sortent des fourrés : le vieux mâle n’est pas seul, toute la harde est là.',
