@@ -7,9 +7,14 @@ import type { KindId } from '../build/catalog';
  * dans `i18n/en/catalog.ts`
  */
 export const DONE: Partial<Record<KindId, number[]>> = {
-  tavern: [3], barber: [3], lab: [3], lumber: [3], watchtower: [3], wall: [3], gate: [3], fountain: [3],
-  police: [3], fire: [3], stable: [3], barracks: [3], tradepost: [3], pen: [3], mine: [3], brickworks: [3], baths: [3],
-  cemetery: [3], theater: [3], senate: [3], embassy: [3], acropolis: [3, 4, 5], triumph: [4, 5],
+  tavern: [3, 5], barber: [1, 2, 3, 5], lab: [3, 5], lumber: [3], watchtower: [3], wall: [3], gate: [3], fountain: [1, 2, 3],
+  police: [3, 5], fire: [3, 5], stable: [1, 2, 3], barracks: [3], tradepost: [2, 3], pen: [3], mine: [3], brickworks: [3], baths: [3, 5],
+  cemetery: [3], theater: [3, 5], senate: [3], embassy: [2, 3], acropolis: [3, 4, 5], triumph: [4, 5], terminal: [4, 5],
 };
 
-export const NAMES: Partial<Record<KindId, string[]>> = {};
+export const NAMES: Partial<Record<KindId, string[]>> = {
+  stable: ['', 'Abri des chevaux', '', '', '', ''],
+  fountain: ['', 'Source captée', 'Bassin du pā', '', '', ''],
+  tradepost: ['', '', 'Place des échanges', 'Magasin de coprah', '', ''],
+  embassy: ['', '', 'Maison des hôtes', '', '', ''],
+};
