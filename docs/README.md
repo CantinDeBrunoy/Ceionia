@@ -34,7 +34,7 @@ Le `README.md` à la racine décrit le jeu côté joueur (contenu, bâtiments, c
 - [routes.md](routes.md) : routes en ligne et libres, routes automatiques, rendu des routes, piétons et voies.
 - [remparts.md](remparts.md) : murailles, portes, tours, chemin de ronde.
 - [civ-polynesiens.md](civ-polynesiens.md) : la bible des Polynésiens, première civilisation jouable en plus de l'Europe (idée, palette et formes par âge, inspirations et ce qu'on évite, noms, inventaire sorte × âge, vagues, état du chantier).
-- [histoire-pirates-mahina.md](histoire-pirates-mahina.md) : la bible de l'archipel des Mahina (à valider) : à la place des Sablais et des Jadéens, les Marama (des cousins) et les Écumeurs de Port-Épave (des pirates), la même aventure en trois chapitres, les villes, l'équipage, la sauvegarde, les vagues et les questions à l'auteur. Les Enfers ne changent pas.
+- [histoire-pirates-mahina.md](histoire-pirates-mahina.md) : la bible de l'île des pirates des Mahina (à valider) : à la place des Sablais et des Jadéens, une seule île neuve, le repaire des Écumeurs du capitaine Coque-Noire, qui pillent nos côtes. Les chapitres de la guerre, l'île, l'équipage, la sauvegarde, les vagues et les questions à l'auteur. Les Enfers ne changent pas.
 
 ### Le village
 - [besoins-population.md](besoins-population.md) : besoins, croissance, logement, santé, bien-être, conseil du moment.

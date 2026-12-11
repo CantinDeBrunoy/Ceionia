@@ -1,264 +1,196 @@
-# L'archipel des Mahina : les Écumeurs de Port-Épave (la bible)
+# L'île des pirates (la bible, partie mahina)
 
-> Fichiers (rien n'est codé : cette bible prépare le chantier) : ce qu'il faudra habiller, `src/sim/diplomacy.ts` (`peopleName`, `isleName`, `People`), `src/sim/saga.ts` (les chapitres, inchangés), `src/sim/campaign.ts`, `src/sim/rivalBattle.ts`, `src/sim/islandGames.ts`, `src/sim/isleMissions.ts`, `src/sim/peoples.ts`, `src/ui/diploChoice.ts` (cartes, blasons `crest`, `pirateCrest`), `src/ui/peoples.ts`, `src/sim/diploRoad.ts`, `src/world/archipelago.ts`, `src/world/rivalTown.ts`, `src/world/townCampaign.ts`, `src/render/townModels.ts`, `src/render/models/townWar.ts`, `src/render/townRuins.ts`, `src/render/rivalTowns.ts`, `src/render/peopleSoldiers.ts`, `src/render/navalConflict.ts`, `src/render/models/ourShips.ts` (`pirateLook`), `src/render/models/civShips.ts`, `src/voyageStage.ts` (le survol en direct), `src/i18n/en/finales.ts`, `src/i18n/en/fleet.ts`
-> Voir aussi : [civ-polynesiens.md](civ-polynesiens.md) (le peuple), [diplomatie.md](diplomatie.md) (le conflit des deux îles, qu'on habille), [iles.md](iles.md) (les villes de décor), [grand-choix.md](grand-choix.md) (« Explorer le monde »), [flotte.md](flotte.md) (les batailles navales, l'escorte contre les pirates), [trafic.md](trafic.md) (le conflit vivant), [expeditions.md](expeditions.md) (les visites sur les îles), skill `nouvelle-civilisation`
+> Fichiers (rien n'est codé : cette bible prépare le chantier) : ce qu'il faudra toucher, `src/world/archipelago.ts` (la place des îles, une île neuve), `src/world/expand.ts` (`expandWorld`), `src/world/concession.ts` et `zoneSite` (la tête de pont), `src/sim/diplomacy.ts`, `src/sim/saga.ts` (les étapes, inchangées dans leurs règles), `src/sim/campaign.ts`, `src/sim/rivalBattle.ts`, `src/sim/navalBattle.ts`, `src/sim/isleMissions.ts`, `src/sim/peoples.ts`, `src/sim/diploRoad.ts`, `src/ui/diploChoice.ts`, `src/ui/peoples.ts`, `src/world/rivalTown.ts`, `src/world/townCampaign.ts`, `src/render/townModels.ts`, `src/render/townRuins.ts`, `src/render/rivalTowns.ts`, `src/render/peopleSoldiers.ts`, `src/render/navalConflict.ts`, `src/render/models/ourShips.ts` (`pirateLook`), `src/voyageStage.ts`, `src/voyageCine.ts`
+> Voir aussi : [civ-polynesiens.md](civ-polynesiens.md) (le peuple), [diplomatie.md](diplomatie.md) et [iles.md](iles.md) (l'archipel d'aujourd'hui, dont on garde les règles), [grand-choix.md](grand-choix.md), [flotte.md](flotte.md), [trafic.md](trafic.md), [expeditions.md](expeditions.md), skill `nouvelle-civilisation`
 
-**État** (11 déc. 2026) : bible **réécrite** après un malentendu, **à valider par l'auteur**. Ses mots : « on laisse les enfers tels quels et au lieu d'avoir le conflit entre les deux îles, là on met les pirates avec une île de pirates et tout, et une aventure comme le conflit des deux îles ». La première version habillait les Enfers (la Mer d'Ombre) : elle est abandonnée, voir les sections 8 et 9. La grande question à trancher d'abord : deux voies ou une seule (section 8, question 1).
+**État** (11 déc. 2026) : troisième version, **à valider par l'auteur**. Ses mots : « il faut réinventer le truc, on fait une seule île pirate un peu comme dans Anno, et on reste juste : les pirates volent et pillent. Ils doivent avoir une île dans leur DA aussi, pas reprendre les îles d'avant. » Elle remplace la version des Marama et des Écumeurs (a3978c11) et la première, celle des Enfers habillés (section 9). **Le nom de notre peuple** est en suspens (l'auteur a écrit « on renomme les Mahina en sept », puis « les septi ») : cette bible écrit « Mahina » en attendant.
 
-**La règle** : que du bonus, jamais de malus. Dans une partie mahina, la branche « Explorer le monde » ne mène plus aux deux îles rivales (Sablais et Jadéens) mais à **une île de pirates et à une île amie**, avec une aventure de la même ampleur : **les mêmes règles de fond, les mêmes chapitres, les mêmes conditions d'âge, les mêmes batailles, les mêmes chiffres**. Tout est habillage. Le code garde ses noms (`diplo`, `rival`, `ally`, `People` `orient` et `asie` comme places sur la carte). Les Ceioniens gardent les Sablais et les Jadéens, rien ne change pour eux. **Les Enfers ne changent pas** : le vol du bâton par les démons, le portail, les zones et la fin sont les mêmes chez les Ceioniens et chez les Mahina.
+**La règle** : que du bonus, jamais de malus. Les pirates prennent et pillent dans le récit, jamais dans les stocks du joueur (question 2). Mêmes conditions d'âge, mêmes chiffres de bataille qu'aujourd'hui. **Les Enfers ne changent pas**, chez personne. Les Ceioniens gardent les Sablais et les Jadéens.
 
 ## 0. L'idée en une phrase
 
-**Au-delà de l'horizon, les Mahina retrouvent les Marama, les descendants d'une pirogue perdue le jour de la fondation. Leurs cousins vivent sous la menace des Écumeurs, des pillards de mer réunis à Port-Épave autour du capitaine Coque-Noire. Les Mahina les aident : par la guerre, jusqu'à la chute de Port-Épave, ou par la paix, jusqu'à la Grande Régate des trois peuples.**
+**Au bout d'« Explorer le monde », les Mahina découvrent que l'horizon cache un repaire : l'île des Écumeurs, une crique fermée de falaises où le capitaine Coque-Noire entasse tout ce qu'il vole sur nos côtes. On repousse ses pillards, puis on va les chercher chez eux, jusqu'à la chute du repaire.**
 
-Pourquoi ça colle au peuple : les Mahina sont des navigateurs. Retrouver des cousins de l'autre côté de la mer est le récit des grands voyages polynésiens, sans en recopier aucun. L'ennemi vient de la mer, là où les Mahina sont chez eux. Les Marama portent l'autre nom de la lune (Mahina en hawaïen, Marama en maori) : deux peuples de la même lune.
+Un seul ennemi, pas d'allié, pas de diplomatie. L'histoire est simple et se lit de loin : une île repaire qu'on voit depuis la mer, et le butin qu'on va reprendre.
 
 ## 1. Ce qui remplace quoi
 
-| Aujourd'hui (Ceioniens) | Mahina (à faire) |
+| Aujourd'hui (Ceioniens) | Partie mahina |
 |---|---|
-| Deux îles rivales, en guerre l'une contre l'autre | **L'île des Marama** (amie, cousine) et **l'île des Écumeurs** (les pirates), qui pillent les Marama. Mêmes places sur la carte, mêmes zones, même générateur |
-| Les Sablais (île sèche, `orient`) | **Les Écumeurs**, sur l'île sèche et rocheuse (la limite de leur zone est une arête, comme aujourd'hui) |
-| Les Jadéens (île humide, `asie`) | **Les Marama**, sur l'île humide (la limite de leur zone est une ria, comme aujourd'hui) |
-| La carte du choix de l'allié (obligatoire, définitif) | selon la question 1 : une carte de rencontre (« Nos cousins les Marama ») qui fait d'eux l'allié, ou le choix du camp comme aujourd'hui |
-| La paix ou la guerre avec le rival | la guerre aux Écumeurs, ou la paix avec eux (les amadouer, question 1) |
-| Les trois chapitres (Médiéval, Industriel, Moderne) | les mêmes, mêmes étapes, mêmes conditions d'âge, titres habillés (section 2) |
-| La concession chez l'allié | la concession chez les Marama, mêmes bâtiments, au style mahina |
-| La tête de pont chez le rival | la tête de pont sur l'île des Écumeurs, mêmes bâtiments, à nos couleurs |
-| La campagne de l'île rivale (débarquement, port, tour du rempart, sorties, assaut) | la campagne de Port-Épave, mêmes batailles, mêmes chiffres |
-| La bataille des deux îles | la bataille de Port-Épave, le chef est le capitaine Coque-Noire |
-| La paix des vainqueurs (reconstruire ou le tribut) | « Faire d'eux des marins » (reconstruire) ou « Rendre les prises » (le tribut), mêmes effets |
-| Les Jeux des îles | **la Grande Régate des îles**, mêmes étapes, mêmes effets |
-| Les batailles navales (le bras de mer, le blocus, l'escorte du convoi) | les mêmes, contre la flotte des Écumeurs. L'escorte se bat déjà contre des pirates : chez les Mahina, ce sont ceux de Coque-Noire |
-| Les visites sur les îles (la foire, les maîtres artisans, l'espionnage du port, les semences) | les mêmes, habillées (section 2) |
-| Les villes de décor (mosquée, pagode) | **le village des Marama** (les modèles mahina, dans le plan des villes) et **Port-Épave** (modèles neufs, section 3) |
-| Le conflit vivant en mer (escarmouches, incursions, commerce, patrouilles) | les mêmes : navires pirates contre pirogues des Marama, barques de pillards sur leurs plages |
-| Le panneau « Peuples » | deux fiches, les Marama et les Écumeurs, mêmes humeurs, mêmes gestes |
-| Le survol de l'arrivée (l'île d'Orient, l'île d'Asie, les flottes) | l'île des Marama, l'île des Écumeurs, les pirogues contre les voiles noires (section 5) |
-| L'obélisque de la victoire | la cloche de la Grande Épave sur son portique (question 6) |
-| Le monument de la concorde, l'ambassade | inchangés dans leurs règles et leurs modèles (la concorde est déjà recolorée dans une partie mahina). Leurs textes disent le pacte de la passe |
-| Le cosmodrome chez l'allié | chez les Marama |
+| Deux îles rivales (Sablais, Jadéens), la moitié de notre île chacune | **une seule île, l'île des Écumeurs**, générée pour elle (section 3), au même endroit de la mer que les deux îles d'aujourd'hui. Les petites îles et les îlots restent |
+| Le survol de l'arrivée, puis la carte du choix de l'allié | le survol de l'île repaire, puis une carte d'annonce : « Les Écumeurs · Ils pillent nos côtes », sans choix |
+| « L'or des voisins » (un port, un comptoir chez l'allié) | « Le butin des Écumeurs » : un port chez soi, puis aller voir la crique (le premier pas des éclaireurs). Pas de comptoir : il n'y a personne avec qui commercer |
+| La paix ou la guerre | **une seule voie, la guerre** (question 1). La carte du dénouement disparaît, les chapitres s'enchaînent seuls |
+| Les trois chapitres | les mêmes conditions d'âge, les mêmes étapes de guerre, habillées (section 2) |
+| La concession chez l'allié | **aucune**. La caserne avancée, le chantier naval et l'hôpital de la concession vont sur notre île |
+| La tête de pont chez le rival | la même, sur la plage extérieure de l'île repaire, séparée de la crique par la falaise et un seul passage (une gorge) |
+| La bataille des deux îles | **la bataille du repaire** : la gorge, les remparts de la crique, le port-forteresse, Coque-Noire |
+| La paix des vainqueurs | même carte, deux réponses : « Faire de la crique notre port » (reconstruire : un port franc, un peu d'or chaque jour) ou « Reprendre le butin » (le tribut, doublé). Mêmes chiffres |
+| Les batailles navales | le bras de mer devient **la bataille de la passe** (devant l'entrée de la crique), le blocus devient **le blocus de la crique**. L'escorte du convoi part avec la paix (question 3) |
+| Les visites sur les îles | deux restent, deux changent de lieu (section 2) |
+| Les villes de décor | **le repaire**, modèles neufs (section 3) |
+| Le conflit vivant (deux flottes) | les navires des Écumeurs rôdent et filent vers nos côtes, nos patrouilles les chassent. Après la chute, nos navires marchands vont au port franc |
+| Le panneau « Peuples » | une seule fiche, les Écumeurs : Hostiles jusqu'à la chute, puis Neutres (« notre port ») ou Méfiants (le butin repris) |
+| Le monument de la concorde, l'ambassade | absents (ils naissent de la paix) |
+| L'obélisque de la victoire | la cloche du repaire sur son portique de mâts, même effet (question 4) |
+| Le cosmodrome chez l'allié | sur notre île, comme dans une partie sans archipel |
 
 ## 2. Le récit
 
 ### L'arrivée
-« Explorer le monde » : la carte s'agrandit, le film de la traversée (refait pour les Mahina par une autre session) puis le survol en direct (section 5). Le survol fini, la carte de la rencontre s'ouvre : les Marama accueillent les Mahina sur leur plage. Ils racontent que leurs ancêtres sont partis avec ceux des Mahina, qu'une tempête a écarté une pirogue de la flotte, et qu'elle a fondé leur île. Depuis des lunes, les Écumeurs de Port-Épave volent leurs pirogues, leurs filets et leurs perles. Bannière : « Une alliance ! · Les Marama sont nos cousins ».
+« Explorer le monde » : la carte s'agrandit, le film de la traversée (refait pour les Mahina par une autre session), puis le survol en direct (`VOY_ACT2`) :
+1. **Le repaire** (7 s) : la caméra longe les falaises, passe l'entrée étroite et découvre la crique, le port sur pilotis, les navires amarrés. Bandeau : « L'île des Écumeurs · Le repaire du capitaine Coque-Noire ».
+2. **Les pillards** (7 s) : trois navires des Écumeurs sortent de la passe et filent vers notre île. Bandeau : « Ils pillent nos côtes · Nos filets, nos pirogues, nos récoltes ».
+3. Le retour au village, sans bandeau.
 
-Puis, comme aujourd'hui, le chapitre « L'or des voisins » du tutoriel : un port chez soi, un port et un comptoir chez les Marama.
+Puis la carte d'annonce (pas de choix) et le chapitre du tutoriel « Le butin des Écumeurs ».
 
-### Les Écumeurs
-Des pillards de mer, venus de tous les rivages, réunis autour du capitaine Coque-Noire dans une ville faite d'épaves, Port-Épave. Ils ne prennent que des choses : des pirogues, des filets, des perles, des cordages, jamais des gens. Ils sont cartoon, un peu ridicules, jamais effrayants pour de vrai (section 4). Sur la voie de la paix, ils peuvent devenir des marins honnêtes : c'est la fin heureuse des deux voies.
+### Les pillages (le fil du récit, avant et pendant les chapitres)
+Dès l'arrivée, les Écumeurs viennent. **Les pillages sont du décor et des nouvelles, jamais une perte** (question 2) :
+- de temps en temps, un navire des Écumeurs s'approche de notre côte, une chaloupe touche une plage loin du village, des pillards repartent avec des caisses et des filets. Une nouvelle : « Des Écumeurs ont pillé la côte nord ». Rien ne quitte nos stocks ;
+- le panneau des Écumeurs tient **le compte du butin** : ce qu'ils disent avoir pris (filets, pirogues, perles, récoltes), qui monte avec les pillages. C'est ce butin qu'on reprend à la fin ;
+- nos patrouilles (la flotte, si on en a) chassent les navires pillards, comme dans le conflit vivant d'aujourd'hui. Un pillard coulé donne un peu d'or.
 
-### La voie de la guerre (mêmes étapes que la guerre d'aujourd'hui)
-
-| Âge | Titre | Étapes |
-|---|---|---|
-| Médiéval | « La tête de pont » | les éclaireurs de nuit sur la plage des Écumeurs, la bataille du bras de mer contre leur flotte, le débarquement, tenir le camp (la première sortie des Écumeurs repoussée) |
-| Industriel | « Les avant-postes » | le blocus de Port-Épave, la prise du carénage (le port), la tour de guet du rempart (un grand mât de hune), le fort dans la tête de pont |
-| Moderne | « La chute de Port-Épave » | la ville de garnison, puis la bataille de Port-Épave : le passage, les remparts de coques, la Grande Épave où le capitaine Coque-Noire se bat (le chef de la bataille, `warlord`), son cri (une corne de brume), sa garde qui se rend |
-
-La victoire : « Port-Épave est tombée », la flotte des Marama salue. La dernière carte : **« Faire d'eux des marins »** (reconstruire : la ville se relève en port honnête, un peu d'or chaque jour, les Écumeurs passent Neutres puis Amicaux) ou **« Rendre les prises »** (le tribut : ils rendent ce qu'ils ont volé, doublé, la ville reste en ruine plus longtemps, ils restent Méfiants). Mêmes chiffres qu'aujourd'hui.
-
-### La voie de la paix (mêmes étapes que la paix d'aujourd'hui)
+### Les trois chapitres (mêmes étapes que la guerre d'aujourd'hui, mêmes chiffres)
 
 | Âge | Titre | Étapes |
 |---|---|---|
-| Médiéval | « Le pacte de la passe » | l'escorte du premier convoi des Marama (contre les Écumeurs), les émissaires (on parle à Coque-Noire sur la plage de Port-Épave, sur un îlot ou à bord), la trêve (le pacte : les Écumeurs ne pillent plus les Marama) |
-| Industriel | « Le commerce des trois îles » | le port marchand partagé chez les Marama, puis deux des trois maisons communes |
-| Moderne | « La Grande Régate des îles » | la candidature, le site de la Régate, le chantier, l'accueil, les épreuves (la course des pirogues doubles, la course sur le récif, la lutte), la cérémonie (le défilé des trois flottes : les nôtres, les pirogues des Marama, les navires des Écumeurs pavoisés), puis la dernière carte : « Le traité des îles » ou « L'union des îles » |
+| Médiéval | « La plage des pillards » | les éclaireurs de nuit sur la plage extérieure, la bataille de la passe contre la flotte des Écumeurs, le débarquement, tenir le camp (la première sortie des pillards repoussée) |
+| Industriel | « Le blocus de la crique » | le blocus de la crique, la prise du mouillage extérieur (le port), la tour à canons de l'éperon (la tour du rempart), le fort dans la tête de pont |
+| Moderne | « La chute du repaire » | la ville de garnison, puis la bataille du repaire : forcer la gorge, les remparts de la baie et leurs casemates, le port-forteresse sur pilotis où Coque-Noire se bat (le chef de la bataille), son cri (une corne de brume), sa garde qui se rend |
 
-La cinématique de la trêve : « Le pacte de la passe · Coque-Noire a juré de laisser les Marama en paix », les flottes se saluent, la fête des trois peuples au village.
+La victoire : « Le repaire est tombé · Le butin revient aux Mahina ». Le butin revient en gerbe dorée sur la place (les mêmes gains qu'aujourd'hui : le compte du butin n'est qu'un habillage), puis la carte des vainqueurs.
 
-### Les visites sur les îles (mêmes effets, mêmes quatre visites proposées)
+Arrivée tardive, bac à sable, sorties ennemies, corps de 25, 30, 35, nouvel essai après `RETRY_DAYS`, bataille toujours gagnable sans ordres : comme aujourd'hui.
 
-| Visite (id) | Aujourd'hui | Mahina |
+### Les visites sur les îles (Médiéval, facultatives, mêmes effets, `BOON_MAX` inchangés)
+
+| Visite (id) | Aujourd'hui | Partie mahina |
 |---|---|---|
-| `isleFair` | la foire de nos alliés | la fête des Marama sur leur place des danses (troquer des étoffes, parier aux osselets) |
-| `isleSmiths` | chez leurs maîtres artisans | chez leurs maîtres navigateurs (le savoir-faire garde son effet sur l'équipement) |
-| `isleSpy` | espionner leur port | espionner le carénage de Port-Épave |
-| `isleSeeds` | le secret de leurs jardins (acheter ou voler) | la carte des récifs des Écumeurs (l'acheter ou la voler), même dilemme, même effet sur les champs |
+| `isleSpy` | espionner leur port | espionner la crique depuis les falaises |
+| `isleSeeds` | le secret de leurs jardins (acheter ou voler) | la carte des récifs (la racheter à un pillard ou la voler), même dilemme, même effet |
+| `isleFair` | la foire de nos alliés | **le marché des épaves** : sur une petite île, les Écumeurs revendent ce qu'ils ont pris, on y rachète en douce |
+| `isleSmiths` | chez leurs maîtres artisans | **les épaves de la passe** : nos plongeurs remontent du fer et des canons des navires coulés (même effet sur l'équipement) |
 
-Les quatre visites retirées restent retirées. Leurs textes ne sont donc pas à habiller.
+## 3. L'île des Écumeurs
 
-## 3. Les deux îles
+**Une île neuve**, générée pour eux : ni l'île d'Orient ni l'île d'Asie. L'ambiance vient d'une capture montrée par l'auteur, prise comme inspiration et redessinée dans le style low-poly du jeu, sans rien recopier.
 
-### L'île des Marama
-Une île haute et verte, son lagon, sa ville de décor **en modèles mahina**, posés sur le plan des villes (`townPlan`, le même squelette) : pas de modèles neufs à dessiner, seulement l'aiguillage et les tailles de lots. Ils se distinguent des Mahina par leur blason (question 4) et par la couleur de leurs voiles et de leurs ligatures.
+### Sa forme (le générateur)
+- Une île **haute et ronde**, de la surface d'une île rivale d'aujourd'hui ou un peu plus (question 5), posée là où sont aujourd'hui les deux îles, tournée vers notre île.
+- **La crique** : une baie profonde au cœur de l'île, d'eau navigable, fermée par une **couronne de hautes falaises de roche grise** couvertes de forêt sur le dessus.
+- **La passe** : une seule entrée, étroite, tournée vers notre île. Deux **éperons rocheux** la gardent.
+- **La plage extérieure** : un replat doux au pied des falaises, côté mer, pour la tête de pont. La falaise la sépare de la crique, avec un seul passage, **la gorge** (la limite d'aujourd'hui, ria ou arête, devient la falaise).
+- Le fond de la crique assez plat pour le port-forteresse.
+- Tout se tire de la graine, d'un générateur à lui, comme la zone d'aujourd'hui. La place est gardée dans la sauvegarde (`World.isles`).
 
-| Lot du plan | Chez les Marama |
-|---|---|
-| le temple, au centre | le marae (le lieu de culte mahina de l'âge) |
-| le palais, sur le point haut | la résidence du grand chef (les trois gradins de basalte et les deux poteaux gardiens) |
-| le marché | la place des danses, puis le marché couvert, puis le marché du lagon |
-| le port | le port des pirogues de l'âge |
-| les remparts, les tours, les portes | la palissade du pā et ses plates-formes de combat, puis les murs de la base mahina |
-| les maisons | les maisons mahina de l'âge (douze variantes) |
-| les champs | les tarodières |
-| les repères des âges récents | les bâtiments mahina du même rôle (usine, gare, tour, arcologie-récif) |
+### Ce qu'on y voit (le repaire, modèles neufs, mêmes budgets que les villes de décor)
+- **Le port-forteresse** au fond de la crique : pontons et maisons **sur pilotis**, en bois et en pierre, quais, grues de mât de charge, **des navires amarrés**. Le palais du capitaine en est le cœur : une grande coque noire de goudron échouée et bâtie en dur (la Grande Épave).
+- **Les passerelles de bois** accrochées aux falaises, des escaliers taillés, des cabanes en nid sous les surplombs.
+- **Les tours à canons** sur les éperons de la passe, et **le phare** sur le plus haut.
+- **Les remparts** autour de la baie, de pierre grise et de bordages, avec leurs portes.
+- **Des ruines** sur les hauteurs : un vieux fort écroulé, des murs couverts de lierre.
+- Le drapeau de l'Arête et du Grappin partout, des lanternes, du linge, des tas de butin (caisses, tonneaux, filets, cordages).
 
-Les lots de la campagne chez l'allié (poste de garde, ponton, pont, faubourg, quartier moderne, avenue, mât aux trois drapeaux) au style mahina.
+**Par âge** (le repaire suit l'âge du village, au moins le Médiéval, comme les villes d'aujourd'hui) :
+- **Médiéval** : bois, pierre sèche, toile, lanternes à huile, couleuvrines sur les éperons, phare à feu de bois ;
+- **Industriel** : tôle rivetée, chaudières qui fument, grue à vapeur, canons de fonte, phare à lentille ;
+- **Moderne** : béton coulé dans la roche, conteneurs en maisons sur les pilotis, projecteurs, batteries côtières, antennes ;
+- **Futuriste** : ferraille et néon vert pâle, drones de récupération, coupole de verre rapiécée sur le palais.
 
-### L'île des Écumeurs : Port-Épave
-Une île sèche, rocheuse, ses criques, et Port-Épave, une ville faite de navires échoués et de morceaux de coques. **Modèles neufs**, au même plan et aux mêmes budgets que les villes de décor ([iles.md](iles.md)), avec leurs états de ruine et de reconstruction (`townRuins.ts`).
+Les lots de la campagne (bastions, batterie du quai, casemates, barbelés, radar) faits à la manière du repaire. Vaincu, le repaire passe par la ruine puis la reconstruction comme les villes d'aujourd'hui. Sur « Faire de la crique notre port », il prend nos drapeaux, nos pirogues et un marché.
 
-| Lot du plan | À Port-Épave |
-|---|---|
-| le palais, sur le point haut | **la Grande Épave** : un grand navire de toutes les époques échoué sur la colline, ponts superposés, coque noire de goudron, voiles noires en lambeaux, lanternes. Le palais du capitaine Coque-Noire |
-| le temple, au centre | la place des prises : une estrade à criée sous un portique de mâts, la grande cloche de Port-Épave, des tas de butin (caisses, cordages, filets, tonneaux) |
-| le marché | le marché aux prises : étals sous des voiles tendues, un treuil, une balance |
-| le port | le carénage : des navires couchés sur la grève, échafaudages, cabestans, quai de planches |
-| les remparts | une palissade de bordages et de mâts plantés, chemin de ronde de planches |
-| les tours | des mâts de hune plantés, leur nid-de-pie et une lanterne |
-| les portes | une porte faite de deux proues dressées l'une contre l'autre, sans figure de proue sculptée d'un peuple réel |
-| les maisons | des cabanes faites de morceaux de coques (bordages, sabords, une poupe retournée en toit), du linge, des lanternes vertes |
-| les ateliers | voilerie, corderie, forge de ferraille |
-| les champs | des potagers clos de filets, des chèvres |
-
-**Par âge** (la ville suit l'âge du village, au moins le Médiéval, comme aujourd'hui) :
-- **Médiéval** : bois, toile, cordages, lanternes à huile ;
-- **Industriel** : tôle rivetée, chaudières récupérées qui fument, une grue de mât de charge ; la gare devient un funiculaire de chargement vers le carénage, l'usine un chantier de démolition de navires ;
-- **Moderne** : conteneurs empilés en maisons, coques d'acier rouillé, projecteurs ; le gratte-ciel devient une tour de conteneurs ;
-- **Futuriste** : ferraille et néon vert pâle, drones de récupération ; l'arcologie devient une cité-épave, un empilement de coques sous une voile solaire rapiécée.
-
-Les lots de la campagne chez le rival en guerre (bastions, batterie du quai, casemates, canons, barbelés, radar) faits d'épaves : bastions de tonneaux et de bordages, canons de toutes les époques, casemates dans des coques retournées, radar sur un mât de la Grande Épave. Vaincue, Port-Épave passe par la ruine puis la reconstruction comme aujourd'hui. Sur « Faire d'eux des marins », la ville relevée prend nos drapeaux et des filets de pêche.
+On le **voit de loin** : le phare et les éperons dépassent les falaises, et le phare s'allume la nuit.
 
 ## 4. Les Écumeurs
 
-**Décision de l'auteur (11 déc. 2026, transposée)** : les pirates sont **humains**, et le capitaine s'appelle **Coque-Noire**.
+**Décisions de l'auteur gardées (11 déc. 2026)** : des pirates **humains**, et leur chef s'appelle **le capitaine Coque-Noire**.
 
 ### Qui ils sont
-Un équipage **humain, inventé, mêlé**, venu de tous les rivages. Ils ne viennent d'aucun pays et ne ressemblent à aucun peuple réel : leurs habits sont **faits de voiles rapiécées gris-vert et de cordages goudronnés**, et ils portent du **butin dépareillé** en guise d'armure (une casserole en casque, un seau, un bout de coque en bouclier). Ils sont **cartoon**, comme les démons : grosses bottes à revers, têtes rondes, nez forts, barbes en broussaille et moustaches, ventres ronds ou silhouettes en fil de fer, gestes larges. Leurs peaux sont de tons variés et mêlés, sans traits pris à un peuple réel. Plus de brume surnaturelle ni d'yeux qui luisent : ce ne sont plus des créatures d'un autre monde, mais des pillards qu'on peut combattre ou ramener à la raison.
+Un équipage **humain, inventé, mêlé**, venu de tous les rivages, **cartoon** : grosses bottes à revers, têtes rondes, nez forts, barbes en broussaille, ventres ronds ou silhouettes en fil de fer, gestes larges. Leurs habits sont **faits de voiles rapiécées gris-vert et de cordages goudronnés**, leur armure de **butin dépareillé** (une casserole en casque, un seau, un bout de coque en bouclier). Peaux de tons variés et mêlés, sans traits pris à un peuple réel. Un peu ridicules, jamais effrayants pour de vrai.
 
-Leur nom : **les Écumeurs** (EN « the Reavers »). Leur ville : **Port-Épave** (EN « Wreckport »). Leur chef : **le capitaine Coque-Noire** (EN « Captain Blackhull »), nommé d'après la coque noire de goudron de son navire, **la Grande Épave**, échouée sur la colline et devenue son palais.
+Leur nom : **les Écumeurs** (EN « the Reavers »). Leur chef : **le capitaine Coque-Noire** (EN « Captain Blackhull »), nommé d'après la coque noire de son navire. Leur repaire : **le Repaire de Coque-Noire** (EN « Blackhull's Den », question 6).
 
-### Ce qu'on évite (les garde-fous de la première version, gardés)
-- **La colonisation** : pas de galion à croix, pas d'uniforme ni de tricorne de marine, pas de conquistador, pas de mousquet de conquête, pas de pavillon d'un pays réel, pas de chaînes sur des gens, pas de verroterie ni de « troc » de dupes, pas de mission. Les Écumeurs ne s'installent pas chez les Marama : ils pillent et repartent.
-- **Pas d'enlèvement** : ils volent des choses, jamais des gens. Aucune scène de captifs.
-- **Un « mélange » fait de costumes réels** : pas de turban, de kimono, de coiffe de plumes, de sombrero, de pareu ni de tapa chez les Écumeurs. Tout ce qu'ils portent vient de la mer : toile de voile, cordage, filet, goudron, butin de métal.
-- **Les animaux respectés des Polynésiens** : aucun requin, tortue, raie, baleine, anguille ou pieuvre chez les méchants, ni en dessin, ni en mascotte, ni sur le drapeau, ni en trophée. Pas de harpon (il rappelle la chasse à la baleine).
-- **Les clichés de pirate** lourds : pas de rhum ni de bouteille, pas de crâne sur le drapeau, pas de planche, pas de perroquet, pas de jambe de bois ni de crochet. Un bandeau sur l'œil et un foulard suffisent.
-- **Le macabre** : pas d'os, pas de cages pendues. Les vaincus tombent et disparaissent comme les soldats des autres peuples.
-- **Les tatouages recopiés** : aucun chez les Écumeurs. Chez les Mahina et les Marama, seulement les frises génériques de la bible du peuple.
+**Coque-Noire** : le plus grand de tous. Long manteau taillé dans des voiles noires goudronnées, bicorne usé (pas de tricorne) à plume grise, barbe noire tressée de cordelettes et de petites lanternes, **un petit canon sanglé sur l'épaule**, un grand sabre. Le même à tous les âges.
 
-### Le drapeau et le blason
-Noir délavé, rapiécé, frangé. **Une arête de poisson blanche croisée avec un grappin** (« l'Arête et le Grappin »). Pas de crâne. C'est leur blason (`crest`) dans les cartes et le panneau « Peuples », et le drapeau de leurs navires et de Port-Épave. Le blason pirate de l'escorte (`pirateCrest`) devient celui-là dans une partie mahina.
+### Les garde-fous
+- **La colonisation** : pas de galion à croix, pas d'uniforme ni de tricorne de marine, pas de conquistador, pas de pavillon d'un pays réel, pas de chaînes sur des gens, pas de mission. Les Écumeurs ne s'installent pas chez nous : ils pillent et repartent.
+- **Pas d'enlèvement** : ils volent des choses, jamais des gens.
+- **Pas de costume réel** : ni turban, ni kimono, ni coiffe de plumes, ni sombrero, ni pareu, ni tapa. Tout vient de la mer : toile, cordage, filet, goudron, métal.
+- **Les animaux respectés des Polynésiens** : aucun requin, tortue, raie, baleine, anguille ou pieuvre chez les méchants (dessin, mascotte, drapeau, trophée). Pas de harpon.
+- **Les clichés lourds** : pas de rhum ni de bouteille, pas de crâne, pas de planche, pas de perroquet, pas de jambe de bois ni de crochet. Un bandeau sur l'œil et un foulard suffisent.
+- **Le macabre** : pas d'os, pas de cages pendues. Les vaincus tombent comme les soldats des autres peuples.
+- **Pas de tatouage** chez les Écumeurs.
 
-### Les soldats (rôles de `peopleSoldiers.ts`, une tenue par âge, mêmes statistiques)
-Dans les batailles, un ennemi prend la forme de notre troupe du même âge (`foeOf`) avec la tenue de son peuple : seuls le dessin et le nom changent.
+### Le drapeau
+Noir délavé, rapiécé, frangé, **une arête de poisson blanche croisée avec un grappin** (« l'Arête et le Grappin »). Pas de crâne. C'est leur blason dans les cartes et le panneau, et le pavillon de leurs navires et du repaire. Le blason pirate de l'escorte d'aujourd'hui (`pirateCrest`) devient celui-là dans une partie mahina.
+
+### Les soldats (une tenue par âge, mêmes statistiques)
+Dans les batailles, l'ennemi prend la forme de notre troupe du même âge (`foeOf`) : seuls le dessin et le nom changent.
 
 | Âge | Au corps à corps | Au tir |
 |---|---|---|
-| Médiéval | sabreur : gilet de toile goudronnée, large ceinture, sabre courbe, une poêle en bouclier | lanceur de grappins : chapeau mou, rouleau de corde, il fait tournoyer un grappin (le projectile reste celui du moteur, seul le dessin change) |
-| Industriel | cogneur : maillot rayé gris, bras énormes, une clé de chaudière | tireur au tromblon : manteau de toile cirée, tromblon évasé (pas de fusil d'une armée réelle) |
-| Moderne | docker en ciré gris-vert, gilet de liège, casque de chantier, gaffe | lanceur d'amarres : fusil lance-amarre de sauvetage, lunettes de plongée sur le front |
+| Médiéval | sabreur : gilet de toile goudronnée, sabre courbe, une poêle en bouclier | lanceur de grappins : chapeau mou, rouleau de corde |
+| Industriel | cogneur : maillot rayé gris, bras énormes, une clé de chaudière | tireur au tromblon : manteau de toile cirée |
+| Moderne | docker en ciré gris-vert, casque de chantier, gaffe | lanceur d'amarres : fusil lance-amarre, lunettes de plongée |
 | Futuriste | exo-armure de ferraille rivetée, néon vert pâle | canon à rivets sur l'épaule, masque de soudeur |
 
-**Le capitaine Coque-Noire**, le chef des batailles (`warlord`, `CHIEF_HP`, `EPIC_CHIEF`) : le plus grand de tous, cartoon. Long manteau taillé dans des voiles noires goudronnées, bicorne usé (pas de tricorne) à plume grise, barbe noire tressée de cordelettes et de petites lanternes, **un petit canon sanglé sur l'épaule**, un grand sabre. Le même à tous les âges : c'est sa silhouette qu'on reconnaît. Son cri, à mi-vie : il souffle dans une corne de brume.
+### Leurs navires
+Des **épaves rafistolées** : coques faites de plusieurs coques, voiles rapiécées grises et brunes, lanternes, le drapeau. Par âge : brigantin rapiécé, vapeur de tôle dépareillée à roues, vedettes rouillées, hydroglisseurs de ferraille. Aucune silhouette de navire de conquête reconnaissable. La caravelle et le boutre aux voiles noires d'aujourd'hui (`pirateLook`) deviennent le brigantin rapiécé dans une partie mahina.
 
-**Les Marama** au combat, nos alliés : les troupes mahina de l'âge (frondeurs, guerriers, puis les formes communes), avec la couleur des Marama.
+## 5. Les textes et la musique
 
-### La flotte
-- **Les navires des Écumeurs** (les batailles navales, le conflit vivant, l'escorte) : des **épaves rafistolées**, une coque faite de morceaux de plusieurs coques, voiles rapiécées grises et brunes, lanternes, le drapeau de l'Arête et du Grappin. Par âge, comme les navires des peuples : brigantin rapiécé (Médiéval), vapeur de tôle dépareillée à roues (Industriel), vedettes rouillées (Moderne), hydroglisseurs de ferraille et drones de récupération (Futuriste). Aucune silhouette de navire de conquête reconnaissable. Le caravelle et le boutre aux voiles noires de l'escorte d'aujourd'hui (`pirateLook`) deviennent le brigantin rapiécé.
-- **Les navires des Marama** : les navires de guerre mahina (`civWarship` : pirogue double de guerre, vapeur à balancier, catamaran à moteur), voiles et coques à leurs couleurs.
+Tous par `tr()` ou `localize`, l'anglais dans `src/i18n/en/` ([traduction.md](traduction.md)), **pas de « ; »**. Les textes de l'archipel ont une version « île des pirates », choisie d'après la carte de la partie (section 6), pas d'après le peuple joué.
 
-## 5. La cinématique d'arrivée, les textes, la musique
-
-### La cinématique d'arrivée
-**Le film** de la traversée est l'affaire de la session qui refait les cinématiques mahina (`src/ui/voyage.ts`, `src/voyageCine.ts`) : il faut seulement qu'il finisse en mer, sans montrer d'île, pour que le survol prenne la suite.
-
-**Le survol en direct** (`VOY_ACT2`, mêmes durées, `voyageStage.ts`), trois plans :
-1. **L'île des Marama** (7 s) : la ville vue de la mer, du marae vers le port des pirogues, d'où sortent deux pirogues doubles. Bandeau : « Une île sœur · Les Marama, nos cousins de la pirogue perdue ».
-2. **L'île des Écumeurs** (7 s) : Port-Épave vue de la mer, de la Grande Épave sur sa colline vers le carénage, d'où sortent deux navires rapiécés. Bandeau : « Port-Épave · Le repaire du capitaine Coque-Noire ».
-3. **Les flottes** (7 s) : trois pirogues des Marama et trois navires des Écumeurs s'avancent les uns vers les autres au milieu du bras de mer. Bandeau : « Les pirogues contre les voiles noires · Les Écumeurs pillent nos cousins ».
-4. **Le retour** au village, sans bandeau.
-
-Pas de film Flow pour les pirates dans un premier temps (question 7).
-
-### Les textes
-Tous passent par `tr()` ou `localize`, l'anglais dans `src/i18n/en/` ([traduction.md](traduction.md)). **Pas de « ; »**, en français comme en anglais. Les textes de l'archipel nomment les peuples par `peopleName` et `isleName` : beaucoup changeront seuls. Les autres (cartes, feuille de route, bannières, nouvelles des batailles, Jeux, imprévus de la diplomatie) ont leur version pirate, choisie d'après la distribution de l'archipel (section 6), pas d'après le peuple joué.
-
-| Aujourd'hui | Mahina (FR) | EN |
+| Aujourd'hui | Partie mahina (FR) | EN |
 |---|---|---|
-| les Sablais, l'île des Sables | les Écumeurs, l'île des Écumeurs | the Reavers, the Reavers' Isle |
-| les Jadéens, l'île de Jade | les Marama, l'île de Marama | the Marama, Marama Isle |
-| le conflit des deux îles | les Écumeurs de Port-Épave | the Reavers of Wreckport |
-| la ville rivale, le palais | Port-Épave, la Grande Épave | Wreckport, the Great Hulk |
+| les deux îles, l'île des Sables, l'île de Jade | l'île des Écumeurs | the Reavers' Isle |
+| les Sablais, les Jadéens | les Écumeurs | the Reavers |
+| la ville rivale, le palais | le repaire, la Grande Épave | the den, the Great Hulk |
 | le chef rival | le capitaine Coque-Noire | Captain Blackhull |
-| la bataille des deux îles | la bataille de Port-Épave | the battle of Wreckport |
-| le port de l'île de Jade (bataille) | le carénage de Port-Épave | the Wreckport careenage |
-| la tour du rempart | le mât de guet du rempart | the rampart lookout mast |
-| la trêve des deux îles | le pacte de la passe | the Pact of the Pass |
-| les Jeux des îles | la Grande Régate des îles | the Great Island Regatta |
-| reconstruire leur ville, le tribut | faire d'eux des marins, rendre les prises | make sailors of them, return the plunder |
+| la bataille des deux îles | la bataille du repaire | the battle of the den |
+| le bras de mer | la passe | the pass |
+| le port de l'île (bataille) | le mouillage extérieur | the outer anchorage |
+| la tour du rempart | la tour à canons de l'éperon | the spur gun tower |
+| reconstruire leur ville, le tribut | faire de la crique notre port, reprendre le butin | make the cove our port, take back the plunder |
 
-Où sont les textes : `ui/diploChoice.ts`, `sim/diploRoad.ts`, `sim/peoples.ts`, `ui/peoples.ts`, `ui/ways.ts`, `sim/isleMissions.ts`, `sim/missions.ts` (`envoys`, `truce`, `allywar`, `gamesBid`), `sim/events.ts` (imprévus de la diplomatie), `sim/islandGames.ts`, `sim/navalBattle.ts`, `main.ts` (bannières), `voyageCine.ts` (bandeaux du survol). L'inventaire exact se fait au début de la vague 1.
+La musique : rien d'obligatoire. Pour un air pirate dans les batailles contre les Écumeurs, la sélection reste (Kevin MacLeod, CC BY 4.0, rien de téléchargé) : [Netherworld Shanty](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Netherworld%20Shanty.mp3), [Celtic Impulse](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Celtic%20Impulse.mp3), [Mischief Maker](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Mischief%20Maker.mp3).
 
-### La musique
-Rien d'obligatoire : les batailles de l'archipel et la trêve gardent leurs morceaux. Si l'auteur veut un air pirate pour les batailles contre les Écumeurs, la sélection de la première version reste bonne (Kevin MacLeod, CC BY 4.0, rien de téléchargé) : « Netherworld Shanty » (accordéon, flûte, marche cartoon sans paroles) et « Celtic Impulse » (air folk entraînant) pour les batailles, « Mischief Maker » en réserve. Liens d'écoute : [Netherworld Shanty](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Netherworld%20Shanty.mp3), [Celtic Impulse](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Celtic%20Impulse.mp3), [Mischief Maker](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Mischief%20Maker.mp3).
+## 6. La sauvegarde
 
-## 6. Ce qui ne change pas, et la sauvegarde
+- **Un champ nouveau**, la sorte d'archipel, posé une fois pour toutes par `expandWorld` : par exemple `isles.kind = 'pirates'` dans une partie mahina, absent ailleurs. C'est lui, pas le peuple, qui dit quelle carte et quels textes on voit.
+- Absent (toutes les parties d'aujourd'hui, et **les parties mahina déjà dans l'archipel**) : les deux îles rivales, la partie se recharge à l'identique.
+- L'île des Écumeurs garde, dans le code, la place d'un rival (`orient`), pour que la campagne, `camp`, `battle`, `retry`, `victors` et `wonAt` se relisent sans conversion. `ally` reste vide, `path` vaut toujours la guerre, `games` et les champs de la paix gardent leur valeur par défaut.
+- Le compte du butin se déduit des jours écoulés depuis l'arrivée (pas de champ), ou un petit compteur avec une valeur par défaut nulle.
+- Tests : une partie mahina pirate au milieu de la campagne se recharge à l'identique. Une partie mahina sans le champ garde ses deux îles. Une carte pirate a une crique navigable reliée à la mer par la passe, une plage extérieure, et la gorge comme seul passage terrestre entre les deux.
 
-- **Les Enfers** : rien ne change, chez personne (le vol du bâton par les démons, le portail, les zones, le roi, la fin, le bonus). Le bâton des Mahina reste dessiné en bâton d'orateur sculpté, comme le dit la bible du peuple ([civ-polynesiens.md](civ-polynesiens.md)) : c'est l'affaire de ce chantier-là, pas de celui-ci.
-- **Les règles et les chiffres de l'archipel** : chapitres (`sagaSteps`), conditions d'âge (`chapterItem`), arrivée tardive, bac à sable, campagne, batailles (`OURS`, `FOES`, `EPIC_*`, `CORPS`, `RAID_*`), batailles navales, avantages des visites (`BOON_MAX`), risque des pourparlers, Jeux (`DELIVERIES`, `HOST_DAYS`, l'or), paix des vainqueurs, tribut, concession et tête de pont, cosmodrome. Les tests d'équilibre (`batailleArchipel`, `campagneIle`, `batailleNavale`, `jeuxDesIles`, `saga`) restent tels quels, et tournent une fois de plus avec la distribution pirate.
-- **Les Ceioniens** : rien ne change chez eux.
-- **La sauvegarde** : **un seul champ nouveau**, la distribution de l'archipel, posée une fois pour toutes quand la carte s'agrandit (`expandWorld`) : par exemple `isles.cast = 'pirates'` pour une partie mahina, absent pour les autres. C'est lui, pas le peuple joué, qui dit quelles îles on voit : une partie ne change jamais d'îles en cours de route.
-  - Absent (toutes les parties d'aujourd'hui, et les **parties mahina déjà dans l'archipel**, au bac à sable) : les Sablais et les Jadéens, la partie se recharge à l'identique (question 5).
-  - Les ids gardent leur sens de place sur la carte : `orient` est l'île sèche (les Écumeurs), `asie` l'île humide (les Marama). `diplo.ally`, `diplo.met`, `camp`, `games`, `victors` se relisent sans conversion.
-  - Les clés de cache des villes, des soldats et des navires portent la distribution, comme `townModel` porte le peuple.
-  - Un test : une partie mahina aux pirates, au milieu de la campagne (la plage et le port tenus, une sortie annoncée), se recharge à l'identique. Une partie mahina sans le champ garde ses Sablais et ses Jadéens.
+## 7. Les vagues
 
-## 7. L'inventaire et les vagues
+Tout derrière un interrupteur (`PIRATE_ISLE`, faux) jusqu'à la dernière vague. Chaque vague se fusionne seule, finit avec `npx tsc --noEmit` et `npx vitest run` verts, sa planche montrée à l'auteur, une seconde passe de détails.
 
-Tout passe derrière un interrupteur (`PIRATE_ISLES`, faux) jusqu'à la dernière vague : on ne montre pas des Écumeurs dans une ville à coupoles. Chaque vague se fait sur la branche du chef de chantier, se fusionne seule et laisse le jeu jouable. Chaque vague finit avec `npx tsc --noEmit` et `npx vitest run` verts, sa planche montrée à l'auteur, une seconde passe de détails, et tout commité.
+1. **L'île** : le générateur (crique, falaises, passe, éperons, plage extérieure, gorge), la sorte d'archipel dans la sauvegarde, la tête de pont posée dessus. Critère de fin : captures de cinq graines, la crique toujours navigable, la passe et la gorge toujours ouvertes, images par seconde comme l'archipel d'aujourd'hui.
+2. **Le récit et les règles** : la voie unique, les étapes et leurs textes, la carte d'annonce, les pillages en décor et en nouvelles, le compte du butin, le panneau à une fiche, les visites déplacées, le cosmodrome sur notre île, en français et en anglais. Critère de fin : les tests d'équilibre (`batailleArchipel`, `campagneIle`, `batailleNavale`, `saga`) verts avec la carte pirate, aucun texte ne parle d'allié, de Sablais ou de Jadéens.
+3. **Le repaire** : port-forteresse sur pilotis, Grande Épave, passerelles, tours, phare, remparts, ruines, par âge, avec ruine et reconstruction. Critère de fin : planche par âge et par état, budgets de triangles.
+4. **L'équipage et les navires** : les tenues par âge, Coque-Noire, les navires, le conflit vivant (pillards et patrouilles). Critère de fin : planche des soldats avec deux soldats mahina pour l'échelle, la bataille du repaire en jeu, images par seconde égales à celles de la bataille des deux îles.
+5. **L'arrivée et l'ouverture** : le survol, l'interrupteur ouvert. Critère de fin : un essai complet en jeu, son coupé (skill `essai-en-jeu`), d'« Explorer le monde » à la chute du repaire, et une partie européenne qui n'a pas bougé.
 
-**Vague 1 : la distribution, les noms et les textes**
-- Le champ `isles.cast` (posé par `expandWorld` d'après le peuple, l'interrupteur ouvert), relu, sauvegardé. `peopleName`, `isleName`, les blasons (`crest` : l'Arête et le Grappin, le blason des Marama) selon la distribution.
-- La carte de rencontre (ou le choix du camp, selon la question 1).
-- Tous les textes de l'archipel en version pirate, français et anglais (section 5).
-- Tests : la sauvegarde (section 6) ; aucun texte de l'archipel pirate ne dit « Sablais », « Jadéens », « Sables », « Jade », « mosquée » ou « pagode » (et pas de « ; ») ; les chapitres et les batailles donnent les mêmes résultats avec les deux distributions.
+## 8. Les questions à l'auteur
 
-**Vague 2 : le village des Marama**
-- L'aiguillage des lots du plan vers les modèles mahina, les couleurs des Marama, les lots de la campagne chez l'allié au style mahina, la concession au style mahina.
-- Critère de fin : planche de la ville par âge (Médiéval à Futuriste), budgets de triangles et images par seconde comme les villes d'aujourd'hui.
-
-**Vague 3 : Port-Épave**
-- Les modèles de Port-Épave par âge (section 3), la Grande Épave, les repères des âges récents, les états de ruine et de reconstruction, les lots de la campagne chez le rival en guerre.
-- Critère de fin : planche par âge et par état, budgets de triangles, images par seconde.
-
-**Vague 4 : l'équipage et la flotte**
-- Les tenues des Écumeurs par âge, le capitaine Coque-Noire, la couleur des Marama au combat, les navires des Écumeurs par âge, le conflit vivant (escarmouches, incursions, commerce, patrouilles) et l'escorte.
-- Critère de fin : planche des soldats avec deux soldats mahina pour l'échelle (vérifier qu'aucun Écumeur ne se lit comme un peuple réel), une bataille de chaque sorte vue en jeu, images par seconde de la bataille de Port-Épave égales à celles de la bataille des deux îles.
-
-**Vague 5 : l'arrivée, la Régate, l'interrupteur**
-- Le survol de l'arrivée (section 5), la cinématique de la trêve, la cérémonie de la Régate (trois flottes), la musique si l'auteur en veut une.
-- L'interrupteur ouvert.
-- Critère de fin : un essai complet en jeu, son coupé (skill `essai-en-jeu`), d'« Explorer le monde » à la fin de chaque voie dans une partie mahina (au bac à sable pour aller vite), et une partie européenne qui n'a pas bougé.
-
-## 8. Les questions à trancher par l'auteur
-
-1. **Deux voies ou une seule ?** La grande question. Trois réponses possibles :
-   - **a. Une seule voie : la guerre aux Écumeurs.** Plus simple, plus lisible (des pirates, on les combat). Mais on perd la moitié de l'aventure (la trêve, le commerce, la Régate), et le joueur n'a plus de choix.
-   - **b. Deux voies, toujours aux côtés des Marama : combattre les Écumeurs ou les amadouer.** La guerre comme aujourd'hui, ou la paix : un pacte, le commerce, puis la Grande Régate où les Écumeurs deviennent le troisième peuple de l'archipel. Le choix de l'allié disparaît (les Marama sont nos cousins), remplacé par une carte de rencontre.
-   - **c. Comme aujourd'hui, choisir son camp : les Marama ou les Écumeurs.** Le code le permet déjà. Mais s'allier aux pirates, c'est mener la guerre contre nos propres cousins, qui n'ont rien fait : le récit ne tient plus, et le ton non plus.
-   **Ma recommandation : b.** Elle garde toute l'ampleur d'aujourd'hui (deux voies, six chapitres), elle offre une fin sans violence, et elle laisse aux pirates leur chance d'être des marins honnêtes, ce qui va avec le côté cartoon.
-2. **Le peuple ami** : des cousins mahina (les Marama), dessinés avec les modèles mahina déjà faits, ou un peuple nouveau avec ses propres modèles ? **Ma recommandation : les cousins.** Le récit des retrouvailles est fort, et c'est beaucoup moins de travail. Le risque : une ville qui ressemble trop à la nôtre. Les couleurs et le blason l'en distinguent.
-3. **Quelle île est à qui ?** Les Écumeurs sur l'île sèche et rocheuse (où sont les Sablais), les Marama sur l'île humide (où sont les Jadéens). **Ma recommandation : ainsi**, l'arête rocheuse va aux pirates, la ria et le lagon aux cousins.
-4. **Les noms** : les Marama et l'île de Marama, les Écumeurs, Port-Épave, le capitaine Coque-Noire, la Grande Épave (maintenant son palais), le pacte de la passe, la Grande Régate des îles. Le blason des Marama : à dessiner (une lune et une pirogue, aux couleurs des Mahina inversées ?). **Ma recommandation : les garder** sauf avis contraire.
-5. **Les parties mahina déjà dans l'archipel** (seulement au bac à sable : le peuple n'est pas ouvert à tous) : elles gardent les Sablais et les Jadéens, ou elles passent aux pirates ? **Ma recommandation : elles les gardent.** Changer d'îles au milieu d'une campagne casserait ce qu'on y a bâti, et ces parties sont rares.
-6. **Le trophée de la guerre** : l'obélisque de la victoire devient, dans une partie mahina aux pirates, **la cloche de la Grande Épave** sur un portique de mâts (ce qui se transpose de la décision 8 du matin, même effet) ? **Ma recommandation : oui.**
-7. **Un film pour les pirates ?** Rien dans un premier temps : le survol en direct les montre. Un film Flow de la chute de Port-Épave pourrait venir plus tard. **Ma recommandation : pas de film pour l'instant.**
-8. **Ouvrir les Mahina à tous** : la décision 6 du matin les liait à la vague 1 de l'ancienne bible. Les Enfers ne changeant plus, une partie mahina est complète sans les pirates (elle aurait les Sablais et les Jadéens tant que l'interrupteur est fermé). **Ma recommandation : ouvrir les Mahina quand leur chantier à eux est prêt**, sans attendre les pirates, qui arriveront comme un bonus.
-9. **La musique** : un air pirate pour les batailles contre les Écumeurs, ou les morceaux d'aujourd'hui ? La sélection est en section 5. **Ma recommandation : écouter « Netherworld Shanty » d'abord.**
+1. **Une seule voie ?** Sans allié, la paix d'aujourd'hui (trêve, commerce, Jeux) n'a plus de sens. On peut garder une voie douce (amadouer les Écumeurs) ou n'en garder qu'une. **Ma recommandation : la guerre seule**, comme le dit l'auteur (« les pirates volent et pillent »). Les batailles restent gagnables sans ordres, et la fin garde son côté doux : « Faire de la crique notre port ».
+2. **Les pillages coûtent-ils quelque chose ?** **Ma recommandation : non**, rien ne quitte nos stocks. Les pillages sont du décor, des nouvelles et un compte du butin qu'on reprend à la fin, et chasser un pillard rapporte un peu d'or. C'est la règle « que du bonus, jamais de malus ».
+3. **L'escorte du convoi**, aujourd'hui une étape de la paix, part avec elle. On pourrait la reprendre en étape facultative (escorter nos pêcheurs contre les pillards). **Ma recommandation : la laisser partir** pour la première livraison.
+4. **Le trophée** : la cloche du repaire à la place de l'obélisque, même effet ? **Ma recommandation : oui.**
+5. **La taille de l'île** : comme une île rivale d'aujourd'hui (la moitié de la nôtre), ou plus grande puisqu'elle est seule ? **Ma recommandation : un peu plus grande** (environ 1,3 fois), pour que la crique, les falaises et la plage tiennent sans tasser le repaire.
+6. **Les noms** : les Écumeurs, le capitaine Coque-Noire, le Repaire de Coque-Noire, la Grande Épave, la passe, la gorge. **Ma recommandation : les garder** sauf avis contraire.
 
 ## 9. Les retours de l'auteur
 
-- 11 déc. 2026, première version (l'histoire des Enfers habillée en Mer d'Ombre) : **abandonnée** le jour même, après un malentendu. L'auteur : « on laisse les enfers tels quels et au lieu d'avoir le conflit entre les deux îles, là on met les pirates avec une île de pirates et tout, et une aventure comme le conflit des deux îles ».
-- Ce qui reste des décisions de ce matin :
-  - **Décision 1** (les pirates sont des humains) : **vaut toujours**, avec les mêmes garde-fous (section 4).
-  - **Décision 2** (on garde le bâton du fondateur, dessiné en bâton d'orateur et planté par le chef dans le sable à la fin du plan 2 de l'ouverture mahina) : **vaut toujours**, mais relève de la bible du peuple et des cinématiques, plus de celle-ci. Les monuments du bâton mahina dessinés puis jetés avec la vague 1 de l'ancienne version sont gardés hors du dépôt, dans les notes du manager (`vague1-abandonnee/`), pour qui les reprendra.
-  - **Décision 3** (le portail et la fin s'habillent) : **ne vaut plus**. Le portail et la fin restent neutres, les mêmes que chez les Ceioniens.
-  - **Décision 4** (le capitaine Coque-Noire garde son nom) : **se transpose** au chef de Port-Épave.
-  - **Décision 5** (un film Flow pour la chute du capitaine) : **ne vaut plus**. Il n'y a plus de chute du capitaine aux Enfers (question 7 pour un film de Port-Épave).
-  - **Décision 6** (ouvrir les Mahina après la vague 1) : à revoir, voir la question 8.
-  - **Décision 7** (la musique : écouter d'abord) : la sélection reste, réduite aux batailles (question 9).
-  - **Décision 8** (la cloche de la Grande Épave en trophée, la forge des épaves en récompense) : **ne vaut plus** pour les Enfers (la couronne et la forge infernale restent). La cloche se transpose peut-être en trophée de la guerre aux pirates (question 6).
+- 11 déc. 2026, première version (les Enfers habillés en Mer d'Ombre) : abandonnée. « On laisse les enfers tels quels. »
+- 11 déc. 2026, deuxième version (a3978c11 : les Marama, nos cousins, et les Écumeurs à la place des deux îles, deux voies) : abandonnée. « Il faut réinventer le truc, on fait une seule île pirate un peu comme dans Anno […] les pirates volent et pillent. Ils doivent avoir une île dans leur DA aussi, pas reprendre les îles d'avant. »
+- Ce qui reste des décisions du matin :
+  - les pirates humains (1) et le nom de Coque-Noire (4) : **gardés** ;
+  - le bâton du fondateur dessiné en bâton d'orateur (2) : **vaut toujours**, mais relève de la bible du peuple. Le travail jeté (le bâton et ses six monuments) est hors du dépôt, dans les notes du manager (`vague1-abandonnee/`) ;
+  - le portail et la fin habillés (3), le film de la chute du capitaine aux Enfers (5), la cloche et la forge des épaves aux Enfers (8) : **ne valent plus**. La cloche se transpose peut-être en trophée (question 4) ;
+  - ouvrir les Mahina à tous après la vague 1 (6) : à revoir, les pirates ne bloquant plus rien (une partie mahina sans eux a l'archipel d'aujourd'hui) ;
+  - la musique (7) : la sélection reste, pour les batailles seulement.
+- En suspens : le nom de notre peuple (« sept », « les septi »).
