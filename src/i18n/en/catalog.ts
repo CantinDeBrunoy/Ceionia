@@ -925,4 +925,6 @@ registerDict('catalog', {
   'Fare des conteurs': 'Storytellers’ fare',
   'Trilithe de la victoire': 'Victory trilithon',
   'Paepae des ancêtres': 'Ancestors’ paepae',
+  // les noms des Mahina, vague 7
+  'Arcologie-récif': 'Reef arcology', 'Remblai du pā': 'Pā earthwork', 'Porte du pā': 'Pā gate',
 });
