@@ -1,50 +1,50 @@
-# L'histoire des Mahina : la pagaie volée et les Écumeurs (la bible)
+# L'histoire des Mahina : le bâton volé et les Écumeurs (la bible)
 
 > Fichiers (rien n'est codé : cette bible prépare le chantier) : ce qu'il faudra habiller, `src/sim/staff.ts`, `src/render/founderStaff.ts`, `src/staffCine.ts`, `src/staffStage.ts`, `src/portalCine.ts`, `src/portalStage.ts`, `src/sim/hell.ts` (`DEMONS`), `src/world/hell.ts` (`HELL_ZONES`, sites), `src/render/battleUnits.ts` (`demonParts`), `src/render/hellView.ts`, `src/render/hellSites.ts`, `src/render/hellDecor.ts`, `src/render/hellCritters.ts`, `src/kingdomEnd.ts`, `src/kingdomStage.ts`, `src/ui/command.ts` (frise), `src/ui/staffIcon.ts`, `src/audio/audio.ts`, `src/i18n/data.ts` (`byCiv`), `src/i18n/en/war.ts`
 > Voir aussi : [civ-polynesiens.md](civ-polynesiens.md) (le peuple), [lore-enfers.md](lore-enfers.md) (le bâton et le vol), [enfers.md](enfers.md) (zones, bastions, base), [fin-du-royaume.md](fin-du-royaume.md) (le roi, la chute), [grand-choix.md](grand-choix.md), [portail-ile.md](portail-ile.md), [ouverture.md](ouverture.md), skill `nouvelle-civilisation`
 
-**État** (11 déc. 2026) : bible écrite, **à valider par l'auteur** avant toute ligne de code. Ses choix vont en section 9. Idée de l'auteur du 11 déc. 2026 : donner aux Mahina une autre histoire principale, avec des pirates.
+**État** (11 déc. 2026) : bible écrite, **à valider par l'auteur** avant toute ligne de code. Ses choix vont en section 8 (questions) et 9. Tranché le 11 déc. 2026 : **on garde le bâton du fondateur** (pas de pagaie). Idée de l'auteur du 11 déc. 2026 : donner aux Mahina une autre histoire principale, avec des pirates.
 
 **La règle** : que du bonus, jamais de malus. Dans une partie mahina, la descente aux Enfers devient une expédition dans l'archipel des pirates. **Tout est habillage** : les mêmes zones, les mêmes bastions, les mêmes unités avec les mêmes statistiques, les mêmes coûts, le même bonus. Le code garde ses noms (`hell`, `demon`, `staff`, `king`). Les Ceioniens (Europe) gardent les Enfers, rien ne change pour eux.
 
 ## 0. L'idée en une phrase
 
-**La nuit, des pillards de la brume volent la pagaie du fondateur, celle qui a guidé les premiers Mahina jusqu'à l'île. Pour la reprendre, la flotte passe l'arche de l'île au large et traverse la Mer d'Ombre, un archipel d'épaves et de récifs, jusqu'au repaire du capitaine Coque-Noire.**
+**La nuit, des pillards de la brume volent le bâton du fondateur, planté dans le sable par le chef des premiers Mahina le jour où leurs pirogues ont touché l'île. Pour la reprendre, la flotte passe l'arche de l'île au large et traverse la Mer d'Ombre, un archipel d'épaves et de récifs, jusqu'au repaire du capitaine Coque-Noire.**
 
-Pourquoi ça colle au peuple : les Mahina sont des navigateurs de nuit (« la lune »). Le nouveau film d'ouverture les montre arriver en pirogues doubles (décidé le 11 déc. 2026). La relique devient donc l'outil du voyage, et l'ennemi vient de la mer, là où les Mahina sont chez eux. La lune sert de fil : la brume des Écumeurs la cache, et elle revient quand le capitaine tombe.
+Pourquoi ça colle au peuple : les Mahina sont des navigateurs de nuit (« la lune »). Le nouveau film d'ouverture les montre arriver en pirogues doubles (décidé le 11 déc. 2026). Le bâton reste le même que chez les Ceioniens (son nom, ses règles, son bonus), et l'ennemi vient de la mer, là où les Mahina sont chez eux. La lune sert de fil : la brume des Écumeurs la cache, et elle revient quand le capitaine tombe.
 
 ## 1. Le récit moment par moment, en face des Enfers
 
 | Moment | Ceioniens (aujourd'hui) | Mahina (à faire) |
 |---|---|---|
-| La fondation | le chef des nomades plante son bâton au bord de la rivière | le premier navigateur tire sa pirogue sur le sable et **plante sa pagaie de gouverne** devant elle (nouveau film d'ouverture). Bandeau du direct : « Ici, le navigateur planta sa pagaie » |
-| La relique sur la place | le bâton sur son monument, habillé à la mode de l'âge | la pagaie sur son monument mahina, à chaque âge (ci-dessous) |
-| Le grand choix | « Sous la grande place, la terre gronde… » | « Au large, la brume monte sur le lagon. L'arche de l'île au large s'éveille… » La carte de la voie seule et l'onglet « Grands choix » disent que la brume rôde autour de la pagaie |
-| Le vol | un chef démon sort d'une faille sous la place et arrache le bâton | à la nuit, la brume roule depuis le lagon et cache la lune. Un navire rapiécé glisse dans le lagon. Le second du capitaine (crabe-sabre) arrache la pagaie, la brume se retire avec lui |
+| La fondation | le chef des nomades plante son bâton au bord de la rivière | les pirogues doubles touchent la plage, et à la fin du plan 2 du nouveau film d'ouverture, **le chef plante son bâton dans le sable**. Bandeau du direct : « Ici, le chef planta son bâton » (inchangé) |
+| La relique sur la place | le bâton sur son monument, habillé à la mode de l'âge | le bâton sur son monument mahina, à chaque âge (ci-dessous) |
+| Le grand choix | « Sous la grande place, la terre gronde… » | « Au large, la brume monte sur le lagon. L'arche de l'île au large s'éveille… » La carte de la voie seule et l'onglet « Grands choix » disent que la brume rôde autour du bâton |
+| Le vol | un chef démon sort d'une faille sous la place et arrache le bâton | à la nuit, la brume roule depuis le lagon et cache la lune. Un navire rapiécé glisse dans le lagon. Le second du capitaine (crabe-sabre) arrache le bâton, la brume se retire avec lui |
 | La traversée | le portail aux runes, le tourbillon violet puis rouge, le canyon de lave | la grande pirogue double passe sous l'arche, entre dans un mur de brume qui tourne en remous, et débouche sur la Mer d'Ombre : récifs, épaves, fort-épave aux voiles noires |
 | Le monde | sept zones de cavernes | sept zones d'un archipel d'épaves (section 3) |
-| Le chef | le roi démon, sur son trône, brandit le bâton | le capitaine Coque-Noire, bernard-l'ermite géant dont la coquille est une proue de navire, tient la pagaie dans sa pince |
+| Le chef | le roi démon, sur son trône, brandit le bâton | le capitaine Coque-Noire, bernard-l'ermite géant dont la coquille est une proue de navire, tient le bâton dans sa pince |
 | La reconquête | le roi tombe, la citadelle s'effondre, la lave engloutit le royaume | le capitaine tombe, la Grande Épave sombre, la brume se lève et **la lune revient** |
-| Le retour | le bâton remonte de terre sur la place dans une gerbe dorée | la pagaie remonte sur son monument dans la même gerbe dorée, sous la lune. Bandeau : « La pagaie du fondateur revient sur la place » |
+| Le retour | le bâton remonte de terre sur la place dans une gerbe dorée | le bâton remonte sur son monument dans la même gerbe dorée, sous la lune. Bandeau : « Le bâton du fondateur revient sur la place » (inchangé) |
 
-### La relique : la pagaie du fondateur
-Une pagaie de gouverne de grande pirogue, plus haute qu'un habitant (comme le bâton, `STAFF_K` = 0,8, deux habitants de haut). Pale large en forme de feuille, gravée d'une frise de chevrons et de vagues (tapa, jamais un tatouage recopié). Manche ligaturé de fibre noire et rouge, poignée en croissant de lune, **une perle de nacre** au collet qui luit la nuit (elle remplace la pierre bleue du bâton : on la repère de loin). Elle ne change pas d'un âge à l'autre.
+### La relique : le bâton du fondateur
+**Décision de l'auteur (11 déc. 2026) : on garde le bâton.** Même nom, même état (`World.staff`), même bonus, même icône (`staffIcon.ts`). Comme le dit la bible du peuple ([civ-polynesiens.md](civ-polynesiens.md), section 5), il est dessiné dans une partie mahina comme un **bâton d'orateur sculpté**, à la même taille (`STAFF_K` = 0,8, deux habitants de haut) : bois sombre gravé d'une frise de chevrons et de vagues (tapa, jamais un tatouage recopié), ligatures de fibre noire et rouge, deux plumes, et la même pierre bleue qui luit la nuit au sommet (on le repère de loin, et l'icône reste juste). Il ne change pas d'un âge à l'autre.
 
-La légende dite en jeu, une phrase : « Celui qui tient la pagaie retrouve toutes les îles. » C'est la raison du vol : les Écumeurs veulent toutes les îles à piller.
+La légende dite en jeu, une phrase : « Tant que le bâton se dresse sur la place, le village garde sa terre. » C'est la raison du vol : les Écumeurs pillent tout ce qui fait tenir une île.
 
 Le monument suit l'âge **du modèle** de la place (`plaza.age`), comme aujourd'hui, à la même place (`STAFF_SLOTS`) :
 
-| Âge | Monument mahina | Vide (pagaie volée) |
+| Âge | Monument mahina | Vide (bâton volé) |
 |---|---|---|
-| 0 Premiers Rivages | plantée dans le sable devant une petite pirogue tirée au sec, cercle de coquillages et de galets, feuilles de ti, une calebasse | le trou dans le sable, les coquillages éparpillés |
-| 1 Chefferies | dressée sur un petit paepae de basalte entre deux pierres levées, une natte, une guirlande de feuilles, une lampe de bancoulier | les deux pierres et la natte, la lampe éteinte |
-| 2 Grands Voyages | liée contre un poteau sculpté sous un petit toit de palmes, ligatures noires et rouges, deux fanions de tapa | les ligatures coupées qui pendent |
+| 0 Premiers Rivages | planté dans le sable devant une petite pirogue tirée au sec, cercle de coquillages et de galets, feuilles de ti, une calebasse | le trou dans le sable, les coquillages éparpillés |
+| 1 Chefferies | dressé sur un petit paepae de basalte entre deux pierres levées, une natte, une guirlande de feuilles, une lampe de bancoulier | les deux pierres et la natte, la lampe éteinte |
+| 2 Grands Voyages | lié contre un poteau sculpté sous un petit toit de palmes, ligatures noires et rouges, deux fanions de tapa | les ligatures coupées qui pendent |
 | 3 Vapeur | dans une vitrine de bois peint sur un socle de chaux de corail, plaque de laiton, petite grille | la vitrine ouverte, une vitre brisée |
-| 4 Lagons | sous un pavillon de côtes de bois lamellé, posée sur un lutrin, spot, cordon | le lutrin vide sous le spot |
-| 5 Cités-Récifs | elle flotte au centre d'un anneau du compas d'étoiles en néon violet, au-dessus d'un bassin de nacre | l'anneau éteint, le bassin sombre |
+| 4 Lagons | sous un pavillon de côtes de bois lamellé, posé sur un lutrin, spot, cordon | le lutrin vide sous le spot |
+| 5 Cités-Récifs | il flotte au centre d'un anneau du compas d'étoiles en néon violet, au-dessus d'un bassin de nacre | l'anneau éteint, le bassin sombre |
 
 ### Les textes qui disent le but (en face de [lore-enfers.md](lore-enfers.md), point 5)
-Le film du portail : « L'arche s'éveille · Au-delà, la pagaie volée ». La bannière d'arrivée : « La pagaie du fondateur est tout au fond, dans la pince du capitaine Coque-Noire. » La frise nomme la dernière zone « La pagaie » avec l'icône de la pagaie (halo de nacre qui bat). L'objectif final : « Couler la Grande Épave et reprendre la pagaie ».
+Le film du portail : « L'arche s'éveille · Au-delà, le bâton volé ». La bannière d'arrivée : « Le bâton du fondateur est tout au fond, dans la pince du capitaine Coque-Noire. » La frise nomme la dernière zone « Le bâton » avec l'icône du bâton (inchangée, halo bleu qui bat). L'objectif final : « Couler la Grande Épave et reprendre le bâton ».
 
 ## 2. Les Écumeurs
 
@@ -77,9 +77,9 @@ Mêmes ids (`DemonKind`), mêmes `DEMONS` (vie, dégâts, portée, allure, caden
 | diablotin (`imp`) | 30, 4, 0,5 | crabillon | crab-scamp | petit crabe rouge à foulard, un couteau dans la pince. Il court de côté (au lieu de flotter) |
 | brute (`brute`) | 130, 14, 0,6 | homard cogneur | brawler lobster | gros homard qui frappe avec une petite ancre |
 | archer de braise (`archer`) | 40, 7, 6 | crevette-pistolet | pistol shrimp | crevette au bandana, sa pince claque un jet d'eau (le projectile : une bulle qui éclate, pas de feu) |
-| démon-chef (`chief`) | 220, 16, 0,7 | crabe-sabre | sabre crab | crabe violoniste dont la grande pince est un sabre, gilet et foulard. C'est le second du capitaine, celui du vol |
+| démon-chef (`chief`) | 220, 16, 0,7 | crabe-sabre | sabre crab | crabe violoniste dont la grande pince est un sabre, gilet et foulard. C'est le second du capitaine, celui qui arrache le bâton |
 | gardien de la zone (`guardian`) | 650, 28, 0,9 | crabe-araignée | spider crab | crabe aux longues pattes, carapace couverte d'algues, une cloche de navire sur le dos |
-| roi des Enfers (`king`) | 1600 × 2,8, 40 × 1,35, 1,2 | capitaine Coque-Noire | Captain Blackhull | bernard-l'ermite géant dans une **proue de navire** en coquille (figure de proue brisée, hublots, un petit mât au drapeau). La pagaie dans sa grande pince. Un bicorne usé, pas un tricorne |
+| roi des Enfers (`king`) | 1600 × 2,8, 40 × 1,35, 1,2 | capitaine Coque-Noire | Captain Blackhull | bernard-l'ermite géant dans une **proue de navire** en coquille (figure de proue brisée, hublots, un petit mât au drapeau). Le bâton dans sa grande pince. Un bicorne usé, pas un tricorne |
 | garde d'élite (`elite`) | 300, 18, 0,8 | garde de la Coque | Hull guard | bernard-l'ermite casqué d'une marmite, coquille de tonneau cerclé |
 | golem de lave (`golem`, Médiéval) | 340, 24, 0,8 | colosse de bernacles | barnacle colossus | tas de rochers et de bernacles qui marche, des cordages pendus |
 | démon cornu (`horned`, Industriel) | 620, 36, 0,9 | crabe-cuirassé | ironclad crab | gros crabe à plaques rivetées et petite chaudière qui fume dans le dos |
@@ -158,22 +158,24 @@ Inchangée : elle est déjà mahina aux âges 1 et 2 ([civ-polynesiens.md](civ-p
 
 ## 4. Les films à refaire
 
+**L'ouverture mahina** (chantier à part, déjà décidé dans [civ-polynesiens.md](civ-polynesiens.md), section 10) : ce récit lui demande une seule chose. À la fin du plan 2, quand les pirogues doubles ont touché la plage, **le chef plante son bâton dans le sable** (un bâton d'orateur sculpté, comme sur la place). Le direct qui suit garde son bandeau « Ici, le chef planta son bâton ».
+
 Méthode de l'auteur (Google Flow gratuit, 720p, 50 crédits par jour) : **d'abord une image fixe** (gratuite) faite avec les références, **puis l'animer** en la donnant comme image de départ. Plans de 8 s. Puis la recette de [lore-enfers.md](lore-enfers.md), « La vidéo » : images en PNG 1280 × 720, Real-ESRGAN ×2, remontage 1920 × 1080 à 24 images/s, fondus, WebM VP9 (`out_range=tv`, `-color_range tv`) et MP4 H.264, muets, sous 25 Mio chacun.
 
-**Les références** : de vrais modèles du jeu sur fond crème, rendus au studio (`.claude/studio/`) : la pagaie seule, son monument de l'âge 1, la place des danses mahina, le crabe-sabre, deux crabillons, le capitaine, un fort-épave, la grande pirogue double. À faire à la vague 2, rangées dans `.claude/maquettes-hud/pirates/` (hors dépôt). Leçon du vol des Ceioniens : Veo raccorde mal des plans faits à part et perd l'objet dès qu'il y a de l'action. Donc **peu de plans**, et le plan d'action part d'une image où la pagaie est déjà dans la pince.
+**Les références** : de vrais modèles du jeu sur fond crème, rendus au studio (`.claude/studio/`) : le bâton mahina seul, son monument de l'âge 1, la place des danses mahina, le crabe-sabre, deux crabillons, le capitaine, un fort-épave, la grande pirogue double. À faire à la vague 2, rangées dans `.claude/maquettes-hud/pirates/` (hors dépôt). Leçon du vol des Ceioniens : Veo raccorde mal des plans faits à part et perd l'objet dès qu'il y a de l'action. Donc **peu de plans**, et le plan d'action part d'une image où la pagaie est déjà dans la pince.
 
 ### Le vol (`STAFF_FILM` de la partie mahina, ≈ 10 s, deux plans)
-1. **La place au clair de lune** (≈ 3,5 s) : la place des danses mahina la nuit, la pagaie sur son paepae, sa perle qui luit, la lune ronde au-dessus du lagon. La brume commence à rouler sur l'eau. Bandeau : « La pagaie du fondateur · Elle guida les premiers Mahina jusqu'ici ».
-2. **Le vol** (≈ 7 s), image de départ : le crabe-sabre tient déjà la pagaie, devant le paepae, la brume tout autour, un navire rapiécé aux lanternes vertes dans le lagon derrière. Il détale de côté vers l'eau, la brume l'avale et se retire, le paepae est vide, la lune revient à moitié. Bandeaux : « Les Écumeurs surgissent de la brume · Ils emportent la pagaie », puis « La pagaie est en Mer d'Ombre · Au-delà de l'arche, chez le capitaine Coque-Noire ».
+1. **La place au clair de lune** (≈ 3,5 s) : la place des danses mahina la nuit, le bâton sur son paepae, sa pierre bleue qui luit, la lune ronde au-dessus du lagon. La brume commence à rouler sur l'eau. Bandeau : « Le bâton du fondateur · Planté le premier jour du village » (inchangé).
+2. **Le vol** (≈ 7 s), image de départ : le crabe-sabre tient déjà le bâton, devant le paepae, la brume tout autour, un navire rapiécé aux lanternes vertes dans le lagon derrière. Il détale de côté vers l'eau, la brume l'avale et se retire, le paepae est vide, la lune revient à moitié. Bandeaux : « Les Écumeurs surgissent de la brume · Ils emportent le bâton », puis « Le bâton est en Mer d'Ombre · Au-delà de l'arche, chez le capitaine Coque-Noire ».
 
-Prompt de l'image fixe du plan 2 (à ajuster avec les références) : *Low-poly stylized 3D game scene at night, moonlit Polynesian-inspired village plaza with a small black basalt platform, a cartoon red crab pirate with a sword-shaped claw and a headscarf holding a tall carved steering paddle with a glowing pearl, thick grey-green sea fog rolling in, a patched ramshackle ship with green lanterns in the lagoon behind, soft blue light, no humans, no skulls, no European flags.*
+Prompt de l'image fixe du plan 2 (à ajuster avec les références) : *Low-poly stylized 3D game scene at night, moonlit Polynesian-inspired village plaza with a small black basalt platform, a cartoon red crab pirate with a sword-shaped claw and a headscarf holding a tall carved wooden orator's staff with black and red lashings, two feathers and a glowing blue stone on top, thick grey-green sea fog rolling in, a patched ramshackle ship with green lanterns in the lagoon behind, soft blue light, no humans, no skulls, no European flags.*
 
-Prompt de l'animation : *The crab scuttles sideways toward the water carrying the paddle, the fog swallows it and slowly withdraws, revealing the empty platform, the moon reappears through the mist. Slow camera, no cuts.*
+Prompt de l'animation : *The crab scuttles sideways toward the water carrying the staff, the fog swallows it and slowly withdraws, revealing the empty platform, the moon reappears through the mist. Slow camera, no cuts.*
 
-**Le remplacement en direct** (`THEFT_PLAN`, s'il n'y a pas de film, ou s'il est illisible) : la place peut être loin de l'eau, donc pas de navire en direct. Les mêmes plans : `calm` (la vue descend vers la pagaie, le ciel s'assombrit), `rift` devient la **brume** (un nuage gris-vert qui roule au sol, à la place de la faille, au même endroit), `demons` (un crabe-sabre, un homard cogneur et un crabillon sortent de la brume, le crabe-sabre arrache la pagaie et la brandit), `gone` (ils rentrent dans la brume, qui se dissipe). Sons : vagues et corne de brume au lieu de grondement et de rugissement.
+**Le remplacement en direct** (`THEFT_PLAN`, s'il n'y a pas de film, ou s'il est illisible) : la place peut être loin de l'eau, donc pas de navire en direct. Les mêmes plans : `calm` (la vue descend vers le bâton, le ciel s'assombrit), `rift` devient la **brume** (un nuage gris-vert qui roule au sol, à la place de la faille, au même endroit), `demons` (un crabe-sabre, un homard cogneur et un crabillon sortent de la brume, le crabe-sabre arrache le bâton et le brandit), `gone` (ils rentrent dans la brume, qui se dissipe). Sons : vagues et corne de brume au lieu de grondement et de rugissement.
 
 ### La traversée de l'arche (`PORTAL_FILM` de la partie mahina, ≈ 16 à 20 s, deux plans)
-1. **L'arche** (8 s) : la grande pirogue double mahina, voile en pince de crabe, file vers l'arche de corail noir sur l'île au large. Le remous de brume s'allume dans l'arche. Bandeau : « L'arche s'éveille · Au-delà, la pagaie volée ».
+1. **L'arche** (8 s) : la grande pirogue double mahina, voile en pince de crabe, file vers l'arche de corail noir sur l'île au large. Le remous de brume s'allume dans l'arche. Bandeau : « L'arche s'éveille · Au-delà, le bâton volé ».
 2. **La Mer d'Ombre** (8 s), image de départ : la pirogue sort de la brume sur une mer sombre. Récifs, épaves échouées, un fort-épave aux voiles noires et au drapeau de la Pince et l'Arête au loin, la lune voilée. Fondu au noir de 1,2 s, d'où part le direct (`PORTAL_LIVE`, inchangé : « La Mer d'Ombre · La Passe de brume »).
 
 **Le remplacement** (`PORTAL_FALLBACK`) : le même fondu, avec un tourbillon gris-vert et bleu nuit au lieu du violet, magenta et orange.
@@ -182,8 +184,8 @@ Prompt de l'animation : *The crab scuttles sideways toward the water carrying th
 Elle se joue déjà dans le jeu, sans film : on garde le direct et on l'habille (pas de film à faire, voir la question 5).
 - `collapse` : la Grande Épave sombre, la mer monte au lieu de la lave, la brume se déchire, la lune reparaît.
 - `travel`, `portal`, `isle` : inchangés, sauf le remous de brume qui s'éteint dans l'arche (l'explosion dorée reste).
-- `village`, `staff` : la fête, puis la pagaie qui remonte sur son monument, sous la lune.
-- Bandeaux : « Le capitaine Coque-Noire est tombé », « L'arche s'éteint », « L'île est sauvée », « La pagaie du fondateur revient sur la place ».
+- `village`, `staff` : la fête, puis le bâton qui remonte sur son monument, sous la lune.
+- Bandeaux : « Le capitaine Coque-Noire est tombé », « L'arche s'éteint », « L'île est sauvée », « Le bâton du fondateur revient sur la place ».
 
 ## 5. La musique et les textes
 
@@ -200,7 +202,7 @@ Le lexique :
 | les Enfers | la Mer d'Ombre | the Shadow Sea |
 | les démons | les Écumeurs | the Reavers |
 | le roi démon, le roi des Enfers | le capitaine Coque-Noire | Captain Blackhull |
-| le bâton du fondateur | la pagaie du fondateur | the founder's paddle |
+| le bâton du fondateur | le bâton du fondateur (inchangé, décision du 11 déc. 2026) | the founder's staff |
 | le portail | l'arche | the arch |
 | la faille, la terre gronde | la brume, la brume monte | the mist, the mist rises |
 | la forteresse | le fort-épave | the hulk fort |
@@ -216,11 +218,11 @@ Où sont les textes : environ 620 mentions de « démon », « Enfers » ou « b
 
 - **Les règles** : zones, ouverture par l'âge (`ZONE_AGE`), conquête, garnisons, renforts, alertes, contre-attaques, front, reprise, adoucissement, base avancée et ses coûts, recrutement, passage direct, dons de l'arrivée, combat du capitaine (phases, invocations, tirs, plaques), récompenses de la victoire.
 - **Les statistiques** : `DEMONS`, `SITES`, `demonStats`, `KingFight`, `hellBalance.ts`. Les tests d'équilibre (`equilibreBatailles`, `equilibreZone5`, `arriveeTardive`, `royaume`…) restent tels quels.
-- **Le bonus** : la pagaie reprise donne exactement le bonus du bâton (perk `staff`, `STAFF_YIELD` = 1,2 sur bois, pierre, minerai et briques), ni plus ni moins. Même moment du vol (`theftBeforePortal`), mêmes gardes, même « Passer ».
+- **Le bonus** : le bâton repris donne exactement le même bonus (perk `staff`, `STAFF_YIELD` = 1,2 sur bois, pierre, minerai et briques), ni plus ni moins. Même moment du vol (`theftBeforePortal`), mêmes gardes, même « Passer ».
 - **Les Ceioniens** : rien ne change chez eux.
 - **La sauvegarde** : **aucun champ nouveau**. `World.staff` garde `home`, `stolen`, `back`. Les perks gardent `staff` et `hellking`. La faction, la base et le roi se sauvegardent comme aujourd'hui : ce sont les mêmes ids. Le dessin, les noms et la musique se choisissent au chargement d'après `world.civ`.
   - Une partie mahina **déjà aux Enfers** se recharge en Mer d'Ombre, au même endroit, avec les mêmes Écumeurs en vie. Les films déjà vus ne se rejouent pas (`intro = 'seen'`, `World.staff` déjà `stolen`), ni la fin (`endSeen`).
-  - Une partie mahina où la relique est sur la place la voit en pagaie. Le peuple n'étant ouvert qu'au bac à sable (`CIV_OPEN` faux), aucun joueur ne voit la relique changer sous ses yeux.
+  - La relique reste le bâton : une partie mahina le voit seulement redessiné en bâton d'orateur, sur un monument mahina. Son nom, son icône et son état ne changent pas.
   - Toutes les clés de cache des formes (unités, bastions, décor, monument) portent le peuple, comme `geoOf` et `wallShape` de la base mahina.
 
 ## 7. L'inventaire et les vagues
@@ -228,10 +230,10 @@ Où sont les textes : environ 620 mentions de « démon », « Enfers » ou « b
 Chaque vague se fait sur la branche du chef de chantier, se fusionne seule et laisse le jeu jouable (une partie mahina sans la vague garde les Enfers d'aujourd'hui). Chaque vague finit avec `npx tsc --noEmit` et `npx vitest run` verts, sa planche montrée à l'auteur, une seconde passe de détails, et tout commité.
 
 **Vague 1 : le récit et la relique**
-- La pagaie (un modèle) et ses six monuments mahina, avec leurs six états vides (`founderStaff.ts`, `STAFF_FOOT`, `STAFF_SLOTS` vérifiés en jeu), l'icône de la pagaie (`staffIcon.ts`, halo de nacre).
+- Le bâton d'orateur sculpté de la partie mahina (un modèle, même taille et même pied que le bâton de tous) et ses six monuments mahina, avec leurs six états vides (`founderStaff.ts`, `STAFF_FOOT`, `STAFF_SLOTS` vérifiés en jeu). L'icône du bâton (`staffIcon.ts`) ne change pas.
 - Tous les textes du récit en version mahina, français et anglais : grand choix, onglet « Grands choix », carte du portail, bannières, frise, objectif, infobulles, nouvelles du combat, noms des unités, des zones et des bastions, tutoriel « Les Enfers », écran de la victoire, bandeaux des trois cinématiques (le direct seulement, les films à la vague 5).
-- Un test : dans une partie mahina, aucun texte affiché du récit ne dit « démon », « Enfers », « roi démon » ou « bâton » (et pas de « ; »). Un test de sauvegarde : une partie mahina aux Enfers se recharge à l'identique.
-- Critère de fin : une partie mahina du grand choix à la victoire ne parle plus que des Écumeurs et de la pagaie. Planche des six monuments.
+- Un test : dans une partie mahina, aucun texte affiché du récit ne dit « démon », « Enfers », « roi démon », « faille » ou « portail » (et pas de « ; »). « Bâton » reste. Un test de sauvegarde : une partie mahina aux Enfers se recharge à l'identique.
+- Critère de fin : une partie mahina du grand choix à la victoire ne parle plus que des Écumeurs et du bâton. Planche des six monuments, le bâton mahina à côté du bâton de tous.
 
 **Vague 2 : l'équipage**
 - Les onze Écumeurs (`pirateParts` à côté de `demonParts`, mêmes pièces articulées, mêmes pivots, mêmes `SCALE` et `CAP`), leurs projectiles (bulle de la crevette-pistolet, boulet du capitaine et des postes de guet), les flaques de goudron et les sons (corne de brume, vagues).
@@ -259,13 +261,15 @@ Chaque vague se fait sur la branche du chef de chantier, se fusionne seule et la
 ## 8. Les questions à trancher par l'auteur
 
 1. **Qui sont les pirates ?** Recommandation : **un équipage de crustacés cartoon** (crabes, homards, crevettes, bernard-l'ermite), les Écumeurs. Ils marchent, ne ressemblent à aucun peuple réel et évitent toute lecture coloniale. L'autre voie : des pillards humains inventés, mêlés, venus de partout. Plus « pirates », mais plus risqués (on y verra vite des marins européens ou des voisins du Pacifique).
-2. **La relique** : recommandation, **la pagaie du fondateur**, qui colle au nouveau film d'ouverture (les pirogues doubles). La bible du peuple disait « le bâton reste un bâton, son nom ne change pas » : c'est à revoir. Autres voies : garder le bâton d'orateur (moins de travail, moins d'histoire), ou une pierre de navigation (belle idée, mais un petit objet se voit mal sur la place).
+2. **La relique** : **tranché par l'auteur le 11 déc. 2026 : « on garde le bâton »**. Ma recommandation était la pagaie du fondateur. La relique reste le bâton du fondateur, dessiné en bâton d'orateur sculpté dans une partie mahina, et le chef le plante dans le sable à la fin du plan 2 de l'ouverture mahina.
 3. **Le portail et la fin** : décidés « neutres » le 11 déc. 2026. Avec les pirates, ils ne le sont plus (les démons du film du portail ne collent pas). Recommandation : **les habiller aussi** (traversée de l'arche refaite, chute en direct habillée).
 4. **Les noms** : recommandation, **la Mer d'Ombre**, **les Écumeurs**, **le capitaine Coque-Noire**, **la Grande Épave**, et les noms des zones et des unités des sections 2 et 3. À changer librement.
 5. **La chute du capitaine** : recommandation, **la garder en direct** dans le jeu, habillée (vague 4), sans film à faire. L'autre voie : un film de 8 s de la Grande Épave qui sombre avant le direct (un plan Flow de plus).
-6. **Quand ouvrir le peuple à tous ?** Recommandation : **ne pas attendre tout le chantier**, mais faire au moins la vague 1 avant d'ouvrir (`CIV_OPEN`), pour que la relique d'un joueur ne passe pas de bâton à pagaie en pleine partie. Les vagues 2 à 5 arrivent ensuite comme un bonus, sans rien casser.
+6. **Quand ouvrir le peuple à tous ?** Recommandation : **ne pas attendre tout le chantier**, mais faire au moins la vague 1 avant d'ouvrir (`CIV_OPEN`), pour qu'un joueur ne voie pas son village passer des démons aux Écumeurs en pleine partie (textes, monument du bâton). Les vagues 2 à 5 arrivent ensuite comme un bonus, sans rien casser.
 7. **La musique** : recommandation, des morceaux instrumentaux libres, mer et percussions de bois, sans chant de marins, et garder « Egmont » pour la fin. Une sélection d'abord, comme pour les âges.
 8. **Le trophée et la récompense** : recommandation, **la cloche de la Grande Épave** à la place de la couronne du roi sur la place, et **la forge des épaves** à la place de la forge infernale (mêmes effets).
 
 ## 9. Les retours de l'auteur
 (à remplir à la validation de la bible, puis à chaque vague)
+
+- 11 déc. 2026, la relique (question 2) : « on garde le bâton ». Pas de pagaie : le bâton du fondateur reste, dessiné en bâton d'orateur sculpté, planté dans le sable par le chef à la fin du plan 2 de l'ouverture mahina. Les sept autres questions attendent.
