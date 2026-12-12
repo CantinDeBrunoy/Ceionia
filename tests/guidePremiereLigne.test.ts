@@ -24,8 +24,10 @@ afterEach(() => { vi.useRealTimers(); });
 
 describe('guidage de la première ligne de train', () => {
   it('se lance seul à l’âge industriel, une fois, dans un village sans ligne', () => {
-    const base = { sandbox: false, age: 3, lines: 0, kiln: 1, stations: 0 };
+    const base = { sandbox: false, age: 3, lines: 0, kiln: 1, stations: 0, railway: true };
     expect(railWanted(base)).toBe(true);
+    // pas avant la réussite de l'expédition du tracé du chemin de fer
+    expect(railWanted({ ...base, railway: false })).toBe(false);
     expect(railWanted({ ...base, kiln: 0, stations: 1 })).toBe(true);
     // pas avant d'avoir de quoi faire des briques, ni avant l'âge industriel, ni au bac à sable
     expect(railWanted({ ...base, kiln: 0 })).toBe(false);

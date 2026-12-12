@@ -4036,7 +4036,7 @@ class Game implements UIHost {
   private watchRail() {
     const w = this.world, c = this.sim.counts;
     if (this.tutorial.chapterOn || this.mode !== 'surface' || this.isleCmd) return;
-    if (!railWanted({ sandbox: w.sandbox, age: this.sim.age, lines: w.lines.length, kiln: c.brickworks ?? 0, stations: (c.terminal ?? 0) + (c.station ?? 0) + (c.maglev ?? 0) })) return;
+    if (!railWanted({ sandbox: w.sandbox, age: this.sim.age, lines: w.lines.length, kiln: c.brickworks ?? 0, stations: (c.terminal ?? 0) + (c.station ?? 0) + (c.maglev ?? 0), railway: w.exp.done.includes('railway') })) return;
     if (this.ui.root.querySelector('.overlay')) return;
     this.tutorial.chapter('rail');
   }

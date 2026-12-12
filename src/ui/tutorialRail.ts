@@ -67,11 +67,12 @@ export function stationPairs(list: Spot[], first: number | null = null): [Spot, 
 }
 
 /**
- * Le guidage se lance-t-il de lui-même ? À l'âge industriel, hors bac à sable, dans un village sans ligne (une ancienne partie
- * qui a déjà la sienne ne le voit pas) qui a sa briqueterie ou déjà une gare
+ * Le guidage se lance-t-il de lui-même ? À l'âge industriel, hors bac à sable, une fois l'expédition du tracé du chemin de fer
+ * réussie (`railway`, 12 déc. 2026 : il venait avant), dans un village sans ligne (une ancienne partie qui a déjà la sienne
+ * ne le voit pas) qui a sa briqueterie ou déjà une gare
  */
-export function railWanted(o: { sandbox: boolean; age: number; lines: number; kiln: number; stations: number }): boolean {
-  return !o.sandbox && o.age >= 3 && o.lines === 0 && (o.kiln > 0 || o.stations > 0);
+export function railWanted(o: { sandbox: boolean; age: number; lines: number; kiln: number; stations: number; railway: boolean }): boolean {
+  return !o.sandbox && o.age >= 3 && o.railway && o.lines === 0 && (o.kiln > 0 || o.stations > 0);
 }
 
 /** après ce temps (ms) sur l'étape sans y arriver, la bulle propose « Relier pour moi » */
