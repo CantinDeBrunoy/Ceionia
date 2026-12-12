@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach, afterAll } from 'vitest';
+import { existsSync } from 'node:fs';
 import '../src/i18n/data';
 import { setTale, newDiplo, RAIDER_GOLD, SEPTI, pirateTale, chooseAlly, choosePath, applyDiplo, WAR_MISSION } from '../src/sim/diplomacy';
 import { roadView, type RoadCtx } from '../src/sim/diploRoad';
@@ -56,12 +57,13 @@ describe('les visites sur la carte pirate', () => {
     expect(isleBoons('isleSeeds', 1, [], false)).toEqual([]);
   });
 
-  it('les quatre visites ont leur diorama pirate, avec le repli européen tant qu’il manque', () => {
+  it('les quatre visites ont leur diorama pirate, ses fichiers sont là, sans repli européen', () => {
     expect([...PIRATE_DIO].sort()).toEqual(['isleFair', 'isleSeeds', 'isleSmiths', 'isleSpy']);
     expect(dioSrc('isleSpy')).toBe('./expeditions/dio-isleSpy.webp');
     pirates();
     expect(dioSrc('isleSpy')).toBe('./expeditions/dio-isleSpy-pirates.webp');
-    expect(dioFallback('isleSpy')).toContain('./expeditions/dio-isleSpy.webp');
+    expect(dioFallback('isleSpy')).toBe('');
+    for (const id of PIRATE_DIO) expect(existsSync(`public/expeditions/dio-${id}-pirates.webp`), id).toBe(true);
     expect(dioSrc('isleRegatta')).toBe('./expeditions/dio-isleRegatta.webp');
   });
 });

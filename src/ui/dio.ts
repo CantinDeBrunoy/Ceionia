@@ -21,8 +21,7 @@ export const MAHINA_DIO = new Set(['mammoth', 'dragon', 'stag', 'wolf', 'caravel
 
 /**
  * Les visites dont la carte pirate a son propre diorama (`dio-{id}-pirates.webp`) : la fête des perles, les maîtres plongeurs,
- * la crique espionnée, les plants repris (retour de l'auteur, 12 déc. 2026). Tant qu'un fichier manque, le repli montre celui
- * des Européens (`dioFallback`)
+ * la crique espionnée, les plants repris (retour de l'auteur, 12 déc. 2026). Les quatre fichiers sont là : pas de repli
  */
 export const PIRATE_DIO = new Set(['isleFair', 'isleSmiths', 'isleSpy', 'isleSeeds']);
 
@@ -32,8 +31,9 @@ export function dioSrc(id: string): string {
   return currentCiv() === 'polynesiens' && MAHINA_DIO.has(id) ? `./expeditions/dio-${id}-mahina.webp` : `./expeditions/dio-${id}.webp`;
 }
 
-/** Repli d'une balise `<img>` : si le diorama du peuple manque, celui des Européens */
+/** Repli d'une balise `<img>` : si le diorama mahina manque, celui des Européens (ceux de la carte pirate n'en ont pas besoin) */
 export function dioFallback(id: string): string {
+  if (pirateTale() && PIRATE_DIO.has(id)) return '';
   const eu = `./expeditions/dio-${id}.webp`;
   return dioSrc(id) === eu ? '' : ` onerror="this.onerror=null;this.src='${eu}'"`;
 }
