@@ -122,13 +122,14 @@ describe('la campagne autour du repaire', () => {
     expect(lairPlan(w)!.lots.length).toBe(plan.lots.length);
   }, 120000);
 
-  it('les rôles suivent la campagne : la guerre, puis la victoire, puis le port des Septi une fois reconstruit', () => {
+  it('les rôles suivent la campagne : la guerre, puis la victoire, puis le port des Septi dès la reconstruction', () => {
     const d = newDiplo();
     expect([...lairRoles(d, null)]).toEqual([]);
     d.path = 'war';
     expect([...lairRoles(d, null)]).toEqual(['war']);
     d.conflict = 'won'; d.victors = 'rebuild';
-    expect([...lairRoles(d, 'repair')]).toEqual(['won']);
+    expect([...lairRoles(d, 'ruin')]).toEqual(['won']);
+    expect([...lairRoles(d, 'repair')]).toEqual(['won', 'port']);
     expect([...lairRoles(d, 'intact')]).toEqual(['won', 'port']);
     d.victors = 'tribute';
     expect([...lairRoles(d, 'intact')]).toEqual(['won']);

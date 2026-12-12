@@ -324,7 +324,9 @@ export function lairRoles(d: { path: string | null; conflict: string; victors: s
   if (d.path === 'war' && d.conflict === 'open') r.add('war');
   if (d.conflict === 'won') {
     r.add('won');
-    if (d.victors === 'rebuild' && st === 'intact') r.add('port');
+    // (le port des Septi dès la reconstruction, échafaudages compris : sans quoi les navires des Écumeurs revenaient
+    // pendant deux jours, et le joueur ne voyait rien changer. Retour de l'auteur, 12 déc. 2026)
+    if (d.victors === 'rebuild' && (st === 'repair' || st === 'intact')) r.add('port');
   }
   return r;
 }
