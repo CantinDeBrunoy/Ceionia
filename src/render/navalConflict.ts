@@ -234,8 +234,10 @@ export class NavalConflict {
 
   // ---------- Navires ----------
 
-  private ship(kind: WarshipKind | null, people: People, path: P[], merchant?: ReturnType<typeof vesselModel>): Ship {
-    const root = new THREE.Group(), model: WarshipModel = kind ? warshipModel(kind, people) : { body: merchant!.geo, glow: null, oars: null, oarAt: [0, 0, 0], muzzles: [], funnel: merchant!.funnel, drone: null };
+  private ship(kind: WarshipKind | null, people: People, path: P[], merchant?: ReturnType<typeof vesselModel>, lead = false): Ship {
+    // (les Écumeurs sur la carte pirate : navires 1,5 fois plus grands, le premier est le vaisseau amiral de Coque-Noire)
+    const reav = !!kind && pirateTale() && people === REAVERS;
+    const root = new THREE.Group(), model: WarshipModel = kind ? warshipModel(kind, people, reav && lead) : { body: merchant!.geo, glow: null, oars: null, oarAt: [0, 0, 0], muzzles: [], funnel: merchant!.funnel, drone: null };
     const hullM = new THREE.Mesh(model.body, mats.body);
     hullM.castShadow = true;
     root.add(hullM);
@@ -253,7 +255,7 @@ export class NavalConflict {
     root.visible = false;
     root.scale.setScalar(0.001);
     this.group.add(root);
-    const size = kind ? SIZE[kind] : MERCHANT_SIZE;
+    const size = kind ? SIZE[kind] * (reav ? (lead ? 1.75 : 1.5) : 1) : MERCHANT_SIZE;
     const [x, z] = path[0], [x2, z2] = path[Math.min(path.length - 1, 2)];
     return {
       root, model, kind, people, oars, drones, path, s: 0, dir: 1, speed: kind ? WAR_SPEED[kind] : 1.4, size, heading: Math.atan2(x2 - x, z2 - z),
@@ -319,7 +321,7 @@ export class NavalConflict {
         post = nearestWater(w, post[0], post[1], DEEP, 1, 6, s.deep);
         const path = post && waterPath(w, s.ports[people], post);
         if (!path || path.length < FADE + 2) continue;
-        const sh = this.ship(kind, people, path);
+        const sh = this.ship(kind, people, path, undefined, i === 0);
         sh.t = -i * (2 + rnd() * 3);
         ships.push(sh);
       }

@@ -2,6 +2,7 @@ import { Parts } from '../parts';
 import type { WarshipModel } from '../warships';
 import type { WarshipKind } from '../../sim/navalConflict';
 import { lairShip } from './pirate';
+import { SHIP_LAIR_K, FLAG_K } from '../../world/pirateLair';
 import { septiPirogue } from './septiPirogue';
 import type { V3 } from '../frame';
 
@@ -20,11 +21,15 @@ const K = 0.24;
 
 const AGE: Record<WarshipKind, number> = { galley: 2, dhow: 2, junk: 2, frigate: 3, ironclad: 3, launch: 4, hover: 5 };
 
-/** Un navire de combat des Écumeurs : celui du repaire, réduit, ses tireurs et sa cheminée au bon endroit */
-export function pirateWarship(p: Parts, kind: WarshipKind): Partial<WarshipModel> {
+/**
+ * Un navire de combat des Écumeurs : celui du repaire, réduit, ses tireurs et sa cheminée au bon endroit. `flag` : le
+ * vaisseau amiral de Coque-Noire, en tête de chaque bataille. Les marins gardent leur taille d'avant l'agrandissement des
+ * navires (voir `SHIP_LAIR_K`)
+ */
+export function pirateWarship(p: Parts, kind: WarshipKind, flag = false): Partial<WarshipModel> {
   const a = AGE[kind], q = new Parts();
   // (la variante : deux dessins à l'Industriel, la frégate et le cuirassé deviennent deux vapeurs différents)
-  lairShip(q, a, kind === 'ironclad' ? 7 : 3, 1.3, 4);
+  lairShip(q, a, kind === 'ironclad' ? 7 : 3, flag ? 1.4 : 1.3, 4, flag, 1 / (flag ? FLAG_K : SHIP_LAIR_K));
   for (const g of q.body) p.body.push(g.scale(K, K, K));
   for (const g of q.glow) p.glow.push(g.scale(K, K, K));
   const deck = 0.42 * K;

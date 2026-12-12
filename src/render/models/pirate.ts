@@ -3,7 +3,7 @@ import type { Parts, Glow } from '../parts';
 import { Fr, person, tubeW, type V3 } from '../frame';
 import { tri, quad, mesh } from './asian';
 import { hash2 } from '../../core/rng';
-import type { LairKind } from '../../world/pirateLair';
+import { SHIP_LAIR_K, FLAG_K, type LairKind } from '../../world/pirateLair';
 import { lairCampModel } from './lairCamp';
 import { Fr as KitFr } from './mahina/kit';
 import { sunBanner } from './septi';
@@ -103,8 +103,10 @@ function laundry(p: Parts, a: V3, b: V3, v: number) {
 }
 
 /** Un écumeur : chemise ou veste, chapeau à bord, foulard rouge parfois */
-export function reaver(p: Parts, a: number, x: number, z: number, ry: number, y: number, v: number, arms: 'down' | 'up' | 'out' | 'one' | 'front' = 'down') {
-  const f = new Fr(p, 0, 0, 0, 1, 0);
+export function reaver(p: Parts, a: number, x: number, z: number, ry: number, y: number, v: number, arms: 'down' | 'up' | 'out' | 'one' | 'front' = 'down', k = 1) {
+  // (`k` : sa taille, plus petite sur un navire dessiné petit puis agrandi, voir `lairShip`)
+  const f = new Fr(p, 0, 0, 0, k, 0);
+  x /= k; z /= k; y /= k;
   person(f, x, z, ry, pick(a >= 4 ? [0x4a5a4a, 0x3a3a40, 0x6a5a3a] : CLOTH, v), { y, legs: a >= 4 ? 0x2e3036 : 0x4a3a2e, arms, hat: R(v, 9) < 0.5 ? 'brim' : a >= 4 ? 'cap' : 'none', hatColor: R(v, 8) < 0.5 ? P.flag : P.red });
 }
 
@@ -345,28 +347,17 @@ function pier(p: Parts, a: number, v: number, w: number, d: number) {
   for (let i = 0; i < 2; i++) reaver(p, a, (R(v, i) - 0.5) * 0.4, -hd + 1.2 + i * d * 0.35, R(v, i + 4) * 6, deck + 0.05, v + i, i ? 'front' : 'down');
 }
 
-export function lairShip(p: Parts, a: number, v: number, w: number, d: number) {
+/**
+ * Un navire des Écumeurs, proue vers +z. `flag` : le vaisseau amiral de Coque-Noire (trois mâts, château doré, la sirène
+ * à la proue, Coque-Noire à la poupe). `ck` : la taille des marins, le navire étant dessiné petit puis agrandi (`lairScale`)
+ */
+export function lairShip(p: Parts, a: number, v: number, w: number, d: number, flag = false, ck = 1) {
   const L = d * 0.95, B = w * 0.9;
   // la coque faite de plusieurs coques : des bordages de couleurs dépareillées
   const deck = hull(p, L, B, 0.42, -0.4, a >= 4 ? pick([P.rust, P.iron], v) : P.tar, 0, 0, 0, 0, 0, a >= 4 ? P.iron : P.plankD);
   for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) if (R(v, i + sx * 3) < 0.7) p.box(0.012, 0.12, 0.4, sx * (B / 2 - 0.02 - (Math.abs(i - 1.5) > 1 ? 0.05 : 0)), 0.12 + R(v, i) * 0.15, -1.2 + i * 0.75, pick([P.plank, P.drift, P.rust2, P.tarHi], v + i), sx * 0.04);
-  if (a === 2) {
-    // brigantin rapiécé : deux mâts, voiles carrées grises et brunes, ferlées à demi
-    for (const [zm, hm] of [[0.5, 2.1], [-0.7, 1.8]] as const) {
-      p.cyl(0.03, 0.04, hm, 5, 0, deck, zm, P.plankD);
-      for (let k = 0; k < 2; k++) {
-        const y = deck + hm * (0.5 + k * 0.3), ww = B * (1.2 - k * 0.3);
-        p.box(ww, 0.035, 0.035, 0, y, zm, P.plankD);
-        p.box(ww * 0.9, hm * 0.24, 0.02, 0, y - hm * 0.25, zm + 0.02, pick([P.sail, P.sailG, P.sailB], v + k + Math.round(zm * 3)));
-        p.box(ww * 0.25, hm * 0.1, 0.022, ww * 0.2, y - hm * 0.2, zm + 0.025, pick([P.sailB, P.sailG], v + k));
-      }
-      tubeW(p, [0, deck + hm, zm], [0, deck + 0.3, L / 2 + 0.2], 0.005, P.rope, false, 3);
-    }
-    tubeW(p, [0, deck + 0.1, L / 2 - 0.1], [0, deck + 0.4, L / 2 + 0.5], 0.025, P.plankD);
-    p.box(B * 0.8, 0.25, 0.6, 0, deck, -L / 2 + 0.4, P.plankD);
-    p.box(B * 0.6, 0.08, 0.012, 0, deck + 0.1, -L / 2 + 0.1, P.lamp, 0, true);
-    lairFlag(p, 0, deck + 2.1, 0.5, 0.3, 1.1);
-  } else if (a === 3) {
+  if (a === 2) brig(p, a, v, L, B, deck, flag, ck);
+  else if (a === 3) {
     // vapeur de tôle dépareillée à roues
     for (const sx of [-1, 1]) { p.add(new THREE.CylinderGeometry(0.32, 0.32, 0.18, 10).rotateZ(Math.PI / 2), sx * (B / 2 + 0.08), deck - 0.05, 0, P.rust); p.box(0.2, 0.2, 0.7, sx * (B / 2 + 0.08), deck + 0.1, 0, P.tin2); }
     p.box(B * 0.7, 0.35, 1.3, 0, deck, -0.3, P.tin2);
@@ -397,9 +388,125 @@ export function lairShip(p: Parts, a: number, v: number, w: number, d: number) {
     for (const sx of [-1, 1]) p.box(0.015, 0.02, L * 0.8, sx * (B / 2 + 0.005), deck - 0.05, 0, P.neon, 0, 'neon');
     lairFlag(p, 0, deck + 0.4, -0.6, 0.35, 0.9);
   }
-  if (R(v, 11) < 0.7) reaver(p, a, 0.12, -0.2, R(v, 12) * 6, deck, v, 'up');
-  reaver(p, a, -0.1, 0.9, R(v, 13) * 6, deck, v + 1);
-  loot(p, a, 0, deck, -L / 2 + 0.95, v, 0.7);
+  if (a >= 3) {
+    if (R(v, 11) < 0.7) reaver(p, a, 0.12, -0.2, R(v, 12) * 6, deck, v, 'up', ck);
+    reaver(p, a, -0.1, 0.9, R(v, 13) * 6, deck, v + 1, 'down', ck);
+    loot(p, a, 0, deck, -L / 2 + 0.95, v, 0.7);
+  }
+  // la figure de proue sous le beaupré (le brigantin et le vapeur) ; Coque-Noire sur la dunette de son vaisseau amiral
+  if (a <= 3) figurehead(p, deck - 0.02, L / 2 + 0.02, flag);
+  if (flag) blackhull(p, a, 0, deck + (a === 2 ? 0.42 : 0.36), -L / 2 + 0.3, Math.PI * 0.1, 1.25 * ck);
+}
+
+/** La figure de proue : la tête de mort des Écumeurs, ou la sirène dorée du vaisseau amiral */
+function figurehead(p: Parts, y: number, z: number, mermaid: boolean) {
+  if (!mermaid) {
+    // le crâne blanc, penché en avant, ses orbites et son nez noirs, les deux os en croix dessous
+    p.sphere(0.075, 0, y, z + 0.06, P.bone, 1, 1.1);
+    p.box(0.07, 0.04, 0.06, 0, y - 0.085, z + 0.06, P.bone);
+    for (const sx of [-1, 1]) p.box(0.026, 0.026, 0.012, sx * 0.028, y + 0.005, z + 0.128, P.flag);
+    p.box(0.014, 0.018, 0.012, 0, y - 0.04, z + 0.125, P.flag);
+    for (const r of [0.7, -0.7]) p.add(new THREE.BoxGeometry(0.2, 0.026, 0.026), 0, y - 0.13, z + 0.07, P.bone, 0, false, r);
+    return;
+  }
+  // la sirène dorée, cambrée sous le beaupré : la queue qui s'enroule contre l'étrave, le buste, les bras, la chevelure
+  const G = P.gold, G2 = 0xb08a2e;
+  p.add(new THREE.TorusGeometry(0.06, 0.022, 5, 9, Math.PI * 1.3).rotateY(Math.PI / 2), 0, y - 0.2, z + 0.02, G2);
+  p.add(new THREE.ConeGeometry(0.04, 0.1, 5).rotateX(-0.6), 0, y - 0.27, z + 0.05, G);
+  p.add(new THREE.CylinderGeometry(0.03, 0.04, 0.2, 7).rotateX(0.55), 0, y - 0.1, z + 0.08, G);
+  p.add(new THREE.CylinderGeometry(0.034, 0.03, 0.11, 7).rotateX(0.75), 0, y + 0.03, z + 0.15, G);
+  p.sphere(0.034, 0, y + 0.1, z + 0.2, G, 1);
+  p.add(new THREE.BoxGeometry(0.07, 0.11, 0.03).rotateX(0.9), 0, y + 0.06, z + 0.17, G2);
+  for (const sx of [-1, 1]) p.add(new THREE.CylinderGeometry(0.011, 0.011, 0.13, 5).rotateX(1.2).rotateZ(sx * 0.4), sx * 0.04, y + 0.06, z + 0.2, G);
+}
+
+/**
+ * Le brigantin des Écumeurs au Médiéval (le vaisseau amiral : trois mâts) : la coque bordée de planches dépareillées, la
+ * préceinte, les sabords et leurs canons, le château de poupe et ses fenêtres allumées, le fanal, le gouvernail, le beaupré,
+ * les voiles noires rapiécées et trouées, les haubans et leurs enfléchures, la hune et sa vigie, le pavillon, le pont encombré
+ * (tonneaux, cordages, boulets, butin) et l'équipage
+ */
+function brig(p: Parts, a: number, v: number, L: number, B: number, deck: number, flag: boolean, ck: number) {
+  const hb = B / 2;
+  // le bordé : des virures sombres le long des flancs, la préceinte goudronnée, quelques planches neuves
+  for (const sx of [-1, 1]) {
+    for (const [y, c] of [[0.12, P.tar2], [0.24, P.tar2]] as const) p.box(0.012, 0.012, L * 0.62, sx * (hb * 0.9 + 0.006), y, -0.05, c);
+    p.box(0.026, 0.045, L * 0.78, sx * (hb + 0.008), deck - 0.1, -0.05, flag ? 0x3a1e1a : P.tar2);
+    if (flag) p.box(0.012, 0.014, L * 0.78, sx * (hb + 0.022), deck - 0.07, -0.05, P.gold);
+    // les sabords, leurs mantelets relevés, le canon qui dépasse
+    const n = flag ? 5 : 3;
+    for (let i = 0; i < n; i++) {
+      const zz = -L * 0.28 + i * (L * 0.56) / (n - 1);
+      p.box(0.012, 0.075, 0.085, sx * (hb + 0.004), deck - 0.2, zz, 0x161414);
+      p.box(0.01, 0.06, 0.085, sx * (hb + 0.012), deck - 0.12, zz, flag ? 0x8a2a22 : P.plankD, 0, false, sx * 0.9);
+      p.add(new THREE.CylinderGeometry(0.018, 0.022, 0.12, 6).rotateZ(Math.PI / 2), sx * (hb + 0.04), deck - 0.16, zz, P.iron);
+    }
+  }
+  // le gouvernail, sa barre ; le beaupré et son foc
+  p.box(0.03, 0.62, 0.12, 0, -0.3, -L / 2 - 0.04, P.plankD);
+  tubeW(p, [0, deck + 0.1, L / 2 - 0.1], [0, deck + 0.42, L / 2 + 0.62], 0.024, P.plankD);
+  tubeW(p, [0, deck + 0.42, L / 2 + 0.62], [0, deck + 2.0, 0.7], 0.005, P.rope, false, 3);
+  // les mâts : deux (le brigantin), trois (le vaisseau amiral)
+  const masts: [number, number][] = flag ? [[0.85, 2.5], [-0.05, 2.75], [-0.95, 2.1]] : [[0.5, 2.1], [-0.7, 1.8]];
+  const SAILS = [0x2e2a28, 0x3a3532, 0x26221f];
+  masts.forEach(([zm, hm], mi) => {
+    p.cyl(0.03, 0.045, hm, 6, 0, deck, zm, P.plankD);
+    // les voiles carrées noires, rapiécées de toile brune et grise, trouées (des taches de ciel : toile claire au fond)
+    for (let k = 0; k < (flag ? 3 : 2); k++) {
+      const y = deck + hm * (0.48 + k * 0.22), ww = B * (1.25 - k * 0.28), sh = hm * 0.2;
+      p.box(ww, 0.035, 0.035, 0, y, zm, P.plankD);
+      p.box(ww * 0.9, sh, 0.02, 0, y - sh - 0.01, zm + 0.02, pick(SAILS, v + k + mi));
+      p.box(ww * 0.22, sh * 0.35, 0.024, ww * 0.22 * (k % 2 ? -1 : 1), y - sh * 0.6, zm + 0.022, pick([P.sailB, P.sailG], v + k + mi));
+      if (R(v, k * 3 + mi) < 0.75) p.box(ww * 0.08, sh * 0.2, 0.026, -ww * 0.18, y - sh * 0.45, zm + 0.023, 0xb8c4c8);
+      if (flag && k === 1) p.box(ww * 0.9, 0.02, 0.024, 0, y - sh * 0.5, zm + 0.024, 0x8a2a22);
+    }
+    // la hune et sa vigie (le grand mât)
+    if (mi === (flag ? 1 : 0)) {
+      p.cyl(0.17, 0.15, 0.04, 8, 0, deck + hm * 0.76, zm, P.plankD);
+      for (let k = 0; k < 6; k++) { const an = (k / 6) * Math.PI * 2; p.box(0.012, 0.09, 0.012, Math.cos(an) * 0.16, deck + hm * 0.76 + 0.04, zm + Math.sin(an) * 0.16, P.plankD); }
+      reaver(p, a, 0.04, zm, 0.4, deck + hm * 0.76 + 0.04, v + 7, 'one', ck);
+    }
+    // les haubans de chaque bord et leurs enfléchures
+    for (const sx of [-1, 1]) {
+      const top: V3 = [0, deck + hm * 0.74, zm], foot: V3 = [sx * (hb + 0.02), deck - 0.02, zm - 0.12];
+      for (const dz of [-0.1, 0.06]) tubeW(p, top, [foot[0], foot[1], foot[2] + dz], 0.004, P.rope, false, 3);
+      for (let r = 1; r < 6; r++) {
+        const t = r / 6, xx = foot[0] * (1 - t), yy = foot[1] + (top[1] - foot[1]) * t;
+        p.box(0.004 + Math.abs(xx) * 0.1, 0.004, 0.17 * (1 - t) + 0.02, xx, yy, zm - 0.1 * (1 - t), P.rope);
+      }
+    }
+    tubeW(p, [0, deck + hm, zm], [0, deck + 0.3, zm + (mi ? 0.9 : L / 2 - zm + 0.1)], 0.005, P.rope, false, 3);
+  });
+  // le pavillon de l'Arête en tête du grand mât, un plus grand sur le vaisseau amiral
+  const [zg, hg] = masts[flag ? 1 : 0];
+  lairFlag(p, 0, deck + hg, zg, 0.32, flag ? 1.5 : 1.1);
+  // le château de poupe : ses fenêtres allumées sur le tableau et les flancs, sa rambarde, ses fanaux
+  const cw = B * 0.82, cd = flag ? 0.95 : 0.65, ch = flag ? 0.4 : 0.26, cz = -L / 2 + cd / 2 + 0.04;
+  p.box(cw, ch, cd, 0, deck, cz, flag ? 0x3a1e1a : P.plankD);
+  if (flag) p.box(cw * 0.86, 0.2, cd * 0.6, 0, deck + ch, cz - cd * 0.18, 0x3a1e1a);
+  for (let i = 0; i < (flag ? 4 : 3); i++) p.box(0.07, 0.07, 0.012, -cw * 0.33 + i * (cw * 0.66) / (flag ? 3 : 2), deck + ch * 0.45, cz - cd / 2 - 0.004, P.lamp, 0, true);
+  for (const sx of [-1, 1]) {
+    p.box(0.012, 0.06, 0.07, sx * (cw / 2 + 0.004), deck + ch * 0.45, cz, P.lamp, 0, true);
+    p.box(0.012, 0.05, cd, sx * cw / 2, deck + ch + (flag ? 0.2 : 0), cz, P.plankD);
+  }
+  p.box(cw, 0.05, 0.012, 0, deck + ch + (flag ? 0.2 : 0), cz - cd / 2, P.plankD);
+  if (flag) for (const sx of [-1, 1]) p.box(0.02, ch + 0.2, 0.02, sx * cw / 2, deck, cz - cd / 2 - 0.005, P.gold);
+  // le fanal de poupe (trois sur le vaisseau amiral), sur sa potence
+  for (const sx of flag ? [-1, 0, 1] : [0]) {
+    const lx = sx * cw * 0.4, ly = deck + ch + (flag ? 0.2 : 0);
+    p.cyl(0.01, 0.01, 0.2, 4, lx, ly, -L / 2 + 0.02, P.iron);
+    lamp(p, a, lx, ly + 0.2, -L / 2 + 0.02, 1.4);
+  }
+  // le pont encombré : tonneaux, glènes de cordage, pyramide de boulets, caisses, le butin
+  for (let i = 0; i < 3; i++) p.cyl(0.05, 0.045, 0.12, 7, (i - 1) * 0.11, deck, 0.95, P.plankD);
+  for (const [x, z] of [[-hb * 0.5, 0.25], [hb * 0.45, -0.55]]) p.add(new THREE.TorusGeometry(0.05, 0.016, 4, 9).rotateX(Math.PI / 2), x, deck + 0.016, z, P.rope);
+  for (let i = 0; i < 4; i++) p.sphere(0.024, hb * 0.5 + (i % 2) * 0.05 - 0.025, deck + 0.024 + (i === 3 ? 0.04 : 0), 0.3 + (i > 1 ? 0.045 : 0) - (i === 3 ? 0.022 : 0), 0x24221f);
+  loot(p, a, 0, deck, -0.35, v, 0.7);
+  // l'équipage : à la manœuvre, au guet, aux canons
+  reaver(p, a, 0.15, -0.1, R(v, 12) * 6, deck, v, 'up', ck);
+  reaver(p, a, -0.2, 0.55, R(v, 13) * 6, deck, v + 1, 'down', ck);
+  reaver(p, a, hb * 0.6, 0.7, Math.PI / 2, deck, v + 2, 'front', ck);
+  if (flag) { reaver(p, a, -hb * 0.6, -0.2, -Math.PI / 2, deck, v + 3, 'front', ck); reaver(p, a, 0.2, 1.3, 0, deck, v + 4, 'out', ck); }
 }
 
 function crane(p: Parts, a: number, v: number) {
@@ -733,7 +840,8 @@ export function lairModel(p: Parts, kind: LairKind, a: number, v: number, w: num
     case 'quay': quay(p, a, v, w, d); break;
     case 'stilt': stilt(p, a, v, w, d); break;
     case 'pier': pier(p, a, v, w, d); break;
-    case 'ship': lairShip(p, a, v, w, d); break;
+    case 'ship': lairShip(p, a, v, w, d, false, 1 / SHIP_LAIR_K); break;
+    case 'flagship': lairShip(p, a, v, w, d, true, 1 / FLAG_K); break;
     case 'crane': crane(p, a, v); break;
     case 'shack': shack(p, a, v, w, d); break;
     case 'loot': lootLot(p, a, v); break;
@@ -752,7 +860,7 @@ export function lairModel(p: Parts, kind: LairKind, a: number, v: number, w: num
 /** Les sommets des cheminées qui fument (coordonnées du lot) : la chaudière de la Grande Épave à l'Industriel */
 export function lairSmoke(kind: LairKind, a: number): V3[] {
   if (kind === 'hulk' && a === 3) return [[-0.45, 3.4, 0.9]];
-  if (kind === 'ship' && a === 3) return [[0, 2.0, 0.15]];
+  if ((kind === 'ship' || kind === 'flagship') && a === 3) return [[0, 2.0, 0.15]];
   return [];
 }
 

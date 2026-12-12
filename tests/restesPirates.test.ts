@@ -98,7 +98,7 @@ describe('la campagne autour du repaire', () => {
     expect(n('searchlight', 'war')).toBeGreaterThanOrEqual(1);
     expect(n('septiFlag', 'won')).toBeGreaterThanOrEqual(2);
     expect(n('septiMarket', 'port')).toBe(plan.lots.filter((l) => l.kind === 'loot').length);
-    expect(n('septiCanoe', 'port')).toBe(plan.lots.filter((l) => l.kind === 'ship').length);
+    expect(n('septiCanoe', 'port')).toBe(plan.lots.filter((l) => l.kind === 'ship' || l.kind === 'flagship').length);
     // (le plan du repaire ne change pas)
     expect(lairPlan(w)!.lots.length).toBe(plan.lots.length);
   }, 120000);

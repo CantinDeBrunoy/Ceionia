@@ -42,14 +42,15 @@ const cache = new Map<string, WarshipModel>();
  * Le modèle d'un navire de guerre (géométries partagées). Sur la carte pirate : les navires des Écumeurs et ceux des Septi
  * (`models/pirateShips.ts`)
  */
-export function warshipModel(kind: WarshipKind, people: People): WarshipModel {
+export function warshipModel(kind: WarshipKind, people: People, flag = false): WarshipModel {
   const tale = pirateTale() ? (people === REAVERS ? 'reavers' : 'septi') : '';
-  const key = `${kind}|${people}|${tale}`;
+  flag &&= tale === 'reavers';
+  const key = `${kind}|${people}|${tale}${flag ? '|flag' : ''}`;
   let m = cache.get(key);
   if (!m) {
     const p = new Parts();
     let extra: Partial<WarshipModel>;
-    if (tale === 'reavers') extra = pirateWarship(p, kind);
+    if (tale === 'reavers') extra = pirateWarship(p, kind, flag);
     else if (tale === 'septi' && (kind === 'junk' || kind === 'dhow' || kind === 'galley')) extra = septiWarCanoe(p);
     else if (tale === 'septi') { setKinTint(SEPTI_SHIPS); try { extra = asianShip(p, kind); } finally { setKinTint(null); } }
     else extra = people === 'orient' ? orientShip(p, kind) : asianShip(p, kind);

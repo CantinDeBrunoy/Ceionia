@@ -10,7 +10,7 @@ import { hash2 } from '../core/rng';
  * rivales (`rivalTown.ts`). Le rendu est dans `render/pirateLair.ts`, les modèles dans `render/models/pirate.ts`
  */
 export type LairKind =
-  | 'hulk' | 'quay' | 'stilt' | 'pier' | 'ship' | 'crane' | 'shack' | 'loot' | 'walk' | 'nest'
+  | 'hulk' | 'quay' | 'stilt' | 'pier' | 'ship' | 'flagship' | 'crane' | 'shack' | 'loot' | 'walk' | 'nest'
   | 'rampart' | 'bastion' | 'gate' | 'gunTower' | 'lighthouse' | 'ruin'
   // la campagne (`lairCampLots`) : pendant la guerre, puis la crique devenue un port des Septi
   | 'barricade' | 'battery' | 'searchlight' | 'septiFlag' | 'septiMarket' | 'septiCanoe';
@@ -33,7 +33,16 @@ export interface LairPlan {
 }
 
 /** Les lots qui tiennent sur l'eau (pilotis, pontons, navires, l'épave échouée, les passerelles au pied des falaises) */
-export const WATER_LOTS = new Set<LairKind>(['hulk', 'stilt', 'pier', 'ship', 'walk', 'septiCanoe']);
+export const WATER_LOTS = new Set<LairKind>(['hulk', 'stilt', 'pier', 'ship', 'flagship', 'walk', 'septiCanoe']);
+/**
+ * Les navires du repaire sont dessinés pour 1,3 × 4 cases (1,4 × 4 le vaisseau amiral) puis agrandis : 1,5 fois les navires
+ * (retour de l'auteur, 12 déc. 2026 : ils paraissaient petits), 1,75 fois le vaisseau amiral de Coque-Noire
+ */
+export const SHIP_LAIR_K = 1.5, FLAG_K = 1.75;
+/** L'échelle du modèle d'un lot (dessiné plus petit, puis agrandi) */
+export function lairScale(kind: LairKind) {
+  return kind === 'hulk' ? HULK_K : kind === 'ship' ? SHIP_LAIR_K : kind === 'flagship' ? FLAG_K : 1;
+}
 /** La Grande Épave est dessinée à cette échelle (le modèle fait 6 cases de long) */
 export const HULK_K = 1.5;
 /** Hauteur du replat du port et de son quai */
@@ -91,18 +100,31 @@ export function lairPlan(w: World): LairPlan | null {
     if (t < 0 || h(c.port.x + ux * (t - 2), c.port.z + uz * (t - 2)) < 1) continue;
     add('quay', c.port.x + ux * (t - 0.5), c.port.z + uz * (t - 0.5), face(ux, uz), Math.max(1.2, t * 0.2 + 0.2), 0.8, Math.round(a * 10));
   }
-  // les pontons, de part et d'autre, et les navires amarrés le long
+  /** de l'eau sous tout le navire : sa proue, son milieu, sa poupe et ses deux flancs (`ux`, `uz` : son axe) */
+  const afloat = (x: number, z: number, ux: number, uz: number, w: number, d: number) =>
+    [[0, 0], [d / 2, 0], [-d / 2, 0], [0, w / 2], [0, -w / 2]].every(([a, b]) => h(x + ux * a - uz * b, z + uz * a + ux * b) < -0.25);
+  const SW = 1.3 * SHIP_LAIR_K, SD = 4 * SHIP_LAIR_K, FW = 1.4 * FLAG_K, FD = 4 * FLAG_K;
+  // le vaisseau amiral de Coque-Noire, à l'ancre en travers devant la Grande Épave, sa proue sur la passe
+  // (avant les pontons : il a la place d'honneur, un navire de ponton qui le gênerait ne se pose pas)
+  // (la proue de l'Épave avance de 1,5 + 3,1 × HULK_K cases dans l'eau)
+  for (const gap of [0.5, 1.1, 1.8, 2.6]) {
+    const D = 1.5 + 3.1 * HULK_K + FW / 2 + gap, x = ex - bx * D, z = ez - bz * D, side = (tx * (c.mouth.x - x) + tz * (c.mouth.z - z)) >= 0 ? 1 : -1;
+    if (afloat(x, z, tx * side, tz * side, FW, FD)) { add('flagship', x, z, face(tx * side, tz * side), FW, FD, 1); break; }
+  }
+  // les pontons, de part et d'autre, et les navires amarrés le long (le navire plus loin dans l'eau que le ponton, qui est
+  // plus court que lui ; sans la place, un navire de moins)
   for (const [i, s] of [[0, -1], [1, 1], [2, 2.1], [3, -2.1]] as const) {
     const o = s * 4.6, L = 5.2 - i * 0.6, px = ex + tx * o - bx * (L / 2 - 0.3), pz = ez + tz * o - bz * (L / 2 - 0.3);
     if (h(px, pz) > 0.05) continue;
     add('pier', px, pz, toWater, 0.9, L, i + 1);
-    const side = s > 0 ? 1 : -1, sx = px + tx * side * 1.25 - bx * 0.4, sz = pz + tz * side * 1.25 - bz * 0.4;
-    if (h(sx, sz) < -0.3) add('ship', sx, sz, toWater, 1.3, 4, i + 1);
+    const side = s > 0 ? 1 : -1, out = Math.max(0.4, SD / 2 - L / 2 + 0.7), sx = px + tx * side * (0.45 + SW / 2 + 0.1) - bx * out, sz = pz + tz * side * (0.45 + SW / 2 + 0.1) - bz * out;
+    if (afloat(sx, sz, -bx, -bz, SW, SD) && free(sx, sz, 0.2)) add('ship', sx, sz, toWater, SW, SD, i + 1);
   }
   // deux navires à l'ancre au milieu de la crique, l'un vers la passe
   for (const [k, da] of [[0.35, 0.5], [0.5, -0.7]] as const) {
     const a = Math.atan2(-bz, -bx) + da, x = kc.x + Math.cos(a) * kc.r * k, z = kc.z + Math.sin(a) * kc.r * k;
-    if (h(x, z) < -0.5 && free(x, z, 2)) add('ship', x, z, a + 1.2, 1.3, 4, 5 + Math.round(k * 10));
+    const r = a + 1.2;
+    if (afloat(x, z, Math.sin(r), Math.cos(r), SW, SD) && free(x, z, 2.5)) add('ship', x, z, r, SW, SD, 5 + Math.round(k * 10));
   }
   // les grues de mât de charge sur le quai, entre les pontons
   for (const s of [-2.3, 2.3]) for (const back of [1.8, 2.6, 3.4]) {
@@ -287,14 +309,14 @@ export function lairCampLots(plan: LairPlan): LairCampLot[] {
   // le port des Septi : le marché sur les tas de butin, les pirogues sur les navires (voir `PORT_SWAP`)
   for (const l of lots) {
     if (l.kind === 'loot') add('septiMarket', l.x, l.z, l.rot, 1.1, 1.1, 'port', 2, l.v);
-    if (l.kind === 'ship') add('septiCanoe', l.x, l.z, l.rot, 1.2, 2.6, 'port', 2, l.v);
+    if (l.kind === 'ship' || l.kind === 'flagship') add('septiCanoe', l.x, l.z, l.rot, 1.2, 2.6, 'port', 2, l.v);
   }
   campCache.set(plan, out);
   return out;
 }
 
 /** Les lots du repaire qui s'effacent quand la crique devient le port des Septi : leurs places vont au marché et aux pirogues */
-export const PORT_SWAP = new Set<LairKind>(['loot', 'ship']);
+export const PORT_SWAP = new Set<LairKind>(['loot', 'ship', 'flagship']);
 
 /** Ce qui est vrai de la campagne au repaire, de l'état de la diplomatie et de celui de la ville vaincue */
 export function lairRoles(d: { path: string | null; conflict: string; victors: string | null }, st: 'ruin' | 'repair' | 'intact' | null): Set<LairWhen> {

@@ -4,7 +4,7 @@ import { N, VEG_FOREST, VEG_ROCKS, SEA } from '../world/world';
 import { GeoBatch } from './batch';
 import { mats, mergeLit } from './materials';
 import { Parts } from './parts';
-import { lairPlan, lairCells, lairCampLots, lairRoles, PORT_SWAP, HULK_K, QUAY_H, type LairLot, type LairPlan, type LairKind, type LairWhen } from '../world/pirateLair';
+import { lairPlan, lairCells, lairCampLots, lairRoles, lairScale, PORT_SWAP, QUAY_H, type LairLot, type LairPlan, type LairKind, type LairWhen } from '../world/pirateLair';
 import { lairModel, lairSmoke, setSeptiFlags } from './models/pirate';
 import { withState, type TownState } from './townRuins';
 import { RuinSmoke } from './isleRuins';
@@ -46,7 +46,7 @@ export function lairLotState(lot: LairLot, st: 'ruin' | 'repair' | 'intact' | nu
   if (!st || st === 'intact') return 'intact';
   if (lot.kind === 'ruin' || lot.kind === 'pier' || lot.kind === 'loot' || 'when' in lot) return 'intact';
   // (un navire coulé n'a pas d'échafaudage : il revient neuf)
-  if (lot.kind === 'ship' && st === 'repair') return 'intact';
+  if ((lot.kind === 'ship' || lot.kind === 'flagship') && st === 'repair') return 'intact';
   const hit = lot.kind === 'gate' || lot.kind === 'hulk' || lot.kind === 'gunTower' || lot.kind === 'bastion' || lot.kind === 'lighthouse' || hash2(Math.round(lot.x * 3), Math.round(lot.z * 3), 63) < 0.5;
   return hit ? st : 'intact';
 }
@@ -122,8 +122,8 @@ export class PirateLair {
     for (const l of this.lotsAt(age)) {
       const st = lairLotState(l, this.state);
       // (les navires coulés pendant la ruine)
-      if (l.kind === 'ship' && st === 'ruin') continue;
-      const k = l.kind === 'hulk' ? HULK_K : 1, geo = lairGeo(l.kind, age, l.v, l.w / k, l.d / k, st, this.roles.has('port')), inst = this.batch.add(geo);
+      if ((l.kind === 'ship' || l.kind === 'flagship') && st === 'ruin') continue;
+      const k = lairScale(l.kind), geo = lairGeo(l.kind, age, l.v, l.w / k, l.d / k, st, this.roles.has('port')), inst = this.batch.add(geo);
       if (inst < 0) continue;
       const y = this.footing(l);
       this.batch.setMatrix(inst, m.compose(new THREE.Vector3(l.x, y, l.z), q.setFromAxisAngle(up, l.rot), one.set(k, k, k)));

@@ -30,6 +30,8 @@ const ease = (k: number) => k * k * (3 - 2 * k);
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** La taille d'un navire à l'écran (les modèles font environ une case de long) */
 const SHIP_K = 1.75, MERCHANT_K = 1.45;
+/** Les navires des Écumeurs, 1,5 fois ceux d'avant ; le vaisseau amiral de Coque-Noire (en tête) encore plus grand */
+const REAVER_SEA = 1.5, FLAG_SEA = 1.6;
 
 /** Les pirogues des Septi de l'escorte (carte pirate) : trois variantes d'équipage, une case de long comme les navires */
 const canoes: { body: THREE.BufferGeometry; glow: THREE.BufferGeometry | null }[] = [];
@@ -119,15 +121,18 @@ export class NavalBattleView {
         weapon = 'cannon'; size = MERCHANT_K;
       } else if (battle.kind === 'convoy' && pirateTale()) {
         // (les pillards de Coque-Noire, leurs navires à cet âge)
-        const m = warshipModel(warshipKind(REAVERS, a, fi++), REAVERS);
+        // (le premier : le vaisseau amiral de Coque-Noire ; tous 1,5 fois plus grands qu'avant, retour du 12 déc. 2026)
+        const lead = fi === 0, m = warshipModel(warshipKind(REAVERS, a, fi++), REAVERS, lead);
         model = { body: m.body, glow: m.glow, muzzles: m.muzzles, funnels: m.funnel ? [new THREE.Vector3(...m.funnel)] : [] };
-        weapon = 'cannon'; size = SHIP_K * 0.9;
+        weapon = 'cannon'; size = SHIP_K * (lead ? FLAG_SEA : 0.9 * REAVER_SEA);
       } else if (battle.kind === 'convoy') {
         const m = ourShipModel(pirateLook(fi++));
         model = { body: m.body, glow: m.glow, muzzles: m.muzzles, funnels: [] };
         weapon = 'cannon'; size = SHIP_K * 0.9;
       } else {
-        const people = s.side === 'ally' ? ally : rival, k = warshipKind(people, a, s.side === 'ally' ? ai++ : fi++), m = warshipModel(k, people);
+        const people = s.side === 'ally' ? ally : rival, i = s.side === 'ally' ? ai++ : fi++, reav = pirateTale() && people === REAVERS;
+        const k = warshipKind(people, a, i), m = warshipModel(k, people, reav && i === 0);
+        if (reav) size = SHIP_K * (i === 0 ? FLAG_SEA : REAVER_SEA);
         model = { body: m.body, glow: m.glow, muzzles: m.muzzles, funnels: m.funnel ? [new THREE.Vector3(...m.funnel)] : [] };
         weapon = shipWeapon(k, people);
       }

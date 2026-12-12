@@ -49,6 +49,20 @@ describe('les navires', () => {
     }
   });
 
+  it('le vaisseau amiral de Coque-Noire : son propre modèle, plus grand, sur la carte pirate seulement', () => {
+    for (let age = 2; age <= 5; age++) {
+      setTale(null);
+      const k = warshipKind(REAVERS, age, 0);
+      expect(warshipModel(k, REAVERS, true).body).toBe(warshipModel(k, REAVERS).body);
+      pirates();
+      const flag = warshipModel(k, REAVERS, true), ship = warshipModel(k, REAVERS);
+      expect(flag.body, `${age}`).not.toBe(ship.body);
+      expect(triCount(flag.body), `${age}`).toBeLessThan(8000);
+      // (les Septi n'ont pas de vaisseau amiral)
+      expect(warshipModel(warshipKind(SEPTI, age, 0), SEPTI, true).body).toBe(warshipModel(warshipKind(SEPTI, age, 0), SEPTI).body);
+    }
+  });
+
   it('la pirogue double des Septi : une case de long, sous 2 500 triangles', () => {
     const p = new Parts();
     septiPirogue(p, 0, 0, 0, 0, 1, { crew: 4 });

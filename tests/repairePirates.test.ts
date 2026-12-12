@@ -3,7 +3,7 @@ import { World, setMapSize } from '../src/world/world';
 import { newWorld, CONTINENT } from '../src/world/mapgen';
 import { GEN_ARCH } from '../src/world/continent';
 import { ARCH_N, MAIN_N } from '../src/world/archipelago';
-import { lairPlan, lairCells, type LairKind } from '../src/world/pirateLair';
+import { lairPlan, lairCells, lairScale, type LairKind } from '../src/world/pirateLair';
 import { lairGeo, lairLotState } from '../src/render/pirateLair';
 import { triCount } from '../src/render/townModels';
 
@@ -26,7 +26,7 @@ function pirates(seed: number) {
 afterAll(() => setMapSize(MAIN_N));
 
 /** Le plus de triangles d'une pièce, par sorte (la Grande Épave est la plus grande : six cases de long, neuf une fois agrandie) */
-const BUDGET: Partial<Record<LairKind, number>> = { hulk: 9000, gate: 4500, ruin: 4500, lighthouse: 3000, gunTower: 3000 };
+const BUDGET: Partial<Record<LairKind, number>> = { hulk: 9000, flagship: 6000, ship: 4000, gate: 4500, ruin: 4500, lighthouse: 3000, gunTower: 3000 };
 
 describe('Le repaire de Coque-Noire', () => {
   it('pas de repaire sans île des pirates', () => {
@@ -49,6 +49,8 @@ describe('Le repaire de Coque-Noire', () => {
     expect(n.ruin).toBe(1);
     expect(n.pier).toBeGreaterThanOrEqual(2);
     expect(n.ship).toBeGreaterThanOrEqual(2);
+    // le vaisseau amiral de Coque-Noire, devant la Grande Épave (retour de l'auteur, 12 déc. 2026)
+    expect(n.flagship).toBe(1);
     expect(n.stilt).toBeGreaterThanOrEqual(5);
     expect(n.shack).toBeGreaterThanOrEqual(10);
     expect(n.quay).toBeGreaterThanOrEqual(3);
@@ -57,7 +59,7 @@ describe('Le repaire de Coque-Noire', () => {
     const h = (x: number, z: number) => w.cellAvg(Math.floor(x), Math.floor(z));
     for (const l of plan.lots) {
       // sur l'eau : les pilotis, les pontons, les navires ; à terre : le reste (l'épave et les passerelles tiennent le bord)
-      if (l.kind === 'stilt' || l.kind === 'pier' || l.kind === 'ship') expect(h(l.x, l.z), `${l.kind} ${l.x},${l.z}`).toBeLessThan(0.1);
+      if (l.kind === 'stilt' || l.kind === 'pier' || l.kind === 'ship' || l.kind === 'flagship') expect(h(l.x, l.z), `${l.kind} ${l.x},${l.z}`).toBeLessThan(0.1);
       else if (!l.water && l.kind !== 'quay') expect(h(l.x, l.z), `${l.kind} ${l.x},${l.z}`).toBeGreaterThan(0.5);
     }
     // le repaire ne mord ni sur la passe, ni sur la plage de la tête de pont
@@ -81,7 +83,7 @@ describe('Le repaire de Coque-Noire', () => {
       let total = 0;
       const seen = new Set<string>();
       for (const l of plan.lots) {
-        const t = triCount(lairGeo(l.kind, a, l.v, l.kind === 'hulk' ? l.w / 1.5 : l.w, l.kind === 'hulk' ? l.d / 1.5 : l.d));
+        const t = triCount(lairGeo(l.kind, a, l.v, l.w / lairScale(l.kind), l.d / lairScale(l.kind)));
         total += t;
         if (seen.has(l.kind)) continue;
         seen.add(l.kind);
