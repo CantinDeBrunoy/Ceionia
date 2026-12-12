@@ -309,7 +309,7 @@ ${d.players.map((x) => `<tr><td>${playerCell(x.player)}</td><td>${isle(x.isle)}<
   };
   const launch = (x: SessionRow) => (x.launch === 'new' ? 'nouvelle partie' : x.launch === 'continue' ? 'sauvegarde reprise' : 'lancement inconnu');
   const game = (x: SessionRow) => `<article class="game"><div><strong>Lancée le ${when(x.started_at)}</strong><span><b>${duration(x.seconds)}</b> · ${ageName(x.start_age)}${x.max_age > x.start_age ? ' → ' + ageName(x.max_age) : ''}</span>
-<span class="k">${esc(x.mode)} · ${esc(x.difficulty)} · ${launch(x)}</span>${x.guided ? '<span class="chip hi">partie guidée</span>' : ''}${x.civ === 'polynesiens' ? '<span class="chip hi">Mahina</span>' : ''}
+<span class="k">${esc(x.mode)} · ${esc(x.difficulty)} · ${launch(x)}</span>${x.guided ? '<span class="chip hi">partie guidée</span>' : ''}${x.civ === 'polynesiens' ? '<span class="chip hi">Septi</span>' : ''}
 <span class="meta">${isle(x.isle)} · ${sourceLabel(x.source)} · ${esc(x.version)} · dernier signal ${when(x.last_at)}</span></div>
 <div><div><div class="lbl">Tutoriel et conditions</div><div>Tutoriel : ${tutoLabel(x.tuto)}</div><div>${x.cond_total ? `<b>${x.cond_met} / ${x.cond_total}</b> conditions de l'âge suivant` : 'Conditions : –'}</div>${missing(x)}</div>
 <div><div class="lbl">Village</div><div>${villageLabel(x)}</div></div>

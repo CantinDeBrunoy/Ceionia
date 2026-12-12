@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { World, N, GIANT_R } from '../world/world';
 import { giantCenter } from '../world/giantTree';
 import { Simplex } from '../world/noise';
@@ -7,6 +7,8 @@ import { hash2, smoothstep, clamp, lerp } from '../core/rng';
 import { SeasonState } from './season';
 import { addSnow } from './snow';
 import { fernShape } from './treeShapes';
+import { paint, flat, clump, limb, knob } from './giantShapes';
+import { giantFallsGeo, fallsWaterMat, rainbowGeo, SPLASH_U, POOL_U, FALLS_LAP_R, FALLS_LAP_ARC } from './giantFalls';
 import { makeFolk, folkStep, disposeFolk, folkTraits, Folk, FolkPose } from './folk';
 import { makeBeast } from './beasts';
 import { type Civ, currentCiv } from '../civ';
@@ -24,7 +26,10 @@ import { Actor, play, releaseActor, HUMAN } from './assets';
  * Damaris et son chien Captain jouent au pied de l'arbre : elle lance (un bâton jusqu'au Moyen Âge, une balle ensuite),
  * il court le chercher et le rapporte, ils font le tour de l'arbre en courant, il bondit autour d'elle. La nuit, elle
  * s'assied contre le tronc et il se couche à côté d'elle. Elle n'est pas une habitante du village (pas d'emploi, hors de la
- * population) : un clic sur elle ouvre sa fiche (`ui/giantCard.ts`)
+ * population) : un clic sur elle ouvre sa fiche (`ui/giantCard.ts`).
+ *
+ * Dans une partie mahina, une chute d'eau tropicale remplace le camphrier, à la même place (`giantFalls.ts`) : Damaris et
+ * Captain y jouent de même, elle s'assied le soir au bord du bassin
  */
 
 const TAU = Math.PI * 2;
@@ -42,6 +47,10 @@ const WALK = 0.42, RUN = 0.85, DOG_TROT = 0.7, DOG_RUN = 1.7;
 const DOG_LEN = 0.155, WOLF_LEN = 0.34;
 /** Au-delà de cette distance de la caméra, Damaris et Captain ne sont pas dessinés */
 const FAR = 70;
+/** La chute d'eau : flocons d'écume au pied du voile, bouffées de bruine, lucioles du soir */
+const SPLASH_N = 9, MIST_N = 7, FLY_N = 12;
+/** Débit de la chute selon la saison du lagon (sortie des pluies, saison sèche, cœur de la saison sèche, saison des pluies) */
+const FLOW = [1.1, 0.85, 0.6, 1.4];
 
 const BARK = new THREE.Color(0x7a5a42), BARK_DARK = new THREE.Color(0x4e3a2c), BARK_LIGHT = new THREE.Color(0x9a7a5c);
 const MOSS = new THREE.Color(0x6f8a3a), MOSS_DARK = new THREE.Color(0x4f6a2a);
@@ -78,62 +87,6 @@ export function damarisLook(): number {
 }
 
 // ---------- Géométrie ----------
-
-/** Pose une couleur par face (géométrie sans index) */
-function paint(g: THREE.BufferGeometry, fn: (cx: number, cy: number, cz: number, ny: number, f: number) => THREE.Color | number) {
-  const p = g.attributes.position, nrm = g.attributes.normal, c = new Float32Array(p.count * 3), tmp = new THREE.Color();
-  for (let f = 0; f < p.count / 3; f++) {
-    const i = f * 3;
-    const cx = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, cy = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, cz = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3;
-    const v = fn(cx, cy, cz, nrm.getY(i), f);
-    if (typeof v === 'number') tmp.setScalar(v); else tmp.copy(v);
-    for (let k = 0; k < 3; k++) tmp.toArray(c, (i + k) * 3);
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  return g;
-}
-
-/** Sans uv, sans index, normales par face (facettes franches) */
-function flat(g: THREE.BufferGeometry) {
-  g.deleteAttribute('uv');
-  const out = g.index ? g.toNonIndexed() : g;
-  out.computeVertexNormals();
-  return out;
-}
-
-/** Une nuée de feuillage : icosaèdre bousculé, plat dessous (les étages de la couronne), faces sombres dessous, claires dessus */
-function clump(rx: number, ry: number, x: number, y: number, z: number, seed: number, detail = 1) {
-  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, detail);
-  g.deleteAttribute('uv'); g.deleteAttribute('normal');
-  g = mergeVertices(g);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const l = Math.hypot(p.getX(i), p.getY(i), p.getZ(i)) || 1, ux = p.getX(i) / l, uy = p.getY(i) / l, uz = p.getZ(i) / l;
-    const j = 1 + 0.16 * noise.noise2(ux * 2.2 + seed, uy * 2.4 + uz * 1.6 - seed);
-    const sy = uy < 0 ? 0.48 : 1;
-    p.setXYZ(i, ux * rx * j, uy * ry * j * sy, uz * rx * j);
-  }
-  g = flat(g.translate(x, y, z));
-  return paint(g, (cx, cy, cz, ny, f) => {
-    // l'intérieur de la couronne (près du tronc) et le dessous sont dans l'ombre
-    const inner = smoothstep(0.4, 2.4, Math.hypot(cx, cz));
-    return (0.5 + 0.48 * smoothstep(y - ry * 0.5, y + ry * 0.85, cy)) * (0.88 + 0.18 * ny) * (0.82 + 0.18 * inner) * (0.93 + 0.12 * hash2(f, seed * 31, 7));
-  });
-}
-
-/** Segment facetté de a à b (rayons ra, rb), pour branches et racines ; couleur par face */
-function limb(a: THREE.Vector3, b: THREE.Vector3, ra: number, rb: number, seg: number, color: (cx: number, cy: number, cz: number, ny: number, f: number) => THREE.Color) {
-  const d = b.clone().sub(a), len = d.length();
-  const g = new THREE.CylinderGeometry(rb, ra, len, seg, 2, false).translate(0, len / 2, 0);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
-  g.translate(a.x, a.y, a.z);
-  return paint(flat(g), color);
-}
-
-/** Bosse (jointure d'une branche ou d'une racine, loupe du tronc) */
-function knob(r: number, at: THREE.Vector3, sy: number, color: (cx: number, cy: number, cz: number, ny: number, f: number) => THREE.Color) {
-  return paint(flat(new THREE.IcosahedronGeometry(r, 0).scale(1, sy, 1).translate(at.x, at.y, at.z)), color);
-}
 
 /** Rayon du tronc à l'angle a, à la hauteur relative t (0 pied, 1 haut) : évasé au pied, contreforts, nœuds, un peu tordu */
 function trunkR(a: number, t: number) {
@@ -360,6 +313,20 @@ export class GiantTreeView {
   private tree = new THREE.Group();
   private crownMats: THREE.MeshStandardMaterial[] = [];
   private fernMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
+  /** la chute d'eau des Mahina à la place du camphrier (`giantFalls.ts`) */
+  private falls = false;
+  /** l'heure de l'eau (secondes) et son débit (saison) : uniformes partagés par le voile et le bassin */
+  private waterTime = { value: 0 };
+  private flowU = { value: 1 };
+  private poolMat: THREE.MeshStandardMaterial | null = null;
+  private splashAt = new THREE.Vector3();
+  private foam: THREE.InstancedMesh | null = null;
+  private mist: THREE.InstancedMesh | null = null;
+  private flies: THREE.InstancedMesh | null = null;
+  private bow: THREE.Mesh | null = null;
+  private flyState: { a: number; r: number; y: number; ph: number }[] = [];
+  /** la course le long du bassin (chute d'eau) : où elle en est de son aller-retour */
+  private lapPh = 0;
   private pickables: THREE.Mesh[] = [];
   private cx = 0; private cz = 0; private by = 0;
   private gap = 0;
@@ -407,6 +374,9 @@ export class GiantTreeView {
   /** Le grand arbre est-il là ? */
   get present() { return this.key !== ''; }
 
+  /** Est-ce la chute d'eau des Mahina (et non le camphrier) ? */
+  get waterfall() { return this.present && this.falls; }
+
   /** Où regarder pour suivre Damaris (ou l'arbre) */
   posOf(id: number): [number, number] | null {
     if (!this.present) return null;
@@ -445,10 +415,12 @@ export class GiantTreeView {
 
   /** Refait l'arbre si sa place a changé (nouvelle partie, partie chargée) */
   private sync() {
-    const w = this.world, c = giantCenter(w), key = c ? `${w.giant}|${N}` : '';
+    // (dans une partie mahina, la chute d'eau à la place du camphrier : la clé suit le peuple)
+    const w = this.world, c = giantCenter(w), falls = currentCiv() === 'polynesiens', key = c ? `${w.giant}|${N}|${falls ? 'chute' : 'arbre'}` : '';
     if (key === this.key) return;
     this.key = key;
     this.clear();
+    this.falls = falls;
     if (!c) return;
     [this.cx, this.cz] = c;
     // le pied : le plus bas du sol sous le tronc (le tronc ne flotte pas sur une pente douce)
@@ -465,10 +437,7 @@ export class GiantTreeView {
       if (n > bestN) { bestN = n; bestA = a; }
     }
     this.gap = bestA;
-    const geo = giantTreeGeo((x, z) => w.hAt(this.cx + x, this.cz + z) - this.by, this.gap, w.giant % 97);
-    this.seatR = geo.seatR;
-    const barkMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0 });
-    addSnow(barkMat, 0.8);
+    const ground = (x: number, z: number) => w.hAt(this.cx + x, this.cz + z) - this.by;
     const add = (g: THREE.BufferGeometry, m: THREE.Material, pick = false) => {
       const mesh = new THREE.Mesh(g, m);
       mesh.castShadow = true; mesh.receiveShadow = true;
@@ -476,6 +445,23 @@ export class GiantTreeView {
       if (pick) this.pickables.push(mesh);
       return mesh;
     };
+    this.tree.position.set(this.cx, this.by, this.cz);
+    if (this.falls) this.buildFalls(ground, add);
+    else this.buildTree(ground, add);
+    // Damaris attend dans la trouée ; Captain à ses pieds
+    this.dx = this.cx + Math.cos(this.gap) * SPOT_R; this.dz = this.cz + Math.sin(this.gap) * SPOT_R; this.dh = this.yaw(Math.cos(this.gap), Math.sin(this.gap));
+    this.gx = this.dx + Math.cos(this.gap) * 0.35; this.gz = this.dz + Math.sin(this.gap) * 0.35; this.gh = this.dh + Math.PI;
+    this.mode = 'ready'; this.t = 0; this.wait = 1.5; this.toy.where = 'hand';
+    this.targetsAt = -1;
+    this.leafState = [];
+  }
+
+  /** Le grand camphrier (Europe) */
+  private buildTree(ground: (x: number, z: number) => number, add: (g: THREE.BufferGeometry, m: THREE.Material, pick?: boolean) => THREE.Mesh) {
+    const geo = giantTreeGeo(ground, this.gap, this.world.giant % 97);
+    this.seatR = geo.seatR;
+    const barkMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0 });
+    addSnow(barkMat, 0.8);
     add(geo.bark, barkMat, true);
     this.crownMats = geo.crowns.map((g) => {
       const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.82, metalness: 0 });
@@ -490,13 +476,45 @@ export class GiantTreeView {
     addSnow(floorMat, 0.8);
     add(geo.floor, floorMat);
     add(geo.ferns, this.fernMat).castShadow = false;
-    this.tree.position.set(this.cx, this.by, this.cz);
-    // Damaris attend dans la trouée ; Captain à ses pieds
-    this.dx = this.cx + Math.cos(this.gap) * SPOT_R; this.dz = this.cz + Math.sin(this.gap) * SPOT_R; this.dh = this.yaw(Math.cos(this.gap), Math.sin(this.gap));
-    this.gx = this.dx + Math.cos(this.gap) * 0.35; this.gz = this.dz + Math.sin(this.gap) * 0.35; this.gh = this.dh + Math.PI;
-    this.mode = 'ready'; this.t = 0; this.wait = 1.5; this.toy.where = 'hand';
-    this.targetsAt = -1;
-    this.leafState = [];
+  }
+
+  /**
+   * La chute d'eau des Mahina (`giantFalls.ts`) : falaise et rochers, feuillage (la palette du camphrier), fougères, l'eau
+   * animée, l'écume et la bruine au pied, l'arc-en-ciel, les lucioles du soir
+   */
+  private buildFalls(ground: (x: number, z: number) => number, add: (g: THREE.BufferGeometry, m: THREE.Material, pick?: boolean) => THREE.Mesh) {
+    const geo = giantFallsGeo(ground, this.gap, this.world.giant % 97);
+    this.seatR = geo.seatR;
+    const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0 });
+    addSnow(rockMat, 0.8);
+    add(geo.rock, rockMat, true);
+    this.crownMats = geo.greens.map((g) => {
+      const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.82, metalness: 0, side: THREE.DoubleSide });
+      addSnow(m, 0.85);
+      add(g, m, true);
+      return m;
+    });
+    add(geo.ferns, this.fernMat).castShadow = false;
+    const fall = add(geo.falls, fallsWaterMat('fall', this.waterTime, this.flowU), true);
+    fall.castShadow = false;
+    this.poolMat = fallsWaterMat('pool', this.waterTime, this.flowU);
+    const pool = add(geo.pool, this.poolMat);
+    pool.castShadow = false;
+    // l'écume au pied du voile, la bruine qui monte, l'arc-en-ciel, les lucioles : à part, animés dans `fallsUpdate`
+    const sp = new THREE.Vector3(Math.cos(this.gap) * SPLASH_U, geo.poolY, Math.sin(this.gap) * SPLASH_U);
+    this.splashAt.copy(sp);
+    const foam = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0xf4fbfb, roughness: 0.6, flatShading: true, emissive: 0x2a3c40 }), SPLASH_N);
+    const mist = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xf2f8fa, transparent: true, opacity: 0.07, depthWrite: false }), MIST_N);
+    const bow = new THREE.Mesh(rainbowGeo(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide }));
+    const flies = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xe8ff8a }), FLY_N);
+    for (const m of [foam, mist, flies]) { m.frustumCulled = false; m.castShadow = false; this.tree.add(m); }
+    // (l'arc dans la bruine, face à la trouée : on le voit depuis là où joue Damaris)
+    bow.position.set(sp.x + Math.cos(this.gap) * 0.35, sp.y + 0.05, sp.z + Math.sin(this.gap) * 0.35);
+    bow.rotation.y = -this.gap + Math.PI / 2;
+    bow.scale.setScalar(1.5);
+    this.tree.add(bow);
+    this.foam = foam; this.mist = mist; this.bow = bow; this.flies = flies;
+    this.flyState = Array.from({ length: FLY_N }, (_, i) => ({ a: hash2(i, 3, 211) * TAU, r: 0.6 + 1.6 * hash2(i, 5, 211), y: 0.25 + 0.7 * hash2(i, 7, 211), ph: hash2(i, 9, 211) * TAU }));
   }
 
   private clear() {
@@ -507,6 +525,7 @@ export class GiantTreeView {
       const mat = m.material as THREE.Material;
       if (mat && mat !== this.fernMat) mat.dispose();
     }
+    this.poolMat = null; this.foam = this.mist = this.flies = null; this.bow = null; this.flyState = [];
     this.pickables = [];
     this.crownMats = [];
     if (this.folk) { this.group.remove(this.folk.root); disposeFolk(this.folk); this.folk = null; this.folkAge = -1; }
@@ -631,9 +650,10 @@ export class GiantTreeView {
     // (la neige se pose d'elle-même sur le dessus, selon le biome : `addSnow`)
     const w = this.world;
     // le vent berce la couronne (très peu : c'est un géant)
-    const sway = Math.sin(this.time * 0.5) * 0.004 + Math.sin(this.time * 1.3) * 0.002;
+    const sway = this.falls ? 0 : Math.sin(this.time * 0.5) * 0.004 + Math.sin(this.time * 1.3) * 0.002;
     this.tree.rotation.set(sway, 0, sway * 0.7);
-    this.leavesUpdate(gdt, season);
+    if (this.falls) this.fallsUpdate(gdt, season, night);
+    else this.leavesUpdate(gdt, season);
 
     const cam = this.camera?.position, far = !!cam && Math.hypot(cam.x - this.cx, cam.z - this.cz) > FAR * this.detail;
     this.ensureActors(age);
@@ -710,7 +730,8 @@ export class GiantTreeView {
         const a = this.damGo(seatX, seatZ, WALK, dt);
         const b = this.dogGo(lieX, lieZ, DOG_TROT, dt);
         if (b) this.dogAnim('Rest');
-        if (a) { this.dh = this.yaw(Math.cos(this.gap), Math.sin(this.gap)); this.mode = 'night'; this.t = 0; }
+        // (contre le tronc, elle regarde au loin ; au bord du bassin, elle regarde la chute)
+        if (a) { this.dh = this.yaw(Math.cos(this.gap), Math.sin(this.gap)) + (this.falls ? Math.PI : 0); this.mode = 'night'; this.t = 0; }
         break;
       }
       case 'night': {
@@ -782,7 +803,7 @@ export class GiantTreeView {
         if (this.t > 1.5) {
           this.rounds++;
           const free = this.lapFree();
-          if (this.rounds % 4 === 0 && free) { this.mode = 'lap'; this.t = 0; this.lapA = Math.atan2(this.dz - this.cz, this.dx - this.cx); this.lapLeft = TAU; }
+          if (this.rounds % 4 === 0 && free) { this.mode = 'lap'; this.t = 0; this.lapA = Math.atan2(this.dz - this.cz, this.dx - this.cx); this.lapLeft = TAU; this.lapPh = 0; }
           else if (this.rounds % 3 === 0) { this.mode = 'hop'; this.t = 0; }
           else { this.mode = 'ready'; this.t = 0; this.wait = 1 + Math.random() * 2.5; }
         }
@@ -801,6 +822,15 @@ export class GiantTreeView {
         break;
       }
       case 'lap': {
+        if (this.falls) {
+          // chute d'eau : ils courent le long du bassin, d'un bout de l'arc à l'autre et retour, lui un peu devant
+          this.lapPh += (RUN * 1.1 / (FALLS_LAP_R * FALLS_LAP_ARC)) * dt;
+          const da = this.gap + FALLS_LAP_ARC * Math.sin(this.lapPh), ga = this.gap + FALLS_LAP_ARC * Math.sin(this.lapPh + 0.22);
+          this.damGo(this.cx + Math.cos(da) * FALLS_LAP_R, this.cz + Math.sin(da) * FALLS_LAP_R, RUN * 1.3, dt);
+          this.dogGo(this.cx + Math.cos(ga) * (FALLS_LAP_R + 0.22), this.cz + Math.sin(ga) * (FALLS_LAP_R + 0.22), DOG_RUN, dt);
+          if (this.lapPh >= TAU) { this.mode = 'back'; this.t = 0; }
+          break;
+        }
         // ils font le tour de l'arbre en courant, lui un peu devant, côté extérieur
         const step = (RUN / LAP_R) * dt;
         this.lapA += step; this.lapLeft -= step;
@@ -822,7 +852,68 @@ export class GiantTreeView {
   }
 
   /** Le tour de l'arbre : sous la couronne, toujours libre (l'emprise de l'arbre) */
-  private lapFree() { return LAP_R <= GIANT_R + 0.5; }
+  private lapFree() { return this.falls || LAP_R <= GIANT_R + 0.5; }
+
+  /**
+   * La chute d'eau vit : l'eau coule (l'heure des matériaux), son débit suit la saison du lagon (plus fort aux pluies), le
+   * bassin prend la couleur des eaux de la saison, l'écume bouillonne au pied du voile, la bruine monte, l'arc-en-ciel s'y
+   * montre le jour, les lucioles la nuit. Rien de tout cela loin de la caméra
+   */
+  private fallsUpdate(dt: number, season: SeasonState, night: boolean) {
+    this.waterTime.value = (this.waterTime.value + dt) % 1000;
+    const want = FLOW[season.index] ?? 1;
+    this.flowU.value += (want - this.flowU.value) * Math.min(1, dt * 0.5);
+    const flow = this.flowU.value;
+    if (this.poolMat) this.poolMat.color.copy(season.water.shallow).lerp(season.water.deep, 0.25);
+    const cam = this.camera?.position, far = !!cam && Math.hypot(cam.x - this.cx, cam.z - this.cz) > FAR;
+    const { foam, mist, flies, bow } = this;
+    if (!foam || !mist || !flies || !bow) return;
+    // (la bruine ne se voit qu'au jour : la nuit, ses bouffées faisaient des bulles grises)
+    foam.visible = !far;
+    mist.visible = !far && !night;
+    flies.visible = !far && night;
+    bow.visible = !far && !night && flow > 0.75;
+    if (far) return;
+    const t = this.waterTime.value, sp = this.splashAt, d = this.dummy, cg = Math.cos(this.gap), sg = Math.sin(this.gap);
+    // l'écume : des flocons qui bouillonnent en travers du pied du voile
+    foam.count = Math.round(SPLASH_N * Math.min(1, 0.5 + flow * 0.4));
+    for (let i = 0; i < foam.count; i++) {
+      const w = (i / (SPLASH_N - 1) - 0.5) * (0.5 + 0.2 * flow), u = 0.08 + 0.12 * Math.sin(t * 2.3 + i * 1.7);
+      const k = (0.05 + 0.03 * Math.sin(t * 7 + i * 2.1)) * (0.7 + 0.35 * flow);
+      d.position.set(sp.x + cg * u - sg * w, sp.y + 0.02 + Math.abs(Math.sin(t * 5 + i)) * 0.05, sp.z + sg * u + cg * w);
+      d.rotation.set(t * 2 + i, t + i, 0);
+      d.scale.set(k * 1.3, k * 0.7, k);
+      d.updateMatrix();
+      foam.setMatrixAt(i, d.matrix);
+    }
+    foam.instanceMatrix.needsUpdate = true;
+    // la bruine : des bouffées qui montent du pied, enflent et s'effacent (elles rentrent en rapetissant)
+    mist.count = Math.round(MIST_N * Math.min(1, 0.4 + flow * 0.5));
+    for (let i = 0; i < mist.count; i++) {
+      const ph = (t * 0.22 + i / MIST_N) % 1, w = (hash2(i, 1, 221) - 0.5) * 0.8, u = 0.15 + 0.5 * ph;
+      const k = (0.12 + 0.28 * ph) * Math.sin(Math.PI * ph) * (0.7 + 0.4 * flow);
+      d.position.set(sp.x + cg * u - sg * w, sp.y + 0.1 + ph * 0.9, sp.z + sg * u + cg * w);
+      d.rotation.set(0, i, 0);
+      d.scale.setScalar(Math.max(0.001, k));
+      d.updateMatrix();
+      mist.setMatrixAt(i, d.matrix);
+    }
+    mist.instanceMatrix.needsUpdate = true;
+    if (flies.visible) {
+      // les lucioles : elles errent au-dessus du bassin et clignotent
+      const pu = POOL_U;
+      this.flyState.forEach((f, i) => {
+        const a = f.a + t * 0.15 * (i % 2 ? 1 : -1), r = f.r + 0.15 * Math.sin(t * 0.7 + f.ph);
+        const blink = Math.max(0, Math.sin(t * 2.2 + f.ph * 3));
+        d.position.set(cg * pu + Math.cos(a) * r, f.y + 0.15 * Math.sin(t * 1.1 + f.ph), sg * pu + Math.sin(a) * r);
+        d.rotation.set(0, 0, 0);
+        d.scale.setScalar(0.006 + 0.012 * blink);
+        d.updateMatrix();
+        flies.setMatrixAt(i, d.matrix);
+      });
+      flies.instanceMatrix.needsUpdate = true;
+    }
+  }
 
   /** La balle quitte la main : vers la cible tirée au début du geste */
   private launch2() {

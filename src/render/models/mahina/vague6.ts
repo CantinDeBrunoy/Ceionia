@@ -1184,7 +1184,7 @@ function triumph3(F: Fr) {
   const seed = 7801;
   F.box(1.96, 0.008, 1.96, 0, 0, 0, P3.limeD);
   // l'arc de la victoire de l'âge de la vapeur : le trilithe refait en chaux de corail, ses encoches gardées, piliers à
-  // panneaux sculptés, linteau et attique à frises de tapa, croissant de lune de nacre au sommet ; l'avenue passe dessous,
+  // panneaux sculptés, linteau et attique à frises de tapa, soleil de nacre et d'or au sommet ; l'avenue passe dessous,
   // massifs bordés de chaux et grilles de fer, réverbères, drapeaux, ancre et hélice du vapeur en trophées
   F.box(0.42, 0.006, 1.96, 0, 0.008, 0, 0x8a8478);
   for (const s of [-1, 1]) F.box(0.02, 0.02, 1.96, s * 0.22, 0.008, 0, P3.lime);
@@ -1211,9 +1211,15 @@ function triumph3(F: Fr) {
     tapa(F, 0, 0.93, t * 0.156, 1.0, 0.05, t < 0 ? Math.PI : 0);
     tapa(F, 0, 0.99, t * 0.156, 1.0, 0.03, t < 0 ? Math.PI : 0, 1);
   }
-  // le croissant de lune de nacre sur son bloc de basalte
+  // le soleil des îles sur son bloc de basalte (l'emblème des Septi) : un disque de nacre sur un disque d'or, huit rayons longs et courts
   F.box(0.16, 0.08, 0.12, 0, 1.068, 0, P0.basalt);
-  F.add(new THREE.TorusGeometry(0.1, 0.022, 4, 10, Math.PI * 1.2).rotateZ(Math.PI * 0.9), 0, 1.25, 0, P1.nacre);
+  // (au plus juste : l'arc du Moderne reprend ce dessin sous son budget de 4 500 triangles)
+  F.add(new THREE.CylinderGeometry(0.082, 0.082, 0.024, 8).rotateX(Math.PI / 2), 0, 1.24, 0, 0xd9a93a);
+  F.add(new THREE.CylinderGeometry(0.066, 0.066, 0.03, 8).rotateX(Math.PI / 2), 0, 1.24, 0, P1.nacre);
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4 + Math.PI / 8, r = k % 2 ? 0.035 : 0.06;
+    F.add(new THREE.ConeGeometry(0.016, r, 3).translate(0, r / 2, 0).rotateZ(a - Math.PI / 2), Math.cos(a) * 0.08, 1.24 + Math.sin(a) * 0.08, 0, 0xd9a93a);
+  }
   // les grilles de fer et les massifs de part et d'autre de l'avenue
   for (const s of [-1, 1]) {
     bed(F, s * 0.64, 0.52, 0.42, 0.3, seed + s, P3.lime);

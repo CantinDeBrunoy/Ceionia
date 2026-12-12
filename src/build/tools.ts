@@ -555,7 +555,7 @@ export class ToolController implements ToolInput {
       this.ctx.dig = !!e.shift;
       if (this.reliefBlocked()) {
         const h = this.hit!, r = this.tool === 'volcano' ? volcanoRadius(this.radius) + 1 : this.radius;
-        this.deny(brushOnGiant(this.h.world, h.x, h.z, r) ? tr('Le pinceau touche le grand arbre : le relief n’y change pas. Éloignez-le, ou réduisez sa taille ([ et ]).')
+        this.deny(brushOnGiant(this.h.world, h.x, h.z, r) ? (this.h.world.civ === 'polynesiens' ? tr('Le pinceau touche la chute d’eau : le relief n’y change pas. Éloignez-le, ou réduisez sa taille ([ et ]).') : tr('Le pinceau touche le grand arbre : le relief n’y change pas. Éloignez-le, ou réduisez sa taille ([ et ]).'))
           : tr('Le pinceau touche un bâtiment : le relief n’y change pas. Éloignez-le, ou réduisez sa taille ([ et ]).'));
       }
     }
