@@ -111,17 +111,52 @@ export function onAllyIsle(w: Pick<World, 'isles' | 'diplo'>, x: number, z: numb
 }
 
 /**
+ * Le port compte-t-il comme celui de l'allié ? Sur son île, ou au bord de son lagon, jusqu'au récif (retour de l'auteur, 12 déc.
+ * 2026 : un port posé sur la rive du lagon des Septi ne comptait pas, ses coins tombaient hors des cercles de l'île)
+ */
+export function harborAtAlly(w: Pick<World, 'isles' | 'diplo'>, x: number, z: number, s = KINDS.harbor.size) {
+  const isle = allyIsle(w);
+  if (!isle) return false;
+  const m = 3 + (isle.lagoon?.reef ?? 0), on = (px: number, pz: number) => isle.lobes.some((l) => Math.hypot(px - l.x, pz - l.z) <= l.r + m);
+  return on(x + 0.5, z + 0.5) && on(x + s - 0.5, z + s - 0.5);
+}
+
+/** Ce qui manque encore chez l'allié pour la suite : son port, notre comptoir (vide : rien ; sans allié, rien non plus) */
+export function allyPostMissing(w: Pick<World, 'isles' | 'diplo' | 'buildings'>): ('harbor' | 'tradepost')[] {
+  if (!allyIsle(w)) return [];
+  let harbor = false, post = false;
+  for (const b of w.buildings.values()) {
+    if (b.kind === 'tradepost') post = true;
+    else if (b.kind === 'harbor' && harborAtAlly(w, b.x, b.z, KINDS.harbor.size)) harbor = true;
+  }
+  return [...(harbor ? [] : ['harbor' as const]), ...(post ? [] : ['tradepost' as const])];
+}
+
+/**
  * L'installation chez l'allié est-elle faite ? Un allié choisi, un port sur son île et un comptoir (il ne se pose que là).
  * Lue par la diplomatie : la carte de la paix ou de la guerre s'ouvre ensuite
  */
 export function allyPostReady(w: Pick<World, 'isles' | 'diplo' | 'buildings'>): boolean {
-  if (!allyIsle(w)) return false;
-  let harbor = false, post = false;
-  for (const b of w.buildings.values()) {
-    if (b.kind === 'tradepost') post = true;
-    else if (b.kind === 'harbor' && onAllyIsle(w, b.x, b.z, KINDS.harbor.size)) harbor = true;
-  }
-  return harbor && post;
+  return !!allyIsle(w) && allyPostMissing(w).length === 0;
+}
+
+/**
+ * Ce qui manque chez l'allié, dit exactement : quel bâtiment (son nom à l'âge du village) et sur quelle île. Un port chez nous
+ * ne compte pas : on le dit (retour de l'auteur, 12 déc. 2026 : son port avait la route vers les Septi, et le message lui
+ * semblait faux). `short` : pour le panneau des peuples. Null : rien ne manque
+ */
+export function allyPostWhy(w: Pick<World, 'isles' | 'diplo' | 'buildings'>, age: number, short = false): string | null {
+  const miss = allyPostMissing(w), ally = w.diplo.ally;
+  if (!miss.length || !ally) return null;
+  const isle = isleName(ally), port = miss.includes('harbor'), post = miss.includes('tradepost');
+  if (short) return port && post ? tr('Il manque un port et le comptoir sur {isle}', { isle }) : port ? tr('Il manque un port sur {isle}', { isle }) : tr('Il manque le comptoir sur {isle}', { isle });
+  const name = (k: 'harbor' | 'tradepost') => tr('« {name} »', { name: KINDS[k].names[Math.max(age, KINDS[k].minAge)] });
+  const home = [...w.buildings.values()].some((b) => b.kind === 'harbor');
+  if (port && post) return tr('Il manque {harbor} et {post} sur {isle}.', { harbor: name('harbor'), post: name('tradepost'), isle });
+  if (port) return home
+    ? tr('Il manque {harbor} sur {isle} : votre port chez vous ne compte pas, il en faut un sur leur île.', { harbor: name('harbor'), isle })
+    : tr('Il manque {harbor} sur {isle}.', { harbor: name('harbor'), isle });
+  return tr('Il manque {post} sur {isle}.', { post: name('tradepost'), isle });
 }
 
 /** Pourquoi le comptoir ne se pose pas ici (null : il se pose) : seulement sur l'île de l'allié */

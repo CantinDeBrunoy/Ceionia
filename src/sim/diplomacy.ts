@@ -255,7 +255,11 @@ export const ENDGAME_AGE = FIRST_CHAPTER;
  * démarrage (`allyLand.ts` lit ce module : l'importer ici ferait une boucle). Non branché (tests), il répond oui
  */
 let postReady: (w: World) => boolean = () => true;
-export function bindPostReady(f: (w: World) => boolean) { postReady = f; }
+/** Ce qui manque chez l'allié, dit exactement (`allyPostWhy` de `sim/allyLand.ts`) ; non branché, le message général */
+let postWhy: (w: World, age: number, short?: boolean) => string | null = () => null;
+export function bindPostReady(f: (w: World) => boolean, why?: (w: World, age: number, short?: boolean) => string | null) { postReady = f; postWhy = why ?? (() => null); }
+/** Ce qui manque chez l'allié (null : rien, ou le bac à sable) */
+export const allyPostWhyNow = (w: World, age: number, short = false) => (allyPostReadyNow(w) ? null : postWhy(w, age, short));
 /** Le port et le comptoir sont-ils installés chez l'allié ? Toujours au bac à sable : pas de bâtiment préalable (voir `docs/bac-a-sable.md`) */
 export const allyPostReadyNow = (w: World) => w.sandbox || postReady(w);
 
@@ -365,7 +369,7 @@ export function endgameWhy(w: World, age: number): string | null {
   // (au bac à sable, l'âge se change d'un clic : on le dit)
   if (age < FIRST_CHAPTER && pirateTale()) return w.sandbox ? tr('La guerre contre les Écumeurs s’ouvre au Médiéval : changez d’âge dans le panneau de l’âge, en haut à gauche.') : tr('La guerre contre les Écumeurs s’ouvre au Médiéval.');
   if (age < FIRST_CHAPTER) return w.sandbox ? tr('Le conflit des deux îles s’ouvre au Médiéval : changez d’âge dans le panneau de l’âge, en haut à gauche.') : tr('Le conflit des deux îles s’ouvre au Médiéval.');
-  if (!allyPostReadyNow(w)) return tr('Installez d’abord un port et un comptoir sur l’île de votre allié.');
+  if (!allyPostReadyNow(w)) return postWhy(w, age) ?? tr('Installez d’abord un port et un comptoir sur l’île de votre allié.');
   return null;
 }
 

@@ -79,7 +79,7 @@ import { readGuide, type Guide } from './build/prologue';
 import { chapters } from './ui/tutorialChapters';
 import { railChapter, railWanted, stationPairs } from './ui/tutorialRail';
 import { isStation } from './sim/freight';
-import { allyIsle, allyView, onAllyIsle, allyPostReady, allyHarborSpot } from './sim/allyLand';
+import { allyIsle, allyView, allyPostReady, allyPostWhy, harborAtAlly, allyHarborSpot } from './sim/allyLand';
 import { SpotBeacon } from './render/spotBeacon';
 import { AGES, BUILD_CATS, KINDS, KIND_ORDER, Building, sizeOf, lineOf, type KindId } from './build/catalog';
 import { MISSIONS, VICTORY, applyEffects, noteTry, TRY_LOST } from './sim/missions';
@@ -146,7 +146,7 @@ import { canExpand, expandWorld, expandOrUndo, repairCoast } from './world/expan
 import { CHOICE_LABEL, crossroadsDue, crossroadsSettled, hellWay, worldWay, type Way } from './sim/crossroads';
 import { DiploChoice } from './ui/diploChoice';
 import type { ConflictWay } from './ui/ways';
-import { bindPostReady, pathDue, ageGate, allyPending, archipelagoOn, chooseAlly, choosePath, conflictState, endgameOpen, endgameWhy, peopleName, isleName, isleOf, rivalOf, battleReady, loseAllyBattle, claimVictory, chooseVictors, WAR_SPOILS, RETRY_DAYS, setTale, pirateTale, plunder, REAVERS, RAIDER_GOLD, type Victors } from './sim/diplomacy';
+import { bindPostReady, allyPostReadyNow, pathDue, ageGate, allyPending, archipelagoOn, chooseAlly, choosePath, conflictState, endgameOpen, endgameWhy, peopleName, isleName, isleOf, rivalOf, battleReady, loseAllyBattle, claimVictory, chooseVictors, WAR_SPOILS, RETRY_DAYS, setTale, pirateTale, plunder, REAVERS, RAIDER_GOLD, type Victors } from './sim/diplomacy';
 import { RivalBattle, BattleGoal, BATTLE_LIMIT, type BattleKind, type Scheme } from './sim/rivalBattle';
 import { AirStrike } from './render/airStrike';
 import { GamesCeremony } from './render/gamesCeremony';
@@ -1075,7 +1075,7 @@ class Game implements UIHost {
     // les îles découvertes (fin de la cinématique) : la carte du choix de l'allié, obligatoire (un récit d'expédition gardé
     // pendant la traversée passe d'abord : la carte vient ensuite, au calme, par `stepDiplo`)
     // la carte paix ou guerre attend le port et le comptoir chez l'allié (le tutoriel de l'or y mène)
-    bindPostReady(allyPostReady);
+    bindPostReady(allyPostReady, allyPostWhy);
     this.onIslesRevealed = () => { if (allyPending(this.world) && !this.lateReports.length) this.diploChoice.showAlly(); };
     // la diplomatie de l'archipel : pas de passage d'âge pendant la bataille (le conflit à régler est une condition de l'âge)
     this.sim.beforeAdvance = () => {
@@ -1825,7 +1825,7 @@ class Game implements UIHost {
   /** Ports bâtis sur notre île et chez l'allié */
   private harborsByIsle() {
     let home = 0, ally = 0;
-    for (const b of this.world.buildings.values()) if (b.kind === 'harbor') { if (this.world.inMain(b.x, b.z)) home++; else if (onAllyIsle(this.world, b.x, b.z, sizeOf(b))) ally++; }
+    for (const b of this.world.buildings.values()) if (b.kind === 'harbor') { if (this.world.inMain(b.x, b.z)) home++; else if (harborAtAlly(this.world, b.x, b.z, sizeOf(b))) ally++; }
     return { home, ally };
   }
 
@@ -2882,9 +2882,11 @@ class Game implements UIHost {
     if ((!change || d.battle !== 'none') && d.path && this.diploChoice.showRoad()) return;
     // (ce qui manque encore, le port et le comptoir chez l'allié : la carte le dit, ses deux voies grisées)
     const why = endgameWhy(w, this.sim.age);
-    if (why && !(d.ally && d.conflict === 'open' && conflictAge(this.sim.age))) { this.ui.toast(why); return; }
+    // (ce qui manque chez l'allié : un clic sur le message y mène)
+    const go = allyPostReadyNow(w) ? undefined : () => this.goAlly();
+    if (why && !(d.ally && d.conflict === 'open' && conflictAge(this.sim.age))) { this.ui.toast(why, go, go && 'action'); return; }
     // (l'île des pirates : une seule voie, prise dès que le conflit s'ouvre)
-    if (pirateTale()) { if (why) this.ui.toast(why); else this.choosePath('war'); return; }
+    if (pirateTale()) { if (why) this.ui.toast(why, go, go && 'action'); else this.choosePath('war'); return; }
     this.diploChoice.showPath();
   }
 

@@ -31,7 +31,7 @@ import { ExpEvent, RoadNeed, eventsOfChoice, optionOpen, roadNeeds } from '../si
 import { Railway, Train, isStation } from '../sim/railway';
 import type { RailEditState } from '../build/trackEdit';
 import { zoneLock, peacePerks } from '../sim/concession';
-import { isleName, kindOffered, allyPostReadyNow, boonsMatter, talkRisk, TALK_RISK } from '../sim/diplomacy';
+import { isleName, kindOffered, allyPostReadyNow, allyPostWhyNow, boonsMatter, talkRisk, TALK_RISK } from '../sim/diplomacy';
 import { chapterShown } from '../sim/saga';
 import { peoplesView } from '../sim/peoples';
 import { peoplesHtml } from './peoples';
@@ -1579,7 +1579,7 @@ export class UI {
     this.root.querySelector('.peoplesModal')?.closest<HTMLElement & { close?: () => void }>('.overlay')?.close?.();
     const h = this.host, w = h.world;
     const ways = h.ways?.(), canExplore = ways?.world !== 'none';
-    const view = peoplesView(w, { age: h.sim.age, sandbox: w.sandbox, tradeOpen: h.sim.tradeOpen, postReady: allyPostReadyNow(w), canExplore, waysTab: !!ways && waysTabShown(w, ways.hell, ways.world) });
+    const view = peoplesView(w, { age: h.sim.age, sandbox: w.sandbox, tradeOpen: h.sim.tradeOpen, postReady: allyPostReadyNow(w), postWhy: allyPostWhyNow(w, h.sim.age, true), canExplore, waysTab: !!ways && waysTabShown(w, ways.hell, ways.world) });
     const { ov, close } = modal(this.root, 'peoplesModal', `${ic('flag', 22)} ${tr('Les peuples de l’archipel')}`, peoplesHtml(view));
     ov.querySelectorAll<HTMLButtonElement>('[data-g]').forEach((b) => (b.onclick = () => {
       const [i, k] = b.dataset.g!.split(':').map(Number), g = view.cards[i]?.gestures[k];

@@ -62,6 +62,8 @@ export interface PeoplesView {
 /** Ce que le panneau lit hors du monde : l'âge, le comptoir ouvert, l'installation chez l'allié faite, l'agrandissement possible, l'onglet des grands choix */
 export interface PeoplesCtx {
   age: number; tradeOpen: boolean; postReady: boolean; canExplore: boolean;
+  /** ce qui manque chez l'allié, en court (`allyPostWhyNow`) */
+  postWhy?: string | null;
   /** le bac à sable : l'âge se change d'un clic dans le panneau de l'âge (les gestes d'un autre âge le disent) */
   sandbox?: boolean;
   /** l'onglet « Grands choix » des expéditions existe (le grand choix est fait : « Explorer le monde » s'y prend encore) */
@@ -77,7 +79,7 @@ function endWhy(w: Pick<World, 'diplo'>, c: PeoplesCtx): string | null {
   if (!w.diplo.ally) return tr('Choisissez d’abord un allié');
   if (c.age < ENDGAME_AGE) return c.sandbox ? tr('Au Médiéval : changez d’âge en haut à gauche') : tr('Au Médiéval');
   if (c.age > ENDGAME_AGE && w.diplo.conflict === 'open') return null;
-  if (!c.postReady) return tr('Après le port et le comptoir chez votre allié');
+  if (!c.postReady) return c.postWhy ?? tr('Après le port et le comptoir chez votre allié');
   return null;
 }
 
