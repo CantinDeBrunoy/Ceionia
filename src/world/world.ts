@@ -508,6 +508,13 @@ export class World {
    * les parties d'avant, et celles des Mahina) : l'ancienne règle, et le terrain d'une partie en cours ne bouge pas
    */
   noTropic = false;
+  /**
+   * L'île haute des Mahina (12 déc. 2026) : une île de lagon au relief à elle (pic volcanique, crêtes et vallées, baies et
+   * caps, `world/highIsland.ts`) et non plus le continent de la graine. Sans désert ni lit de rivière (ceux du plan du
+   * continent tombaient au hasard de ses pentes). Vrai pour une nouvelle partie mahina, sauvé (`highIsle: 1`) ; absent (les
+   * parties d'avant) : l'île de lagon d'avant, dont le relief est sauvé et ne bouge pas
+   */
+  highIsle = false;
   /** malades restés sans soins : soins en moins jusqu'à l'horloge des expéditions (`until`), voir `sim/mishaps.ts` */
   ills: { n: number; until: number }[] = [];
   /** deuils d'un village sans cimetière : bien-être en moins jusqu'à l'horloge des expéditions (`until`), voir `sim/mishaps.ts` */
@@ -1215,11 +1222,12 @@ export class World {
    * (sur un grand village, tout refaire à chaque bâtiment posé coûtait un à-coup)
    */
   computeBiomes(rect: [number, number, number, number] | null = null) {
-    const key = `${this.mapId}|${this.seed}|${this.gen}|${this.mainGen}`;
+    const key = `${this.mapId}|${this.seed}|${this.gen}|${this.mainGen}|${this.highIsle ? 1 : 0}`;
     if (key !== this.climateKey) {
       this.climateKey = key;
       fillClimate(this.gen, this.seed, N, this.temp, this.wet, this.mainGen);
       fillRiverBed(this.gen, this.seed, N, this.bed, this.mainGen);
+      if (this.highIsle) this.bed.fill(0);
       rect = null;
     }
     const dist = this.waterDist;
@@ -1257,6 +1265,7 @@ export class World {
       else if (t > 0.3) b = m < 0.08 ? BIOME_DESERT : BIOME_TROPICAL;
       else if (m > 0.32 && h < 1.4 && d <= 4) b = BIOME_MARSH;
       if (b === BIOME_TROPICAL && this.noTropic && this.inMain(cx, cz)) b = m > 0.32 && h < 1.4 && d <= 4 ? BIOME_MARSH : BIOME_TEMPERATE;
+      if (b === BIOME_DESERT && this.highIsle && this.inMain(cx, cz)) b = BIOME_TEMPERATE;
       if (rect && this.islet[k] && (b === BIOME_DESERT || b === BIOME_TROPICAL)) b = this.islet[k] - 1;
       const f = this.biomePaint[k];
       this.biome[k] = f ? f - 1 : b;
@@ -2094,6 +2103,7 @@ export class World {
       ...(this.civ !== 'europe' ? { civ: this.civ } : {}),
       ...(this.carte !== 'continent' ? { carte: this.carte } : {}),
       ...(this.noTropic ? { noTropic: 1 } : {}),
+      ...(this.highIsle ? { highIsle: 1 } : {}),
       ...(this.exploredAt !== null ? { exploredAt: this.exploredAt } : {}),
       ...(this.coast ? { coast: 1 } : {}),
       ...(this.zoneGen && this.isles ? { zoneGen: 1 } : {}),
@@ -2262,6 +2272,7 @@ export class World {
     this.civ = readCiv(d.civ);
     this.carte = readCarte(d.carte);
     this.noTropic = d.noTropic === 1;
+    this.highIsle = d.highIsle === 1 && this.carte === 'lagon';
     this.blason = readBlason(d.blason, this.civ);
     this.isleName = readIsleName(d.isleName);
     // une ancienne partie (sans blason) ne voit pas la fenêtre s'ouvrir d'elle-même : le blason se change dans les paramètres
