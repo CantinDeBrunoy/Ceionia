@@ -50,6 +50,13 @@ byCiv(KINDS.triumph, 'perk', () => (pirateTale() ? tr('Débloquée par la chute 
 byCiv(KINDS.arena, 'desc', () => (currentCiv() === 'polynesiens'
   ? tr('Le grand lieu des combats : lutteurs sur le terrain de lutte, puis champions au bâton de combat dans l’arène de pierre, devant le chef et tout le village. Ensuite, boxeurs sur le ring et robots géants dans leur cage de lumière.')
   : undefined));
+// le fare des ailes des Mahina : des deltaplanes, ni montgolfières ni dirigeable (12 déc. 2026, l'auteur, `mahina/vague15.ts`)
+byCiv(KINDS.aerodrome, 'desc', () => (currentCiv() === 'polynesiens'
+  ? tr('Les deltaplanes de bambou et de pandanus s’élancent de la grève, montent en spirale dans l’air chaud et tournent au-dessus du village. Les enfants y font voler leurs cerfs-volants de tapa.')
+  : undefined));
+byCiv(KINDS.aerodrome, 'perk', () => (currentCiv() === 'polynesiens'
+  ? tr('Sans héliport, les expéditions de la montagne et du bout du monde partent en deltaplane : chacun sous son aile, l’équipe vole en formation jusqu’à sa destination, s’y pose, travaille, puis rentre de la même façon (plus lentement qu’en hélicoptère).')
+  : undefined));
 byCiv(KINDS.theater, 'desc', () => (currentCiv() === 'polynesiens'
   ? tr('Chants des ancêtres, danses au son des tambours et récits des grands voyages : tout le village vient s’asseoir autour de la place.')
   : undefined));
