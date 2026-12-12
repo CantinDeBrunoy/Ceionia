@@ -150,7 +150,7 @@ export function sunCanoe(F: Fr, u: number, v: number, w: number, ry: number, s =
 // ---------- Les petites formes ----------
 
 /** Toit de palmes léger, arrondi aux deux bouts (celui des Mahina sans ses rangs de bottes) : la couverture, l'égout, la perche de faîte et ses ligatures */
-function roof(F: Fr, m: number, R: number, H: number, c: number, lash: number[]) {
+export function roof(F: Fr, m: number, R: number, H: number, c: number, lash: number[]) {
   shell(F, 0, 0, 0, m, [[R, 0], [R * 0.55, H * 0.58], [0, H]], c, { segs: 4 });
   shell(F, 0, -0.022, 0, m, [[R + 0.016, 0], [R * 0.8, 0.045]], dark(c, 0.74), { segs: 4 });
   if (m < 0.02) { F.add(new THREE.ConeGeometry(0.03, 0.06, 5).translate(0, 0.03, 0), 0, H - 0.015, 0, dark(c, 0.78)); return; }
@@ -194,7 +194,7 @@ function tapaLine(F: Fr, u: number, w: number, ry: number) {
 }
 
 /** Torche de bambou plantée, sa flamme qui luit (sans le kit : un cône allumé) */
-function torch(F: Fr, u: number, w: number, h = 0.3) {
+export function torch(F: Fr, u: number, w: number, h = 0.3) {
   F.cyl(0.008, 0.01, h, 4, u, 0, w, P0.bamboo);
   F.cyl(0.011, 0.011, 0.008, 4, u, h * 0.7, w, P0.postD);
   F.add(new THREE.ConeGeometry(0.018, 0.05, 5).translate(0, 0.025, 0), u, h, w, 0xffb15c, 0, true);

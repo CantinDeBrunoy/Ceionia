@@ -176,6 +176,8 @@ export class Streams {
     // creux remplis : un lac s'ils sont assez grands et profonds, en hauteur, et sans bâtiment ni route au fond
     const inLake = new Int32Array(VS * VS).fill(-1);
     let lakes: Lake[] = [];
+    // (le lac des Septi, creusé par le générateur (`SeptiLake`) : toujours un lac, quelle que soit sa hauteur)
+    const sl = w.isles?.rivals.find((q) => q.lagoon?.lake)?.lagoon?.lake, kept = new Set<Lake>();
     for (let i = 0; i < VS * VS; i++) {
       if (i % 30000 === 0) yield;
       if (inLake[i] !== -1 || filled[i] - vis[i] < 0.03) continue;
@@ -192,18 +194,21 @@ export class Streams {
         for (const j of [x > 0 ? c - 1 : -1, x < VS - 1 ? c + 1 : -1, c - VS, c + VS])
           if (j >= 0 && j < VS * VS && inLake[j] === -1 && filled[j] - vis[j] >= 0.03) { inLake[j] = -2; cells.push(j); }
       }
-      if (blocked || trees > cells.length * 0.04 || cells.length < 16 || deep < 0.35 || level < 2.5) continue;
+      const forced = !!sl && !blocked && cells.length >= 8 && Math.hypot((bottom % VS) / VR - sl.x, bottom / VS / VR - sl.z) < sl.r;
+      if (!forced && (blocked || trees > cells.length * 0.04 || cells.length < 16 || deep < 0.35 || level < 2.5)) continue;
       // tous les creux ne se remplissent pas : un sur trois environ, tiré sur la case du point le plus bas (stable d'un calcul à l'autre)
-      if (hash2(Math.floor((bottom % VS) / VR), Math.floor(bottom / VS / VR), 47) > LAKE_CHANCE) continue;
+      if (!forced && hash2(Math.floor((bottom % VS) / VR), Math.floor(bottom / VS / VR), 47) > LAKE_CHANCE) continue;
       // déversoir : là où le plan d'eau trouve une pente pour s'écouler
       const way = this.flatPath(cells[0]), outlet = way ? way[way.length - 1] : -1;
       for (const c of cells) inLake[c] = lakes.length;
-      lakes.push({ level, cells, outlet });
+      const lk = { level, cells, outlet };
+      lakes.push(lk);
+      if (forced) kept.add(lk);
     }
     // pas une carte criblée de mares : les plus grands et les plus profonds d'abord
     const keep = Math.round(N / 8);
     if (lakes.length > keep) {
-      const score = (l: Lake) => Math.sqrt(l.cells.length) * Math.max(...l.cells.map((c) => l.level - vis[c]));
+      const score = (l: Lake) => (kept.has(l) ? 1e9 : 0) + Math.sqrt(l.cells.length) * Math.max(...l.cells.map((c) => l.level - vis[c]));
       lakes = [...lakes].sort((a, b) => score(b) - score(a)).slice(0, keep);
       inLake.fill(-1);
       lakes.forEach((l, li) => { for (const c of l.cells) inLake[c] = li; });

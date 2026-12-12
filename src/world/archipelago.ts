@@ -40,9 +40,22 @@ export interface Cove { k: Isle; mouth: { x: number; z: number }; spurs: Isle[];
  * - `reef` : la distance de la côte à la crête du récif (le lagon entre les deux, peu profond mais navigable) ;
  * - `passes` : les ouvertures du récif, un cap vu du centre de l'île et une demi-largeur (cases) ; la première fait face à la
  *   concession (les navires de notre île y passent), la deuxième au port de leur village ;
- * - `motu` : les îlots de sable à cocotiers posés sur le récif, chacun allongé le long du récif (`a` : son axe)
+ * - `motu` : les îlots de sable à cocotiers posés sur le récif, chacun allongé le long du récif (`a` : son axe) ;
+ * - `lake` : le lac des hauteurs, sur le flanc de la colline, loin du village et de la concession (`r` son rayon, `a` le cap
+ *   de sa cascade, vers la colline ; `y` la hauteur du sol à son centre, tirée une fois)
  */
-export interface Lagoon { reef: number; passes: { a: number; w: number }[]; motu: (Isle & { a: number })[] }
+export interface Lagoon { reef: number; passes: { a: number; w: number }[]; motu: (Isle & { a: number })[]; lake?: SeptiLake }
+/** Le lac des Septi : son centre, son rayon, le cap de sa cascade (vers le haut de la colline) */
+export interface SeptiLake { x: number; z: number; r: number; a: number; y?: number }
+/** Échelle de la cascade des Septi : la chute d'eau des Mahina (`giantFalls.ts`), en plus petit */
+export const SEPTI_FALLS = 0.62;
+/** Hauteur de la falaise de la chute des Mahina (`CLIFF_H` de `giantFalls.ts`, qui ne s'importe pas d'ici) */
+const FALLS_CLIFF = 3.3;
+/** Le pied de la cascade des Septi : sur la rive du lac, du côté de la colline */
+export function septiFalls(lk: SeptiLake): { x: number; z: number; gap: number } {
+  const d = lk.r * 1.08;
+  return { x: lk.x + Math.cos(lk.a) * d, z: lk.z + Math.sin(lk.a) * d, gap: lk.a + Math.PI };
+}
 /** La sorte d'archipel : absente, les deux îles rivales ; `pirates`, l'île des pirates */
 export type IsleKind = 'pirates';
 /**
@@ -306,9 +319,60 @@ function placeLagoon(q: RivalIsle, seed: number, k: number, main: Frame, s: Simp
     if (motu.some((m) => Math.hypot(m.x - x, m.z - zz) < 20 * k)) continue;
     motu.push({ x, z: zz, r: R(3.2, 5) * k, a: a + Math.PI / 2 });
   }
+  // le lac : sur le flanc de la colline, du côté le plus loin du village et de la concession, sa cascade vers le haut
+  let lake: SeptiLake | undefined, best = -Infinity;
+  const r0 = R(4.2, 5.2) * k, a0 = rnd() * Math.PI * 2;
+  for (let i = 0; i < 36; i++) {
+    const b = a0 + (i / 36) * Math.PI * 2;
+    for (const f of [0.22, 0.28]) {
+      const x = q.x + Math.cos(b) * q.r * f, zz = q.z + Math.sin(b) * q.r * f;
+      if (lobeGap(q.lobes, x, zz, s, s2) > -10 * k) continue;
+      const dv = Math.hypot(x - q.village.x, zz - q.village.z) - q.village.r - r0, dz = Math.hypot(x - z.x, zz - z.z) - z.r - r0;
+      if (dv < 14 * k || dz < 14 * k) continue;
+      const sc = Math.min(dv, dz) + rnd() * 4;
+      if (sc > best) { best = sc; lake = { x, z: zz, r: r0, a: Math.atan2(q.z - zz, q.x - x) }; }
+    }
+  }
   const grid = coastGrids.get(q.lagoon!);
-  q.lagoon = { reef, passes, motu };
+  q.lagoon = { reef, passes, motu, ...(lake ? { lake } : {}) };
   if (grid) coastGrids.set(q.lagoon, grid);
+}
+
+/** La terre de l'île des Septi, sans la plage ni le lac : basse, une colline boisée au centre, loin du village */
+function septiLand(q: RivalIsle, x: number, z: number, s: Simplex, s2: Simplex) {
+  const t = lobeT(q.lobes, x, z, s, s2), inner = Math.max(0, 1 - t);
+  const land = 0.55 + Math.pow(inner, 0.7) * (0.7 + 0.35 * s.fbm(x * 0.05 + 31, z * 0.05, 3));
+  const far = smoothstep(q.village.r + 4, q.village.r + 14, Math.hypot(x - q.village.x, z - q.village.z));
+  return land + smoothstep(0.42, 0.05, Math.hypot(x - q.x, z - q.z) / q.r) * (1.5 + 0.7 * s2.fbm(x * 0.04 - 9, z * 0.04 + 17, 2)) * far;
+}
+
+/**
+ * Le lac des Septi dans le relief (`land`, la terre au sommet x, z) : un creux aux rives irrégulières, son eau au niveau du
+ * sol en son centre ; une rive qui la retient, plus basse du côté opposé à la chute (le déversoir, d'où part le ruisseau) ;
+ * derrière la cascade, la colline remonte jusqu'en haut de sa falaise
+ */
+function septiLake(q: RivalIsle, lk: SeptiLake, x: number, z: number, land: number, s: Simplex, s2: Simplex) {
+  const dx = x - lk.x, dz = z - lk.z, d = Math.hypot(dx, dz);
+  if (d > lk.r * 3.4) return land;
+  const y0 = lk.y ?? (lk.y = septiLand(q, lk.x, lk.z, s, s2)), level = y0 - 0.05;
+  const ang = Math.atan2(dz, dx), toFalls = Math.cos(ang - lk.a);
+  // (des rives irrégulières, sauf du côté de la chute, où la rive est à sa place)
+  const rr = lk.r * (1 + 0.12 * toFalls + 0.22 * s2.noise2(Math.cos(ang) * 1.3 + lk.x * 0.07, Math.sin(ang) * 1.3 + lk.z * 0.07) * (1 - smoothstep(0.55, 0.95, toFalls)));
+  let h: number;
+  if (d < rr) h = level - 0.1 - 0.65 * (1 - (d / rr) ** 2);
+  else {
+    const out = smoothstep(0.8, 0.97, -toFalls), bank = level + 0.14 - out * 0.24;
+    h = lerp(Math.max(land, bank), land, smoothstep(rr + 0.5, rr + 4, d));
+  }
+  // la colline derrière la falaise de la chute
+  const f = septiFalls(lk), fx = x - f.x, fz = z - f.z, ca = Math.cos(lk.a), sa = Math.sin(lk.a);
+  const along = fx * ca + fz * sa, across = -fx * sa + fz * ca, sc = SEPTI_FALLS;
+  const wgt = smoothstep(2.3 * sc, 3.5 * sc, along) * (1 - smoothstep(2.8, 6.5, Math.hypot(along - 3.8 * sc, across * 0.75)));
+  if (wgt > 0) h = Math.max(h, lerp(h, level + FALLS_CLIFF * sc * 0.92, wgt));
+  // (sous la falaise et devant elle, le sol au niveau du lac : les orgues de basalte montent de là, la colline commence derrière)
+  const apron = (1 - smoothstep(2.4 * sc, 3.1 * sc, Math.hypot(along - 0.3 * sc, across))) * (1 - smoothstep(2.1 * sc, 2.7 * sc, along));
+  if (apron > 0) h = lerp(h, Math.min(h, level + 0.03), apron);
+  return h;
 }
 
 /**
@@ -317,10 +381,9 @@ function placeLagoon(q: RivalIsle, seed: number, k: number, main: Frame, s: Simp
  * ouverte aux passes, puis le tombant ; les motu sur le récif
  */
 function septiHeight(q: RivalIsle, x: number, z: number, s: Simplex, s2: Simplex) {
-  const L = q.lagoon!, t = lobeT(q.lobes, x, z, s, s2), inner = Math.max(0, 1 - t), gap = lobeGap(q.lobes, x, z, s, s2);
-  let land = 0.55 + Math.pow(inner, 0.7) * (0.7 + 0.35 * s.fbm(x * 0.05 + 31, z * 0.05, 3));
-  const far = smoothstep(q.village.r + 4, q.village.r + 14, Math.hypot(x - q.village.x, z - q.village.z));
-  land += smoothstep(0.42, 0.05, Math.hypot(x - q.x, z - q.z) / q.r) * (1.5 + 0.7 * s2.fbm(x * 0.04 - 9, z * 0.04 + 17, 2)) * far;
+  const L = q.lagoon!, gap = lobeGap(q.lobes, x, z, s, s2);
+  let land = septiLand(q, x, z, s, s2);
+  if (L.lake) land = septiLake(q, L.lake, x, z, land, s, s2);
   // la plage, en pente douce jusqu'à l'eau
   if (gap < 0) return lerp(land, 0.14, smoothstep(-3, 0, gap));
   const dc = lobeD(q, x, z, s, s2);

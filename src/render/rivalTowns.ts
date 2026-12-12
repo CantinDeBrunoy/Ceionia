@@ -10,6 +10,7 @@ import { SEA } from '../world/world';
 import { townModel, townWall, plinthGeo, townSmoke } from './townModels';
 import { townProps } from './townProps';
 import { RuinSmoke } from './isleRuins';
+import { SeptiLandsView } from './septiLands';
 import { hash2 } from '../core/rng';
 
 /** Distance de la caméra à une ville (cases) sous laquelle ses détails fins (réverbères, véhicules) se montrent */
@@ -93,6 +94,8 @@ export class RivalTowns {
   private smoke = [new RuinSmoke(0x5a5550), new RuinSmoke(0xe8e8e4)];
   private age = -1;
   private visVersion = -1;
+  /** les terres des Septi (`septiLands.ts`), sur leur île */
+  lands: SeptiLandsView | null = null;
 
   constructor(private world: World) {
     this.plans = townPlans(world);
@@ -101,6 +104,8 @@ export class RivalTowns {
     this.group.add(this.fine.mesh);
     for (const s of this.smoke) this.group.add(s.group);
     this.markGround();
+    // (l'île des Septi : ses terres hors du village, hameaux, sentiers, cascade)
+    if (this.plans.some((p) => p.look === 'septi')) { this.lands = new SeptiLandsView(world); this.group.add(this.lands.group); }
   }
 
   /**
@@ -376,6 +381,7 @@ export class RivalTowns {
       this.visVersion = this.world.visVersion;
       if (!first) { for (const it of this.items) this.place(it); this.buildWalls(); this.buildGrounds(); this.buildProps(); this.buildSmoke(); }
     }
+    this.lands?.update(dt, this.age, eye);
     let near = Infinity;
     for (const pl of this.plans) if (eye) near = Math.min(near, Math.hypot(eye.x - pl.x, eye.y, eye.z - pl.z));
     for (const pr of this.props) this.fine.mesh.setVisibleAt(pr.inst, !!eye && Math.hypot(eye.x - pr.x, eye.y, eye.z - pr.z) < FINE_DIST);
@@ -406,6 +412,7 @@ export class RivalTowns {
     this.group.remove(this.batch.mesh);
     this.batch.mesh.dispose();
     this.fine.mesh.dispose();
+    this.lands?.dispose();
     for (const s of this.smoke) s.clear();
     for (const g of this.grounds) g.geo.dispose();
     for (const pr of this.props) pr.geo.dispose();
