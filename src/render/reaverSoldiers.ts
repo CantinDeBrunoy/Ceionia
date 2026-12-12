@@ -149,7 +149,8 @@ const scrapper: Kit = {
 const REAVERS = [deckhand, deckhand, corsair, gunner, raider, scrapper];
 const REAVER_ARCHERS = [
   archerKit({ tunic: CANVAS, hood: RED, leg: CANVAS_D, boot: LEATHER, arm: SKIN, shoulder: TAR, bow: 0x5a3a22, string: 0xe8e0cc }),
-  archerKit({ tunic: CANVAS, hood: RED, leg: CANVAS_D, boot: LEATHER, arm: SKIN, shoulder: TAR, bow: 0x5a3a22, string: 0xe8e0cc }),
+  // (à l'Antiquité, le pistolet à la place de l'arc : les pirates ne tirent pas à l'arc, retour de l'auteur du 12 déc. 2026)
+  { ...deckhand, hold: 'rifle' as const, right: (p: Parts) => pistol(p) },
   { ...gunner, torso: TAR, arm: SKIN, head: corsair.head },
   gunner,
   { ...raider, right: (p: Parts) => longRifle(p, { wood: 0x3c3a36, metal: 0x2a2a2e, len: 0.21, scope: true }) },

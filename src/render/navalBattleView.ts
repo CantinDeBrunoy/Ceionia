@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { World, SEA } from '../world/world';
 import type { People } from '../world/archipelago';
-import { navalSites, warshipKind, WEAPON, DEEP, type ShipWeapon } from '../sim/navalConflict';
+import { navalSites, warshipKind, shipWeapon, DEEP, type ShipWeapon } from '../sim/navalConflict';
 import { NavalBattle, NShip, START, FLEE, type NavalKind } from '../sim/navalBattle';
 import { harbored, shipClass } from '../sim/fleet';
 import { harborBerths, harborsOf, stepSailing, waterAt, type Berth, type Sailing } from './berths';
@@ -129,7 +129,7 @@ export class NavalBattleView {
       } else {
         const people = s.side === 'ally' ? ally : rival, k = warshipKind(people, a, s.side === 'ally' ? ai++ : fi++), m = warshipModel(k, people);
         model = { body: m.body, glow: m.glow, muzzles: m.muzzles, funnels: m.funnel ? [new THREE.Vector3(...m.funnel)] : [] };
-        weapon = WEAPON[k];
+        weapon = shipWeapon(k, people);
       }
       const root = new THREE.Group(), hull = new THREE.Mesh(model.body, mats.body);
       hull.castShadow = true;

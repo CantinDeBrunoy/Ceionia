@@ -3,7 +3,7 @@ import { pirateTale, REAVERS } from '../sim/tale';
 import { World, SEA } from '../world/world';
 import type { People } from '../world/archipelago';
 import {
-  ConflictState, NavalSites, WarshipKind, conflictShown, seaLife, warshipKind, WEAPON, WAR_SPEED, WAR_RANGE, navalSites, battleSpot,
+  ConflictState, NavalSites, WarshipKind, conflictShown, seaLife, warshipKind, shipWeapon, WAR_SPEED, WAR_RANGE, navalSites, battleSpot,
   waterPath, landingSite, nextDelay, pickSkirmish, nearestWater, foe, DEEP, SHALLOW,
 } from '../sim/navalConflict';
 import { warshipModel, debrisGeo, WarshipModel } from './warships';
@@ -314,7 +314,7 @@ export class NavalConflict {
       const side = people === 'orient' ? -1 : 1, kind0 = warshipKind(people, this.age, 0), gap = Math.max(3.5, WAR_RANGE[kind0] * 0.75);
       for (let i = 0; i < n; i++) {
         // (les navires à canons se mettent en ligne de file, flanc à l'ennemi : plus d'écart entre eux)
-        const kind = warshipKind(people, this.age, i), space = WEAPON[kind0] === 'cannon' ? 3.6 : 2.8, off = (i - (n - 1) / 2) * space + (rnd() - 0.5) * 0.6;
+        const kind = warshipKind(people, this.age, i), space = shipWeapon(kind0, people) === 'cannon' ? 3.6 : 2.8, off = (i - (n - 1) / 2) * space + (rnd() - 0.5) * 0.6;
         let post: P | null = [at[0] + ux * side * gap / 2 - uz * off, at[1] + uz * side * gap / 2 + ux * off];
         post = nearestWater(w, post[0], post[1], DEEP, 1, 6, s.deep);
         const path = post && waterPath(w, s.ports[people], post);
@@ -383,7 +383,7 @@ export class NavalConflict {
     const f = this.nearestFoe(sc, sh);
     if (!f) return null;
     const a = Math.atan2(f.root.position.x - sh.root.position.x, f.root.position.z - sh.root.position.z);
-    if (sh.kind && WEAPON[sh.kind] === 'cannon') { const b = a + Math.PI / 2, c = a - Math.PI / 2; return Math.abs(wrap(b - sh.heading)) < Math.abs(wrap(c - sh.heading)) ? b : c; }
+    if (sh.kind && shipWeapon(sh.kind, sh.people) === 'cannon') { const b = a + Math.PI / 2, c = a - Math.PI / 2; return Math.abs(wrap(b - sh.heading)) < Math.abs(wrap(c - sh.heading)) ? b : c; }
     return a;
   }
   private nearestFoe(sc: Scene, sh: Ship) {
@@ -403,7 +403,7 @@ export class NavalConflict {
     sh.reload -= dt;
     this.flyDrones(sh, target, dt);
     if (!target || sh.reload > 0) return;
-    const weapon = WEAPON[sh.kind], tp = target.root.position, from = new THREE.Vector3();
+    const weapon = shipWeapon(sh.kind, sh.people), tp = target.root.position, from = new THREE.Vector3();
     const aim = (spread: number) => {
       const hit = rnd() < 0.55 || target === sc.victim;
       const a = rnd() * Math.PI * 2, r = hit ? rnd() * 0.25 * target.size : (0.6 + rnd() * 1.2);

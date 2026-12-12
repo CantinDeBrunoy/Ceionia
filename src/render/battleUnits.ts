@@ -3,6 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Hell, HellEvent, DemonKind, DEMONS } from '../sim/hell';
 import { caveLit } from './caveLight';
 import { CombatFx } from './combatFx';
+import { shotLook } from './shotLook';
+import { pirateTale, REAVERS } from '../sim/tale';
 import { currentCiv } from '../civ';
 import { makeSoldier, soldierStep, Soldier, SoldierRole } from './soldiers';
 import { peopleRole } from './peopleSoldiers';
@@ -403,8 +405,11 @@ export class BattleLayer {
         // une vraie flèche qui vole en cloche (de feu pour les démons), plantée à mi-hauteur de sa cible
         const t = h.units.get(ev.target), th = t ? (t.side === 'hell' ? SCALE[t.kind as DemonKind] ?? 0.4 : 0.45) * 0.55 : 0.3;
         const y0 = this.groundY(ev.x0, ev.z0) + ev.y0, y1 = this.groundY(ev.x1, ev.z1) + th, su = h.units.get(ev.source);
-        const gun = su?.side === 'player' && (((su.kind === 'archer' || su.kind === 'soldier') && this.age >= 3) || (su.kind === 'cavalry' && this.age >= 4)), rocket = su?.side === 'player' && su.kind === 'knight' && this.age >= 4;
-        const esc = su?.side === 'player' && su.kind === 'archer' && this.age >= 5 ? this.troops.get(su.id)?.e : undefined, plasma = su?.side === 'player' && su.kind === 'cavalry' && this.age >= 5;
+        const b = su ? undefined : h.buildings.get(ev.source);
+        let look = shotLook({ side: su?.side ?? b?.side, kind: su?.kind, building: !!b, fleet: ev.source === -1, age: this.age, mahina: currentCiv() === 'polynesiens', pirates: !!this.people && pirateTale() && this.people === REAVERS, fire: ev.fire });
+        const esc = look === 'drone' ? this.troops.get(su!.id)?.e : undefined;
+        if (look === 'drone' && !esc) look = 'gun';
+        const plasma = look === 'plasma', rocket = look === 'rocket', gun = look === 'gun' || look === 'musket';
         if (esc) {
           // pilote de drones : un des deux drones tire un rayon fin (cyan ou rouge) sur la cible, étincelles à l'impact
           const d = escortFire(esc, this.uTime, ev.x1, y1, ev.z1);
@@ -428,12 +433,16 @@ export class BattleLayer {
           this.later.push({ t: this.uTime + fly, f: () => { this.fx.boom(ev.x1, y1, ev.z1); this.fx.puff(ev.x1, y1, ev.z1, 8); } });
         } else if (gun) {
           // arme à poudre (puis à impulsions) : éclair et fumée à la bouche, balle droite, bruit du coup (le char : un coup de canon)
-          const dx = ev.x1 - ev.x0, dz = ev.z1 - ev.z0, d = Math.hypot(dx, dz) || 1, mx = ev.x0 + (dx / d) * 0.45, mz = ev.z0 + (dz / d) * 0.45, tank = su!.kind === 'cavalry', my = this.groundY(mx, mz) + (tank ? 0.6 : 0.62);
+          // (le mousquet des pirates : le même coup de feu, au néon au Futuriste)
+          const dx = ev.x1 - ev.x0, dz = ev.z1 - ev.z0, d = Math.hypot(dx, dz) || 1, mx = ev.x0 + (dx / d) * 0.45, mz = ev.z0 + (dz / d) * 0.45, tank = look === 'gun' && su!.kind === 'cavalry', my = this.groundY(mx, mz) + (tank ? 0.6 : 0.62);
           this.shotAt.set(su!.id, this.uTime);
           if (tank) { this.fx.blast(mx, my, mz, dx, dz); this.fx.tracer(mx, my, mz, ev.x1, y1, ev.z1, this.age >= 5 ? 0x5af0ff : 0xffc86a, 16); this.fx.hit(ev.x1, y1, ev.z1, this.age >= 5 ? 0x5af0ff : 0xffc070, 10, 'shot'); }
           else if (this.age >= 5) { this.fx.flash(mx, my, mz, 0x5af0ff); this.fx.tracer(mx, my, mz, ev.x1, y1, ev.z1, 0x5af0ff, 20); this.fx.hit(ev.x1, y1, ev.z1, 0x5af0ff, 8, 'shot'); }
           else { this.fx.shot(mx, my, mz, ev.x1, y1, ev.z1); this.fx.puff(mx + (dx / d) * 0.1, my, mz + (dz / d) * 0.1, this.age >= 4 ? 2 : 5); }
-        } else if (!ev.fire && currentCiv() === 'polynesiens' && (!su || (su.side === 'player' && su.kind === 'archer'))) {
+        } else if (look === 'ball') {
+          // un boulet : les canons du repaire, la flotte au large
+          this.fx.ball(ev.x0, y0, ev.z0, ev.x1, y1, ev.z1);
+        } else if (look === 'stone') {
           // (une partie mahina : le frondeur, et la tour de garde, lancent une pierre ronde)
           this.fx.stone(ev.x0, y0, ev.z0, ev.x1, y1, ev.z1);
         } else this.fx.arrow(ev.x0, y0, ev.z0, ev.x1, y1, ev.z1, ev.fire);
