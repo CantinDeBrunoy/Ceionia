@@ -1,5 +1,5 @@
 import { describe, it, expect, afterAll } from 'vitest';
-import { World, setMapSize, SEA } from '../src/world/world';
+import { World, setMapSize, SEA, BIOME_TROPICAL } from '../src/world/world';
 import { newWorld, CONTINENT } from '../src/world/mapgen';
 import { GEN_ARCH } from '../src/world/continent';
 import { ARCH_N, MAIN_N, zoneSite } from '../src/world/archipelago';
@@ -28,7 +28,7 @@ function carte(seed: number) {
 afterAll(() => setMapSize(MAIN_N));
 
 describe('Les terres des Septi', () => {
-  it('un lac dans les hauteurs : un creux tenu par sa rive, la colline derrière la cascade, le déversoir en face', () => {
+  it('un lac dans les hauteurs : un creux tenu par sa rive, la colline derrière la cascade en pentes douces, le déversoir en face', () => {
     for (const seed of SEEDS) {
       const w = carte(seed), L = septiLands(w)!, lk = L.lake!;
       expect(lk, `graine ${seed}`).toBeTruthy();
@@ -46,6 +46,10 @@ describe('Les terres des Septi', () => {
       const f = L.falls!, foot = groundAt(w, f.x, f.z), back = groundAt(w, f.x + Math.cos(lk.a) * 3, f.z + Math.sin(lk.a) * 3);
       expect(back - foot, `graine ${seed}`).toBeGreaterThan(1.2);
       expect(Math.abs(foot - (bottom + 0.75)), `graine ${seed} : le pied de la chute au niveau de l'eau`).toBeLessThan(0.5);
+      // (la colline et la rive en pentes douces, sauf contre la falaise : pas de roche à nu autour du lac)
+      for (let z = Math.floor(lk.z - lk.r * 3); z < lk.z + lk.r * 3; z++) for (let x = Math.floor(lk.x - lk.r * 3); x < lk.x + lk.r * 3; x++)
+        if (Math.hypot(x + 0.5 - f.x, z + 0.5 - f.z) > 4 && Math.hypot(x + 0.5 - lk.x, z + 0.5 - lk.z) < lk.r * 3)
+          expect(w.cellSlope(x, z), `graine ${seed} (${x}, ${z})`).toBeLessThan(1.2);
     }
   });
 
@@ -75,6 +79,32 @@ describe('Les terres des Septi', () => {
       // (chaque hameau, le marae et la tour ont leur sentier)
       for (const h of L.hamlets.filter((h) => h.kind !== 'tiki' && h.kind !== 'house'))
         expect(L.paths.some((p) => Math.hypot(p[0][0] - h.x, p[0][1] - h.z) < 0.5), `graine ${seed} : ${h.kind}`).toBe(true);
+    }
+  });
+
+  it('une île tropicale jusqu’au récif : ni sapins, ni bouleaux, ni neige sur ses hauteurs ni sur ses motu', () => {
+    for (const seed of SEEDS) {
+      const w = carte(seed), q = septiLands(w)!.isle;
+      let land = 0, other = 0;
+      for (let z = Math.floor(q.z - q.r * 1.4); z < q.z + q.r * 1.4; z++) for (let x = Math.floor(q.x - q.r * 1.4); x < q.x + q.r * 1.4; x++) {
+        if (!w.inCells(x, z) || w.inMain(x, z) || w.cellAvg(x, z) < SEA + 0.05 || Math.hypot(x - q.x, z - q.z) > q.r * 1.1) continue;
+        land++;
+        if (w.biome[w.ci(x, z)] !== BIOME_TROPICAL) other++;
+      }
+      expect(land, `graine ${seed}`).toBeGreaterThan(3000);
+      expect(other, `graine ${seed}`).toBe(0);
+    }
+  });
+
+  it('les buttes de la limite de la concession en pentes douces : pas de roche à nu qui balafre la forêt', () => {
+    for (const seed of SEEDS) {
+      const w = carte(seed), q = septiLands(w)!.isle, z0 = zoneSite(seed, q, w.isles!.main), v = q.village;
+      for (let z = Math.floor(q.z - q.r); z < q.z + q.r; z++) for (let x = Math.floor(q.x - q.r); x < q.x + q.r; x++) {
+        if (!w.inCells(x, z)) continue;
+        const al = (x + 0.5 - v.x) * z0.ux + (z + 0.5 - v.z) * z0.uz - z0.d0, sd = -(x + 0.5 - v.x) * z0.uz + (z + 0.5 - v.z) * z0.ux;
+        if (Math.abs(al) > 7 || Math.abs(sd) > z0.half || w.cellAvg(x, z) < 0.6) continue;
+        expect(w.cellSlope(x, z), `graine ${seed} (${x}, ${z})`).toBeLessThan(1.05);
+      }
     }
   });
 

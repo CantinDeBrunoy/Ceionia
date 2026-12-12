@@ -6,7 +6,7 @@ import { SEPTI_FALLS } from '../world/archipelago';
 import { GeoBatch } from './batch';
 import { mats, mergeLit } from './materials';
 import { landGeo, LAND_SCALE, LAND_VARIANTS } from './models/septiLands';
-import { giantFallsGeo, fallsWaterMat } from './giantFalls';
+import { giantFallsGeo, fallsWaterMat, SPLASH_U } from './giantFalls';
 import { RuinSmoke } from './isleRuins';
 
 /**
@@ -26,17 +26,21 @@ export class SeptiLandsView {
   private batch = new GeoBatch(mats.lit, 512, 1 << 18);
   private pieces: { inst: number; geo: THREE.BufferGeometry; own: boolean }[] = [];
   private smoke = new RuinSmoke(0xeeeae2, 0.32);
+  /** la bruine au pied de la chute */
+  private mist = new RuinSmoke(0xf2fafa, 0.45);
   private water: THREE.Mesh[] = [];
   private time = { value: 0 };
   private flow = { value: 0.45 };
   private age = -1;
   private visVersion = -1;
+  /** niveau de l'eau où la chute est posée */
+  private waterY = NaN;
   private geos = new Map<string, THREE.BufferGeometry | null>();
   readonly lands: SeptiLands | null;
 
   constructor(private world: World) {
     this.lands = septiLands(world);
-    this.group.add(this.batch.mesh, this.smoke.group);
+    this.group.add(this.batch.mesh, this.smoke.group, this.mist.group);
     if (this.lands) this.clearGround(this.lands);
   }
 
@@ -93,6 +97,7 @@ export class SeptiLandsView {
     for (const m of this.water) { this.group.remove(m); m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
     this.water = [];
     this.smoke.clear();
+    this.mist.clear();
     const L = this.lands;
     if (!L) return;
     let sid = 0;
@@ -106,7 +111,7 @@ export class SeptiLandsView {
     }
     const trail = this.trails(L);
     if (trail) this.add(trail, 0, 0, 0, 0, 1, true);
-    if (L.falls) this.buildFalls(L.falls);
+    if (L.falls && L.lake) this.buildFalls(L.falls, this.waterY = this.waterLevel(L));
   }
 
   /** Les sentiers : des rubans de terre battue drapés sur le relief, de largeur changeante */
@@ -132,10 +137,13 @@ export class SeptiLandsView {
     return out;
   }
 
-  /** La cascade : la chute d'eau des Mahina à l'échelle `SEPTI_FALLS`, sa pierre et son feuillage dans le lot, son eau animée à part */
-  private buildFalls(f: { x: number; z: number; gap: number }) {
-    const k = SEPTI_FALLS, foot = this.h(f.x, f.z);
-    const geo = giantFallsGeo((x, z) => (this.h(f.x + x * k, f.z + z * k) - foot) / k, f.gap, 31);
+  /**
+   * La cascade : la chute d'eau des Mahina à l'échelle `SEPTI_FALLS`, sa pierre et son feuillage dans le lot, son eau animée
+   * à part. Elle tombe dans une anse du lac (`septiLake`) : son pied est à la surface de l'eau, l'écume flotte dessus
+   */
+  private buildFalls(f: { x: number; z: number; gap: number }, water: number) {
+    const k = SEPTI_FALLS, foot = water;
+    const geo = giantFallsGeo((x, z) => (this.h(f.x + x * k, f.z + z * k) - foot) / k, f.gap, 31, true);
     // (le feuillage prend la palette du grand arbre de l'été, que la chute des Mahina reçoit de son matériau ; les fougères, un vert de fougère)
     const tints = [0x91bf4f, 0x7bb239, 0x68a236, 0xa7c663].map((c) => new THREE.Color(c)), fern = new THREE.Color(0x5f9a3e);
     const parts: [THREE.BufferGeometry, THREE.Color | null][] = [[geo.rock, null], ...geo.greens.map((g, i) => [g, tints[i % 4]] as [THREE.BufferGeometry, THREE.Color]), [geo.ferns, fern]];
@@ -148,15 +156,24 @@ export class SeptiLandsView {
       if (m !== g) g.dispose();
       if (m) this.add(m, f.x, foot, f.z, 0, k, true);
     }
-    for (const [g, kind] of [[geo.falls, 'fall'], [geo.pool, 'pool']] as const) {
+    for (const [g, kind] of [[geo.falls, 'fall'], [geo.pool, 'foam']] as const) {
       const mesh = new THREE.Mesh(g, fallsWaterMat(kind, this.time, this.flow));
       mesh.position.set(f.x, foot, f.z);
       mesh.scale.setScalar(k);
       mesh.castShadow = false;
-      mesh.renderOrder = 2;
+      mesh.renderOrder = kind === 'foam' ? 3 : 2;
       this.group.add(mesh);
       this.water.push(mesh);
     }
+    // la bruine où le voile frappe l'eau
+    const u = SPLASH_U * k;
+    this.mist.start(0, f.x + Math.cos(f.gap) * u, foot, f.z + Math.sin(f.gap) * u, 0.3);
+  }
+
+  /** Niveau de l'eau du lac des Septi : celui de `Streams` (`World.lakeLevel`) une fois calculé, sinon le rebord du creux */
+  private waterLevel(L: SeptiLands) {
+    const lk = L.lake!, w = this.world, k = w.ci(Math.floor(lk.x), Math.floor(lk.z));
+    return w.lake[k] ? w.lakeLevel[k] : (lk.y ?? this.h(lk.x, lk.z) + 1) - 0.15;
   }
 
   /** Nombre de triangles dessinés (pour les tests et le budget) */
@@ -169,6 +186,9 @@ export class SeptiLandsView {
 
   /** `age` : l'âge des modèles du village (`rivalAge`) ; `eye` : la caméra */
   update(dt: number, age: number, eye?: THREE.Vector3) {
+    // (l'eau du lac arrive après : `Streams` la calcule par petits bouts ; la chute se repose à sa surface)
+    const L0 = this.lands;
+    if (L0?.lake && L0.falls && Math.abs(this.waterLevel(L0) - this.waterY) > 0.01) this.visVersion = -1;
     if (age !== this.age || this.world.visVersion !== this.visVersion) {
       this.age = age; this.visVersion = this.world.visVersion;
       this.build(age);
@@ -176,8 +196,8 @@ export class SeptiLandsView {
     this.time.value += dt;
     const L = this.lands;
     const near = !!eye && !!L && Math.hypot(eye.x - L.isle.x, eye.y, eye.z - L.isle.z) < SMOKE_DIST + L.isle.r;
-    this.smoke.group.visible = near;
-    if (near) this.smoke.update(dt);
+    this.smoke.group.visible = this.mist.group.visible = near;
+    if (near) { this.smoke.update(dt); this.mist.update(dt); }
   }
 
   dispose() {
@@ -186,5 +206,6 @@ export class SeptiLandsView {
     for (const g of this.geos.values()) g?.dispose();
     this.batch.mesh.dispose();
     this.smoke.clear();
+    this.mist.clear();
   }
 }

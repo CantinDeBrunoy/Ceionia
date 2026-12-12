@@ -798,6 +798,8 @@ ${BLIGHT_GLSL}
     cGarden.copy(pal.grass).lerp(LAWN, 0.55);
     cRocks.copy(GRAVEL).lerp(pal.grass, 0.15);
 
+    // (l'île des Septi : ses pentes raides sont de basalte sombre, comme au lagon des Mahina, pas de craie blanche)
+    const sq = w.isles?.rivals.find((q) => q.lagoon), sqR = sq ? sq.r * 1.3 : 0;
     // couleur et motif par sous-sommet : dégradés continus fond marin → sable → herbe → roche → neiges éternelles
     for (let zz = z0; zz <= z1; zz++) for (let i = zz * VS + x0; i <= zz * VS + x1; i++) {
       const h = vis[i];
@@ -842,7 +844,8 @@ ${BLIGHT_GLSL}
         // parois : craie blanche près de la mer, roche plus haut, grise en montagne
         // (au bord du désert, la paroi est déjà de grès : pas de craie au pied d'un canyon qui touche une prairie)
         const redK = smoothstep(0.05, 0.45, dry);
-        if (steep > 0) tmp.lerp(this.cliff.copy(lg ? BASALT_CLIFF : CHALK).lerp(lg ? BASALT_ROCK : ROCK, smoothstep(1.5, 3.5, h)).lerp(RED_ROCK, redK).lerp(lg ? LAGOON_MOUNTAIN : MOUNTAIN, alt), steep);
+        const bas = lg || (!!sq && Math.hypot((i % VS) / VR - sq.x, ((i / VS) | 0) / VR - sq.z) < sqR);
+        if (steep > 0) tmp.lerp(this.cliff.copy(bas ? BASALT_CLIFF : CHALK).lerp(bas ? BASALT_ROCK : ROCK, smoothstep(1.5, 3.5, h)).lerp(RED_ROCK, redK).lerp(lg ? LAGOON_MOUNTAIN : MOUNTAIN, alt), steep);
         // (les strates du désert : voir le shader)
         gorge = steep * redK * (1 - alt);
         if (alt > 0) tmp.lerp(lg ? LAGOON_MOUNTAIN : MOUNTAIN, alt * (lg ? 0.7 : 0.85));

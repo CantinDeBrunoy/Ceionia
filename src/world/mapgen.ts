@@ -286,7 +286,10 @@ function forestHearts(world: World, rnd: () => number) {
     if (madePonds >= ponds && madeRocks >= outcrops) break;
     const x0 = k % N, z0 = Math.floor(k / N), h0 = world.cellAvg(x0, z0);
     const low = h0 < 0.9, high = h0 > 2.8 && h0 < TREE_LINE - 0.3;
-    if (madePonds < ponds && (low || high) && far(k, 10)) {
+    // (pas de mare sous le niveau de la mer sur l'île des Septi : elle a son lac, et le plan du village prendrait la mare pour
+    // la mer, son port avec)
+    const septi = world.isles?.rivals.some((q) => q.lagoon && Math.hypot(x0 - q.x, z0 - q.z) < q.r * 1.4);
+    if (madePonds < ponds && (low || high) && !(low && septi) && far(k, 10)) {
       // mare : fond plat sous l'eau, berges en pente douce ; une petite clairière autour
       // (contour irrégulier : le rayon ondule avec l'angle)
       const cx = x0 + 0.5, cz = z0 + 0.5, R0 = (low ? 1.6 : 2) + rnd() * 0.9, bottom = low ? -0.8 : h0 - 0.9;

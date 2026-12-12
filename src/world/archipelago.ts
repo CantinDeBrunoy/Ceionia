@@ -51,9 +51,10 @@ export interface SeptiLake { x: number; z: number; r: number; a: number; y?: num
 export const SEPTI_FALLS = 0.62;
 /** Hauteur de la falaise de la chute des Mahina (`CLIFF_H` de `giantFalls.ts`, qui ne s'importe pas d'ici) */
 const FALLS_CLIFF = 3.3;
-/** Le pied de la cascade des Septi : sur la rive du lac, du côté de la colline */
+/** Le pied de la cascade des Septi : au bord du lac, dans l'eau, du côté de la colline (la falaise sort du lac) */
 export function septiFalls(lk: SeptiLake): { x: number; z: number; gap: number } {
-  const d = lk.r * 1.08;
+  // (la rive du côté de la chute est à 1,12 fois le rayon : le pied du voile tombe une demi-case dans l'eau, la falaise sort du lac)
+  const d = lk.r * 1.12 - 1.5;
   return { x: lk.x + Math.cos(lk.a) * d, z: lk.z + Math.sin(lk.a) * d, gap: lk.a + Math.PI };
 }
 /** La sorte d'archipel : absente, les deux îles rivales ; `pirates`, l'île des pirates */
@@ -353,13 +354,17 @@ function septiLand(q: RivalIsle, x: number, z: number, s: Simplex, s2: Simplex) 
  */
 function septiLake(q: RivalIsle, lk: SeptiLake, x: number, z: number, land: number, s: Simplex, s2: Simplex) {
   const dx = x - lk.x, dz = z - lk.z, d = Math.hypot(dx, dz);
-  if (d > lk.r * 3.4) return land;
+  // (la colline de la chute déborde le creux : jusqu'à 10 cases de la chute)
+  if (d > lk.r * 2.2 + 12) return land;
   const y0 = lk.y ?? (lk.y = septiLand(q, lk.x, lk.z, s, s2)), level = y0 - 0.05;
   const ang = Math.atan2(dz, dx), toFalls = Math.cos(ang - lk.a);
   // (des rives irrégulières, sauf du côté de la chute, où la rive est à sa place)
   const rr = lk.r * (1 + 0.12 * toFalls + 0.22 * s2.noise2(Math.cos(ang) * 1.3 + lk.x * 0.07, Math.sin(ang) * 1.3 + lk.z * 0.07) * (1 - smoothstep(0.55, 0.95, toFalls)));
   let h: number;
-  if (d < rr) h = level - 0.1 - 0.65 * (1 - (d / rr) ** 2);
+  // (une rive en pente douce, l'eau claire au bord, puis le creux, sombre au milieu)
+  // (le fond reste au-dessus de la mer : sinon le lac compterait comme de l'eau quand l'île est mise à sa taille, et tout
+  // bougerait, jusqu'au port)
+  if (d < rr) h = Math.max(level - 0.1 - 1.45 * (1 - (d / rr) ** 2) ** 1.6, Math.min(level - 0.6, 0.25));
   else {
     const out = smoothstep(0.8, 0.97, -toFalls), bank = level + 0.14 - out * 0.24;
     h = lerp(Math.max(land, bank), land, smoothstep(rr + 0.5, rr + 4, d));
@@ -367,11 +372,11 @@ function septiLake(q: RivalIsle, lk: SeptiLake, x: number, z: number, land: numb
   // la colline derrière la falaise de la chute
   const f = septiFalls(lk), fx = x - f.x, fz = z - f.z, ca = Math.cos(lk.a), sa = Math.sin(lk.a);
   const along = fx * ca + fz * sa, across = -fx * sa + fz * ca, sc = SEPTI_FALLS;
-  const wgt = smoothstep(2.3 * sc, 3.5 * sc, along) * (1 - smoothstep(2.8, 6.5, Math.hypot(along - 3.8 * sc, across * 0.75)));
+  // (large sur les côtés : ses flancs restent des pentes douces, couvertes d'herbe, pas de roche à nu)
+  // (droite derrière la falaise, qui la cache ; en pente douce sur les côtés, hors de l'arc des orgues)
+  const a0 = 2.3 * sc + 0.5 * Math.abs(across), a1 = a0 + 1.2 * sc + 2.8 * smoothstep(0.9, 2.6, Math.abs(across));
+  const wgt = smoothstep(a0, a1, along) * (1 - smoothstep(2.4, 8.5, Math.hypot(along - 3.8 * sc, across * 0.55)));
   if (wgt > 0) h = Math.max(h, lerp(h, level + FALLS_CLIFF * sc * 0.92, wgt));
-  // (sous la falaise et devant elle, le sol au niveau du lac : les orgues de basalte montent de là, la colline commence derrière)
-  const apron = (1 - smoothstep(2.4 * sc, 3.1 * sc, Math.hypot(along - 0.3 * sc, across))) * (1 - smoothstep(2.1 * sc, 2.7 * sc, along));
-  if (apron > 0) h = lerp(h, Math.min(h, level + 0.03), apron);
   return h;
 }
 
@@ -676,14 +681,19 @@ export function isleClimate(lay: ArchLayout, wx: number, wz: number, st: Simplex
   for (const q of lay.rivals) {
     // (jusqu'à la côte et un peu au-delà : plus loin, l'eau garderait la teinte du marais de l'île humide)
     if (Math.hypot(x - q.x, z - q.z) > q.r * 2) continue;
-    const w = smoothstep(1.2, 0.95, lobeT(q.lobes, x, z, s, s2));
+    // (le climat des Septi va jusqu'au récif : sa plage et ses motu ne sont pas tempérés)
+    const w = q.lagoon ? smoothstep(2.3, 1.7, lobeT(q.lobes, x, z, s, s2)) : smoothstep(1.2, 0.95, lobeT(q.lobes, x, z, s, s2));
     if (w <= 0) continue;
     // (l'île des pirates : tempérée et assez humide pour une forêt dense sur le plateau, sans bambous ni palmiers ; la crique
     // et la passe gardent leur eau profonde après coup, `deepenCove`)
-    // (l'île des Septi : tropicale, comme les petites îles, palmiers et récifs de corail)
-    const [qt, qm, am] = q.cove ? [0.06, 0.2, 0.12] : q.lagoon ? [0.42, 0.3, 0.2] : q.people === 'orient' ? [0.5, -0.12, 0.35] : [0.12, 0.38, 0.35];
+    // (l'île des Septi : tropicale, comme les petites îles, palmiers et récifs de corail ; assez chaude pour le rester sur ses
+    // hauteurs, autour du lac et sur l'arête de la concession : ni sapins, ni bouleaux, ni neige)
+    const [qt, qm, am] = q.cove ? [0.06, 0.2, 0.12] : q.lagoon ? [0.85, 0.3, 0.2] : q.people === 'orient' ? [0.5, -0.12, 0.35] : [0.12, 0.38, 0.35];
     t = lerp(t, qt + st.fbm(x * 0.03, z * 0.03, 3) * 0.25, w);
     m = lerp(m, qm + sm.fbm(x * 0.04 + 50, z * 0.04, 3) * am, w);
+    // (chez les Septi, ni désert là où il fait chaud, ni marais dans la frange plus fraîche de leur climat, sur l'eau : ses
+    // mares creuseraient l'île près du port)
+    if (q.lagoon) m = t > 0.3 ? Math.max(m, 0.12) : Math.min(m, 0);
   }
   for (const q of lay.tiny) {
     if (q.kind !== 'atoll') continue;
@@ -692,7 +702,8 @@ export function isleClimate(lay: ArchLayout, wx: number, wz: number, st: Simplex
   }
   for (const q of lay.small) {
     const w = smoothstep(1.4, 1.0, Math.hypot(x - q.x, z - q.z) / q.r);
-    if (w > 0) { t = lerp(t, 0.42, w); m = lerp(m, 0.3, w); }
+    // (sans refroidir une île plus chaude qu'elles, celle des Septi, quand elles la touchent)
+    if (w > 0) { t = Math.max(t, lerp(t, 0.42, w)); m = lerp(m, 0.3, w); }
   }
   return [t, m];
 }
@@ -809,6 +820,7 @@ export function addZones(hts: Float32Array, n: number, seed: number, lay: ArchLa
   for (const q of lay.rivals) {
     const z0 = zoneSite(seed, q, lay.main), v = q.village, R = Math.ceil(z0.r * 1.4 + z0.half);
     const wx = -z0.uz, wz = z0.ux;
+    const raised: number[] = [];
     for (let z = Math.max(0, Math.floor(z0.z - R)); z <= Math.min(n, Math.ceil(z0.z + R)); z++)
       for (let x = Math.max(0, Math.floor(z0.x - R)); x <= Math.min(n, Math.ceil(z0.x + R)); x++) {
         const i = z * S + x, along = (x - v.x) * z0.ux + (z - v.z) * z0.uz, side = (x - v.x) * wx + (z - v.z) * wz;
@@ -820,7 +832,10 @@ export function addZones(hts: Float32Array, n: number, seed: number, lay: ArchLa
         if (wp > 0) h = lerp(h, ZONE_H + 0.18 * s.fbm(x * 0.07 - 9, z * 0.07 + 3, 2), wp);
         // la limite : une bande le long de la direction perpendiculaire, coupée au passage
         if (Math.abs(side) <= z0.half) {
-          const end = smoothstep(z0.half, z0.half - 3, Math.abs(side)), gap = smoothstep(1.2, 2.2, Math.abs(side - z0.pass));
+          // (sur l'île des Septi, des pentes douces partout, aux bouts et au col : une pente raide se peint en roche pâle, une
+          // cicatrice dans la forêt)
+          const soft = !!q.lagoon;
+          const end = smoothstep(z0.half, z0.half - (soft ? 7 : 3), Math.abs(side)), gap = smoothstep(1.2, soft ? 4.5 : 2.2, Math.abs(side - z0.pass));
           if (z0.limit === 'ria') {
             // une vraie eau (le plan de la ville n'y regarde pas : la zone se tient loin de sa mer, de son port et de sa plage)
             const k = smoothstep(2.3, 1.3, Math.abs(along - z0.d0)) * end * gap;
@@ -831,15 +846,28 @@ export function addZones(hts: Float32Array, n: number, seed: number, lay: ArchLa
             // (l'île des pirates n'en a pas besoin : sa falaise barre déjà le chemin, la gorge est le seul passage)
             // (sur l'île basse des Septi : une chaîne de buttes de basalte couvertes de forêt, plus basse, qui ondule un peu)
             const low = !!q.lagoon, wav = low ? 1.1 * s.noise2(side * 0.11 + 31, 7) : 0;
-            const k = q.cove ? 0 : smoothstep(2.6, 0.2, Math.abs(along - z0.d0 - wav)) * end * gap * smoothstep(-0.7, 0.1, orig);
-            const top = low ? Math.max(orig + 1.5, 2.4) + 0.9 * (0.5 + 0.5 * s.noise2(side * 0.23 - 4, 19)) : Math.max(orig + 2.4, 4);
-            if (k > 0) h = lerp(h, top + 0.5 * s.fbm(x * 0.2 + 3, z * 0.2 - 8, 2), k);
+            const k = q.cove ? 0 : smoothstep(low ? 6 : 2.6, low ? 0.6 : 0.2, Math.abs(along - z0.d0 - wav)) * end * gap * (low ? smoothstep(0.15, 1.3, orig) : smoothstep(-0.7, 0.1, orig));
+            const top = low ? Math.max(orig + 1.3, 2.2) + 0.7 * (0.5 + 0.5 * s.noise2(side * 0.15 - 4, 19)) : Math.max(orig + 2.4, 4);
+            if (k > 0) h = lerp(h, top + (low ? 0.25 : 0.5) * s.fbm(x * 0.2 + 3, z * 0.2 - 8, 2), k);
+            if (low && Math.abs(along - z0.d0) < 9) raised.push(i);
             // (le col, sur une terre déjà haute : abaissé au niveau du replat)
-            const kc = smoothstep(2.6, 0.2, Math.abs(along - z0.d0)) * end * (1 - gap);
+            const kc = smoothstep(low ? 6 : 2.6, low ? 0.6 : 0.2, Math.abs(along - z0.d0)) * end * (1 - gap);
             if (kc > 0 && h > ZONE_H + 0.6) h = lerp(h, ZONE_H + 0.6, kc);
           }
         }
         hts[i] = h;
+      }
+    // (les buttes des Septi et leurs abords : aucune pente plus raide que 0,55 d'un sommet à son voisin, là où elles
+    // rejoignent la plage, au col, au bord du replat ; on rabote, on ne remblaie pas)
+    for (let pass = 0; pass < 12; pass++)
+      for (const i of raised) {
+        const x = i % S, z = (i - x) / S;
+        let m = hts[i];
+        for (const [dx, dz, c] of [[1, 0, 0.55], [-1, 0, 0.55], [0, 1, 0.55], [0, -1, 0.55], [1, 1, 0.75], [-1, 1, 0.75], [1, -1, 0.75], [-1, -1, 0.75]]) {
+          const a = x + dx, b = z + dz;
+          if (a >= 0 && b >= 0 && a <= n && b <= n) m = Math.min(m, hts[b * S + a] + c);
+        }
+        hts[i] = m;
       }
   }
 }
