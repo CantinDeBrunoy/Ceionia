@@ -78,3 +78,23 @@ describe('les navires', () => {
     for (let a = 2; a <= 5; a++) { const p = new Parts(); blackhull(p, a, 0, 0, 0, 0); expect(p.body.length).toBeGreaterThan(20); }
   });
 });
+
+describe('les navires des Écumeurs bougent', () => {
+  it('leur pavillon et leurs marins sont à part, animés par le shader des foules, à chaque âge et au repaire', async () => {
+    const { lairAnimGeo } = await import('../src/render/pirateLair');
+    pirates();
+    for (const kind of ['galley', 'frigate', 'ironclad', 'launch', 'hover'] as const) for (const lead of [false, true]) {
+      const c = warshipModel(kind, REAVERS, lead).crowd;
+      expect(c, kind).not.toBeNull();
+      for (const at of ['aPivot', 'aAxis', 'aAnim', 'color', 'normal']) expect(c!.attributes[at], at).toBeDefined();
+    }
+    expect(warshipModel('galley', SEPTI).crowd).toBeNull();
+    for (let a = 2; a <= 5; a++) {
+      expect(lairAnimGeo('ship', a, 1, 1.3, 4)).not.toBeNull();
+      expect(lairAnimGeo('flagship', a, 0, 1.4, 4)).not.toBeNull();
+    }
+    expect(lairAnimGeo('hulk', 2, 0, 4, 4)).toBeNull();
+    setTale(null);
+    expect(warshipModel('galley', 'orient').crowd).toBeNull();
+  });
+});

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import type { Parts, Glow } from '../parts';
+import { Parts, type Glow } from '../parts';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Fr, person, tubeW, type V3 } from '../frame';
 import { tri, quad, mesh } from './asian';
 import { hash2 } from '../../core/rng';
@@ -35,6 +36,47 @@ const LINEN = [0xe8e2d4, 0xb04a3a, 0x4a6a9a, 0xd8c070, 0x7a9a6a];
 const R = (v: number, i: number) => hash2(v, i, 151);
 const pick = <T>(a: T[], i: number) => a[((i % a.length) + a.length) % a.length];
 
+// ---------- Pièces animées des navires ----------
+
+/**
+ * Les pièces animées des navires des Écumeurs (le pavillon qui flotte, les marins qui tanguent ou vont et viennent), quand
+ * on les veut à part (`shipAnim`) : le shader des foules (`crowdMat`) les anime, sans rien coûter au processeur. Hors de
+ * `shipAnim`, elles sont dessinées fixes avec le reste (les pavillons du repaire à terre)
+ */
+let animOut: THREE.BufferGeometry[] | null = null;
+function animated(p: Parts, draw: (q: Parts) => void, pivot: V3, axis: V3, amp: number, freq: number, phase: number, bounce = 0) {
+  if (!animOut) { draw(p); return; }
+  const q = new Parts();
+  draw(q);
+  if (!q.body.length) return;
+  const g = q.build(false).body, n = g.attributes.position.count;
+  const piv = new Float32Array(n * 3), ax = new Float32Array(n * 3), an = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) { piv.set(pivot, i * 3); ax.set(axis, i * 3); an.set([amp, freq, phase, bounce], i * 4); }
+  g.setAttribute('aPivot', new THREE.BufferAttribute(piv, 3));
+  g.setAttribute('aAxis', new THREE.BufferAttribute(ax, 3));
+  g.setAttribute('aAnim', new THREE.BufferAttribute(an, 4));
+  animOut.push(g);
+}
+
+/** Dessine (`draw`) un navire en mettant à part ses pièces animées : leur géométrie (pour `crowdMat`), ou null s'il n'y en a pas */
+export function shipAnim(draw: () => void): THREE.BufferGeometry | null {
+  const prev = animOut, out: THREE.BufferGeometry[] = [];
+  animOut = out;
+  try { draw(); } finally { animOut = prev; }
+  if (!out.length) return null;
+  const g = out.length === 1 ? out[0] : mergeGeometries(out, false);
+  if (out.length > 1) for (const o of out) o.dispose();
+  return g;
+}
+
+/** Les pièces animées agrandies `k` fois (le navire de combat, dessiné grand puis réduit) : sommets, pivots et rebonds */
+export function scaleAnim(g: THREE.BufferGeometry, k: number) {
+  g.scale(k, k, k);
+  const pv = g.attributes.aPivot, an = g.attributes.aAnim;
+  for (let i = 0; i < pv.count; i++) { pv.setXYZ(i, pv.getX(i) * k, pv.getY(i) * k, pv.getZ(i) * k); an.setW(i, an.getW(i) * k); }
+  return g;
+}
+
 // ---------- Petits objets ----------
 
 /**
@@ -49,6 +91,12 @@ export function lairFlag(p: Parts, x: number, y: number, z: number, h: number, s
   if (septiFlags) { sunBanner(new KitFr(p, x, y, z, 0), 0, 0, h + 0.1 * s, ry, s * 1.1); return; }
   const c = Math.cos(ry), sn = Math.sin(ry), W = 0.34 * s, Ht = 0.21 * s, top = y + h;
   p.cyl(0.012 * s, 0.016 * s, h, 5, x, y, z, P.plankD);
+  // (sur un navire, l'étoffe flotte au vent autour de sa hampe : `shipAnim`)
+  animated(p, (q) => flagCloth(q, x, top, z, c, sn, W, Ht, s, ry), [x, top, z], [0, 1, 0], 0.32, 0.55, x * 3 + z * 5);
+}
+
+/** L'étoffe du pavillon de l'Arête, contre sa hampe (x, z), son haut en `top` */
+function flagCloth(p: Parts, x: number, top: number, z: number, c: number, sn: number, W: number, Ht: number, s: number, ry: number) {
   const at = (u: number, v: number): V3 => [x + u * c, top - v, z - u * sn];
   const cloth = [at(0.01, 0), at(W, 0.015), at(W * 0.93, Ht * 0.55), at(W, Ht), at(0.01, Ht)];
   const pts: number[] = [], ref: V3 = [x + sn * 3, top, z + c * 3];
@@ -102,12 +150,19 @@ function laundry(p: Parts, a: V3, b: V3, v: number) {
   }
 }
 
-/** Un écumeur : chemise ou veste, chapeau à bord, foulard rouge parfois */
-export function reaver(p: Parts, a: number, x: number, z: number, ry: number, y: number, v: number, arms: 'down' | 'up' | 'out' | 'one' | 'front' = 'down', k = 1) {
+/**
+ * Un écumeur : chemise ou veste, chapeau à bord, foulard rouge parfois. Sur un navire (`shipAnim`), il tangue avec la houle,
+ * ou, `pace` donné, il fait les cent pas sur le pont : un arc de `pace` de rayon, en avant puis en arrière
+ */
+export function reaver(p: Parts, a: number, x: number, z: number, ry: number, y: number, v: number, arms: 'down' | 'up' | 'out' | 'one' | 'front' = 'down', k = 1, pace = 0) {
   // (`k` : sa taille, plus petite sur un navire dessiné petit puis agrandi, voir `lairShip`)
-  const f = new Fr(p, 0, 0, 0, k, 0);
-  x /= k; z /= k; y /= k;
-  person(f, x, z, ry, pick(a >= 4 ? [0x4a5a4a, 0x3a3a40, 0x6a5a3a] : CLOTH, v), { y, legs: a >= 4 ? 0x2e3036 : 0x4a3a2e, arms, hat: R(v, 9) < 0.5 ? 'brim' : a >= 4 ? 'cap' : 'none', hatColor: R(v, 8) < 0.5 ? P.flag : P.red });
+  const draw = (q: Parts) => {
+    const f = new Fr(q, 0, 0, 0, k, 0);
+    person(f, x / k, z / k, ry, pick(a >= 4 ? [0x4a5a4a, 0x3a3a40, 0x6a5a3a] : CLOTH, v), { y: y / k, legs: a >= 4 ? 0x2e3036 : 0x4a3a2e, arms, hat: R(v, 9) < 0.5 ? 'brim' : a >= 4 ? 'cap' : 'none', hatColor: R(v, 8) < 0.5 ? P.flag : P.red });
+  };
+  // (le pivot des cent pas, sur le côté : il tourne autour, le pas suit l'arc)
+  if (pace) animated(p, draw, [x + Math.cos(ry) * pace, y, z - Math.sin(ry) * pace], [0, 1, 0], 0.55, 0.09, R(v, 14) * 6);
+  else animated(p, draw, [x, y, z], [0, 0, 1], 0.07, 0.3 + R(v, 15) * 0.08, R(v, 14) * 6);
 }
 
 /**
@@ -390,7 +445,7 @@ export function lairShip(p: Parts, a: number, v: number, w: number, d: number, f
   }
   if (a >= 3) {
     if (R(v, 11) < 0.7) reaver(p, a, 0.12, -0.2, R(v, 12) * 6, deck, v, 'up', ck);
-    reaver(p, a, -0.1, 0.9, R(v, 13) * 6, deck, v + 1, 'down', ck);
+    reaver(p, a, -0.1, 0.9, 0, deck, v + 1, 'down', ck, 0.3);
     loot(p, a, 0, deck, -L / 2 + 0.95, v, 0.7);
   }
   // la figure de proue sous le beaupré (le brigantin et le vapeur) ; Coque-Noire sur la dunette de son vaisseau amiral
@@ -504,7 +559,7 @@ function brig(p: Parts, a: number, v: number, L: number, B: number, deck: number
   loot(p, a, 0, deck, -0.35, v, 0.7);
   // l'équipage : à la manœuvre, au guet, aux canons
   reaver(p, a, 0.15, -0.1, R(v, 12) * 6, deck, v, 'up', ck);
-  reaver(p, a, -0.2, 0.55, R(v, 13) * 6, deck, v + 1, 'down', ck);
+  reaver(p, a, -0.2, 0.55, 0, deck, v + 1, 'down', ck, 0.35);
   reaver(p, a, hb * 0.6, 0.7, Math.PI / 2, deck, v + 2, 'front', ck);
   if (flag) { reaver(p, a, -hb * 0.6, -0.2, -Math.PI / 2, deck, v + 3, 'front', ck); reaver(p, a, 0.2, 1.3, 0, deck, v + 4, 'out', ck); }
 }

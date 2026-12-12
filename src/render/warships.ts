@@ -28,6 +28,8 @@ export interface WarshipModel {
   funnel: [number, number, number] | null;
   /** un drone (vedette futuriste), ou null */
   drone: THREE.BufferGeometry | null;
+  /** le pavillon qui flotte et les marins qui bougent, pour le shader des foules (`crowdMat`) : les Écumeurs. Null : rien */
+  crowd: THREE.BufferGeometry | null;
 }
 
 
@@ -55,7 +57,7 @@ export function warshipModel(kind: WarshipKind, people: People, flag = false): W
     else if (tale === 'septi') { setKinTint(SEPTI_SHIPS); try { extra = asianShip(p, kind); } finally { setKinTint(null); } }
     else extra = people === 'orient' ? orientShip(p, kind) : asianShip(p, kind);
     const built = p.build(false);
-    m = { body: built.body, glow: built.glow, oars: extra.oars ?? null, oarAt: extra.oarAt ?? [0, 0, 0], muzzles: extra.muzzles ?? [[0, 0.1, 0.3]], funnel: extra.funnel ?? null, drone: extra.drone ?? null };
+    m = { body: built.body, glow: built.glow, oars: extra.oars ?? null, oarAt: extra.oarAt ?? [0, 0, 0], muzzles: extra.muzzles ?? [[0, 0.1, 0.3]], funnel: extra.funnel ?? null, drone: extra.drone ?? null, crowd: extra.crowd ?? null };
     cache.set(key, m);
   }
   return m;

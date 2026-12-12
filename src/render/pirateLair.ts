@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import type { World } from '../world/world';
 import { N, VEG_FOREST, VEG_ROCKS, SEA } from '../world/world';
 import { GeoBatch } from './batch';
-import { mats, mergeLit } from './materials';
+import { mats, mergeLit, crowdMat } from './materials';
 import { Parts } from './parts';
 import { lairPlan, lairCells, lairCampLots, lairRoles, lairScale, PORT_SWAP, QUAY_H, type LairLot, type LairPlan, type LairKind, type LairWhen } from '../world/pirateLair';
-import { lairModel, lairSmoke, setSeptiFlags } from './models/pirate';
+import { lairModel, lairSmoke, setSeptiFlags, shipAnim } from './models/pirate';
 import { withState, type TownState } from './townRuins';
 import { RuinSmoke } from './isleRuins';
 import { rivalAge } from './rivalTowns';
@@ -24,21 +24,36 @@ import { hash2 } from '../core/rng';
 const SMOKE_DIST = 300;
 
 const cache = new Map<string, THREE.BufferGeometry>();
+/** Les pièces animées des navires amarrés (pavillon, marins : `crowdMat`), à la même clé que leur lot */
+const animCache = new Map<string, THREE.BufferGeometry | null>();
+const lairKey = (kind: LairKind, a: number, vv: number, qw: number, qd: number, state: TownState, septi: boolean) => `${kind}|${a}|${vv}|${qw}|${qd}|${state}${septi ? '|septi' : ''}`;
 
 /** Géométrie d'un lot du repaire à un âge, dans un état (fondue, en cache) */
 export function lairGeo(kind: LairKind, age: number, v: number, w: number, d: number, state: TownState = 'intact', septi = false) {
   const a = Math.max(2, Math.min(5, age)), vv = v % 6, qw = Math.round(w * 5) / 5, qd = Math.round(d * 5) / 5;
-  const key = `${kind}|${a}|${vv}|${qw}|${qd}|${state}${septi ? '|septi' : ''}`;
+  const key = lairKey(kind, a, vv, qw, qd, state, septi);
   let g = cache.get(key);
   if (g) return g;
   const p = new Parts();
   // (le port des Septi : leurs bannières à la place des pavillons des Écumeurs)
   setSeptiFlags(septi);
-  try { lairModel(p, kind, a, vv, qw, qd); } finally { setSeptiFlags(false); }
+  // (un navire intact : son pavillon et ses marins à part, animés)
+  const ship = (kind === 'ship' || kind === 'flagship') && state === 'intact';
+  try {
+    if (ship) animCache.set(key, shipAnim(() => lairModel(p, kind, a, vv, qw, qd)));
+    else lairModel(p, kind, a, vv, qw, qd);
+  } finally { setSeptiFlags(false); }
   const built = p.build(), { body, glow } = withState(built.body, built.glow, state, vv * 13 + kind.length, kind === 'rampart', 'orient');
   g = mergeLit(body, glow) ?? body;
   cache.set(key, g);
   return g;
+}
+
+/** Les pièces animées d'un lot du repaire (le pavillon et les marins d'un navire intact), ou null */
+export function lairAnimGeo(kind: LairKind, age: number, v: number, w: number, d: number, state: TownState = 'intact', septi = false) {
+  lairGeo(kind, age, v, w, d, state, septi);
+  const a = Math.max(2, Math.min(5, age));
+  return animCache.get(lairKey(kind, a, v % 6, Math.round(w * 5) / 5, Math.round(d * 5) / 5, state, septi)) ?? null;
 }
 
 /** L'état d'un lot du repaire vaincu : la porte, l'épave, les remparts et les tours d'abord ; les navires coulés */
@@ -55,6 +70,9 @@ export class PirateLair {
   readonly group = new THREE.Group();
   readonly plan: LairPlan | null;
   private batch = new GeoBatch(mats.lit, 512, 1 << 20);
+  /** les pavillons et les marins des navires amarrés, animés par le shader des foules */
+  private crowd = new GeoBatch(crowdMat, 32, 1 << 14);
+  private crowdPieces: { inst: number; geo: THREE.BufferGeometry }[] = [];
   private pieces: { inst: number; geo: THREE.BufferGeometry }[] = [];
   private smoke = new RuinSmoke(0x5a5550);
   private key = '';
@@ -64,7 +82,7 @@ export class PirateLair {
 
   constructor(private world: World) {
     this.plan = lairPlan(world);
-    this.group.add(this.batch.mesh);
+    this.group.add(this.batch.mesh, this.crowd.mesh);
     this.group.add(this.smoke.group);
     if (this.plan) this.markGround(this.plan);
   }
@@ -115,6 +133,8 @@ export class PirateLair {
   private build(age: number) {
     for (const pc of this.pieces) this.batch.remove(pc.inst, pc.geo);
     this.pieces = [];
+    for (const pc of this.crowdPieces) this.crowd.remove(pc.inst, pc.geo);
+    this.crowdPieces = [];
     this.smoke.clear();
     if (!this.plan) return;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
@@ -129,6 +149,8 @@ export class PirateLair {
       this.batch.setMatrix(inst, m.compose(new THREE.Vector3(l.x, y, l.z), q.setFromAxisAngle(up, l.rot), one.set(k, k, k)));
       this.pieces.push({ inst, geo });
       if (st !== 'intact') continue;
+      const anim = lairAnimGeo(l.kind, age, l.v, l.w / k, l.d / k, st, this.roles.has('port')), ai = anim ? this.crowd.add(anim) : -1;
+      if (ai >= 0) { this.crowd.setMatrix(ai, m); this.crowdPieces.push({ inst: ai, geo: anim! }); }
       const c = Math.cos(l.rot), s = Math.sin(l.rot);
       for (const [lx, ly, lz] of lairSmoke(l.kind, age)) this.smoke.start(id++, l.x + (lx * c + lz * s) * k, y + ly * k, l.z + (-lx * s + lz * c) * k, 0.55);
     }
@@ -192,8 +214,9 @@ export class PirateLair {
   }
 
   dispose() {
-    this.group.remove(this.batch.mesh);
+    this.group.remove(this.batch.mesh, this.crowd.mesh);
     this.batch.mesh.dispose();
+    this.crowd.mesh.dispose();
     this.smoke.clear();
   }
 }
