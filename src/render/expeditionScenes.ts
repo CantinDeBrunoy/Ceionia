@@ -9,6 +9,7 @@ import { VolcanoSite } from './volcanoSite';
 import { makeActor, releaseActor, play, hasModel, Actor, ModelName } from './assets';
 import { makeFolk, disposeFolk, folkStep, Folk, FolkPose, FolkRole } from './folk';
 import { balloonBasketGeo, balloonEnvelopeGeo } from './balloon';
+import { gliderGeo } from './glider';
 import { locoGeo } from './railway';
 import { Parts } from './parts';
 import { mulberry32 } from '../core/rng';
@@ -25,6 +26,7 @@ import { FloatIsles, FLOAT_LAND, FLOAT_BACK } from './floatIsles';
 import { Salvage } from './galleon';
 import { rod, sail3, shipHull, type V3 } from './models/orientShips';
 import { townPlans } from '../world/rivalTown';
+import { wrapAngle } from '../core/rng';
 
 /** Modèle et taille (longueur du corps) des bêtes des expéditions */
 export const ANIMAL: Record<HerdKind | 'wolf', [ModelName, number]> = { sheep: ['sheep', 0.2], cow: ['cow', 0.3], pig: ['pig', 0.17], horse: ['horse', 0.34], wolf: ['wolf', 0.3] };
@@ -1016,6 +1018,8 @@ const ROPE = new THREE.LineBasicMaterial({ color: 0x6a5a48 });
  * montent (B_IN), elle décolle (B_LIFT), revient se poser (B_LAND), ils en descendent (B_OUT)
  */
 const B_FULL = 0.3, B_BOARD = 0.3, B_IN = 0.35, B_LIFT = 0.4, B_LAND = 0.86, B_OUT = 0.92;
+/** Où l'équipe tient le deltaplane mahina (repère de l'aile) : les deux bouts d'aile, le nez, la queue */
+const GLIDER_HOLD: [number, number, number][] = [[0.45, 0.28, -0.1], [-0.45, 0.28, -0.1], [0, 0.31, 0.27], [0, 0.3, -0.2]];
 /** La course : le pilote va à la portière (R_DOOR), s'installe (R_SEAT), la voiture part (R_GO), revient sur la ligne (R_END) */
 const R_DOOR = 0.22, R_SEAT = 0.27, R_GO = 0.3, R_END = 0.92, R_OUT = 0.95;
 const RING = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false });
@@ -1263,6 +1267,8 @@ export class ExpeditionScene {
   private balloon: {
     obj: THREE.Group; env: THREE.Object3D; burner: THREE.Object3D; home: [number, number]; y0: number; riders: number[];
     stakes: [number, number][]; ropes: THREE.Line[]; drift: number; high: number; far: number;
+    /** le deltaplane d'une partie mahina : son cap (il suit sa route), la place qu'il avait à l'image d'avant */
+    glider: { heading: number; last: [number, number] } | null;
   } | null = null;
   /** la voiture de course, sa ligne de départ, l'arche, son circuit (côté s, demi-axes rx, rz), ses tours, son pilote */
   private race: { obj: THREE.Object3D; x: number; z: number; ax: number; s: number; rx: number; rz: number; laps: number; driver: number | null; puff: number } | null = null;
@@ -1612,13 +1618,30 @@ export class ExpeditionScene {
       // la montgolfière : on la gonfle au sol (le brûleur rugit, l'enveloppe s'arrondit, l'équipe tient les cordes), deux
       // aéronautes montent dans la nacelle, elle s'élève, dérive au-dessus de la campagne (plus haut et plus loin dans les
       // vents de la montagne) et revient se poser près de l'équipe, qui l'a suivie des yeux
-      const [bx, bz] = this.near(cx + 0.6, cz - 0.2, cx, cz), S = 1.6;
-      const obj = new THREE.Group(), basket = new THREE.Mesh(BALLOON_BASKET(), mats.body), env = new THREE.Mesh(BALLOON_ENV(), mats.body), burner = new THREE.Group();
-      basket.castShadow = env.castShadow = true;
-      env.position.y = 0.18; burner.position.y = 0.19;
-      const f = this.flameAt(0, 0, 0, 0.5);
-      this.group.remove(f); burner.add(f);
-      obj.add(basket, env, burner);
+      // (chez les Mahina, un deltaplane qu'on déplie au sol, les haubans tenus par l'équipe, lancé du point le plus haut des
+      // environs, falaise ou promontoire ; un seul pilote, pendu sous son aile)
+      const glide = mahina();
+      let [bx, bz] = this.near(cx + 0.6, cz - 0.2, cx, cz);
+      if (glide) {
+        let top = -1e9;
+        for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
+          const x = cx + i * 0.3, z = cz + j * 0.3, h = this.world.surfaceAt(x, z);
+          if (this.free(x, z) && h > top + 0.02) { top = h; bx = x; bz = z; }
+        }
+      }
+      const S = glide ? 1 : 1.6;
+      const obj = new THREE.Group(), env = new THREE.Mesh(glide ? gliderGeo() : BALLOON_ENV(), mats.body), burner = new THREE.Group();
+      env.castShadow = true;
+      if (glide) obj.add(env, burner);
+      else {
+        const basket = new THREE.Mesh(BALLOON_BASKET(), mats.body);
+        basket.castShadow = true;
+        env.position.y = 0.18; burner.position.y = 0.19;
+        const f = this.flameAt(0, 0, 0, 0.5);
+        this.group.remove(f); burner.add(f);
+        obj.add(basket, env, burner);
+      }
+      obj.rotation.order = 'YXZ';
       obj.position.set(bx, y(bx, bz), bz); obj.scale.setScalar(S);
       this.group.add(obj); this.props.push(obj);
       const stakes: [number, number][] = [], ropes: THREE.Line[] = [];
@@ -1631,8 +1654,9 @@ export class ExpeditionScene {
       }
       const windy = a.c.dest === 'mountain';
       this.balloon = {
-        obj, env, burner, home: [bx, bz], y0: y(bx, bz), riders: a.party.slice(0, Math.min(2, a.party.length - 1)), stakes, ropes,
+        obj, env, burner, home: [bx, bz], y0: y(bx, bz), riders: a.party.slice(0, Math.min(glide ? 1 : 2, a.party.length - 1)), stakes, ropes,
         drift: ((cx * 7.3 + cz * 3.1) % 6.283), high: windy ? 2 : 1.7, far: windy ? 2.4 : 1.6,
+        glider: glide ? { heading: (cx * 7.3 + cz * 3.1) % 6.283, last: [bx, bz] } : null,
       };
       this.focus = [bx, bz];
     } else if (st === 'troupe') {
@@ -6356,7 +6380,9 @@ export class ExpeditionScene {
   private stepBalloon(k: number, onSite: boolean) {
     const b = this.balloon!, w = this.world, o = b.obj, S = o.scale.x;
     const fill = k < B_FULL ? smooth(k / B_FULL) : k < B_OUT ? 1 : 1 - smooth(Math.min(1, (k - B_OUT) / (1 - B_OUT))) * 0.6;
-    b.env.scale.setScalar(Math.max(0.001, 0.12 + 0.88 * fill));
+    // (le deltaplane : on déplie l'aile au sol, puis elle reste ouverte)
+    if (b.glider) b.env.scale.set(Math.max(0.2, Math.min(1, fill * 1.5)), 1, 1);
+    else b.env.scale.setScalar(Math.max(0.001, 0.12 + 0.88 * fill));
     // u : le vol, du décollage (0) à l'atterrissage (1) ; elle monte, croise au loin en faisant un crochet, redescend
     const u = k <= B_LIFT ? 0 : k >= B_LAND ? 1 : (k - B_LIFT) / (B_LAND - B_LIFT);
     const up = u < 0.2 ? smooth(u / 0.2) : u > 0.8 ? 1 - smooth((u - 0.8) / 0.2) : 1;
@@ -6365,7 +6391,14 @@ export class ExpeditionScene {
     const out = Math.sin(u * Math.PI) * b.far, side = Math.sin(u * Math.PI * 2) * b.far * 0.35 + gust, dx = Math.sin(b.drift), dz = Math.cos(b.drift);
     const x = b.home[0] + dx * out + dz * side, z = b.home[1] + dz * out - dx * side;
     o.position.set(x, Math.max(w.surfaceAt(x, z), b.y0) + up * b.high + Math.sin(this.t * 0.7) * 0.05 * up, z);
-    o.rotation.set(Math.sin(this.t * 1.9) * 0.12 * g, b.drift + u * 2.2, Math.sin(this.t * 0.9) * 0.035 * up + Math.sin(this.t * 3.1) * 0.22 * g);
+    if (b.glider) {
+      // le deltaplane suit sa route : le nez dans le sens du vol, penché dans les virages, il pique un peu en descendant
+      const gl = b.glider, mx = x - gl.last[0], mz = z - gl.last[1];
+      let turn = 0;
+      if (Math.hypot(mx, mz) > 1e-4) { const h = Math.atan2(mx, mz); turn = wrapAngle(h - gl.heading); gl.heading += turn * 0.5; }
+      gl.last = [x, z];
+      o.rotation.set(u > 0.8 ? 0.1 : 0, gl.heading, Math.max(-0.5, Math.min(0.5, -turn * 25)) * up + Math.sin(this.t * 3.1) * 0.15 * g);
+    } else o.rotation.set(Math.sin(this.t * 1.9) * 0.12 * g, b.drift + u * 2.2, Math.sin(this.t * 0.9) * 0.035 * up + Math.sin(this.t * 3.1) * 0.22 * g);
     // le brûleur : il chauffe fort pour gonfler et monter, par bouffées en croisière, se tait pour redescendre
     const heat = !onSite ? 0.3 : k < B_LIFT ? 1.5 : u < 0.22 ? 1.8 : u < 0.75 ? (Math.sin(this.t * 1.7) > 0.2 ? 1.5 : 0.4) : k < B_LAND ? 0.3 : 0.001;
     b.burner.scale.setScalar(heat);
@@ -6376,9 +6409,11 @@ export class ExpeditionScene {
     b.ropes.forEach((l, i) => {
       l.visible = onSite && k < B_LIFT;
       if (!l.visible) return;
-      const ang = i * 1.57 + 0.6, lx = Math.cos(ang) * 0.06 * S, lz = Math.sin(ang) * 0.06 * S, [sx, sz] = b.stakes[i];
+      const ang = i * 1.57 + 0.6, [sx, sz] = b.stakes[i];
+      // (au deltaplane, les haubans partent des bouts d'aile, du nez et de la queue)
+      const [lx, ly, lz] = b.glider ? GLIDER_HOLD[i % 4] : [Math.cos(ang) * 0.06 * S, 0.085 * S, Math.sin(ang) * 0.06 * S];
       const pa = l.geometry.attributes.position as THREE.BufferAttribute;
-      pa.setXYZ(0, x + lx * cs + lz * sn, o.position.y + 0.085 * S, z - lx * sn + lz * cs);
+      pa.setXYZ(0, x + lx * cs + lz * sn, o.position.y + ly, z - lx * sn + lz * cs);
       pa.setXYZ(1, sx, w.surfaceAt(sx, sz) + 0.12, sz);
       pa.needsUpdate = true;
       l.geometry.computeBoundingSphere();
@@ -6386,6 +6421,7 @@ export class ExpeditionScene {
     // les aéronautes, debout de part et d'autre du brûleur ; ils saluent ceux d'en bas
     if (onSite) b.riders.forEach((id, r) => {
       if (k < B_IN || k >= B_OUT) return;
+      if (b.glider) { this.agents.ride(id, { x, z, y: o.position.y, heading: ry, act: null }); return; }
       const lx = (r ? -0.032 : 0.032) * S, lz = (r ? -0.022 : 0.022) * S;
       this.agents.ride(id, { x: x + lx * cs + lz * sn, z: z - lx * sn + lz * cs, y: o.position.y + 0.012 * S, heading: ry + (r ? Math.PI : 0) + 0.6, act: u > 0.05 && u < 0.95 && Math.floor(this.t / 2.5 + r) % 2 ? 'cheer' : null });
     });

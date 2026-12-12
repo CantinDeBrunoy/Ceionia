@@ -3,7 +3,9 @@ import { Parts } from './parts';
 import { loft, plate } from './helis';
 import { mats } from './materials';
 import { balloonBasketGeo, balloonEnvelopeGeo } from './balloon';
-import { AirKind, BALLOON_SCALE } from '../sim/airlift';
+import { AirKind, BALLOON_SCALE, gliderSlots } from '../sim/airlift';
+import { gliderGeo } from './glider';
+import { mahina } from '../sim/missionsMahina';
 import type { Expeditions } from '../sim/expeditions';
 
 /** Les flammes du brûleur (comme celles de la montgolfière du premier envol) */
@@ -172,6 +174,8 @@ interface Craft {
   env: THREE.Mesh | null;
   burner: THREE.Group | null;
   rpm: number;
+  /** les deltaplanes d'une équipe mahina (un par membre, en formation), à la place de la montgolfière ; vide sinon */
+  wings: THREE.Object3D[];
 }
 
 let drone: { body: THREE.BufferGeometry; glow: THREE.BufferGeometry | null; fan: THREE.BufferGeometry } | null = null;
@@ -191,7 +195,7 @@ export class AirFleet {
 
   constructor(private exp: Expeditions) {}
 
-  private make(kind: AirKind): Craft {
+  private make(kind: AirKind, n: number): Craft {
     const root = new THREE.Group(), hull = new THREE.Group();
     root.add(hull);
     if (kind === 'heli') {
@@ -205,7 +209,7 @@ export class AirFleet {
       rotor.castShadow = true;
       hull.add(rotor, tail);
       this.group.add(root);
-      return { kind, root, hull, rotor, tail, fans: [], env: null, burner: null, rpm: 0 };
+      return { kind, root, hull, rotor, tail, fans: [], env: null, burner: null, rpm: 0, wings: [] };
     }
     if (kind === 'drone') {
       drone ??= (() => { const d = droneGeo(); return { body: d.body, glow: d.glow, fan: fanGeo() }; })();
@@ -215,7 +219,17 @@ export class AirFleet {
       if (drone.glow) hull.add(new THREE.Mesh(drone.glow, mats.glow));
       const fans = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => { const f = new THREE.Mesh(drone!.fan, mats.body); f.position.set(sx * 0.3, 0.232, sz * 0.26); hull.add(f); return f; }));
       this.group.add(root);
-      return { kind, root, hull, rotor: null, tail: null, fans, env: null, burner: null, rpm: 0 };
+      return { kind, root, hull, rotor: null, tail: null, fans, env: null, burner: null, rpm: 0, wings: [] };
+    }
+    // chez les Mahina : un deltaplane par membre de l'équipe, chacun à sa place de la formation (`gliderSlots`)
+    if (mahina()) {
+      const wings = gliderSlots(Math.max(1, n)).map(([x, z]) => {
+        const w = new THREE.Group(), m = new THREE.Mesh(gliderGeo(), mats.body);
+        m.castShadow = true; w.add(m); w.position.set(x, 0, z); w.rotation.order = 'YXZ'; hull.add(w);
+        return w;
+      });
+      this.group.add(root);
+      return { kind, root, hull, rotor: null, tail: null, fans: [], env: null, burner: null, rpm: 0, wings };
     }
     // la montgolfière : nacelle d'osier, enveloppe aux fuseaux rouges et or, brûleur
     basket ??= balloonBasketGeo();
@@ -229,7 +243,7 @@ export class AirFleet {
     hull.add(bk, env, burner);
     hull.scale.setScalar(BALLOON_SCALE);
     this.group.add(root);
-    return { kind, root, hull, rotor: null, tail: null, fans: [], env, burner, rpm: 0 };
+    return { kind, root, hull, rotor: null, tail: null, fans: [], env, burner, rpm: 0, wings: [] };
   }
 
   private drop(c: Craft) {
@@ -244,8 +258,8 @@ export class AirFleet {
       if (!air || !p) continue;
       live.add(a.id);
       let c = this.crafts.get(a.id);
-      if (c && c.kind !== air.kind) { this.drop(c); c = undefined; }
-      if (!c) { c = this.make(air.kind); this.crafts.set(a.id, c); }
+      if (c && (c.kind !== air.kind || (c.wings.length > 0 && c.wings.length !== Math.max(1, a.party.length)))) { this.drop(c); c = undefined; }
+      if (!c) { c = this.make(air.kind, a.party.length); this.crafts.set(a.id, c); }
       this.step(c, p, air.leg === 'out' || air.leg === 'back', dt);
     }
     for (const [id, c] of this.crafts) if (!live.has(id)) { this.drop(c); this.crafts.delete(id); }
@@ -269,6 +283,14 @@ export class AirFleet {
       c.fans.forEach((f, i) => { f.rotation.y += (i % 3 === 0 ? 1 : -1) * c.rpm * dt; });
       c.hull.rotation.set(p.moving ? 0.06 : 0, 0, 0);
       c.hull.position.y = p.up > 0.9 ? Math.sin(this.t * 3.1) * 0.005 : 0;
+      return;
+    }
+    if (c.wings.length) {
+      // les deltaplanes : au sol, le nez relevé ; en vol, chacun se balance un peu à sa façon (le pilote reste à sa barre), le nez qui pique en avançant
+      c.wings.forEach((w, i) => {
+        const fly = p.up > 0.05;
+        w.rotation.set(fly ? (p.moving ? 0.06 : 0) + Math.sin(this.t * 1.1 + i) * 0.03 : -0.05, 0, fly ? Math.sin(this.t * 0.7 + i * 1.7) * 0.12 : 0);
+      });
       return;
     }
     // la montgolfière se gonfle pendant qu'elle s'élève, se dégonfle en se posant ; le brûleur gronde au décollage, par bouffées en croisière
