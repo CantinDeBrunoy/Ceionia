@@ -92,9 +92,9 @@ export function townPlan(w: World, q: RivalIsle): TownPlan {
 /** Oublie les plans calculés (tests : une même graine, avec et sans la zone dans le relief) */
 export function forgetTowns() { plans.clear(); }
 
-/** Les plans des deux villes de la carte (aucun sans archipel) */
+/** Les plans des deux villes de la carte (aucun sans archipel ; aucun sur l'île des pirates, dont le repaire est à venir) */
 export function townPlans(w: World): TownPlan[] {
-  return w.isles ? w.isles.rivals.map((q) => townPlan(w, q)) : [];
+  return w.isles ? w.isles.rivals.filter((q) => !q.cove).map((q) => townPlan(w, q)) : [];
 }
 
 /** Les cases d'une ville (indices `w.ci`), mises en cache avec son plan */

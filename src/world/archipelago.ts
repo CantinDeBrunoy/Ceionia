@@ -22,9 +22,29 @@ export interface Isle { x: number; z: number; r: number }
  * Île rivale : son peuple, la place plate de son village (centre, rayon) et sa forme, l'union de quelques lobes (le premier
  * porte le village) : presqu'îles et baies, et une surface tenue à environ `RIVAL_LAND` cases de terre
  */
-export interface RivalIsle extends Isle { people: People; village: Isle; lobes: Isle[] }
+export interface RivalIsle extends Isle { people: People; village: Isle; lobes: Isle[]; cove?: Cove }
+
+/**
+ * L'île des pirates (partie septi, `docs/histoire-pirates-mahina.md`) : une seule île à la place des deux îles rivales, haute
+ * et ronde, creusée d'une crique fermée de falaises. Ses repères, en cases du monde :
+ * - `k` : la crique, une eau navigable au cœur de l'île ;
+ * - `mouth` : le bout de la passe, la seule entrée de la crique, tournée vers notre île ;
+ * - `spurs` : les deux éperons rocheux qui gardent la passe ;
+ * - `port` : le replat du port-forteresse, au bord de la crique (c'est aussi le `village` de l'île) ;
+ * - `beach` : la plage extérieure, la tête de pont, au pied des falaises ; la gorge la relie au port, seul passage par la terre
+ */
+export interface Cove { k: Isle; mouth: { x: number; z: number }; spurs: Isle[]; port: Isle; beach: Isle }
+/** La sorte d'archipel : absente, les deux îles rivales ; `pirates`, l'île des pirates */
+export type IsleKind = 'pirates';
+/**
+ * L'interrupteur de l'île des pirates : fermé, aucune partie ne la reçoit (une partie septi agrandie garde les deux îles
+ * rivales). Il s'ouvre à la dernière vague du chantier
+ */
+export const PIRATE_ISLE = false;
 /** Cases de terre d'une île rivale : la moitié de l'île principale */
 export const RIVAL_LAND = 11900;
+/** Surface de l'île des pirates : 1,3 fois une île rivale (décision de l'auteur, 12 déc. 2026) */
+export const PIRATE_LAND = RIVAL_LAND * 1.3;
 /** Cadre : coin et côté d'un carré de la carte (cases) */
 export interface Frame { x: number; z: number; n: number }
 
@@ -35,6 +55,8 @@ export interface Frame { x: number; z: number; n: number }
 export interface TinyIsle extends Isle { kind: 'rock' | 'islet' | 'sandbar' | 'atoll'; a: number }
 
 export interface ArchLayout {
+  /** la sorte d'archipel (absente : les deux îles rivales) */
+  kind?: IsleKind;
   /** cadre de l'île principale */
   main: Frame;
   rivals: RivalIsle[];
@@ -47,14 +69,17 @@ export interface ArchLayout {
  * l'est, l'une au nord, l'autre au sud ; puis le tout est tourné ou retourné (huit orientations)
  */
 const layouts = new Map<string, ArchLayout>();
-export function archLayout(seed: number, n = ARCH_N): ArchLayout {
-  const key = `${seed}|${n}`;
+export function archLayout(seed: number, n = ARCH_N, kind?: IsleKind): ArchLayout {
+  const key = `${seed}|${n}|${kind ?? ''}`;
   let lay = layouts.get(key);
-  if (!lay) { lay = drawLayout(seed, n); layouts.set(key, lay); }
+  if (!lay) { lay = drawLayout(seed, n, kind); layouts.set(key, lay); }
   return lay;
 }
 
-function drawLayout(seed: number, n: number): ArchLayout {
+/** La sorte d'archipel lue dans une sauvegarde (toute autre valeur : les deux îles rivales) */
+export const readIsleKind = (v: unknown): IsleKind | undefined => (v === 'pirates' ? 'pirates' : undefined);
+
+function drawLayout(seed: number, n: number, kind?: IsleKind): ArchLayout {
   const rnd = mulberry32(seed * 613 + 2027), R = (a: number, b: number) => lerp(a, b, rnd());
   const k = n / ARCH_N, m = MAIN_N;
   const ox = Math.round(R(0, 12) * k), oz = Math.round(R(80, 112) * k);
@@ -71,41 +96,183 @@ function drawLayout(seed: number, n: number): ArchLayout {
     return { x: cx, z: cz, r, people, village: { x: cx, z: cz + toward * r * 0.42, r: 15 }, lobes };
   };
   const first: People = rnd() < 0.5 ? 'orient' : 'asie', second: People = first === 'orient' ? 'asie' : 'orient';
-  const rivals = [rival(R(278, 290), R(90, 106), first, 1), rival(R(278, 290), R(278, 294), second, -1)];
+  let rivals = [rival(R(278, 290), R(90, 106), first, 1), rival(R(278, 290), R(278, 294), second, -1)];
   // petites îles : une à trois, parmi quelques places libres (au nord et au sud de l'île principale, au large des rivales)
   const spots: [number, number][] = [[100, 40], [100, 350], [345, 192], [226, 192]];
   for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
-  const small = spots.slice(0, 1 + Math.floor(rnd() * 3)).map(([x, z]) => ({ x: (x + R(-6, 6)) * k, z: (z + R(-6, 6)) * k, r: R(16, 22) * k }));
+  let small = spots.slice(0, 1 + Math.floor(rnd() * 3)).map(([x, z]) => ({ x: (x + R(-6, 6)) * k, z: (z + R(-6, 6)) * k, r: R(16, 22) * k }));
   const o = Math.floor(rnd() * 8);
+  // l'île des pirates : à la place des deux îles rivales, tirée d'un générateur à part (le cadre de l'île principale, les
+  // petites îles et l'orientation restent ceux de la graine) ; les petites îles qui la toucheraient s'effacent
+  if (kind === 'pirates') {
+    const p = pirateIsle(seed, k);
+    rivals = [p];
+    small = small.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) > p.r * 1.3 + q.r * 1.3);
+  }
   // orientation : chaque point passe par le même miroir / échange d'axes que le plan du continent
   const turn = (x: number, z: number): [number, number] => {
     let a = o & 1 ? n - x : x, b = o & 2 ? n - z : z;
     if (o & 4) [a, b] = [b, a];
     return [a, b];
   };
-  const isle = <T extends Isle>(q: T): T => { const [x, z] = turn(q.x, q.z); return { ...q, x, z }; };
+  const isle = <T extends { x: number; z: number }>(q: T): T => { const [x, z] = turn(q.x, q.z); return { ...q, x, z }; };
+  const cove = (c: Cove): Cove => ({ k: isle(c.k), mouth: isle(c.mouth), spurs: c.spurs.map(isle), port: isle(c.port), beach: isle(c.beach) });
   const [ax, az] = turn(ox, oz), [bx, bz] = turn(ox + m, oz + m);
   const out: ArchLayout = {
+    ...(kind ? { kind } : {}),
     main: { x: Math.min(ax, bx), z: Math.min(az, bz), n: m },
-    rivals: rivals.map((q) => ({ ...isle(q), village: isle(q.village), lobes: q.lobes.map(isle) })),
+    rivals: rivals.map((q) => ({ ...isle(q), village: isle(q.village), lobes: q.lobes.map(isle), ...(q.cove ? { cove: cove(q.cove) } : {}) })),
     small: small.map(isle),
     tiny: [],
   };
   // surface des îles rivales : les lobes grandissent ou rétrécissent (autour du centre) jusqu'à environ RIVAL_LAND cases
   const { s, s2 } = noises(seed);
   for (const q of out.rivals)
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0, target = q.cove ? PIRATE_LAND : RIVAL_LAND; pass < 3; pass++) {
       let land = 0;
       const R = Math.ceil(q.r * 2);
       for (let z = Math.max(0, Math.floor(q.z - R)); z < Math.min(n, q.z + R); z++)
-        for (let x = Math.max(0, Math.floor(q.x - R)); x < Math.min(n, q.x + R); x++) if (lobeT(q.lobes, x + 0.5, z + 0.5, s, s2) < 1.02) land++;
-      const f = Math.sqrt((RIVAL_LAND * k * k) / Math.max(1, land));
+        for (let x = Math.max(0, Math.floor(q.x - R)); x < Math.min(n, q.x + R); x++)
+          // (l'île des pirates : sa terre seule, sans l'eau de la crique)
+          if (lobeT(q.lobes, x + 0.5, z + 0.5, s, s2) < 1.02 && !(q.cove && Math.hypot(x + 0.5 - q.cove.k.x, z + 0.5 - q.cove.k.z) < q.cove.k.r)) land++;
+      const f = Math.sqrt((target * k * k) / Math.max(1, land));
       if (Math.abs(f - 1) < 0.02) break;
-      q.lobes = q.lobes.map((l) => ({ x: q.x + (l.x - q.x) * f, z: q.z + (l.z - q.z) * f, r: l.r * f }));
+      const sc = <T extends { x: number; z: number }>(l: T): T => ({ ...l, x: q.x + (l.x - q.x) * f, z: q.z + (l.z - q.z) * f });
+      q.lobes = q.lobes.map((l) => ({ ...sc(l), r: l.r * f }));
       q.r *= f;
+      // (l'île des pirates : sa crique, sa passe, ses éperons, son port et sa plage suivent, à l'échelle)
+      if (q.cove) {
+        const c = q.cove;
+        q.cove = { k: { ...sc(c.k), r: c.k.r * f }, mouth: sc(c.mouth), spurs: c.spurs.map((e) => ({ ...sc(e), r: e.r * f })), port: sc(c.port), beach: sc(c.beach) };
+        q.village = q.cove.port;
+      }
     }
+  for (const q of out.rivals) if (q.cove) placeCove(q, k, s, s2);
   out.tiny = drawTiny(seed, n, out, s, s2);
   return out;
+}
+
+/**
+ * L'île des pirates, avant l'orientation (notre île à l'ouest) : ronde, quelques lobes pour casser le cercle ; la passe tournée
+ * vers l'ouest, à un demi-radian près ; le port sur le bord de la crique, du côté de la plage extérieure, qui est sur un flanc
+ * de l'île. Son générateur à elle : rien d'autre ne bouge sur la carte
+ */
+function pirateIsle(seed: number, k: number): RivalIsle {
+  const rnd = mulberry32(seed * 977 + 5), R = (a: number, b: number) => lerp(a, b, rnd());
+  const r = 66 * k * Math.sqrt(1.3), cx = R(294, 300) * k, cz = R(184, 200) * k;
+  const lobes: Isle[] = [{ x: cx, z: cz, r: r * 0.8 }];
+  for (let i = 2 + Math.floor(rnd() * 2), a0 = rnd() * 6.28; i > 0; i--) {
+    const a = a0 + i * R(1.6, 2.4), d = r * R(0.25, 0.4);
+    lobes.push({ x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d, r: r * R(0.4, 0.5) });
+  }
+  const at = (a: number, t: number, x = cx, z = cz) => ({ x: x + Math.cos(a) * t, z: z + Math.sin(a) * t });
+  const a = Math.PI + R(-0.45, 0.45), side = rnd() < 0.5 ? -1 : 1, ab = a + side * R(1.7, 2.1);
+  const kr = r * 0.22, kc = at(a, r * 0.1);
+  const k0 = { ...kc, r: kr }, mouth = at(a, r * 1.08);
+  // les éperons, de part et d'autre de la passe, à l'entrée
+  const px = -Math.sin(a), pz = Math.cos(a), m0 = at(a, r * 0.86);
+  const spurs = [-1, 1].map((sg) => ({ x: m0.x + px * sg * 7 * k, z: m0.z + pz * sg * 7 * k, r: R(4, 5.5) * k }));
+  const port = { ...at(ab, kr + 2 * k, kc.x, kc.z), r: 8 * k };
+  const beach = { ...at(ab, r * 0.86), r: ZONE_R + 2 };
+  return { x: cx, z: cz, r, people: 'orient', village: port, lobes, cove: { k: k0, mouth, spurs, port, beach } };
+}
+
+/**
+ * Les repères de l'île des pirates posés sur sa vraie côte (celle des lobes déformés par le bruit, une fois la surface
+ * ajustée) : la passe sort de la crique et finit au large, les éperons tiennent sur la côte de part et d'autre, la plage
+ * extérieure touche la mer, le port est au bord de la crique, du côté de la plage
+ */
+function placeCove(q: RivalIsle, k: number, s: Simplex, s2: Simplex) {
+  const c = q.cove!, kc = c.k;
+  const coast = (ux: number, uz: number) => { for (let t = kc.r; t < q.r * 2; t += 0.5) if (lobeT(q.lobes, kc.x + ux * t, kc.z + uz * t, s, s2) >= 1) return t; return q.r * 2; };
+  const dir = (p: { x: number; z: number }) => { const d = Math.hypot(p.x - kc.x, p.z - kc.z) || 1; return [(p.x - kc.x) / d, (p.z - kc.z) / d]; };
+  const [ax, az] = dir(c.mouth), ta = coast(ax, az);
+  const mouth = { x: kc.x + ax * (ta + 8 * k), z: kc.z + az * (ta + 8 * k) };
+  const spurs = c.spurs.map((e, i) => {
+    const sg = i ? 1 : -1, o = 7.5 * k, t = coast(ax - az * sg * 0.12, az + ax * sg * 0.12);
+    return { x: kc.x + ax * (t - 1.5 * k) - az * sg * o, z: kc.z + az * (t - 1.5 * k) + ax * sg * o, r: e.r };
+  });
+  const [bx, bz] = dir(c.beach), tb = coast(bx, bz);
+  const beach = { x: kc.x + bx * (tb - c.beach.r * 0.75), z: kc.z + bz * (tb - c.beach.r * 0.75), r: c.beach.r };
+  const port = { x: kc.x + bx * (kc.r + 2 * k), z: kc.z + bz * (kc.r + 2 * k), r: c.port.r };
+  q.cove = { k: kc, mouth, spurs, port, beach };
+  q.village = port;
+}
+
+/** Distance du point (x, z) au segment a-b, et où il tombe le long du segment (0 en a, 1 en b) */
+function toSegment(x: number, z: number, a: { x: number; z: number }, b: { x: number; z: number }): [number, number] {
+  const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1;
+  const u = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l2));
+  return [Math.hypot(x - a.x - dx * u, z - a.z - dz * u), u];
+}
+
+/**
+ * Hauteur du plateau de l'île des pirates : sa forêt (sous 3,8, le sol reste vert : au-dessus, il prend la couleur de la
+ * montagne) ; ses bords, des falaises de roche grise
+ */
+export const PIRATE_TOP = 2.9;
+/** Fond de la crique et de la passe : une eau profonde, que les navires prennent */
+export const COVE_H = -1.2;
+
+/**
+ * Relief de l'île des pirates au sommet (x, z) : un plateau haut aux bords en falaises (vers la mer comme vers la crique),
+ * la crique et sa passe creusées dedans, les deux éperons, le replat du port et la gorge qui descend du port à la plage
+ * extérieure (la plage elle-même est posée avec les zones, `addZones`)
+ */
+function pirateHeight(q: RivalIsle, x: number, z: number, s: Simplex, s2: Simplex) {
+  const c = q.cove!, t = lobeT(q.lobes, x, z, s, s2), inner = Math.max(0, 1 - t);
+  // le plateau, bosselé, qui monte encore vers le centre ; il tombe en falaise sur la mer (quelques cases)
+  let h = 0.6 + smoothstep(0, 0.04, inner) * (PIRATE_TOP - 0.6 + 0.6 * s.fbm(x * 0.05 + 31, z * 0.05, 3)) + smoothstep(0.25, 0.7, inner) * 0.6;
+  h = lerp(h, -1.3, smoothstep(0.985, 1.04, t));
+  // les éperons : deux pitons de roche, plus hauts que le plateau, qui s'avancent dans la mer
+  for (const e of c.spurs) {
+    const d = Math.hypot(x - e.x, z - e.z) / (e.r * (1 + 0.15 * s2.noise2(x * 0.3, z * 0.3)));
+    if (d < 1.4) h = Math.max(h, lerp(-1.3, PIRATE_TOP + 2 + 0.5 * s.noise2(x * 0.4 + 5, z * 0.4), smoothstep(1.4, 0.55, d)));
+  }
+  // la crique : un bassin rond déformé, bordé de falaises
+  const dk = Math.hypot(x - c.k.x, z - c.k.z) / (c.k.r * (1 + 0.14 * s2.fbm(x * 0.06 + 11, z * 0.06 - 4, 2)));
+  if (dk < 1.25) h = lerp(h, COVE_H, smoothstep(1.12, 0.97, dk));
+  // la passe : un chenal de la crique à la mer, de 5 à 6 cases de large, entre deux murs de roche
+  const [dp] = toSegment(x, z, c.k, c.mouth), w = 2.6 + 0.4 * s.noise2(x * 0.15 + 3, z * 0.15);
+  if (dp < w + 2) h = lerp(h, COVE_H, smoothstep(w + 1.6, w, dp));
+  // le replat du port, au bord de l'eau (ses quais à 1,3, comme le village d'une île rivale)
+  const dpo = Math.hypot(x - c.port.x, z - c.port.z);
+  if (dpo < c.port.r + 3) h = lerp(h, 1.3, smoothstep(c.port.r + 2.5, c.port.r - 1, dpo));
+  // la gorge : une entaille étroite dans la falaise (son fond, quatre cases), du port (1,3) à la plage extérieure (1,1)
+  const [dg, ug] = toSegment(x, z, c.port, c.beach), floor = lerp(1.3, 1.1, ug);
+  if (dg < 3.5 && h > floor) h = lerp(h, floor, smoothstep(3.3, 1.8, dg));
+  return h;
+}
+
+/**
+ * Le sommet (x, z) touche-t-il un repère de l'île des pirates qu'aucun étang de montagne ne doit creuser : le port, la gorge,
+ * la plage extérieure, la passe et ses éperons (à quelques cases près)
+ */
+export function nearCove(lay: ArchLayout | null, x: number, z: number) {
+  for (const q of lay?.rivals ?? []) {
+    const c = q.cove;
+    if (!c) continue;
+    if (Math.hypot(x - c.port.x, z - c.port.z) < c.port.r + 8 || Math.hypot(x - c.beach.x, z - c.beach.z) < c.beach.r + 8) return true;
+    if (toSegment(x, z, c.port, c.beach)[0] < 8 || toSegment(x, z, c.k, c.mouth)[0] < 10) return true;
+  }
+  return false;
+}
+
+/**
+ * La crique et la passe de l'île des pirates gardent leur eau profonde, une fois les biomes, les forêts et le décor posés (un
+ * marais ou un étang de bord de mer les comblerait à moitié) : chaque sommet reprend au plus la hauteur de son relief
+ */
+export function deepenCove(hts: Float32Array, n: number, seed: number, lay: ArchLayout) {
+  const { s, s2 } = noises(seed), S = n + 1;
+  for (const q of lay.rivals) {
+    if (!q.cove) continue;
+    const c = q.cove, R = Math.ceil(Math.hypot(c.mouth.x - c.k.x, c.mouth.z - c.k.z) + 4);
+    for (let z = Math.max(0, Math.floor(c.k.z - R)); z <= Math.min(n, Math.ceil(c.k.z + R)); z++)
+      for (let x = Math.max(0, Math.floor(c.k.x - R)); x <= Math.min(n, Math.ceil(c.k.x + R)); x++) {
+        const h = pirateHeight(q, x, z, s, s2);
+        if (h < -0.5 && hts[z * S + x] > -1) hts[z * S + x] = Math.max(h, -1);
+      }
+  }
 }
 
 /**
@@ -123,6 +290,8 @@ function drawTiny(seed: number, n: number, lay: ArchLayout, s: Simplex, s2: Simp
   for (let i = 0; i < 2500 && out.length < 70 * k * k; i++) {
     const x = R(10, n - 10), z = R(10, n - 10);
     if (x > f.x - 8 && z > f.z - 8 && x < f.x + f.n + 8 && z < f.z + f.n + 8) continue;
+    // (pas devant la passe de l'île des pirates : son entrée reste libre)
+    if (lay.rivals.some((q) => q.cove && Math.hypot(x - q.cove.mouth.x, z - q.cove.mouth.z) < 22 * k)) continue;
     const t = shore(x, z);
     if (t < 1.15 || rnd() > (t < 1.8 ? 0.5 : 0.035)) continue;
     const roll = rnd();
@@ -175,6 +344,7 @@ export function lobeT(lobes: Isle[], x: number, z: number, s: Simplex, s2: Simpl
  * arête rocheuse et aride au cœur de son île ; le peuple asiatique, des pitons escarpés (loin de son village)
  */
 export function isleHeight(lobes: Isle[], x: number, z: number, s: Simplex, s2: Simplex, hills: number, q?: RivalIsle) {
+  if (q?.cove) return pirateHeight(q, x, z, s, s2);
   const t = lobeT(lobes, x, z, s, s2), inner = Math.max(0, 1 - t);
   let land = 0.7 + Math.pow(inner, 0.6) * (0.8 + hills * (0.5 + 0.5 * s.fbm(x * 0.045 + 31, z * 0.045, 3)));
   if (q) {
@@ -261,9 +431,11 @@ export function isleClimate(lay: ArchLayout, wx: number, wz: number, st: Simplex
     if (Math.hypot(x - q.x, z - q.z) > q.r * 2) continue;
     const w = smoothstep(1.2, 0.95, lobeT(q.lobes, x, z, s, s2));
     if (w <= 0) continue;
-    const [qt, qm] = q.people === 'orient' ? [0.5, -0.12] : [0.12, 0.38];
+    // (l'île des pirates : tempérée et assez humide pour une forêt dense sur le plateau, sans bambous ni palmiers ; la crique
+    // et la passe gardent leur eau profonde après coup, `deepenCove`)
+    const [qt, qm, am] = q.cove ? [0.06, 0.2, 0.12] : q.people === 'orient' ? [0.5, -0.12, 0.35] : [0.12, 0.38, 0.35];
     t = lerp(t, qt + st.fbm(x * 0.03, z * 0.03, 3) * 0.25, w);
-    m = lerp(m, qm + sm.fbm(x * 0.04 + 50, z * 0.04, 3) * 0.35, w);
+    m = lerp(m, qm + sm.fbm(x * 0.04 + 50, z * 0.04, 3) * am, w);
   }
   for (const q of lay.tiny) {
     if (q.kind !== 'atoll') continue;
@@ -285,6 +457,8 @@ export function isleClimate(lay: ArchLayout, wx: number, wz: number, st: Simplex
 export function flattenVillages(hts: Float32Array, veg: Uint8Array, n: number, lay: ArchLayout) {
   const S = n + 1;
   for (const q of lay.rivals) {
+    // (l'île des pirates : son port est déjà dans son relief, au bord de la crique qu'un replat comblerait)
+    if (q.cove) continue;
     const v = q.village, R = v.r + 8;
     for (let z = Math.max(0, Math.floor(v.z - R)); z <= Math.min(n, Math.ceil(v.z + R)); z++)
       for (let x = Math.max(0, Math.floor(v.x - R)); x <= Math.min(n, Math.ceil(v.x + R)); x++) {
@@ -328,6 +502,11 @@ export const zoneReliefOn = () => zoneRelief;
 
 /** La place de la zone d'une île rivale (pure : la graine et la place des îles ; son propre générateur) */
 export function zoneSite(seed: number, q: RivalIsle, main: Frame): ZoneSite {
+  // l'île des pirates : la plage extérieure, de l'autre côté de la falaise ; la limite barre la gorge, le passage est la gorge
+  if (q.cove) {
+    const { port: p, beach: b } = q.cove, d = Math.hypot(b.x - p.x, b.z - p.z), ux = (b.x - p.x) / d, uz = (b.z - p.z) / d;
+    return { x: b.x, z: b.z, r: b.r, ux, uz, d0: Math.max(p.r + 4, d - b.r - 1.5), half: b.r + 5, pass: 0, limit: 'ridge' };
+  }
   const { s, s2 } = noises(seed), rnd = mulberry32(seed * 389 + (q.people === 'orient' ? 71 : 173));
   const v = q.village, d0min = v.r + ZONE_GAP, a0 = Math.atan2(main.z + main.n / 2 - v.z, main.x + main.n / 2 - v.x);
   const along = (a: number, t: number): [number, number] => [v.x + Math.cos(a) * t, v.z + Math.sin(a) * t];
@@ -400,7 +579,8 @@ export function addZones(hts: Float32Array, n: number, seed: number, lay: ArchLa
           } else {
             // l'arête : une crête rocheuse, au moins à 4, un col au passage ; elle descend dans l'eau peu profonde en un cap
             // rocheux (on ne la contourne pas par la plage)
-            const k = smoothstep(2.6, 0.2, Math.abs(along - z0.d0)) * end * gap * smoothstep(-0.7, 0.1, orig);
+            // (l'île des pirates n'en a pas besoin : sa falaise barre déjà le chemin, la gorge est le seul passage)
+            const k = q.cove ? 0 : smoothstep(2.6, 0.2, Math.abs(along - z0.d0)) * end * gap * smoothstep(-0.7, 0.1, orig);
             if (k > 0) h = lerp(h, Math.max(orig + 2.4, 4) + 0.5 * s.fbm(x * 0.2 + 3, z * 0.2 - 8, 2), k);
             // (le col, sur une terre déjà haute : abaissé au niveau du replat)
             const kc = smoothstep(2.6, 0.2, Math.abs(along - z0.d0)) * end * (1 - gap);

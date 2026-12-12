@@ -7,7 +7,7 @@ import { Simplex } from './noise';
 import { mulberry32, smoothstep, clamp, lerp, hash2 } from '../core/rng';
 import { localize } from '../i18n';
 import { GEN, GEN_FIXED, GEN_PLAN, GEN_VAR, GEN_ARCH, continentPlan, fixedHeight, plannedHeight, toPlan, fromPlan, mainFrame } from './continent';
-import { archLayout, addIsles, flattenVillages, addZones, clearZones, zoneReliefOn, type ArchLayout } from './archipelago';
+import { archLayout, addIsles, flattenVillages, addZones, clearZones, deepenCove, nearCove, zoneReliefOn, type ArchLayout, type IsleKind } from './archipelago';
 
 /**
  * Carte jouable : `size` cases de côté pour une nouvelle partie ; `sizes`, les tailles qu'une sauvegarde peut avoir (une
@@ -36,7 +36,7 @@ export const newSeed = () => Math.floor(Math.random() * 100000) + 1;
  * ses contrées à la même place, la version 2 les place selon le plan tiré de la graine. `n` : côté de la carte (par défaut,
  * celui d'une nouvelle partie)
  */
-export function genHeights(mapId: number, seed: number, gen = GEN, n = (mapDef(mapId) ?? MAPS[0]).size): Float32Array {
+export function genHeights(mapId: number, seed: number, gen = GEN, n = (mapDef(mapId) ?? MAPS[0]).size, kind?: IsleKind): Float32Array {
   const N = n;
   const hts = new Float32Array((N + 1) * (N + 1));
   const s = new Simplex(seed);
@@ -49,7 +49,7 @@ export function genHeights(mapId: number, seed: number, gen = GEN, n = (mapDef(m
     return hts;
   }
   const plan = continentPlan(seed, gen);
-  if (gen === GEN_ARCH) return archHeights(hts, N, seed, gen, s, s2, plan);
+  if (gen === GEN_ARCH) return archHeights(hts, N, seed, gen, s, s2, plan, kind);
   for (let z = 0; z <= N; z++)
     for (let x = 0; x <= N; x++) {
       // chaque sommet prend la hauteur de son point du plan, tourné ou retourné (version 3)
@@ -63,7 +63,7 @@ export function genHeights(mapId: number, seed: number, gen = GEN, n = (mapDef(m
  * Relief de l'archipel (version 4) : la haute mer partout, le continent de la version 3 dans son cadre (sa mer descend au
  * fond du large, et le cadre s'y raccorde sur ses 12 dernières cases), puis les îles rivales et les petites îles, et la mer sur le bord
  */
-function archHeights(hts: Float32Array, N: number, seed: number, gen: number, s: Simplex, s2: Simplex, plan: ReturnType<typeof continentPlan>) {
+function archHeights(hts: Float32Array, N: number, seed: number, gen: number, s: Simplex, s2: Simplex, plan: ReturnType<typeof continentPlan>, kind?: IsleKind) {
   const f = mainFrame(gen, seed, N), deep = new Simplex(seed * 3 + 41), S = N + 1;
   for (let z = 0; z <= N; z++)
     for (let x = 0; x <= N; x++) {
@@ -80,7 +80,7 @@ function archHeights(hts: Float32Array, N: number, seed: number, gen: number, s:
       }
       hts[z * S + x] = h;
     }
-  addIsles(hts, N, seed, archLayout(seed, N));
+  addIsles(hts, N, seed, archLayout(seed, N, kind));
   for (let z = 0; z <= N; z++)
     for (let x = 0; x <= N; x++) {
       const i = z * S + x;
@@ -94,15 +94,15 @@ function archHeights(hts: Float32Array, N: number, seed: number, gen: number, s:
  * nouvelle partie passe `GEN`. `carte` : le continent, ou l'île de lagon d'une partie mahina (`shapeLagoon`, seulement sur
  * le continent de 192 : pas sur la carte de l'archipel)
  */
-export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PLAN, carte: Carte = 'continent') {
+export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PLAN, carte: Carte = 'continent', kind?: IsleKind) {
   world.mapId = mapId;
   world.seed = seed;
   world.gen = gen;
   world.carte = gen === GEN_ARCH ? 'continent' : carte;
-  world.isles = gen === GEN_ARCH ? archLayout(seed, N) : null;
+  world.isles = gen === GEN_ARCH ? archLayout(seed, N, kind) : null;
   world.zoneGen = world.isles && zoneReliefOn() ? 1 : 0;
   const plan = gen === GEN_FIXED ? null : continentPlan(seed, gen), v3 = gen >= GEN_VAR;
-  const heights = genHeights(mapId, seed, gen, N);
+  const heights = genHeights(mapId, seed, gen, N, world.isles?.kind);
   world.restore({ heights, road: new Uint8Array(N * N), veg: new Uint8Array(N * N), cleared: new Uint8Array(N * N), rift: new Uint8Array(N * N), paving: new Uint8Array(N * N), buildings: [], nextId: 1 });
   world.oil.fill(0);
   world.biomePaint.fill(0);
@@ -170,6 +170,8 @@ export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PL
   // la zone de chaque île rivale (concession, tête de pont), tout à la fin : les forêts, les étangs, le décor et l'île du
   // portail se tirent sur le relief d'avant, et rien d'autre ne bouge sur la carte (`World.zoneGen`, `world/concession.ts`)
   if (world.isles && world.zoneGen) shapeZones(world, seed, world.isles);
+  // l'île des pirates : sa crique et sa passe restent profondes (les navires y entrent)
+  if (world.isles?.kind === 'pirates') { deepenCove(world.heights, N, seed, world.isles); world.computeBiomes(); world.markTerrainAll(); world.vegDirty = true; }
   // le grand arbre, une fois tout le reste posé : un coin de prairie dégagé, loin de la place du village (`giantTree.ts`).
   // Pas dans les générateurs d'avant la version 3, continents de référence des tests : le chargement l'y pose.
   if (v3) placeGiantTree(world);
@@ -353,6 +355,8 @@ function carveTarns(world: World, seed: number, dry: boolean, want = 5, lo = 4, 
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) slope = Math.max(slope, Math.abs(world.h(x + dx, z + dz) - h));
       if (slope > 0.9 || volcanoes.some((k) => Math.hypot((k % N) - x, Math.floor(k / N) - z) < 14)) continue;
       if (dry && world.waterDist[Math.min(N - 1, z) * N + Math.min(N - 1, x)] < 8) continue;
+      // (pas dans le port, la gorge, la plage ni la passe de l'île des pirates)
+      if (nearCove(world.isles, x, z)) continue;
       cand.push(z * S + x);
     }
   for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }

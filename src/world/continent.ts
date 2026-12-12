@@ -1,6 +1,6 @@
 import { Simplex } from './noise';
 import { mulberry32, smoothstep, clamp, lerp } from '../core/rng';
-import { archLayout, isleClimate, type Frame } from './archipelago';
+import { archLayout, isleClimate, type ArchLayout, type Frame } from './archipelago';
 
 /**
  * Versions du générateur du continent, sauvegardées avec la partie. Le relief est sauvegardé tel quel, mais le climat (donc
@@ -453,10 +453,10 @@ export function plannedHeight(x: number, z: number, n: number, s: Simplex, s2: S
  * bruit. Avec le plan (version 2), le désert se resserre autour des mesas, les tropiques autour de l'archipel, et les rives
  * du grand lac s'humidifient (marais), pas son îlot
  */
-export function fillClimate(gen: number, seed: number, n: number, temp: Float32Array, wet: Float32Array, base = GEN_VAR) {
+export function fillClimate(gen: number, seed: number, n: number, temp: Float32Array, wet: Float32Array, base = GEN_VAR, isles: ArchLayout | null = null) {
   const g = mainGenOf(gen, base), st = new Simplex(seed * 13 + 5), sm = new Simplex(seed * 17 + 9), p = g >= GEN_PLAN ? continentPlan(seed, g) : null;
   // version 4 : hors du cadre de l'île principale, le climat des îles de l'archipel
-  const f = mainFrame(gen, seed, n), lay = gen === GEN_ARCH ? archLayout(seed, n) : null;
+  const f = mainFrame(gen, seed, n), lay = gen === GEN_ARCH ? isles ?? archLayout(seed, n) : null;
   for (let gz = 0; gz < n; gz++)
     for (let gx = 0; gx < n; gx++) {
       const wx = gx - f.x, wz = gz - f.z;
