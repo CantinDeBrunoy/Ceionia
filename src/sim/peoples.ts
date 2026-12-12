@@ -160,7 +160,8 @@ function rivalCard(w: Pick<World, 'isles' | 'diplo' | 'exp'>, c: PeoplesCtx, p: 
   else if (d.post) { mood = 2; moodWhy = tr('Vos émissaires les ont apaisés : ils écoutent.'); status = tr('En guerre contre votre allié'); tone = 'war'; }
   else { mood = 1; moodWhy = tr('Vous êtes l’allié de leur ennemi.'); status = tr('En guerre contre votre allié'); tone = 'war'; }
   // (le conflit en cours : la bonne volonté gagnée sur leur île les adoucit, un vol les fâche)
-  if (d.conflict === 'open' && d.path !== 'war') {
+  // (la carte pirate n'a pas de paix : rien de tout ça)
+  if (d.conflict === 'open' && d.path !== 'war' && !pirateTale()) {
     if (d.boons.peace >= 20 && mood < 3) { mood = (mood + 1) as Mood; moodWhy = tr('Le transfuge et vos visites plaident pour vous : ils pensent à la paix.'); }
     else if (d.boons.peace < 0 && mood > 0) { mood = (mood - 1) as Mood; moodWhy = tr('Ils vous accusent de les avoir volés.'); }
   }

@@ -1,5 +1,6 @@
 import type { Effect, Mission } from './missions';
 import type { BoonKind } from './diplomacy';
+import { pirateTale } from './tale';
 
 /**
  * Les expéditions facultatives sur les îles des deux peuples de l'archipel (demande de l'auteur, 20 nov. 2026 ; voir
@@ -193,8 +194,27 @@ export const ISLE_MISSIONS: Mission[] = [
   },
 ];
 
+/**
+ * Les effets d'une visite sur la carte pirate (retour de l'auteur, 12 déc. 2026) : pas de paix avec les Écumeurs, donc aucun
+ * effet « pour la paix » ; et les plants repris aux Écumeurs valent la gratitude des Septi, des troupes alliées de plus au
+ * jour de la bataille (+2 en rachetant, +3 en les reprenant dans les cales). Fonction pure
+ */
+export function isleBoons(id: string, ci: number, effects: Effect[], win: boolean): Effect[] {
+  const out = effects.filter((e) => !(e.t === 'boon' && e.kind === 'peace'));
+  if (id === 'isleSeeds' && win) out.push(boon('allies', ci === 0 ? 2 : 3));
+  return out;
+}
+
 /** Les visites encore proposées (sans celles retirées) */
 export const ISLE_OFFERED = ISLE_MISSIONS.filter((m) => !RETIRED_ISLE.has(m.id));
+
+// les effets des visites sur la carte pirate (`isleBoons`) : la carte décide, comme pour leurs textes
+for (const m of ISLE_MISSIONS) m.choices.forEach((c, ci) => {
+  for (const f of ['win', 'lose'] as const) {
+    const eu = c[f], alt = isleBoons(m.id, ci, eu, f === 'win');
+    Object.defineProperty(c, f, { configurable: true, enumerable: true, get: () => (pirateTale() ? alt : eu) });
+  }
+});
 
 /** Les textes d'une visite qu'une autre carte change : le titre, l'accroche, et pour chaque choix ses phrases */
 export interface IsleText { title: string; intro: string; icon?: string; choices: Pick<Mission['choices'][number], 'label' | 'text' | 'doing' | 'winText' | 'loseText'>[] }
@@ -245,7 +265,7 @@ export const PIRATE_ISLE_TEXT: Record<string, IsleText> = {
   },
   isleSeeds: {
     title: 'Les plants volés aux Septi', icon: '🌱',
-    intro: 'Les Écumeurs ont pillé les tarodières des Septi : les plus beaux plants pourrissent dans leurs cales. Chez nous, ils donneraient de belles récoltes… si on les reprend.',
+    intro: 'Les Écumeurs ont pillé les champs de taro des Septi : les plus beaux plants pourrissent dans leurs cales. Chez nous, ils donneraient de belles récoltes… si on les reprend.',
     choices: [
       { label: 'Les racheter à un pillard', text: 'Prudent : un pillard nous les vend, sans bruit.', doing: 'rachète des plants de taro à un pillard du repaire', winText: 'Les plants sont au village : nos champs donneront davantage. Les Septi nous en ont laissé quelques-uns, de bon cœur.', loseText: 'Le pillard a pris peur : il n’est pas venu.' },
       { label: 'Les reprendre dans leurs cales', text: 'Audacieux : on monte à bord, on emporte les plus beaux.', doing: 'reprend les plants de taro dans les cales du repaire', winText: 'Les plus beaux plants sont dans nos champs, et une première récolte déjà sur nos tables. Les Écumeurs crient au vol, ce qui fait bien rire les Septi.', loseText: 'Pris dans la cale : un blessé dans la fuite.' },

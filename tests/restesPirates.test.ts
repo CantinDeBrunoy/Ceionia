@@ -5,7 +5,8 @@ import { roadView, type RoadCtx } from '../src/sim/diploRoad';
 import { campaignResult, RAID_FIRST } from '../src/sim/campaign';
 import { seaWon } from '../src/sim/saga';
 import { MISSIONS } from '../src/sim/missions';
-import { PIRATE_ISLE_TEXT } from '../src/sim/isleMissions';
+import { PIRATE_ISLE_TEXT, isleBoons } from '../src/sim/isleMissions';
+import { dioSrc, dioFallback, PIRATE_DIO } from '../src/ui/dio';
 import { KINDS } from '../src/build/catalog';
 import { World, setMapSize } from '../src/world/world';
 import { newWorld, CONTINENT } from '../src/world/mapgen';
@@ -39,6 +40,29 @@ describe('les visites sur la carte pirate', () => {
     }
     setTale(null);
     expect(fair.title).toBe(before);
+  });
+
+  it('les plants volés : pas d’effet « pour la paix » sur cette carte, des troupes alliées à la place (retour de l’auteur, 12 déc. 2026)', () => {
+    const seeds = MISSIONS.find((m) => m.id === 'isleSeeds')!, peace = (m: typeof seeds) => m.choices.flatMap((c) => [...c.win, ...c.lose]).filter((e) => e.t === 'boon' && e.kind === 'peace');
+    expect(peace(seeds).length).toBeGreaterThan(0);
+    pirates();
+    for (const id of Object.keys(PIRATE_ISLE_TEXT)) expect(peace(MISSIONS.find((m) => m.id === id)!), id).toEqual([]);
+    const allies = seeds.choices.map((c) => c.win.find((e) => e.t === 'boon' && e.kind === 'allies'));
+    expect(allies).toEqual([{ t: 'boon', kind: 'allies', n: 2 }, { t: 'boon', kind: 'allies', n: 3 }]);
+    expect(seeds.intro).toMatch(/champs de taro des Septi/);
+    setTale(null);
+    expect(seeds.choices[0].win.some((e) => e.t === 'boon' && e.kind === 'allies')).toBe(false);
+    // (la fonction pure : la défaite ne donne rien de plus)
+    expect(isleBoons('isleSeeds', 1, [], false)).toEqual([]);
+  });
+
+  it('les quatre visites ont leur diorama pirate, avec le repli européen tant qu’il manque', () => {
+    expect([...PIRATE_DIO].sort()).toEqual(['isleFair', 'isleSeeds', 'isleSmiths', 'isleSpy']);
+    expect(dioSrc('isleSpy')).toBe('./expeditions/dio-isleSpy.webp');
+    pirates();
+    expect(dioSrc('isleSpy')).toBe('./expeditions/dio-isleSpy-pirates.webp');
+    expect(dioFallback('isleSpy')).toContain('./expeditions/dio-isleSpy.webp');
+    expect(dioSrc('isleRegatta')).toBe('./expeditions/dio-isleRegatta.webp');
   });
 });
 

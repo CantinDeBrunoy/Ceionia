@@ -1,4 +1,5 @@
 import { currentCiv } from '../civ';
+import { pirateTale } from '../sim/tale';
 
 /**
  * Missions dessinées en diorama (`public/expeditions/dio-{id}.webp`, îlot isométrique sur fond transparent) : l'îlot est posé
@@ -18,8 +19,16 @@ export const MISSION_DIO = new Set([
  */
 export const MAHINA_DIO = new Set(['mammoth', 'dragon', 'stag', 'wolf', 'caravel']);
 
-/** Le diorama d'une mission pour le peuple joué */
+/**
+ * Les visites dont la carte pirate a son propre diorama (`dio-{id}-pirates.webp`) : la fête des perles, les maîtres plongeurs,
+ * la crique espionnée, les plants repris (retour de l'auteur, 12 déc. 2026). Tant qu'un fichier manque, le repli montre celui
+ * des Européens (`dioFallback`)
+ */
+export const PIRATE_DIO = new Set(['isleFair', 'isleSmiths', 'isleSpy', 'isleSeeds']);
+
+/** Le diorama d'une mission pour le peuple joué (la carte pirate d'abord) */
 export function dioSrc(id: string): string {
+  if (pirateTale() && PIRATE_DIO.has(id)) return `./expeditions/dio-${id}-pirates.webp`;
   return currentCiv() === 'polynesiens' && MAHINA_DIO.has(id) ? `./expeditions/dio-${id}-mahina.webp` : `./expeditions/dio-${id}.webp`;
 }
 

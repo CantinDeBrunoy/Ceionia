@@ -129,7 +129,7 @@ registerDict('pirates', {
   "Sur le quai, on a tout entendu : les navires prêts, ceux qui fuient, et la lassitude des pillards. Une bourse oubliée est même rentrée avec nous.": "On the quay we heard everything: the ships that are ready, the ones that leak, and how weary the raiders are. A forgotten purse even came home with us.",
   "Repérés ! Il a fallu fuir sous les cris, un blessé.": "Spotted! We had to flee amid the shouting, one wounded.",
   "Les plants volés aux Septi": "The plants stolen from the Septi",
-  "Les Écumeurs ont pillé les tarodières des Septi : les plus beaux plants pourrissent dans leurs cales. Chez nous, ils donneraient de belles récoltes… si on les reprend.": "The Reavers plundered the Septi taro fields: the finest plants are rotting in their holds. With us, they would give fine harvests… if we take them back.",
+  "Les Écumeurs ont pillé les champs de taro des Septi : les plus beaux plants pourrissent dans leurs cales. Chez nous, ils donneraient de belles récoltes… si on les reprend.": "The Reavers plundered the Septi taro fields: the finest plants are rotting in their holds. With us, they would give fine harvests… if we take them back.",
   "Les racheter à un pillard": "Buy them back from a raider",
   "Prudent : un pillard nous les vend, sans bruit.": "Careful: a raider sells them to us, quietly.",
   "rachète des plants de taro à un pillard du repaire": "buys taro plants back from a raider of the den",
