@@ -98,6 +98,36 @@ export function reaver(p: Parts, a: number, x: number, z: number, ry: number, y:
   person(f, x, z, ry, pick(a >= 4 ? [0x4a5a4a, 0x3a3a40, 0x6a5a3a] : CLOTH, v), { y, legs: a >= 4 ? 0x2e3036 : 0x4a3a2e, arms, hat: R(v, 9) < 0.5 ? 'brim' : a >= 4 ? 'cap' : 'none', hatColor: R(v, 8) < 0.5 ? P.flag : P.red });
 }
 
+/**
+ * Coque-Noire, le chef des Écumeurs, un peu plus grand que ses hommes : le long manteau noir à revers rouges et boutons d'or,
+ * la ceinture rouge, les bottes à revers, le tricorne et sa plume rouge, la barbe noire, le crochet à la main gauche, le sabre
+ * à la droite, l'Arête brodée dans le dos. Aux âges récents, le manteau reste et la plume devient un néon vert pâle
+ */
+export function blackhull(p: Parts, a: number, x: number, y: number, z: number, ry: number, k = 1.25) {
+  const F = new Fr(p, x, z, ry, k, y), COAT = 0x1e1c20, RED = 0x9a2a22, GOLD = P.gold;
+  // les jambes, les bottes à revers
+  for (const s of [-1, 1]) { F.box(0.022, 0.07, 0.024, s * 0.015, 0, 0, 0x2a2a2e); F.box(0.026, 0.012, 0.028, s * 0.015, 0.05, 0, 0x3a2a20); }
+  // le manteau long, ses pans, ses revers, ses boutons, la ceinture
+  F.box(0.064, 0.09, 0.042, 0, 0.06, 0, COAT);
+  for (const s of [-1, 1]) { F.box(0.02, 0.08, 0.044, s * 0.024, 0.02, -0.002, COAT); F.box(0.008, 0.06, 0.003, s * 0.01, 0.09, 0.022, RED); }
+  for (const yy of [0.08, 0.1, 0.12]) F.box(0.006, 0.006, 0.003, 0.018, yy, 0.023, GOLD);
+  F.box(0.068, 0.012, 0.046, 0, 0.07, 0, RED);
+  F.box(0.004, 0.04, 0.003, 0, 0.1, -0.023, P.bone);
+  for (const yy of [0.09, 0.105, 0.12]) F.box(0.022, 0.003, 0.003, 0, yy, -0.023, P.bone);
+  // les bras : le sabre levé, le crochet
+  F.box(0.016, 0.06, 0.018, 0.04, 0.09, 0.01, COAT);
+  F.box(0.004, 0.08, 0.012, 0.044, 0.15, 0.03, 0xc4cad2);
+  F.box(0.016, 0.06, 0.018, -0.04, 0.08, 0, COAT);
+  F.box(0.004, 0.02, 0.004, -0.042, 0.045, 0.008, 0xc4cad2);
+  // la tête, la barbe noire, le tricorne et sa plume
+  F.box(0.032, 0.032, 0.032, 0, 0.15, 0, 0xd8a878);
+  F.box(0.034, 0.02, 0.012, 0, 0.142, 0.012, 0x141214);
+  F.box(0.012, 0.006, 0.003, 0.008, 0.162, 0.017, 0x141214);
+  F.cyl(0.02, 0.022, 0.016, 7, 0, 0.18, 0, COAT);
+  for (let i = 0; i < 3; i++) F.box(0.05, 0.014, 0.006, 0, 0.184, 0, COAT, false, -0.3, (i * 2 * Math.PI) / 3);
+  F.box(0.005, 0.035, 0.008, 0.016, 0.2, -0.008, a >= 5 ? P.neon : RED, a >= 5 ? 'neon' : false, -0.5);
+}
+
 /** Coque de navire (ou de la Grande Épave) : couples lissés le long de z, la proue vers +z ; renvoie la hauteur du pont */
 function hull(p: Parts, L: number, B: number, Hd: number, keel: number, col: number, x = 0, y = 0, z = 0, ry = 0, heel = 0, deck = P.plankD) {
   const n = 7, pts: number[] = [], top: number[] = [], st: V3[][] = [];
@@ -226,9 +256,8 @@ function hulk(p: Parts, a: number, v: number) {
   loot(p, a, -0.6, dy, 1.0, v);
   loot(p, a, 0.55, dy, -1.15, v + 3, 0.9);
   for (let i = 0; i < 4; i++) reaver(p, a, (R(v, i + 20) - 0.5) * 1.4, -1.0 + i * 0.6, R(v, i + 30) * 6.28, dy, v + i, i === 0 ? 'one' : 'down');
-  // Coque-Noire sur la galerie : manteau noir et chapeau
-  const f = new Fr(p, 0, 0, 0, 1, 0);
-  person(f, 0.3, -2.95, Math.PI, P.flag, { y: dy + 0.67, legs: 0x2a2a2e, hat: 'brim', hatColor: P.flag, arms: 'out' });
+  // Coque-Noire sur la galerie, qui toise la crique
+  blackhull(p, a, 0.3, dy + 0.67, -2.95, Math.PI);
 }
 
 // ---------- Maisons sur pilotis, pontons, navires, grues ----------
@@ -306,7 +335,7 @@ function pier(p: Parts, a: number, v: number, w: number, d: number) {
   for (let i = 0; i < 2; i++) reaver(p, a, (R(v, i) - 0.5) * 0.4, -hd + 1.2 + i * d * 0.35, R(v, i + 4) * 6, deck + 0.05, v + i, i ? 'front' : 'down');
 }
 
-function ship(p: Parts, a: number, v: number, w: number, d: number) {
+export function lairShip(p: Parts, a: number, v: number, w: number, d: number) {
   const L = d * 0.95, B = w * 0.9;
   // la coque faite de plusieurs coques : des bordages de couleurs dépareillées
   const deck = hull(p, L, B, 0.42, -0.4, a >= 4 ? pick([P.rust, P.iron], v) : P.tar, 0, 0, 0, 0, 0, a >= 4 ? P.iron : P.plankD);
@@ -694,7 +723,7 @@ export function lairModel(p: Parts, kind: LairKind, a: number, v: number, w: num
     case 'quay': quay(p, a, v, w, d); break;
     case 'stilt': stilt(p, a, v, w, d); break;
     case 'pier': pier(p, a, v, w, d); break;
-    case 'ship': ship(p, a, v, w, d); break;
+    case 'ship': lairShip(p, a, v, w, d); break;
     case 'crane': crane(p, a, v); break;
     case 'shack': shack(p, a, v, w, d); break;
     case 'loot': lootLot(p, a, v); break;
