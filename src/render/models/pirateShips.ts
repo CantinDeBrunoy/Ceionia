@@ -1,7 +1,7 @@
 import { Parts } from '../parts';
 import type { WarshipModel } from '../warships';
 import type { WarshipKind } from '../../sim/navalConflict';
-import { lairShip, shipAnim, scaleAnim } from './pirate';
+import { lairShip, shipAnim, scaleAnim, STEAM_FUNNEL_Z } from './pirate';
 import { SHIP_LAIR_K, FLAG_K } from '../../world/pirateLair';
 import { septiPirogue } from './septiPirogue';
 import type { V3 } from '../frame';
@@ -37,7 +37,7 @@ export function pirateWarship(p: Parts, kind: WarshipKind, flag = false): Partia
   const muzzles: V3[] = a === 2 ? [[0.07, deck + 0.04, 0.2], [-0.07, deck + 0.04, -0.05], [0.06, deck + 0.06, -0.3], [-0.06, deck + 0.04, 0.3]]
     : a === 3 ? [[0.16, deck - 0.02, 0.1], [-0.16, deck - 0.02, -0.1], [0.16, deck - 0.02, -0.25], [-0.16, deck - 0.02, 0.25]]
     : [[0, deck + 0.04, 0.3]];
-  return { muzzles, funnel: a === 3 ? [0, deck + 1.5 * K, 0.15 * K] : null, crowd: anim && scaleAnim(anim, K) };
+  return { muzzles, funnel: a === 3 ? [0, deck + 1.43 * K, STEAM_FUNNEL_Z * K] : null, crowd: anim && scaleAnim(anim, K) };
 }
 
 /** Un navire de combat des Septi au Médiéval : la pirogue double de guerre, ses guerriers à bord */
