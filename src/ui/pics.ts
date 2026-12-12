@@ -82,8 +82,12 @@ const PICS: Record<string, string> = {
   '🔔': 'bell',
   // la carte du village : un picto par âge
   '🦣': 'mammoth',
-  // le moa des expéditions mahina (l'émoji 🐦 s'affichait en petit oiseau rouge) : rendu depuis son modèle articulé
+  // les bêtes des expéditions mahina, peintes dans le style de leurs dioramas (12 déc. 2026). La raie n'a pas d'émoji : elle
+  // prend la baleine, pour ne plus emprunter le danger de l'eau. La pirogue du grand voyage reste en émoji en attendant la sienne
   '🐦': 'moa',
+  '🦅': 'pouakai',
+  '🐋': 'raie',
+  '🐗': 'sanglier',
   '🏰': 'castle',
   '🏙': 'cityscape',
   // dangers des expéditions
