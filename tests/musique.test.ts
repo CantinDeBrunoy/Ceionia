@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync } from 'fs';
-import { MUSIC, STINGS, AGE_OPENERS, AudioEngine, soundSettings, TRACK_TRIM, trackEnd, OPUS_MUSIC, musicUrl } from '../src/audio/audio';
+import { MUSIC, STINGS, AGE_OPENERS, AudioEngine, soundSettings, TRACK_TRIM, trackEnd, OPUS_MUSIC, musicUrl, musicAgeKey } from '../src/audio/audio';
 
 /** Le fichier d'un morceau : en Opus (`.webm`) s'il a été réencodé, sinon le MP3 */
 const musicFile = (name: string) => `public/sons/musique/${name}.${OPUS_MUSIC.has(name) ? 'webm' : 'mp3'}`;
@@ -31,6 +31,14 @@ describe('musique allumée par défaut', () => {
 describe('musique enregistrée', () => {
   it('chaque âge et chaque scène (menu, Enfers, fin) a sa liste', () => {
     for (const key of ['age0', 'age1', 'age2', 'age3', 'age4', 'age5', 'menu', 'hell', 'end']) expect(MUSIC[key]?.length, key).toBeGreaterThan(0);
+  });
+
+  it('les Mahina ont leur musique calme de la Préhistoire au Médiéval, puis la commune ; les Européens gardent la leur', () => {
+    expect([0, 1, 2].map((a) => musicAgeKey(a, 'polynesiens'))).toEqual(['mahina0', 'mahina1', 'mahina2']);
+    expect([3, 4, 5, 9].map((a) => musicAgeKey(a, 'polynesiens'))).toEqual(['age3', 'age4', 'age5', 'age5']);
+    for (let a = 0; a < 6; a++) expect(musicAgeKey(a, 'europe')).toBe(`age${a}`);
+    expect(MUSIC.mahina0).toContain('mahina-prehistoire-insouciance');
+    expect(MUSIC.mahina2).toEqual(['mahina-medieval-meditation-1', 'mahina-medieval-meditation-2']);
   });
 
   it('chaque morceau a son fichier dans public/sons/musique', () => {
