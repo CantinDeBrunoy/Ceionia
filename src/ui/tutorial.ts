@@ -211,8 +211,8 @@ export interface Step {
  * Les chapitres : l'île du portail quand le joueur choisit d'affronter les démons, la première entrée dans les Enfers,
  * l'archipel (ports, comptoir et or) quand il choisit son allié, et la première ligne de train (voir `tutorialRail.ts`)
  */
-export type ChapterId = 'pve' | 'hell' | 'arch' | 'rail';
-export const CHAPTERS: readonly ChapterId[] = ['pve', 'hell', 'arch', 'rail'];
+export type ChapterId = 'pve' | 'hell' | 'arch' | 'rail' | 'school' | 'power';
+export const CHAPTERS: readonly ChapterId[] = ['pve', 'hell', 'arch', 'rail', 'school', 'power'];
 /**
  * Les chapitres qui se lancent même si le joueur a passé la suite principale : un mécanisme neuf, qu'il ne connaît pas
  * (l'or et le comptoir ; l'auteur, en partie, n'avait pas compris l'or ; le tracé des lignes de train, trop compliqué la

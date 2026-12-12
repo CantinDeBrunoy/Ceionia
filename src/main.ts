@@ -79,6 +79,7 @@ import { Tutorial } from './ui/tutorial';
 import { readGuide, type Guide } from './build/prologue';
 import { chapters } from './ui/tutorialChapters';
 import { railChapter, railWanted, stationPairs } from './ui/tutorialRail';
+import { buildChapters } from './ui/tutorialBuild';
 import { isStation } from './sim/freight';
 import { allyIsle, allyView, allyPostReady, allyPostWhy, harborAtAlly, allyHarborSpot } from './sim/allyLand';
 import { SpotBeacon } from './render/spotBeacon';
@@ -1115,7 +1116,7 @@ class Game implements UIHost {
       audio.sfxAgeUp();
       this.propsDirty = true;
     };
-    this.buildings.onPlaced = (b) => { this.propsDirty = true; this.defenseWhere(b); };
+    this.buildings.onPlaced = (b) => { this.propsDirty = true; this.defenseWhere(b); this.buildTip(b); };
     this.sim.recalc();
     this.sim.update(0, 1);
 
@@ -1167,9 +1168,15 @@ class Game implements UIHost {
       follow: () => { const l = this.world.lines[this.world.lines.length - 1]; if (l) this.followTrain(l.id); },
       following: () => this.trainCam !== null,
       away: () => this.mode !== 'surface' || !!this.isleCmd,
-    }, (id) => this.tutorial.jump(id)) });
+    }, (id) => this.tutorial.jump(id)), ...buildChapters({
+      root: uiRoot, target: () => (this.tipFor !== null && this.world.buildings.has(this.tipFor) ? this.tipFor : null), pin: (id) => this.railPinAt(id),
+      selected: () => (this.tools.selected === null ? null : this.world.buildings.get(this.tools.selected)?.kind ?? null),
+      holding: () => (this.tools.tool === 'build' ? this.tools.kind : null), drop: () => this.tools.setTool('none'),
+      researching: () => !!this.world.research.cur.school, powerEditing: () => !!this.powerEdit, powerLines: () => this.world.power.length,
+      away: () => this.mode !== 'surface' || !!this.isleCmd,
+    }) });
     // un chapitre fini dit déjà ce que disaient les aides militaires du même moment : elles ne se répètent pas
-    this.tutorial.onChapterEnd = (id, done) => { if (id === 'rail') this.railPin = null; if (done) for (const t of (id === 'pve' ? ['isle', 'orders'] : ['hell']) as WarTipId[]) this.warTips.markSeen(t); };
+    this.tutorial.onChapterEnd = (id, done) => { if (id === 'rail' || id === 'school' || id === 'power') this.railPin = null; if (done) for (const t of (id === 'pve' ? ['isle', 'orders'] : ['hell']) as WarTipId[]) this.warTips.markSeen(t); };
     // les aides du volet militaire (bulles facultatives, au moment utile)
     this.warTips = new WarTips({
       root: this.ui.root, state: () => this.warTipState(), click: () => audio.sfxClick(), hideHelp: () => this.ui.setHelp(false),
@@ -3994,6 +4001,18 @@ class Game implements UIHost {
     return false;
   }
 
+  /**
+   * Le premier bâtiment posé qui a son petit chapitre (l'école : ses recherches, la centrale : ses lignes) le lance, une fois,
+   * sans couper un autre chapitre ni la partie guidée du début. `tipFor` : ce bâtiment, que le marqueur doré montre
+   */
+  private tipFor: number | null = null;
+  private buildTip(b: Building) {
+    const id = b.kind === 'school' ? 'school' : b.kind === 'powerplant' ? 'power' : null;
+    if (!id || this.world.sandbox || this.tutorial.chapterOn || this.mode !== 'surface' || this.isleCmd) return;
+    this.tipFor = b.id;
+    if (!this.tutorial.chapter(id)) this.tipFor = null;
+  }
+
   /** le marqueur doré du guidage : la gare qu'il montre (null : aucune), et les trains déjà partis une fois */
   private railPin: number | null = null;
   private railPinEl: HTMLElement | null = null;
@@ -4010,7 +4029,7 @@ class Game implements UIHost {
   private placeRailPin() {
     let el = this.railPinEl;
     const b = this.railPin === null ? undefined : this.world.buildings.get(this.railPin);
-    const on = !!b && this.tutorial.chapterOn === 'rail' && this.tutorial.active && this.mode === 'surface' && !this.isleCmd;
+    const on = !!b && (this.tutorial.chapterOn === 'rail' || this.tutorial.chapterOn === 'school' || this.tutorial.chapterOn === 'power') && this.tutorial.active && this.mode === 'surface' && !this.isleCmd;
     if (!on && !el) return;
     if (!el) {
       el = this.railPinEl = document.createElement('div');
