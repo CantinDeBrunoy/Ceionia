@@ -18,6 +18,15 @@ import type { Resource } from './economy';
 /** La classe de nos navires : le galion de guerre (Médiéval), la frégate cuirassée (Industriel), le destroyer (Moderne et après) */
 export type OurShip = 'galleon' | 'ironclad' | 'destroyer';
 export const shipClass = (age: number): OurShip => (age <= 2 ? 'galleon' : age === 3 ? 'ironclad' : 'destroyer');
+/**
+ * Le nom de nos navires de guerre à cet âge (traduit par `tr`). Chez les Mahina, ceux que dessine `civWarship`
+ * (`render/models/civShips.ts`) : la grande pirogue double, le vapeur à balancier armé, le catamaran armé
+ */
+export function shipLabel(age: number, mahina: boolean) {
+  const c = shipClass(age);
+  if (mahina) return c === 'galleon' ? 'grande pirogue de guerre' : c === 'ironclad' ? 'vapeur à balancier armé' : 'catamaran armé';
+  return c === 'galleon' ? 'galion de guerre' : c === 'ironclad' ? 'frégate cuirassée' : 'destroyer';
+}
 
 /** Trois navires de guerre par port, six au plus pour le village */
 export const PER_PORT = 3, FLEET_MAX = 6;

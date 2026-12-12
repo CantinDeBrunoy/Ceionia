@@ -12,6 +12,7 @@ registerDict('fleet', {
   'galion de guerre': 'war galleon',
   'frégate cuirassée': 'ironclad frigate',
   'destroyer': 'destroyer',
+  'grande pirogue de guerre': 'great war canoe', 'vapeur à balancier armé': 'armed outrigger steamer', 'catamaran armé': 'armed catamaran',
   '⚒️ Le chantier naval arme un navire ({name}) : il sera prêt dans une demi-journée.': '⚒️ The shipyard is fitting out a ship ({name}): it will be ready in half a day.',
   '⚓ Un navire de guerre est prêt ({name}) : il mouille devant le chantier naval.': '⚓ A warship is ready ({name}): it lies at anchor off the shipyard.',
   '⚓ Un navire de guerre est prêt ({name}) : il rejoint le port.': '⚓ A warship is ready ({name}): it sails into the port.',

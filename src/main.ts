@@ -121,7 +121,7 @@ import { IsleFerry } from './render/isleFerry';
 import { NavalConflict } from './render/navalConflict';
 import { NavalBattleView, FleetMoorings, navalFrame } from './render/navalBattleView';
 import { NavalBattle, SEA_RETRY_DAYS, type NavalChoice } from './sim/navalBattle';
-import { afloat, armShip, armWhy, fleetBack, fleetCap, shipClass, stepFleet, MIN_FLEET } from './sim/fleet';
+import { afloat, armShip, armWhy, fleetBack, fleetCap, shipLabel, stepFleet, MIN_FLEET } from './sim/fleet';
 import type { ConflictState } from './sim/navalConflict';
 import { IsleRuins } from './render/isleRuins';
 import { RivalTowns } from './render/rivalTowns';
@@ -2310,7 +2310,7 @@ class Game implements UIHost {
   private ports() { return this.sim.counts.harbor ?? 0; }
 
   /** Le nom de nos navires de guerre, à l'âge du village (ils se modernisent d'eux-mêmes) */
-  shipName(age = this.sim.age) { const c = shipClass(age); return c === 'galleon' ? tr('galion de guerre') : c === 'ironclad' ? tr('frégate cuirassée') : tr('destroyer'); }
+  shipName(age = this.sim.age) { return tr(shipLabel(age, currentCiv() === 'polynesiens')); }
 
   /** Arme un navire de guerre au chantier naval (le bouton de sa fiche) ; renvoie ce qui l'empêche, ou null */
   armShip(): string | null {
