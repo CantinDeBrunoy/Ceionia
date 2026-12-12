@@ -43,6 +43,8 @@ const MAP: [number, number][] = [
   [P5.shell, 0xf6ead0], [P5.shellD, 0xdcc8a4], [P5.weave, 0xe8cf9c], [P5.pearlGlass, 0xeadcae], [P5.neon, S.gold],
 ];
 const RECOLOR = recolorOf(new Map(MAP));
+/** Leurs couleurs à eux (`S`) restent telles quelles : l'ocre, trop proche de l'ocre des Mahina, tournerait sinon au curcuma */
+const OWN = new Set<number>(Object.values(S));
 /**
  * La recoloration des Septi (voir `setKinTint` de `parts.ts`) : la table et ses nuances ; les sentinelles du blason (le
  * blason du joueur) prennent leurs couleurs à eux, le curcuma pour la couleur principale et les drapeaux, l'ocre pour la
@@ -54,7 +56,7 @@ export const SEPTI_TINT = {
       const code = Math.floor(-c / 1000), sh = (-c % 1000) / 100;
       return dark(code === 2 ? S.ochre : S.turmeric, sh > 0 ? sh : 1);
     }
-    return RECOLOR.get(c);
+    return OWN.has(c) ? undefined : RECOLOR.get(c);
   },
 };
 

@@ -64,6 +64,9 @@ describe('Le village des Septi', () => {
     // (les sentinelles du blason du joueur prennent le curcuma et l'ocre)
     expect(SEPTI_TINT.get(-1100)).toBe(0xe0a42c);
     expect(SEPTI_TINT.get(-2100)).toBe(0xa8532e);
+    // (et leurs propres couleurs ne bougent pas)
+    expect(SEPTI_TINT.get(0xa8532e)).toBeUndefined();
+    expect(SEPTI_TINT.get(0xe0a42c)).toBeUndefined();
   });
 
   it('leur soleil est le « ra » du blason : seize rayons autour d’un disque, d’un rayon 1, chaque face tournée vers son côté', () => {
