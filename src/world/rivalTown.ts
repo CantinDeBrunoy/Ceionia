@@ -46,6 +46,8 @@ export interface TownPoints {
   /** le milieu de chaque porte ; la première donne sur la route du port */
   portes: [number, number][];
   palais: [number, number];
+  /** la tour à prendre, quand la ville en désigne une (le repaire : un bastion ou une tour à canons) ; sinon un sommet des remparts */
+  tour?: [number, number];
   temple: [number, number];
   marche: [number, number];
 }

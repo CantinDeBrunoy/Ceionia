@@ -1,8 +1,8 @@
 /**
  * Les tests d'équilibre de la guerre rejoués sur la carte pirate (docs/histoire-pirates-mahina.md, vague 4, critère de fin),
  * avec le récit des Septi et des Écumeurs (`sim/tale.ts`) : les batailles navales telles quelles, et le fil de la guerre aux
- * côtés des Septi, du Médiéval à la chute du repaire. Les batailles à terre ne se jouent pas encore sur l'île des Écumeurs :
- * le repaire n'est pas une ville rivale (`townPlans` la saute), voir le `todo` en bas
+ * côtés des Septi, du Médiéval à la chute du repaire. Les batailles à terre sur l'île des Écumeurs, le repaire tenant lieu de
+ * ville, sont dans `bataillesRepaire.test.ts`
  */
 import './pirates/taleOn';
 import './batailleNavale.test';
@@ -82,6 +82,4 @@ describe('la carte pirate : la guerre aux côtés des Septi', () => {
       expect(lairRoles(w.diplo, rivalTownState(w.diplo, 50, DAY)).has('port')).toBe(false);
     }
   });
-
-  it.todo('les batailles à terre (plage, mouillage, tour à canons, défense du camp, assaut) sur l’île des Écumeurs : le repaire n’est pas encore une ville rivale pour `RivalBattle`');
 });

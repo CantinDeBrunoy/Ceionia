@@ -2,6 +2,7 @@ import type { World } from '../world/world';
 import type { HellZoneInfo } from '../world/hell';
 import type { People } from '../world/archipelago';
 import { townPlans, TownPlan, casemateSpots } from '../world/rivalTown';
+import { lairTown } from '../world/lairTown';
 import { CombatMap, Hell, HellUnit, HellBuilding, DemonKind, UnitStats } from './hell';
 import { BALANCE_EASY, BALANCE_NORMAL, powerOf } from './hellBalance';
 import { troopStats, TroopKind } from './army';
@@ -129,7 +130,7 @@ export class RivalMap implements CombatMap {
   block: Uint8Array;
 
   constructor(world: World, readonly plan: TownPlan) {
-    const p = plan.points, pts: [number, number][] = [p.plage, p.port, p.palais, ...p.remparts];
+    const p = plan.points, pts: [number, number][] = [p.plage, p.port, p.palais, ...p.remparts, ...(p.tour ? [p.tour] : [])];
     const x0 = Math.floor(Math.min(...pts.map((q) => q[0])) - MARGIN), z0 = Math.floor(Math.min(...pts.map((q) => q[1])) - MARGIN);
     const x1 = Math.ceil(Math.max(...pts.map((q) => q[0])) + MARGIN), z1 = Math.ceil(Math.max(...pts.map((q) => q[1])) + MARGIN);
     this.ox = Math.max(0, x0); this.oz = Math.max(0, z0);
@@ -508,7 +509,8 @@ export class RivalBattle {
     troops = [...troops, ...Array(Math.max(0, Math.floor(boons.ours))).fill(age >= 2 ? 'knight' : 'soldier')];
     // (le coup de main : une part de nos hommes seulement, par le col, de nuit)
     if (epic && this.scheme === 'raid') troops = troops.filter((_, i) => Math.floor((i + 1) * RAID_SHARE) > Math.floor(i * RAID_SHARE) || i === 0);
-    const town = townPlans(world).find((p) => p.people === rival);
+    // (l'île des pirates : le repaire de Coque-Noire tient lieu de ville, `world/lairTown.ts`)
+    const town = townPlans(world).find((p) => p.people === rival) ?? lairTown(world, rival);
     if (!town) throw new Error('pas de ville rivale');
     // (le débarquement se fait sur la plage de la tête de pont, la zone de l'île tournée vers notre île, et le camp s'y pose :
     // décision de l'auteur, 24 nov. 2026 ; la carte de bataille l'englobe)
@@ -533,7 +535,7 @@ export class RivalBattle {
     // (la tour du rempart : le sommet des remparts le plus proche de la plage, hors de la porte ; on la prend du dehors)
     // (la plage de la ville, celle d'avant la tête de pont : la tour reste la même, face à la mer)
     const old = this.map.local(town.points.plage);
-    const corner = pts.remparts.map((q) => this.map.local(q)).filter((q) => Math.hypot(q[0] - gate[0], q[1] - gate[1]) > 5)
+    const corner = pts.tour ? this.map.local(pts.tour) : pts.remparts.map((q) => this.map.local(q)).filter((q) => Math.hypot(q[0] - gate[0], q[1] - gate[1]) > 5)
       .sort((a, b) => Math.hypot(a[0] - old[0], a[1] - old[1]) - Math.hypot(b[0] - old[0], b[1] - old[1]))[0] ?? gate;
     // (le passage de la tête de pont vers la ville : le col, la langue de terre ; sans zone, à mi-chemin de la plage et de la porte)
     const pass = zone ? this.map.local([zone.gate[0], zone.gate[1]]) : [(beach[0] + gate[0]) / 2, (beach[1] + gate[1]) / 2] as [number, number];
