@@ -932,6 +932,33 @@ const oilSeepGeo = () => geo('mh:oilseep', (p) => {
   p.sphere(0.035, -0.2, 0.03, 0.04, GOURD, 0, 1.1);
   p.cyl(0.01, 0.014, 0.03, 6, -0.2, 0.065, 0.04, GOURD_DARK);
 });
+// ---------------- Les bêtes (lot 3 du 13 déc. 2026, planche validée par l'auteur) ----------------
+const BAMBOO = 0xb8a050, BAMBOO_GREEN = 0x8aa048, BOURRE = 0xa08058;
+/** Des noix de coco tombées dans l'herbe, des palmes sèches : là où fouillent les cochons */
+const fallenCocosGeo = () => geo('mh:fallencocos', (p) => {
+  for (let i = 0; i < 7; i++) p.sphere(0.026, Math.cos(i * 2.2) * (0.05 + (i % 3) * 0.04), 0.022, Math.sin(i * 2.2) * (0.05 + (i % 3) * 0.04), i % 3 ? 0x8a6a3a : COCO_GREEN, 0, 0.9);
+  for (const a of [0.4, 2.6]) { p.add(new THREE.BoxGeometry(0.3, 0.005, 0.016).translate(0.15, 0, 0), 0, 0.004, 0, 0xb89a5a, a); for (let k = 0; k < 6; k++) p.add(new THREE.BoxGeometry(0.06, 0.004, 0.008), Math.cos(a) * (0.04 + k * 0.045), 0.004, -Math.sin(a) * (0.04 + k * 0.045), 0xc8aa6a, a + (k % 2 ? 0.9 : -0.9)); }
+});
+/** Une touffe de fougères basses et de tī rouge, pour se cacher (à la place du buisson de baies) */
+const fernClumpGeo = () => geo('mh:fernclump', (p) => {
+  for (let i = 0; i < 12; i++) p.add(new THREE.BoxGeometry(0.15, 0.005, 0.04).translate(0.075, 0, 0).rotateZ(i % 2 ? 0.55 : 0.85), 0, 0.01, 0, i % 2 ? 0x4e8a3e : 0x3e7a34, (i / 12) * Math.PI * 2);
+  for (let k = 0; k < 3; k++) { p.cyl(0.006, 0.008, 0.16, 4, 0.06 + k * 0.02, 0, 0.04 - k * 0.03, 0x6a3a2a); for (let j = 0; j < 4; j++) p.add(new THREE.BoxGeometry(0.07, 0.004, 0.018).translate(0.035, 0, 0).rotateZ(0.5), 0.06 + k * 0.02, 0.15, 0.04 - k * 0.03, j % 2 ? 0x9a2a3a : 0x7a1e30, j * 1.6 + k); }
+});
+/** L'enclos : un pan de palissade de bambou jointif, long de 1 vers -z (étiré à la longueur), deux liens de bourre */
+const bambooPalisadeGeo = () => geo('mh:palisade', (p) => {
+  for (let k = 0; k < 10; k++) p.box(0.026, 0.15 + (k % 3) * 0.015, 0.09, 0, 0, -0.05 - k * 0.1, k % 2 ? BAMBOO : BAMBOO_GREEN);
+  for (const y of [0.05, 0.11]) p.box(0.034, 0.008, 1, 0, y, -0.5, BOURRE);
+});
+/** L'appât : des noix de coco fendues, leur chair blanche, les coques vides, sur une feuille de bananier */
+const cocoBaitGeo = () => geo('mh:cocobait', (p) => {
+  p.add(new THREE.BoxGeometry(0.24, 0.004, 0.1).translate(0, 0.002, 0), 0, 0, 0, 0x5c9a3a, 0.3);
+  p.box(0.004, 0.006, 0.24, 0, 0, 0, 0x8ab048, 0.3 + Math.PI / 2);
+  for (const [x, z, a] of [[-0.06, 0.0, 0], [0.04, 0.03, 1.4], [0.09, -0.04, 2.8], [-0.02, -0.05, 4]] as number[][]) {
+    p.add(new THREE.SphereGeometry(0.03, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), x, 0.03, z, 0x7a5a32, a);
+    p.cyl(0.028, 0.028, 0.004, 8, x, 0.028, z, 0xf4f0e4);
+  }
+  for (const [x, z] of [[0.15, 0.05], [-0.13, 0.07]]) p.sphere(0.028, x, 0.025, z, 0x8a6a3a, 0, 0.9);
+});
 /** Les accessoires des Mahina, par nom (pour la planche et le test de leurs triangles) */
 export const MAHINA_SCENE_PROPS: Record<string, () => THREE.BufferGeometry> = {
   fare: fareGeo, kavaFare: kavaFareGeo, tanoa: tanoaGeo, kavaRoots: kavaRootsGeo, kavaPlant: kavaPlantGeo, tappedPalm: tappedPalmGeo,
@@ -939,7 +966,7 @@ export const MAHINA_SCENE_PROPS: Record<string, () => THREE.BufferGeometry> = {
   taro: taroGeo, taroBaskets: taroBasketsGeo, tapaMat: tapaMatGeo,
   basaltFlow: basaltFlowGeo, adzeBlades: adzeBladesGeo, basaltPebbles: basaltPebblesGeo, adzeBlanks: adzeBlanksGeo, caneStock: caneStockGeo,
   caneCar: caneCarGeo, caneField: caneFieldGeo, lavaTunnel: lavaTunnelGeo, treeFerns: treeFernsGeo, lavaTube: lavaTubeGeo, bambooArch: bambooArchGeo,
-  oilSeep: oilSeepGeo,
+  oilSeep: oilSeepGeo, fallenCocos: fallenCocosGeo, fernClump: fernClumpGeo, palisade: bambooPalisadeGeo, cocoBait: cocoBaitGeo,
 };
 /** Leurs pendants européens, au même nom (pour la planche) */
 export const EUROPE_SCENE_PROPS: Record<string, () => THREE.BufferGeometry> = {
@@ -948,6 +975,7 @@ export const EUROPE_SCENE_PROPS: Record<string, () => THREE.BufferGeometry> = {
   taro: potsGeo, taroBaskets: sacksGeo, tapaMat: blanketGeo,
   basaltFlow: cliffGeo, adzeBlades: rocksGeo, basaltPebbles: pebblesGeo, adzeBlanks: flintsGeo, caneStock: railStockGeo, caneCar: flatcarGeo,
   caneField: bushGeo, lavaTunnel: () => galleryGeo(true), treeFerns: boilerGeo, lavaTube: () => caveMouthGeo(), bambooArch: raceArchGeo, oilSeep: derrickGeo,
+  fallenCocos: berriesGeo, fernClump: bushGeo, palisade: postGeo, cocoBait: saltGeo,
 };
 
 const steamGeo = () => geo('steam', (p) => p.sphere(0.035, 0, 0, 0, 0xf4f4f2, 1));
@@ -1699,7 +1727,8 @@ export class ExpeditionScene {
     }
     if (this.story === 'build' || this.story === 'corral') {
       // enclos : des piquets en cercle (pierres sèches à partir du Moyen Âge ; branchages où l'on rabat les bêtes), plantés au fil du travail
-      const stone = this.story === 'build' && a.m.age >= 2, n = 12;
+      // (chez les Mahina, l'enclos de bambou : des pans de palissade jointive liés de bourre, au lieu des piquets et des planches)
+      const stone = this.story === 'build' && a.m.age >= 2, n = 12, bamboo = this.story === 'corral' && mahina();
       // dans la clairière la plus proche, pas sous les arbres : là où l'on voit l'enclos sortir de terre
       const [ox, oz] = this.clearing(cx, cz, 0.95);
       this.focus = [ox, oz];
@@ -1709,11 +1738,23 @@ export class ExpeditionScene {
         // un piquet et les deux traverses qui le relient au précédent
         const o = new THREE.Group();
         o.position.set(x, this.world.surfaceAt(x, z), z);
-        const post = new THREE.Mesh(stone ? stoneGeo() : postGeo(), mats.body);
-        post.rotation.y = -ang;
-        post.castShadow = true;
-        o.add(post);
-        if (!stone && i > 0) {
+        if (bamboo) {
+          if (i > 0) {
+            // (le pan suit la pente jusqu'au piquet d'avant : penché d'autant, étiré à sa vraie longueur)
+            const pa = ((i - 1) / n) * Math.PI * 2, px = ox + Math.cos(pa) * 0.95, pz = oz + Math.sin(pa) * 0.95, pan = new THREE.Mesh(bambooPalisadeGeo(), mats.body);
+            const flat = Math.hypot(px - x, pz - z), dy = this.world.surfaceAt(px, pz) - o.position.y;
+            pan.scale.z = Math.hypot(flat, dy);
+            pan.rotation.set(Math.atan2(dy, flat), Math.atan2(x - px, z - pz), 0, 'YXZ');
+            pan.castShadow = true;
+            o.add(pan);
+          }
+        } else {
+          const post = new THREE.Mesh(stone ? stoneGeo() : postGeo(), mats.body);
+          post.rotation.y = -ang;
+          post.castShadow = true;
+          o.add(post);
+        }
+        if (!stone && !bamboo && i > 0) {
           const pa = ((i - 1) / n) * Math.PI * 2, px = ox + Math.cos(pa) * 0.95, pz = oz + Math.sin(pa) * 0.95;
           for (const y of [0.06, 0.12]) {
             const r = new THREE.Mesh(railGeo(), mats.body);
@@ -1752,7 +1793,8 @@ export class ExpeditionScene {
       }
       const [ex, ez] = this.near(cx + sx * 0.3 * n + px * 0.25, cz + sz * 0.3 * n + pz * 0.25, cx, cz);
       this.put(telescopeGeo(), ex, ez, best + Math.PI);
-      this.npc('scholar', a.m.age, ex + px * 0.12, ez + pz * 0.12, best + Math.PI, 'talk');
+      // (chez les Mahina, l'arpenteur est un habitant du village, pas un monsieur en redingote)
+      this.npc(mahina() ? 'villager' : 'scholar', a.m.age, ex + px * 0.12, ez + pz * 0.12, best + Math.PI, 'talk');
       // (le petit train de la canne des Mahina : les bottes de canne en réserve et sur le wagon, des carrés de canne le long de la voie)
       const cane = mahina();
       this.put(cane ? caneStockGeo() : railStockGeo(), cx - sx * 0.3 - px * 0.3, cz - sz * 0.3 - pz * 0.3, best);
@@ -1782,8 +1824,16 @@ export class ExpeditionScene {
     else if (st === 'dragon') this.dragonLair(a, cx, cz);
     else if (st === 'salt') {
       // pierres à sel au bord de l'eau ; l'équipe guette, cachée derrière les buissons
-      for (let i = 0; i < 3; i++) { const [x, z] = this.near(cx + Math.cos(i * 2.1) * 0.35, cz + Math.sin(i * 2.1) * 0.35, cx, cz); this.put(saltGeo(), x, z, i); this.salts.push([x, z]); }
-      for (const s of [-1, 1]) { const [x, z] = this.near(cx - 0.85, cz + s * 0.35, cx, cz); this.put(bushGeo(), x, z, s); this.spots.push([x - 0.18, z]); }
+      // (chez les Mahina : des noix de coco fendues sur des feuilles de bananier, et l'on se cache dans les fougères et le tī)
+      const mh = mahina();
+      for (let i = 0; i < 3; i++) { const [x, z] = this.near(cx + Math.cos(i * 2.1) * 0.35, cz + Math.sin(i * 2.1) * 0.35, cx, cz); this.put(mh ? cocoBaitGeo() : saltGeo(), x, z, i); this.salts.push([x, z]); }
+      for (const s of [-1, 1]) { const [x, z] = this.near(cx - 0.85, cz + s * 0.35, cx, cz); this.put(mh ? fernClumpGeo() : bushGeo(), x, z, s); this.spots.push([x - 0.18, z]); }
+    } else if (st === 'herd' && a.m.id === 'herd' && mahina()) {
+      // (la bande de cochons des Mahina : deux jeunes cocotiers, les noix tombées où ils fouillent, et les poules derrière eux)
+      for (const [dx, dz, s] of [[-0.55, -0.45, 1.3], [0.6, -0.55, 1.1]]) { const [x, z] = this.near(cx + dx, cz + dz, cx, cz); this.put(youngPalmGeo(), x, z, dx * 4).scale.setScalar(s); }
+      const [fx, fz] = this.near(cx, cz - 0.2, cx, cz);
+      this.put(fallenCocosGeo(), fx, fz, 0.3);
+      for (let i = 0; i < 3; i++) this.addHen(cx + 0.45 + i * 0.12, cz + 0.4 - (i % 2) * 0.12, i * 2.1);
     } else if (st === 'roundup') {
       const [x, z] = this.near(cx + 0.9, cz - 0.2, cx, cz);
       this.put(corralGeo(), x, z, 0);
@@ -1931,7 +1981,8 @@ export class ExpeditionScene {
       this.race = { obj: car, x: vx, z: vz, ax, s: best.s, rx: best.rx, rz: best.rz, laps: a.c.risk > 0.3 ? 3 : 2, driver: a.party[0] ?? null, puff: 0 };
       this.put(fuelCanGeo(), vx - 0.04, vz - best.s * 0.2, 0.3);
       for (const [dx, dz] of [[-0.04, -0.2], [-0.24, 0.04], [0.02, 0.22], [0.2, -0.18]]) this.spots.push([vx + dx, vz + dz]);
-      this.npc('scholar', age, vx - 0.32, vz - best.s * 0.2, 0.6, 'talk');
+      // (chez les Mahina, l'ingénieur est un habitant du village)
+      this.npc(mahina() ? 'villager' : 'scholar', age, vx - 0.32, vz - best.s * 0.2, 0.6, 'talk');
       this.focus = [vx, vz];
     } else if (st === 'balloon') {
       // la montgolfière : on la gonfle au sol (le brûleur rugit, l'enveloppe s'arrondit, l'équipe tient les cordes), deux
@@ -2381,8 +2432,8 @@ export class ExpeditionScene {
       ledge: () => this.stageRocks(s, a, 'ledge'), scree: () => this.stageRocks(s, a, 'scree'), rockfall: () => this.stageRocks(s, a, 'rockfall'),
       traveler: () => this.stageTraveler(s, a), hosts: () => this.stageHosts(s, a), storm: () => this.stageStorm(s, a, fail), fog: () => this.stageFog(s, a, fail),
       wolves: () => this.stageWolves(s, a), pack: () => this.stagePack(s, a),
-      stallion: () => leader('horse', ['calm', 'lead', 'flee']), ram: () => leader('sheep', ['calm', 'lead', 'flee']),
-      tusker: () => leader('pig', ['calm', 'flee', 'flee']), bull: () => leader('cow', ['calm', 'lead', 'flee']), lamb: () => this.stageLamb(s, a),
+      stallion: () => leader('horse', ['calm', 'lead', 'flee']), ram: () => leader(mahina() ? 'pig' : 'sheep', ['calm', 'lead', 'flee']),
+      tusker: () => leader('pig', ['calm', 'flee', 'flee']), bull: () => leader(mahina() ? 'pig' : 'cow', ['calm', 'lead', 'flee']), lamb: () => this.stageLamb(s, a),
       shoal: () => this.stageShoal(s, a), rapids: () => this.stageRapids(s), deer: () => this.stageDeer(s, a), vein: () => this.stageVein(s, a),
       dark: () => this.stageDark(s, a), bats: () => this.stageBats(s), firedamp: () => this.stageFiredamp(s), seep: () => this.stageSeep(s, a),
       birds: () => this.stageBirds(s, a, fail), swarm: () => this.stageSwarm(s, a, fail), wheel: () => this.stageWheel(s, a), tasting: () => this.stageTasting(s, a),
@@ -2494,8 +2545,8 @@ export class ExpeditionScene {
   }
 
   /** Une bête de l'imprévu (loup, meneur du troupeau, laie, cerf…), à la taille voulue */
-  private sBeast(s: Staging, k: HerdKind | 'wolf' | 'deer' | 'boar', x: number, z: number, size = 1): Beast {
-    const [name, len]: [ModelName, number] = k === 'deer' ? ['deer', 0.3] : k === 'boar' ? ['pig', 0.24] : ANIMAL[k];
+  private sBeast(s: Staging, k: HerdKind | 'wolf' | 'deer' | 'boar' | 'dog', x: number, z: number, size = 1): Beast {
+    const [name, len]: [ModelName, number] = k === 'deer' ? ['deer', 0.3] : k === 'boar' ? ['pig', 0.24] : k === 'dog' ? ['dog', 0.22] : ANIMAL[k];
     const actor = k === 'boar' ? boarActor(len * size, x + z) : k === 'wolf' ? wolfActor(len * size, x + z) : hasModel(name) ? makeActor(name, len * size) : null;
     const obj: THREE.Object3D = actor ? actor.root : new THREE.Mesh(new THREE.IcosahedronGeometry(len * size * 0.5, 0), mats.body);
     if (actor) { actor.mixer.setTime(x * 3); s.own.push({ dispose: () => releaseActor(actor) }); } else s.own.push((obj as THREE.Mesh).geometry);
@@ -2715,7 +2766,9 @@ export class ExpeditionScene {
 
   /** Des loups tournent autour de l'équipe ; le grand feu (ou la garde) les tient à distance, puis ils filent */
   private stageWolves(s: Staging, a: ActiveExpedition) {
-    const [cx, cz] = this.teamAt(a), pack = [0, 1, 2].map((i) => { const ang = i * 2.1, b = this.sBeast(s, 'wolf', cx + Math.cos(ang) * 1.7, cz + Math.sin(ang) * 1.7); b.wait = ang; return b; });
+    // (chez les Mahina, pas de loups : des chiens à demi sauvages)
+    const kind = mahina() ? 'dog' : 'wolf';
+    const [cx, cz] = this.teamAt(a), pack = [0, 1, 2].map((i) => { const ang = i * 2.1, b = this.sBeast(s, kind, cx + Math.cos(ang) * 1.7, cz + Math.sin(ang) * 1.7); b.wait = ang; return b; });
     let fire = false;
     return (dt: number) => {
       const p = s.pick, stay = p === 1 ? 10 : p === 0 ? 8 : 6, leave = p >= 0 && s.after > stay;
@@ -2797,8 +2850,9 @@ export class ExpeditionScene {
   /** L'agneau pris dans les ronces, sa mère qui tourne autour du buisson ; libéré, il rejoint le troupeau */
   private stageLamb(s: Staging, a: ActiveExpedition) {
     const [hx, hz] = this.herdAt(), [bx, bz] = this.near(hx + 0.75, hz - 0.5, hx, hz);
-    this.sPut(s, bushGeo(), bx, bz, 0.5);
-    const lamb = this.sBeast(s, 'sheep', bx + 0.04, bz, 0.55), ewe = this.sBeast(s, 'sheep', bx + 0.32, bz, 1);
+    // (chez les Mahina, un porcelet et sa mère, dans un fourré de fougères et d'épines)
+    this.sPut(s, mahina() ? fernClumpGeo() : bushGeo(), bx, bz, 0.5);
+    const k = mahina() ? 'pig' : 'sheep', lamb = this.sBeast(s, k, bx + 0.04, bz, 0.55), ewe = this.sBeast(s, k, bx + 0.32, bz, 1);
     let ang = 0, sent = false;
     return (dt: number) => {
       ang += dt * 0.9;
@@ -4600,7 +4654,9 @@ export class ExpeditionScene {
     const wk = this.works;
     if (!wk) return () => false;
     const laid = this.built.filter((o) => o.visible).length, head = laid * 0.3 + 0.6, sx = Math.sin(wk.dir), sz = Math.cos(wk.dir), px = Math.cos(wk.dir), pz = -Math.sin(wk.dir);
-    const cows = [0, 1, 2].map((i) => this.sBeast(s, 'cow', wk.x + sx * (head + i * 0.35) + px * (i - 1) * 0.14, wk.z + sz * (head + i * 0.35) + pz * (i - 1) * 0.14));
+    // (chez les Mahina, des cochons qui fouillent sur le tracé)
+    const herd = mahina() ? 'pig' : 'cow';
+    const cows = [0, 1, 2].map((i) => this.sBeast(s, herd, wk.x + sx * (head + i * 0.35) + px * (i - 1) * 0.14, wk.z + sz * (head + i * 0.35) + pz * (i - 1) * 0.14));
     let sent = false, blew = false;
     return (dt: number) => {
       const go = s.pick === 0 ? s.after > 6 : s.pick >= 0;
@@ -4922,6 +4978,16 @@ export class ExpeditionScene {
     this.flame.add(inner);
     this.flame.position.y = 0.015;
     fire.add(this.flame);
+  }
+
+  /** Une poule qui picore dans la harde (des Mahina) : elle erre comme les bêtes, mais ne fait pas partie des bêtes ramenées */
+  private addHen(x: number, z: number, ang: number) {
+    const actor = hasModel('chicken') ? makeActor('chicken', 0.08) : null;
+    if (!actor) return;
+    actor.mixer.setTime(ang);
+    const [hx, hz] = this.near(x, z, x, z);
+    this.group.add(actor.root);
+    this.beasts.push({ obj: actor.root, actor, x: hx, z: hz, tx: hx, tz: hz, heading: ang, wait: 1 + ang, speed: 0.12 });
   }
 
   private addBeast(k: HerdKind | 'wolf', cx: number, cz: number, r: number, ang: number) {

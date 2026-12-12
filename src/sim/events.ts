@@ -1,6 +1,7 @@
 import type { Choice, DestKind, Effect, Mission, Scene } from './missions';
 import { GEAR_BY, GearId, Pack, Stock, dangersOf, gearPower } from './gear';
 import { localize } from '../i18n';
+import { installCivEvents } from './missionsMahina';
 
 /**
  * Décisions en cours d'expédition : une fois sur place (et parfois à mi-chemin du travail), l'équipe tombe sur un imprévu et
@@ -720,6 +721,9 @@ for (const e of EVENTS) { localize(e, ['title', 'text']); for (const o of e.opti
 export const EVENT_BY: Record<string, ExpEvent> = Object.fromEntries(EVENTS.map((e) => [e.id, e]));
 
 /** Où en est l'équipe quand l'imprévu survient : sa destination, sa mission, ce qu'elle y fait, l'âge, et si elle arrive */
+// dans une partie mahina, les bêtes que rapportent certains imprévus changent d'espèce (des cochons)
+installCivEvents(EVENTS);
+
 export interface EventCtx { dest: DestKind; mission: string; scene: Scene; age: number; arrive: boolean; /** au large (la mer) ; climat chaud */ sea?: boolean; warm?: boolean; /** part du travail où il tombe (pendant le travail) */ at?: number; /** seulement les imprévus qui nomment la mission (des pourparlers : ni requin ni grain) */ own?: boolean }
 
 /** Imprévus qui peuvent survenir à cette équipe, à ce moment-là (sans tenir compte de ceux déjà vus) */
