@@ -161,10 +161,17 @@ function drawLands(w: World, q: RivalIsle): SeptiLands {
 
   // ---- le hameau du lac, sur la rive en face de la chute, à côté du déversoir ----
   if (lake) {
-    for (const side of [1, -1]) {
-      const a = lake.a + Math.PI + side * R(0.7, 1.1), c = Math.cos(a), s = Math.sin(a), d = lake.r * 1.4 + 2.4;
+    // (les deux rives d'abord ; sinon, l'île réduite de la troisième version, d'autres places autour du lac, sans tirage de plus
+    // tant que les deux rives suffisent : les cartes d'avant ne changent pas)
+    const more: [number, number, number][] = [];
+    for (const k of [0.4, 1.5, 1.9, 2.3]) for (const side of [1, -1]) more.push([side * k, 2.4, 8], [side * k, 4.5, 8]);
+    let tries = 0;
+    for (const side of [1, -1, ...more.map(() => 0)]) {
+      const alt = tries >= 2 ? more[tries - 2] : null;
+      tries++;
+      const a = lake.a + Math.PI + (alt ? alt[0] : side * R(0.7, 1.1)), c = Math.cos(a), s = Math.sin(a), d = lake.r * 1.4 + (alt ? alt[1] : 2.4);
       const x = lake.x + c * d, z = lake.z + s * d;
-      if (!farFrom(x, z, 10)) continue;
+      if (!farFrom(x, z, alt ? alt[2] : 10)) continue;
       const n0 = spots.length;
       let houses = 0;
       for (const [u, l] of [[0.3, -1.5], [0, 0.3], [0.4, 2], [-1.6, -0.6]]) if (near('house', x, z, a, u + R(-0.3, 0.3), l, facing(a + Math.PI) + R(-0.5, 0.5))) houses++;

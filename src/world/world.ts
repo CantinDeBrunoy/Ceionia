@@ -8,7 +8,7 @@ import { START_WOOD, START_STONE } from '../sim/economy';
 import { patrolsOf } from '../sim/coverage';
 import { Difficulty, DIFF_VERSION, readDifficulty, rulesOf } from '../sim/difficulty';
 import { GEN, GEN_FIXED, GEN_VAR, GEN_ARCH, fillClimate, fillRiverBed, mainFrame } from './continent';
-import { archLayout, ARCH_N, readIsleKind, wideIsle, type ArchLayout } from './archipelago';
+import { archLayout, ARCH_N, readIsleKind, isleSize, type ArchLayout } from './archipelago';
 import { ExpState, newExpState, readExpState } from '../sim/missions';
 import { GoalState, newGoalState, readGoalState } from '../sim/goals';
 import { TradeState, newTradeState, readTradeState, saveTradeState } from '../sim/trade';
@@ -2267,7 +2267,7 @@ export class World {
     this.gen = Number.isInteger(d.gen) && d.gen > GEN_FIXED ? d.gen : GEN_FIXED;
     // (la place des îles se tire de la graine et de la sorte d'archipel, `isles.kind` : le reste de celle de la sauvegarde
     // n'est là que pour qui la lit au dehors. Sans sorte, les deux îles rivales, comme toutes les parties d'avant l'île des pirates)
-    this.isles = this.gen === GEN_ARCH ? archLayout(this.seed, N, readIsleKind(d.isles?.kind), wideIsle(readIsleKind(d.isles?.kind), d.isles)) : null;
+    this.isles = this.gen === GEN_ARCH ? archLayout(this.seed, N, readIsleKind(d.isles?.kind), isleSize(d.isles)) : null;
     this.explore = d.explore === 'no' ? 'no' : 'ask';
     this.crossroads = d.crossroads === true;
     this.staff = readStaff(d.staff);

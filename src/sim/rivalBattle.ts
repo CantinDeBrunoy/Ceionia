@@ -539,7 +539,9 @@ export class RivalBattle {
       .sort((a, b) => Math.hypot(a[0] - old[0], a[1] - old[1]) - Math.hypot(b[0] - old[0], b[1] - old[1]))[0] ?? gate;
     // (le passage de la tête de pont vers la ville : le col, la langue de terre ; sans zone, à mi-chemin de la plage et de la porte)
     const pass = zone ? this.map.local([zone.gate[0], zone.gate[1]]) : [(beach[0] + gate[0]) / 2, (beach[1] + gate[1]) / 2] as [number, number];
-    this.goalAt = { plage: plageAt, port: snapOut(this.map.local(pts.port)), tour: snapOut(this.toward(corner, old, 2.4)), remparts: inside, palais: snap(this.map.local(pts.palais)), camp: plageAt, passage: snapOut(this.toward(pass, gate, 2)) };
+    // (le port : la terre atteignable la plus proche de ses pilotis, même loin, sinon ses défenseurs restaient hors d'atteinte sur
+    // l'île des pirates réduite, retour de l'auteur du 12 déc. 2026)
+    this.goalAt = { plage: plageAt, port: this.map.snap(this.map.local(pts.port), out, 40), tour: snapOut(this.toward(corner, old, 2.4)), remparts: inside, palais: snap(this.map.local(pts.palais)), camp: plageAt, passage: snapOut(this.toward(pass, gate, 2)) };
     this.outside = snapOut(this.toward(gate, beach, 2.5));
     this.sea = this.toward(this.map.local(pts.port), this.map.local([plan.x, plan.z]), -6);
     // (la seconde plage : la terre qu'on atteint du dehors la plus proche de la plage de la ville ; trop loin, l'allié débarque avec nous)
@@ -754,11 +756,14 @@ export class RivalBattle {
   get queued() { return this.waiting_.length; }
 
   /** Un groupe ennemi qui charge (contre-attaque, vague de renfort) : il fond sur nos troupes, d'où qu'il parte */
-  private charge(name: string, [s, a]: readonly [number, number], at: [number, number]) {
+  private charge(name: string, [s, a]: readonly [number, number], at: [number, number], to?: [number, number]) {
     const ids = this.foes.get(name) ?? [];
     this.foeStats(s, a).forEach((d, i) => {
       const [x, z] = this.spot(at[0] + (i % 3) * 0.6, at[1] + Math.floor(i / 3) * 0.6, name === 'contre');
-      ids.push(this.sim.addRaider(d.kind as unknown as DemonKind, d.stats, x, z).id);
+      const u = this.sim.addRaider(d.kind as unknown as DemonKind, d.stats, x, z);
+      // (`to` : ils marchent sur ce point en combattant, au lieu d'attendre qu'on passe à leur portée)
+      if (to) u.order = { kind: 'attack', x: to[0], z: to[1] };
+      ids.push(u.id);
     });
     this.foes.set(name, ids);
   }
@@ -831,7 +836,13 @@ export class RivalBattle {
       const wall = g === 'remparts' && this.gate && !this.gate.down && this.tactic1 !== 'climb' ? this.gate : g === 'tour' && this.tower && !this.tower.down ? this.tower : null;
       // (la défense du camp : on marche sur l'assaillant le plus proche du camp ; sans cela, des tireurs abattaient le camp de loin)
       const raider = g === 'camp' ? this.enemies('raid').sort((p, q) => this.fromCamp(p) - this.fromCamp(q))[0] : undefined;
-      const target = wall ? null : raider ? [raider.x, raider.z] as [number, number] : this.goalAt[g];
+      let target = wall ? null : raider ? [raider.x, raider.z] as [number, number] : this.goalAt[g];
+      // (l'avant-poste : déjà sur place, des défenseurs encore debout hors de vue, on va chercher le plus proche, sinon on attendait
+      // là jusqu'à la fin, sur l'île des pirates réduite, retour de l'auteur du 12 déc. 2026)
+      if (target && !raider && (this.kind === 'port' || this.kind === 'tour') && g === this.kind && [...this.troops(), ...this.allied()].some((u) => Math.hypot(u.x - target![0], u.z - target![1]) < TAKE_R)) {
+        const s = this.straggler();
+        if (s && Math.hypot(s.x - target[0], s.z - target[1]) > TAKE_R * 2) target = [s.x, s.z];
+      }
       const [gx, gz] = target ?? [wall!.site.x, wall!.site.z];
       const go = (us: HellUnit[]) => {
         const idle = us.filter((u) => !u.order && u.target === null);
@@ -920,7 +931,8 @@ export class RivalBattle {
     }
     if ((this.kind === 'port' || this.kind === 'tour') && g === this.kind && this.near >= 0 && this.helped < OUTPOST_HELP_T.length && this.t >= this.near + OUTPOST_HELP_T[this.helped]) {
       this.helped++;
-      this.charge(g, OUTPOST_HELP, this.outside);
+      // (vers l'avant-poste : sur l'île des pirates réduite, la porte est hors de vue du port, le renfort y restait planté)
+      this.charge(g, OUTPOST_HELP, this.outside, this.goalAt[g]);
       this.news.push({ type: 'counter', x: this.outside[0], z: this.outside[1] });
     }
     // la sortie rivale contre le camp : des vagues qui sortent de la porte (plus fortes à chaque sortie, à chaque avant-poste tenu)

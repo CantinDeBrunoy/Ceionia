@@ -2,7 +2,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import { World, setMapSize } from '../src/world/world';
 import { newWorld, CONTINENT } from '../src/world/mapgen';
 import { GEN_ARCH } from '../src/world/continent';
-import { ARCH_N, MAIN_N, SEPTI_LAND, archLayout, zoneSite } from '../src/world/archipelago';
+import { ARCH_N, MAIN_N, SEPTI_LAND, ISLES_V2, archLayout, zoneSite } from '../src/world/archipelago';
 import { concession, ZONE_MIN } from '../src/world/concession';
 import { townPlans } from '../src/world/rivalTown';
 import { DEEP } from '../src/sim/navalConflict';
@@ -92,8 +92,8 @@ describe('L’île des Septi', () => {
           land++;
           expect(Math.min(x, z, ARCH_N - 1 - x, ARCH_N - 1 - z), `graine ${seed}, ${x} ${z}`).toBeGreaterThanOrEqual(6);
         }
-      expect(land / SEPTI_LAND, `graine ${seed}`).toBeGreaterThan(0.85);
-      expect(land / SEPTI_LAND, `graine ${seed}`).toBeLessThan(1.15);
+      expect(land / (SEPTI_LAND * ISLES_V2), `graine ${seed}`).toBeGreaterThan(0.85);
+      expect(land / (SEPTI_LAND * ISLES_V2), `graine ${seed}`).toBeLessThan(1.15);
     }
   });
 
@@ -110,7 +110,8 @@ describe('L’île des Septi', () => {
           if (h > 1.6 && Math.hypot(x - q.x, z - q.z) > q.r * 0.45) high++;
         }
       expect(top, `graine ${seed}`).toBeGreaterThan(1.8);
-      expect(high / all, `graine ${seed}`).toBeLessThan(0.03);
+      // (3,5 % : l'île réduite d'un quart garde la falaise de sa cascade à sa taille, retour de l'auteur, 12 déc. 2026)
+      expect(high / all, `graine ${seed}`).toBeLessThan(0.035);
     }
   });
 

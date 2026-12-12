@@ -75,6 +75,16 @@ export const PIRATE_LAND = RIVAL_LAND * 1.3;
 export const PIRATE_RING_LAND = PIRATE_LAND * 0.6;
 /** Surface de l'île des Septi, lagon non compris : 0,7 fois une île rivale (les deux îles tiennent la place de deux îles rivales) */
 export const SEPTI_LAND = RIVAL_LAND * 0.7;
+/**
+ * Les îles de la carte pirate, troisième version (`size: 2`) : la terre de l'île des pirates (son anneau autour de la crique)
+ * et celle de l'île des Septi réduites d'un quart (retour de l'auteur, 12 déc. 2026 : encore trop grandes)
+ */
+export const ISLES_V2 = 0.75;
+/**
+ * La version des îles de la carte pirate : 0, la première (grande île des pirates) ; 1, l'île des pirates amincie (`thin`) ;
+ * 2, les deux îles réduites d'un quart (`size: 2`, une partie neuve)
+ */
+export type IsleSize = 0 | 1 | 2;
 /** Cadre : coin et côté d'un carré de la carte (cases) */
 export interface Frame { x: number; z: number; n: number }
 
@@ -92,6 +102,8 @@ export interface ArchLayout {
    * grande, celle du terrain de sa sauvegarde (`World.fromJSON`)
    */
   thin?: true;
+  /** la troisième version des îles de la carte pirate (voir `IsleSize`) ; absente : celle que dit `thin` */
+  size?: 2;
   /** cadre de l'île principale */
   main: Frame;
   rivals: RivalIsle[];
@@ -104,22 +116,23 @@ export interface ArchLayout {
  * l'est, l'une au nord, l'autre au sud ; puis le tout est tourné ou retourné (huit orientations)
  */
 const layouts = new Map<string, ArchLayout>();
-export function archLayout(seed: number, n = ARCH_N, kind?: IsleKind, wide = false): ArchLayout {
-  const key = `${seed}|${n}|${kind ?? ''}|${wide ? 'wide' : ''}`;
+export function archLayout(seed: number, n = ARCH_N, kind?: IsleKind, size: IsleSize = 2): ArchLayout {
+  const key = `${seed}|${n}|${kind ?? ''}|${kind === 'pirates' ? size : ''}`;
   let lay = layouts.get(key);
-  if (!lay) { lay = drawLayout(seed, n, kind, wide); layouts.set(key, lay); }
+  if (!lay) { lay = drawLayout(seed, n, kind, size); layouts.set(key, lay); }
   return lay;
 }
 /**
- * L'île des pirates de la première version (plus grande) pour une sauvegarde : une partie pirate sans `thin`. Son terrain
- * enregistré est celui-là : les repères du repaire doivent le suivre
+ * La version des îles d'une sauvegarde de la carte pirate : `size: 2`, la troisième ; `thin`, la deuxième ; sinon la première.
+ * Son terrain enregistré est celui de cette version : les repères du repaire et du lagon doivent le suivre
  */
-export const wideIsle = (kind: IsleKind | undefined, saved: { thin?: unknown } | null | undefined) => kind === 'pirates' && !saved?.thin;
+export const isleSize = (saved: { thin?: unknown; size?: unknown } | null | undefined): IsleSize => (saved?.size === 2 ? 2 : saved?.thin ? 1 : 0);
 
 /** La sorte d'archipel lue dans une sauvegarde (toute autre valeur : les deux îles rivales) */
 export const readIsleKind = (v: unknown): IsleKind | undefined => (v === 'pirates' ? 'pirates' : undefined);
 
-function drawLayout(seed: number, n: number, kind?: IsleKind, wide = false): ArchLayout {
+function drawLayout(seed: number, n: number, kind?: IsleKind, size: IsleSize = 2): ArchLayout {
+  const wide = size === 0, v2 = size === 2 ? ISLES_V2 : 1;
   const rnd = mulberry32(seed * 613 + 2027), R = (a: number, b: number) => lerp(a, b, rnd());
   const k = n / ARCH_N, m = MAIN_N;
   const ox = Math.round(R(0, 12) * k), oz = Math.round(R(80, 112) * k);
@@ -162,7 +175,8 @@ function drawLayout(seed: number, n: number, kind?: IsleKind, wide = false): Arc
   const [ax, az] = turn(ox, oz), [bx, bz] = turn(ox + m, oz + m);
   const out: ArchLayout = {
     ...(kind ? { kind } : {}),
-    ...(kind === 'pirates' && !wide ? { thin: true as const } : {}),
+    ...(kind === 'pirates' && size === 1 ? { thin: true as const } : {}),
+    ...(kind === 'pirates' && size === 2 ? { size: 2 as const } : {}),
     main: { x: Math.min(ax, bx), z: Math.min(az, bz), n: m },
     rivals: rivals.map((q) => ({ ...isle(q), village: isle(q.village), lobes: q.lobes.map(isle), ...(q.cove ? { cove: cove(q.cove) } : {}), ...(q.lagoon ? { lagoon: q.lagoon } : {}) })),
     small: small.map(isle),
@@ -171,7 +185,7 @@ function drawLayout(seed: number, n: number, kind?: IsleKind, wide = false): Arc
   // surface des îles rivales : les lobes grandissent ou rétrécissent (autour du centre) jusqu'à environ RIVAL_LAND cases
   const { s, s2 } = noises(seed);
   for (const q of out.rivals)
-    for (let pass = 0, target = q.cove ? PIRATE_LAND : q.lagoon ? SEPTI_LAND : RIVAL_LAND; pass < 3; pass++) {
+    for (let pass = 0, target = q.cove ? PIRATE_LAND : q.lagoon ? SEPTI_LAND * v2 : RIVAL_LAND; pass < 3; pass++) {
       let land = 0;
       const R = Math.ceil(q.r * 2);
       for (let z = Math.max(0, Math.floor(q.z - R)); z < Math.min(n, q.z + R); z++)
@@ -211,6 +225,17 @@ function drawLayout(seed: number, n: number, kind?: IsleKind, wide = false): Arc
       const c: Cove = q.cove;
       q.cove = { ...c, mouth: sc(c.mouth), spurs: c.spurs.map(sc), beach: sc(c.beach) };
     }
+  }
+  // la troisième version : l'île des pirates amincie, réduite tout entière d'un quart autour du centre de sa crique (la crique,
+  // la passe, les éperons, le port et la plage aussi : la même île, plus petite, la plage extérieure garde sa place)
+  if (size === 2) for (const q of out.rivals) if (q.cove) {
+    const kc = q.cove.k, f = Math.sqrt(v2), c: Cove = q.cove;
+    const sc = <T extends { x: number; z: number }>(l: T): T => ({ ...l, x: kc.x + (l.x - kc.x) * f, z: kc.z + (l.z - kc.z) * f });
+    q.lobes = q.lobes.map((l) => ({ ...sc(l), r: l.r * f }));
+    Object.assign(q, sc({ x: q.x, z: q.z }));
+    q.r *= f;
+    q.cove = { k: { ...kc, r: kc.r * f }, mouth: sc(c.mouth), spurs: c.spurs.map((e) => ({ ...sc(e), r: e.r * f })), port: { ...sc(c.port), r: c.port.r * f }, beach: { ...sc(c.beach), r: c.beach.r * f } };
+    q.village = q.cove.port;
   }
   // (l'île des pirates, plus grande qu'une île rivale : ramenée à 8 cases au moins du bord de la carte, avec tous ses repères)
   for (const q of out.rivals) if (q.cove) {

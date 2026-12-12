@@ -64,7 +64,7 @@ describe('Le repaire de Coque-Noire', () => {
     }
     // le repaire ne mord ni sur la passe, ni sur la plage de la tête de pont
     const c = plan.cove;
-    for (const l of plan.lots) expect(Math.hypot(l.x - c.beach.x, l.z - c.beach.z)).toBeGreaterThan(c.beach.r * 0.6);
+    for (const l of plan.lots) expect(Math.hypot(l.x - c.beach.x, l.z - c.beach.z), `${l.kind} ${seed}`).toBeGreaterThan(c.beach.r * 0.6);
     expect(lairCells(w, plan).length).toBeGreaterThan(100);
   }, 120000);
 
