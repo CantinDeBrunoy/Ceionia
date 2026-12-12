@@ -137,4 +137,15 @@ describe('les Mahina : les modèles', () => {
       }
     }
   });
+
+  it('le port resté en 2 × 2 d\'une vieille partie a son modèle mahina à chaque âge, sans entrepôt européen, sous le budget', () => {
+    for (let a = 1; a < AGES.length; a++) {
+      setCiv('europe');
+      const eu = getModel('harbor', a, { ...opts, small: true });
+      setCiv('polynesiens');
+      const own = getModel('harbor', a, { ...opts, small: true });
+      expect(own.body.attributes.position.count, `port ${a}`).not.toBe(eu.body.attributes.position.count);
+      expect(tris(own), `port ${a}`).toBeLessThanOrEqual(BUDGET[2]);
+    }
+  });
 });
