@@ -11,7 +11,7 @@ export const DONE: Partial<Record<KindId, number[]>> = {
 
 export const NAMES: Partial<Record<KindId, string[]>> = {
   theater: ['', 'Place des chants', 'Maison des danses', '', '', ''],
-  arena: ['', 'Terrain de lutte', 'Joutes de pirogues', '', '', ''],
+  arena: ['', 'Terrain de lutte', 'Arène des champions', '', '', ''],
   baths: ['', 'Bassins d’eau douce', 'Bains de source', '', '', ''],
   acropolis: ['', 'Plateforme des chefs', 'Plateforme des chefs', 'Plateforme des chefs', 'Plateforme des chefs', 'Plateforme des chefs'],
   forum: ['', 'Marché du rivage', '', '', '', ''],
