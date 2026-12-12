@@ -66,8 +66,13 @@ export type IsleKind = 'pirates';
 export const PIRATE_ISLE = true;
 /** Cases de terre d'une île rivale : la moitié de l'île principale */
 export const RIVAL_LAND = 11900;
-/** Surface de l'île des pirates : 1,3 fois une île rivale (décision de l'auteur, 12 déc. 2026) */
+/** Surface de l'île des pirates, première version : 1,3 fois une île rivale (décision de l'auteur, 12 déc. 2026) */
 export const PIRATE_LAND = RIVAL_LAND * 1.3;
+/**
+ * Surface de l'île des pirates amincie (`thin`) : 40 % de terre en moins (retour de l'auteur, 12 déc. 2026 : « trop grande »).
+ * La bande extérieure s'en va tout autour, la crique garde sa place et sa taille
+ */
+export const PIRATE_RING_LAND = PIRATE_LAND * 0.6;
 /** Surface de l'île des Septi, lagon non compris : 0,7 fois une île rivale (les deux îles tiennent la place de deux îles rivales) */
 export const SEPTI_LAND = RIVAL_LAND * 0.7;
 /** Cadre : coin et côté d'un carré de la carte (cases) */
@@ -82,6 +87,11 @@ export interface TinyIsle extends Isle { kind: 'rock' | 'islet' | 'sandbar' | 'a
 export interface ArchLayout {
   /** la sorte d'archipel (absente : les deux îles rivales) */
   kind?: IsleKind;
+  /**
+   * l'île des pirates amincie autour de sa crique (`PIRATE_RING_LAND`). Absent d'une partie pirate : la première version, plus
+   * grande, celle du terrain de sa sauvegarde (`World.fromJSON`)
+   */
+  thin?: true;
   /** cadre de l'île principale */
   main: Frame;
   rivals: RivalIsle[];
@@ -94,17 +104,22 @@ export interface ArchLayout {
  * l'est, l'une au nord, l'autre au sud ; puis le tout est tourné ou retourné (huit orientations)
  */
 const layouts = new Map<string, ArchLayout>();
-export function archLayout(seed: number, n = ARCH_N, kind?: IsleKind): ArchLayout {
-  const key = `${seed}|${n}|${kind ?? ''}`;
+export function archLayout(seed: number, n = ARCH_N, kind?: IsleKind, wide = false): ArchLayout {
+  const key = `${seed}|${n}|${kind ?? ''}|${wide ? 'wide' : ''}`;
   let lay = layouts.get(key);
-  if (!lay) { lay = drawLayout(seed, n, kind); layouts.set(key, lay); }
+  if (!lay) { lay = drawLayout(seed, n, kind, wide); layouts.set(key, lay); }
   return lay;
 }
+/**
+ * L'île des pirates de la première version (plus grande) pour une sauvegarde : une partie pirate sans `thin`. Son terrain
+ * enregistré est celui-là : les repères du repaire doivent le suivre
+ */
+export const wideIsle = (kind: IsleKind | undefined, saved: { thin?: unknown } | null | undefined) => kind === 'pirates' && !saved?.thin;
 
 /** La sorte d'archipel lue dans une sauvegarde (toute autre valeur : les deux îles rivales) */
 export const readIsleKind = (v: unknown): IsleKind | undefined => (v === 'pirates' ? 'pirates' : undefined);
 
-function drawLayout(seed: number, n: number, kind?: IsleKind): ArchLayout {
+function drawLayout(seed: number, n: number, kind?: IsleKind, wide = false): ArchLayout {
   const rnd = mulberry32(seed * 613 + 2027), R = (a: number, b: number) => lerp(a, b, rnd());
   const k = n / ARCH_N, m = MAIN_N;
   const ox = Math.round(R(0, 12) * k), oz = Math.round(R(80, 112) * k);
@@ -147,6 +162,7 @@ function drawLayout(seed: number, n: number, kind?: IsleKind): ArchLayout {
   const [ax, az] = turn(ox, oz), [bx, bz] = turn(ox + m, oz + m);
   const out: ArchLayout = {
     ...(kind ? { kind } : {}),
+    ...(kind === 'pirates' && !wide ? { thin: true as const } : {}),
     main: { x: Math.min(ax, bx), z: Math.min(az, bz), n: m },
     rivals: rivals.map((q) => ({ ...isle(q), village: isle(q.village), lobes: q.lobes.map(isle), ...(q.cove ? { cove: cove(q.cove) } : {}), ...(q.lagoon ? { lagoon: q.lagoon } : {}) })),
     small: small.map(isle),
@@ -174,6 +190,28 @@ function drawLayout(seed: number, n: number, kind?: IsleKind): ArchLayout {
         q.village = q.cove.port;
       } else if (q.lagoon) q.village = { ...sc(q.village), r: q.village.r };
     }
+  // l'île des pirates amincie : la bande extérieure s'en va tout autour, les lobes se resserrent vers le centre de la crique,
+  // qui garde sa place et sa taille, jusqu'à `PIRATE_RING_LAND` cases ; la passe, les éperons, la plage et le port se
+  // reposent ensuite sur la nouvelle côte (`placeCove`)
+  if (!wide) for (const q of out.rivals) if (q.cove) {
+    const kc = q.cove.k;
+    for (let pass = 0; pass < 4; pass++) {
+      let land = 0;
+      const R = Math.ceil(q.r * 2);
+      for (let z = Math.max(0, Math.floor(q.z - R)); z < Math.min(n, q.z + R); z++)
+        for (let x = Math.max(0, Math.floor(q.x - R)); x < Math.min(n, q.x + R); x++)
+          if (lobeT(q.lobes, x + 0.5, z + 0.5, s, s2) < 1.02 && Math.hypot(x + 0.5 - kc.x, z + 0.5 - kc.z) >= kc.r) land++;
+      // (la terre d'un anneau : à peu près proportionnelle au carré du rayon, moins la crique, qui reste)
+      const cove = Math.PI * kc.r * kc.r, g = Math.sqrt((PIRATE_RING_LAND * k * k + cove) / Math.max(1, land + cove));
+      if (Math.abs(g - 1) < 0.01) break;
+      const sc = <T extends { x: number; z: number }>(l: T): T => ({ ...l, x: kc.x + (l.x - kc.x) * g, z: kc.z + (l.z - kc.z) * g });
+      q.lobes = q.lobes.map((l) => ({ ...sc(l), r: l.r * g }));
+      Object.assign(q, sc({ x: q.x, z: q.z }));
+      q.r *= g;
+      const c: Cove = q.cove;
+      q.cove = { ...c, mouth: sc(c.mouth), spurs: c.spurs.map(sc), beach: sc(c.beach) };
+    }
+  }
   // (l'île des pirates, plus grande qu'une île rivale : ramenée à 8 cases au moins du bord de la carte, avec tous ses repères)
   for (const q of out.rivals) if (q.cove) {
     const ext = (f: (l: Isle) => number) => Math.min(...q.lobes.map(f));
@@ -491,6 +529,15 @@ export function nearCove(lay: ArchLayout | null, x: number, z: number) {
     if (!c) continue;
     if (Math.hypot(x - c.port.x, z - c.port.z) < c.port.r + 8 || Math.hypot(x - c.beach.x, z - c.beach.z) < c.beach.r + 8) return true;
     if (toSegment(x, z, c.port, c.beach)[0] < 8 || toSegment(x, z, c.k, c.mouth)[0] < 10) return true;
+  }
+  return false;
+}
+
+/** Le point (x, z) est-il près du lac des Septi ? Leur colline garde ses pentes douces : pas d'autre étang creusé à côté */
+export function nearSeptiLake(lay: ArchLayout | null, x: number, z: number) {
+  for (const q of lay?.rivals ?? []) {
+    const lk = q.lagoon?.lake;
+    if (lk && Math.hypot(x - lk.x, z - lk.z) < lk.r * 3 + 8) return true;
   }
   return false;
 }

@@ -140,7 +140,7 @@ Ce que ça coûte et change :
 
 ## 5. L'île des Écumeurs (faite, vagues 1 et 3)
 
-**Une île neuve**, générée pour eux, d'environ **1,3 fois une île rivale** (décision 5). L'ambiance vient d'une capture montrée par l'auteur, redessinée dans le style low-poly du jeu, sans rien recopier.
+**Une île neuve**, générée pour eux, d'environ **1,3 fois une île rivale** (décision 5), puis amincie le 12 déc. 2026 à environ 0,78 fois (40 % de terre en moins tout autour de la crique, retour de l'auteur, voir `docs/iles.md`). L'ambiance vient d'une capture montrée par l'auteur, redessinée dans le style low-poly du jeu, sans rien recopier.
 
 ### Sa forme (le générateur, vague 1)
 - Une île **haute et ronde**, un plateau boisé bordé de falaises.
@@ -246,7 +246,7 @@ Toutes du 12 déc. 2026, gardées dans cette version :
 2. **Les pillages ne coûtent rien** : du décor et des nouvelles, un compte du butin, un peu d'or par pillard coulé.
 3. **L'escorte des pirogues** est gardée, au Médiéval, mêmes chiffres, **sans perte d'or** pour une pirogue coulée (« on la retire »). Chaque pirogue arrivée rapporte 8 or. L'escorte des Européens ne change pas.
 4. **La cloche du repaire** à la place de l'obélisque de la victoire, même effet.
-5. **L'île des pirates fait environ 1,3 fois une île rivale**, avec son repaire.
+5. **L'île des pirates fait environ 1,3 fois une île rivale**, avec son repaire. Amincie le 12 déc. 2026 : environ 0,78 fois, une couronne plus fine autour de la crique.
 6. **Les noms** : les Écumeurs, le capitaine Coque-Noire, le Repaire de Coque-Noire, la Grande Épave, la passe, la gorge.
 7. **Un peuple ami, les Septi**, qu'on aide parce que les pirates les pillent. **Notre peuple reste les Mahina.**
 8. **Les Septi, c'est le soleil** : leur blason porte l'emblème « Soleil des îles » (`ra`). Les Mahina gardent la lune et composent leur blason eux-mêmes.

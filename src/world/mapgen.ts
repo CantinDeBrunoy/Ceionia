@@ -7,7 +7,7 @@ import { Simplex } from './noise';
 import { mulberry32, smoothstep, clamp, lerp, hash2 } from '../core/rng';
 import { localize } from '../i18n';
 import { GEN, GEN_FIXED, GEN_PLAN, GEN_VAR, GEN_ARCH, continentPlan, fixedHeight, plannedHeight, toPlan, fromPlan, mainFrame } from './continent';
-import { archLayout, addIsles, flattenVillages, addZones, clearZones, deepenCove, nearCove, zoneReliefOn, type ArchLayout, type IsleKind } from './archipelago';
+import { archLayout, addIsles, flattenVillages, addZones, clearZones, deepenCove, nearCove, nearSeptiLake, zoneReliefOn, type ArchLayout, type IsleKind } from './archipelago';
 
 /**
  * Carte jouable : `size` cases de côté pour une nouvelle partie ; `sizes`, les tailles qu'une sauvegarde peut avoir (une
@@ -377,6 +377,8 @@ function carveTarns(world: World, seed: number, dry: boolean, want = 5, lo = 4, 
       if (dry && world.waterDist[Math.min(N - 1, z) * N + Math.min(N - 1, x)] < 8) continue;
       // (pas dans le port, la gorge, la plage ni la passe de l'île des pirates)
       if (nearCove(world.isles, x, z)) continue;
+      // (ni près du lac des Septi : il a le sien, et sa colline reste en pentes douces)
+      if (nearSeptiLake(world.isles, x, z)) continue;
       cand.push(z * S + x);
     }
   for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }

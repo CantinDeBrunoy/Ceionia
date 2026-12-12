@@ -2,7 +2,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import { World, setMapSize } from '../src/world/world';
 import { newWorld, CONTINENT } from '../src/world/mapgen';
 import { GEN, GEN_ARCH } from '../src/world/continent';
-import { ARCH_N, MAIN_N, PIRATE_ISLE, PIRATE_LAND, archLayout, readIsleKind } from '../src/world/archipelago';
+import { ARCH_N, MAIN_N, PIRATE_ISLE, PIRATE_RING_LAND, archLayout, readIsleKind, wideIsle } from '../src/world/archipelago';
 import { expandWorld, isleKindFor } from '../src/world/expand';
 import { concession, ZONE_MIN } from '../src/world/concession';
 import { townPlans } from '../src/world/rivalTown';
@@ -77,7 +77,7 @@ describe('L’île des pirates', () => {
     }
   });
 
-  it('sa terre fait environ 1,3 fois une île rivale (crique non comprise)', () => {
+  it('sa terre fait environ 0,78 fois une île rivale, 40 % de moins que la première version (crique non comprise)', () => {
     for (const seed of SEEDS) {
       const w = pirates(seed), q = pir(w), c = q.cove!, f = w.isles!.main;
       let land = 0;
@@ -87,13 +87,32 @@ describe('L’île des pirates', () => {
           if (Math.hypot(x - q.x, z - q.z) > q.r * 1.3 || Math.hypot(x - c.k.x, z - c.k.z) < c.k.r) continue;
           if (w.cellAvg(x, z) >= 0.08) land++;
         }
-      expect(land / PIRATE_LAND).toBeGreaterThan(0.88);
+      expect(land / PIRATE_RING_LAND).toBeGreaterThan(0.88);
       // (toute sa terre loin du bord de la carte)
       for (let z = 0; z < ARCH_N; z++)
         for (let x = 0; x < ARCH_N; x++)
           if (Math.min(x, z, ARCH_N - 1 - x, ARCH_N - 1 - z) < 6 && Math.hypot(x - q.x, z - q.z) < q.r * 1.6) expect(w.cellAvg(x, z), `graine ${seed}, ${x} ${z}`).toBeLessThan(0.08);
-      expect(land / PIRATE_LAND).toBeLessThan(1.12);
+      expect(land / PIRATE_RING_LAND).toBeLessThan(1.12);
     }
+  });
+
+  it('amincie, elle garde sa crique (place et taille) ; une sauvegarde de la première version garde la grande île', () => {
+    for (const seed of SEEDS) {
+      const thin = archLayout(seed, ARCH_N, 'pirates'), wide = archLayout(seed, ARCH_N, 'pirates', true);
+      const a = thin.rivals.find((q) => q.cove)!, b = wide.rivals.find((q) => q.cove)!;
+      expect(thin.thin).toBe(true);
+      expect(wide.thin).toBeUndefined();
+      expect(a.r).toBeLessThan(b.r * 0.85);
+      // (la même crique : sa taille, et sa place à quelques cases près, la grande île étant ramenée loin du bord de la carte)
+      expect(a.cove!.k.r).toBe(b.cove!.k.r);
+      expect(Math.hypot(a.cove!.k.x - b.cove!.k.x, a.cove!.k.z - b.cove!.k.z)).toBeLessThan(16);
+      // (l'île des Septi ne bouge pas)
+      const sa = thin.rivals.find((q) => q.lagoon)!, sb = wide.rivals.find((q) => q.lagoon)!;
+      expect([sa.x, sa.z, sa.r, sa.village]).toEqual([sb.x, sb.z, sb.r, sb.village]);
+    }
+    expect(wideIsle('pirates', { kind: 'pirates' })).toBe(true);
+    expect(wideIsle('pirates', { thin: true })).toBe(false);
+    expect(wideIsle(undefined, null)).toBe(false);
   });
 
   it('la crique est une eau profonde, reliée au large par la passe ; le plateau est haut', () => {
