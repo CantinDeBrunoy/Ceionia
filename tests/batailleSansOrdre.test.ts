@@ -3,7 +3,7 @@ import { World, setMapSize } from '../src/world/world';
 import { newWorld, CONTINENT } from '../src/world/mapgen';
 import { GEN_ARCH } from '../src/world/continent';
 import { ARCH_N, MAIN_N } from '../src/world/archipelago';
-import { RivalBattle, type BattleKind } from '../src/sim/rivalBattle';
+import { RivalBattle, withTanks, TANK_AGE, TANK_SHARE, type BattleKind } from '../src/sim/rivalBattle';
 import { corpsTroops } from '../src/sim/campaign';
 import { newDiplo } from '../src/sim/diplomacy';
 import { setTale, REAVERS } from '../src/sim/tale';
@@ -50,5 +50,24 @@ describe('la bataille sans ordre', () => {
     const b = bataille(carte(11, false), false, 'defend');
     joue(b, 300, false);
     expect(b.outcome).toBe('won');
+  }, 120000);
+});
+
+describe('les chars de l’armée moderne', () => {
+  it('dès le Moderne, un char pour huit fantassins, en plus, en tête', () => {
+    const corps = corpsTroops(newDiplo(), 4, 20);
+    const t = withTanks(corps, TANK_AGE);
+    const melee = corps.filter((k) => k === 'knight').length;
+    expect(t.filter((k) => k === 'cavalry').length).toBe(Math.round(melee / TANK_SHARE));
+    expect(t.length).toBe(corps.length + Math.round(melee / TANK_SHARE));
+    expect(t[0]).toBe('cavalry');
+    expect(withTanks(corps, TANK_AGE - 1)).toEqual(corps);
+    expect(withTanks(t, TANK_AGE)).toEqual(t);
+  });
+
+  it('la bataille du repaire au Moderne débarque ses chars', () => {
+    setTale({ isles: { kind: 'pirates' } } as any);
+    const b = new RivalBattle(carte(2026, true), REAVERS, 4, false, corpsTroops(newDiplo(), 4, 20), [], undefined, { kind: 'epic', held: ['plage', 'port', 'tour'], epic: { scheme: 'force', sea: 'won', air: false, battery: false } });
+    expect(b.troops().filter((u) => u.kind === 'cavalry').length).toBeGreaterThan(0);
   }, 120000);
 });

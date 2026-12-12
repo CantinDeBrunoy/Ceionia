@@ -378,6 +378,20 @@ export function foeOf(kind: 'soldier' | 'archer', age: number): UnitStats {
   return { ...base, hp, dmg };
 }
 
+/**
+ * Les chars de l'armée moderne (retour de l'auteur du 12 déc. 2026 : rien que des tireurs d'élite et des bazookas contre la
+ * ville pirate). Dès `TANK_AGE`, des chars s'ajoutent à l'armée : un pour `TANK_SHARE` fantassins (nos cavaliers de l'âge :
+ * le char, puis le char antigrav). En plus des hommes et non à leur place : un char pèse moins qu'un bazooka (vie plus haute,
+ * coups plus faibles), un échange affaiblissait l'armée (la bataille des deux îles se perdait). Les chars passent en tête : ils
+ * débarquent avec la première barque
+ */
+export const TANK_AGE = 4, TANK_SHARE = 8;
+export function withTanks(troops: TroopKind[], age: number): TroopKind[] {
+  if (age < TANK_AGE || troops.includes('cavalry')) return troops;
+  const n = Math.round(troops.filter((k) => k === 'knight' || k === 'soldier').length / TANK_SHARE);
+  return n ? [...Array(n).fill('cavalry' as TroopKind), ...troops] : troops;
+}
+
 /** L'armée débarquée : ses sortes, selon l'âge (le chevalier remplace le soldat dès qu'il existe) */
 export function armyOf(age: number): TroopKind[] {
   const melee: TroopKind = age >= 2 ? 'knight' : 'soldier';
@@ -510,6 +524,7 @@ export class RivalBattle {
     troops = [...troops, ...Array(Math.max(0, Math.floor(boons.ours))).fill(age >= 2 ? 'knight' : 'soldier')];
     // (le coup de main : une part de nos hommes seulement, par le col, de nuit)
     if (epic && this.scheme === 'raid') troops = troops.filter((_, i) => Math.floor((i + 1) * RAID_SHARE) > Math.floor(i * RAID_SHARE) || i === 0);
+    troops = withTanks(troops, age);
     // (l'île des pirates : le repaire de Coque-Noire tient lieu de ville, `world/lairTown.ts`)
     const town = townPlans(world).find((p) => p.people === rival) ?? lairTown(world, rival);
     if (!town) throw new Error('pas de ville rivale');
