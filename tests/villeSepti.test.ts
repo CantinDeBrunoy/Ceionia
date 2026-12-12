@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { townModel, townWall, townSmoke, triCount } from '../src/render/townModels';
-import { SEPTI_TINT, septiKin } from '../src/render/models/septi';
+import { SEPTI_TINT, septiKin, sunDisc } from '../src/render/models/septi';
+import { Parts } from '../src/render/parts';
+import { Fr } from '../src/render/models/mahina/kit';
 import { civDone } from '../src/civ';
 import type { TownKind } from '../src/world/rivalTown';
 
@@ -62,6 +64,21 @@ describe('Le village des Septi', () => {
     // (les sentinelles du blason du joueur prennent le curcuma et l'ocre)
     expect(SEPTI_TINT.get(-1100)).toBe(0xe0a42c);
     expect(SEPTI_TINT.get(-2100)).toBe(0xa8532e);
+  });
+
+  it('leur soleil est le « ra » du blason : seize rayons autour d’un disque, d’un rayon 1, chaque face tournée vers son côté', () => {
+    const p = new Parts();
+    sunDisc(new Fr(p), 0, 0, 0, 1, 0xffffff, 0, 0.01);
+    const g = p.build(false).body.toNonIndexed(), pos = g.attributes.position;
+    g.computeBoundingBox();
+    expect(g.boundingBox!.max.x).toBeCloseTo(1, 1);
+    expect(g.boundingBox!.min.y).toBeGreaterThan(-1.01);
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i += 3) {
+      a.fromBufferAttribute(pos, i); b.fromBufferAttribute(pos, i + 1); c.fromBufferAttribute(pos, i + 2);
+      const n = b.clone().sub(a).cross(c.clone().sub(a));
+      expect(Math.sign(n.z)).toBe(Math.sign(a.z));
+    }
   });
 
   it('les fumées des usines suivent le modèle repris', () => {

@@ -8,6 +8,7 @@ import {
   Fr, P0, P1, P2, P3, P4, P5, dark, shell, stadium, paepae, tapa, carvedPost, vaa, cocos, bush, sand, ironRoof, hullRoof,
   nacreShell, stilts, solarSail, LAMP, TARO, WATER,
 } from './mahina/kit';
+import { EMBLEM_PATH } from '../../sim/blason';
 
 /**
  * Le village des Septi, le peuple ami de l'île des pirates (`docs/histoire-pirates-mahina.md`, section 3) : les modèles des
@@ -60,22 +61,49 @@ export const SEPTI_TINT = {
 // ---------- Le soleil des îles ----------
 
 /**
- * Le soleil des îles, l'emblème des Septi : un disque et seize rayons en dents de tapa, longs et courts tour à tour, debout
- * dans le plan local x-y, face à +z, et son revers (à `off` de part et d'autre du plan) ; `r` : le rayon du disque
+ * Les pièces d'un tracé de blason (`EMBLEM_PATH`, dans un carré de 100 de côté) : ses contours fermés, en lignes droites et en
+ * demi-cercles (M, L, A, Z, tels que les écrivent `poly` et `circle` de `sim/blason.ts`)
  */
-export function sunDisc(F: Fr, u: number, v: number, w: number, r: number, c: number, ry = 0, off = 0.004) {
-  for (const side of [0, Math.PI]) {
-    const G = F.sub(u, v, w, ry + side), pos: number[] = [];
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2, L = i % 2 ? r * 0.36 : r * 0.62, b = r * 1.08, hw = r * 0.17;
-      const ca = Math.cos(a), sa = Math.sin(a);
-      pos.push(ca * b + sa * hw, sa * b - ca * hw, off, ca * (b + L), sa * (b + L), off, ca * b - sa * hw, sa * b + ca * hw, off);
+function pathShapes(d: string): THREE.Shape[] {
+  const out: THREE.Shape[] = [], tok = d.match(/[MLAZ]|-?[\d.]+/g) ?? [];
+  let sh: THREE.Shape | null = null, x = 0, y = 0, i = 0;
+  const num = () => parseFloat(tok[i++]);
+  while (i < tok.length) {
+    const t = tok[i++];
+    if (t === 'M') { x = num(); y = num(); sh = new THREE.Shape(); sh.moveTo(x, y); out.push(sh); }
+    else if (t === 'L') { x = num(); y = num(); sh!.lineTo(x, y); }
+    else if (t === 'A') {
+      // (un demi-cercle : le centre est au milieu de la corde)
+      const r = num(); num(); num(); num(); const sweep = num(), nx = num(), ny = num();
+      const cx = (x + nx) / 2, cy = (y + ny) / 2, a0 = Math.atan2(y - cy, x - cx);
+      sh!.absarc(cx, cy, r, a0, a0 + (sweep ? Math.PI : -Math.PI), !sweep);
+      x = nx; y = ny;
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    G.add(g, 0, 0, 0, c);
-    G.add(new THREE.CircleGeometry(r, 10).translate(0, 0, off), 0, 0, 0, c);
   }
+  return out;
+}
+let raGeo: THREE.BufferGeometry | null = null;
+/** Le soleil des îles du blason (`ra`), à plat dans le plan x-y, centré, d'un rayon 1 (le bout des grands rayons) */
+function raShape() {
+  if (!raGeo) {
+    raGeo = new THREE.ShapeGeometry(pathShapes(EMBLEM_PATH.ra), 4);
+    // (le tracé descend en y : on le retourne, puis on le centre)
+    raGeo.translate(-50, -50, 0).scale(1 / 46, -1 / 46, 1);
+    // (le retournement inverse les faces : on rend leur ordre aux triangles)
+    const pos = raGeo.toNonIndexed().attributes.position;
+    for (let k = 0; k < pos.count; k += 3) { const ax = pos.getX(k), ay = pos.getY(k); pos.setXY(k, pos.getX(k + 1), pos.getY(k + 1)); pos.setXY(k + 1, ax, ay); }
+    raGeo = new THREE.BufferGeometry().setAttribute('position', pos);
+  }
+  return raGeo;
+}
+
+/**
+ * Le soleil des îles, l'emblème des Septi (`ra` du blason, `sim/blason.ts`) : un disque et seize rayons en dents de tapa,
+ * debout dans le plan local x-y, face à +z, et son revers (à `off` de part et d'autre du plan) ; `R` : son rayon, au bout des
+ * grands rayons
+ */
+export function sunDisc(F: Fr, u: number, v: number, w: number, R: number, c: number, ry = 0, off = 0.004) {
+  for (const side of [0, Math.PI]) F.sub(u, v, w, ry + side).add(raShape().clone().scale(R, R, 1).translate(0, 0, off), 0, 0, 0, c);
 }
 
 /** Bannière des Septi sur sa hampe : la toile d'ocre pendue à sa traverse, le soleil au milieu ; `h` : la hauteur de la hampe */
@@ -93,7 +121,7 @@ export function sunBanner(F: Fr, u: number, w: number, h: number, ry = 0, s = 1)
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   G.add(g, 0, 0, 0.014 * s, S.ochre);
-  sunDisc(G, 0, h - 0.025 * s - ch / 2, 0.014 * s, 0.055 * s, S.turmeric, 0, 0.0045);
+  sunDisc(G, 0, h - 0.025 * s - ch / 2, 0.014 * s, 0.094 * s, S.turmeric, 0, 0.0045);
 }
 
 /**
@@ -114,7 +142,7 @@ export function sunCanoe(F: Fr, u: number, v: number, w: number, ry: number, s =
     const L = Math.hypot(x, y - y0);
     G.add(new THREE.CylinderGeometry(0.005 * s, 0.006 * s, L, 4).translate(0, L / 2, 0), 0, y0, 0.05 * s, P0.postD, 0, false, -Math.atan2(x, y - y0));
   }
-  sunDisc(G, 0, y0 + h * 0.62, 0.05 * s, 0.07 * s, S.ochre, 0, 0.003);
+  sunDisc(G, 0, y0 + h * 0.62, 0.05 * s, 0.12 * s, S.ochre, 0, 0.003);
 }
 
 // ---------- Les petites formes ----------
@@ -370,25 +398,25 @@ function gate(p: Parts, age: number, v: number) {
     }
     F.box(1.02, 0.08, 0.1, 0, 0.82, 0, P1.carved);
     tapa(F, 0, 0.83, 0.052, 0.96, 0.05);
-    sunDisc(F, 0, 1.05, 0, 0.09, S.turmeric);
+    sunDisc(F, 0, 1.05, 0, 0.153, S.turmeric);
   } else if (age === 3) {
     for (const s of [-1, 1]) { F.box(0.24, 0.8, 0.4, s * 0.5, 0, 0, P3.lime); F.box(0.28, 0.05, 0.44, s * 0.5, 0.8, 0, P3.limeD); }
     F.box(1.24, 0.18, 0.4, 0, 0.66, 0, P3.lime);
     tapa(F, 0, 0.74, 0.202, 1.1, 0.04);
     for (const s of [-1, 1]) F.box(0.36, 0.5, 0.03, s * 0.19, 0, -0.1, v % 2 ? P3.paintRust : P3.paintBlue, s * 0.6);
-    sunDisc(F, 0, 0.98, 0, 0.1, S.turmeric);
+    sunDisc(F, 0, 0.98, 0, 0.17, S.turmeric);
     for (const s of [-1, 1]) F.box(0.05, 0.06, 0.03, s * 0.5, 0.5, 0.215, LAMP, 0, true);
   } else if (age === 4) {
     for (const s of [-1, 1]) F.box(0.22, 0.7, 0.36, s * 0.5, 0, 0, P4.concrete);
     hullRoof(F, 0, 0.7, 0, 0.9, 0.24, 0.16, P4.glulam, P4.glulamD);
     tapa(F, 0, 0.6, 0.184, 0.9, 0.04);
-    sunDisc(F, 0, 0.46, 0.19, 0.08, S.turmeric, 0, 0.002);
+    sunDisc(F, 0, 0.46, 0.19, 0.136, S.turmeric, 0, 0.002);
     for (const s of [-1, 1]) F.box(0.04, 0.4, 0.006, s * 0.36, 0.1, 0.19, LAMP, 0, true);
   } else {
     for (const s of [-1, 1]) nacreShell(F, s * 0.5, 0, 0, 0.02, 0.16, 0.8, P5.shell);
     F.box(1.0, 0.06, 0.16, 0, 0.78, 0, P5.weave);
     F.box(0.9, 0.02, 0.02, 0, 0.75, 0.09, S.gold, 0, 'neon');
-    sunDisc(F, 0, 1.02, 0, 0.1, S.gold);
+    sunDisc(F, 0, 1.02, 0, 0.17, S.gold);
   }
   for (const s of [-1, 1]) sunBanner(F, s * 0.78, 0.4, age <= 2 ? 0.75 : 0.95, 0, 0.8);
 }
@@ -444,7 +472,7 @@ function portal(p: Parts, age: number) {
   for (const s of [-1, 1]) carvedPost(F, s * 0.72, 0, 0.62, 0.035);
   F.box(1.6, 0.06, 0.08, 0, 0.62, 0, age >= 3 ? P3.lime : P1.carved);
   tapa(F, 0, 0.63, 0.042, 1.5, 0.04);
-  sunDisc(F, 0, 0.84, 0, 0.1, age >= 5 ? S.gold : S.turmeric);
+  sunDisc(F, 0, 0.84, 0, 0.17, age >= 5 ? S.gold : S.turmeric);
   for (const s of [-1, 1]) torch(F, s * 0.5, 0.12, 0.3);
 }
 
