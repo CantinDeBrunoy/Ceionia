@@ -1,6 +1,9 @@
 import { describe, it, expect, afterEach, afterAll } from 'vitest';
 import '../src/i18n/data';
-import { setTale, newDiplo, RAIDER_GOLD } from '../src/sim/diplomacy';
+import { setTale, newDiplo, RAIDER_GOLD, SEPTI, pirateTale, chooseAlly, choosePath, applyDiplo, WAR_MISSION } from '../src/sim/diplomacy';
+import { roadView, type RoadCtx } from '../src/sim/diploRoad';
+import { campaignResult, RAID_FIRST } from '../src/sim/campaign';
+import { seaWon } from '../src/sim/saga';
 import { MISSIONS } from '../src/sim/missions';
 import { PIRATE_ISLE_TEXT } from '../src/sim/isleMissions';
 import { KINDS } from '../src/build/catalog';
@@ -129,5 +132,31 @@ describe('les petits restes', () => {
     expect(m.icon).toBe(icon);
     expect(perkName('isleSeeds')).toBe(perk);
     expect(e.title).toBe(title);
+  });
+});
+
+describe('les sorties des Écumeurs contre le camp', () => {
+  // (l'essai complet de l'arc, 12 déc. 2026 : la carte de la sortie disait « Une sortie rivale fond sur notre camp »)
+  const camp = () => {
+    const w = { isles: {} as any, diplo: newDiplo(), exp: { done: [WAR_MISSION] as string[], clock: 0 } } as any;
+    chooseAlly(w.diplo, pirateTale() ? SEPTI : 'orient');
+    choosePath(w.diplo, 'war');
+    applyDiplo(w.diplo, 'landing');
+    seaWon(w.diplo, 'strait');
+    campaignResult(w.diplo, 'landing', true, [12, 9], 0, 100);
+    return w;
+  };
+  const ctx: RoadCtx = { running: () => false, dayLen: 100, age: 2, fleet: { afloat: 3, arming: 0 } };
+
+  it('la feuille de route nomme les Écumeurs, et garde la sortie rivale hors de cette carte', () => {
+    pirates();
+    const w = camp();
+    expect(roadView(w, ctx)!.notes.join(' ')).toMatch(/Prochaine sortie des Écumeurs d’ici un jour/);
+    w.exp.clock = RAID_FIRST * 100;
+    expect(roadView(w, ctx)!.alert).toBe('Les Écumeurs fondent sur notre camp');
+    setTale(null);
+    const e = camp();
+    e.exp.clock = RAID_FIRST * 100;
+    expect(roadView(e, ctx)!.alert).toBe('Une sortie rivale fond sur notre camp');
   });
 });

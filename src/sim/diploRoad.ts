@@ -238,11 +238,11 @@ export function roadView(w: Pick<World, 'isles' | 'diplo' | 'exp'>, ctx: RoadCtx
   if (f && (f.afloat + f.arming > 0 || all.some((s) => isSeaStep(s.id) && !s.done)))
     notes.push(f.arming ? tr('Notre flotte : {n} navires de guerre, {k} en chantier', { n: f.afloat, k: f.arming }) : tr('Notre flotte : {n} navires de guerre', { n: f.afloat }));
   if (path === 'war') {
-    alert = raid ? tr('Une sortie rivale fond sur notre camp') : undefined;
+    alert = raid ? (pirateTale() ? tr('Les Écumeurs fondent sur notre camp') : tr('Une sortie rivale fond sur notre camp')) : undefined;
     if (d.camp.held.length) {
       const [s0, a0] = corps(d, age, ctx.corpsBonus), [s1, a1] = corpsMax(d, age, ctx.corpsBonus);
       notes.push(tr('Notre corps : {n} soldats sur {m}', { n: s0 + a0, m: s1 + a1 }) + (s0 + a0 < s1 + a1 ? tr(' · la caserne avancée le refait') : ''));
-      if (!raid && d.camp.raid > clock && open.size) { const n = Math.max(1, Math.ceil((d.camp.raid - clock) / ctx.dayLen)); notes.push(n === 1 ? tr('Prochaine sortie rivale d’ici un jour') : tr('Prochaine sortie rivale dans {n} jours', { n })); }
+      if (!raid && d.camp.raid > clock && open.size) { const n = Math.max(1, Math.ceil((d.camp.raid - clock) / ctx.dayLen)); notes.push(pirateTale() ? (n === 1 ? tr('Prochaine sortie des Écumeurs d’ici un jour') : tr('Prochaine sortie des Écumeurs dans {n} jours', { n })) : n === 1 ? tr('Prochaine sortie rivale d’ici un jour') : tr('Prochaine sortie rivale dans {n} jours', { n })); }
     }
   }
   // le chapitre de l'âge fait : on le dit, et ce qui vient (le passage d'âge)

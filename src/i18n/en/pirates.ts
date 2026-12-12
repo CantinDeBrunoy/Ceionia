@@ -175,4 +175,11 @@ registerDict('pirates', {
   "Leurs navires y guettent la passe": "Their ships lie in wait for the channel",
   "Une île verte, son lagon et sa chute": "A green island, its lagoon and its waterfall",
   "Les Septi, un peuple de pêcheurs": "The Septi, a people of fishermen",
+  "Les Écumeurs fondent sur notre camp": "The Reavers are bearing down on our camp",
+  "Prochaine sortie des Écumeurs d’ici un jour": "Next Reaver sortie within a day",
+  "Prochaine sortie des Écumeurs dans {n} jours": "Next Reaver sortie in {n} days",
+  "🛡️ La garnison a tenu le camp de la plage : les Écumeurs sont repoussés.": "🛡️ The garrison held the beach camp: the Reavers are driven back.",
+  "🔥 Les Écumeurs fondent sur le camp ({n}/2).": "🔥 The Reavers bear down on the camp ({n}/2).",
+  "Les Écumeurs sont repoussés": "The Reavers are driven back",
+  "La mer devant le repaire": "The sea before the den",
 });

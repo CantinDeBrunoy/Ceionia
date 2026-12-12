@@ -2147,7 +2147,7 @@ class Game implements UIHost {
     const [s0, a0] = corps(d, this.sim.age, cp.bonus), sentA = sent.filter((k) => k === 'archer').length, up = b.survivors();
     const left: [number, number] = [up[0] + (s0 - (sent.length - sentA)), up[1] + (a0 - sentA)];
     const lost = campaignResult(d, 'defend', b.outcome === 'won', left, w.exp.clock, this.time.dayLen, this.sim.age, cp);
-    if (b.outcome === 'won') this.ui.toast(tr('🛡️ La garnison a tenu le camp de la plage : la sortie rivale est repoussée.'), () => this.openDiploChoice(), 'notice');
+    if (b.outcome === 'won') this.ui.toast(pirateTale() ? tr('🛡️ La garnison a tenu le camp de la plage : les Écumeurs sont repoussés.') : tr('🛡️ La garnison a tenu le camp de la plage : la sortie rivale est repoussée.'), () => this.openDiploChoice(), 'notice');
     else this.ui.toast(tr('🔥 Le camp n’a pas tenu : nous perdons {what}. Cliquez ici.', { what: this.frontName(lost) }), () => this.openDiploChoice(), 'action');
     this.ui.update(); this.saveNow();
   }
@@ -2199,7 +2199,7 @@ class Game implements UIHost {
       }
       else if (n.type === 'tower') this.ui.banner(tr('La tour s’effondre !'), tr('Reste sa garde'));
       else if (n.type === 'raid') {
-        this.ui.toast(tr('🔥 La sortie rivale fond sur le camp ({n}/2).', { n: n.n }), n.x !== undefined ? () => this.cam.goTo(n.x! + ox, n.z! + oz, Math.max(this.cam.dist, 22)) : undefined);
+        this.ui.toast(pirateTale() ? tr('🔥 Les Écumeurs fondent sur le camp ({n}/2).', { n: n.n }) : tr('🔥 La sortie rivale fond sur le camp ({n}/2).', { n: n.n }), n.x !== undefined ? () => this.cam.goTo(n.x! + ox, n.z! + oz, Math.max(this.cam.dist, 22)) : undefined);
         // (la première vague : la vue va la voir arriver, on la cherchait)
         if (n.n === 1 && n.x !== undefined && n.z !== undefined) this.cam.goTo(n.x + ox, n.z + oz, Math.max(this.cam.dist, 24));
       }
@@ -2216,7 +2216,7 @@ class Game implements UIHost {
         // une bataille de la campagne gagnée (pas l'assaut) : une bannière, puis le retour au village
         if (b.kind !== 'full' && b.kind !== 'assault' && b.kind !== 'epic') {
           this.victoryT = 3.5;
-          const won = { landing: [tr('La plage est à nous'), tr('Un camp et une caserne avancée s’y dressent')], port: [tr('Le port est pris'), tr('Notre drapeau flotte sur le quai')], tour: [tr('La tour est à nous'), tr('Les remparts ont perdu leurs archers')], defend: [tr('Le camp tient'), tr('La sortie rivale est repoussée')] }[b.kind];
+          const won = { landing: [tr('La plage est à nous'), tr('Un camp et une caserne avancée s’y dressent')], port: [tr('Le port est pris'), tr('Notre drapeau flotte sur le quai')], tour: [tr('La tour est à nous'), tr('Les remparts ont perdu leurs archers')], defend: [tr('Le camp tient'), pirateTale() ? tr('Les Écumeurs sont repoussés') : tr('La sortie rivale est repoussée')] }[b.kind];
           this.ui.banner(won[0], won[1]);
           audio.sfxAgeUp();
           continue;
@@ -2457,7 +2457,7 @@ class Game implements UIHost {
     const [fx, fz] = view.focus();
     this.cam.goTo(fx, fz, 34);
     this.cam.tiltTo(0.8);
-    const title = sea === 'strait' ? (pirateTale() ? tr('La bataille de la passe') : tr('La bataille du bras de mer')) : sea === 'blockade' ? (pirateTale() ? tr('Le blocus de la crique') : tr('Le blocus du port')) : sea === 'isles' ? tr('La mer des deux îles') : tr('L’escorte du convoi');
+    const title = sea === 'strait' ? (pirateTale() ? tr('La bataille de la passe') : tr('La bataille du bras de mer')) : sea === 'blockade' ? (pirateTale() ? tr('Le blocus de la crique') : tr('Le blocus du port')) : sea === 'isles' ? (pirateTale() ? tr('La mer devant le repaire') : tr('La mer des deux îles')) : tr('L’escorte du convoi');
     // (l'île des pirates : les pirogues des Septi vont au camp de la plage, les Écumeurs sortent de la passe pour les prendre)
     if (sea === 'convoy' && pirateTale()) this.ui.banner(tr('Les pirogues des Septi'), tr('Les Écumeurs sortent de la passe'));
     else this.ui.banner(title, sea === 'isles' ? tr('Gagnée, leurs batteries côtières se taisent') : sea === 'convoy' ? tr('Mener le convoi jusqu’à leur port') : sea === 'blockade' ? tr('Fermer la mer au port de {isle}', { isle: isleName(rival) }) : tr('Notre flotte, et {ally} à nos côtés', { ally: peopleName(d.ally) }));
