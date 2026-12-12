@@ -160,9 +160,11 @@ Les noms des bâtiments qui changent (`names` de `KINDS`, par âge ; « = » : l
 | forum | — / Marché du rivage / Halle du marché / = / = / = | — / Shore market / = / = / = / = |
 | tavern | — / — / Fare des conteurs / Fale du kava / = / = | — / — / Storytellers' fare / Kava fale / = / = |
 | pen | = / = / Parc aux cochons / Porcherie de la plantation / = / = | = / = / Pig yard / Plantation piggery / = / = |
+| stable | — / Abri des chevaux / Cour des chevaux du pā / Écurie de la plantation / Ranch des paniolos / Manège de nacre | — / Horse shelter / Pā horse yard / Plantation stables / Paniolo ranch / Pearl riding ring |
+| pond | — / Mare aux taros / Étang du pā / = / = / = | — / Taro pond / Pā pond / = / = / = |
 | triumph | — / — / Trilithe de la victoire / = / = / = | — / — / Victory trilithon / = / = / = |
 | cemetery | Tertre des ancêtres / Paepae des ancêtres / = / = / = / = | = / Ancestors' paepae / = / = / = / = |
-| statue | Pierre dressée / Poteau sculpté / Sculpture de pierre / = / = / = | Standing stone / Carved post / Stone sculpture / = / = / = |
+| statue | Pierre dressée / Poteau sculpté / Sculpture de pierre / Statue du navigateur / = / = | Standing stone / Carved post / Stone sculpture / Navigator statue / = / = |
 | fence | Palissade de bambou / Muret de basalte / Clôture de roseaux / = / = / = | Bamboo fence / Basalt wall / Reed fence / = / = / = |
 | lamp | Torche / Torche de bambou / Lampe de bancoulier / = / = / = | = / Bamboo torch / Candlenut lamp / = / = / = |
 | wall, gate | — / Palissade / Remblai du pā / = / = / = (porte : Porte de palissade / Porte du pā / =) | — / Palisade / Pā earthwork / … |

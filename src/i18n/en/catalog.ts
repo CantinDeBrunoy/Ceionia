@@ -934,7 +934,8 @@ registerDict('catalog', {
   'Torche de bambou': 'Bamboo torch', 'Lampe de bancoulier': 'Candlenut lamp',
   'Palissade de bambou': 'Bamboo fence', 'Muret de basalte': 'Basalt wall', 'Clôture de roseaux': 'Reed fence',
   'Pierre dressée': 'Standing stone', 'Poteau sculpté': 'Carved post', 'Sculpture de pierre': 'Stone sculpture',
-  'Mare aux taros': 'Taro pond',
+  'Mare aux taros': 'Taro pond', 'Étang du pā': 'Pā pond', 'Statue du navigateur': 'Navigator statue',
+  'Cour des chevaux du pā': 'Pā horse yard', 'Écurie de la plantation': 'Plantation stables', 'Ranch des paniolos': 'Paniolo ranch', 'Manège de nacre': 'Pearl riding ring',
   // les noms des Mahina, vague 10
   'Abri des chevaux': 'Horse shelter', 'Bassin du pā': 'Pā basin',
   'Fale du kava': 'Kava fale', 'Parc aux cochons': 'Pig yard', 'Porcherie de la plantation': 'Plantation piggery',

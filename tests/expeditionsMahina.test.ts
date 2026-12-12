@@ -209,10 +209,13 @@ describe('les missions racontées à la mahina (lot du 12 déc. 2026)', () => {
 });
 
 describe('les cartes de déblocage d’une partie mahina', () => {
-  it('l’enclos et la taverne ont leur nom mahina là où l’européen jurait', () => {
+  it('l’enclos, la taverne, l’écurie, la statue et la mare ont leur nom mahina là où l’européen jurait', () => {
     setCiv('polynesiens');
     expect(KINDS.pen.names.slice(2, 4)).toEqual(['Parc aux cochons', 'Porcherie de la plantation']);
     expect(KINDS.tavern.names[3]).toBe('Fale du kava');
+    expect(KINDS.stable.names.slice(2)).toEqual(['Cour des chevaux du pā', 'Écurie de la plantation', 'Ranch des paniolos', 'Manège de nacre']);
+    expect(KINDS.statue.names[3]).toBe('Statue du navigateur');
+    expect(KINDS.pond.names[2]).toBe('Étang du pā');
     setLang('en', false);
     expect(KINDS.pen.names[2]).toBe('Pig yard');
     setLang('fr', false);
