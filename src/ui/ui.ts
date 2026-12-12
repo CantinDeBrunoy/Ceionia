@@ -32,7 +32,7 @@ import { ExpEvent, RoadNeed, eventsOfChoice, optionOpen, roadNeeds } from '../si
 import { Railway, Train, isStation } from '../sim/railway';
 import type { RailEditState } from '../build/trackEdit';
 import { zoneLock, peacePerks } from '../sim/concession';
-import { hiddenKind } from '../sim/missionsMahina';
+import { hiddenKind, mahina, MAHINA_LEGACY } from '../sim/missionsMahina';
 import { isleName, kindOffered, allyPostReadyNow, allyPostWhyNow, boonsMatter, talkRisk, TALK_RISK } from '../sim/diplomacy';
 import { chapterShown } from '../sim/saga';
 import { peoplesView } from '../sim/peoples';
@@ -3908,7 +3908,7 @@ export class UI {
   private legacyHtml(m: Mission, done: boolean) {
     const l = m.unlocks ? null : legacyOf(m.id);
     if (!l) return '';
-    return `<p class="unlock" title="${attr(effectSummary([{ t: 'perk', id: l.perk }]))}">${pic(l.icon, 15)} ${tr(done ? 'A débloqué :' : 'Débloque :')} <b>${tr(l.label)}</b></p>`;
+    return `<p class="unlock" title="${attr(effectSummary([{ t: 'perk', id: l.perk }]))}">${pic(l.icon, 15)} ${tr(done ? 'A débloqué :' : 'Débloque :')} <b>${tr((mahina() && MAHINA_LEGACY[l.perk]) || l.label)}</b></p>`;
   }
 
   /** Récit du retour d'une expédition */

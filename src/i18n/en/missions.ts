@@ -957,4 +957,5 @@ registerDict('missions', {
   'Le trépan s’est brisé sur le corail : un foreur blessé à la main.': 'The drill bit broke on the coral: a driller hurt in the hand.',
   'boutures de taro : champs +30 %': 'taro cuttings: fields +30%',
   'les plumes rouges de l’île lointaine parent les fêtes : chaque taverne +2 bien-être': 'red feathers from the distant island adorn the feasts: each tavern +2 well-being',
+  'plumes rouges': 'red feathers',
 });

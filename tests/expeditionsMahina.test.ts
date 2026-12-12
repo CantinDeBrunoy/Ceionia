@@ -8,7 +8,7 @@ import { kindOffered, missionOffered } from '../src/sim/diplomacy';
 import { unlockingMission } from '../src/sim/wishes';
 import { Expeditions } from '../src/sim/expeditions';
 import { EVENTS } from '../src/sim/events';
-import { MAHINA_EVENTS, MAHINA_MISSIONS, MAHINA_PERKS, MAHINA_RETOLD, MAHINA_SWAPPED } from '../src/sim/missionsMahina';
+import { MAHINA_EVENTS, MAHINA_LEGACY, MAHINA_MISSIONS, MAHINA_PERKS, MAHINA_RETOLD, MAHINA_SWAPPED } from '../src/sim/missionsMahina';
 import { i18nDuplicates, i18nEntries, setLang } from '../src/i18n';
 import { World } from '../src/world/world';
 import { trophiesWon } from '../src/render/trophies';
@@ -203,6 +203,7 @@ describe('les missions racontées à la mahina (lot du 12 déc. 2026)', () => {
         expect(en.get(fr)!, fr).not.toContain(';');
       }
     }
+    for (const fr of Object.values(MAHINA_LEGACY)) expect(en.get(fr), fr).toBeDefined();
     expect(i18nDuplicates()).toEqual([]);
   });
 });

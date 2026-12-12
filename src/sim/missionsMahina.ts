@@ -476,6 +476,9 @@ export const MAHINA_PERKS: Record<string, string> = {
   spices: 'les plumes rouges de l’île lointaine parent les fêtes : chaque taverne +2 bien-être',
 };
 
+/** Les noms courts des savoir-faire (« Débloque : … » sur la carte de la mission, `legacy.ts`), nommés à la mahina */
+export const MAHINA_LEGACY: Record<string, string> = { spices: 'plumes rouges' };
+
 /** La partie en cours est-elle mahina ? */
 export const mahina = () => currentCiv() === 'polynesiens';
 
