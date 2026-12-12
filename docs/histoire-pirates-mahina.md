@@ -1,204 +1,260 @@
-# L'île des pirates (la bible, partie septi)
+# L'île des pirates et les Septi (la bible, partie mahina)
 
-> Fichiers (rien n'est codé : cette bible prépare le chantier) : ce qu'il faudra toucher, `src/world/archipelago.ts` (la place des îles, une île neuve), `src/world/expand.ts` (`expandWorld`), `src/world/concession.ts` et `zoneSite` (la tête de pont), `src/sim/diplomacy.ts`, `src/sim/saga.ts` (les étapes, inchangées dans leurs règles), `src/sim/campaign.ts`, `src/sim/rivalBattle.ts`, `src/sim/navalBattle.ts`, `src/sim/isleMissions.ts`, `src/sim/peoples.ts`, `src/sim/diploRoad.ts`, `src/ui/diploChoice.ts`, `src/ui/peoples.ts`, `src/world/rivalTown.ts`, `src/world/townCampaign.ts`, `src/render/townModels.ts`, `src/render/townRuins.ts`, `src/render/rivalTowns.ts`, `src/render/peopleSoldiers.ts`, `src/render/navalConflict.ts`, `src/render/models/ourShips.ts` (`pirateLook`), `src/voyageStage.ts`, `src/voyageCine.ts`
-> Voir aussi : [civ-polynesiens.md](civ-polynesiens.md) (le peuple), [diplomatie.md](diplomatie.md) et [iles.md](iles.md) (l'archipel d'aujourd'hui, dont on garde les règles), [grand-choix.md](grand-choix.md), [flotte.md](flotte.md), [trafic.md](trafic.md), [expeditions.md](expeditions.md), skill `nouvelle-civilisation`
+> Fichiers : déjà faits, `src/world/archipelago.ts` (l'île des pirates, `pirateIsle`, `isles.kind`), `src/world/expand.ts` (`isleKindFor`), `src/world/pirateLair.ts`, `src/render/pirateLair.ts`, `src/render/models/pirate.ts` (le repaire). À toucher : `src/world/concession.ts` et `zoneSite` (la concession chez les Septi, la tête de pont), `src/sim/diplomacy.ts`, `src/sim/saga.ts` (les étapes, inchangées dans leurs règles), `src/sim/campaign.ts`, `src/sim/rivalBattle.ts`, `src/sim/navalBattle.ts`, `src/sim/isleMissions.ts`, `src/sim/peoples.ts`, `src/sim/diploRoad.ts`, `src/ui/diploChoice.ts`, `src/ui/peoples.ts`, `src/world/rivalTown.ts`, `src/world/townCampaign.ts`, `src/render/townModels.ts`, `src/render/townRuins.ts`, `src/render/rivalTowns.ts`, `src/render/peopleSoldiers.ts`, `src/render/navalConflict.ts`, `src/render/models/ourShips.ts` (`pirateLook`), `src/voyageStage.ts`, `src/voyageCine.ts`
+> Voir aussi : [civ-polynesiens.md](civ-polynesiens.md) (les Mahina), [diplomatie.md](diplomatie.md) et [iles.md](iles.md) (l'archipel d'aujourd'hui, dont on garde les règles), [grand-choix.md](grand-choix.md), [flotte.md](flotte.md), [trafic.md](trafic.md), [expeditions.md](expeditions.md), skill `nouvelle-civilisation`
 
-**État** (12 déc. 2026) : troisième version, **validée par l'auteur** (ses réponses en sections 8 et 9). **Vague 1 faite** (l'île et son générateur, derrière l'interrupteur fermé), à montrer à l'auteur : voir la section 7. Ses mots : « il faut réinventer le truc, on fait une seule île pirate un peu comme dans Anno, et on reste juste : les pirates volent et pillent. Ils doivent avoir une île dans leur DA aussi, pas reprendre les îles d'avant. » Elle remplace la version des Marama et des Écumeurs (a3978c11) et la première, celle des Enfers habillés (section 9). **Notre peuple s'appelle désormais les Septi** (l'auteur : « les Mahina, on les renomme en Septi », 11 déc. 2026, EN « the Septi », invariable). Le code garde `polynesiens`, et les noms de fichiers en « mahina » ne changent pas.
+**État** (12 déc. 2026) : quatrième version, **à valider par l'auteur** (les questions en section 9). Elle reprend la troisième (validée le 12 déc. : une seule île pirate, la guerre seule) et y remet **un peuple ami, les Septi**, après une correction de l'auteur : « remettre un peuple ami, les Septi, dans l'histoire de l'île pirate. Il leur faut une île à eux, ou un village sur l'île pirate (…) car on va les aider vu qu'ils se font piller et tout ». **Notre peuple reste les Mahina** : le renommage en Septi du 11 déc. était un malentendu, défait par le chef de chantier. Le code garde `polynesiens`.
 
-**La règle** : que du bonus, jamais de malus. Les pirates prennent et pillent dans le récit, jamais dans les stocks du joueur (décision 2). Mêmes conditions d'âge, mêmes chiffres de bataille qu'aujourd'hui. **Les Enfers ne changent pas**, chez personne. Les Ceioniens gardent les Sablais et les Jadéens.
+**Déjà fait** (derrière l'interrupteur fermé `PIRATE_ISLE`, rien ne se voit en jeu) : la vague 1 (l'île des pirates et son générateur) et la vague 3 (le repaire de Coque-Noire, par âge, avec ruine et reconstruction). Section 9.
+
+**La règle** : que du bonus, jamais de malus. Les pirates pillent dans le récit, jamais dans les stocks du joueur. Mêmes conditions d'âge, mêmes chiffres de bataille qu'aujourd'hui. **Les Enfers ne changent pas**, chez personne. Les Ceioniens gardent les Sablais et les Jadéens.
 
 ## 0. L'idée en une phrase
 
-**Au bout d'« Explorer le monde », les Septi découvrent que l'horizon cache un repaire : l'île des Écumeurs, une crique fermée de falaises où le capitaine Coque-Noire entasse tout ce qu'il vole sur nos côtes. On repousse ses pillards, puis on va les chercher chez eux, jusqu'à la chute du repaire.**
+**Au bout d'« Explorer le monde », les Mahina découvrent deux îles : celle des Septi, un peuple de pêcheurs de perles que les pirates pillent sans relâche, et l'île des Écumeurs, une crique fermée de falaises où le capitaine Coque-Noire entasse ce qu'il leur vole. Les Mahina aident les Septi, qui deviennent leurs alliés, et ensemble ils vont chercher les pirates chez eux, jusqu'à la chute du repaire.**
 
-Un seul ennemi, pas d'allié, pas de diplomatie. L'histoire est simple et se lit de loin : une île repaire qu'on voit depuis la mer, et le butin qu'on va reprendre.
+Un ennemi, un ami, une seule voie : la guerre. L'histoire se lit de loin : une île qu'on protège, une île repaire qu'on voit depuis la mer, et le butin qu'on rend aux Septi.
 
 ## 1. Ce qui remplace quoi
 
-| Aujourd'hui (Ceioniens) | Partie septi |
+La structure d'aujourd'hui revient presque entière : un allié, un rival, une concession, une tête de pont. Ce qui change, c'est que l'allié n'est pas choisi (on le rencontre) et qu'il n'y a pas de paix avec le rival.
+
+| Aujourd'hui (Ceioniens) | Partie mahina |
 |---|---|
-| Deux îles rivales (Sablais, Jadéens), la moitié de notre île chacune | **une seule île, l'île des Écumeurs**, générée pour elle (section 3), au même endroit de la mer que les deux îles d'aujourd'hui. Les petites îles et les îlots restent |
-| Le survol de l'arrivée, puis la carte du choix de l'allié | le survol de l'île repaire, puis une carte d'annonce : « Les Écumeurs · Ils pillent nos côtes », sans choix |
-| « L'or des voisins » (un port, un comptoir chez l'allié) | « Le butin des Écumeurs » : un port chez soi, puis aller voir la crique (le premier pas des éclaireurs). Pas de comptoir : il n'y a personne avec qui commercer |
+| Deux îles rivales (Sablais, Jadéens) | **l'île des Septi** (amie, neuve, section 3) et **l'île des Écumeurs** (le repaire, déjà faite). Selon la question 1, les Septi ont leur île ou un village sur l'île pirate. Les petites îles et les îlots restent |
+| Le survol de l'arrivée, puis la carte du choix de l'allié | le survol des deux îles, puis **une carte de rencontre** : « Les Septi · Les Écumeurs pillent leurs villages », un seul bouton, « Les aider ». Les Septi deviennent l'allié (`diplo.ally`) |
+| « L'or des voisins » (un port, un comptoir chez l'allié) | le même : un port chez soi, un port et un comptoir chez les Septi |
 | La paix ou la guerre | **une seule voie, la guerre** (décision 1). La carte du dénouement disparaît, les chapitres s'enchaînent seuls |
 | Les trois chapitres | les mêmes conditions d'âge, les mêmes étapes de guerre, habillées (section 2) |
-| La concession chez l'allié | **aucune**. La caserne avancée, le chantier naval et l'hôpital de la concession vont sur notre île |
-| La tête de pont chez le rival | la même, sur la plage extérieure de l'île repaire, séparée de la crique par la falaise et un seul passage (une gorge) |
-| La bataille des deux îles | **la bataille du repaire** : la gorge, les remparts de la crique, le port-forteresse, Coque-Noire |
-| La paix des vainqueurs | même carte, deux réponses : « Faire de la crique notre port » (reconstruire : un port franc, un peu d'or chaque jour) ou « Reprendre le butin » (le tribut, doublé). Mêmes chiffres |
-| Les batailles navales | le bras de mer devient **la bataille de la passe** (devant l'entrée de la crique), le blocus devient **le blocus de la crique**. L'escorte du convoi reste, transposée : **escorter des pirogues septi contre les navires pirates**, au Médiéval (section 2, décision 3) |
-| Les visites sur les îles | deux restent, deux changent de lieu (section 2) |
-| Les villes de décor | **le repaire**, modèles neufs (section 3) |
-| Le conflit vivant (deux flottes) | les navires des Écumeurs rôdent et filent vers nos côtes, nos patrouilles les chassent. Après la chute, nos navires marchands vont au port franc |
-| Le panneau « Peuples » | une seule fiche, les Écumeurs : Hostiles jusqu'à la chute, puis Neutres (« notre port ») ou Méfiants (le butin repris) |
+| La concession chez l'allié | **la concession chez les Septi**, mêmes bâtiments (caserne, chantier naval, hôpital alliés), mêmes effets |
+| La tête de pont chez le rival | la même, sur la plage extérieure de l'île des Écumeurs, séparée de la crique par la falaise et la gorge (déjà faite) |
+| La bataille des deux îles | **la bataille du repaire** : la gorge, les remparts de la baie, le port-forteresse, Coque-Noire. Les Septi y combattent à nos côtés |
+| La paix des vainqueurs | même carte, deux réponses : « Faire de la crique un port des Septi » (reconstruire) ou « Rendre le butin aux Septi » (le tribut). Mêmes chiffres (question 3) |
+| Les batailles navales | **la bataille de la passe** (le bras de mer), **le blocus de la crique**. Les pirogues de guerre des Septi s'y joignent, comme la flotte de l'allié aujourd'hui. **L'escorte des pirogues septi**, au Médiéval (décision 3) |
+| Les visites sur les îles | deux chez les Septi, deux chez les Écumeurs (section 2) |
+| Les villes de décor | **le village des Septi** (modèles mahina recolorés, section 3) et **le repaire** (fait) |
+| Le conflit vivant (deux flottes) | les navires des Écumeurs filent vers les côtes des Septi, leurs pirogues fuient ou se défendent, nos patrouilles chassent les pillards |
+| Le panneau « Peuples » | deux fiches : les Septi (Amicaux, puis Alliés) et les Écumeurs (Hostiles jusqu'à la chute, puis Neutres ou Méfiants) |
 | Le monument de la concorde, l'ambassade | absents (ils naissent de la paix) |
 | L'obélisque de la victoire | la cloche du repaire sur son portique de mâts, même effet (décision 4) |
-| Le cosmodrome chez l'allié | sur notre île, comme dans une partie sans archipel |
+| Le cosmodrome chez l'allié | chez les Septi, comme aujourd'hui |
 
 ## 2. Le récit
 
 ### L'arrivée
-« Explorer le monde » : la carte s'agrandit, le film de la traversée (refait pour les Septi par une autre session), puis le survol en direct (`VOY_ACT2`) :
-1. **Le repaire** (7 s) : la caméra longe les falaises, passe l'entrée étroite et découvre la crique, le port sur pilotis, les navires amarrés. Bandeau : « L'île des Écumeurs · Le repaire du capitaine Coque-Noire ».
-2. **Les pillards** (7 s) : trois navires des Écumeurs sortent de la passe et filent vers notre île. Bandeau : « Ils pillent nos côtes · Nos filets, nos pirogues, nos récoltes ».
-3. Le retour au village, sans bandeau.
+« Explorer le monde » : la carte s'agrandit, le film de la traversée des Mahina, puis le survol en direct (`VOY_ACT2`) :
+1. **Les Septi** (7 s) : leur village vu de la mer, les pirogues aux voiles jaunes sur le lagon, puis une barque de pillards qui s'éloigne d'une plage avec des caisses. Bandeau : « Les Septi · Un peuple de pêcheurs de perles ».
+2. **Le repaire** (7 s) : la caméra longe les falaises, passe l'entrée étroite et découvre la crique, la Grande Épave, les navires amarrés. Bandeau : « L'île des Écumeurs · Le repaire du capitaine Coque-Noire ».
+3. **Les pillards** (6 s) : trois navires des Écumeurs sortent de la passe et filent vers l'île des Septi. Bandeau : « Ils pillent les Septi · Leurs filets, leurs pirogues, leurs perles ».
+4. Le retour au village, sans bandeau.
 
-Puis la carte d'annonce (pas de choix) et le chapitre du tutoriel « Le butin des Écumeurs ».
+Puis **la carte de rencontre** : le chef des Septi accueille les Mahina sur sa plage. Depuis des lunes, les Écumeurs volent leurs pirogues, leurs filets et leurs perles. Un seul bouton : « Les aider ». Bannière : « Une alliance ! · Les Septi sont nos amis ». Puis, comme aujourd'hui, le chapitre « L'or des voisins » du tutoriel.
 
-### Les pillages (le fil du récit, avant et pendant les chapitres)
-Dès l'arrivée, les Écumeurs viennent. **Les pillages sont du décor et des nouvelles, jamais une perte** (décision 2) :
-- de temps en temps, un navire des Écumeurs s'approche de notre côte, une chaloupe touche une plage loin du village, des pillards repartent avec des caisses et des filets. Une nouvelle : « Des Écumeurs ont pillé la côte nord ». Rien ne quitte nos stocks ;
-- le panneau des Écumeurs tient **le compte du butin** : ce qu'ils disent avoir pris (filets, pirogues, perles, récoltes), qui monte avec les pillages. C'est ce butin qu'on reprend à la fin ;
-- nos patrouilles (la flotte, si on en a) chassent les navires pillards, comme dans le conflit vivant d'aujourd'hui. Un pillard coulé donne un peu d'or.
+### Les pillages (le fil du récit)
+Dès l'arrivée, les Écumeurs pillent **les Septi**. **Du décor et des nouvelles, jamais une perte pour le joueur** (décision 2) :
+- de temps en temps, un navire des Écumeurs s'approche de l'île des Septi, une chaloupe touche une plage loin de leur village, des pillards repartent avec des caisses et des filets. Une nouvelle : « Les Écumeurs ont pillé un village des Septi ». Rien ne quitte nos stocks ;
+- la fiche des Écumeurs tient **le compte du butin** : ce qu'ils ont pris aux Septi (filets, pirogues, perles), qui monte avec les pillages. C'est ce butin qu'on leur rend à la fin ;
+- nos patrouilles chassent les navires pillards, comme dans le conflit vivant d'aujourd'hui. Un pillard coulé donne un peu d'or.
 
 ### Les trois chapitres (mêmes étapes que la guerre d'aujourd'hui, mêmes chiffres)
 
 | Âge | Titre | Étapes |
 |---|---|---|
-| Médiéval | « La plage des pillards » | les éclaireurs de nuit sur la plage extérieure, la bataille de la passe contre la flotte des Écumeurs, le débarquement, **l'escorte des pirogues** (ci-dessous), tenir le camp (la première sortie des pillards repoussée) |
+| Médiéval | « La plage des pillards » | les éclaireurs de nuit sur la plage extérieure, la bataille de la passe, le débarquement, **l'escorte des pirogues septi** (ci-dessous), tenir le camp |
 | Industriel | « Le blocus de la crique » | le blocus de la crique, la prise du mouillage extérieur (le port), la tour à canons de l'éperon (la tour du rempart), le fort dans la tête de pont |
-| Moderne | « La chute du repaire » | la ville de garnison, puis la bataille du repaire : forcer la gorge, les remparts de la baie et leurs casemates, le port-forteresse sur pilotis où Coque-Noire se bat (le chef de la bataille), son cri (une corne de brume), sa garde qui se rend |
+| Moderne | « La chute du repaire » | la ville de garnison, puis la bataille du repaire : forcer la gorge, les remparts de la baie, le port-forteresse où Coque-Noire se bat (le chef de la bataille), son cri (une corne de brume), sa garde qui se rend |
 
-**L'escorte des pirogues** (décision 3 de l'auteur, 12 déc. 2026 : « on doit escorter des pirogues contre des pirates ») : l'escorte du convoi d'aujourd'hui (`convoy`, [flotte.md](flotte.md)), passée de la paix à la guerre. Au Médiéval, après le débarquement et avant de tenir le camp : trois pirogues septi chargées de vivres et de bois partent de notre port pour le camp de la plage extérieure, et les navires des Écumeurs sortent de la passe pour les prendre. Le camp tient grâce à ce qu'elles apportent. **Mêmes chiffres** que l'escorte d'aujourd'hui : trois marchands (`MERCHANTS`, dessinés ici en pirogues doubles septi de charge), `CONVOY_T` = 96 s, `PIRATES` (3 au Médiéval, 4 après pour une arrivée tardive), `PIRATE_K` = 0,8, les deux cartes (« Serrer le convoi » ou « Éclairer en avant », puis « Repousser », « Leurrer » ou « Payer le passage » à `PAY_GOLD`). Une pirogue arrivée rapporte `MERCHANT_GAIN` = 8 or, et la dernière ne coule jamais. **Une pirogue coulée ne coûte rien** (décision de l'auteur, 12 déc. 2026 : `MERCHANT_LOSS` ne vaut pas dans la version septi). L'escorte des Européens ne change pas. La bataille se pose sur l'eau entre notre port et la plage extérieure (`navalFrame`, sans port allié). Bandeau : « Les pirogues du ravitaillement · Les Écumeurs sortent de la passe ». Le chapitre du Médiéval compte ainsi cinq étapes au lieu de quatre.
+**L'escorte des pirogues septi** (décision 3) : l'escorte du convoi d'aujourd'hui (`convoy`, [flotte.md](flotte.md)), passée dans la guerre. Au Médiéval, après le débarquement et avant de tenir le camp, trois pirogues des Septi chargées de vivres et de bois partent de leur île pour le camp de la plage extérieure. Les navires des Écumeurs sortent de la passe pour les prendre. **Mêmes chiffres** que l'escorte d'aujourd'hui (`MERCHANTS` = 3, `CONVOY_T` = 96 s, `PIRATES`, `PIRATE_K`, les deux cartes, `PAY_GOLD`). Une pirogue arrivée rapporte `MERCHANT_GAIN` = 8 or, la dernière ne coule jamais. **Une pirogue coulée ne coûte rien** (décision de l'auteur, 12 déc. 2026 : `MERCHANT_LOSS` ne vaut pas ici). L'escorte des Européens ne change pas. Bandeau : « Les pirogues des Septi · Les Écumeurs sortent de la passe ».
 
-La victoire : « Le repaire est tombé · Le butin revient aux Septi ». Le butin revient en gerbe dorée sur la place (les mêmes gains qu'aujourd'hui : le compte du butin n'est qu'un habillage), puis la carte des vainqueurs.
+La victoire : « Le repaire est tombé · Le butin revient aux Septi ». La flotte des Septi salue, le butin revient en gerbe dorée (les mêmes gains qu'aujourd'hui), puis la carte des vainqueurs.
 
 Arrivée tardive, bac à sable, sorties ennemies, corps de 25, 30, 35, nouvel essai après `RETRY_DAYS`, bataille toujours gagnable sans ordres : comme aujourd'hui.
 
 ### Les visites sur les îles (Médiéval, facultatives, mêmes effets, `BOON_MAX` inchangés)
 
-| Visite (id) | Aujourd'hui | Partie septi |
+| Visite (id) | Aujourd'hui | Partie mahina |
 |---|---|---|
+| `isleFair` | la foire de nos alliés | **la fête des Septi** : la fête des perles sur leur plage (troquer des étoffes, parier à la course des pirogues) |
+| `isleSmiths` | chez leurs maîtres artisans | **chez leurs maîtres plongeurs** (le savoir-faire garde son effet sur l'équipement) |
 | `isleSpy` | espionner leur port | espionner la crique depuis les falaises |
-| `isleSeeds` | le secret de leurs jardins (acheter ou voler) | la carte des récifs (la racheter à un pillard ou la voler), même dilemme, même effet |
-| `isleFair` | la foire de nos alliés | **le marché des épaves** : sur une petite île, les Écumeurs revendent ce qu'ils ont pris, on y rachète en douce |
-| `isleSmiths` | chez leurs maîtres artisans | **les épaves de la passe** : nos plongeurs remontent du fer et des canons des navires coulés (même effet sur l'équipement) |
+| `isleSeeds` | le secret de leurs jardins (acheter ou voler) | la carte des récifs des Écumeurs (la racheter à un pillard ou la voler), même dilemme, même effet |
 
-## 3. L'île des Écumeurs
-
-**Une île neuve**, générée pour eux : ni l'île d'Orient ni l'île d'Asie. L'ambiance vient d'une capture montrée par l'auteur, prise comme inspiration et redessinée dans le style low-poly du jeu, sans rien recopier.
-
-### Sa forme (le générateur)
-- Une île **haute et ronde**, d'environ 1,3 fois la surface d'une île rivale d'aujourd'hui (décision 5), posée là où sont aujourd'hui les deux îles, tournée vers notre île.
-- **La crique** : une baie profonde au cœur de l'île, d'eau navigable, fermée par une **couronne de hautes falaises de roche grise** couvertes de forêt sur le dessus.
-- **La passe** : une seule entrée, étroite, tournée vers notre île. Deux **éperons rocheux** la gardent.
-- **La plage extérieure** : un replat doux au pied des falaises, côté mer, pour la tête de pont. La falaise la sépare de la crique, avec un seul passage, **la gorge** (la limite d'aujourd'hui, ria ou arête, devient la falaise).
-- Le fond de la crique assez plat pour le port-forteresse.
-- Tout se tire de la graine, d'un générateur à lui, comme la zone d'aujourd'hui. La place est gardée dans la sauvegarde (`World.isles`).
-
-### Ce qu'on y voit (le repaire, modèles neufs, mêmes budgets que les villes de décor)
-- **Le port-forteresse** au fond de la crique : pontons et maisons **sur pilotis**, en bois et en pierre, quais, grues de mât de charge, **des navires amarrés**. Le palais du capitaine en est le cœur : une grande coque noire de goudron échouée et bâtie en dur (la Grande Épave).
-- **Les passerelles de bois** accrochées aux falaises, des escaliers taillés, des cabanes en nid sous les surplombs.
-- **Les tours à canons** sur les éperons de la passe, et **le phare** sur le plus haut.
-- **Les remparts** autour de la baie, de pierre grise et de bordages, avec leurs portes.
-- **Des ruines** sur les hauteurs : un vieux fort écroulé, des murs couverts de lierre.
-- Le drapeau de l'Arête et du Grappin partout, des lanternes, du linge, des tas de butin (caisses, tonneaux, filets, cordages).
-
-**Par âge** (le repaire suit l'âge du village, au moins le Médiéval, comme les villes d'aujourd'hui) :
-- **Médiéval** : bois, pierre sèche, toile, lanternes à huile, couleuvrines sur les éperons, phare à feu de bois ;
-- **Industriel** : tôle rivetée, chaudières qui fument, grue à vapeur, canons de fonte, phare à lentille ;
-- **Moderne** : béton coulé dans la roche, conteneurs en maisons sur les pilotis, projecteurs, batteries côtières, antennes ;
-- **Futuriste** : ferraille et néon vert pâle, drones de récupération, coupole de verre rapiécée sur le palais.
-
-Les lots de la campagne (bastions, batterie du quai, casemates, barbelés, radar) faits à la manière du repaire. Vaincu, le repaire passe par la ruine puis la reconstruction comme les villes d'aujourd'hui. Sur « Faire de la crique notre port », il prend nos drapeaux, nos pirogues et un marché.
-
-On le **voit de loin** : le phare et les éperons dépassent les falaises, et le phare s'allume la nuit.
-
-## 4. Les Écumeurs
-
-**Décisions de l'auteur gardées (11 déc. 2026)** : des pirates **humains**, et leur chef s'appelle **le capitaine Coque-Noire**.
+## 3. Les Septi
 
 ### Qui ils sont
-Un équipage **humain, inventé, mêlé**, venu de tous les rivages, **cartoon** : grosses bottes à revers, têtes rondes, nez forts, barbes en broussaille, ventres ronds ou silhouettes en fil de fer, gestes larges. Leurs habits sont **faits de voiles rapiécées gris-vert et de cordages goudronnés**, leur armure de **butin dépareillé** (une casserole en casque, un seau, un bout de coque en bouclier). Peaux de tons variés et mêlés, sans traits pris à un peuple réel. Un peu ridicules, jamais effrayants pour de vrai.
+Un peuple de **pêcheurs de perles et de passeurs de récifs**, voisins des Mahina par la mer, de la même grande famille de navigateurs, mais pas les mêmes. Paisibles, joueurs, rieurs, ils vivent du lagon : les perles, les nasses, les parcs à poissons de pierre. Ils n'ont pas d'armée, seulement des pirogues de guerre et des guerriers de village : c'est pourquoi les Écumeurs les pillent, et pourquoi ils ont besoin des Mahina. Au combat, ils sont nos alliés, comme les Sablais ou les Jadéens quand on les choisit.
 
-Leur nom : **les Écumeurs** (EN « the Reavers »). Leur chef : **le capitaine Coque-Noire** (EN « Captain Blackhull »), nommé d'après la coque noire de son navire. Leur repaire : **le Repaire de Coque-Noire** (EN « Blackhull's Den »).
+Leur nom : **les Septi** (EN « the Septi », invariable), leur île **l'île des Septi** (EN « the Septi Isle »). Une idée pour le nom, à garder ou non : ils se guident sur **sept étoiles**.
 
-**Coque-Noire** : le plus grand de tous. Long manteau taillé dans des voiles noires goudronnées, bicorne usé (pas de tricorne) à plume grise, barbe noire tressée de cordelettes et de petites lanternes, **un petit canon sanglé sur l'épaule**, un grand sabre. Le même à tous les âges.
+### Leur allure : les modèles mahina, recolorés
+Comme les Marama de la deuxième version (a3978c11) : **aucun modèle neuf**. Leur village prend les modèles mahina de l'âge, posés sur le plan des villes (`townPlan`, le même squelette que les Sablais et les Jadéens), et une table de recoloration à eux (comme `civTint`). Ils se distinguent des Mahina par **leurs couleurs** et **leur blason**.
+
+| Lot du plan | Chez les Septi |
+|---|---|
+| le temple, au centre | le marae de l'âge |
+| le palais, sur le point haut | la résidence du chef (les trois gradins de basalte, les deux poteaux gardiens) |
+| le marché | la place des danses, puis le marché couvert, puis le marché du lagon |
+| le port | le port des pirogues de l'âge, avec des parcs à poissons de pierre |
+| les remparts, les tours, les portes | la palissade du pā et ses plates-formes, puis les murs de la base mahina |
+| les maisons | les maisons mahina de l'âge (douze variantes) |
+| les champs | les tarodières |
+| les repères des âges récents | les bâtiments mahina du même rôle (usine, gare, tour, arcologie-récif) |
+
+Les lots de la campagne chez l'allié (poste de garde, ponton, pont, faubourg, quartier moderne, avenue, mât aux trois drapeaux) au style mahina, la concession aussi.
+
+### Leurs couleurs
+Les Mahina portent le noir et le brun de tapa, la crème, la nacre et le bleu de nuit. Les Septi prennent **l'ocre rouge et le jaune curcuma**, avec le blanc de corail :
+- les voiles des pirogues : **jaune curcuma**, une bande ocre ;
+- les ligatures et les frises de tapa : **ocre rouge** au lieu du noir ;
+- le bleu de nuit des Mahina devient un **vert d'algue** sombre ;
+- pas de turquoise (les Sablais) ni de rouge laqué (les Jadéens).
+
+### Leur blason
+**Sept étoiles en couronne au-dessus d'une vague**, jaune curcuma sur ocre rouge, porté en voile de pirogue comme celui des Mahina ([blason.md](blason.md), formes du Pacifique). C'est leur blason dans les cartes, la fiche et les navires.
+
+### Au combat et en mer
+- **Les guerriers septi** : les troupes mahina de l'âge (frondeurs, guerriers, puis les formes communes), à leurs couleurs.
+- **Leurs navires** : les navires de guerre mahina (`civWarship` : pirogue double de guerre, vapeur à balancier, catamaran à moteur), voiles jaunes et coques à leurs couleurs. Ils se joignent aux batailles navales comme la flotte de l'allié aujourd'hui (le chantier naval de la concession ajoute son navire).
+- Les garde-fous de la bible des Mahina valent pour eux (pas de costume ni de tatouage recopié d'un peuple réel).
+
+## 4. Où vivent les Septi (question 1)
+
+### a. Une île à eux (ma recommandation)
+**Une île neuve**, générée pour eux, à la place de la seconde île d'aujourd'hui, sans reprendre l'île des Sables ni l'île de Jade : une île **basse et verte**, un grand lagon fermé d'un récif, des motu (îlots de sable) sur le récif, une colline au centre. Environ **0,7 fois une île rivale** (la place de deux îles rivales porte alors l'île des pirates, 1,3 fois, et celle des Septi). Leur village est près du lagon, la concession sur la côte tournée vers notre île.
+
+Ce que ça coûte et change :
+- **Vague 1 (l'île des pirates)** : l'île ne prend plus la place des deux îles, mais celle de la première (le nord ou le sud selon la graine). Son générateur reste (`pirateIsle`, `placeCove`, `pirateHeight`), seuls son centre et son rayon bougent. Les tests (`tests/ilePirates.test.ts`) passent de « une île » à « deux îles », le reste se garde. Environ une demi-journée.
+- **Vague 3 (le repaire)** : rien. Son plan se tire de la crique, où qu'elle soit. Les tests restent, la planche se refait.
+- **Le neuf** : le générateur de l'île des Septi (lagon, récif, motu), la recoloration des modèles mahina. Leur zone (la concession) vient du générateur d'aujourd'hui (`zoneSite`, la limite en ria).
+- **Le code des deux îles revient presque tel quel** : un allié (`asie`, les Septi), un rival (`orient`, les Écumeurs), chacun son île, sa zone, sa ville. La concession, la flotte alliée, les soldats alliés, le cosmodrome chez l'allié, les fiches et le conflit vivant marchent déjà ainsi. La vague du récit n'a plus qu'à habiller et à fermer la voie de la paix.
+
+### b. Un village sur l'île pirate
+Un village septi sur la côte opposée au repaire, sous sa coupe. L'île des pirates garde la place des deux îles.
+
+Ce que ça coûte et change :
+- **Vagues 1 et 3** : l'île et le repaire restent, mais l'île doit faire de la place : un replat pour le village de l'autre côté du plateau, une seconde zone (la concession) à côté. Sur une île déjà occupée par la crique, la gorge et la tête de pont, la place manque. L'île grandirait encore, ou tout serait serré.
+- **Le code des deux îles ne marche plus tel quel** : il suppose un peuple par île (`People` par île, `zoneOf`, `townPlans`, les cartes des batailles, le conflit vivant entre deux îles, `allyView`). Deux peuples sur une île, c'est reprendre tous ces endroits, avec le risque de casser l'archipel des Ceioniens. La vague du récit grossit d'au moins deux ou trois jours.
+- **Le récit** y gagne une image forte (le village sous la coupe du repaire, libéré à la fin), mais il perd la mer entre l'ami et l'ennemi, où se jouent les pillages et l'escorte des pirogues.
+
+**Ma recommandation : a.** Elle coûte une demi-journée sur ce qui est fait et remet en marche presque tout le code de l'allié d'aujourd'hui. La b demande de refaire ce code pour un seul cas.
+
+## 5. L'île des Écumeurs (faite, vagues 1 et 3)
+
+**Une île neuve**, générée pour eux, d'environ **1,3 fois une île rivale** (décision 5). L'ambiance vient d'une capture montrée par l'auteur, redessinée dans le style low-poly du jeu, sans rien recopier.
+
+### Sa forme (le générateur, vague 1)
+- Une île **haute et ronde**, un plateau boisé bordé de falaises.
+- **La crique** : une baie profonde au cœur de l'île, d'eau navigable, fermée par une couronne de falaises.
+- **La passe** : une seule entrée, étroite, tournée vers notre île. Deux **éperons rocheux** la gardent.
+- **La plage extérieure** : un replat au pied des falaises, côté mer, pour la tête de pont. La falaise la sépare de la crique, avec un seul passage, **la gorge**.
+- Le fond de la crique a un replat pour le port-forteresse.
+- Détails dans [iles.md](iles.md), « L'île des pirates ».
+
+### Ce qu'on y voit (le repaire, vague 3)
+- **Le port-forteresse** au fond de la crique : le quai de pierre, les pontons, les navires amarrés et à l'ancre, les grues, les cabanes et les tas de butin, la porte de la gorge. Le palais du capitaine est **la Grande Épave**, une grande coque noire échouée et bâtie en dur.
+- **Les maisons sur pilotis** et **les passerelles** au pied des falaises, **les cabanes en nid** au bord du plateau.
+- **Les remparts de la baie** et leurs bastions, **la tour à canons** et **le phare** sur les éperons.
+- **Le vieux fort** écroulé, couvert de lierre, sur les hauteurs.
+- Le drapeau de l'Arête et du Grappin partout, des lanternes, du linge, des écumeurs.
+- **Par âge** : bois, pierre sèche et toile (Médiéval), tôle rouillée et vapeur (Industriel), béton et conteneurs (Moderne), ferraille et néon vert pâle, coupole de verre sur l'épave (Futuriste). Vaincu, il passe par la ruine puis la reconstruction.
+- Détails dans [iles.md](iles.md), « Le repaire ».
+
+Restent à faire avec la guerre : les lots de la campagne à la manière du repaire (bastions, batterie du quai, casemates, barbelés, radar), le repaire repris (« Faire de la crique un port des Septi » : leurs drapeaux, leurs pirogues, un marché), la cloche. Les falaises gardent la couleur craie que le rendu du terrain donne aux pentes basses : la roche grise est une retouche du rendu.
+
+## 6. Les Écumeurs
+
+Des pirates **humains**, et leur chef s'appelle **le capitaine Coque-Noire** (décisions du 11 déc. 2026).
+
+### Qui ils sont
+Un équipage **humain, inventé, mêlé**, venu de tous les rivages, **cartoon** : grosses bottes à revers, têtes rondes, nez forts, barbes en broussaille, gestes larges. Leurs habits sont **faits de voiles rapiécées gris-vert et de cordages goudronnés**, leur armure de **butin dépareillé** (une casserole en casque, un seau, un bout de coque en bouclier). Un peu ridicules, jamais effrayants pour de vrai.
+
+Leur nom : **les Écumeurs** (EN « the Reavers »). Leur chef : **le capitaine Coque-Noire** (EN « Captain Blackhull »). Leur repaire : **le Repaire de Coque-Noire** (EN « Blackhull's Den »).
+
+**Coque-Noire** : le plus grand de tous. Long manteau taillé dans des voiles noires goudronnées, bicorne usé à plume grise, barbe noire tressée de cordelettes et de petites lanternes, **un petit canon sanglé sur l'épaule**, un grand sabre. Le même à tous les âges.
 
 ### Les garde-fous
-- **La colonisation** : pas de galion à croix, pas d'uniforme ni de tricorne de marine, pas de conquistador, pas de pavillon d'un pays réel, pas de chaînes sur des gens, pas de mission. Les Écumeurs ne s'installent pas chez nous : ils pillent et repartent.
+- **La colonisation** : pas de galion à croix, pas d'uniforme ni de tricorne de marine, pas de conquistador, pas de pavillon d'un pays réel, pas de chaînes, pas de mission. Les Écumeurs ne s'installent pas chez les Septi : ils pillent et repartent.
 - **Pas d'enlèvement** : ils volent des choses, jamais des gens.
 - **Pas de costume réel** : ni turban, ni kimono, ni coiffe de plumes, ni sombrero, ni pareu, ni tapa. Tout vient de la mer : toile, cordage, filet, goudron, métal.
-- **Les animaux respectés des Polynésiens** : aucun requin, tortue, raie, baleine, anguille ou pieuvre chez les méchants (dessin, mascotte, drapeau, trophée). Pas de harpon.
-- **Les clichés lourds** : pas de rhum ni de bouteille, pas de crâne, pas de planche, pas de perroquet, pas de jambe de bois ni de crochet. Un bandeau sur l'œil et un foulard suffisent.
-- **Le macabre** : pas d'os, pas de cages pendues. Les vaincus tombent comme les soldats des autres peuples.
+- **Les animaux respectés des Polynésiens** : aucun requin, tortue, raie, baleine, anguille ou pieuvre chez les méchants. Pas de harpon.
+- **Les clichés lourds** : pas de rhum, pas de crâne, pas de planche, pas de perroquet, pas de jambe de bois ni de crochet.
+- **Le macabre** : pas d'os, pas de cages pendues.
 - **Pas de tatouage** chez les Écumeurs.
 
 ### Le drapeau
-Noir délavé, rapiécé, frangé, **une arête de poisson blanche croisée avec un grappin** (« l'Arête et le Grappin »). Pas de crâne. C'est leur blason dans les cartes et le panneau, et le pavillon de leurs navires et du repaire. Le blason pirate de l'escorte d'aujourd'hui (`pirateCrest`) devient celui-là dans une partie septi.
+Noir délavé, rapiécé, **une arête de poisson blanche croisée avec un grappin** (« l'Arête et le Grappin »). Pas de crâne. Leur blason dans les cartes et la fiche, le pavillon de leurs navires et du repaire (déjà dessiné, `lairFlag`). Le blason pirate de l'escorte d'aujourd'hui (`pirateCrest`) devient celui-là dans une partie mahina.
 
 ### Les soldats (une tenue par âge, mêmes statistiques)
-Dans les batailles, l'ennemi prend la forme de notre troupe du même âge (`foeOf`) : seuls le dessin et le nom changent.
+L'ennemi prend la forme de notre troupe du même âge (`foeOf`) : seuls le dessin et le nom changent.
 
 | Âge | Au corps à corps | Au tir |
 |---|---|---|
 | Médiéval | sabreur : gilet de toile goudronnée, sabre courbe, une poêle en bouclier | lanceur de grappins : chapeau mou, rouleau de corde |
-| Industriel | cogneur : maillot rayé gris, bras énormes, une clé de chaudière | tireur au tromblon : manteau de toile cirée |
+| Industriel | cogneur : maillot rayé gris, une clé de chaudière | tireur au tromblon : manteau de toile cirée |
 | Moderne | docker en ciré gris-vert, casque de chantier, gaffe | lanceur d'amarres : fusil lance-amarre, lunettes de plongée |
 | Futuriste | exo-armure de ferraille rivetée, néon vert pâle | canon à rivets sur l'épaule, masque de soudeur |
 
 ### Leurs navires
-Des **épaves rafistolées** : coques faites de plusieurs coques, voiles rapiécées grises et brunes, lanternes, le drapeau. Par âge : brigantin rapiécé, vapeur de tôle dépareillée à roues, vedettes rouillées, hydroglisseurs de ferraille. Aucune silhouette de navire de conquête reconnaissable. La caravelle et le boutre aux voiles noires d'aujourd'hui (`pirateLook`) deviennent le brigantin rapiécé dans une partie septi.
+Des **épaves rafistolées** : brigantin rapiécé, vapeur de tôle à roues, vedettes rouillées, hydroglisseurs de ferraille (ceux du repaire sont déjà dessinés, `models/pirate.ts`). La caravelle et le boutre aux voiles noires d'aujourd'hui (`pirateLook`) deviennent le brigantin rapiécé dans une partie mahina.
 
-## 5. Les textes et la musique
+## 7. Les textes et la musique
 
-Tous par `tr()` ou `localize`, l'anglais dans `src/i18n/en/` ([traduction.md](traduction.md)), **pas de « ; »**. Les textes de l'archipel ont une version « île des pirates », choisie d'après la carte de la partie (section 6), pas d'après le peuple joué.
+Tous par `tr()` ou `localize`, l'anglais dans `src/i18n/en/` ([traduction.md](traduction.md)), **pas de « ; »**. Les textes de l'archipel ont une version « île des pirates », choisie d'après la carte de la partie (section 8), pas d'après le peuple joué.
 
-| Aujourd'hui | Partie septi (FR) | EN |
+| Aujourd'hui | Partie mahina (FR) | EN |
 |---|---|---|
-| les deux îles, l'île des Sables, l'île de Jade | l'île des Écumeurs | the Reavers' Isle |
-| les Sablais, les Jadéens | les Écumeurs | the Reavers |
+| l'île de Jade, les Jadéens (l'allié possible) | l'île des Septi, les Septi | the Septi Isle, the Septi |
+| l'île des Sables, les Sablais (le rival possible) | l'île des Écumeurs, les Écumeurs | the Reavers' Isle, the Reavers |
 | la ville rivale, le palais | le repaire, la Grande Épave | the den, the Great Hulk |
 | le chef rival | le capitaine Coque-Noire | Captain Blackhull |
 | la bataille des deux îles | la bataille du repaire | the battle of the den |
 | le bras de mer | la passe | the pass |
 | le port de l'île (bataille) | le mouillage extérieur | the outer anchorage |
 | la tour du rempart | la tour à canons de l'éperon | the spur gun tower |
-| reconstruire leur ville, le tribut | faire de la crique notre port, reprendre le butin | make the cove our port, take back the plunder |
+| reconstruire leur ville, le tribut | faire de la crique un port des Septi, rendre le butin aux Septi | make the cove a Septi port, return the plunder to the Septi |
 
 La musique : rien d'obligatoire. Pour un air pirate dans les batailles contre les Écumeurs, la sélection reste (Kevin MacLeod, CC BY 4.0, rien de téléchargé) : [Netherworld Shanty](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Netherworld%20Shanty.mp3), [Celtic Impulse](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Celtic%20Impulse.mp3), [Mischief Maker](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Mischief%20Maker.mp3).
 
-## 6. La sauvegarde
+## 8. La sauvegarde
 
-- **Un champ nouveau**, la sorte d'archipel, posé une fois pour toutes par `expandWorld` : par exemple `isles.kind = 'pirates'` dans une partie septi, absent ailleurs. C'est lui, pas le peuple, qui dit quelle carte et quels textes on voit.
-- Absent (toutes les parties d'aujourd'hui, et **les parties septi déjà dans l'archipel**) : les deux îles rivales, la partie se recharge à l'identique.
-- L'île des Écumeurs garde, dans le code, la place d'un rival (`orient`), pour que la campagne, `camp`, `battle`, `retry`, `victors` et `wonAt` se relisent sans conversion. `ally` reste vide, `path` vaut toujours la guerre, `games` et les champs de la paix gardent leur valeur par défaut.
-- Le compte du butin se déduit des jours écoulés depuis l'arrivée (pas de champ), ou un petit compteur avec une valeur par défaut nulle.
-- Tests : une partie septi pirate au milieu de la campagne se recharge à l'identique. Une partie septi sans le champ garde ses deux îles. Une carte pirate a une crique navigable reliée à la mer par la passe, une plage extérieure, et la gorge comme seul passage terrestre entre les deux.
+- **La sorte d'archipel** (`isles.kind = 'pirates'`, déjà faite) est posée une fois pour toutes par `expandWorld`, dans une partie mahina, l'interrupteur ouvert. C'est elle, pas le peuple, qui dit quelle carte et quels textes on voit. **Aucune partie n'a ce champ aujourd'hui** (l'interrupteur est fermé) : son sens peut changer (deux îles au lieu d'une) sans conversion.
+- Absent (toutes les parties d'aujourd'hui, et les parties mahina déjà dans l'archipel) : les deux îles rivales, la partie se recharge à l'identique.
+- Les places gardent leur sens de code : `orient` est l'île des Écumeurs, `asie` celle des Septi. `diplo.ally` vaut `asie` dès la rencontre, `path` vaut toujours la guerre. `camp`, `battle`, `retry`, `victors`, `wonAt` se relisent sans conversion. Les champs de la paix gardent leur valeur par défaut.
+- Le compte du butin se déduit des jours écoulés depuis l'arrivée (pas de champ).
+- Tests : une partie mahina pirate au milieu de la campagne se recharge à l'identique. Une partie mahina sans le champ garde ses deux îles d'aujourd'hui. Une carte pirate a une crique navigable reliée à la mer par la passe, une plage extérieure, la gorge, et (option a) l'île des Septi avec sa concession.
 
-## 7. Les vagues
+## 9. Les vagues et les questions
 
-Tout derrière un interrupteur (`PIRATE_ISLE`, faux) jusqu'à la dernière vague. Chaque vague se fusionne seule, finit avec `npx tsc --noEmit` et `npx vitest run` verts, sa planche montrée à l'auteur, une seconde passe de détails.
+Tout derrière l'interrupteur (`PIRATE_ISLE`, faux) jusqu'à la dernière vague. Chaque vague se fusionne seule, finit avec `npx tsc --noEmit` et `npx vitest run` verts, sa planche montrée à l'auteur, une seconde passe de détails.
 
-1. **L'île** : le générateur (crique, falaises, passe, éperons, plage extérieure, gorge), la sorte d'archipel dans la sauvegarde, la tête de pont posée dessus. Critère de fin : captures de cinq graines, la crique toujours navigable, la passe et la gorge toujours ouvertes, images par seconde comme l'archipel d'aujourd'hui.
-   **Faite le 12 déc. 2026** (détails dans [iles.md](iles.md), « L'île des pirates ») : `archLayout(seed, n, 'pirates')`, `pirateIsle`, `placeCove`, `pirateHeight`, `deepenCove`, `nearCove` dans `world/archipelago.ts` ; `isleKindFor` et l'interrupteur `PIRATE_ISLE` (faux) ; la sorte gardée dans `isles.kind`, relue par `readIsleKind`. Tests : `tests/ilePirates.test.ts` (cinq graines). L'île ne change pas avec l'âge tant que le repaire (vague 3) n'est pas fait. Pas encore fait : la mesure des images par seconde. Vu en jeu (partie fabriquée, interrupteur forcé) : la carte de l'allié et le survol parlent encore des Sablais et des Jadéens, c'est la vague 2.
-2. **Le récit et les règles** : la voie unique, les étapes et leurs textes, l'escorte des pirogues passée dans la guerre, la carte d'annonce, les pillages en décor et en nouvelles, le compte du butin, le panneau à une fiche, les visites déplacées, le cosmodrome sur notre île, en français et en anglais. Critère de fin : les tests d'équilibre (`batailleArchipel`, `campagneIle`, `batailleNavale`, `saga`) verts avec la carte pirate, aucun texte ne parle d'allié, de Sablais ou de Jadéens.
-3. **Le repaire** : port-forteresse sur pilotis, Grande Épave, passerelles, tours, phare, remparts, ruines, par âge, avec ruine et reconstruction. Critère de fin : planche par âge et par état, budgets de triangles.
-   **Faite le 12 déc. 2026, avant la vague 2, à la demande de l'auteur** (détails dans [iles.md](iles.md), « Le repaire ») : le plan dans `world/pirateLair.ts`, les modèles dans `render/models/pirate.ts`, la vue dans `render/pirateLair.ts`. Le repaire suit l'âge (Médiéval au Futuriste), passe par la ruine puis la reconstruction après la victoire, et s'allume la nuit. Tests : `tests/repairePirates.test.ts`. Pas encore faits : les lots de la campagne à la manière du repaire (bastions, batterie du quai, casemates, barbelés, radar) et « Faire de la crique notre port », qui suivent la guerre (vagues 2 et 4), et la cloche (décision 4, vague 2). Les falaises de la crique gardent la couleur craie des pentes basses du rendu du terrain, pas encore la roche grise de la bible.
-4. **L'équipage et les navires** : les tenues par âge, Coque-Noire, les navires, le conflit vivant (pillards et patrouilles). Critère de fin : planche des soldats avec deux soldats septi pour l'échelle, la bataille du repaire en jeu, images par seconde égales à celles de la bataille des deux îles.
-5. **L'arrivée et l'ouverture** : le survol, l'interrupteur ouvert. Critère de fin : un essai complet en jeu, son coupé (skill `essai-en-jeu`), d'« Explorer le monde » à la chute du repaire, et une partie européenne qui n'a pas bougé.
+1. **L'île des pirates** : **faite le 12 déc. 2026** (`tests/ilePirates.test.ts`). Avec l'option a, une retouche : l'île passe à la place d'une seule île rivale.
+2. **L'île des Septi** (option a) : son générateur (lagon, récif, motu), sa zone, son village en modèles mahina recolorés, leurs couleurs, leur blason. Critère de fin : planche du village par âge, captures de cinq graines, budgets comme les villes d'aujourd'hui.
+3. **Le repaire** : **fait le 12 déc. 2026** (`tests/repairePirates.test.ts`), à revoir en planche après la retouche de la vague 1.
+4. **Le récit et les règles** : la carte de rencontre, la voie unique, les étapes et leurs textes, l'escorte des pirogues septi, les pillages en décor et en nouvelles, le compte du butin, les deux fiches, les visites, la carte des vainqueurs, la cloche, les lots de la campagne au repaire, en français et en anglais. Critère de fin : les tests d'équilibre (`batailleArchipel`, `campagneIle`, `batailleNavale`, `saga`) verts avec la carte pirate, aucun texte ne parle de Sablais ou de Jadéens.
+5. **L'équipage et les navires** : les tenues des Écumeurs par âge, Coque-Noire, leurs navires, les guerriers et les pirogues septi à leurs couleurs, le conflit vivant. Critère de fin : planche des soldats avec deux soldats mahina pour l'échelle, la bataille du repaire en jeu, images par seconde égales à celles de la bataille des deux îles.
+6. **L'arrivée et l'ouverture** : le survol, l'interrupteur ouvert. Critère de fin : un essai complet en jeu, son coupé, d'« Explorer le monde » à la chute du repaire, et une partie européenne qui n'a pas bougé.
 
-## 8. Les décisions de l'auteur
+**Les questions à l'auteur** :
+1. **Où vivent les Septi ?** (a) une île à eux, neuve, à la place de la seconde île, ou (b) un village sur l'île pirate. **Ma recommandation : a** (section 4).
+2. **Leur allure** : les modèles mahina recolorés en ocre rouge et jaune curcuma, et le blason des sept étoiles au-dessus d'une vague (section 3) ? **Ma recommandation : oui.**
+3. **La carte des vainqueurs** : « Faire de la crique un port des Septi » (reconstruire) ou « Rendre le butin aux Septi » (le tribut), mêmes chiffres qu'aujourd'hui ? **Ma recommandation : oui**, les deux réponses tournées vers nos amis.
 
-Toutes tranchées le 12 déc. 2026. Il ne reste aucune question ouverte.
+## 10. Les décisions de l'auteur
 
-1. **Une seule voie : la guerre.** Pas de voie douce. La fin garde son côté doux avec « Faire de la crique notre port ».
-2. **Les pillages ne coûtent rien** : du décor et des nouvelles, un compte du butin qu'on reprend à la fin, et un peu d'or par pillard coulé.
-3. **L'escorte du convoi est gardée, transposée** : on escorte des pirogues septi contre les navires pirates. Placée au Médiéval, entre le débarquement et tenir le camp, avec les mêmes chiffres que l'escorte d'aujourd'hui (section 2), sauf un : **une pirogue coulée ne coûte pas 10 or** (« on la retire », 12 déc. 2026). Chaque pirogue arrivée rapporte toujours 8 or. Ma recommandation était de laisser partir l'escorte.
+Toutes du 12 déc. 2026, gardées dans cette version :
+1. **Une seule voie : la guerre.**
+2. **Les pillages ne coûtent rien** : du décor et des nouvelles, un compte du butin, un peu d'or par pillard coulé.
+3. **L'escorte des pirogues** est gardée, au Médiéval, mêmes chiffres, **sans perte d'or** pour une pirogue coulée (« on la retire »). Chaque pirogue arrivée rapporte 8 or. L'escorte des Européens ne change pas.
 4. **La cloche du repaire** à la place de l'obélisque de la victoire, même effet.
-5. **L'île fait environ 1,3 fois une île rivale** d'aujourd'hui.
+5. **L'île des pirates fait environ 1,3 fois une île rivale**, avec son repaire.
 6. **Les noms** : les Écumeurs, le capitaine Coque-Noire, le Repaire de Coque-Noire, la Grande Épave, la passe, la gorge.
+7. **Un peuple ami, les Septi**, qu'on aide parce que les pirates les pillent. **Notre peuple reste les Mahina.**
 
-## 9. Les retours de l'auteur
+## 11. Les retours de l'auteur
 
 - 11 déc. 2026, première version (les Enfers habillés en Mer d'Ombre) : abandonnée. « On laisse les enfers tels quels. »
 - 11 déc. 2026, deuxième version (a3978c11 : les Marama, nos cousins, et les Écumeurs à la place des deux îles, deux voies) : abandonnée. « Il faut réinventer le truc, on fait une seule île pirate un peu comme dans Anno […] les pirates volent et pillent. Ils doivent avoir une île dans leur DA aussi, pas reprendre les îles d'avant. »
-- Ce qui reste des décisions du matin :
-  - les pirates humains (1) et le nom de Coque-Noire (4) : **gardés** ;
-  - le bâton du fondateur dessiné en bâton d'orateur (2) : **vaut toujours**, mais relève de la bible du peuple. Le travail jeté (le bâton et ses six monuments) est hors du dépôt, dans les notes du manager (`vague1-abandonnee/`) ;
-  - le portail et la fin habillés (3), le film de la chute du capitaine aux Enfers (5), la cloche et la forge des épaves aux Enfers (8) : **ne valent plus**. La cloche se transpose en trophée de la guerre aux pirates (décision 4) ;
-  - ouvrir les Septi à tous après la vague 1 (6) : à revoir, les pirates ne bloquant plus rien (une partie septi sans eux a l'archipel d'aujourd'hui) ;
-  - la musique (7) : la sélection reste, pour les batailles seulement.
-- 11 déc. 2026, le nom du peuple : « les Mahina, on les renomme en Septi ». Les Septi (EN « the Septi »), le code garde `polynesiens`.
-- 12 déc. 2026, les six questions de la troisième version : la guerre seule, des pillages sans perte, l'escorte des pirogues gardée (« on doit escorter des pirogues contre des pirates »), la cloche du repaire en trophée, une île d'environ 1,3 fois une île rivale, les noms gardés. Bible validée, prête pour la vague 1.
-- 12 déc. 2026, la perte de l'escorte des pirogues : « on la retire ». Une pirogue coulée ne coûte plus 10 or dans la version septi, une pirogue arrivée rapporte toujours 8 or. L'escorte des Européens ne change pas.
+- Ce qui reste des décisions du 11 déc. au matin : les pirates humains et le nom de Coque-Noire, **gardés**. Le bâton du fondateur relève de la bible du peuple (le travail jeté est dans les notes du manager, `vague1-abandonnee/`). Le portail, la fin, le film et la forge aux Enfers **ne valent plus**. La cloche devient le trophée de la guerre aux pirates.
+- 12 déc. 2026, la troisième version (une seule île, pas d'allié) : validée, avec les six décisions. Vague 1 faite, puis la vague 3 à la demande de l'auteur.
+- 12 déc. 2026, l'escorte : « on la retire ». Une pirogue coulée ne coûte plus 10 or.
+- 12 déc. 2026, la correction du nom : le renommage des Mahina en Septi était un malentendu. **Notre peuple reste les Mahina.** Les Septi sont **un peuple ami** : « remettre un peuple ami, les Septi, dans l'histoire de l'île pirate. Il leur faut une île à eux, ou un village sur l'île pirate (…) car on va les aider vu qu'ils se font piller et tout ». D'où cette quatrième version.
