@@ -17,7 +17,7 @@ import { rocketGeo, ROCKET_H, ROCKET_R, RocketKind } from './rocket';
 import { SPACEPAD, sharkGeometry, sharkSwim, crocodile, tentacle, krakenHead, harpoon } from './models';
 import { makeBeast } from './beasts';
 import { mahina } from '../sim/missionsMahina';
-import { doubleHull } from './models/civShips';
+import { doubleHull, warCanoe } from './models/civShips';
 import { Fr } from './models/mahina/kit';
 import { Building, sizeOf } from '../build/catalog';
 import { FloatIsles, FLOAT_LAND, FLOAT_BACK } from './floatIsles';
@@ -281,9 +281,15 @@ const BOAT_MAKE: Record<BoatKind, (p: Parts) => void> = {
  */
 const pahiGeo = () => geo('boat:pahi', (p) => { doubleHull(new Fr(p), 'ride'); });
 const isPahi = (kind: BoatKind) => kind === 'sail' && mahina();
-export const boatGeo = (kind: BoatKind = 'rowboat') => (isPahi(kind) ? pahiGeo() : geo(`boat:${kind}`, BOAT_MAKE[kind]));
-/** La galère de guerre (partagée avec la traversée vers l'île du portail, voir `isleFerry`) */
-export const galleyGeo = () => boatGeo('galley');
+/**
+ * La pirogue double de guerre des Mahina (`warCanoe` de `civShips.ts`), à la place de la galère : dans le repère et à la taille
+ * de la galère (mêmes sièges, même échelle). `big` : celle du Médiéval, à deux voiles et à case de pont
+ */
+const wakaGeo = (big: boolean) => geo(`boat:waka${+big}`, (p) => { warCanoe(new Fr(p), big); });
+/** Le bateau d'une sorte ; `big` : l'âge de la troupe a atteint le Médiéval (seule la pirogue de guerre mahina en change) */
+export const boatGeo = (kind: BoatKind = 'rowboat', big = false) => (isPahi(kind) ? pahiGeo() : kind === 'galley' && mahina() ? wakaGeo(big) : geo(`boat:${kind}`, BOAT_MAKE[kind]));
+/** La galère de guerre (partagée avec la traversée vers l'île du portail, voir `isleFerry`) ; `big` : dès le Médiéval */
+export const galleyGeo = (big = false) => boatGeo('galley', big);
 /** Hauteur du siège des passagers au-dessus de l'eau selon l'embarcation, et haut de la cheminée du vapeur (pour sa fumée) */
 const BOAT_SEAT: Record<BoatKind, number> = { canoe: 0.0, rowboat: 0.03, sail: 0.05, steam: 0.06, launch: 0.06, hover: 0.07, galley: 0.05 };
 /**
@@ -744,7 +750,13 @@ const chestGeo = () => geo('chest', (p) => { p.box(0.09, 0.05, 0.06, 0, 0, 0, 0x
 /** Une ancre de fer */
 const anchorGeo = () => geo('anchor', (p) => { p.box(0.012, 0.11, 0.012, 0, 0, 0, 0x4a4e58); p.box(0.05, 0.01, 0.012, 0, 0.085, 0, 0x4a4e58); p.box(0.08, 0.012, 0.012, 0, 0.004, 0, 0x4a4e58); for (const x of [-0.04, 0.04]) p.cone(0.012, 0.03, 4, x, 0.01, 0, 0x4a4e58); });
 /** Un bouclier rond (les boucliers levés) */
-const roundShieldGeo = () => geo('rshield', (p) => { p.add(new THREE.CylinderGeometry(0.04, 0.04, 0.008, 10).rotateX(Math.PI / 2), 0, 0.04, 0, TEAM_EMBLEM); });
+const roundShieldGeo = () => (mahina() ? matShieldGeo() : geo('rshield', (p) => { p.add(new THREE.CylinderGeometry(0.04, 0.04, 0.008, 10).rotateX(Math.PI / 2), 0, 0.04, 0, TEAM_EMBLEM); }));
+/** Chez les Mahina, le bouclier est un pavois de pandanus tressé, haut et étroit, bordé de rouge, la bande du blason au milieu */
+const matShieldGeo = () => geo('rshieldM', (p) => {
+  p.box(0.05, 0.09, 0.006, 0, 0, 0, 0xcdb27a);
+  for (const y of [0.002, 0.084]) p.box(0.054, 0.008, 0.008, 0, y, 0, 0x9a3b26);
+  p.box(0.052, 0.018, 0.008, 0, 0.036, 0, TEAM_EMBLEM);
+});
 /** Une table basse et ronde, ou longue (les pourparlers) */
 const tableGeo = (round: boolean) => geo(`table${+round}`, (p) => { if (round) p.cyl(0.14, 0.14, 0.012, 14, 0, 0.07, 0, 0xb08458); else p.box(0.32, 0.012, 0.11, 0, 0.07, 0, 0xb08458); for (const [x, z] of round ? [[0.08, 0], [-0.08, 0], [0, 0.08], [0, -0.08]] : [[0.13, 0.04], [-0.13, 0.04], [0.13, -0.04], [-0.13, -0.04]]) p.box(0.012, 0.07, 0.012, x, 0, z, 0x6a4a34); });
 /** Un gâteau à trois étages */
@@ -1105,6 +1117,8 @@ export class ExpeditionScene {
   private volley = 0;
   /** l'embarcation de l'âge (pirogue, barque, voilier, vapeur, vedette, hydroglisseur, galère de guerre) */
   private boatKind: BoatKind = 'rowboat';
+  /** la troupe a atteint le Médiéval : la pirogue de guerre mahina a deux voiles et sa case de pont */
+  private bigBoat = false;
   /** l'expédition prend la mer : sa barque file bien plus loin que la rive, sur l'eau profonde, et revient au bout du travail */
   private offshore = false;
   /**
@@ -1248,6 +1262,7 @@ export class ExpeditionScene {
     this.ray = this.story === 'stag' && mahina();
     this.offshore = !!a.sea;
     this.boatKind = boatKindFor(a.age, this.story === 'megalodon' || this.story === 'kraken' || this.story === 'portal');
+    this.bigBoat = a.age >= 2;
     let kind = this.ray ? 'boat' : BEHAVIOR[this.story] ?? 'camp';
     // le volcan gagné à pied : pas de barque, l'équipe monte depuis le pied du cône
     if (VOLCANIC.has(this.story) && !a.sea) { kind = 'volcano'; this.volcanoSite(a, [cx, cz]); }
@@ -3860,7 +3875,7 @@ export class ExpeditionScene {
         l.o.visible = Math.abs(l.u) < r * 0.85;
       }
       // en barque : elle traverse l'eau haute
-      if (s.pick === 1 && !boat && wat) boat = this.sPut(s, boatGeo(this.boatKind), wx, wz, Math.atan2(ux, uz));
+      if (s.pick === 1 && !boat && wat) boat = this.sPut(s, boatGeo(this.boatKind, this.bigBoat), wx, wz, Math.atan2(ux, uz));
       if (boat) { const k = Math.min(1, s.after / 6); boat.position.set(wx + ux * (k - 0.5) * 1.6, sheet.position.y + 0.01, wz + uz * (k - 0.5) * 1.6); }
       return high || rise > 0.002;
     };
@@ -4551,7 +4566,7 @@ export class ExpeditionScene {
     const dx = wx - bx, dz = wz - bz, d = Math.max(0.01, Math.hypot(dx, dz));
     // le bateau, plus long que son modèle (`BOAT_SCALE`), mouille d'autant plus loin du bord, en eau assez profonde : sa poupe
     // ne monte pas sur la grève
-    const g0 = boatGeo(this.boatKind);
+    const g0 = boatGeo(this.boatKind, this.bigBoat);
     if (!g0.boundingBox) g0.computeBoundingBox();
     const extra = ((g0.boundingBox!.max.z - g0.boundingBox!.min.z) / 2) * (this.boatScale() - 1);
     for (let k = 0.1; k <= extra + 0.01; k += 0.1) { const x = wx + (dx / d) * 0.1, z = wz + (dz / d) * 0.1; if (this.depth(x, z) === null) break; wx = x; wz = z; }
@@ -4604,7 +4619,7 @@ export class ExpeditionScene {
       }
     }
     const hullOf = () => {
-      const obj = new THREE.Group(), hull = new THREE.Mesh(boatGeo(this.boatKind), mats.body);
+      const obj = new THREE.Group(), hull = new THREE.Mesh(boatGeo(this.boatKind, this.bigBoat), mats.body);
       hull.castShadow = true;
       obj.add(hull);
       // la chasse armée : des galères plus grandes
@@ -6104,7 +6119,7 @@ export class ExpeditionScene {
     const rough = this.rough, heading = yaw + Math.sin(t * 0.4) * 0.15 * calm + Math.sin(t * 3.1) * 0.2 * rough + (main ? nd.yaw : 0);
     // (plus long que son modèle, voir `BOAT_SCALE` : si sa proue ou sa poupe touche le fond, au quai surtout, il recule d'autant
     // le long de son axe, d'une demi-longueur au plus)
-    const g0 = boatGeo(this.boatKind);
+    const g0 = boatGeo(this.boatKind, this.bigBoat);
     if (!g0.boundingBox) g0.computeBoundingBox();
     const hl = Math.max(g0.boundingBox!.max.z, -g0.boundingBox!.min.z) * obj.scale.x * 0.9, hx = Math.sin(heading), hz = Math.cos(heading);
     const ground = (x: number, z: number) => { const cx = Math.floor(x), cz = Math.floor(z); return !this.world.inCells(cx, cz) || this.world.hAt(x, z) > level - 0.02; };

@@ -74,6 +74,8 @@ export class IsleFerry {
   private carried = new WeakSet<object>();
   private army: unknown = null;
   private isle = new Map<number, TroopKind>();
+  /** l'âge du village : la pirogue de guerre mahina grandit au Médiéval (`galleyGeo`) */
+  private age = 0;
 
   constructor(private world: World) {}
 
@@ -86,6 +88,7 @@ export class IsleFerry {
 
   /** Une image : les nouveaux passagers (recrues, renvoyés), puis les galères en route */
   update(dt: number, war: War, age: number) {
+    this.age = age;
     if (war.active) this.watch(war, age);
     for (let i = this.trips.length - 1; i >= 0; i--) if (!this.step(this.trips[i], dt)) this.drop(i);
   }
@@ -124,7 +127,7 @@ export class IsleFerry {
   private start(home: boolean, drive: (() => number | null) | null, cargo: boolean): Trip | null {
     const route = this.path();
     if (!route || this.trips.length >= MAX_TRIPS) return null;
-    const boat = new THREE.Group(), hull = new THREE.Mesh(galleyGeo(), mats.body);
+    const boat = new THREE.Group(), hull = new THREE.Mesh(galleyGeo(this.age >= 2), mats.body);
     hull.castShadow = true;
     boat.add(hull);
     boat.scale.setScalar(0.001);
