@@ -13,6 +13,8 @@ Le manager ne code pas les gros chantiers : il les confie, vérifie et fusionne.
 
 **La copie de travail** part de `dev` : passer `source_branch: "dev"` à `start_session`. Sans ce réglage, l'application la coupe de `master`, la branche par défaut du dépôt, qui n'a que ce qui est en ligne (arrivé le 10 déc. 2026, avec 757 commits de retard). Quand la proposition passe par une carte (« offer »), on ne peut pas le régler : écrire alors dans le brief de commencer par `git reset --hard dev`, tant que rien n'est commité.
 
+**Le modèle** (`model` de `start_session`) : le manager le choisit lui-même, le moins cher qui suffit, sans demander à l'auteur. Sonnet pour la routine (textes, traductions, renommages, petits correctifs, relectures), le plus fort pour les modèles 3D, les mécaniques et la conception. Une ligne dans l'annonce de la session le dit (« sur Sonnet, c'est de la routine »). Une session de routine qui bute sur un problème difficile : la renouveler sur le modèle fort.
+
 **Le brief** (`mcp__ccd_session__start_session`, dans sa propre copie de travail) contient :
 - le but, en une ou deux phrases, et ce qui est déjà décidé avec l'auteur ;
 - les fichiers ou le système concerné, et le fichier `docs/` à lire d'abord ;
