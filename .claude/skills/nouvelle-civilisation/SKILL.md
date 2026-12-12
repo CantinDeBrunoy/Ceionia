@@ -59,6 +59,16 @@ Une image par âge, tous les bâtiments déjà faits côte à côte, avec deux b
 - **La musique** (`docs/audio.md`), si l'auteur le souhaite : des morceaux par âge au caractère du peuple.
 - **La mesure d'audience** : le peuple joué dans le signal de partie et la fiche du bo (`docs/mesure-audience.md`, carte de confidentialité).
 
+## 5 bis. Les expéditions (trier avant la première vague)
+Leçon des Mahina : les trous des expéditions se sont trouvés un par un, aux essais de l'auteur. Faire ce tri d'un coup, dans la bible, et le faire valider :
+- **Le tri** : chaque mission de `src/sim/missions.ts` est **universelle** (même histoire, seulement les personnages et les navires du peuple), **à adapter** (même règle, autre histoire : `MAHINA_RETOLD`, `MAHINA_SWAPPED` de `missionsMahina.ts`) ou **réservée** à un peuple (ni mission ni bâtiment chez l'autre, comme les jongleurs et le cirque chez les Mahina). L'auteur tranche.
+- **Pour chaque mission à adapter** : le texte FR et EN, l'icône, le **diorama** (`dio-{id}-{peuple}.webp`, skill `images-flow`), la **scène 3D** (`expeditionScenes.ts`) et les noms que sa carte débloque (un bâtiment européen cité par son nom est un oubli).
+- **Les universelles aussi** ont besoin d'un diorama du peuple : les originales montrent des Européens (habits, galères, maisons).
+- **Les bandeaux** de la fenêtre Expéditions, un par âge et par peuple (`expBanner`).
+- **Les voies du scénario** : une mission de paix n'a pas de sens face à un ennemi sans paix possible (émissaires, ambassade, candidature des Jeux sur la carte pirate).
+- **Les restes européens à chercher** : bateaux de rivière et d'expédition, chevaux (cavalerie, charrettes, éclaireurs), mot « galère » dans les textes, flèches tirées par des bâtiments qui devraient tirer des boulets.
+- **Un test** qui vérifie que chaque id de `MAHINA_DIO` (ou son équivalent) a son fichier.
+
 ## 6. Le test de couverture
 Un test (`tests/civ-<peuple>.test.ts`) qui, pour chaque sorte et chaque âge où elle existe :
 - construit le modèle du peuple sans erreur, sous le budget de triangles de sa taille (3 000 en 1 × 1, 4 500 en 2 × 2, 6 500 en 3 × 3) ;

@@ -38,6 +38,8 @@ Revenir à `preset: "desktop"` à la fin.
 ## 4. Les images par seconde
 L'auteur parle en **images par seconde**, jamais en millisecondes : la moyenne, la part sous 50 et sous 30, et le pire 1 %. Mesurer dans une situation chargée (village avancé, vue large), pas sur une carte vide.
 
+**Le panneau doit être affiché** pendant la mesure (`tabs_context` le dit). Caché, le navigateur freine la page et les chiffres ne valent rien (arrivé le 12 déc. 2026 : 28 images par seconde mesurées au lieu d'environ 90).
+
 ## 5. Ranger
 - Fermer l'onglet (`tabs_close`) et arrêter le serveur (`preview_stop`) dès qu'ils ne servent plus.
 - Ne jamais retoucher le code pendant qu'un onglet de jeu est ouvert sur un serveur qui recharge.
