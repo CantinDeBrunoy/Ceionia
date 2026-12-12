@@ -15,9 +15,15 @@ export const MISSION_DIO = new Set([
 ]);
 /**
  * Les missions dont les Mahina ont leur propre diorama (`dio-{id}-mahina.webp`) : les cinq expéditions remplacées (bible
- * `docs/civ-polynesiens.md`, section 10). Les autres gardent celui des Européens
+ * `docs/civ-polynesiens.md`, section 10), puis les 34 du 12 déc. 2026. Les autres (les jongleurs, la paix, les visites des
+ * îles) gardent celui des Européens
  */
-export const MAHINA_DIO = new Set(['mammoth', 'dragon', 'stag', 'wolf', 'caravel']);
+export const MAHINA_DIO = new Set([
+  'mammoth', 'dragon', 'stag', 'wolf', 'caravel',
+  'allywar', 'ascent', 'berries', 'brewer', 'coal', 'colony', 'eruption', 'fishing', 'flight', 'flint', 'galleon', 'games',
+  'herd', 'honey', 'horses', 'kraken', 'megalodon', 'mine', 'moon', 'motorcar', 'obsidian', 'oil', 'portal', 'pugilat',
+  'railway', 'reef', 'rocket', 'seafarm', 'seeds', 'spice', 'springs', 'stars', 'summit', 'trawl',
+]);
 
 /**
  * Les visites dont la carte pirate a son propre diorama (`dio-{id}-pirates.webp`) : la fête des perles, les maîtres plongeurs,
