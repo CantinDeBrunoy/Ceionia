@@ -4,11 +4,11 @@
  * sont dans src/i18n/en/*.ts, clé = texte français tel qu'il est écrit dans le catalogue. Pour localiser un champ de plus,
  * l'ajouter ici (une ligne), sans toucher aux fichiers de données.
  */
-import { localize, tr } from './index';
+import { bothOf, localize, tr } from './index';
 import { KINDS, AGES, SEASONS, BUILD_CATS, BUILD_SUBS } from '../build/catalog';
 import { MISSIONS } from '../sim/missions';
 import { EVENTS } from '../sim/events';
-import { civMission, mahina, MAHINA_EVENTS, MAHINA_SWAPPED } from '../sim/missionsMahina';
+import { civMission, mahina, MAHINA_EVENTS, MAHINA_TOLD } from '../sim/missionsMahina';
 import { currentCiv, MAHINA_AGES, MAHINA_NAMES } from '../civ';
 import { TROOPS, type TroopKind } from '../sim/army';
 import { PIRATE_ISLE_TEXT, PIRATE_GARDENER } from '../sim/isleMissions';
@@ -62,14 +62,27 @@ for (const m of MISSIONS) {
 }
 
 // Les cinq missions qui ont un équivalent mahina (le moa, le Pouākai, la raie géante, les sangliers, le grand voyage aux
-// étoiles) et leurs imprévus propres : leurs textes dans une partie mahina (`sim/missionsMahina.ts`)
+// étoiles), celles racontées autrement (`MAHINA_RETOLD`) et leurs imprévus propres : leurs textes dans une partie mahina
+// (`sim/missionsMahina.ts`)
 for (const m of MISSIONS) {
   const cm = () => civMission(m.id);
-  if (!(MAHINA_SWAPPED as readonly string[]).includes(m.id)) continue;
+  if (!MAHINA_TOLD[m.id]) continue;
   for (const f of ['title', 'intro'] as const) byCiv(m, f, () => { const c = cm(); return c ? tr(c[f]) : undefined; });
   m.choices.forEach((ch, i) => {
     for (const f of ['label', 'text', 'doing', 'winText', 'loseText'] as const) byCiv(ch, f, () => { const c = cm()?.choices[i]; return c ? tr(c[f]) : undefined; });
   });
+}
+// les bâtiments qu'ouvre une mission racontée à la mahina citent son titre mahina (« Débloquée par l'expédition … », “…” en anglais)
+{
+  const told = MISSIONS.filter((m) => MAHINA_TOLD[m.id]).map((m) => [bothOf(m, 'title')[0], MAHINA_TOLD[m.id].title] as const);
+  for (const d of Object.values(KINDS)) {
+    byCiv(d, 'perk', (eu) => {
+      if (!mahina() || typeof eu !== 'string' || !/[«“]/.test(eu)) return undefined;
+      let out = eu;
+      for (const [fr, ma] of told) out = out.replace(`« ${tr(fr)} »`, `« ${tr(ma)} »`).replace(`“${tr(fr)}”`, `“${tr(ma)}”`);
+      return out === eu ? undefined : out;
+    });
+  }
 }
 // Les visites sur les îles dans une partie de l'île des pirates : leurs textes à elles (`PIRATE_ISLE_TEXT`), la carte décide
 for (const m of MISSIONS) {
