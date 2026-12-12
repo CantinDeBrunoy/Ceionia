@@ -170,11 +170,28 @@ export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PL
   // la zone de chaque île rivale (concession, tête de pont), tout à la fin : les forêts, les étangs, le décor et l'île du
   // portail se tirent sur le relief d'avant, et rien d'autre ne bouge sur la carte (`World.zoneGen`, `world/concession.ts`)
   if (world.isles && world.zoneGen) shapeZones(world, seed, world.isles);
-  // l'île des pirates : sa crique et sa passe restent profondes (les navires y entrent)
-  if (world.isles?.kind === 'pirates') { deepenCove(world.heights, N, seed, world.isles); world.computeBiomes(); world.markTerrainAll(); world.vegDirty = true; }
+  // l'île des pirates : sa crique et sa passe restent profondes (les navires y entrent) ; l'île des Septi garde son lagon
+  if (world.isles?.kind === 'pirates') { deepenCove(world.heights, N, seed, world.isles); world.computeBiomes(); world.markTerrainAll(); septiShore(world, seed, world.isles); world.vegDirty = true; }
   // le grand arbre, une fois tout le reste posé : un coin de prairie dégagé, loin de la place du village (`giantTree.ts`).
   // Pas dans les générateurs d'avant la version 3, continents de référence des tests : le chargement l'y pose.
   if (v3) placeGiantTree(world);
+}
+
+/**
+ * Le lagon des Septi, une fois son relief rendu (`deepenCove`) : ce qui ne pousse pas dans l'eau ou sur le récif s'efface,
+ * et des cocotiers couvrent un peu plus de la moitié des cases hautes de chaque motu (comme l'île de lagon, `lagoon.ts`)
+ */
+function septiShore(world: World, seed: number, lay: ArchLayout) {
+  for (const q of lay.rivals) {
+    if (!q.lagoon) continue;
+    const R = Math.ceil(q.r * 1.6 + q.lagoon.reef);
+    for (let z = Math.max(0, Math.floor(q.z - R)); z < Math.min(N, Math.ceil(q.z + R)); z++)
+      for (let x = Math.max(0, Math.floor(q.x - R)); x < Math.min(N, Math.ceil(q.x + R)); x++) {
+        const k = world.ci(x, z), h = world.cellAvg(x, z);
+        if (world.veg[k] && !world.vegFits(world.veg[k], h, world.cellSlope(x, z), false)) world.veg[k] = 0;
+        if (h >= 0.2 && q.lagoon.motu.some((m) => Math.hypot(x + 0.5 - m.x, z + 0.5 - m.z) < m.r * 1.1) && hash2(x, z, seed + 87) < 0.6) world.veg[k] = VEG_FOREST;
+      }
+  }
 }
 
 /** Pose la zone de chaque île dans le relief (son replat, sa limite), sans forêt ni rocher ni grotte dessus */

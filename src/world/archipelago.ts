@@ -22,7 +22,7 @@ export interface Isle { x: number; z: number; r: number }
  * Île rivale : son peuple, la place plate de son village (centre, rayon) et sa forme, l'union de quelques lobes (le premier
  * porte le village) : presqu'îles et baies, et une surface tenue à environ `RIVAL_LAND` cases de terre
  */
-export interface RivalIsle extends Isle { people: People; village: Isle; lobes: Isle[]; cove?: Cove }
+export interface RivalIsle extends Isle { people: People; village: Isle; lobes: Isle[]; cove?: Cove; lagoon?: Lagoon }
 
 /**
  * L'île des pirates (partie mahina, `docs/histoire-pirates-mahina.md`) : à la place d'une des deux îles rivales (l'autre place
@@ -34,6 +34,15 @@ export interface RivalIsle extends Isle { people: People; village: Isle; lobes: 
  * - `beach` : la plage extérieure, la tête de pont, au pied des falaises ; la gorge la relie au port, seul passage par la terre
  */
 export interface Cove { k: Isle; mouth: { x: number; z: number }; spurs: Isle[]; port: Isle; beach: Isle }
+/**
+ * L'île des Septi, le peuple ami de l'île des pirates (`docs/histoire-pirates-mahina.md`) : basse et verte, fermée d'un grand
+ * lagon. Ses repères, en cases du monde :
+ * - `reef` : la distance de la côte à la crête du récif (le lagon entre les deux, peu profond mais navigable) ;
+ * - `passes` : les ouvertures du récif, un cap vu du centre de l'île et une demi-largeur (cases) ; la première fait face à la
+ *   concession (les navires de notre île y passent), la deuxième au port de leur village ;
+ * - `motu` : les îlots de sable à cocotiers posés sur le récif, chacun allongé le long du récif (`a` : son axe)
+ */
+export interface Lagoon { reef: number; passes: { a: number; w: number }[]; motu: (Isle & { a: number })[] }
 /** La sorte d'archipel : absente, les deux îles rivales ; `pirates`, l'île des pirates */
 export type IsleKind = 'pirates';
 /**
@@ -45,6 +54,8 @@ export const PIRATE_ISLE = false;
 export const RIVAL_LAND = 11900;
 /** Surface de l'île des pirates : 1,3 fois une île rivale (décision de l'auteur, 12 déc. 2026) */
 export const PIRATE_LAND = RIVAL_LAND * 1.3;
+/** Surface de l'île des Septi, lagon non compris : 0,7 fois une île rivale (les deux îles tiennent la place de deux îles rivales) */
+export const SEPTI_LAND = RIVAL_LAND * 0.7;
 /** Cadre : coin et côté d'un carré de la carte (cases) */
 export interface Frame { x: number; z: number; n: number }
 
@@ -106,10 +117,10 @@ function drawLayout(seed: number, n: number, kind?: IsleKind): ArchLayout {
   // générateur à part (le cadre de l'île principale, les petites îles et l'orientation restent ceux de la graine) ; l'autre
   // place est celle de l'île des Septi ; les petites îles qui la toucheraient s'effacent
   if (kind === 'pirates') {
-    const slot = rivals.find((q) => q.people === 'orient')!;
-    const p = pirateIsle(seed, k, slot.z / k);
-    rivals = [p];
-    small = small.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) > p.r * 1.3 + q.r * 1.3);
+    const slot = rivals.find((q) => q.people === 'orient')!, other = rivals.find((q) => q.people === 'asie')!;
+    const p = pirateIsle(seed, k, slot.z / k), sp = septiIsle(seed, k, other);
+    rivals = [p, sp];
+    small = small.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) > p.r * 1.3 + q.r * 1.3 && Math.hypot(q.x - sp.x, q.z - sp.z) > sp.r * 1.5 + q.r * 1.3);
   }
   // orientation : chaque point passe par le même miroir / échange d'axes que le plan du continent
   const turn = (x: number, z: number): [number, number] => {
@@ -123,14 +134,14 @@ function drawLayout(seed: number, n: number, kind?: IsleKind): ArchLayout {
   const out: ArchLayout = {
     ...(kind ? { kind } : {}),
     main: { x: Math.min(ax, bx), z: Math.min(az, bz), n: m },
-    rivals: rivals.map((q) => ({ ...isle(q), village: isle(q.village), lobes: q.lobes.map(isle), ...(q.cove ? { cove: cove(q.cove) } : {}) })),
+    rivals: rivals.map((q) => ({ ...isle(q), village: isle(q.village), lobes: q.lobes.map(isle), ...(q.cove ? { cove: cove(q.cove) } : {}), ...(q.lagoon ? { lagoon: q.lagoon } : {}) })),
     small: small.map(isle),
     tiny: [],
   };
   // surface des îles rivales : les lobes grandissent ou rétrécissent (autour du centre) jusqu'à environ RIVAL_LAND cases
   const { s, s2 } = noises(seed);
   for (const q of out.rivals)
-    for (let pass = 0, target = q.cove ? PIRATE_LAND : RIVAL_LAND; pass < 3; pass++) {
+    for (let pass = 0, target = q.cove ? PIRATE_LAND : q.lagoon ? SEPTI_LAND : RIVAL_LAND; pass < 3; pass++) {
       let land = 0;
       const R = Math.ceil(q.r * 2);
       for (let z = Math.max(0, Math.floor(q.z - R)); z < Math.min(n, q.z + R); z++)
@@ -147,7 +158,7 @@ function drawLayout(seed: number, n: number, kind?: IsleKind): ArchLayout {
         const c = q.cove;
         q.cove = { k: { ...sc(c.k), r: c.k.r * f }, mouth: sc(c.mouth), spurs: c.spurs.map((e) => ({ ...sc(e), r: e.r * f })), port: sc(c.port), beach: sc(c.beach) };
         q.village = q.cove.port;
-      }
+      } else if (q.lagoon) q.village = { ...sc(q.village), r: q.village.r };
     }
   // (l'île des pirates, plus grande qu'une île rivale : ramenée à 8 cases au moins du bord de la carte, avec tous ses repères)
   for (const q of out.rivals) if (q.cove) {
@@ -164,6 +175,7 @@ function drawLayout(seed: number, n: number, kind?: IsleKind): ArchLayout {
     }
   }
   for (const q of out.rivals) if (q.cove) placeCove(q, k, s, s2);
+  for (const q of out.rivals) if (q.lagoon) placeLagoon(q, seed, k, out.main, s, s2);
   out.tiny = drawTiny(seed, n, out, s, s2);
   return out;
 }
@@ -193,6 +205,145 @@ function pirateIsle(seed: number, k: number, z0: number): RivalIsle {
   const port = { ...at(ab, kr + 2 * k, kc.x, kc.z), r: 8 * k };
   const beach = { ...at(ab, r * 0.86), r: ZONE_R + 2 };
   return { x: cx, z: cz, r, people: 'orient', village: port, lobes, cove: { k: k0, mouth, spurs, port, beach } };
+}
+
+/**
+ * L'île des Septi, avant l'orientation : à la place de l'île rivale du peuple asiatique (`slot`, son centre et le côté de son
+ * village), neuve, tirée d'un générateur à part. Basse et ronde, deux ou trois lobes doux ; le village vers le bras de mer
+ * (face à l'île des pirates), comme celui d'une île rivale. Le lagon et ses repères se posent une fois la surface ajustée
+ * (`placeLagoon`)
+ */
+function septiIsle(seed: number, k: number, slot: RivalIsle): RivalIsle {
+  const rnd = mulberry32(seed * 619 + 37), R = (a: number, b: number) => lerp(a, b, rnd());
+  const r = 66 * k * Math.sqrt(0.7), cx = slot.x + R(-3, 3) * k, cz = slot.z + R(-3, 3) * k;
+  const lobes: Isle[] = [{ x: cx, z: cz, r: r * R(0.7, 0.78) }];
+  for (let i = 1 + Math.floor(rnd() * 2), a0 = rnd() * 6.28; i > 0; i--) {
+    const a = a0 + i * R(2, 2.6), d = r * R(0.3, 0.45);
+    lobes.push({ x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d, r: r * R(0.42, 0.55) });
+  }
+  // (le village : du côté du bras de mer, comme celui de l'île rivale qu'elle remplace)
+  const toward = Math.sign(slot.village.z - slot.z) || 1;
+  return { x: cx, z: cz, r, people: 'asie', village: { x: cx, z: cz + toward * r * 0.4, r: 15 }, lobes, lagoon: { reef: 0, passes: [], motu: [] } };
+}
+
+/** Fond du lagon des Septi et crête de leur récif : ceux de l'île de lagon des Mahina (`LAGOON_FLOOR`, `REEF_TOP` de
+ * `lagoon.ts`, qui dépend du monde et ne s'importe pas d'ici) */
+const LAGOON_FLOOR = -0.42, REEF_TOP = -0.06;
+
+/**
+ * Écart d'un point au bord d'une île faite de lobes, négatif sur la terre (même bruit que `lobeT`) : pas une vraie distance.
+ * Sans `fine`, sans les petites anses du bruit : la côte lissée, que suit le récif des Septi
+ */
+function lobeGap(lobes: Isle[], x: number, z: number, s: Simplex, s2: Simplex, fine = true) {
+  const warp = 0.9 + 0.24 * s2.fbm(x * 0.018 + 7, z * 0.018 - 3, 3) + (fine ? 0.07 * s.fbm(x * 0.07 + 13, z * 0.07 + 5, 2) : 0);
+  let d = Infinity;
+  for (const l of lobes) d = Math.min(d, Math.hypot(x - l.x, z - l.z) - l.r * warp);
+  return d;
+}
+/** Les distances à la côte lissée de chaque île des Septi, par case, en cache (`lobeD`) */
+const coastGrids = new WeakMap<Lagoon, { x0: number; z0: number; n: number; d: Float32Array }>();
+/**
+ * Distance (cases) d'un point à la côte lissée (`lobeGap` sans les petites anses) de l'île des Septi, 0 sur la terre : une
+ * carte des distances (chanfrein 1 / √2), tirée une fois par île, lue entre ses cases. Le lagon et le récif la suivent, d'une
+ * même largeur tout autour
+ */
+function lobeD(q: RivalIsle, x: number, z: number, s: Simplex, s2: Simplex) {
+  let g = coastGrids.get(q.lagoon!);
+  if (!g) {
+    const R = Math.ceil(q.r * 1.8 + 30), x0 = Math.floor(q.x) - R, z0 = Math.floor(q.z) - R, n = 2 * R + 1, d = new Float32Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) d[j * n + i] = lobeGap(q.lobes, x0 + i, z0 + j, s, s2, false) < 0 ? 0 : 1e6;
+    const D = Math.SQRT2;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const k = j * n + i;
+      let v = d[k];
+      if (i > 0) v = Math.min(v, d[k - 1] + 1);
+      if (j > 0) { v = Math.min(v, d[k - n] + 1); if (i > 0) v = Math.min(v, d[k - n - 1] + D); if (i < n - 1) v = Math.min(v, d[k - n + 1] + D); }
+      d[k] = v;
+    }
+    for (let j = n - 1; j >= 0; j--) for (let i = n - 1; i >= 0; i--) {
+      const k = j * n + i;
+      let v = d[k];
+      if (i < n - 1) v = Math.min(v, d[k + 1] + 1);
+      if (j < n - 1) { v = Math.min(v, d[k + n] + 1); if (i < n - 1) v = Math.min(v, d[k + n + 1] + D); if (i > 0) v = Math.min(v, d[k + n - 1] + D); }
+      d[k] = v;
+    }
+    g = { x0, z0, n, d };
+    coastGrids.set(q.lagoon!, g);
+  }
+  const u = x - g.x0, v = z - g.z0;
+  if (u < 0 || v < 0 || u > g.n - 2 || v > g.n - 2) return 1e3;
+  const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, k = j * g.n + i;
+  return lerp(lerp(g.d[k], g.d[k + 1], fu), lerp(g.d[k + g.n], g.d[k + g.n + 1], fu), fv);
+}
+
+/**
+ * Le lagon de l'île des Septi, une fois sa surface ajustée et l'archipel tourné : la distance du récif, trois passes (la
+ * première face à la concession, la deuxième face au village, la troisième au hasard, loin des deux autres) et cinq à huit
+ * motu sur la crête du récif, à l'écart des passes
+ */
+function placeLagoon(q: RivalIsle, seed: number, k: number, main: Frame, s: Simplex, s2: Simplex) {
+  const rnd = mulberry32(seed * 619 + 91), R = (a: number, b: number) => lerp(a, b, rnd());
+  const reef = R(11, 14) * k, z = zoneSite(seed, q, main);
+  const cap = (x: number, zz: number) => Math.atan2(zz - q.z, x - q.x);
+  const passes = [{ a: cap(z.x, z.z), w: 5 * k }, { a: cap(q.village.x, q.village.z), w: 3.5 * k }];
+  for (let i = 0; i < 20; i++) {
+    const a = R(-Math.PI, Math.PI);
+    if (passes.every((p) => Math.abs(wrapAngle(a - p.a)) > 1.2)) { passes.push({ a, w: 3 * k }); break; }
+  }
+  // la crête du récif dans la direction a : la côte, puis le lagon
+  const crest = (a: number) => {
+    const c = Math.cos(a), sn = Math.sin(a);
+    let t = 0;
+    while (t < q.r * 2 && lobeGap(q.lobes, q.x + c * t, q.z + sn * t, s, s2) < 0) t += 0.5;
+    for (let u = t; u < t + reef * 3; u += 0.25) if (lobeD(q, q.x + c * u, q.z + sn * u, s, s2) >= reef) return u;
+    return t + reef;
+  };
+  const motu: Lagoon['motu'] = [], want = 5 + Math.floor(rnd() * 4);
+  for (let i = 0; i < 60 && motu.length < want; i++) {
+    const a = R(-Math.PI, Math.PI), t = crest(a), x = q.x + Math.cos(a) * t, zz = q.z + Math.sin(a) * t;
+    // (loin des passes : à 9 cases au moins de leur bord, le long du récif)
+    if (passes.some((p) => Math.abs(wrapAngle(a - p.a)) * t < p.w + 9 * k)) continue;
+    if (motu.some((m) => Math.hypot(m.x - x, m.z - zz) < 20 * k)) continue;
+    motu.push({ x, z: zz, r: R(3.2, 5) * k, a: a + Math.PI / 2 });
+  }
+  const grid = coastGrids.get(q.lagoon!);
+  q.lagoon = { reef, passes, motu };
+  if (grid) coastGrids.set(q.lagoon, grid);
+}
+
+/**
+ * Relief de l'île des Septi au sommet (x, z) : une terre basse (moins de 1,5), une colline boisée au centre, loin du
+ * village ; une plage, puis le lagon (`LAGOON_FLOOR`, navigable) jusqu'à la crête du récif (`REEF_TOP`, l'écume y casse),
+ * ouverte aux passes, puis le tombant ; les motu sur le récif
+ */
+function septiHeight(q: RivalIsle, x: number, z: number, s: Simplex, s2: Simplex) {
+  const L = q.lagoon!, t = lobeT(q.lobes, x, z, s, s2), inner = Math.max(0, 1 - t), gap = lobeGap(q.lobes, x, z, s, s2);
+  let land = 0.55 + Math.pow(inner, 0.7) * (0.7 + 0.35 * s.fbm(x * 0.05 + 31, z * 0.05, 3));
+  const far = smoothstep(q.village.r + 4, q.village.r + 14, Math.hypot(x - q.village.x, z - q.village.z));
+  land += smoothstep(0.42, 0.05, Math.hypot(x - q.x, z - q.z) / q.r) * (1.5 + 0.7 * s2.fbm(x * 0.04 - 9, z * 0.04 + 17, 2)) * far;
+  // la plage, en pente douce jusqu'à l'eau
+  if (gap < 0) return lerp(land, 0.14, smoothstep(-3, 0, gap));
+  const dc = lobeD(q, x, z, s, s2);
+  const reef = L.reef + 1.2 * s.fbm(x * 0.03 + 3, z * 0.03, 2), floor = LAGOON_FLOOR + 0.03 * s2.noise2(x * 0.15, z * 0.15);
+  let h = lerp(0.14, floor, smoothstep(0, 2.5, gap));
+  h = lerp(h, -1.3, smoothstep(reef + 1.2, reef + 5, dc));
+  // les passes : la crête du récif s'ouvre, le fond du lagon rejoint le large
+  const a = Math.atan2(z - q.z, x - q.x), rr = Math.hypot(x - q.x, z - q.z);
+  let open = 0;
+  for (const p of L.passes) open = Math.max(open, smoothstep(p.w + 1.5, p.w, Math.abs(wrapAngle(a - p.a)) * rr));
+  if (open > 0 && dc > reef - 1) h = Math.min(h, lerp(h, floor - 0.06, open));
+  const crest = (1 - smoothstep(0.6, 2.2, Math.abs(dc - reef))) * (1 - open);
+  if (h < REEF_TOP) h = lerp(h, REEF_TOP + 0.03 * s2.noise2(x * 0.4 + 30, z * 0.4), crest);
+  // les motu : des îlots de sable allongés le long du récif
+  for (const m of L.motu) {
+    const dx = x - m.x, dz = z - m.z;
+    if (Math.abs(dx) > m.r * 3 || Math.abs(dz) > m.r * 3) continue;
+    const al = (dx * Math.cos(m.a) + dz * Math.sin(m.a)) / m.r, ac = (dz * Math.cos(m.a) - dx * Math.sin(m.a)) / (m.r * 0.45);
+    const r2 = al * al + ac * ac, top = 0.4 + 0.08 * Math.min(1, m.r / 4.5);
+    const p = r2 < 1 ? 0.06 + (top - 0.06) * Math.sqrt(1 - r2) : lerp(0.06, REEF_TOP, smoothstep(1, 2.2, r2));
+    if (r2 < 2.2) h = Math.max(h, p);
+  }
+  return h;
 }
 
 /**
@@ -278,11 +429,23 @@ export function nearCove(lay: ArchLayout | null, x: number, z: number) {
 
 /**
  * La crique et la passe de l'île des pirates gardent leur eau profonde, une fois les biomes, les forêts et le décor posés (un
- * marais ou un étang de bord de mer les comblerait à moitié) : chaque sommet reprend au plus la hauteur de son relief
+ * marais ou un étang de bord de mer les comblerait à moitié) : chaque sommet reprend au plus la hauteur de son relief. Le
+ * lagon des Septi aussi : au-delà de la plage, chaque sommet reprend son relief (le lagon, le récif, les passes, les motu),
+ * sauf sur la presqu'île de la concession (`zoneSite`, posée par `addZones`)
  */
 export function deepenCove(hts: Float32Array, n: number, seed: number, lay: ArchLayout) {
   const { s, s2 } = noises(seed), S = n + 1;
   for (const q of lay.rivals) {
+    if (q.lagoon) {
+      const zs = zoneSite(seed, q, lay.main), R = Math.ceil(q.r * 1.6 + q.lagoon.reef);
+      for (let z = Math.max(0, Math.floor(q.z - R)); z <= Math.min(n, Math.ceil(q.z + R)); z++)
+        for (let x = Math.max(0, Math.floor(q.x - R)); x <= Math.min(n, Math.ceil(q.x + R)); x++) {
+          if (lobeGap(q.lobes, x, z, s, s2) < 1 || Math.hypot(x - zs.x, z - zs.z) < zs.r + 5) continue;
+          const h = septiHeight(q, x, z, s, s2);
+          // (le tombant vers le large garde la mer d'alentour)
+          if (h >= -0.5) hts[z * S + x] = h;
+        }
+    }
     if (!q.cove) continue;
     const c = q.cove, R = Math.ceil(Math.hypot(c.mouth.x - c.k.x, c.mouth.z - c.k.z) + 4);
     for (let z = Math.max(0, Math.floor(c.k.z - R)); z <= Math.min(n, Math.ceil(c.k.z + R)); z++)
@@ -310,6 +473,8 @@ function drawTiny(seed: number, n: number, lay: ArchLayout, s: Simplex, s2: Simp
     if (x > f.x - 8 && z > f.z - 8 && x < f.x + f.n + 8 && z < f.z + f.n + 8) continue;
     // (pas devant la passe de l'île des pirates : son entrée reste libre)
     if (lay.rivals.some((q) => q.cove && Math.hypot(x - q.cove.mouth.x, z - q.cove.mouth.z) < 22 * k)) continue;
+    // (ni dans le lagon des Septi, ni sur leur récif)
+    if (lay.rivals.some((q) => q.lagoon && lobeD(q, x, z, s, s2) < q.lagoon.reef + 8 * k)) continue;
     const t = shore(x, z);
     if (t < 1.15 || rnd() > (t < 1.8 ? 0.5 : 0.035)) continue;
     const roll = rnd();
@@ -363,6 +528,7 @@ export function lobeT(lobes: Isle[], x: number, z: number, s: Simplex, s2: Simpl
  */
 export function isleHeight(lobes: Isle[], x: number, z: number, s: Simplex, s2: Simplex, hills: number, q?: RivalIsle) {
   if (q?.cove) return pirateHeight(q, x, z, s, s2);
+  if (q?.lagoon) return septiHeight(q, x, z, s, s2);
   const t = lobeT(lobes, x, z, s, s2), inner = Math.max(0, 1 - t);
   let land = 0.7 + Math.pow(inner, 0.6) * (0.8 + hills * (0.5 + 0.5 * s.fbm(x * 0.045 + 31, z * 0.045, 3)));
   if (q) {
@@ -451,7 +617,8 @@ export function isleClimate(lay: ArchLayout, wx: number, wz: number, st: Simplex
     if (w <= 0) continue;
     // (l'île des pirates : tempérée et assez humide pour une forêt dense sur le plateau, sans bambous ni palmiers ; la crique
     // et la passe gardent leur eau profonde après coup, `deepenCove`)
-    const [qt, qm, am] = q.cove ? [0.06, 0.2, 0.12] : q.people === 'orient' ? [0.5, -0.12, 0.35] : [0.12, 0.38, 0.35];
+    // (l'île des Septi : tropicale, comme les petites îles, palmiers et récifs de corail)
+    const [qt, qm, am] = q.cove ? [0.06, 0.2, 0.12] : q.lagoon ? [0.42, 0.3, 0.2] : q.people === 'orient' ? [0.5, -0.12, 0.35] : [0.12, 0.38, 0.35];
     t = lerp(t, qt + st.fbm(x * 0.03, z * 0.03, 3) * 0.25, w);
     m = lerp(m, qm + sm.fbm(x * 0.04 + 50, z * 0.04, 3) * am, w);
   }

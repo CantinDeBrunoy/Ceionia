@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Parts, setTint, type Glow } from './parts';
+import { Parts, setTint, setKinTint, type Glow } from './parts';
 import { TEAM_A, TEAM_B, TEAM_BANNER, TEAM_EMBLEM, TEAM_FLAG, TEAM_FLAG_R } from './teamPaint';
 import { discWater, rectWater, ringWater, splashWater, splashRing, fallWater, curtainWater, sheetWater, waterTint } from './buildingWater';
 import { KindId, KINDS, smallSize, isRampart, isLinear } from '../build/catalog';
@@ -21,7 +21,7 @@ import { rod, shipHull } from './models/orientShips';
 import { frontInfirmary, frontForge, fortModel, coastBattery, garrisonBarracks, milHospital, soldierClub, garrisonHouse, milHeliport, radarStation, type FrontKit } from './models/frontline';
 import { allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, type ConcessionKit } from './models/concession';
 import type { People } from '../world/archipelago';
-import { currentCiv, civDone } from '../civ';
+import { currentCiv, civDone, setCiv } from '../civ';
 import { civRecolor, mahinaModel, type MahinaKit } from './models/civ-polynesiens';
 import { civFreighter } from './models/civShips';
 
@@ -14398,6 +14398,22 @@ const MAHINA_KIT: MahinaKit = { figure, smoke, flame, sway, sink, placed, workGr
 /** Les aides dont les décorations (decor.ts) ont besoin */
 const DECOR_KIT: DecorKit = { flame, waterPool, waterJet, sway };
 
+/** Le peuple parent en cours de dessin (`kinModel`) : son nom en tête de la clé du cache */
+let kinTag = '';
+/**
+ * Le modèle des Mahina d'une sorte à un âge, recoloré pour un peuple de leur famille (les Septi de l'île des pirates,
+ * `models/septi.ts`) : leurs couleurs par-dessus (`tint`, voir `setKinTint`), à part dans le cache (`tag`), quel que soit le
+ * peuple joué. Seulement pour une paire que les Mahina ont dessinée (`civDone`)
+ */
+export function kinModel(kind: KindId, age: number, v: number, tag: string, tint: { get(c: number): number | undefined }): Model {
+  const civ = currentCiv();
+  setCiv('polynesiens');
+  kinTag = `${tag}|`;
+  setKinTint(tint);
+  try { return getModel(kind, age, { v, L: false, R: false, F: false }); }
+  finally { setCiv(civ); kinTag = ''; setKinTint(null); }
+}
+
 export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   const size = o.small ? smallSize(kind) : KINDS[kind].size;
   const civ = currentCiv(), own = civDone(civ, kind, age);
@@ -14405,7 +14421,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   const imported = own ? null : importedModel(kind, age, o.v, size);
   if (imported) return imported;
   // (le bloc ne compte qu'au Moyen Âge, pour la couleur des toits ; le rang dans la ligne d'horizon, à l'âge futuriste)
-  const key = (civ === 'europe' ? '' : `${civ}${own ? '+' : '-'}|`) + (kind === 'house' ? `${kind}|${age}|${o.v}|${+o.L}${+o.R}${+o.F}|${age === 2 ? o.row ?? '' : ''}|${age >= 5 ? o.tier ?? '' : ''}`
+  const key = kinTag + (civ === 'europe' ? '' : `${civ}${own ? '+' : '-'}|`) + (kind === 'house' ? `${kind}|${age}|${o.v}|${+o.L}${+o.R}${+o.F}|${age === 2 ? o.row ?? '' : ''}|${age >= 5 ? o.tier ?? '' : ''}`
     : `${kind}|${age}|${o.v % 3}|${size}${age >= 5 && kind === 'workshop' ? `|${o.tier ?? ''}` : ''}${isRampart(kind) || isLinear(kind) ? `|m${o.mask ?? 0}` : ''}${o.bare ? '|bare' : ''}${ZONE_STYLED.has(kind) ? `|${modelAlly}` : ''}${kind === 'garrisonHouse' ? `|v${o.v % 12}` : ''}`);
   let m = cache.get(key);
   if (m) return m;

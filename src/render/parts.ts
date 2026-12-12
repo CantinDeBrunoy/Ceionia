@@ -22,6 +22,12 @@ export type Glow = boolean | 'neon';
  */
 let tint: { get(c: number): number | undefined } | null = null;
 export function setTint(t: { get(c: number): number | undefined } | null) { tint = t; }
+/**
+ * Recoloration d'un peuple parent, par-dessus la précédente (les Septi, dessinés avec les modèles des Mahina à leurs couleurs :
+ * `models/septi.ts`). Elle change aussi les sentinelles du blason : le blason du joueur n'est pas le leur
+ */
+let kin: { get(c: number): number | undefined } | null = null;
+export function setKinTint(t: { get(c: number): number | undefined } | null) { kin = t; }
 
 export class Parts {
   body: THREE.BufferGeometry[] = [];
@@ -29,6 +35,7 @@ export class Parts {
 
   add(g: THREE.BufferGeometry, x: number, y: number, z: number, color: number, ry = 0, glow: Glow = false, rz = 0, rx = 0) {
     if (tint && !isTeam(color)) color = tint.get(color) ?? color;
+    if (kin) color = kin.get(color) ?? color;
     const ng = this.place(g, x, y, z, color, ry, rz, rx);
     if (glow) {
       // la graine de cette lumière (voir LIGHTS) : une fenêtre (> 0) a son heure, une flamme ou une lanterne (< 0, teinte

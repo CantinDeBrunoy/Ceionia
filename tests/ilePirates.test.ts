@@ -133,8 +133,10 @@ describe('L’île des pirates', () => {
     }
   });
 
-  it('pas de ville rivale sur l’île des pirates (le repaire viendra à la vague 3)', () => {
-    expect(townPlans(pirates(2026))).toEqual([]);
+  it('pas de ville rivale sur l’île des pirates (son décor est le repaire) : la seule ville est celle des Septi', () => {
+    const w = pirates(2026), plans = townPlans(w);
+    expect(plans).toHaveLength(1);
+    expect(plans[0].x).toBe(w.isles!.rivals.find((q) => q.lagoon)!.village.x);
   });
 
   it('la sauvegarde garde la sorte d’archipel ; sans elle, les deux îles rivales', () => {
@@ -169,7 +171,7 @@ describe('L’île des pirates', () => {
     expect(shut.isles.rivals).toHaveLength(2);
     const open = expandWorld(old, CONTINENT, seed, 'pirates');
     expect(open.isles.kind).toBe('pirates');
-    expect(open.isles.rivals).toHaveLength(1);
+    expect(open.isles.rivals.map((q: { cove?: unknown; lagoon?: unknown }) => (q.cove ? 'pirates' : q.lagoon ? 'septi' : '?'))).toEqual(['pirates', 'septi']);
     const e = new World();
     e.seed = seed;
     e.fromJSON(JSON.parse(JSON.stringify(open)));

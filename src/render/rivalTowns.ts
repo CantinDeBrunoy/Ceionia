@@ -3,7 +3,7 @@ import type { World } from '../world/world';
 import { N, VEG_FOREST, VEG_ROCKS } from '../world/world';
 import { GeoBatch } from './batch';
 import { mats, mergeLit } from './materials';
-import { townPlans, townCells, inPoly, lotLives, type Lot, type TownPlan } from '../world/rivalTown';
+import { townPlans, townCells, inPoly, lotLives, townLook, type Lot, type TownPlan, type TownLook } from '../world/rivalTown';
 import { campaignLots, campLotsAt, townRoles, townLotState, type CampLot, type TownWhen } from '../world/townCampaign';
 import type { DiploState } from '../sim/diplomacy';
 import { SEA } from '../world/world';
@@ -60,7 +60,8 @@ export const rivalAge = (age: number) => Math.max(RIVAL_MIN_AGE, Math.min(5, age
 export const rivalLotsAge = (age: number) => Math.max(RIVAL_DENSE_AGE, rivalAge(age));
 
 /** Sol de la ville dans les murs (terre battue, dallage), sous les rues : plus de pelouse entre les maisons */
-function townGroundColor(people: TownPlan['people'], age: number) {
+function townGroundColor(people: TownLook, age: number) {
+  if (people === 'septi') return [0xd2c4a0, 0xd2c4a0, 0xd0c29e, 0xccbf9e, 0xc8bea8, 0xdcd4c0][age];
   if (people === 'orient') return [0xcdb488, 0xcdb488, 0xd2bc92, 0xcbb894, 0xc9bea8, 0xd4d0c6][age];
   return [0xa59a82, 0xa59a82, 0xa8a090, 0xa29c90, 0xa8a59e, 0xbcc0bc][age];
 }
@@ -69,7 +70,8 @@ function townGroundColor(people: TownPlan['people'], age: number) {
  * Couleur du sol des rues et des places, par peuple et par âge : terre puis pavés, pavés sombres à l'Industriel, asphalte
  * au Moderne, dalles claires au Futuriste (assez loin du sol de la ville pour qu'on lise le tracé des rues de loin)
  */
-function streetColor(people: TownPlan['people'], age: number) {
+function streetColor(people: TownLook, age: number) {
+  if (people === 'septi') return [0xe6dcc2, 0xe6dcc2, 0xe2d6ba, 0x9c9282, 0x6e6a66, 0xf2ece0][age];
   if (people === 'orient') return [0xbfa478, 0xbfa478, 0xcbb68c, 0x9c8a72, 0x6e6a66, 0xf2f0ea][age];
   return [0xb8a888, 0xb8a888, 0xbab4a6, 0x7e7a74, 0x5e6066, 0xe8ecec][age];
 }
@@ -168,7 +170,7 @@ export class RivalTowns {
     const [y, low] = this.footing(it.lot);
     if (it.body) it.body.y = y;
     const need = !NO_PLINTH.has(it.lot.kind) && y - low > 0.03;
-    if (need && !it.plinth) it.plinth = this.addPiece(plinthGeo(it.plan.people), it.lot.x, low, it.lot.z, it.lot.rot, it.lot.w * 0.94, y - low + 0.02, it.lot.d * 0.94);
+    if (need && !it.plinth) it.plinth = this.addPiece(plinthGeo(townLook(it.plan)), it.lot.x, low, it.lot.z, it.lot.rot, it.lot.w * 0.94, y - low + 0.02, it.lot.d * 0.94);
     else if (need && it.plinth) { Object.assign(it.plinth, { y: low, sy: y - low + 0.02 }); this.setPiece(it.plinth); }
     else if (!need && it.plinth) { this.batch.remove(it.plinth.inst, it.plinth.geo); it.plinth = null; }
 
@@ -216,7 +218,7 @@ export class RivalTowns {
       for (const lot of [...plan.lots, ...extra] as (Lot | CampLot)[]) {
         const it = have.get(lot), want = camp.has(lot) || lotLives(lot as Lot, dense, a);
         const state = (this.camp && !camp.has(lot) ? townLotState(plan, lot as Lot, this.camp.d, this.camp.clock, this.camp.dayLen) : null) ?? 'intact';
-        const geo = townModel(plan.people, lot.kind, a, lot.v, lot.w, lot.d, state);
+        const geo = townModel(townLook(plan), lot.kind, a, lot.v, lot.w, lot.d, state);
         const delay = first || instant ? 0 : hash2(Math.round(lot.x * 7), Math.round(lot.z * 7), 41) * SPREAD;
         if (want && !it) {
           const n: Item = { lot, plan, state, body: null, plinth: null, next: geo, delay, t: first || instant ? -1 : 0.5 * MORPH, leave: false };
@@ -267,7 +269,7 @@ export class RivalTowns {
       if (it.leave) continue;
       const l = it.lot, c = Math.cos(l.rot), s = Math.sin(l.rot), [y] = this.footing(l);
       if ('when' in l) continue;
-      for (const [lx, ly, lz] of townSmoke(l.kind, this.age)) sm.start(id++, l.x + lx * c + lz * s, y + ly, l.z - lx * s + lz * c, 0.55);
+      for (const [lx, ly, lz] of townSmoke(townLook(it.plan), l.kind, this.age)) sm.start(id++, l.x + lx * c + lz * s, y + ly, l.z - lx * s + lz * c, 0.55);
     }
   }
 
@@ -289,7 +291,7 @@ export class RivalTowns {
             const y = Math.min(this.h(a[0] + ux * (m - step / 2), a[1] + uz * (m - step / 2)), this.h(x, z), this.h(a[0] + ux * (m + step / 2), a[1] + uz * (m + step / 2)));
             // (la ville vaincue : les pans du côté de l'assaut en ruine, puis en reconstruction)
             const st = this.camp ? townLotState(p, { kind: 'house', x, z }, this.camp.d, this.camp.clock, this.camp.dayLen) ?? 'intact' : 'intact';
-            const pc = this.addPiece(townWall(p.people, this.age, step + 0.02, st, i * 7 + j), x, y + 0.02, z, rot);
+            const pc = this.addPiece(townWall(townLook(p), this.age, step + 0.02, st, i * 7 + j), x, y + 0.02, z, rot);
             if (pc) this.walls.push(pc);
           }
         }
@@ -302,7 +304,7 @@ export class RivalTowns {
     for (const g of this.grounds) { this.batch.remove(g.inst, g.geo); g.geo.dispose(); }
     this.grounds = [];
     for (const p of this.plans) {
-      const pos: number[] = [], col = new THREE.Color(streetColor(p.people, this.age)), lift = 0.045;
+      const pos: number[] = [], col = new THREE.Color(streetColor(townLook(p), this.age)), lift = 0.045;
       // deux triangles tournés vers le ciel, quel que soit le sens où les coins sont donnés
       const quad = (a: number[], b: number[], c: number[], d: number[]) => {
         const up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
@@ -311,7 +313,7 @@ export class RivalTowns {
       };
       const pt = (x: number, z: number) => [x, this.h(x, z) + lift, z];
       // la nappe du sol dans les murs, un peu sous les rues (une maille de 0,5 case, seulement les mailles tout à fait dedans)
-      const fill: number[] = [], gc = new THREE.Color(townGroundColor(p.people, this.age)), st = 0.5;
+      const fill: number[] = [], gc = new THREE.Color(townGroundColor(townLook(p), this.age)), st = 0.5;
       {
         let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
         for (const [x, z] of p.wall) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
