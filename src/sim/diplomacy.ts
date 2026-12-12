@@ -112,13 +112,16 @@ export function boonsMatter(w: Pick<World, 'isles' | 'diplo'>) { return archipel
  * Quand une expédition des îles est proposée (`Mission.isle`) : `ally`, dès l'allié choisi ; `open`, tant que le conflit dure
  * (et réussie, elle reste dans la liste) ; `war`, sur la voie de la guerre, avant la victoire
  */
+/** Le conflit est réglé : ce qu'on en dit (la guerre gagnée sur la carte pirate) */
+const settledWhy = () => (pirateTale() ? tr('La guerre contre les Écumeurs est déjà gagnée.') : tr('Le conflit des deux îles est déjà réglé.'));
+
 export type IsleWhen = 'ally' | 'open' | 'war';
 export function isleWhy(w: Pick<World, 'isles' | 'diplo' | 'exp'>, id: string, when: IsleWhen): string | null {
   if (!archipelagoOn(w)) return tr('Il faut d’abord explorer le monde.');
   const d = w.diplo;
   if (!d.ally) return tr('Il faut d’abord choisir votre allié.');
   if (when === 'ally') return null;
-  if (d.conflict !== 'open') return tr('Le conflit des deux îles est déjà réglé.');
+  if (d.conflict !== 'open') return settledWhy();
   if (when === 'war' && d.path !== 'war') return tr('Seulement sur la voie de la guerre.');
   void id;
   return null;
@@ -203,6 +206,8 @@ export function isleName(p: People) {
 }
 
 /** Les Écumeurs pillent les Septi tous les `PLUNDER_DAYS` jours de jeu, de la rencontre à la chute du repaire (du décor) */
+/** L'or d'un navire des Écumeurs coulé par nos patrouilles et les pirogues des Septi, dans une escarmouche en mer (carte pirate) */
+export const RAIDER_GOLD = 6;
 export const PLUNDER_DAYS = 2;
 /**
  * Le compte des pillages des Écumeurs : un dès la rencontre, puis un tous les `PLUNDER_DAYS` jours, arrêté à la victoire.
@@ -274,7 +279,7 @@ export function missionWhy(w: Pick<World, 'isles' | 'diplo' | 'exp'>, id: string
   if (w.exp.done.includes(id)) return tr('C’est fait : cette étape ne se refait pas.');
   const d = w.diplo;
   if (!d.ally) return tr('Il faut d’abord choisir votre allié.');
-  if (d.conflict !== 'open') return tr('Le conflit des deux îles est déjà réglé.');
+  if (d.conflict !== 'open') return settledWhy();
   if (id === WAR_MISSION) {
     if (d.path !== 'war') return tr('Il faut d’abord choisir d’aider notre allié.');
     if (d.battle !== 'none') return tr('Les troupes ont déjà débarqué : la bataille les attend.');
@@ -356,8 +361,9 @@ export function pathDue(w: World, age: number, othersDone: boolean, shown = fals
 export function endgameWhy(w: World, age: number): string | null {
   if (!archipelagoOn(w)) return null;
   if (!w.diplo.ally) return tr('Il faut d’abord choisir votre allié.');
-  if (w.diplo.conflict !== 'open') return tr('Le conflit des deux îles est déjà réglé.');
+  if (w.diplo.conflict !== 'open') return settledWhy();
   // (au bac à sable, l'âge se change d'un clic : on le dit)
+  if (age < FIRST_CHAPTER && pirateTale()) return w.sandbox ? tr('La guerre contre les Écumeurs s’ouvre au Médiéval : changez d’âge dans le panneau de l’âge, en haut à gauche.') : tr('La guerre contre les Écumeurs s’ouvre au Médiéval.');
   if (age < FIRST_CHAPTER) return w.sandbox ? tr('Le conflit des deux îles s’ouvre au Médiéval : changez d’âge dans le panneau de l’âge, en haut à gauche.') : tr('Le conflit des deux îles s’ouvre au Médiéval.');
   if (!allyPostReadyNow(w)) return tr('Installez d’abord un port et un comptoir sur l’île de votre allié.');
   return null;

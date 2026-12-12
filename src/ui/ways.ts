@@ -1,3 +1,4 @@
+import { pirateTale } from '../sim/tale';
 import { tr } from '../i18n';
 import { wayBadge, type Way, type WayBadge, type WayState } from '../sim/crossroads';
 import { hudPic } from './pics';
@@ -74,9 +75,11 @@ export function waysHtml(ways: { hell: WayState; world: WayState }, conflict: Co
   const war = conflict ? `<article class="wayCard conflict st-${conflict.badge === 'wait' ? 'none' : conflict.badge}" data-wayc="conflict">
       <div class="wyArt wyCrests">${crest(conflict.ally, 96)}<span class="dcVs">⚔</span>${crest(conflict.ally === 'orient' ? 'asie' : 'orient', 96)}</div>
       <span class="wyState">${conflict.badge === 'taken' ? '✓ ' : ''}${tr(conflict.badge === 'taken' ? 'Choix fait' : conflict.badge === 'free' ? 'Disponible' : 'Pas encore')}</span>
-      <h4>${tr('Le conflit des deux îles')}</h4>
+      ${pirateTale() ? `<h4>${tr('La guerre contre les Écumeurs')}</h4>
+      <p class="wyPitch">${tr('Aux côtés des Septi, contre les pillards de Coque-Noire, en trois chapitres du Médiéval au Moderne. Chacun est une condition du passage à l’âge suivant.')}</p>
+      <ul class="wyGives"><li>${tr('Les Septi délivrés des pillages')}</li><li>${tr('Une bataille, le butin et un tribut d’or')}</li></ul>` : `<h4>${tr('Le conflit des deux îles')}</h4>
       <p class="wyPitch">${tr('La paix par des pourparlers, ou la guerre aux côtés de notre allié, en trois chapitres du Médiéval au Moderne. Chacun est une condition du passage à l’âge suivant.')}</p>
-      <ul class="wyGives"><li>${tr('Paix : un comptoir, une fête, un monument')}</li><li>${tr('Guerre : une bataille, butin et tribut d’or')}</li></ul>
+      <ul class="wyGives"><li>${tr('Paix : un comptoir, une fête, un monument')}</li><li>${tr('Guerre : une bataille, butin et tribut d’or')}</li></ul>`}
       <div class="wyFoot">${conflict.button ? `<button class="wyGo" data-conflict="1">${hudPic('militaire', 26)}<span>${conflict.button}</span></button>` : `<p class="wyNote">${conflict.note ?? ''}</p>`}</div>
     </article>` : '';
   return `<div class="waysBox"><p class="wyLead">${tr('Deux grands choix, à faire quand vous voulez : l’un, l’autre ou les deux.')}</p><div class="wayCards${war ? ' three' : ''}">${card('hell')}${card('world')}${war}</div></div>`;

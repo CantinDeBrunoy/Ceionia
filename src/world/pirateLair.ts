@@ -11,7 +11,9 @@ import { hash2 } from '../core/rng';
  */
 export type LairKind =
   | 'hulk' | 'quay' | 'stilt' | 'pier' | 'ship' | 'crane' | 'shack' | 'loot' | 'walk' | 'nest'
-  | 'rampart' | 'bastion' | 'gate' | 'gunTower' | 'lighthouse' | 'ruin';
+  | 'rampart' | 'bastion' | 'gate' | 'gunTower' | 'lighthouse' | 'ruin'
+  // la campagne (`lairCampLots`) : pendant la guerre, puis la crique devenue un port des Septi
+  | 'barricade' | 'battery' | 'searchlight' | 'septiFlag' | 'septiMarket' | 'septiCanoe';
 
 export interface LairLot {
   kind: LairKind;
@@ -31,7 +33,7 @@ export interface LairPlan {
 }
 
 /** Les lots qui tiennent sur l'eau (pilotis, pontons, navires, l'épave échouée, les passerelles au pied des falaises) */
-export const WATER_LOTS = new Set<LairKind>(['hulk', 'stilt', 'pier', 'ship', 'walk']);
+export const WATER_LOTS = new Set<LairKind>(['hulk', 'stilt', 'pier', 'ship', 'walk', 'septiCanoe']);
 /** La Grande Épave est dessinée à cette échelle (le modèle fait 6 cases de long) */
 export const HULK_K = 1.5;
 /** Hauteur du replat du port et de son quai */
@@ -210,7 +212,8 @@ export function lairPlan(w: World): LairPlan | null {
 /** Les cases que couvrent les lots posés à terre (sans forêt ni rocaille, sans herbe) */
 export function lairCells(w: World, plan: LairPlan): number[] {
   const n = Math.sqrt(w.veg.length), out = new Set<number>();
-  for (const l of plan.lots) {
+  // (les lots de la campagne aussi, toujours dégagés : une clairière devant la porte, derrière le bastion)
+  for (const l of [...plan.lots, ...lairCampLots(plan)]) {
     if (l.water && l.kind !== 'hulk') continue;
     const R = Math.ceil(Math.max(l.w, l.d) * 0.6) + 1;
     for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
@@ -226,4 +229,80 @@ export function lairCells(w: World, plan: LairPlan): number[] {
     if (x >= 0 && z >= 0 && x < n && z < n && Math.hypot(dx, dz) <= p.r) out.add(z * n + x);
   }
   return [...out];
+}
+
+// ---------------- La campagne ----------------
+
+/**
+ * Quand un lot de la campagne se montre : pendant la guerre ouverte (`war`), après la victoire (`won`), ou une fois la crique
+ * devenue un port des Septi (`port`, « Faire de la crique un port des Septi », après la reconstruction)
+ */
+export type LairWhen = 'war' | 'won' | 'port';
+export interface LairCampLot extends LairLot { when: LairWhen; from: number }
+
+const campCache = new WeakMap<LairPlan, LairCampLot[]>();
+
+/**
+ * Les lots de la campagne autour du repaire (`docs/histoire-pirates-mahina.md`, vague 4), tirés des lots du plan sans hasard
+ * partagé (le plan ne change pas) :
+ * - pendant la guerre : les barricades devant la porte de la gorge et au bout des pontons (dès le Médiéval), deux batteries
+ *   sur le quai (Industriel), le projecteur sur le phare et sur un bastion (Moderne) ;
+ * - après la victoire : les bannières des Septi sur la porte, sur l'épave et au bout du quai ;
+ * - la crique devenue leur port : leur marché à la place des tas de butin, leurs pirogues à la place des navires
+ */
+export function lairCampLots(plan: LairPlan): LairCampLot[] {
+  let out = campCache.get(plan);
+  if (out) return out;
+  out = [];
+  const lots = plan.lots, c = plan.cove;
+  const add = (kind: LairKind, x: number, z: number, rot: number, w: number, d: number, when: LairWhen, from: number, v = 1) =>
+    out!.push({ kind, x, z, rot, w, d, v, water: WATER_LOTS.has(kind), when, from });
+  const gate = lots.find((l) => l.kind === 'gate'), hulk = lots.find((l) => l.kind === 'hulk');
+  const [bx, bz] = (() => { const d = Math.hypot(c.port.x - c.k.x, c.port.z - c.k.z) || 1; return [(c.port.x - c.k.x) / d, (c.port.z - c.k.z) / d]; })();
+  if (gate) {
+    // devant la porte, côté terre : la barricade, puis les bannières des Septi de part et d'autre
+    add('barricade', gate.x + bx * 1.6, gate.z + bz * 1.6, gate.rot, 3.2, 0.9, 'war', 2, 1);
+    for (const s of [-1, 1]) add('septiFlag', gate.x + bx * 1.1 - bz * s * 2.6, gate.z + bz * 1.1 + bx * s * 2.6, gate.rot, 0.8, 0.8, 'won', 2, s > 0 ? 1 : 2);
+  }
+  if (hulk) add('septiFlag', hulk.x + bx * 2.6, hulk.z + bz * 2.6, hulk.rot + Math.PI, 0.8, 0.8, 'won', 2, 3);
+  // les batteries sur les deux bouts du quai, tournées vers l'eau ; les bannières au bout du quai, plus tard
+  const quays = lots.filter((l) => l.kind === 'quay');
+  for (const [i, q] of [quays[0], quays[quays.length - 1]].entries()) {
+    if (!q || (i === 1 && quays.length < 2)) continue;
+    const ux = Math.sin(q.rot), uz = Math.cos(q.rot);
+    add('battery', q.x - ux * 0.75, q.z - uz * 0.75, q.rot, 1.3, 1.1, 'war', 3, i + 1);
+    add('septiFlag', q.x - ux * 0.6, q.z - uz * 0.6, q.rot, 0.8, 0.8, 'port', 2, 4 + i);
+  }
+  // les barricades au bout des pontons : des caisses, des tonneaux, des pieux
+  for (const [i, pr] of lots.filter((l) => l.kind === 'pier').slice(0, 2).entries()) {
+    const ux = Math.sin(pr.rot), uz = Math.cos(pr.rot);
+    add('barricade', pr.x + ux * (pr.d / 2 - 0.4), pr.z + uz * (pr.d / 2 - 0.4), pr.rot, 0.9, 0.5, 'war', 2, 10 + i);
+  }
+  // les projecteurs : à côté du phare, sur le bastion le plus proche de la passe
+  const lh = lots.find((l) => l.kind === 'lighthouse');
+  if (lh) add('searchlight', lh.x - Math.cos(lh.rot) * 1.3, lh.z + Math.sin(lh.rot) * 1.3, lh.rot, 0.9, 0.9, 'war', 4, 1);
+  const bastion = lots.filter((l) => l.kind === 'bastion').sort((a, b) => Math.hypot(a.x - c.mouth.x, a.z - c.mouth.z) - Math.hypot(b.x - c.mouth.x, b.z - c.mouth.z))[0];
+  // (devant le bastion, côté terre, d'où viendrait l'assaut : la crique est derrière lui)
+  if (bastion) add('searchlight', bastion.x + Math.sin(bastion.rot) * 1.6, bastion.z + Math.cos(bastion.rot) * 1.6, bastion.rot, 0.9, 0.9, 'war', 4, 2);
+  // le port des Septi : le marché sur les tas de butin, les pirogues sur les navires (voir `PORT_SWAP`)
+  for (const l of lots) {
+    if (l.kind === 'loot') add('septiMarket', l.x, l.z, l.rot, 1.1, 1.1, 'port', 2, l.v);
+    if (l.kind === 'ship') add('septiCanoe', l.x, l.z, l.rot, 1.2, 2.6, 'port', 2, l.v);
+  }
+  campCache.set(plan, out);
+  return out;
+}
+
+/** Les lots du repaire qui s'effacent quand la crique devient le port des Septi : leurs places vont au marché et aux pirogues */
+export const PORT_SWAP = new Set<LairKind>(['loot', 'ship']);
+
+/** Ce qui est vrai de la campagne au repaire, de l'état de la diplomatie et de celui de la ville vaincue */
+export function lairRoles(d: { path: string | null; conflict: string; victors: string | null }, st: 'ruin' | 'repair' | 'intact' | null): Set<LairWhen> {
+  const r = new Set<LairWhen>();
+  if (d.path === 'war' && d.conflict === 'open') r.add('war');
+  if (d.conflict === 'won') {
+    r.add('won');
+    if (d.victors === 'rebuild' && st === 'intact') r.add('port');
+  }
+  return r;
 }

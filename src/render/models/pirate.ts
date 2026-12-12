@@ -4,6 +4,7 @@ import { Fr, person, tubeW, type V3 } from '../frame';
 import { tri, quad, mesh } from './asian';
 import { hash2 } from '../../core/rng';
 import type { LairKind } from '../../world/pirateLair';
+import { lairCampModel } from './lairCamp';
 
 /**
  * Les modèles du repaire de Coque-Noire (île des pirates, `docs/histoire-pirates-mahina.md`, vague 3) : la Grande Épave,
@@ -59,7 +60,7 @@ export function lairFlag(p: Parts, x: number, y: number, z: number, h: number, s
 }
 
 /** Lanterne : à huile (Médiéval, Industriel : une flamme qui vacille), ampoule (Moderne), néon vert pâle (Futuriste) */
-function lamp(p: Parts, a: number, x: number, y: number, z: number, s = 1) {
+export function lamp(p: Parts, a: number, x: number, y: number, z: number, s = 1) {
   if (a >= 5) { p.box(0.05 * s, 0.07 * s, 0.05 * s, x, y, z, P.neon, 0, 'neon'); return; }
   p.box(0.06 * s, 0.075 * s, 0.06 * s, x, y, z, a >= 4 ? P.lamp : P.flame, 0, true);
   p.box(0.075 * s, 0.015 * s, 0.075 * s, x, y + 0.075 * s, z, P.iron);
@@ -92,7 +93,7 @@ function laundry(p: Parts, a: V3, b: V3, v: number) {
 }
 
 /** Un écumeur : chemise ou veste, chapeau à bord, foulard rouge parfois */
-function reaver(p: Parts, a: number, x: number, z: number, ry: number, y: number, v: number, arms: 'down' | 'up' | 'out' | 'one' | 'front' = 'down') {
+export function reaver(p: Parts, a: number, x: number, z: number, ry: number, y: number, v: number, arms: 'down' | 'up' | 'out' | 'one' | 'front' = 'down') {
   const f = new Fr(p, 0, 0, 0, 1, 0);
   person(f, x, z, ry, pick(a >= 4 ? [0x4a5a4a, 0x3a3a40, 0x6a5a3a] : CLOTH, v), { y, legs: a >= 4 ? 0x2e3036 : 0x4a3a2e, arms, hat: R(v, 9) < 0.5 ? 'brim' : a >= 4 ? 'cap' : 'none', hatColor: R(v, 8) < 0.5 ? P.flag : P.red });
 }
@@ -537,7 +538,7 @@ function bastion(p: Parts, a: number, v: number) {
 }
 
 /** La pièce d'artillerie d'un âge : couleuvrine sur affût, canon de fonte, tourelle, canon à rail */
-function canon(p: Parts, a: number, x: number, y: number, z: number, ry: number) {
+export function canon(p: Parts, a: number, x: number, y: number, z: number, ry: number) {
   const c = Math.cos(ry), s = Math.sin(ry), at = (u: number, w: number) => [x + u * c + w * s, z - u * s + w * c];
   if (a === 2) {
     const [ax, az] = at(0, 0); p.box(0.2, 0.08, 0.28, ax, y, az, P.plankD, ry);
@@ -705,6 +706,7 @@ export function lairModel(p: Parts, kind: LairKind, a: number, v: number, w: num
     case 'gunTower': gunTower(p, a, v); break;
     case 'lighthouse': lighthouse(p, a, v); break;
     case 'ruin': ruinFort(p, a, v, w); break;
+    default: lairCampModel(p, kind, a, v, w, d);
   }
 }
 

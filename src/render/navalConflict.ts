@@ -120,6 +120,8 @@ export class NavalConflict {
   state: ConflictState = { kind: 'war' };
   /** la première bataille navale de la partie, vue de loin : (x, z) de l'action (une notification, une seule fois) */
   onFirst: ((x: number, z: number, seen: boolean) => void) | null = null;
+  /** Un navire coule dans une escarmouche en mer : son peuple, où, et si la caméra le voyait (l'or d'un pillard coulé) */
+  onSunk: ((people: People, x: number, z: number, seen: boolean) => void) | null = null;
   /** un bruit de combat proche (choc de lames, coup de feu) */
   onClash: ((k: 'blade' | 'shot' | 'bite') => void) | null = null;
   readonly fx = new CombatFx();
@@ -355,7 +357,7 @@ export class NavalConflict {
       if (sc.t > dur) {
         sc.phase = 'after'; sc.t = 0;
         for (const sh of sc.ships) {
-          if (sh === sc.victim) { sh.state = 'sink'; sh.t = 0; if (near) this.spill(sc, sh); }
+          if (sh === sc.victim) { sh.state = 'sink'; sh.t = 0; if (near) this.spill(sc, sh); this.onSunk?.(sh.people, sc.center[0], sc.center[1], near); }
           else { sh.state = 'go'; sh.dir = -1; sh.t = -rnd() * 4; }
         }
       }

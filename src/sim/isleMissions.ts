@@ -195,3 +195,46 @@ export const ISLE_MISSIONS: Mission[] = [
 
 /** Les visites encore proposées (sans celles retirées) */
 export const ISLE_OFFERED = ISLE_MISSIONS.filter((m) => !RETIRED_ISLE.has(m.id));
+
+/** Les textes d'une visite qu'une autre carte change : le titre, l'accroche, et pour chaque choix ses phrases */
+export interface IsleText { title: string; intro: string; choices: Pick<Mission['choices'][number], 'label' | 'text' | 'doing' | 'winText' | 'loseText'>[] }
+
+/**
+ * Les visites dans une partie de l'île des pirates (docs/histoire-pirates-mahina.md, section 2) : la fête des perles chez les
+ * Septi, leurs maîtres plongeurs, la crique espionnée depuis les falaises, les plants de taro volés aux Septi. Mêmes ids, mêmes
+ * effets, seuls les textes changent (`i18n/data.ts` les pose à l'affichage, comme les textes des Mahina)
+ */
+export const PIRATE_ISLE_TEXT: Record<string, IsleText> = {
+  isleFair: {
+    title: 'La fête des Septi',
+    intro: 'C’est la fête des perles sur la plage des Septi : des colliers, des tambours, et la course des pirogues dans le lagon. On y troque bien, et l’on s’y fait des amis.',
+    choices: [
+      { label: 'Troquer nos étoffes', text: 'Sûr : nos plus belles étoffes contre leurs perles.', doing: 'troque ses étoffes à la fête des perles', winText: 'Nos étoffes ont fait fureur : des perles et de l’or plein les bourses, et des amis sur toute la plage. Les Septi s’en souviendront au jour de la bataille.', loseText: 'Il pleuvait sur la fête : personne n’a voulu de nos étoffes.' },
+      { label: 'Parier à la course des pirogues', text: 'Audacieux : on mise gros sur la pirogue la plus rapide.', doing: 'parie à la course des pirogues du lagon', winText: 'Notre pirogue a coupé la ligne la première ! Toute la plage a acclamé nos parieurs, qui rentrent les poches pleines. Les Septi n’ont plus que notre nom à la bouche.', loseText: 'Notre pirogue a chaviré au premier virage : nos parieurs rentrent les poches vides, et l’on rit un peu d’eux.' },
+    ],
+  },
+  isleSmiths: {
+    title: 'Chez leurs maîtres plongeurs',
+    intro: 'Les maîtres plongeurs des Septi taillent la nacre et le corail en outils que nous ignorons. Apprendre chez eux, c’est mieux équiper nos équipes, et armer quelques soldats de plus.',
+    choices: [
+      { label: 'Des apprentis pour une saison', text: 'Sûr mais long : nos apprentis suivent les maîtres plongeurs.', doing: 'apprend le métier chez les maîtres plongeurs septi', winText: 'Nos apprentis rentrent avec leurs outils de nacre et leurs secrets : l’équipement se fabrique plus vite, et l’on a de quoi armer trois soldats de plus.', loseText: 'Les maîtres n’ont rien voulu montrer : nos apprentis rentrent comme ils sont partis.' },
+      { label: 'Un secret contre un secret', text: 'Rapide : on échange nos recettes contre les leurs.', doing: 'échange ses secrets avec les maîtres plongeurs septi', winText: 'Secret contre secret : chacun repart plus savant. L’équipement se fabrique plus vite, et trois soldats de plus sont armés.', loseText: 'Les maîtres ont trouvé nos secrets bien minces : ils ont gardé les leurs.' },
+    ],
+  },
+  isleSpy: {
+    title: 'Espionner la crique',
+    intro: 'Combien de navires dans la crique des Écumeurs, et où sont leurs canons ? Bien renseigné, on débarque plus sûrement.',
+    choices: [
+      { label: 'Compter les navires depuis les falaises', text: 'Prudent : on reste sur les falaises, la longue-vue à l’œil.', doing: 'compte les navires de la crique depuis les falaises', winText: 'Les navires sont comptés, les canons notés : on sait où frapper au jour du débarquement.', loseText: 'La brume a tout caché : on n’a rien vu de la crique.' },
+      { label: 'Se glisser sur le quai du repaire', text: 'Audacieux : on accoste de nuit, on écoute les pillards.', doing: 'se glisse sur le quai du repaire pour écouter les pillards', winText: 'Sur le quai, on a tout entendu : les navires prêts, ceux qui fuient, et la lassitude des pillards. Une bourse oubliée est même rentrée avec nous.', loseText: 'Repérés ! Il a fallu fuir sous les cris, un blessé.' },
+    ],
+  },
+  isleSeeds: {
+    title: 'Les plants volés aux Septi',
+    intro: 'Les Écumeurs ont pillé les tarodières des Septi : les plus beaux plants pourrissent dans leurs cales. Chez nous, ils donneraient de belles récoltes… si on les reprend.',
+    choices: [
+      { label: 'Les racheter à un pillard', text: 'Prudent : un pillard nous les vend, sans bruit.', doing: 'rachète des plants de taro à un pillard du repaire', winText: 'Les plants sont au village : nos champs donneront davantage. Les Septi nous en ont laissé quelques-uns, de bon cœur.', loseText: 'Le pillard a pris peur : il n’est pas venu.' },
+      { label: 'Les reprendre dans leurs cales', text: 'Audacieux : on monte à bord, on emporte les plus beaux.', doing: 'reprend les plants de taro dans les cales du repaire', winText: 'Les plus beaux plants sont dans nos champs, et une première récolte déjà sur nos tables. Les Écumeurs crient au vol, ce qui fait bien rire les Septi.', loseText: 'Pris dans la cale : un blessé dans la fuite.' },
+    ],
+  },
+};

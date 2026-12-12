@@ -1,0 +1,105 @@
+import { describe, it, expect, afterEach, afterAll } from 'vitest';
+import '../src/i18n/data';
+import { setTale, newDiplo, RAIDER_GOLD } from '../src/sim/diplomacy';
+import { MISSIONS } from '../src/sim/missions';
+import { PIRATE_ISLE_TEXT } from '../src/sim/isleMissions';
+import { KINDS } from '../src/build/catalog';
+import { World, setMapSize } from '../src/world/world';
+import { newWorld, CONTINENT } from '../src/world/mapgen';
+import { GEN_ARCH } from '../src/world/continent';
+import { ARCH_N, MAIN_N } from '../src/world/archipelago';
+import { lairPlan, lairCampLots, lairRoles } from '../src/world/pirateLair';
+import { lairGeo } from '../src/render/pirateLair';
+import { triCount } from '../src/render/townModels';
+import { Parts } from '../src/render/parts';
+import { reaversBell } from '../src/render/models/bell';
+
+/**
+ * Les restes du récit de l'île des pirates (docs/histoire-pirates-mahina.md, vague 4) : les textes des visites, la cloche du
+ * repaire, les lots de la campagne autour du repaire, l'or d'un pillard coulé
+ */
+const pirates = () => setTale({ isles: { kind: 'pirates' } } as any);
+const NAMES = /Sablais|Jadéens|Sables|Jade|foire de nos alliés/i;
+afterEach(() => setTale(null));
+afterAll(() => setMapSize(MAIN_N));
+
+describe('les visites sur la carte pirate', () => {
+  it('chaque visite a ses textes septi, et les retrouve hors de cette carte', () => {
+    const fair = MISSIONS.find((m) => m.id === 'isleFair')!, before = fair.title;
+    pirates();
+    expect(fair.title).toBe('La fête des Septi');
+    for (const id of Object.keys(PIRATE_ISLE_TEXT)) {
+      const m = MISSIONS.find((x) => x.id === id)!;
+      const all = [m.title, m.intro, ...m.choices.flatMap((c) => [c.label, c.text, c.doing, c.winText, c.loseText])].join(' ');
+      expect(all, id).not.toMatch(NAMES);
+      expect(m.choices.length).toBe(PIRATE_ISLE_TEXT[id].choices.length);
+    }
+    setTale(null);
+    expect(fair.title).toBe(before);
+  });
+});
+
+describe('la cloche du repaire', () => {
+  it('le monument de la victoire s’appelle la cloche du repaire sur la carte pirate, l’obélisque ailleurs', () => {
+    pirates();
+    expect(KINDS.triumph.names[2]).toBe('Cloche du repaire');
+    expect(KINDS.triumph.desc).toMatch(/cloche/);
+    setTale(null);
+    expect(KINDS.triumph.names[2]).toBe('Obélisque de la victoire');
+  });
+
+  it.each([2, 3, 4, 5])('âge %i : dessinée, sous 9 000 triangles', (a) => {
+    const p = new Parts();
+    reaversBell(p, a, { figure: () => {}, palmTree: () => {}, cobbles: () => {} });
+    const t = triCount(p.build().body);
+    expect(t).toBeGreaterThan(800);
+    expect(t).toBeLessThan(9000);
+  });
+});
+
+describe('la campagne autour du repaire', () => {
+  setMapSize(ARCH_N);
+  const w = new World();
+  w.seed = 2026;
+  newWorld(w, CONTINENT, 2026, GEN_ARCH, 'continent', 'pirates');
+  const plan = lairPlan(w)!;
+
+  it('la guerre : barricades, batteries, projecteurs ; la victoire : les bannières ; le port : marché et pirogues', () => {
+    const lots = lairCampLots(plan), n = (k: string, when: string) => lots.filter((l) => l.kind === k && l.when === when).length;
+    expect(n('barricade', 'war')).toBeGreaterThanOrEqual(2);
+    expect(n('battery', 'war')).toBeGreaterThanOrEqual(1);
+    expect(n('searchlight', 'war')).toBeGreaterThanOrEqual(1);
+    expect(n('septiFlag', 'won')).toBeGreaterThanOrEqual(2);
+    expect(n('septiMarket', 'port')).toBe(plan.lots.filter((l) => l.kind === 'loot').length);
+    expect(n('septiCanoe', 'port')).toBe(plan.lots.filter((l) => l.kind === 'ship').length);
+    // (le plan du repaire ne change pas)
+    expect(lairPlan(w)!.lots.length).toBe(plan.lots.length);
+  }, 120000);
+
+  it('les rôles suivent la campagne : la guerre, puis la victoire, puis le port des Septi une fois reconstruit', () => {
+    const d = newDiplo();
+    expect([...lairRoles(d, null)]).toEqual([]);
+    d.path = 'war';
+    expect([...lairRoles(d, null)]).toEqual(['war']);
+    d.conflict = 'won'; d.victors = 'rebuild';
+    expect([...lairRoles(d, 'repair')]).toEqual(['won']);
+    expect([...lairRoles(d, 'intact')]).toEqual(['won', 'port']);
+    d.victors = 'tribute';
+    expect([...lairRoles(d, 'intact')]).toEqual(['won']);
+  });
+
+  it.each(['barricade', 'battery', 'searchlight', 'septiFlag', 'septiMarket', 'septiCanoe'] as const)('%s : dessiné à chaque âge, sous 4 000 triangles', (k) => {
+    for (const a of [2, 3, 4, 5]) {
+      const t = triCount(lairGeo(k, a, 3, k === 'barricade' ? 3.2 : 1.2, k === 'septiCanoe' ? 2.6 : 1.1));
+      expect(t, `${k} ${a}`).toBeGreaterThan(40);
+      expect(t, `${k} ${a}`).toBeLessThan(4000);
+    }
+  });
+});
+
+describe('les patrouilles', () => {
+  it('un pillard coulé rapporte un peu d’or', () => {
+    expect(RAIDER_GOLD).toBeGreaterThan(0);
+    expect(RAIDER_GOLD).toBeLessThan(10);
+  });
+});

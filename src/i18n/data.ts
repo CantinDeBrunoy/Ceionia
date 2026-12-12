@@ -11,6 +11,8 @@ import { EVENTS } from '../sim/events';
 import { civMission, mahina, MAHINA_EVENTS, MAHINA_SWAPPED } from '../sim/missionsMahina';
 import { currentCiv, MAHINA_AGES, MAHINA_NAMES } from '../civ';
 import { TROOPS, type TroopKind } from '../sim/army';
+import { PIRATE_ISLE_TEXT } from '../sim/isleMissions';
+import { pirateTale } from '../sim/tale';
 
 for (const d of Object.values(KINDS)) localize(d, ['names', 'desc', 'perk']);
 for (const a of AGES) localize(a, ['name', 'tagline']);
@@ -38,6 +40,12 @@ for (const k of Object.keys(MAHINA_NAMES) as (keyof typeof MAHINA_NAMES)[]) {
 byCiv(KINDS.triumph, 'desc', () => (currentCiv() === 'polynesiens'
   ? tr('Le souvenir de la guerre gagnée aux côtés de notre allié : un trilithe de pierres levées au temps des grands voyages, refait en chaux à l’âge de la vapeur, puis un arc de triomphe sous lequel passe l’avenue.')
   : undefined));
+// l'île des pirates : le monument de la victoire est la cloche du repaire (`render/models/bell.ts`), pour tout peuple
+byCiv(KINDS.triumph, 'names', (eu) => (pirateTale() ? (eu as string[]).map((n, i) => (i >= 2 ? tr('Cloche du repaire') : n)) : undefined));
+byCiv(KINDS.triumph, 'desc', () => (pirateTale()
+  ? tr('Le souvenir de la chute du repaire : la grande cloche de la Grande Épave, pendue sous un portique de mâts, entre les bannières des Septi et le butin rendu.')
+  : undefined));
+byCiv(KINDS.triumph, 'perk', () => (pirateTale() ? tr('Débloquée par la chute du repaire des Écumeurs. Elle évolue avec les âges.') : undefined));
 localize(SEASONS, [0, 1, 2, 3]);
 for (const c of BUILD_CATS) localize(c, ['label']);
 for (const subs of Object.values(BUILD_SUBS)) for (const s of subs) localize(s, ['label']);
@@ -57,6 +65,15 @@ for (const m of MISSIONS) {
   for (const f of ['title', 'intro'] as const) byCiv(m, f, () => { const c = cm(); return c ? tr(c[f]) : undefined; });
   m.choices.forEach((ch, i) => {
     for (const f of ['label', 'text', 'doing', 'winText', 'loseText'] as const) byCiv(ch, f, () => { const c = cm()?.choices[i]; return c ? tr(c[f]) : undefined; });
+  });
+}
+// Les visites sur les îles dans une partie de l'île des pirates : leurs textes à elles (`PIRATE_ISLE_TEXT`), la carte décide
+for (const m of MISSIONS) {
+  const t = PIRATE_ISLE_TEXT[m.id];
+  if (!t) continue;
+  for (const f of ['title', 'intro'] as const) byCiv(m, f, () => (pirateTale() ? tr(t[f]) : undefined));
+  m.choices.forEach((ch, i) => {
+    for (const f of ['label', 'text', 'doing', 'winText', 'loseText'] as const) byCiv(ch, f, () => (pirateTale() && t.choices[i]?.[f] ? tr(t.choices[i][f]!) : undefined));
   });
 }
 for (const e of EVENTS) {

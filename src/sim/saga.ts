@@ -199,6 +199,17 @@ export const CHAPTER_LABELS: Record<Chapter, string> = {
   4: CONFLICT_LABEL,
 };
 export const isChapterLabel = (l: string) => CHAPTERS.some((a) => CHAPTER_LABELS[a] === l);
+/** Sur la carte pirate, les chapitres sont ceux de la guerre contre les Écumeurs (à l'affichage seulement : la clé reste) */
+const PIRATE_CHAPTERS: Record<Chapter, string> = {
+  2: 'la guerre contre les Écumeurs : le chapitre du Médiéval',
+  3: 'la guerre contre les Écumeurs : le chapitre de l’Industriel',
+  4: 'la guerre contre les Écumeurs, gagnée',
+};
+/** Le libellé d'une condition d'âge à afficher (non traduit) : celui des chapitres de la carte pirate, sinon tel quel */
+export function chapterShown(l: string) {
+  const a = CHAPTERS.find((c) => CHAPTER_LABELS[c] === l);
+  return a !== undefined && pirateTale() ? PIRATE_CHAPTERS[a] : l;
+}
 
 /**
  * La condition du passage vers l'âge `next` (null : aucune, sans archipel ou hors des chapitres) : le chapitre de l'âge, et

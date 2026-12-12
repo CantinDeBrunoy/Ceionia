@@ -172,7 +172,7 @@ export class DiploChoice {
           ${go}
           ${choice('later', 'pcNo dcLater', hudPic('sablier', 34), tr('Plus tard'), tr('préparer encore le village : la bataille attendra'))}
         </div>
-        <small class="pcNote">${tr('Pour débarquer plus tard : le bouton des Peuples, ou la condition « le conflit des deux îles ».')}</small>`;
+        <small class="pcNote">${pirateTale() ? tr('Pour débarquer plus tard : le bouton des Peuples, ou la condition « la guerre contre les Écumeurs ».') : tr('Pour débarquer plus tard : le bouton des Peuples, ou la condition « le conflit des deux îles ».')}</small>`;
       return;
     }
     if (this.mode === 'raid') {

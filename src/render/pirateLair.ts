@@ -4,7 +4,7 @@ import { N, VEG_FOREST, VEG_ROCKS, SEA } from '../world/world';
 import { GeoBatch } from './batch';
 import { mats, mergeLit } from './materials';
 import { Parts } from './parts';
-import { lairPlan, lairCells, HULK_K, QUAY_H, type LairLot, type LairPlan, type LairKind } from '../world/pirateLair';
+import { lairPlan, lairCells, lairCampLots, lairRoles, PORT_SWAP, HULK_K, QUAY_H, type LairLot, type LairPlan, type LairKind, type LairWhen } from '../world/pirateLair';
 import { lairModel, lairSmoke } from './models/pirate';
 import { withState, type TownState } from './townRuins';
 import { RuinSmoke } from './isleRuins';
@@ -42,7 +42,7 @@ export function lairGeo(kind: LairKind, age: number, v: number, w: number, d: nu
 /** L'état d'un lot du repaire vaincu : la porte, l'épave, les remparts et les tours d'abord ; les navires coulés */
 export function lairLotState(lot: LairLot, st: 'ruin' | 'repair' | 'intact' | null): TownState {
   if (!st || st === 'intact') return 'intact';
-  if (lot.kind === 'ruin' || lot.kind === 'pier' || lot.kind === 'loot') return 'intact';
+  if (lot.kind === 'ruin' || lot.kind === 'pier' || lot.kind === 'loot' || 'when' in lot) return 'intact';
   // (un navire coulé n'a pas d'échafaudage : il revient neuf)
   if (lot.kind === 'ship' && st === 'repair') return 'intact';
   const hit = lot.kind === 'gate' || lot.kind === 'hulk' || lot.kind === 'gunTower' || lot.kind === 'bastion' || lot.kind === 'lighthouse' || hash2(Math.round(lot.x * 3), Math.round(lot.z * 3), 63) < 0.5;
@@ -57,6 +57,8 @@ export class PirateLair {
   private smoke = new RuinSmoke(0x5a5550);
   private key = '';
   private state: 'ruin' | 'repair' | 'intact' | null = null;
+  /** Ce qui est vrai de la campagne au repaire (`lairRoles`) : la guerre, la victoire, le port des Septi */
+  private roles = new Set<LairWhen>();
 
   constructor(private world: World) {
     this.plan = lairPlan(world);
@@ -79,14 +81,25 @@ export class PirateLair {
   }
 
   /** La campagne : vaincu, le repaire passe par la ruine puis la reconstruction */
-  setCampaign(d: Pick<DiploState, 'conflict' | 'victors' | 'wonAt'>, clock: number, dayLen: number) {
+  setCampaign(d: Pick<DiploState, 'path' | 'conflict' | 'victors' | 'wonAt'>, clock: number, dayLen: number) {
     this.state = rivalTownState(d, clock, dayLen);
+    this.roles = lairRoles(d, this.state);
+  }
+
+  /** Les lots à dessiner à cet âge : ceux du plan (moins le butin et les navires dans le port des Septi), et ceux de la campagne */
+  lotsAt(age: number): LairLot[] {
+    if (!this.plan) return [];
+    const port = this.roles.has('port');
+    return [
+      ...this.plan.lots.filter((l) => !(port && PORT_SWAP.has(l.kind))),
+      ...lairCampLots(this.plan).filter((l) => l.from <= age && this.roles.has(l.when)),
+    ];
   }
 
   /** Hauteur où poser un lot : sur l'eau, le niveau de la mer ; à terre, le point médian de son emprise */
   private footing(l: LairLot) {
     if (l.water) return SEA;
-    if (l.kind === 'quay') return QUAY_H - 0.02;
+    if (l.kind === 'quay' || l.kind === 'battery') return QUAY_H - 0.02;
     const c = Math.cos(l.rot), s = Math.sin(l.rot), hs: number[] = [];
     for (const [u, v] of [[0, 0], [-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]]) {
       const lx = u * l.w, lz = v * l.d;
@@ -104,7 +117,7 @@ export class PirateLair {
     if (!this.plan) return;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
     let id = 0;
-    for (const l of this.plan.lots) {
+    for (const l of this.lotsAt(age)) {
       const st = lairLotState(l, this.state);
       // (les navires coulés pendant la ruine)
       if (l.kind === 'ship' && st === 'ruin') continue;
@@ -169,7 +182,7 @@ export class PirateLair {
   private ground: { inst: number; geo: THREE.BufferGeometry } | null = null;
 
   update(dt: number, age: number, eye?: THREE.Vector3) {
-    const a = rivalAge(age), key = `${a}|${this.state}`;
+    const a = rivalAge(age), key = `${a}|${this.state}|${[...this.roles].join()}`;
     if (key !== this.key) { this.key = key; this.build(a); }
     const p = this.plan?.isle, near = p && eye ? Math.hypot(eye.x - p.x, eye.z - p.z) : 0;
     this.smoke.group.visible = near < SMOKE_DIST;

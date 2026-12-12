@@ -146,7 +146,7 @@ import { canExpand, expandWorld, repairCoast } from './world/expand';
 import { CHOICE_LABEL, crossroadsDue, crossroadsSettled, hellWay, worldWay, type Way } from './sim/crossroads';
 import { DiploChoice } from './ui/diploChoice';
 import type { ConflictWay } from './ui/ways';
-import { bindPostReady, pathDue, ageGate, allyPending, archipelagoOn, chooseAlly, choosePath, conflictState, endgameOpen, endgameWhy, peopleName, isleName, isleOf, rivalOf, battleReady, loseAllyBattle, claimVictory, chooseVictors, WAR_SPOILS, RETRY_DAYS, setTale, pirateTale, plunder, type Victors } from './sim/diplomacy';
+import { bindPostReady, pathDue, ageGate, allyPending, archipelagoOn, chooseAlly, choosePath, conflictState, endgameOpen, endgameWhy, peopleName, isleName, isleOf, rivalOf, battleReady, loseAllyBattle, claimVictory, chooseVictors, WAR_SPOILS, RETRY_DAYS, setTale, pirateTale, plunder, REAVERS, RAIDER_GOLD, type Victors } from './sim/diplomacy';
 import { RivalBattle, BattleGoal, BATTLE_LIMIT, type BattleKind, type Scheme } from './sim/rivalBattle';
 import { AirStrike } from './render/airStrike';
 import { GamesCeremony } from './render/gamesCeremony';
@@ -800,6 +800,7 @@ class Game implements UIHost {
     this.naval = new NavalConflict(w);
     this.naval.onClash = (k) => this.audio.sfxClash(k);
     this.naval.onFirst = (x, z, seen) => this.firstSkirmish(x, z, seen);
+    this.naval.onSunk = (people, x, z, seen) => this.raiderSunk(people, x, z, seen);
     this.fleetMoor = new FleetMoorings(w);
     this.routeView = new SeaRouteView(w, this.buildings);
     // halos de lumière des feux et des lanternes, la nuit
@@ -2101,7 +2102,7 @@ class Game implements UIHost {
     this.cam.tiltTo(0.8);
     const title = kind === 'landing' ? tr('Le débarquement') : kind === 'port' ? tr('Le port de {isle}', { isle: isleName(b.people) }) : kind === 'tour' ? tr('La tour du rempart')
       : kind === 'defend' ? tr('Le camp est attaqué !') : kind === 'assault' ? tr('L’assaut de {isle}', { isle: isleName(b.people) })
-        : kind === 'epic' ? tr('La bataille des deux îles') : tr('La bataille de {isle}', { isle: isleName(b.people) });
+        : kind === 'epic' ? (pirateTale() ? tr('La bataille du repaire') : tr('La bataille des deux îles')) : tr('La bataille de {isle}', { isle: isleName(b.people) });
     this.ui.banner(title, kind === 'defend' ? tr('Tenez le camp de la plage') : kind === 'epic' ? this.epicLine(b) : tr('Objectif : {goal}', { goal: goalName(b.current!) }));
     // (l'appui aérien : ses avions partent de la tête de pont)
     if (kind === 'epic' && this.rivalLayer) {
@@ -2230,7 +2231,7 @@ class Game implements UIHost {
         this.airStrike?.hover(null);
         if (b.kind === 'epic') {
           const [cx, cz] = b.goalAt.camp;
-          setTimeout(() => { if (this.rivalBattle !== b) return; this.cam.goTo((px + cx) / 2 + ox, (pz + cz) / 2 + oz, 34); this.ui.banner(tr('La bataille des deux îles est gagnée'), tr('Nos flottes saluent, la ville de garnison fête la victoire')); this.festAt(cx + ox, cz + oz); }, 5200);
+          setTimeout(() => { if (this.rivalBattle !== b) return; this.cam.goTo((px + cx) / 2 + ox, (pz + cz) / 2 + oz, 34); this.ui.banner(pirateTale() ? tr('La bataille du repaire est gagnée') : tr('La bataille des deux îles est gagnée'), tr('Nos flottes saluent, la ville de garnison fête la victoire')); this.festAt(cx + ox, cz + oz); }, 5200);
           setTimeout(() => { if (this.rivalBattle === b) this.festAt(cx + ox, cz + oz); }, 7600);
         }
       }
@@ -2575,7 +2576,7 @@ class Game implements UIHost {
     const lost = b.oursLost();
     if (epic) {
       if (lost) setTimeout(() => this.ui.toast(lost > 1 ? tr('⚓ {n} de nos navires sont perdus. Le chantier naval peut en armer d’autres.', { n: lost }) : tr('⚓ Un de nos navires est perdu. Le chantier naval peut en armer un autre.'), undefined, 'notice'), 1800);
-      if (retreat) { this.epicScheme = null; this.ui.banner(tr('Retraite'), tr('La bataille des deux îles attendra')); this.goHome(); this.ui.update(); this.saveNow(); return; }
+      if (retreat) { this.epicScheme = null; this.ui.banner(tr('Retraite'), pirateTale() ? tr('La bataille du repaire attendra') : tr('La bataille des deux îles attendra')); this.goHome(); this.ui.update(); this.saveNow(); return; }
       // la terre, tout de suite : la mer gagnée fait taire les batteries ; perdue, elles tirent, la bataille continue
       this.ui.banner(won ? tr('La mer est à nous') : tr('Leur flotte tient la mer'), won ? tr('Leurs batteries côtières se taisent. À terre !') : tr('Leurs batteries côtières tireront. À terre quand même !'));
       this.ui.update(); this.saveNow();
@@ -2694,7 +2695,8 @@ class Game implements UIHost {
     else this.ui.banner(tr('Le tribut'), tr('{rival} paieront deux fois plus, et s’en souviendront', { rival }));
     audio.sfxAgeUp();
     // le monument de la victoire est à bâtir (rayon Vie, monuments) : chez les Mahina, le trilithe (noms de `civ-mahina/vague6.ts`)
-    const monument = currentCiv() === 'polynesiens'
+    const monument = pirateTale() ? tr('🔔 Pour s’en souvenir : la cloche du repaire à bâtir, dans le rayon des monuments.')
+      : currentCiv() === 'polynesiens'
       ? tr('🏛️ Pour s’en souvenir : un trilithe de la victoire à bâtir. Il deviendra un arc de triomphe.')
       : tr('🏛️ Pour s’en souvenir : un obélisque de la victoire à bâtir. Il deviendra un arc de triomphe.');
     setTimeout(() => this.ui.toast(monument, undefined, 'notice'), 4500);
@@ -2855,6 +2857,7 @@ class Game implements UIHost {
     const now = p === 'peace' ? tr('la paix') : p === 'war' ? tr('la guerre') : null;
     // (une bataille ouverte à cet âge : le bouton y mène ; sinon la feuille de route)
     const button = this.world.diplo.battle !== 'none' && nextBattle(this.world.diplo, this.world.exp.clock, this.sim.age) ? tr('À la bataille') : now ? tr('La suite…') : tr('Choisir…');
+    if (pirateTale()) return { text: tr('⚔️ La guerre contre les Écumeurs'), button };
     return { text: now ? tr('⚖️ Le conflit des deux îles : {path}', { path: now }) : tr('⚖️ Le conflit des deux îles'), button };
   }
   /**
@@ -3560,6 +3563,13 @@ class Game implements UIHost {
    * La première bataille navale entre les îles rivales : une notification, une seule fois par partie (retenue dans le
    * navigateur, rien dans la sauvegarde) ; aucune si on la regarde déjà
    */
+  /** Carte pirate : un navire des Écumeurs coulé dans une escarmouche rapporte un peu d'or (`RAIDER_GOLD`) */
+  private raiderSunk(people: People, x: number, z: number, seen: boolean) {
+    if (!pirateTale() || people !== REAVERS || this.world.diplo.conflict !== 'open') return;
+    this.world.gold += RAIDER_GOLD;
+    this.ui.toast(tr('🏴 Un navire pillard coulé au large : {n} or.', { n: RAIDER_GOLD }), seen ? undefined : () => this.ensureSurface(() => { this.follow(null); this.cam.goTo(x, z, 40); }), 'notice');
+  }
+
   private firstSkirmish(x: number, z: number, seen: boolean) {
     const key = `ceionia.escarmouche.${this.world.mapId}.${this.world.seed}`;
     try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch { return; }
