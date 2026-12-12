@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, afterAll } from 'vitest';
 import { existsSync } from 'node:fs';
 import '../src/i18n/data';
+import { missionOffered } from '../src/sim/diplomacy';
 import { setTale, newDiplo, RAIDER_GOLD, SEPTI, pirateTale, chooseAlly, choosePath, applyDiplo, WAR_MISSION } from '../src/sim/diplomacy';
 import { roadView, type RoadCtx } from '../src/sim/diploRoad';
 import { campaignResult, RAID_FIRST } from '../src/sim/campaign';
@@ -65,6 +66,20 @@ describe('les visites sur la carte pirate', () => {
     expect(dioFallback('isleSpy')).toBe('');
     for (const id of PIRATE_DIO) expect(existsSync(`public/expeditions/dio-${id}-pirates.webp`), id).toBe(true);
     expect(dioSrc('isleRegatta')).toBe('./expeditions/dio-isleRegatta.webp');
+  });
+});
+
+describe('pas de paix avec les Écumeurs', () => {
+  it('les émissaires et l’ambassade de la paix ne sont jamais proposés sur la carte pirate, même réussis', () => {
+    const d = newDiplo();
+    d.ally = 'asie'; d.conflict = 'open'; d.path = 'peace';
+    const w = { isles: { kind: 'pirates', rivals: [{}] }, diplo: d, exp: { done: ['envoys'] } } as any;
+    // (hors de la carte pirate, la voie de la paix les propose)
+    expect(missionOffered(w, 'envoys')).toBe(true);
+    expect(missionOffered(w, 'truce')).toBe(true);
+    pirates();
+    expect(missionOffered(w, 'envoys')).toBe(false);
+    expect(missionOffered(w, 'truce')).toBe(false);
   });
 });
 

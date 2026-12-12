@@ -522,10 +522,10 @@ export class Expeditions {
 
   /**
    * Missions proposées : celles de l'âge et des âges passés ; celles déjà réussies peuvent se refaire. Celles de la diplomatie
-   * de l'archipel seulement quand la partie en est là (`missionOffered`) ; celle du portail, plus proposée depuis le grand
-   * choix, seulement si une ancienne partie l'a en route
+   * de l'archipel seulement quand la partie en est là (`missionOffered`), ou une équipe déjà en route ; celle du portail, plus
+   * proposée depuis le grand choix, seulement si une ancienne partie l'a en route
    */
-  list(age: number) { return MISSIONS.filter((m) => m.age <= age && missionOffered(this.world, m.id) && (!m.isle || isleOffered(this.world, m.id, m.isle.when)) && (m.id !== 'portal' || this.running(m))); }
+  list(age: number) { return MISSIONS.filter((m) => m.age <= age && (missionOffered(this.world, m.id) || this.running(m)) && (!m.isle || isleOffered(this.world, m.id, m.isle.when)) && (m.id !== 'portal' || this.running(m))); }
 
   /** Ce qui manque avant de pouvoir tenter la mission : missions à réussir, bâtiments à bâtir (vide : rien) */
   missing(m: Mission): string[] {
