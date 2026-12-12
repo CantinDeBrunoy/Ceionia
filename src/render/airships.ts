@@ -7,6 +7,8 @@ import { Parts, Glow } from './parts';
 import { mats } from './materials';
 import { wind } from './wind';
 import { balloonEnvelopeGeo, balloonBasketGeo } from './balloon';
+import { gliderGeo } from './glider';
+import { currentCiv } from '../civ';
 
 /** Mât d'amarrage et aire des montgolfières dans le repère de l'aérodrome (centre de l'emprise, façade vers +z) */
 const MAST = new THREE.Vector3(0.95, 1.05, -0.95), PAD = new THREE.Vector2(0.75, 0.05);
@@ -17,7 +19,8 @@ type ShipPhase = 'moored' | 'out' | 'back';
 type BalloonPhase = 'ground' | 'inflate' | 'rise' | 'drift' | 'fall' | 'deflate';
 
 interface Ship { root: THREE.Group; props: THREE.Mesh[]; phase: ShipPhase; t: number; pos: THREE.Vector3; heading: number; ang: number }
-interface Balloon { root: THREE.Group; env: THREE.Mesh; flame: THREE.Mesh; phase: BalloonPhase; t: number; pos: THREE.Vector3; pad: THREE.Vector3; alt: number; seed: number }
+/** `glider` : le deltaplane d'une partie mahina (il décolle de l'aire, monte en spirale, plane en cercles et revient se poser) */
+interface Balloon { root: THREE.Group; env: THREE.Mesh; flame: THREE.Mesh; phase: BalloonPhase; t: number; pos: THREE.Vector3; pad: THREE.Vector3; alt: number; seed: number; glider: boolean; heading: number }
 interface Field { b: Building; ship: Ship; balloons: Balloon[] }
 
 const dark = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k).getHex();
@@ -229,17 +232,24 @@ export class Airships {
       for (const at of PROPS[modern ? 'modern' : 'classic']) { const pr = new THREE.Mesh(propGeo(modern), mats.body); pr.position.set(...at); ship.root.add(pr); ship.props.push(pr); }
       this.group.add(ship.root);
       const balloons: Balloon[] = [];
+      // (chez les Mahina, des deltaplanes à la place des montgolfières : `glider.ts`)
+      const glider = currentCiv() === 'polynesiens';
       for (let i = 0; i < 2; i++) {
         const [a, c] = COLORS[(b.id + i) % COLORS.length];
-        const root = new THREE.Group(), env = new THREE.Mesh(balloonEnvelopeGeo(a, c), mats.body), basket = new THREE.Mesh(balloonBasketGeo(true), mats.body);
+        const root = new THREE.Group(), env = new THREE.Mesh(glider ? gliderGeo(true) : balloonEnvelopeGeo(a, c), mats.body);
         const flame = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.12, 5).translate(0, 0.06, 0), FLAME);
-        env.position.y = 0.18; flame.position.y = 0.19;
-        env.castShadow = basket.castShadow = true;
-        root.add(env, basket, flame);
+        env.castShadow = true;
+        if (glider) { root.rotation.order = 'YXZ'; flame.visible = false; root.add(env); }
+        else {
+          const basket = new THREE.Mesh(balloonBasketGeo(true), mats.body);
+          env.position.y = 0.18; flame.position.y = 0.19;
+          basket.castShadow = true;
+          root.add(env, basket, flame);
+        }
         root.visible = false;
         this.group.add(root);
         const pad = this.local(b, PAD.x + (i ? 0.16 : -0.18), 0.02, PAD.y + (i ? -0.1 : 0.12));
-        balloons.push({ root, env, flame, phase: 'ground', t: 4 + i * 14 + Math.random() * 6, pos: pad.clone(), pad, alt: 0, seed: Math.random() * 10 });
+        balloons.push({ root, env, flame, phase: 'ground', t: 4 + i * 14 + Math.random() * 6, pos: pad.clone(), pad, alt: 0, seed: Math.random() * 10, glider, heading: i * 2 });
       }
       this.fields.set(b.id, { b, ship, balloons });
     }
@@ -258,7 +268,7 @@ export class Airships {
     const day = hour > 7 && hour < 19.5;
     for (const f of this.fields.values()) {
       this.stepShip(f, dt, day);
-      for (const bl of f.balloons) this.stepBalloon(bl, dt, day);
+      for (const bl of f.balloons) if (bl.glider) this.stepGlider(bl, dt, day); else this.stepBalloon(bl, dt, day);
     }
   }
 
@@ -294,6 +304,56 @@ export class Airships {
     s.root.position.copy(s.pos);
     s.root.rotation.set(0, s.heading, 0);
     s.root.rotation.z = s.phase === 'moored' ? 0 : Math.sin(performance.now() * 0.0006) * 0.04;
+  }
+
+  /**
+   * Un deltaplane : le pilote le tient sur l'aire, court face au vent et décolle ; il monte en spirale dans l'air chaud, plane en
+   * grands cercles au-dessus de la région en se penchant dans les virages, puis revient en planant vers l'aérodrome et s'y pose
+   */
+  private stepGlider(bl: Balloon, dt: number, day: boolean) {
+    bl.t -= dt;
+    const ground = this.world.surfaceAt(bl.pos.x, bl.pos.z) + 0.02, top = 2.4 + (bl.seed % 1) * 1.6;
+    let speed = 0, turn = 0, pitch = 0;
+    if (bl.phase === 'ground') {
+      // le jour, il attend sur l'aire, le nez dans le vent et posé dans l'herbe, son pilote à la barre ; la nuit, on le range
+      bl.root.visible = day; pitch = 0.12;
+      this.walkHome(bl, dt);
+      if (bl.t <= 0 && day) { bl.phase = 'inflate'; bl.t = 4; bl.pos.copy(bl.pad); bl.alt = 0; bl.heading = Math.atan2(-wind.dx, -wind.dz); bl.root.visible = true; }
+    } else if (bl.phase === 'inflate') {
+      // l'élan : il court face au vent, de plus en plus vite, le nez qui se relève
+      speed = 0.35 * Math.max(0, 1 - bl.t / 4); pitch = -0.08;
+      if (bl.t <= 0) { bl.phase = 'rise'; bl.t = 14; }
+    } else if (bl.phase === 'rise' || bl.phase === 'drift') {
+      // la spirale dans l'air chaud, puis de grands cercles au gré du vent
+      speed = 0.55; turn = bl.phase === 'rise' ? 0.5 : 0.22 + Math.sin(bl.t * 0.2 + bl.seed) * 0.12;
+      bl.alt = bl.phase === 'rise' ? Math.min(top, bl.alt + dt * 0.22) : top + Math.sin(bl.t * 0.35 + bl.seed) * 0.3;
+      bl.pos.x += wind.dx * 0.12 * dt; bl.pos.z += wind.dz * 0.12 * dt;
+      if (bl.phase === 'rise' && bl.t <= 0) { bl.phase = 'drift'; bl.t = 16 + Math.random() * 12; }
+      else if (bl.phase === 'drift' && (bl.t <= 0 || !day)) bl.phase = 'fall';
+    } else if (bl.phase === 'fall') {
+      // le retour : il pique doucement vers l'aire, en planant
+      const dx = bl.pad.x - bl.pos.x, dz = bl.pad.z - bl.pos.z, d = Math.hypot(dx, dz);
+      bl.heading += wrapAngle(Math.atan2(dx, dz) - bl.heading) * Math.min(1, dt * 0.8);
+      speed = Math.min(0.55, 0.15 + d * 0.2); pitch = 0.08;
+      bl.alt = Math.max(0, Math.min(bl.alt, d * 0.35) - dt * 0.05);
+      if (d < 0.2 || bl.alt <= 0) { bl.alt = 0; bl.phase = 'deflate'; bl.t = 4; }
+    } else if (bl.phase === 'deflate') {
+      // posé, le pilote le ramène à pied sur l'aire
+      pitch = 0.12; this.walkHome(bl, dt);
+      if (bl.t <= 0) { bl.phase = 'ground'; bl.t = 8 + Math.random() * 12; }
+    }
+    bl.heading += turn * dt;
+    bl.pos.x += Math.sin(bl.heading) * speed * dt; bl.pos.z += Math.cos(bl.heading) * speed * dt;
+    // pas au-delà de la carte : il revient
+    if (bl.pos.x < 3 || bl.pos.z < 3 || bl.pos.x > N - 3 || bl.pos.z > N - 3) if (bl.phase === 'rise' || bl.phase === 'drift') bl.phase = 'fall';
+    bl.root.position.set(bl.pos.x, ground + bl.alt + (bl.alt > 0 ? Math.sin(bl.t * 1.3 + bl.seed) * 0.02 : 0), bl.pos.z);
+    bl.root.rotation.set(pitch, bl.heading, -turn * 0.7);
+  }
+
+  /** Le deltaplane posé revient à pied vers son aire (sans tourner : le pilote le porte comme il s'est posé) */
+  private walkHome(bl: Balloon, dt: number) {
+    const dx = bl.pad.x - bl.pos.x, dz = bl.pad.z - bl.pos.z, d = Math.hypot(dx, dz);
+    if (d > 0.01) { const k = Math.min(1, (0.12 * dt) / d); bl.pos.x += dx * k; bl.pos.z += dz * k; }
   }
 
   /** Une montgolfière : gonflée sur l'aire, elle monte au brûleur, dérive avec le vent, redescend, se dégonfle et repart */

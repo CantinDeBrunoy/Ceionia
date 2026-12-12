@@ -11,8 +11,10 @@ import { VolcanoSite } from './volcanoSite';
 import { makeActor, releaseActor, play, hasModel, Actor, ModelName } from './assets';
 import { makeFolk, disposeFolk, folkStep, Folk, FolkPose, FolkRole } from './folk';
 import { balloonBasketGeo, balloonEnvelopeGeo } from './balloon';
+import { gliderGeo } from './glider';
 import { locoGeo } from './railway';
 import { Parts } from './parts';
+import { mulberry32 } from '../core/rng';
 import { mats } from './materials';
 import type { CombatFx } from './combatFx';
 import { rocketGeo, ROCKET_H, ROCKET_R, RocketKind } from './rocket';
@@ -26,6 +28,7 @@ import { FloatIsles, FLOAT_LAND, FLOAT_BACK } from './floatIsles';
 import { Salvage } from './galleon';
 import { rod, sail3, shipHull, type V3 } from './models/orientShips';
 import { townPlans } from '../world/rivalTown';
+import { wrapAngle } from '../core/rng';
 
 /** Modèle et taille (longueur du corps) des bêtes des expéditions */
 export const ANIMAL: Record<HerdKind | 'wolf', [ModelName, number]> = { sheep: ['sheep', 0.2], cow: ['cow', 0.3], pig: ['pig', 0.17], horse: ['horse', 0.34], wolf: ['wolf', 0.3] };
@@ -828,7 +831,66 @@ const nestGeo = () => geo('nest', (p) => {
   for (const [x, z] of [[0.0, 0.06], [-0.03, -0.06]]) p.add(new THREE.ConeGeometry(0.009, 0.04, 5).rotateZ(Math.PI / 2), x, 0.035, z, 0xf4ecd8, x * 20);
   p.box(0.09, 0.012, 0.012, -0.16, 0.012, 0.08, 0xe0d6c0, 0.5);
   for (let i = 0; i < 4; i++) p.add(new THREE.IcosahedronGeometry(0.02, 0).scale(0.4, 0.1, 1.4), 0.17 * Math.cos(i * 1.7), 0.03, 0.17 * Math.sin(i * 1.7), i % 2 ? 0x3a2a1e : 0xe0d2b4, i);
+  // les os de moa : deux grands fémurs aux têtes rondes, et le crâne au bec court, sur le bord du nid
+  for (const [x, z, ry] of [[0.1, 0.1, 0.4], [-0.12, -0.1, -1.1]]) {
+    p.box(0.13, 0.014, 0.014, x, 0.035, z, 0xe8dec8, ry);
+    for (const sd of [-1, 1]) p.sphere(0.013, x + Math.cos(ry) * sd * 0.065, 0.037, z - Math.sin(ry) * sd * 0.065, 0xefe6d2);
+  }
+  p.add(new THREE.IcosahedronGeometry(0.03, 0).scale(0.9, 0.7, 1.2), 0.14, 0.04, -0.07, 0xe8dec8);
+  p.add(new THREE.ConeGeometry(0.012, 0.035, 4).rotateX(Math.PI / 2), 0.15, 0.035, -0.035, 0xd8c8a0);
+  // les grandes plumes brunes barrées de clair, tombées autour
+  for (let i = 0; i < 5; i++) { const a = i * 1.25 + 0.4; p.box(0.016, 0.003, 0.09, Math.cos(a) * 0.21, 0.012, Math.sin(a) * 0.21, i % 2 ? 0x4a3424 : 0x6a4c30, -a); p.box(0.017, 0.004, 0.01, Math.cos(a) * 0.21, 0.014, Math.sin(a) * 0.21, 0xe0d2b4, -a); }
 });
+/** Hauteur de la corniche de l'aire du Pouākai, au-dessus du sol (`aerieGeo`, avant sa mise à l'échelle `AERIE`) */
+const LEDGE = 0.72;
+/** L'aire est posée à cette échelle : un vrai piton à côté de l'oiseau (`POUAKAI_SCALE`) */
+const AERIE = 1.8, LEDGE_Y = LEDGE * AERIE;
+/**
+ * L'aire du Pouākai : un piton d'orgues de basalte, des colonnes à six pans serrées qui montent en gradins jusqu'à la corniche
+ * plate où est son nid (`LEDGE`), mousses et fougères dans les fentes, éboulis au pied. Les
+ * colonnes basses regardent la troupe (+z)
+ */
+const aerieGeo = () => geo('pouakaiCliff', (p) => {
+  const ROCK = [0x8a857c, 0x98928a, 0x7e7972, 0xa29c92], MOSS = 0x6e8e44, rnd = mulberry32(71), R = 0.075;
+  // les colonnes, sur une grille hexagonale : hautes au milieu et derrière, en marches vers l'avant
+  for (let q = -4; q <= 4; q++) for (let r = -4; r <= 4; r++) {
+    const x = (q + r / 2) * R * 1.75, z = r * R * 1.52, d = Math.hypot(x, z * 1.15);
+    if (d > 0.42) continue;
+    const front = Math.max(0, z) / 0.42, top = d < 0.2 ? LEDGE - 0.04 : LEDGE * (1 - (d - 0.2) * 1.3) - front * 0.25 - rnd() * 0.08;
+    const h = Math.max(0.08, top);
+    p.add(new THREE.CylinderGeometry(R * 0.98, R * 1.02, h, 6), x, h / 2, z, ROCK[Math.floor(rnd() * 4)]);
+    // le dessus des colonnes un peu plus clair, comme poli par la pluie
+    p.add(new THREE.CylinderGeometry(R * 0.9, R * 0.98, 0.012, 6), x, h + 0.006, z, 0xaea89e);
+    if (rnd() < 0.3 && h < LEDGE - 0.1) p.add(new THREE.IcosahedronGeometry(0.03, 0).scale(1.4, 0.5, 1.4), x, h + 0.015, z, rnd() < 0.5 ? MOSS : 0x5e7e3a, rnd() * 3);
+  }
+  // fougères dans les fentes
+  for (let i = 0; i < 6; i++) { const a = i * 1.1 - 0.6, rr = 0.36; p.add(new THREE.ConeGeometry(0.025, 0.14, 3).rotateZ(0.8), Math.sin(a) * rr, 0.25 + (i % 3) * 0.12, Math.cos(a) * rr, 0x4f7a30, a); }
+  // des éboulis au pied : des tronçons de colonnes tombés
+  for (let i = 0; i < 9; i++) { const a = i * 0.75 + 0.2; p.add(new THREE.CylinderGeometry(0.03, 0.03, 0.09, 6).rotateZ(Math.PI / 2), Math.cos(a) * 0.52, 0.03, Math.sin(a) * 0.52, ROCK[i % 4], a); }
+});
+/** Le treillis du piège de Hau-o-Tawera : 0,95 de long, 0,6 de large, à `LATTICE_H` du sol */
+const LATTICE_H = 0.16;
+/** Le treillis est posé à cette échelle, de quoi cacher la troupe */
+const NET = 1.4, NET_Y = LATTICE_H * NET;
+/**
+ * Le piège au Pouākai, comme dans la légende de Hau-o-Tawera : un treillis de perches liées de lianes, posé sur des poteaux
+ * fourchus, couvert de fougères par endroits ; les guerriers se cachent dessous (le côté +z regarde l'appât)
+ */
+const latticeGeo = () => geo('pouakaiLattice', (p) => {
+  const POLE = 0x8a6c44, POLE_D = 0x6e5434, VINE = 0x4e6a2a, FERN = 0x4f7e34, H = LATTICE_H;
+  for (const x of [-0.42, 0, 0.42]) for (const z of [-0.26, 0.26]) {
+    p.cyl(0.012, 0.014, H, 5, x, 0, z, POLE_D);
+    for (const sd of [-1, 1]) p.add(new THREE.CylinderGeometry(0.006, 0.008, 0.05, 4).rotateZ(sd * 0.5), x + sd * 0.012, H + 0.012, z, POLE_D);
+  }
+  for (let i = 0; i < 6; i++) { const z = -0.28 + i * 0.112; p.add(new THREE.CylinderGeometry(0.009, 0.01, 0.98, 5).rotateZ(Math.PI / 2), 0, H + 0.006, z, i % 2 ? POLE : POLE_D); }
+  for (let i = 0; i < 7; i++) { const x = -0.45 + i * 0.15; p.add(new THREE.CylinderGeometry(0.008, 0.009, 0.62, 5).rotateX(Math.PI / 2), x, H + 0.018, 0, i % 2 ? POLE_D : POLE); }
+  // les liens de liane aux croisements
+  for (let i = 0; i < 6; i += 2) for (let j = 0; j < 7; j += 2) p.box(0.022, 0.012, 0.022, -0.45 + j * 0.15, H + 0.012, -0.28 + i * 0.112, VINE, 0.7);
+  // des fougères jetées dessus : le Pouākai n'y voit que des broussailles
+  for (let i = 0; i < 8; i++) { const a = i * 2.3; p.add(new THREE.IcosahedronGeometry(0.05, 0).scale(1.6, 0.25, 0.8), Math.cos(a) * 0.34, H + 0.03, Math.sin(a) * 0.2, i % 2 ? FERN : 0x5e8c3c, a); }
+});
+/** L'ombre du Pouākai au sol, qui grandit quand il pique */
+const SHADOW = new THREE.MeshBasicMaterial({ color: 0x141008, transparent: true, opacity: 0.42, depthWrite: false });
 /** Couleurs des étincelles des feux d'artifice, et celles du souffle du dragon */
 const SPARK = [0xffe08a, 0xff6a6a, 0x8ad0ff, 0xb0ff8a, 0xffffff].map((c) => new THREE.MeshBasicMaterial({ color: c }));
 const EMBER = [0xffa040, 0xffe08a, 0xff6a2a].map((c) => new THREE.MeshBasicMaterial({ color: c }));
@@ -958,6 +1020,8 @@ const ROPE = new THREE.LineBasicMaterial({ color: 0x6a5a48 });
  * montent (B_IN), elle décolle (B_LIFT), revient se poser (B_LAND), ils en descendent (B_OUT)
  */
 const B_FULL = 0.3, B_BOARD = 0.3, B_IN = 0.35, B_LIFT = 0.4, B_LAND = 0.86, B_OUT = 0.92;
+/** Où l'équipe tient le deltaplane mahina (repère de l'aile) : les deux bouts d'aile, le nez, la queue */
+const GLIDER_HOLD: [number, number, number][] = [[0.45, 0.28, -0.1], [-0.45, 0.28, -0.1], [0, 0.31, 0.27], [0, 0.3, -0.2]];
 /** La course : le pilote va à la portière (R_DOOR), s'installe (R_SEAT), la voiture part (R_GO), revient sur la ligne (R_END) */
 const R_DOOR = 0.22, R_SEAT = 0.27, R_GO = 0.3, R_END = 0.92, R_OUT = 0.95;
 const RING = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false });
@@ -1041,8 +1105,12 @@ interface Mammoth { b: Beast; actor: Actor; size: number; ph: number; px: number
 interface DragonLair {
   actor: Actor; x: number; z: number; heading: number; lift: number; act: 'sleep' | 'roar' | 'breath' | 'prowl' | 'fly' | 'hit' | 'dead' | 'flee'; actT: number;
   roll: number; mouth: [number, number]; face: number; home: [number, number]; hoard: THREE.Object3D; smoke: boolean; hits: number; ended: boolean; next: number;
+  /** (le Pouākai : il tourne au-dessus, pique, reste pris dans le treillis, l'arrache, rentre à son nid) */
+  eagleAct?: 'perch' | 'circle' | 'dive' | 'snared' | 'tear' | 'home' | 'dead';
   /** le Pouākai des Mahina, l'aigle géant (son aire, son nid, et des coups d'ailes au lieu du souffle de feu) */
   eagle: boolean;
+  /** le Pouākai : sa corniche, le treillis du piège, son milieu, la place de l'appât, son ombre, la lance qu'il emporte */
+  nest?: { ledge: [number, number]; lattice: THREE.Object3D; at: [number, number]; bait: [number, number]; shadow: THREE.Mesh; spear: THREE.Object3D; torn: number; fate?: boolean };
 }
 /** Le décor s'efface en ce temps-là (secondes), une fois l'équipe repartie */
 const FADE = 1.2;
@@ -1201,6 +1269,8 @@ export class ExpeditionScene {
   private balloon: {
     obj: THREE.Group; env: THREE.Object3D; burner: THREE.Object3D; home: [number, number]; y0: number; riders: number[];
     stakes: [number, number][]; ropes: THREE.Line[]; drift: number; high: number; far: number;
+    /** le deltaplane d'une partie mahina : son cap (il suit sa route), la place qu'il avait à l'image d'avant */
+    glider: { heading: number; last: [number, number] } | null;
   } | null = null;
   /** la voiture de course, sa ligne de départ, l'arche, son circuit (côté s, demi-axes rx, rz), ses tours, son pilote */
   private race: { obj: THREE.Object3D; x: number; z: number; ax: number; s: number; rx: number; rz: number; laps: number; driver: number | null; puff: number } | null = null;
@@ -1550,13 +1620,30 @@ export class ExpeditionScene {
       // la montgolfière : on la gonfle au sol (le brûleur rugit, l'enveloppe s'arrondit, l'équipe tient les cordes), deux
       // aéronautes montent dans la nacelle, elle s'élève, dérive au-dessus de la campagne (plus haut et plus loin dans les
       // vents de la montagne) et revient se poser près de l'équipe, qui l'a suivie des yeux
-      const [bx, bz] = this.near(cx + 0.6, cz - 0.2, cx, cz), S = 1.6;
-      const obj = new THREE.Group(), basket = new THREE.Mesh(BALLOON_BASKET(), mats.body), env = new THREE.Mesh(BALLOON_ENV(), mats.body), burner = new THREE.Group();
-      basket.castShadow = env.castShadow = true;
-      env.position.y = 0.18; burner.position.y = 0.19;
-      const f = this.flameAt(0, 0, 0, 0.5);
-      this.group.remove(f); burner.add(f);
-      obj.add(basket, env, burner);
+      // (chez les Mahina, un deltaplane qu'on déplie au sol, les haubans tenus par l'équipe, lancé du point le plus haut des
+      // environs, falaise ou promontoire ; un seul pilote, pendu sous son aile)
+      const glide = mahina();
+      let [bx, bz] = this.near(cx + 0.6, cz - 0.2, cx, cz);
+      if (glide) {
+        let top = -1e9;
+        for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
+          const x = cx + i * 0.3, z = cz + j * 0.3, h = this.world.surfaceAt(x, z);
+          if (this.free(x, z) && h > top + 0.02) { top = h; bx = x; bz = z; }
+        }
+      }
+      const S = glide ? 1 : 1.6;
+      const obj = new THREE.Group(), env = new THREE.Mesh(glide ? gliderGeo() : BALLOON_ENV(), mats.body), burner = new THREE.Group();
+      env.castShadow = true;
+      if (glide) obj.add(env, burner);
+      else {
+        const basket = new THREE.Mesh(BALLOON_BASKET(), mats.body);
+        basket.castShadow = true;
+        env.position.y = 0.18; burner.position.y = 0.19;
+        const f = this.flameAt(0, 0, 0, 0.5);
+        this.group.remove(f); burner.add(f);
+        obj.add(basket, env, burner);
+      }
+      obj.rotation.order = 'YXZ';
       obj.position.set(bx, y(bx, bz), bz); obj.scale.setScalar(S);
       this.group.add(obj); this.props.push(obj);
       const stakes: [number, number][] = [], ropes: THREE.Line[] = [];
@@ -1569,8 +1656,9 @@ export class ExpeditionScene {
       }
       const windy = a.c.dest === 'mountain';
       this.balloon = {
-        obj, env, burner, home: [bx, bz], y0: y(bx, bz), riders: a.party.slice(0, Math.min(2, a.party.length - 1)), stakes, ropes,
+        obj, env, burner, home: [bx, bz], y0: y(bx, bz), riders: a.party.slice(0, Math.min(glide ? 1 : 2, a.party.length - 1)), stakes, ropes,
         drift: ((cx * 7.3 + cz * 3.1) % 6.283), high: windy ? 2 : 1.7, far: windy ? 2.4 : 1.6,
+        glider: glide ? { heading: (cx * 7.3 + cz * 3.1) % 6.283, last: [bx, bz] } : null,
       };
       this.focus = [bx, bz];
     } else if (st === 'troupe') {
@@ -5148,7 +5236,8 @@ export class ExpeditionScene {
     if (this.works) this.stepWorks(dt, a);
     if (this.race) this.stepRace(k, dt, onSite);
     if (this.games) this.stepGames(dt, a, k);
-    if (this.dragon) this.stepDragon(dt, a, k);
+    if (this.dragon?.nest) this.stepPouakai(dt, a, k);
+    else if (this.dragon) this.stepDragon(dt, a, k);
     if (this.rocket) this.stepRocket(k, dt, onSite);
     // ouvrages qui avancent avec le travail, panier qui se remplit
     this.built.forEach((o, i) => (o.visible = k * this.built.length > i));
@@ -6261,6 +6350,7 @@ export class ExpeditionScene {
       if (this.balloon && this.stepAeronaut(id, i, k, dt)) return;
       if (this.race && this.stepRacer(id, i, k)) return;
       if (this.games && this.stepAthlete(id, i, k, dt)) return;
+      if (this.dragon?.nest && this.stepTrapper(id, i, a, k, dt)) return;
       if (this.dragon && this.stepKnight(id, i, a, k, dt)) return;
       if (this.stagH && this.stepStagHunter(id, i, a, k, dt)) return;
       if (this.kind === 'spring' && this.stepBather(id, i, a, dt)) return;
@@ -6308,7 +6398,9 @@ export class ExpeditionScene {
   private stepBalloon(k: number, onSite: boolean) {
     const b = this.balloon!, w = this.world, o = b.obj, S = o.scale.x;
     const fill = k < B_FULL ? smooth(k / B_FULL) : k < B_OUT ? 1 : 1 - smooth(Math.min(1, (k - B_OUT) / (1 - B_OUT))) * 0.6;
-    b.env.scale.setScalar(Math.max(0.001, 0.12 + 0.88 * fill));
+    // (le deltaplane : on déplie l'aile au sol, puis elle reste ouverte)
+    if (b.glider) b.env.scale.set(Math.max(0.2, Math.min(1, fill * 1.5)), 1, 1);
+    else b.env.scale.setScalar(Math.max(0.001, 0.12 + 0.88 * fill));
     // u : le vol, du décollage (0) à l'atterrissage (1) ; elle monte, croise au loin en faisant un crochet, redescend
     const u = k <= B_LIFT ? 0 : k >= B_LAND ? 1 : (k - B_LIFT) / (B_LAND - B_LIFT);
     const up = u < 0.2 ? smooth(u / 0.2) : u > 0.8 ? 1 - smooth((u - 0.8) / 0.2) : 1;
@@ -6317,7 +6409,14 @@ export class ExpeditionScene {
     const out = Math.sin(u * Math.PI) * b.far, side = Math.sin(u * Math.PI * 2) * b.far * 0.35 + gust, dx = Math.sin(b.drift), dz = Math.cos(b.drift);
     const x = b.home[0] + dx * out + dz * side, z = b.home[1] + dz * out - dx * side;
     o.position.set(x, Math.max(w.surfaceAt(x, z), b.y0) + up * b.high + Math.sin(this.t * 0.7) * 0.05 * up, z);
-    o.rotation.set(Math.sin(this.t * 1.9) * 0.12 * g, b.drift + u * 2.2, Math.sin(this.t * 0.9) * 0.035 * up + Math.sin(this.t * 3.1) * 0.22 * g);
+    if (b.glider) {
+      // le deltaplane suit sa route : le nez dans le sens du vol, penché dans les virages, il pique un peu en descendant
+      const gl = b.glider, mx = x - gl.last[0], mz = z - gl.last[1];
+      let turn = 0;
+      if (Math.hypot(mx, mz) > 1e-4) { const h = Math.atan2(mx, mz); turn = wrapAngle(h - gl.heading); gl.heading += turn * 0.5; }
+      gl.last = [x, z];
+      o.rotation.set(u > 0.8 ? 0.1 : 0, gl.heading, Math.max(-0.5, Math.min(0.5, -turn * 25)) * up + Math.sin(this.t * 3.1) * 0.15 * g);
+    } else o.rotation.set(Math.sin(this.t * 1.9) * 0.12 * g, b.drift + u * 2.2, Math.sin(this.t * 0.9) * 0.035 * up + Math.sin(this.t * 3.1) * 0.22 * g);
     // le brûleur : il chauffe fort pour gonfler et monter, par bouffées en croisière, se tait pour redescendre
     const heat = !onSite ? 0.3 : k < B_LIFT ? 1.5 : u < 0.22 ? 1.8 : u < 0.75 ? (Math.sin(this.t * 1.7) > 0.2 ? 1.5 : 0.4) : k < B_LAND ? 0.3 : 0.001;
     b.burner.scale.setScalar(heat);
@@ -6328,9 +6427,11 @@ export class ExpeditionScene {
     b.ropes.forEach((l, i) => {
       l.visible = onSite && k < B_LIFT;
       if (!l.visible) return;
-      const ang = i * 1.57 + 0.6, lx = Math.cos(ang) * 0.06 * S, lz = Math.sin(ang) * 0.06 * S, [sx, sz] = b.stakes[i];
+      const ang = i * 1.57 + 0.6, [sx, sz] = b.stakes[i];
+      // (au deltaplane, les haubans partent des bouts d'aile, du nez et de la queue)
+      const [lx, ly, lz] = b.glider ? GLIDER_HOLD[i % 4] : [Math.cos(ang) * 0.06 * S, 0.085 * S, Math.sin(ang) * 0.06 * S];
       const pa = l.geometry.attributes.position as THREE.BufferAttribute;
-      pa.setXYZ(0, x + lx * cs + lz * sn, o.position.y + 0.085 * S, z - lx * sn + lz * cs);
+      pa.setXYZ(0, x + lx * cs + lz * sn, o.position.y + ly, z - lx * sn + lz * cs);
       pa.setXYZ(1, sx, w.surfaceAt(sx, sz) + 0.12, sz);
       pa.needsUpdate = true;
       l.geometry.computeBoundingSphere();
@@ -6338,6 +6439,7 @@ export class ExpeditionScene {
     // les aéronautes, debout de part et d'autre du brûleur ; ils saluent ceux d'en bas
     if (onSite) b.riders.forEach((id, r) => {
       if (k < B_IN || k >= B_OUT) return;
+      if (b.glider) { this.agents.ride(id, { x, z, y: o.position.y, heading: ry, act: null }); return; }
       const lx = (r ? -0.032 : 0.032) * S, lz = (r ? -0.022 : 0.022) * S;
       this.agents.ride(id, { x: x + lx * cs + lz * sn, z: z - lx * sn + lz * cs, y: o.position.y + 0.012 * S, heading: ry + (r ? Math.PI : 0) + 0.6, act: u > 0.05 && u < 0.95 && Math.floor(this.t / 2.5 + r) % 2 ? 'cheer' : null });
     });
@@ -6640,7 +6742,7 @@ export class ExpeditionScene {
     // le dragon juché sur une crête, la grotte au fond du ravin, la troupe sur le plateau)
     const hT = w.hAt(cx, cz), gap = (x: number, z: number, fx: number, fz: number) => Math.max(Math.abs(w.hAt(x, z) - hT), Math.abs(w.hAt(x + fx * 1.05, z + fz * 1.05) - hT));
     const e = w.outpostEntrance(Math.floor(cx), Math.floor(cz), 1);
-    if (e >= 0 && w.veg[e] === VEG_CAVE) {
+    if (e >= 0 && w.veg[e] === VEG_CAVE && !mahina()) {
       const x = e % N, z = Math.floor(e / N), ang = Math.atan2(cx - x - 0.5, cz - z - 0.5);
       mx = x + 0.5 + Math.sin(ang) * 0.6; mz = z + 0.5 + Math.cos(ang) * 0.6;
       const f = Math.atan2(cx - mx, cz - mz);
@@ -6668,6 +6770,7 @@ export class ExpeditionScene {
       if (best === Infinity) [mx, mz] = this.near(cx + ux * 0.9, cz + uz * 0.9, cx, cz);
     }
     const face = Math.atan2(cx - mx, cz - mz), fx = Math.sin(face), fz = Math.cos(face);
+    if (mahina()) { this.pouakaiAerie(a, cx, cz, mx, mz, face); return; }
     if (!real) this.put(caveMouthGeo(), mx, mz, face).scale.setScalar(1.7);
     // le trésor, à l'entrée de l'antre ; des os devant
     const eagle = mahina(), hoard = this.put(eagle ? nestGeo() : hoardGeo(), mx + fx * 0.7 - fz * 0.5, mz + fz * 0.7 + fx * 0.5, face);
@@ -6688,6 +6791,178 @@ export class ExpeditionScene {
     this.lit = true;
     this.focus = [(cx + mx) / 2, (cz + mz) / 2];
     this.dragon = { actor, x: hx, z: hz, heading: face, lift: 0, act: 'sleep', actT: 0, roll: 0, mouth: [mx, mz], face, home: [mx + fx * 1.05, mz + fz * 1.05], hoard, smoke, hits: 0, ended: false, next: 0, eagle };
+  }
+
+  /**
+   * L'aire du Pouākai (12 déc. 2026, à la place de la grotte du dragon) : un piton de basalte, son nid de branches, d'os de moa
+   * et de plumes sur la corniche, l'oiseau qui y dort. Devant, entre l'aire et la troupe, le treillis du piège de la légende de
+   * Hau-o-Tawera, et la place de l'appât, à découvert
+   */
+  private pouakaiAerie(a: ActiveExpedition, cx: number, cz: number, mx: number, mz: number, face: number) {
+    const w = this.world, fx = Math.sin(face), fz = Math.cos(face), gy = w.surfaceAt(mx, mz);
+    this.put(aerieGeo(), mx, mz, face).scale.setScalar(AERIE);
+    const ledge: [number, number] = [mx + fx * 0.07, mz + fz * 0.07];
+    const hoard = this.put(nestGeo(), ledge[0], ledge[1], face);
+    hoard.position.y = gy + LEDGE_Y;
+    hoard.scale.setScalar(2.1);
+    const [lx, lz] = this.near(mx + fx * 1.75, mz + fz * 1.75, cx, cz), lattice = this.put(latticeGeo(), lx, lz, face);
+    lattice.scale.setScalar(NET);
+    const [bx, bz] = this.near(lx + fx * 0.75, lz + fz * 0.75, cx, cz);
+    // l'enfumer : un feu d'herbes humides au pied de la falaise, dont la fumée monte vers le nid
+    if (a.c.variant === 'smoke') { const [sx, sz] = this.near(mx + fx * 1.05, mz + fz * 1.05, cx, cz); this.fireAt(sx, sz); this.emits.push({ x: sx, y: w.surfaceAt(sx, sz) + 0.08, z: sz, kind: 'smoke', every: 0.15, t: 0 }); }
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.22, 10).rotateX(-Math.PI / 2), SHADOW);
+    shadow.visible = false; shadow.renderOrder = 2;
+    this.group.add(shadow); this.props.push(shadow);
+    const actor = makeBeast('pouakai', Math.floor(Math.abs(cx * 7 + cz * 3)) % 3, POUAKAI_SCALE);
+    // la lance qu'il emporte s'il s'échappe, dans ses serres
+    const spear = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.34, 4).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x7a5a3a, flatShading: true }));
+    spear.position.set(0, 0.03, 0.02); spear.visible = false;
+    actor.root.add(spear);
+    actor.root.position.set(ledge[0], gy + LEDGE_Y, ledge[1]);
+    actor.root.rotation.order = 'YXZ';
+    actor.root.rotation.y = face;
+    this.group.add(actor.root); this.props.push(actor.root);
+    play(actor, ['Sleep'], 0);
+    this.lit = true;
+    this.focus = [(cx + mx) / 2, (cz + mz) / 2];
+    this.dragon = { actor, x: ledge[0], z: ledge[1], heading: face, lift: LEDGE_Y, act: 'sleep', actT: 0, roll: 0, mouth: [mx, mz], face, home: [lx, lz], hoard, smoke: a.c.variant === 'smoke', hits: 0, ended: false, next: 0, eagle: true, eagleAct: 'perch', nest: { ledge, lattice, at: [lx, lz], bait: [bx, bz], shadow, spear, torn: 0 } };
+  }
+
+  /** Le Pouākai change de geste */
+  private eagleDo(d: DragonLair, act: NonNullable<DragonLair['eagleAct']>, clip: string[]) { d.eagleAct = act; d.actT = 0; play(d.actor, clip, 0.25); }
+
+  /**
+   * Le Pouākai, selon l'avancement du combat : il dort sur son nid ; l'équipe approche, il se dresse en criant, ailes ouvertes ;
+   * puis il tourne haut au-dessus du piège, voit l'appât et pique sur lui, son ombre grandissant au sol ; ses serres se prennent
+   * dans le treillis, il s'y débat sous les lances des guerriers cachés dessous, s'en arrache et remonte. L'issue tombée : pris,
+   * il s'effondre sur le treillis ; manqué, il l'arrache, qui part de travers, et rentre à son nid, une lance dans les serres
+   */
+  private stepPouakai(dt: number, a: ActiveExpedition, k: number) {
+    const d = this.dragon!, n = d.nest!, w = this.world, over = a.phase === 'back' || a.phase === 'home';
+    const fate = a.fate ?? (over ? a.ok : undefined), gy = (x: number, z: number) => w.surfaceAt(x, z);
+    const [lx, lz] = n.at, [bx, bz] = n.bait, team = this.teamAt(a);
+    d.actT += dt;
+    const turn = (to: number, rate: number) => { d.heading += Math.max(-dt * rate, Math.min(dt * rate, ((to - d.heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI)); };
+    if (fate !== undefined && !d.ended) {
+      d.ended = true;
+      // la dernière volée : toutes les lances d'un coup
+      const at = new THREE.Vector3(d.x, gy(d.x, d.z) + d.lift + 0.15, d.z);
+      for (const p of this.agents.partyPositions(a.party)) this.fire(new THREE.Vector3(p[0], gy(p[0], p[1]) + 0.12, p[1]), at, () => this.combat?.puff(at.x, at.y, at.z, 6));
+      // l'issue tombe quand elle tombe : pas encore pris, il pique d'abord dans le treillis, et c'est là qu'il meurt ou l'arrache
+      n.fate = fate;
+      if (d.eagleAct === 'snared') this.eagleDo(d, fate ? 'dead' : 'tear', [fate ? 'Death' : 'Attack']);
+      else if (d.eagleAct !== 'dive') { d.act = 'fly'; this.eagleDo(d, 'dive', ['Attack']); }
+    }
+    const act = d.eagleAct;
+    if (act === 'perch') {
+      d.x = n.ledge[0]; d.z = n.ledge[1]; d.lift = LEDGE_Y;
+      if (d.act === 'sleep' && k >= (d.smoke ? 0.2 : 0.12) && a.phase === 'work') { d.act = 'roar'; d.actT = 0; play(d.actor, ['Idle_2', 'Idle'], 0.25); }
+      if (d.act === 'roar') { turn(Math.atan2(team[0] - d.x, team[1] - d.z), 2); if (d.actT > 3) { d.act = 'fly'; this.eagleDo(d, 'circle', ['Fly']); } }
+    } else if (act === 'circle') {
+      // il tourne haut au-dessus du piège, en cercles larges
+      const u = Math.min(1, d.actT / 1.5), ang = this.t * 0.6, r = 1.05;
+      const tx = lx + Math.sin(ang) * r, tz = lz + Math.cos(ang) * r;
+      d.x += (tx - d.x) * Math.min(1, dt * (1 + u * 2)); d.z += (tz - d.z) * Math.min(1, dt * (1 + u * 2));
+      d.lift += (1.15 - d.lift) * Math.min(1, dt * 1.5);
+      d.heading = ang + Math.PI / 2;
+      if (d.actT > 5 + (d.next % 1) * 2) this.eagleDo(d, 'dive', ['Attack']);
+    } else if (act === 'dive') {
+      // le piqué sur l'appât : il fond en biais, ailes à demi repliées, et finit sur le treillis
+      const u = Math.min(1, d.actT / 1.3), e = u * u, tx = lx + (bx - lx) * 0.35, tz = lz + (bz - lz) * 0.35;
+      d.x += (tx - d.x) * Math.min(1, dt * (2 + e * 6)); d.z += (tz - d.z) * Math.min(1, dt * (2 + e * 6));
+      d.lift = 1.15 + (NET_Y + 0.04 - 1.15) * e;
+      turn(Math.atan2(bx - d.x, bz - d.z), 4);
+      d.actor.root.rotation.x = 0.5 * Math.sin(u * Math.PI);
+      if (u >= 1) {
+        if (n.fate === undefined) this.eagleDo(d, 'snared', ['Hit']);
+        else this.eagleDo(d, n.fate ? 'dead' : 'tear', [n.fate ? 'Death' : 'Attack']);
+        for (let i = 0; i < 6; i++) this.puffAt(lx + (Math.random() - 0.5) * 0.7, gy(lx, lz) + NET_Y + 0.05, lz + (Math.random() - 0.5) * 0.4, 'puff');
+      }
+    } else if (act === 'snared') {
+      // les serres prises dans le treillis : il se débat, ailes battantes, les fougères volent
+      d.lift = NET_Y + 0.04 + Math.abs(Math.sin(this.t * 6)) * 0.04;
+      if (Math.floor(d.actT / 0.7) !== Math.floor((d.actT - dt) / 0.7)) play(d.actor, [Math.floor(d.actT / 0.7) % 2 ? 'Attack' : 'Hit'], 0.15);
+      if (Math.random() < dt * 6) this.puffAt(d.x + (Math.random() - 0.5) * 0.5, gy(d.x, d.z) + NET_Y + 0.04, d.z + (Math.random() - 0.5) * 0.4, 'puff', (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3);
+      n.lattice.rotation.z = Math.sin(this.t * 9) * 0.02;
+      if (d.actT > 4) { d.next += 0.37; n.lattice.rotation.z = 0; this.eagleDo(d, 'circle', ['Fly']); }
+    } else if (act === 'tear') {
+      // manqué : il arrache le treillis, qui part de travers ; puis il remonte, une lance dans les serres
+      d.lift = NET_Y + 0.06 + Math.abs(Math.sin(this.t * 7)) * 0.05;
+      n.torn = Math.min(1, n.torn + dt * 0.8);
+      n.lattice.rotation.z = 0.32 * n.torn; n.lattice.rotation.x = -0.12 * n.torn;
+      if (Math.random() < dt * 8) this.puffAt(d.x + (Math.random() - 0.5) * 0.6, gy(d.x, d.z) + NET_Y, d.z + (Math.random() - 0.5) * 0.5, 'puff', (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4);
+      if (d.actT > 1.8) { n.spear.visible = true; this.eagleDo(d, 'home', ['Fly']); }
+    } else if (act === 'home') {
+      // il rentre à son nid par le haut, et s'y pose en criant
+      const u = Math.min(1, d.actT / 3.5), [hx, hz] = n.ledge;
+      d.x += (hx - d.x) * Math.min(1, dt * 1.2); d.z += (hz - d.z) * Math.min(1, dt * 1.2);
+      d.lift = NET_Y + (LEDGE_Y - NET_Y) * u + Math.sin(u * Math.PI) * 0.6;
+      d.heading = Math.atan2(hx - d.x, hz - d.z) || d.heading;
+      if (u >= 1) { d.x = hx; d.z = hz; d.lift = LEDGE_Y; d.heading = d.face; d.act = 'flee'; this.eagleDo(d, 'perch', ['Idle_2', 'Idle']); }
+    } else if (act === 'dead') {
+      // pris : il s'effondre sur le treillis qui ploie (son animation de mort le couche sur le flanc)
+      d.lift = Math.max(NET_Y, d.lift - dt * 1.5);
+      n.lattice.position.y = gy(lx, lz) - 0.04 * smooth(Math.min(1, d.actT / 1.5));
+      if (d.actT > 1.2 && d.actT - dt <= 1.2) for (let i = 0; i < 5; i++) this.puffAt(d.x + (Math.random() - 0.5) * 0.6, gy(d.x, d.z) + 0.05, d.z + (Math.random() - 0.5) * 0.6);
+    }
+    if (act !== 'dive') d.actor.root.rotation.x = 0;
+    // son ombre au sol quand il vole : petite tout là-haut, large quand il fond sur la troupe
+    const flying = act === 'circle' || act === 'dive' || act === 'home';
+    n.shadow.visible = flying;
+    if (flying) { const h = Math.min(1, d.lift / 1.2); n.shadow.position.set(d.x, gy(d.x, d.z) + 0.03, d.z); n.shadow.scale.setScalar(1.4 - h * 0.7); }
+    const o = d.actor.root;
+    o.position.set(d.x, gy(d.x, d.z) + d.lift, d.z);
+    o.rotation.y = d.heading; o.rotation.z = d.roll;
+    d.actor.mixer.update(dt);
+    this.focus = [(team[0] + lx) / 2, (team[1] + lz) / 2];
+  }
+
+  /**
+   * Un guerrier au piège du Pouākai : on approche ; le combat venu, l'appât (le premier) se tient à découvert devant le treillis
+   * et agite les bras, les autres se glissent dessous, accroupis. L'oiseau pris dans le treillis, ils le frappent de leurs lances
+   * par en dessous. Pris : tous autour de lui, bras levés ; manqué : on recule
+   */
+  private stepTrapper(id: number, i: number, a: ActiveExpedition, k: number, dt: number) {
+    const d = this.dragon!, n = d.nest!, w = this.world, cnt = a.party.length, [lx, lz] = n.at, f = d.face;
+    const fate = a.fate, phase = fate === true ? 'loot' : fate === false ? 'back' : k < 0.12 ? 'near' : 'fight';
+    if (this.stage.get(id) !== phase) {
+      this.stage.set(id, phase);
+      let tx: number, tz: number, look: number | null;
+      if (phase === 'near') { const ang = f + (i - (cnt - 1) / 2) * 0.35; [tx, tz] = this.near(lx + Math.sin(ang) * 1.6, lz + Math.cos(ang) * 1.6, a.dest[0], a.dest[1]); look = Math.atan2(lx - tx, lz - tz); }
+      else if (phase === 'fight' && i === 0) { [tx, tz] = n.bait; look = f + Math.PI; }
+      else if (phase === 'fight') {
+        // sous le treillis, en deux rangs
+        const j = i - 1, cols = Math.max(1, Math.ceil((cnt - 1) / 2)), u = cols > 1 ? (j % cols) / (cols - 1) - 0.5 : 0, v = Math.floor(j / cols) ? 0.17 : -0.17;
+        tx = lx + Math.cos(f) * u * 0.95 + Math.sin(f) * v; tz = lz - Math.sin(f) * u * 0.95 + Math.cos(f) * v; look = f;
+      } else if (phase === 'loot') {
+        // autour du treillis, où il est tombé
+        const ang = f + i * 1.3, [ox, oz] = [lx + (n.bait[0] - lx) * 0.35, lz + (n.bait[1] - lz) * 0.35];
+        [tx, tz] = this.near(ox + Math.sin(ang) * 0.75, oz + Math.cos(ang) * 0.75, a.dest[0], a.dest[1]); look = Math.atan2(ox - tx, oz - tz);
+      }
+      else { const ang = f + (i - (cnt - 1) / 2) * 0.4; [tx, tz] = this.near(lx + Math.sin(ang) * 2, lz + Math.cos(ang) * 2, a.dest[0], a.dest[1]); look = null; }
+      this.agents.memberGo(id, tx, tz, look);
+      this.goal.set(id, 1);
+    }
+    if (this.goal.get(id) && this.agents.memberDone(id)) {
+      this.goal.delete(id);
+      this.agents.partyAct([id], phase === 'loot' ? 'cheer' : phase === 'back' ? 'stroll' : phase === 'near' ? null : i === 0 ? 'cheer' : 'sit');
+    }
+    // l'oiseau pris dans le treillis : ceux d'en dessous frappent, chacun à son tour
+    if (phase === 'fight' && i > 0 && !this.goal.get(id)) {
+      const snared = d.eagleAct === 'snared';
+      this.agents.partyAct([id], snared ? 'work' : 'sit');
+      let t = (this.spearT.get(id) ?? 0.4 + i * 0.5) - dt;
+      if (snared && t <= 0) {
+        t = 1.4 + Math.random();
+        const p = this.agents.partyPositions([id])[0];
+        if (p) {
+          const to = new THREE.Vector3(d.x + (Math.random() - 0.5) * 0.2, w.surfaceAt(d.x, d.z) + d.lift + 0.12, d.z + (Math.random() - 0.5) * 0.2);
+          this.fire(new THREE.Vector3(p[0], w.surfaceAt(p[0], p[1]) + 0.12, p[1]), to, () => { this.combat?.puff(to.x, to.y, to.z, 4); d.hits++; });
+        }
+      }
+      this.spearT.set(id, t);
+    }
+    return true;
   }
 
   /** Où est la gueule du dragon, dans le monde (pour son souffle de feu) */
