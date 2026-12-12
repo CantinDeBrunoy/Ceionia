@@ -124,15 +124,17 @@ const tentGeo = () => geo('tent', (p) => {
  * à motifs au sol, une natte roulée, des gourdes et deux lances appuyées au poteau
  */
 const shelterGeo = () => geo('shelter', (p) => {
-  const POST = 0x7a5a3a, THATCH = 0xb89a5a, ROW = 0x8a7040;
+  const POST = 0x7a5a3a, THATCH = 0xc9ab62, ROWS = [0x6f9444, 0x88a24c, 0x5f8a3e];
   for (const x of [-0.16, 0.16]) for (const z of [-0.15, 0.15]) p.box(0.018, 0.15, 0.018, x, 0, z, POST);
   p.gable(0.42, 0.17, 0.42, 0, 0.13, 0, THATCH);
   p.box(0.46, 0.018, 0.018, 0, 0.295, 0, POST);
   // les rangs de palmes, posés sur les deux pans, et les franges qui pendent au bord
   const ang = Math.atan2(0.17, 0.21);
   for (const sg of [-1, 1]) {
-    for (const f of [0.25, 0.55, 0.82]) p.add(new THREE.BoxGeometry(0.43, 0.01, 0.028).rotateX(sg * ang), 0, 0.13 + 0.17 * f + 0.008, sg * 0.21 * (1 - f), ROW);
-    for (let i = 0; i < 7; i++) p.add(new THREE.BoxGeometry(0.05, 0.045, 0.006), -0.18 + i * 0.06, 0.105, sg * 0.212, i % 2 ? 0x6a9a4a : 0x9aae5a, 0, false, (i % 3 - 1) * 0.15);
+    // (des palmes vertes couchées en travers du pan, chacune en folioles, pas des lattes : vu d'en haut, un toit de palmes)
+    for (let i = 0; i < 9; i++) for (const f of [0.3, 0.68])
+      p.add(new THREE.BoxGeometry(0.045, 0.008, 0.13).rotateY(((i % 3) - 1) * 0.25).rotateX(sg * ang), -0.19 + i * 0.0475, 0.13 + 0.17 * f + 0.01, sg * 0.21 * (1 - f), ROWS[(i + (f > 0.5 ? 1 : 0)) % 3]);
+    for (let i = 0; i < 9; i++) p.add(new THREE.BoxGeometry(0.045, 0.075, 0.006), -0.19 + i * 0.0475, 0.075, sg * 0.214, ROWS[i % 3], 0, false, (i % 3 - 1) * 0.15);
   }
   // la natte de tapa : fond crème, bandes brunes et rangée de losanges
   p.box(0.3, 0.006, 0.24, 0, 0, 0, 0xe4d2aa);

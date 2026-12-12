@@ -422,8 +422,8 @@ Vague 13, le commun encore recoloré, **faite le 11 déc. 2026** (22 modèles, `
 - **À vérifier avec le panneau visible, au retour de l'auteur** (11 déc. 2026 : les fenêtres des sessions étaient cachées, le jeu ne s'y chargeait pas) :
   - l'essai en jeu des habitants de la vague 9 : un bac à sable mahina à deux ou trois âges, et une fiche d'habitant (portrait, prénom, nom) ;
   - toutes les mesures d'images par seconde : un village mahina avancé contre le même village européen, vue large (moyenne, part sous 50 et sous 30, pire 1 %), et la carte de lagon de la vague 11 ;
-  - les restes des expéditions réglés à la vague 12 : l'abri de palmes du camp de chasse, l'averse du moa (de jour et de nuit) et les oiseaux de mer de l'aire du Pouākai ;
-  - les noms des troupes d'une partie mahina (frondeurs, guerriers) dans les fenêtres de l'armée et aux Enfers.
+  - les restes des expéditions réglés à la vague 12 et les noms des troupes : **vus en jeu le 12 déc. 2026** (voir plus bas) ;
+  - les images par seconde, mesurées le 12 déc. 2026 dans un Chrome hors du panneau, sur une machine chargée (processeur à 50 %, fenêtre de 2133 × 1021) : un village du Moderne de 160 bâtiments et 250 habitants, vue large, fait 16,4 images par seconde en moyenne chez les Mahina, 100 % du temps sous 50 et 99 % sous 30, pire 1 % à 11,4, et 16,2 (pire 1 % à 11,5) pour le même village européen. Pas d'écart entre les peuples. Les chiffres absolus sont à reprendre au calme.
 - **Restes européens** relevés à la relecture de la vague 6 (monument, tournoi, aperçu du blason) et points à vérifier de la vague 7 (bataille, personnages sans tête) : **réglés à la vague 8** (section 9).
 - **Le tri du commun recoloré (vague 10)**, d'après les planches `commun-age<N>.png` d'avant la vague : **jure** (reste clairement européen une fois recoloré), **passe** (forme neutre ou moderne, la palette suffit), **doute**.
   - Préhistoire : tout **passe** (rucher, haie, massif, banc, dallage, fontaine de pierres).
@@ -440,7 +440,9 @@ Vague 13, le commun encore recoloré, **faite le 11 déc. 2026** (22 modèles, `
   - L'averse du moa est plus drue, aux traits plus longs et plus clairs, ni éteinte par le brouillard de la nuit ni couverte par le voile sombre (`sRain` en mode vif).
   - Les pictos des expéditions (**repeints le 12 déc. 2026**, ChatGPT, dans le style des dioramas des expéditions à la demande de l'auteur : contour brun épais, aplats chauds, la bête seule sur fond transparent, comme le mammouth) : `moa.webp` (🐦), `pouakai.webp` (🦅), `raie.webp` (🐋 : la raie n'a pas d'émoji et empruntait 🌊, le danger de l'eau), `sanglier.webp` (🐗), dans `public/icons/pics/`, aiguillés par `ui/pics.ts`. **Reste la pirogue** du grand voyage (🛶, encore en émoji) : le quota d'images gratuites de ChatGPT était épuisé. Méthode : le diorama de l'expédition joint comme référence, puis réduction en WebP 128 px aux marges du mammouth.
   - Le camp de chasse a un abri de palmes et sa natte de tapa (`shelterGeo`), au lieu de la tente rayée.
-  - Pas vus en jeu : l'abri, l'averse et les oiseaux de mer (le jeu ne se charge pas dans le panneau caché). Le code suit le même chemin que les scènes vues à la vague 12.
+  - **Vus en jeu le 12 déc. 2026** : l'averse du moa, drue et visible de jour comme de nuit, et la nuée d'oiseaux de mer, blancs et gris, autour de l'aire du Pouākai. L'abri lisait comme une caisse de planches, ses rangs de palmes bruns en travers du toit : ils sont devenus des palmes vertes en folioles, et les franges du bord plus longues. Aux Enfers, la barre des troupes et le recrutement disent bien Frondeurs et Guerriers.
+  - **Le macron des titres** : dans la police des titres (Fraunces), « Pouākai » s'écrivait « Poua¯kai », le macron à côté de sa lettre. Le sous-ensemble latin déclarait le macron seul (U+0304) : Chrome décomposait « ā » pour rester dans ce fichier, qui ne sait pas placer le macron. Il est retiré de sa plage (`public/polices/polices.css`), et « ā », « ō », « ū » viennent du latin étendu, qui les a.
+  - **Une ancienne sauvegarde** : une partie européenne faite avec `dev` (0.0.18, sans le chantier), sans champ `civ`, se charge sur la branche sans erreur, en Europe.
 
 ## 11. Les retours de l'auteur
 (à remplir à chaque validation : bible, planches des vagues)
