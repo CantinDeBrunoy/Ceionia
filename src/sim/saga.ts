@@ -5,6 +5,7 @@ import { PEACE_CHAIN, WAR_MISSION, type DiploState } from './diplomacy';
 import { RAID_FIRST, battleOpen, campaignNext } from './campaign';
 import { BID_MISSION, GAMES_SITE, DELIVERIES, TRIALS, hostDone } from './islandGames';
 import { COMMON_KINDS, COMMONS_NEED, GARRISON_KINDS, garrisonBuilt, commonsCount, nextToBuild } from './concession';
+import { pirateTale } from './tale';
 
 /**
  * Le fil des âges (chantier A du nouveau monde, décision de l'auteur du 24 nov. 2026) : le conflit des deux îles ne se règle
@@ -99,6 +100,9 @@ export function sagaSteps(w: Saga, ctx: SagaCtx = {}): SagaStep[] {
     // la bataille du bras de mer, avant le débarquement (une partie à la plage déjà prise la compte faite)
     s.push({ id: 'strait', age: 2, go: 'naval', done: sea.includes('strait') || held.includes('plage') });
     s.push({ id: 'plage', age: 2, go: 'battle', done: held.includes('plage') });
+    // (l'île des pirates : l'escorte des pirogues septi, après le débarquement et avant de tenir le camp ; le port déjà pris la
+    // compte faite)
+    if (pirateTale()) s.push({ id: 'convoy', age: 2, go: 'naval', done: sea.includes('convoy') || held.includes('port') });
     s.push({ id: 'camp', age: 2, go: 'wait', done: held.includes('plage') && (d.camp.raids > 0 || held.length > 1) });
     // le blocus du port, avant sa prise (le port déjà pris le compte fait) ; (chantier C : le fort, après la tour)
     s.push({ id: 'blockade', age: 3, go: 'naval', done: sea.includes('blockade') || held.includes('port') });

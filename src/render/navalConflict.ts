@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pirateTale, REAVERS } from '../sim/tale';
 import { World, SEA } from '../world/world';
 import type { People } from '../world/archipelago';
 import {
@@ -552,9 +553,11 @@ export class NavalConflict {
 
   private raid(): Scene | null {
     const s = this.places()!, w = this.world;
-    let att: People = rnd() < 0.5 ? 'orient' : 'asie', land = landingSite(w, s, foe(att), rnd);
+    // (l'île des pirates : ce sont toujours les Écumeurs qui débarquent chez les Septi, pour les piller)
+    const pirates = pirateTale();
+    let att: People = pirates ? REAVERS : rnd() < 0.5 ? 'orient' : 'asie', land = landingSite(w, s, foe(att), rnd);
     // (une île sans plage abordable : c'est l'autre peuple qui débarque)
-    if (!land) { att = foe(att); land = landingSite(w, s, foe(att), rnd); }
+    if (!land && !pirates) { att = foe(att); land = landingSite(w, s, foe(att), rnd); }
     if (!land) return null;
     const def = foe(att);
     const path = waterPath(w, s.ports[att], land.boat, SHALLOW);

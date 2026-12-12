@@ -146,7 +146,7 @@ import { canExpand, expandWorld, repairCoast } from './world/expand';
 import { CHOICE_LABEL, crossroadsDue, crossroadsSettled, hellWay, worldWay, type Way } from './sim/crossroads';
 import { DiploChoice } from './ui/diploChoice';
 import type { ConflictWay } from './ui/ways';
-import { bindPostReady, pathDue, ageGate, allyPending, archipelagoOn, chooseAlly, choosePath, conflictState, endgameOpen, endgameWhy, peopleName, isleName, isleOf, rivalOf, battleReady, loseAllyBattle, claimVictory, chooseVictors, WAR_SPOILS, RETRY_DAYS, type Victors } from './sim/diplomacy';
+import { bindPostReady, pathDue, ageGate, allyPending, archipelagoOn, chooseAlly, choosePath, conflictState, endgameOpen, endgameWhy, peopleName, isleName, isleOf, rivalOf, battleReady, loseAllyBattle, claimVictory, chooseVictors, WAR_SPOILS, RETRY_DAYS, setTale, pirateTale, plunder, type Victors } from './sim/diplomacy';
 import { RivalBattle, BattleGoal, BATTLE_LIMIT, type BattleKind, type Scheme } from './sim/rivalBattle';
 import { AirStrike } from './render/airStrike';
 import { GamesCeremony } from './render/gamesCeremony';
@@ -648,8 +648,9 @@ class Game implements UIHost {
         w.mapId = save.map; w.seed = save.seed;
         // (une partie agrandie avant le 21 nov. 2026 : sa côte, abîmée près du bord de l'ancienne carte, est réparée une fois)
         w.fromJSON(repairCoast(save.world, save.map, save.seed));
-        // (la concession prend le style du peuple allié)
+        // (la concession prend le style du peuple allié ; les noms et les textes suivent la sorte d'archipel)
         setModelAlly(w.diplo.ally);
+        setTale(w);
         this.sim.age = save.age; this.sim.pop = save.pop;
         // (une partie d'avant les étapes de l'époque moderne, déjà à cette époque : elle en est dispensée)
         w.modernSteps = modernStepsFor(w.modernSteps, this.sim.age);
@@ -955,8 +956,10 @@ class Game implements UIHost {
       naval: () => { this.startNaval(); }, navalTactic: (c) => this.navalTactic(c), fleet: () => this.goFleet(),
       afloat: () => afloat(this.world.fleet), seaFirst: () => !!seaBefore(this.world.diplo, 'landing'),
       ally: (p) => {
-        if (!chooseAlly(this.world.diplo, p)) return;
-        this.ui.banner(tr('Une alliance !'), tr('{people} sont nos alliés', { people: peopleName(p).replace(/^./, (c) => c.toUpperCase()) }));
+        if (!chooseAlly(this.world.diplo, p, this.world.exp.clock)) return;
+        // (l'île des pirates : les Septi, qu'on aide, deviennent nos amis)
+        if (pirateTale()) this.ui.banner(tr('Une alliance !'), tr('Les Septi sont nos amis'));
+        else this.ui.banner(tr('Une alliance !'), tr('{people} sont nos alliés', { people: peopleName(p).replace(/^./, (c) => c.toUpperCase()) }));
         this.ui.update(); this.saveNow();
         this.onAllyChosen?.(p);
       },
@@ -1857,6 +1860,12 @@ class Game implements UIHost {
     if (!archipelagoOn(w)) return;
     const cs = conflictState(w);
     if (cs && cs.kind !== this.naval.state.kind) this.naval.state = cs;
+    // (l'île des pirates : les Écumeurs pillent les Septi, une nouvelle à chaque pillage ; rien ne quitte nos stocks)
+    if (pirateTale() && d.ally && d.conflict === 'open') {
+      const k = plunder(d, w.exp.clock, this.time.dayLen);
+      if (this.plunderSeen >= 0 && k > this.plunderSeen) this.ui.toast(tr('🏴 Les Écumeurs ont pillé un village des Septi.'), () => this.ui.openPeoples(), 'info');
+      this.plunderSeen = k;
+    }
     // le fil des âges : un chapitre fini se dit (une arrivée tardive joue les chapitres passés à la suite)
     this.stepGames(this.time.paused ? 0 : this.lastGdt);
     const fresh = stepSaga(w, this.sim.age, this.sagaCtx());
@@ -1900,7 +1909,13 @@ class Game implements UIHost {
       // pas encore installé chez l'allié : pas de carte aux voies grisées (l'auteur la trouvait « pas normale » à ce stade),
       // un message qui dit quoi faire, et la carte viendra une fois le port et le comptoir bâtis (une fois par session)
       const why = endgameWhy(w, this.sim.age);
-      if (why) { this.pathShown = false; if (!this.pathTold) { this.pathTold = true; this.ui.toast(tr('⚖️ Dernière étape vers l’âge suivant : le conflit des deux îles. {why}', { why }), () => this.goAlly(), 'action'); } }
+      if (why) { this.pathShown = false; if (!this.pathTold) { this.pathTold = true; this.ui.toast(pirateTale() ? tr('⚔️ Dernière étape vers l’âge suivant : la guerre contre les Écumeurs. {why}', { why }) : tr('⚖️ Dernière étape vers l’âge suivant : le conflit des deux îles. {why}', { why }), () => this.goAlly(), 'action'); } }
+      // (l'île des pirates : pas de carte du dénouement, une seule voie. La guerre commence, sa feuille de route s'ouvre)
+      else if (pirateTale()) {
+        choosePath(d, 'war'); this.ui.update(); this.saveNow();
+        if (quiet) this.ui.toast(tr('⚔️ La guerre contre les Écumeurs commence. Cliquez ici.'), () => this.openDiploChoice(), 'action');
+        else { this.popups.taken(); this.diploChoice.showRoad(); }
+      }
       else if (quiet) this.ui.toast(tr('⚖️ Le conflit des deux îles attend votre choix : la paix ou la guerre. Cliquez ici.'), () => this.openDiploChoice(), 'action');
       else { this.popups.taken(); this.diploChoice.showPath(); }
     }
@@ -1909,8 +1924,8 @@ class Game implements UIHost {
     else if (!this.tutorial.active && d.path && d.conflict === 'open' && conflictAge(this.sim.age) && this.roadDueAge !== this.sim.age && (inSaga(this.sim.age) ? this.othersDone() && chaptersUpTo(this.sim.age).some((a) => !chapterDone(w, a, this.sagaCtx())) : quiet)) {
       this.roadDueAge = this.sim.age;
       // (au Futuriste, plus de passage d'âge : au chargement, un message rappelle le conflit à mener)
-      if (!inSaga(this.sim.age)) this.ui.toast(tr('⚖️ Le conflit des deux îles attend sa suite. Cliquez ici.'), () => this.openDiploChoice(), 'action');
-      else if (quiet) this.ui.toast(tr('⚖️ Dernière étape vers l’âge suivant : le chapitre du conflit des deux îles. Cliquez ici.'), () => this.openDiploChoice(), 'action');
+      if (!inSaga(this.sim.age)) this.ui.toast(pirateTale() ? tr('⚔️ La guerre contre les Écumeurs attend sa suite. Cliquez ici.') : tr('⚖️ Le conflit des deux îles attend sa suite. Cliquez ici.'), () => this.openDiploChoice(), 'action');
+      else if (quiet) this.ui.toast(pirateTale() ? tr('⚔️ Dernière étape vers l’âge suivant : le chapitre de la guerre contre les Écumeurs. Cliquez ici.') : tr('⚖️ Dernière étape vers l’âge suivant : le chapitre du conflit des deux îles. Cliquez ici.'), () => this.openDiploChoice(), 'action');
       else { this.popups.taken(); this.diploChoice.showRoad(); }
     }
   }
@@ -1920,9 +1935,12 @@ class Game implements UIHost {
    * « L'or des voisins » démarre après la bannière. Une partie chargée avec son allié déjà choisi ne le relance pas
    */
   private allySeen: string | null | undefined = undefined;
+  /** les pillages des Écumeurs déjà dits dans cette session (-1 : pas encore comptés ; au chargement, on ne rattrape pas) */
+  private plunderSeen = -1;
   private watchAlly() {
     const ally = this.world.diplo.ally;
     setModelAlly(ally);
+    setTale(this.world);
     if (this.allySeen === undefined) { this.allySeen = ally; return; }
     if (ally === this.allySeen) return;
     this.allySeen = ally;
@@ -1965,13 +1983,13 @@ class Game implements UIHost {
     const w = this.world, d = w.diplo;
     if (!archipelagoOn(w) || !d.ally) return null;
     if (d.conflict !== 'open') {
-      const how = d.conflict === 'peace' ? tr('La paix est signée entre les deux îles.') : d.conflict === 'won' ? tr('La guerre est gagnée : le rival paie son tribut.') : tr('Les deux îles ont fait la paix entre elles.');
+      const how = d.conflict === 'peace' ? tr('La paix est signée entre les deux îles.') : d.conflict === 'won' ? (pirateTale() ? tr('Le repaire est tombé : le butin est revenu aux Septi.') : tr('La guerre est gagnée : le rival paie son tribut.')) : tr('Les deux îles ont fait la paix entre elles.');
       return { ally: d.ally, badge: 'taken', note: how };
     }
     if (d.path === 'war' && d.battle !== 'none') return { ally: d.ally, badge: 'free', button: nextBattle(d, w.exp.clock, this.sim.age) ? tr('À la bataille') : tr('Voir la suite') };
     const why = endgameWhy(w, this.sim.age);
     if (why) return { ally: d.ally, badge: 'wait', note: why };
-    return { ally: d.ally, badge: 'free', button: d.path ? tr('Voir la suite') : tr('Choisir la paix ou la guerre') };
+    return { ally: d.ally, badge: 'free', button: d.path ? tr('Voir la suite') : pirateTale() ? tr('Aller chercher les Écumeurs') : tr('Choisir la paix ou la guerre') };
   }
 
   // ---------- La paix : la cinématique ----------
@@ -2413,7 +2431,7 @@ class Game implements UIHost {
     const rival = rivalOf(d.ally), kind = sea === 'convoy' ? 'convoy' : sea;
     const frame = navalFrame(w, kind, d.ally, rival);
     if (!frame) return false;
-    const b = new NavalBattle(kind, Math.max(2, this.sim.age), w.fleet.hulls, { allies: Math.min(2, Math.floor(d.boons.allies / 4)) + this.frontPerks().ships, foeCut: (d.boons.foes >= 6 ? 1 : 0) + (this.frontPerks().battery ? 1 : 0), gold: w.gold });
+    const b = new NavalBattle(kind, Math.max(2, this.sim.age), w.fleet.hulls, { allies: Math.min(2, Math.floor(d.boons.allies / 4)) + this.frontPerks().ships, foeCut: (d.boons.foes >= 6 ? 1 : 0) + (this.frontPerks().battery ? 1 : 0), gold: w.gold, spare: pirateTale() });
     this.leaveIsle(true);
     this.follow(null); this.trainCam = null; this.incidentCam = null; this.citizenCam = null;
     this.tools.setTool('none');
@@ -2438,8 +2456,10 @@ class Game implements UIHost {
     const [fx, fz] = view.focus();
     this.cam.goTo(fx, fz, 34);
     this.cam.tiltTo(0.8);
-    const title = sea === 'strait' ? tr('La bataille du bras de mer') : sea === 'blockade' ? tr('Le blocus du port') : sea === 'isles' ? tr('La mer des deux îles') : tr('L’escorte du convoi');
-    this.ui.banner(title, sea === 'isles' ? tr('Gagnée, leurs batteries côtières se taisent') : sea === 'convoy' ? tr('Mener le convoi jusqu’à leur port') : sea === 'blockade' ? tr('Fermer la mer au port de {isle}', { isle: isleName(rival) }) : tr('Notre flotte, et {ally} à nos côtés', { ally: peopleName(d.ally) }));
+    const title = sea === 'strait' ? (pirateTale() ? tr('La bataille de la passe') : tr('La bataille du bras de mer')) : sea === 'blockade' ? (pirateTale() ? tr('Le blocus de la crique') : tr('Le blocus du port')) : sea === 'isles' ? tr('La mer des deux îles') : tr('L’escorte du convoi');
+    // (l'île des pirates : les pirogues des Septi vont au camp de la plage, les Écumeurs sortent de la passe pour les prendre)
+    if (sea === 'convoy' && pirateTale()) this.ui.banner(tr('Les pirogues des Septi'), tr('Les Écumeurs sortent de la passe'));
+    else this.ui.banner(title, sea === 'isles' ? tr('Gagnée, leurs batteries côtières se taisent') : sea === 'convoy' ? tr('Mener le convoi jusqu’à leur port') : sea === 'blockade' ? tr('Fermer la mer au port de {isle}', { isle: isleName(rival) }) : tr('Notre flotte, et {ally} à nos côtés', { ally: peopleName(d.ally) }));
     this.navalChoice();
     return true;
   }
@@ -2468,7 +2488,9 @@ class Game implements UIHost {
     const b = this.navalBattle;
     if (!b) return '';
     const ours = b.alive('ours').length + b.alive('ally').length, foes = b.alive('foe').length;
-    const line = b.outcome === 'won' ? (b.escort ? tr('Le convoi est arrivé !') : tr('La mer est à nous !')) : b.outcome === 'lost' ? tr('Notre flotte rentre au port')
+    const septi = b.escort && pirateTale();
+    const line = b.outcome === 'won' ? (septi ? tr('Les pirogues sont arrivées !') : b.escort ? tr('Le convoi est arrivé !') : tr('La mer est à nous !')) : b.outcome === 'lost' ? tr('Notre flotte rentre au port')
+      : septi ? tr('Les pirogues : {n} % du chemin · {m} pirogues · {p} pillards', { n: Math.round(b.convoy * 100), m: b.alive('merchant').length, p: foes })
       : b.escort ? tr('Le convoi : {n} % du chemin · {m} marchands · {p} pirates', { n: Math.round(b.convoy * 100), m: b.alive('merchant').length, p: foes })
         : b.phase === 'approach' ? tr('L’approche · {n} de nos navires contre {m}', { n: ours, m: foes }) : b.phase === 'finish' ? tr('L’ennemi fuit · {m} navires rivaux à flot', { m: foes }) : tr('Le combat · {n} de nos navires contre {m}', { n: ours, m: foes });
     return `<div class="twave gold wst" role="status"><span class="twm" aria-hidden="true">⚓</span><div class="twc"><span class="twh">${line}</span><span class="twf">· ${nplural(b.foesDown(), 'navire ennemi coulé', 'navires ennemis coulés')}</span></div></div>`;
@@ -2479,7 +2501,7 @@ class Game implements UIHost {
     const b = this.navalBattle;
     if (!b) return '';
     if (b.waiting) return tr('La bataille attend votre choix.');
-    if (b.escort) return tr('Le convoi avance, nos navires le couvrent.');
+    if (b.escort) return pirateTale() ? tr('Les pirogues avancent, nos navires les couvrent.') : tr('Le convoi avance, nos navires le couvrent.');
     return tr('Nos navires se battent seuls, selon vos choix.');
   }
 
@@ -2492,23 +2514,30 @@ class Game implements UIHost {
     if (!b || !view) return;
     let left = Math.min(gdt, 1);
     while (left > 1e-6 && !b.outcome && !b.waiting) { const s = Math.min(0.25, left); b.step(s); left -= s; }
+    const septi = b.escort && pirateTale();
     for (const n of b.news.splice(0)) {
       if (n.type === 'choice' && n.step > 1) { this.navalChoice(); this.navalCamT = 0; }
       else if (n.type === 'sunk') {
         const s = b.ships.find((x) => x.id === n.id);
         if (n.side === 'ours' && s?.role !== 'strike') this.ui.toast(tr('💥 Un de nos navires coule !'), undefined, 'danger');
         else if (n.side === 'ally') this.ui.toast(tr('💥 Un navire allié coule.'));
-        else if (n.side === 'merchant') this.ui.toast(tr('💥 Un navire marchand du convoi coule : sa cargaison est perdue.'), undefined, 'danger');
-        else if (n.side === 'foe') this.ui.toast(b.escort ? tr('⚓ Un navire pirate coule !') : tr('⚓ Un navire rival coule !'));
+        else if (n.side === 'merchant') this.ui.toast(septi ? tr('💥 Une pirogue des Septi coule. Ses vivres sont perdus, mais pas notre or.') : tr('💥 Un navire marchand du convoi coule : sa cargaison est perdue.'), undefined, 'danger');
+        else if (n.side === 'foe') this.ui.toast(septi ? tr('⚓ Un navire des Écumeurs coule !') : b.escort ? tr('⚓ Un navire pirate coule !') : tr('⚓ Un navire rival coule !'));
       }
       else if (n.type === 'taken') this.ui.toast(tr('🏴 Un navire rival est pris à l’abordage : il compte double !'));
       else if (n.type === 'strike') { this.ui.banner(b.age <= 2 ? tr('Le brûlot !') : tr('La torpille !'), tr('Un coup décisif dans leur ligne')); this.navalCamT = 0; }
-      else if (n.type === 'break') this.ui.banner(b.escort ? tr('Les pirates rompent !') : tr('Leur ligne rompt !'), b.escort ? tr('Le convoi poursuit sa route') : tr('Leurs navires tournent la poupe'));
-      else if (n.type === 'pay') this.ui.toast(tr('💰 Le passage est payé : {n} or. Les pirates s’éloignent.', { n: n.gold }));
-      else if (n.type === 'arrive') this.ui.toast(tr('⚓ Le convoi entre au port : {n} navires marchands sur {m}.', { n: n.n, m: 3 }));
+      else if (n.type === 'break') this.ui.banner(septi ? tr('Les Écumeurs rompent !') : b.escort ? tr('Les pirates rompent !') : tr('Leur ligne rompt !'), septi ? tr('Les pirogues poursuivent leur route') : b.escort ? tr('Le convoi poursuit sa route') : tr('Leurs navires tournent la poupe'));
+      else if (n.type === 'pay') this.ui.toast(septi ? tr('💰 Le passage est payé : {n} or. Les Écumeurs s’éloignent.', { n: n.gold }) : tr('💰 Le passage est payé : {n} or. Les pirates s’éloignent.', { n: n.gold }));
+      else if (n.type === 'arrive') this.ui.toast(septi ? tr('⚓ Les pirogues touchent la plage du camp : {n} sur {m}.', { n: n.n, m: 3 }) : tr('⚓ Le convoi entre au port : {n} navires marchands sur {m}.', { n: n.n, m: 3 }));
       else if (n.type === 'end') {
         this.navalEndT = 4;
-        if (n.outcome === 'won') { this.ui.banner(b.escort ? tr('Le convoi est arrivé') : b.kind === 'blockade' ? tr('Le port est bloqué') : tr('La mer est à nous'), b.escort ? tr('Les marchands sont à quai') : tr('Notre flotte tient le bras de mer')); this.audio.sfxAgeUp(); }
+        if (n.outcome === 'won') {
+          if (septi) this.ui.banner(tr('Les pirogues sont arrivées'), tr('Les vivres et le bois des Septi sont au camp'));
+          else if (pirateTale() && b.kind === 'blockade') this.ui.banner(tr('La crique est bloquée'), tr('Plus un navire ne sort de la passe'));
+          else if (pirateTale() && b.kind === 'strait') this.ui.banner(tr('La passe est à nous'), tr('Notre flotte et les pirogues des Septi tiennent la mer'));
+          else this.ui.banner(b.escort ? tr('Le convoi est arrivé') : b.kind === 'blockade' ? tr('Le port est bloqué') : tr('La mer est à nous'), b.escort ? tr('Les marchands sont à quai') : tr('Notre flotte tient le bras de mer'));
+          this.audio.sfxAgeUp();
+        }
         else this.ui.banner(tr('Défaite en mer'), tr('Notre flotte rentre au port'));
       }
     }
@@ -2556,7 +2585,7 @@ class Game implements UIHost {
     if (retreat) this.ui.banner(tr('Retraite'), tr('Notre flotte rentre au port : nouvel essai dans un jour'));
     else if (!won) this.ui.toast(tr('⚓ Défaite en mer : notre flotte se refait, nouvel essai dans un jour.'), () => this.openDiploChoice(), 'action');
     if (lost) setTimeout(() => this.ui.toast(lost > 1 ? tr('⚓ {n} de nos navires sont perdus. Le chantier naval peut en armer d’autres.', { n: lost }) : tr('⚓ Un de nos navires est perdu. Le chantier naval peut en armer un autre.'), () => this.goFleet(), 'notice'), 1800);
-    if (b.goldWon) setTimeout(() => this.ui.toast(tr('💰 La cargaison du convoi rapporte {n} or.', { n: b.goldWon }), undefined, 'notice'), 3200);
+    if (b.goldWon) setTimeout(() => this.ui.toast(b.escort && pirateTale() ? tr('💰 Les Septi nous remercient : {n} or pour les pirogues arrivées.', { n: b.goldWon }) : tr('💰 La cargaison du convoi rapporte {n} or.', { n: b.goldWon }), undefined, 'notice'), 3200);
     this.goHome();
     this.ui.update();
     this.saveNow();
@@ -2595,7 +2624,8 @@ class Game implements UIHost {
     } else if (kind === 'defend') {
       this.ui.banner(retreat ? tr('Retraite') : tr('Le camp est tombé'), tr('Nous perdons {what}', { what: this.frontName(lostFront) }));
     } else if (outcome === 'won' && claimVictory(w, w.exp.clock)) {
-      this.ui.banner(tr('La guerre est gagnée'), tr('Le rival se rend : {gold} or de butin', { gold: WAR_SPOILS.loot }));
+      if (pirateTale()) this.ui.banner(tr('Le repaire est tombé'), tr('Le butin revient aux Septi : {gold} or pour nous', { gold: WAR_SPOILS.loot }));
+      else this.ui.banner(tr('La guerre est gagnée'), tr('Le rival se rend : {gold} or de butin', { gold: WAR_SPOILS.loot }));
       audio.sfxAgeUp();
       const c = this.villageCenter();
       if (c) this.festAt(c[0], c[1]);
@@ -2656,7 +2686,11 @@ class Game implements UIHost {
     const w = this.world, d = w.diplo;
     if (!chooseVictors(d, v) || !d.ally) return;
     const rival = cap(peopleName(rivalOf(d.ally)));
-    if (v === 'rebuild') this.ui.banner(tr('Reconstruire leur ville'), tr('{rival} relèvent leurs murs, et nos marchands les aident', { rival }));
+    if (pirateTale()) {
+      if (v === 'rebuild') this.ui.banner(tr('Un port des Septi'), tr('Les pirogues des Septi s’amarrent dans la crique'));
+      else this.ui.banner(tr('Le butin rendu'), tr('Les Septi retrouvent leurs filets, leurs pirogues et leurs perles'));
+    }
+    else if (v === 'rebuild') this.ui.banner(tr('Reconstruire leur ville'), tr('{rival} relèvent leurs murs, et nos marchands les aident', { rival }));
     else this.ui.banner(tr('Le tribut'), tr('{rival} paieront deux fois plus, et s’en souviendront', { rival }));
     audio.sfxAgeUp();
     // le monument de la victoire est à bâtir (rayon Vie, monuments) : chez les Mahina, le trilithe (noms de `civ-mahina/vague6.ts`)
@@ -2840,6 +2874,8 @@ class Game implements UIHost {
     // (ce qui manque encore, le port et le comptoir chez l'allié : la carte le dit, ses deux voies grisées)
     const why = endgameWhy(w, this.sim.age);
     if (why && !(d.ally && d.conflict === 'open' && conflictAge(this.sim.age))) { this.ui.toast(why); return; }
+    // (l'île des pirates : une seule voie, prise dès que le conflit s'ouvre)
+    if (pirateTale()) { if (why) this.ui.toast(why); else this.choosePath('war'); return; }
     this.diploChoice.showPath();
   }
 

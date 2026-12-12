@@ -16,3 +16,4 @@ import './fleet';
 import './concession';
 import './finales';
 import './research';
+import './pirates';

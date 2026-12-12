@@ -1,5 +1,6 @@
 import type { World } from '../world/world';
 import type { People, RivalIsle } from '../world/archipelago';
+import { setTale, pirateTale, SEPTI, REAVERS } from './tale';
 import type { KindId } from '../build/catalog';
 import { tr } from '../i18n';
 import { archipelagoOn } from '../world/expand';
@@ -68,6 +69,11 @@ export interface DiploState {
   wonAt: number;
   /** paix : les Jeux des îles (chantier D, `sim/islandGames.ts`) */
   games: GamesState;
+  /**
+   * l'heure de la rencontre (`exp.clock` quand l'allié est choisi ; -1 : inconnue, une partie d'avant le 12 déc. 2026).
+   * Dans une partie de l'île des pirates, le compte des pillages des Écumeurs part de là (`plunder`)
+   */
+  metAt: number;
 }
 export type Victors = 'rebuild' | 'tribute';
 
@@ -124,7 +130,7 @@ export function isleOffered(w: Pick<World, 'isles' | 'diplo' | 'exp'>, id: strin
   return when === 'ally' || w.diplo.conflict === 'open';
 }
 
-export const newDiplo = (): DiploState => ({ met: [], ally: null, path: null, conflict: 'open', asked: false, post: false, feast: false, battle: 'none', retry: 0, cine: false, intel: [], boons: noBoons(), camp: newCamp(), saga: newSaga(), victors: null, wonAt: -1, games: newGames() });
+export const newDiplo = (): DiploState => ({ met: [], ally: null, path: null, conflict: 'open', asked: false, post: false, feast: false, battle: 'none', retry: 0, cine: false, intel: [], boons: noBoons(), camp: newCamp(), saga: newSaga(), victors: null, wonAt: -1, games: newGames(), metAt: -1 });
 
 const PEOPLES: People[] = ['orient', 'asie'];
 const PATHS: Path[] = ['peace', 'war'];
@@ -159,6 +165,7 @@ export function readDiplo(d: any): DiploState {
   s.victors = d.victors === 'rebuild' || d.victors === 'tribute' ? d.victors : null;
   s.wonAt = Number.isFinite(+d.wonAt) && d.wonAt !== null ? Math.max(-1, +d.wonAt) : -1;
   s.games = readGames(d.games);
+  s.metAt = Number.isFinite(+d.metAt) && d.metAt !== null ? Math.max(-1, +d.metAt) : -1;
   return s;
 }
 
@@ -180,10 +187,34 @@ export const rivalOf = (p: People): People => (p === 'orient' ? 'asie' : 'orient
 /** Le peuple rival de l'allié (null tant qu'on n'a pas d'allié) : celui chez qui la paix ouvre un comptoir */
 export function rivalPeople(d: DiploState): People | null { return d.ally ? rivalOf(d.ally) : null; }
 
+// ---------------- L'île des pirates (docs/histoire-pirates-mahina.md) ----------------
+
+export { setTale, pirateTale, SEPTI, REAVERS };
+
 /** Nom d'un peuple, en clair (pour les textes) */
-export function peopleName(p: People) { return p === 'orient' ? tr('les Sablais') : tr('les Jadéens'); }
+export function peopleName(p: People) {
+  if (pirateTale()) return p === REAVERS ? tr('les Écumeurs') : tr('les Septi');
+  return p === 'orient' ? tr('les Sablais') : tr('les Jadéens');
+}
 /** Nom de son île */
-export function isleName(p: People) { return p === 'orient' ? tr('l’île des Sables') : tr('l’île de Jade'); }
+export function isleName(p: People) {
+  if (pirateTale()) return p === REAVERS ? tr('l’île des Écumeurs') : tr('l’île des Septi');
+  return p === 'orient' ? tr('l’île des Sables') : tr('l’île de Jade');
+}
+
+/** Les Écumeurs pillent les Septi tous les `PLUNDER_DAYS` jours de jeu, de la rencontre à la chute du repaire (du décor) */
+export const PLUNDER_DAYS = 2;
+/**
+ * Le compte des pillages des Écumeurs : un dès la rencontre, puis un tous les `PLUNDER_DAYS` jours, arrêté à la victoire.
+ * Rien ne quitte nos stocks (décision de l'auteur, 12 déc. 2026) : c'est le butin qu'on rend aux Septi à la fin
+ */
+export function plunder(d: Pick<DiploState, 'ally' | 'metAt' | 'conflict' | 'wonAt'>, clock: number, dayLen: number) {
+  if (!d.ally) return 0;
+  const from = Math.max(0, d.metAt), to = d.conflict === 'won' && d.wonAt >= 0 ? d.wonAt : clock;
+  return 1 + Math.max(0, Math.floor((to - from) / (dayLen * PLUNDER_DAYS)));
+}
+/** Ce que `n` pillages ont pris aux Septi : des filets, des pirogues, des perles */
+export const plunderGoods = (n: number) => ({ nets: 3 * n, canoes: n, pearls: 12 * n });
 
 /** L'île d'un peuple (null sans archipel) */
 export function isleOf(w: Pick<World, 'isles'>, p: People): RivalIsle | null {
@@ -288,11 +319,15 @@ export function allyPending(w: Pick<World, 'isles' | 'diplo'>) {
   return archipelagoOn(w) && !w.diplo.ally;
 }
 
-/** Choisir son allié (une seule fois) : les deux peuples sont alors rencontrés */
-export function chooseAlly(d: DiploState, p: People) {
-  if (d.ally || !PEOPLES.includes(p)) return false;
+/**
+ * Choisir son allié (une seule fois) : les deux peuples sont alors rencontrés. Dans une partie de l'île des pirates, on aide
+ * les Septi, jamais les Écumeurs. `clock` : l'heure de la rencontre (`exp.clock`)
+ */
+export function chooseAlly(d: DiploState, p: People, clock?: number) {
+  if (d.ally || !PEOPLES.includes(p) || (pirateTale() && p !== SEPTI)) return false;
   d.ally = p;
   d.met = [...PEOPLES];
+  if (clock !== undefined) d.metAt = clock;
   return true;
 }
 
@@ -333,8 +368,10 @@ export function endgameWhy(w: World, age: number): string | null {
  * la paix ouvre les pourparlers, la guerre les éclaireurs
  */
 // (ni une fois la première bataille navale ou le premier convoi passés : chantier B)
-export const canChangePath = (d: DiploState) => d.battle === 'none' && !d.saga.truce && !d.saga.sea.length;
+// (l'île des pirates : une seule voie, la guerre, et l'on n'en change pas)
+export const canChangePath = (d: DiploState) => d.battle === 'none' && !d.saga.truce && !d.saga.sea.length && !pirateTale();
 export function choosePath(d: DiploState, p: Path) {
+  if (pirateTale() && p === 'war' && !d.path && d.ally && d.conflict === 'open') { d.path = 'war'; return true; }
   if (!d.ally || d.conflict !== 'open' || !PATHS.includes(p) || !canChangePath(d)) return false;
   d.path = p;
   return true;

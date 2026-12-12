@@ -2,6 +2,7 @@ import type { World } from '../world/world';
 import type { People } from '../world/archipelago';
 import { tr } from '../i18n';
 import { archipelagoOn, canChangePath, isleOffered, isleName, Path, rivalOf, type BoonKind, type DiploState } from './diplomacy';
+import { pirateTale } from './tale';
 import { ISLE_OFFERED } from './isleMissions';
 import { MISSIONS, type Mission } from './missions';
 import { battleOpen, campaignNext, corps, corpsMax, raidDue } from './campaign';
@@ -77,6 +78,8 @@ export interface RoadCtx {
 
 /** Le titre d'un chapitre, selon la voie */
 export function chapterTitle(path: Path, age: Chapter): string {
+  // (l'île des pirates : la plage des pillards, le blocus de la crique, la chute du repaire)
+  if (pirateTale()) return age === 2 ? tr('La plage des pillards') : age === 3 ? tr('Le blocus de la crique') : tr('La chute du repaire');
   if (path === 'war') return age === 2 ? tr('La tête de pont') : age === 3 ? tr('Les avant-postes') : tr('La bataille des deux îles');
   return age === 2 ? tr('La trêve') : age === 3 ? tr('Le commerce des deux îles') : tr('La paix des îles');
 }
@@ -86,6 +89,8 @@ export function stepTitle(id: string, d: Pick<DiploState, 'ally'>): string {
   const rival = d.ally ? rivalOf(d.ally) : 'asie';
   const m = MISSIONS.find((x) => x.id === id);
   if (m) return tr(m.title);
+  const p = pirateTale() ? PIRATE_STEPS[id] : undefined;
+  if (p) return p();
   const t: Record<string, () => string> = {
     plage: () => tr('Le débarquement'), camp: () => tr('Tenir le camp'), port: () => tr('Le port de {isle}', { isle: isleName(rival) }),
     tour: () => tr('La tour du rempart'), assault: () => tr('La bataille des deux îles'), post2: () => tr('Un second comptoir'),
@@ -98,10 +103,31 @@ export function stepTitle(id: string, d: Pick<DiploState, 'ally'>): string {
   return t[id]?.() ?? id;
 }
 
+/** Les étapes de la guerre aux Écumeurs (l'île des pirates), là où leur nom change */
+const PIRATE_STEPS: Record<string, () => string> = {
+  plage: () => tr('Le débarquement sur la plage extérieure'), port: () => tr('Le mouillage extérieur'), tour: () => tr('La tour à canons de l’éperon'),
+  assault: () => tr('La bataille du repaire'), strait: () => tr('La bataille de la passe'), blockade: () => tr('Le blocus de la crique'),
+  convoy: () => tr('L’escorte des pirogues septi'),
+};
+/** Leurs sous-titres */
+const PIRATE_SUBS: Record<string, () => string> = {
+  allywar: () => tr('reconnaître de nuit la plage extérieure'),
+  strait: () => tr('notre flotte et les pirogues des Septi contre les navires des Écumeurs'),
+  blockade: () => tr('fermer la passe : plus un navire ne sort de la crique'),
+  convoy: () => tr('trois pirogues des Septi à mener au camp, malgré les Écumeurs'),
+  plage: () => tr('la plage au pied des falaises : un camp et une caserne avancée'),
+  camp: () => tr('repousser la première sortie des Écumeurs'),
+  port: () => tr('le mouillage hors de la passe, et sa garnison'),
+  tour: () => tr('la tour qui garde la passe, et ses tireurs'),
+  assault: () => tr('forcer la gorge, les remparts de la baie, puis le port-forteresse de Coque-Noire'),
+};
+
 const ICON: Record<string, string> = { strait: '⚓', blockade: '⛓️', convoy: '🚢', plage: '⛵', camp: '🏕️', port: '⚓', tour: '🏰', assault: '⚔️', post2: '💰', embassy: '🌐', sign: '📜', bid: '🏟️', gamesSite: '🏟️', deliver: '🧱', host: '🎪', trials: '🏅', ceremony: '🎆', fort: '🏰', garrison: '🪖', harbor2: '🛳️', commons: '🏫' };
 
 /** Le sous-titre d'une étape pas encore faite */
 function subOf(id: string, rival: People): string {
+  const p = pirateTale() ? PIRATE_SUBS[id] : undefined;
+  if (p) return p();
   switch (id) {
     case 'allywar': return tr('reconnaître la côte de {isle}', { isle: isleName(rival) });
     case 'strait': return tr('notre flotte et celle de l’allié contre la leur');
