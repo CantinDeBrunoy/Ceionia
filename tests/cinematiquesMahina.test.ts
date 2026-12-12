@@ -54,9 +54,18 @@ describe('les cinématiques des Mahina : le film du peuple', () => {
     expect(existsSync(`public/${OPEN_FILM_MAHINA.still!.slice(2)}`)).toBe(true);
   });
 
-  it('la traversée mahina, pas encore montée : mêmes durées et mêmes bandeaux que le film européen', () => {
-    expect(VOY_FILM_MAHINA.dur).toBe(VOY_FILM.dur);
-    expect(VOY_FILM_MAHINA.captions.map((c) => [c.at, c.dur])).toEqual(VOY_FILM.captions.map((c) => [c.at, c.dur]));
+  it('la traversée mahina : 15,5 s (deux plans de 8 s collés à 7,5 s), le second bandeau dans le plan 2, fini avant la brume', () => {
+    const PLAN2 = 7.5;
+    expect(VOY_FILM_MAHINA.dur).toBe(15.5);
+    const [a, b] = VOY_FILM_MAHINA.captions;
+    expect(a.at + a.dur).toBeLessThanOrEqual(PLAN2 + 0.5);
+    expect(b.at).toBeGreaterThanOrEqual(PLAN2);
+    expect(b.at + b.dur).toBeLessThanOrEqual(VOY_FILM_MAHINA.dur - 0.5);
+    for (const u of [VOY_FILM_MAHINA.webm, VOY_FILM_MAHINA.mp4]) {
+      const size = statSync(`public/${u.slice(2)}`).size;
+      expect(size, u).toBeGreaterThan(200_000);
+      expect(size, u).toBeLessThan(16 * 1024 * 1024);
+    }
   });
 
   it('les bons bandeaux pour chaque film', () => {
@@ -66,7 +75,7 @@ describe('les cinématiques des Mahina : le film du peuple', () => {
     expect(openFallbackPlan(OPEN_FILM_MAHINA).captions.map((c) => c.sub)).toEqual(['L’océan était sans fin', 'cherchant sa terre']);
     expect(voyFilmCaptionAt(3, false, VOY_FILM_MAHINA)).toEqual({ at: 1.2, dur: 5.6, text: 'Les pirogues prennent la mer', sub: 'Cap sur l’inconnu' });
     expect(voyFilmCaptionAt(3, false)!.text).toBe('Un navire prend la mer');
-    expect(voyFilmCaptionAt(17, false, VOY_FILM_MAHINA)!.text).toBe('La brume se lève…');
+    expect(voyFilmCaptionAt(10, false, VOY_FILM_MAHINA)!.text).toBe('La brume se lève…');
     expect(voyFilmCaptionAt(3, true, VOY_FILM_MAHINA)).toEqual(VOY_WAIT);
     // (le plan en direct ne change pas : le chef plante aussi son bâton sur le sable du lagon)
     expect(OPEN_LIVE_CAPTION.text).toBe('Ici, le chef planta son bâton');

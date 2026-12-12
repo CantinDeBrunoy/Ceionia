@@ -41,16 +41,16 @@ export const VOY_FILM: VoyFilm = {
 /**
  * Le film des Mahina (scénario validé par l'auteur le 11 déc. 2026, prompts dans `.claude/prompts-video-mahina.md`) : une
  * grande pirogue double et trois va'a quittent le lagon à la voile, puis au crépuscule la navigatrice lit les étoiles avant
- * que la brume n'avale la flotte. Mêmes durées et même brume de fin que le film européen. Tant que ses fichiers manquent, le
+ * que la brume n'avale la flotte. Deux plans de 8 s collés à 7,5 s (15,5 s), la dernière demi-seconde fondue vers la brume (#dfe6e8). Tant que ses fichiers manquent, le
  * film européen joue (`voyFilmsFor`)
  */
 export const VOY_FILM_MAHINA: VoyFilm = {
   webm: './voyage/traversee-mahina.webm',
   mp4: './voyage/traversee-mahina.mp4',
-  dur: 19.5,
+  dur: 15.5,
   captions: [
     { at: 1.2, dur: 5.6, text: 'Les pirogues prennent la mer', sub: 'Cap sur l’inconnu' },
-    { at: 15.6, dur: 3.9, text: 'La brume se lève…' },
+    { at: 8.1, dur: 4.5, text: 'La brume se lève…' },
   ],
 };
 
