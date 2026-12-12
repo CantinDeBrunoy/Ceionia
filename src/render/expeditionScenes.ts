@@ -3,6 +3,8 @@ import { TEAM_A, TEAM_B, TEAM_EMBLEM, TEAM_FLAG } from './teamPaint';
 import { World, N, SEA, VEG_FOREST, VEG_CAVE, VEG_FISSURE } from '../world/world';
 import { Agents, type Act, type Ride } from '../sim/agents';
 import { ActiveExpedition, seaClearance, SEA_CLEAR, openWater, seaRoomMap, huntSpot, LAIR_SEARCH, PEACE_TRIPS, TRIP_OUT, TRIP_MEET, TRIP_LEAVE, TRIP_BOARD, TRIP_HOME } from '../sim/expeditions';
+import { routePath } from '../sim/seaRoutes';
+import { lairTown } from '../world/lairTown';
 import { HerdKind, Scene, BoatKind, boatKindFor, VOLCANIC } from '../sim/missions';
 import { nearestVolcano, volcanoGate, volcanoIsle } from '../sim/volcano';
 import { VolcanoSite } from './volcanoSite';
@@ -5575,6 +5577,20 @@ export class ExpeditionScene {
    *   et d'autre d'un radeau où l'on signe, puis repartent.
    * Faux s'il n'y a pas de route (la scène reste alors un simple voyage)
    */
+  /**
+   * La route sur l'eau d'une visite ou de pourparlers : le trajet du cargo de son port jusqu'au mouillage de l'île (`routePath`,
+   * le même que la route de commerce), puis la fin vers le lieu, en eau ouverte près de l'île. Sans port (une ancienne équipe),
+   * ou si cette fin ne se trouve pas : depuis la côte de départ, comme avant
+   */
+  private seaWay(a: ActiveExpedition, wx: number, wz: number, tx: number, tz: number, reach: number, sea?: Uint8Array): [number, number][] | null {
+    const b = a.port !== undefined ? this.world.buildings.get(a.port) : undefined, lane = b && a.isle ? routePath(this.world, b, a.isle) : null;
+    if (lane && lane.pts.length > 1) {
+      const end = lane.pts[lane.pts.length - 1], rest = this.waterRoute(end[0], end[1], tx, tz, reach, sea);
+      if (rest) return [...lane.pts.map(([x, z]) => [x, z] as [number, number]), ...rest.slice(1)];
+    }
+    return this.waterRoute(wx, wz, tx, tz, reach, sea);
+  }
+
   private tripSetup(a: ActiveExpedition, wx: number, wz: number) {
     if (a.c.visit) return this.visitSetup(a, wx, wz);
     const w = this.world, ally = w.diplo.ally;
@@ -5586,7 +5602,7 @@ export class ExpeditionScene {
     if (a.m.id === 'envoys') {
       const [px, pz] = rival.points.plage;
       // (par l'île alliée : on longe sa plage d'abord)
-      const first = v === 'ally' ? this.waterRoute(wx, wz, friend.points.plage[0], friend.points.plage[1], SCOUT_REACH) : null;
+      const first = v === 'ally' ? this.seaWay(a, wx, wz, friend.points.plage[0], friend.points.plage[1], SCOUT_REACH) : null;
       const from = first ? first[first.length - 1] : ([wx, wz] as [number, number]);
       const second = this.waterRoute(from[0], from[1], px, pz, SCOUT_REACH);
       if (!second) return false;
@@ -5599,7 +5615,7 @@ export class ExpeditionScene {
       const mid: [number, number] = [(rival.x + friend.x) / 2, (rival.z + friend.z) / 2];
       const isle = [...w.isles.small].sort((p, q) => Math.hypot(p.x - mid[0], p.z - mid[1]) - Math.hypot(q.x - mid[0], q.z - mid[1]))[0];
       if (!isle) return false;
-      route = this.waterRoute(wx, wz, isle.x, isle.z, Math.ceil(isle.r) + 8);
+      route = this.seaWay(a, wx, wz, isle.x, isle.z, Math.ceil(isle.r) + 8);
       if (!route) return false;
       const end = route[route.length - 1], shore = this.dockOf(end);
       face = [isle.x, isle.z];
@@ -5607,7 +5623,7 @@ export class ExpeditionScene {
     } else {
       kind = 'ship';
       const mid: [number, number] = [(rival.x + friend.x) / 2, (rival.z + friend.z) / 2];
-      route = this.waterRoute(wx, wz, mid[0], mid[1], 40);
+      route = this.seaWay(a, wx, wz, mid[0], mid[1], 40);
       if (!route) return false;
       meet = route[route.length - 1];
       face = mid;
@@ -5678,7 +5694,9 @@ export class ExpeditionScene {
   private visitSetup(a: ActiveExpedition, wx: number, wz: number) {
     const w = this.world, v = a.c.visit!, ally = w.diplo.ally;
     if (!ally || !w.isles) return false;
-    const town = townPlans(w).find((p) => (v.to === 'ally' ? p.people === ally : p.people !== ally));
+    // (l'île des pirates n'a pas de ville : son repaire en tient lieu, `lairTown`. Retour de l'auteur, 12 déc. 2026 : sans lui,
+    // « Espionner la crique » et « Les plants volés » ne trouvaient jamais de route et l'équipe rentrait sans rien tenter)
+    const town = townPlans(w).find((p) => (v.to === 'ally' ? p.people === ally : p.people !== ally)) ?? (v.to === 'rival' ? lairTown(w) : null);
     if (!town) return false;
     const P = town.points, gate: [number, number] = P.portes[0] ?? [town.x, town.z], level = this.water!.level;
     // (toute la visite se joue sur la mer ouverte, reliée au large : ni lac, ni rivière, ni marais, ni mare. Retour de l'auteur,
@@ -5691,7 +5709,7 @@ export class ExpeditionScene {
       kind = 'ship';
       const isle = [...w.isles.small].sort((p, q) => Math.hypot(p.x - town.x, p.z - town.z) - Math.hypot(q.x - town.x, q.z - town.z))[0];
       if (!isle) return false;
-      route = this.waterRoute(wx, wz, isle.x, isle.z, Math.ceil(isle.r) + 8, sea);
+      route = this.seaWay(a, wx, wz, isle.x, isle.z, Math.ceil(isle.r) + 8, sea);
       if (!route) return false;
       const end = route[route.length - 1], a0 = Math.atan2(end[1] - isle.z, end[0] - isle.x);
       for (let r = Math.max(isle.r + 1.5, Math.hypot(end[0] - isle.x, end[1] - isle.z)); r <= isle.r + 7 && !loop; r += 1) {
@@ -5705,7 +5723,7 @@ export class ExpeditionScene {
       // au large du port : on s'arrête à quelques cases, sans accoster
       kind = 'ship';
       const moor = offing(w, sea, P.port);
-      route = moor && this.waterRoute(wx, wz, moor[0], moor[1], 2, sea);
+      route = moor && this.seaWay(a, wx, wz, moor[0], moor[1], 2, sea);
       if (!route) return false;
       meet = route[route.length - 1]; face = P.port; walk = [meet, meet];
     } else {
@@ -5714,7 +5732,7 @@ export class ExpeditionScene {
       // (la mer ouverte jusqu'au plus près, puis, si le port donne sur une lagune ou un bras d'eau peu profond, la fin du chemin
       // par cette eau-là, `LAGOON_REACH` cases au plus : sans elle, un port en lagune, comme celui des Jadéens chez Bernard,
       // n'avait plus de route et la visite retombait en simple voyage au large)
-      const far = this.waterRoute(wx, wz, land[0], land[1], LAGOON_REACH, sea), last = far?.[far.length - 1];
+      const far = this.seaWay(a, wx, wz, land[0], land[1], LAGOON_REACH, sea), last = far?.[far.length - 1];
       const near = last && Math.hypot(last[0] - land[0], last[1] - land[1]) > 2.5 ? this.waterRoute(last[0], last[1], land[0], land[1], SCOUT_REACH) : null;
       route = far && near && near.length > 1 ? [...far, ...near.slice(1)] : far;
       if (!route) return false;

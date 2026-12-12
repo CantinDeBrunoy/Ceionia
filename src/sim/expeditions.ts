@@ -5,7 +5,7 @@ import { Agents, Kit } from './agents';
 import { MISSIONS, Mission, Choice, DestKind, Effect, applyEffects, effectSummary, penHerds, redoEffects, RECENT_EVENTS, VOLCANIC, isLegendary, noteTry, TRY_SENT, TRY_OK, TRY_FAIL, TRY_LOST } from './missions';
 import { noteGoalEvent } from './goals';
 import { nearestVolcano, volcanoIsle, volcanoGate, crossTo, landCell } from './volcano';
-import { AGES, KINDS, KindId, isDecor, sizeOf, lineOf, reqLine } from '../build/catalog';
+import { AGES, KINDS, KindId, isDecor, sizeOf, lineOf, reqLine, type Building } from '../build/catalog';
 import { GEAR_BY, Gear, GearId, Pack, loadout, packLabel, gearShort, gearCost, gearCostLabel, payGear, dangersOf, huntWeapon, gearKnown } from './gear';
 import { ExpEvent, optionOpen, pickEvent, roadNeeds, roadTake, waitTime } from './events';
 import { missionOffered, missionWhy, tributePerDay, isleOf, rivalOf, talkRisk, isleOffered, isleWhy } from './diplomacy';
@@ -23,7 +23,7 @@ import { AirTrip, AirKind, AirPose, airTrip, airSeats, flightPose } from './airl
 import { tr, plural } from '../i18n';
 import { peacePerks, SCHOOL_ISLE_RISK, RESEARCH_RISK } from './concession';
 import { gamesGold } from './islandGames';
-import { expeditionDest, isLit, LIT_RISK, LIT_SAIL } from './seaRoutes';
+import { expeditionDest, isLit, LIT_RISK, LIT_SAIL, routePath, quayOf, routeOf, type RouteDest, type RoutePath } from './seaRoutes';
 
 /**
  * Étapes d'une expédition : aller, travail sur place, retour, fête (ou mine déconfite) au village ; « gather » (le rassemblement
@@ -48,6 +48,13 @@ export interface ActiveExpedition {
    * sans rien gagner ni perdre, et le joueur en est prévenu (avant, le bateau tournait en rond au large de la côte)
    */
   noRoute?: boolean;
+  /**
+   * une visite par mer ou des pourparlers : le port d'où part l'équipe (numéro de bâtiment) et l'île où elle va. Le bateau suit
+   * le trajet du cargo de ce port (`routePath`), puis finit vers le lieu de la visite (voir `Expeditions.seaStart`). Absent
+   * (une équipe relancée sans port, une autre expédition) : le départ d'une côte, comme avant
+   */
+  port?: number;
+  isle?: RouteDest;
   m: Mission;
   c: Choice;
   phase: Phase;
@@ -532,7 +539,8 @@ export class Expeditions {
   horsesHome() { let n = 0; for (const h of penHerds(this.world).stables.values()) n += h.length; return n; }
 
   /** Pourquoi l'on ne peut pas partir (ou null) */
-  why(m: Mission, c: Choice): string | null {
+  /** `resumed` : une équipe relancée après un rechargement, qui garde son ancien départ faute de port (voir `resume`) */
+  why(m: Mission, c: Choice, resumed = false): string | null {
     if (this.running(m)) return tr('Cette expédition est déjà en route.');
     // une partie commencée avant l'île du portail n'en a pas
     if (c.scene === 'portal' && !this.world.portal) return tr('Cette carte n’a pas d’île du portail : la partie a commencé avant elle. Une nouvelle partie en aura une.');
@@ -542,6 +550,8 @@ export class Expeditions {
     if (diplo) return diplo;
     const miss = this.missing(m);
     if (miss.length) return tr('Il faut d’abord {list}.', { list: miss.join(', ') });
+    const port = resumed ? null : this.portWhy(m, c);
+    if (port) return port;
     const max = this.slots();
     if (this.active.length >= max) {
       const nx = max < MAX_TEAMS ? this.nextTeam() : null;
@@ -555,6 +565,64 @@ export class Expeditions {
     const free = this.agents.available();
     if (free < this.need(c)) return tr('Il faut {n} habitants disponibles ({free} pour l’instant).', { n: c.party, free });
     return null;
+  }
+
+  /** L'île où va une visite par mer ou des pourparlers (null : ni l'une ni les autres, ou pas d'archipel) */
+  seaIsle(m: Mission, c: Choice): RouteDest | null {
+    const w = this.world;
+    if (!c.sea || !(c.visit || PEACE_TRIPS.has(m.id)) || !w.diplo.ally || !w.isles) return null;
+    // (les émissaires par l'île alliée longent d'abord sa plage : le port mène chez l'allié)
+    if (m.id === 'envoys' && c.variant === 'ally') return w.diplo.ally;
+    return expeditionDest(w, m.id, c) ?? w.diplo.ally;
+  }
+
+  /** Les ports de notre île, du plus proche du village au plus loin, et le trajet de leur cargo vers cette île (null : aucun passage) */
+  seaPorts(to: RouteDest): { b: Building; path: RoutePath | null }[] {
+    const w = this.world, base = this.base(), out: { b: Building; path: RoutePath | null; d: number }[] = [];
+    for (const b of w.buildings.values()) {
+      if (b.kind !== 'harbor' || !w.inMain(b.x, b.z)) continue;
+      const s = sizeOf(b);
+      out.push({ b, path: routePath(w, b, to), d: base ? Math.hypot(b.x + s / 2 - base[0], b.z + s / 2 - base[1]) : 0 });
+    }
+    return out.sort((p, q) => p.d - q.d);
+  }
+
+  /**
+   * Pourquoi une visite par mer ne part pas : aucun port sur notre île, ou aucun dont le cargo gagne l'île visitée (null : un
+   * port y mène, ou ce n'est pas une visite par mer). La fenêtre de départ grise le bouton et propose de bâtir le port
+   */
+  portWhy(m: Mission, c: Choice): string | null {
+    const to = this.seaIsle(m, c);
+    if (!to) return null;
+    const ports = this.seaPorts(to);
+    if (!ports.length) return tr('⚓ Il faut un port qui donne sur le large.');
+    return ports.some((p) => p.path) ? null : tr('⚓ Votre port ne donne pas sur le large.');
+  }
+
+  /**
+   * Le port d'où part une visite par mer vers cette île : celui dont la route de commerce y va déjà, sinon le plus proche du
+   * village dont le cargo y mène (le même calcul, `routePath` : si le cargo y va, l'équipe aussi). L'équipe se rassemble à
+   * terre, au plus près du quai, sur une case qu'elle atteint à pied. Null : aucun port n'y mène
+   */
+  seaStart(to: RouteDest): { b: Building; dest: [number, number] } | null {
+    const w = this.world, ports = this.seaPorts(to).filter((p) => p.path);
+    const pick = ports.find((p) => routeOf(w, p.b.id)?.dest === to) ?? ports[0];
+    if (!pick) return null;
+    const { at } = quayOf(pick.b), cand: [number, number, number][] = [];
+    for (let dz = -5; dz <= 5; dz++) for (let dx = -5; dx <= 5; dx++) {
+      const x = Math.floor(at[0]) + dx, z = Math.floor(at[1]) + dz;
+      if (!w.inCells(x, z)) continue;
+      const k = w.ci(x, z);
+      if (w.occ[k] || w.lake[k] || w.isWet(x, z) || w.cellAvg(x, z) <= 0.1) continue;
+      cand.push([x + 0.5, z + 0.5, Math.hypot(x + 0.5 - at[0], z + 0.5 - at[1])]);
+    }
+    cand.sort((p, q) => p[2] - q[2]);
+    const base = this.base();
+    if (base) {
+      const from = w.ci(Math.floor(base[0]), Math.floor(base[1]));
+      for (const [x, z] of cand.slice(0, 12)) if (this.agents.findPath(from, w.ci(Math.floor(x), Math.floor(z)))) return { b: pick.b, dest: [x, z] };
+    }
+    return cand.length ? { b: pick.b, dest: [cand[0][0], cand[0][1]] } : null;
   }
 
   /** tutoriel en cours : une équipe plus petite suffit (au moins un habitant), le village débute à peine */
@@ -637,7 +705,7 @@ export class Expeditions {
   /** `quiet` : sans annoncer le départ (une équipe relancée, voir `resume`) */
   start(m: Mission, ci: number, age = m.age, quiet = false): ActiveExpedition | null {
     const c = m.choices[ci];
-    if (!c || this.why(m, c)) return null;
+    if (!c || this.why(m, c, quiet)) return null;
     const base = this.base()!;
     // chaque équipe va où la mène sa mission
     let kind: DestKind | null = c.dest, dest: [number, number] | null = null, sea = !!c.sea;
@@ -661,6 +729,10 @@ export class Expeditions {
     // barque ne sortirait pas
     // (les pourparlers de la paix aussi : ils traversent jusqu'aux îles)
     const outer = (c.oneWay || PEACE_TRIPS.has(m.id) || c.visit) && sea ? openWater(this.world) : null;
+    // une visite par mer ou des pourparlers partent du port, par le trajet de son cargo (retour de l'auteur, 12 déc. 2026 : son
+    // port avait la route de commerce vers les Septi, et « Les plants volés » partait d'une côte choisie à part, sans route)
+    const isle = this.seaIsle(m, c), from = isle && sea && kind === 'river' && !dest ? this.seaStart(isle) : null;
+    if (from) dest = from.dest;
     while (kind && !dest) {
       const monster = sea && kind === 'river' && OPEN_SEA.has(c.scene);
       // la chasse au monstre des mers se fait en haute mer : une côte d'où l'on gagne une vaste étendue d'eau profonde, sans
@@ -705,6 +777,7 @@ export class Expeditions {
       // une grotte trouvée au pied d'une paroi reste une grotte : l'équipe y entre
       site: c.dest === 'cave' ? 'cave' : kind, age, sea: sea && kind === 'river',
       redo: this.done(m), mounts, air,
+      ...(from ? { port: from.b.id, isle: isle! } : {}),
     };
     // la première expédition de la partie ne peut pas échouer, quelle que soit la mission (décision de l'auteur du 9 déc. 2026,
     // pour rapprocher l'Antiquité), ni le mammouth tant qu'aucune chasse n'a échoué (`sureNext`). Une équipe relancée après

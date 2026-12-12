@@ -3684,6 +3684,8 @@ export class UI {
     const lose = parts.length ? parts.join(' · ') : effectSummary(c.lose);
     const warn = why ?? (this.needsHtml(m) ? '' : lose ? tr('En cas d’échec : {what}', { what: lose }) : tr('Une expédition peut échouer : l’équipement la rend plus sûre.'));
     const needs = ex.missing(m).length ? `<div class="sNeeds req">${this.needsHtml(m)}</div>` : '';
+    // une visite par mer sans port qui gagne l'île : un bouton prend le port en main (retour de l'auteur, 12 déc. 2026)
+    const portGo = !run && why && why === ex.portWhy(m, c) ? `<button type="button" class="go sPort" data-kind="harbor">${ic('hammer', 14, 2)} ${tr('Voir où bâtir')}</button>` : '';
     const L = './expeditions/depart/';
     return `<div class="sScroll">
       <div class="sTop mart ${art.dest}${MISSION_DIO.has(m.id) ? ' dio' : ''}">${MISSION_DIO.has(m.id) ? `<img class="dioImg" src="${dioSrc(m.id)}"${dioFallback(m.id)} alt="" decoding="async">` : art.src ? `<img src="${art.src}" alt="" decoding="async">` : `<b>${pic(m.icon, 120)}</b>`}</div>
@@ -3694,7 +3696,7 @@ export class UI {
     ${needs}
     <div class="sFoot">
       <button type="button" class="sBack">${ic('back', 18, 2.2)} ${tr('Retour')}</button>
-      <p class="sWarn ${why ? 'block' : ''}">${pic(why ? '⛔' : '🔥', 22)}<span>${warn}</span></p>
+      <p class="sWarn ${why ? 'block' : ''}">${pic(why ? '⛔' : '🔥', 22)}<span>${warn}</span>${portGo}</p>
       <button class="choice depart sGo" data-m="${m.id}" data-c="${i}" ${why ? 'disabled' : ''}>${SEND_ICON} ${tr('Lancer l’expédition')}</button>
     </div>`;
   }

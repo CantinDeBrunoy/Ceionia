@@ -15,7 +15,7 @@ Que du bonus : sans route, tout marche comme avant. Rien ne se perd, aucune carg
 ### Routes de commerce
 - Une route par port (`ROUTES_PER_PORT`). Ouvrir une autre île ferme l'ancienne route.
 - Le cargo charge au quai (`LOAD_S` = 20 s de jeu), part, reste à l'île (`STAY_S` = 14 s), revient et livre au quai. Les étapes : `load`, `out`, `stay`, `back`.
-- Vitesse (`CARGO_SPEED`, cases par seconde de jeu, par âge) : 1,4 / 1,4 / 1,6 / 2,2 / 3 / 3,6. Trajet : le chenal du port vers le large (`shipRoute`), puis l'eau jusqu'au mouillage de l'île (`waterPath`). Un port sans passage par la mer n'ouvre aucune route.
+- Vitesse (`CARGO_SPEED`, cases par seconde de jeu, par âge) : 1,4 / 1,4 / 1,6 / 2,2 / 3 / 3,6. Trajet : le chenal du port vers le large (`shipRoute`), puis l'eau jusqu'au mouillage de l'île (`waterPath`). Un port sans passage par la mer n'ouvre aucune route. Le mouillage (`destAnchor`) : devant le quai de la ville, devant la passe de la crique pour l'île des pirates. Les visites par mer et les pourparlers suivent ce même trajet depuis leur port (voir [expeditions.md](expeditions.md)).
 - Cargaison par voyage, du Médiéval au Futuriste (`CARGO_ALLY`, `CARGO_RIVAL`, `CARGO_ISLE`) :
 
 | Île | Cargaison |

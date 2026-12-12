@@ -378,6 +378,7 @@ registerDict('ui', {
   'Il manque {harbor} sur {isle} : votre port chez vous ne compte pas, il en faut un sur leur île.': '{harbor} is missing on {isle}: your harbour at home does not count, you need one on their island.',
   'Il manque {harbor} sur {isle}.': '{harbor} is missing on {isle}.',
   'Il manque {post} sur {isle}.': '{post} is missing on {isle}.',
+  'Voir où bâtir': 'See where to build',
   "La bataille de {isle}": "The Battle of {isle}",
   "La paix des deux îles": "Peace Between the Two Islands",
   "La ville est prise !": "The city is taken!",
