@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { isDecor } from '../build/catalog';
+import { LAGOON_OUT } from '../world/lagoon';
 import { World, N, SEA, MIN_H, MAX_H, VR, VS, seaMargin, SEA_FLOOR, SEA_SLOPE, marginFloor, marginDeep, VEG_CAVE, VEG_FIELD, VEG_FISSURE, VEG_VOLCANO, BIOME_DESERT, BIOME_MARSH, BIOME_TROPICAL, BIOME_SNOW, CAVE_TUNNEL, SNOW_LINE, VolcanoFrame } from '../world/world';
 import { hash2, clamp, smoothstep } from '../core/rng';
 import { computeFlow } from '../world/flow';
@@ -786,7 +787,7 @@ ${BLIGHT_GLSL}
     bc[2].copy(DESERT);
     bc[3].copy(pal.grass).lerp(TROPIC, 0.75);
     bc[4].copy(pal.grass).lerp(MARSH, 0.6);
-    const bcl = this.biomeColL, lagon = w.carte === 'lagon';
+    const bcl = this.biomeColL, lagon = w.carte === 'lagon', mf = w.isles?.main;
     bcl[0].copy(pal.grass).lerp(TROPIC, 0.3);
     bcl[1].copy(pal.grass).lerp(CLOUD_FOREST, 0.7);
     bcl[2].copy(DESERT).lerp(RED_EARTH, 0.6).lerp(pal.grass, 0.15);
@@ -808,12 +809,15 @@ ${BLIGHT_GLSL}
     for (let zz = z0; zz <= z1; zz++) for (let i = zz * VS + x0; i <= zz * VS + x1; i++) {
       const h = vis[i];
       let grass = 0, sand = 0, rock = 0, cover = 0, gorge = 0;
-      // (sur la carte de l'archipel, seulement l'île principale)
-      const lg = lagon && (!w.isles || w.inMain(((i % VS) / VR) | 0, ((i / VS) | 0) / VR | 0));
+      // (sur la carte de l'archipel, l'île principale et le lagon prolongé autour d'elle, `extendLagoon` : `lgK` s'éteint de
+      // 10 à `LAGOON_OUT` cases hors du cadre)
+      const lgK = !lagon ? 0 : !mf ? 1 : 1 - smoothstep(10, LAGOON_OUT, Math.max(0, mf.x - (i % VS) / VR, (i % VS) / VR - mf.x - mf.n, mf.z - ((i / VS) | 0) / VR, ((i / VS) | 0) / VR - mf.z - mf.n));
+      const lg = lgK > 0.5;
       if (h < 0.02) {
         // fond vaseux des mares du marais ; au lagon, un fond de sable blanc
-        if (lg) tmp.copy(LAGOON_BED).lerp(LAGOON_TURQ, smoothstep(0.04, 0.45, -h)).lerp(SEABED, smoothstep(0.5, 1.2, -h)).lerp(MUD, this.vbw[i * NB + BIOME_MARSH] * 0.5);
-        else tmp.copy(WET_SAND).lerp(SEABED, clamp(-h / 1.6, 0, 1)).lerp(MUD, this.vbw[i * NB + BIOME_MARSH] * 0.8);
+        tmp.copy(WET_SAND).lerp(SEABED, clamp(-h / 1.6, 0, 1)).lerp(MUD, this.vbw[i * NB + BIOME_MARSH] * 0.8);
+        // (le fond du lagon rejoint celui du large en eau profonde : la même teinte que la mer de l'archipel autour, sans carré)
+        if (lgK > 0) tmp.lerp(this.cliff.copy(LAGOON_BED).lerp(LAGOON_TURQ, smoothstep(0.04, 0.45, -h)).lerp(SEABED, smoothstep(0.5, 1.2, -h)).lerp(MUD, this.vbw[i * NB + BIOME_MARSH] * 0.5), lgK * (1 - smoothstep(0.75, 0.98, -h)));
         sand = 0.6;
       } else {
         // (le talus du terre-plein d'un port reste en herbe : pas de paroi de roche ni de grève autour du quai)

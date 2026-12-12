@@ -143,7 +143,7 @@ import { troopPortrait } from './render/troopPortraits';
 import { PortalChoice } from './ui/portalChoice';
 import { WorldChoice } from './ui/worldChoice';
 import { PopupGate } from './ui/popupGate';
-import { canExpand, expandWorld, expandOrUndo, repairCoast } from './world/expand';
+import { canExpand, expandWorld, expandOrUndo, repairCoast, repairSea } from './world/expand';
 import { CHOICE_LABEL, crossroadsDue, crossroadsSettled, hellWay, worldWay, type Way } from './sim/crossroads';
 import { DiploChoice } from './ui/diploChoice';
 import type { ConflictWay } from './ui/ways';
@@ -652,8 +652,9 @@ class Game implements UIHost {
     if (save) {
       try {
         w.mapId = save.map; w.seed = save.seed;
-        // (une partie agrandie avant le 21 nov. 2026 : sa côte, abîmée près du bord de l'ancienne carte, est réparée une fois)
-        w.fromJSON(repairCoast(save.world, save.map, save.seed));
+        // (une partie agrandie avant le 21 nov. 2026 : sa côte, abîmée près du bord de l'ancienne carte, est réparée une fois ;
+        // avant le 12 déc. 2026, la mer du cadre de l'île, restée au fond du continent : `repairSea`)
+        w.fromJSON(repairSea(repairCoast(save.world, save.map, save.seed), save.seed));
         // (la concession prend le style du peuple allié ; les noms et les textes suivent la sorte d'archipel)
         setModelAlly(w.diplo.ally);
         setTale(w);

@@ -524,6 +524,8 @@ export class World {
   deaths: { at: number; rest: boolean }[] = [];
   /** la côte de l'île principale est sûre (agrandie après le 21 nov. 2026, ou réparée par `repairCoast`, voir `expand.ts`) */
   coast = 0;
+  /** la mer du cadre de l'île principale est au fond du large de l'archipel (agrandie après le 12 déc. 2026, ou réparée par `repairSea`, voir `expand.ts`) */
+  seaLevel = 0;
   /** le monde vient de s'agrandir : la cinématique de découverte des îles est à jouer (sauvegardé jusqu'à ce qu'elle passe) */
   reveal = false;
   /** la diplomatie de l'archipel : peuples rencontrés, allié, conflit des deux îles (sauvegardée, voir `sim/diplomacy.ts`) */
@@ -2107,6 +2109,7 @@ export class World {
       ...(this.highIsle ? { highIsle: 1 } : {}),
       ...(this.exploredAt !== null ? { exploredAt: this.exploredAt } : {}),
       ...(this.coast ? { coast: 1 } : {}),
+      ...(this.seaLevel ? { seaLevel: 1 } : {}),
       ...(this.zoneGen && this.isles ? { zoneGen: 1 } : {}),
       ...(this.modernSteps !== null ? { modern: this.modernSteps ? 1 : 0 } : {}),
       ...(this.ills.length ? { ills: this.ills.filter((i) => i.until > this.exp.clock) } : {}),
@@ -2282,6 +2285,7 @@ export class World {
     this.guide = readGuide(d.guide);
     this.exploredAt = Number.isInteger(d.exploredAt) && this.isles ? d.exploredAt : null;
     this.coast = d.coast === 1 ? 1 : 0;
+    this.seaLevel = d.seaLevel === 1 && this.isles ? 1 : 0;
     this.zoneGen = d.zoneGen === 1 && this.isles ? 1 : 0;
     this.modernSteps = d.modern === 1 ? true : d.modern === 0 ? false : null;
     this.ills = readIlls(d.ills);
