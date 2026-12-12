@@ -158,7 +158,8 @@ Les noms des bâtiments qui changent (`names` de `KINDS`, par âge ; « = » : l
 | baths | — / Bassins d'eau douce / Bains de source / = / = / = | — / Freshwater pools / Spring baths / = / = / = |
 | acropolis | — / Plateforme des chefs / … (même nom) | — / Chiefs' platform / … |
 | forum | — / Marché du rivage / Halle du marché / = / = / = | — / Shore market / = / = / = / = |
-| tavern | — / — / Fare des conteurs / = / = / = | — / — / Storytellers' fare / = / = / = |
+| tavern | — / — / Fare des conteurs / Fale du kava / = / = | — / — / Storytellers' fare / Kava fale / = / = |
+| pen | = / = / Parc aux cochons / Porcherie de la plantation / = / = | = / = / Pig yard / Plantation piggery / = / = |
 | triumph | — / — / Trilithe de la victoire / = / = / = | — / — / Victory trilithon / = / = / = |
 | cemetery | Tertre des ancêtres / Paepae des ancêtres / = / = / = / = | = / Ancestors' paepae / = / = / = / = |
 | statue | Pierre dressée / Poteau sculpté / Sculpture de pierre / = / = / = | Standing stone / Carved post / Stone sculpture / = / = / = |

@@ -208,6 +208,19 @@ describe('les missions racontées à la mahina (lot du 12 déc. 2026)', () => {
   });
 });
 
+describe('les cartes de déblocage d’une partie mahina', () => {
+  it('l’enclos et la taverne ont leur nom mahina là où l’européen jurait', () => {
+    setCiv('polynesiens');
+    expect(KINDS.pen.names.slice(2, 4)).toEqual(['Parc aux cochons', 'Porcherie de la plantation']);
+    expect(KINDS.tavern.names[3]).toBe('Fale du kava');
+    setLang('en', false);
+    expect(KINDS.pen.names[2]).toBe('Pig yard');
+    setLang('fr', false);
+    setCiv('europe');
+    expect(KINDS.pen.names.slice(2, 4)).toEqual(['Bergerie', 'Étable']);
+  });
+});
+
 describe('les jongleurs et le cirque restent aux Européens', () => {
   it('chez les Mahina, ni la mission ni le cirque ne sont proposés, ni réclamés par une envie', () => {
     const w = new World();

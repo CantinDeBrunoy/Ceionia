@@ -936,6 +936,7 @@ registerDict('catalog', {
   'Mare aux taros': 'Taro pond',
   // les noms des Mahina, vague 10
   'Abri des chevaux': 'Horse shelter', 'Bassin du pā': 'Pā basin',
+  'Fale du kava': 'Kava fale', 'Parc aux cochons': 'Pig yard', 'Porcherie de la plantation': 'Plantation piggery',
   'Place des échanges': 'Trading ground', 'Magasin de coprah': 'Copra store', 'Maison des hôtes': 'Guest house',
   'Refuge de la vallée': 'Valley refuge', 'Citerne du village': 'Village cistern',
   // les noms des Mahina, vague 13
