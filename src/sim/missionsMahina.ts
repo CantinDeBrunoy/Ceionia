@@ -89,7 +89,7 @@ export const MAHINA_MISSIONS: Record<SwappedId, CivMission> = {
   },
   wolf: {
     icon: '🐗', title: 'Les sangliers sauvages',
-    intro: 'Des sangliers sauvages retournent les tarodières la nuit et effraient les cochons du village. Les cultivateurs ne dorment plus.',
+    intro: 'Des sangliers sauvages retournent les champs de taro la nuit et effraient les cochons du village. Les cultivateurs ne dorment plus.',
     choices: [
       {
         label: 'Les chasser avec les chiens', text: 'Il faudra les pister loin dans la forêt.',
@@ -98,8 +98,8 @@ export const MAHINA_MISSIONS: Record<SwappedId, CivMission> = {
         loseText: 'Le vieux mâle s’est défendu : un chasseur blessé par ses défenses, et les sangliers toujours là.',
       },
       {
-        label: 'Bâtir des murets de pierre sèche', text: 'Pas de chasse : on protège les tarodières.',
-        doing: 'monte des murets de pierre sèche autour des tarodières',
+        label: 'Bâtir des murets de pierre sèche', text: 'Pas de chasse : on protège les champs de taro.',
+        doing: 'monte des murets de pierre sèche autour des champs de taro',
         winText: 'De beaux murets de pierre : les sangliers peuvent toujours rôder.',
         loseText: 'Les pierres manquaient : les murets attendront.',
       },

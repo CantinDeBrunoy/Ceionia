@@ -78,7 +78,7 @@ registerDict('ui', {
   'Les Premiers Rivages': 'The First Shores', 'L’Âge des Grands Voyages': 'The Age of Great Voyages', 'Le Temps des Chefferies': 'The Time of Chiefdoms',
   'L’Âge de la Vapeur': 'The Age of Steam', 'Le Temps des Lagons': 'The Time of Lagoons', 'Les Cités-Récifs': 'The Reef Cities',
   'Pirogues et fare de palmes': 'Canoes and palm fare',
-  'Paepae, marae et tarodières': 'Paepae, marae and taro terraces',
+  'Paepae, marae et champs de taro': 'Paepae, marae and taro fields',
   'Pirogues doubles, grands voyages et pā': 'Double canoes, great voyages and pā',
   'Corail, coprah et vapeurs': 'Coral, copra and steamers',
   'Grands toits de bois, béton et lagons': 'Great timber roofs, concrete and lagoons',
