@@ -825,17 +825,129 @@ const tapaMatGeo = () => geo('mh:tapamat', (p) => {
   for (let i = 0; i < 6; i++) p.add(new THREE.BoxGeometry(0.03, 0.004, 0.03).rotateY(Math.PI / 4), -0.175 + i * 0.07, 0.008, 0.12, TAPA_BROWN);
   for (const s of [-1, 1]) p.box(0.42, 0.005, 0.012, 0, 0.006, s * 0.18, TAPA_BROWN);
 });
+// ---------------- Les accessoires des Mahina, lot 2 (le basalte, la canne, le volcan, la course, le lagon) ----------------
+const SCORIA = 0x5a3a32, SCORIA_RED = 0x7a4434, CANE = 0x9ab04a, CANE_DARK = 0x6e8a34, CANE_LEAF = 0x7aa83e, FERN = 0x3f7a36, FERN_LIGHT = 0x58923e;
+/** La coulée de basalte : un pan noir fendu en lames verticales, mousse au sommet, scories rouges au pied ; face vers +z */
+const basaltFlowGeo = () => geo('mh:basaltflow', (p) => {
+  for (let i = 0; i < 9; i++) {
+    const x = -0.26 + i * 0.065, h = 0.3 + 0.24 * Math.sin(i * 1.3 + 0.4) ** 2;
+    p.add(new THREE.BoxGeometry(0.06, h, 0.09).translate(0, h / 2, 0), x, 0, -0.06 - (i % 2) * 0.03, [MH_BASALT, MH_BASALT_MID, MH_BASALT_LIGHT][i % 3], 0, false, (i % 3 - 1) * 0.05);
+    p.add(new THREE.BoxGeometry(0.064, 0.016, 0.094), x, h - 0.004, -0.06 - (i % 2) * 0.03, i % 3 ? MOSS_TOP : 0x4f7a2e);
+  }
+  // les lames déjà détachées, appuyées au pied du front, et le reflet vitreux d'une veine
+  for (const [x, a] of [[-0.14, 0.35], [0.1, -0.3]]) p.add(new THREE.BoxGeometry(0.05, 0.2, 0.016).translate(0, 0.1, 0), x, 0, 0.04, MH_BASALT_LIGHT, 0, false, 0, a);
+  p.box(0.012, 0.16, 0.006, 0.03, 0.12, 0.0, 0x1a1c24);
+  for (let i = 0; i < 7; i++) p.add(new THREE.IcosahedronGeometry(0.022 + (i % 3) * 0.008, 0).scale(1, 0.6, 1), -0.24 + i * 0.08, 0.01, 0.1 + (i % 2) * 0.05, i % 2 ? SCORIA_RED : SCORIA);
+  for (const s of [-1, 1]) p.sphere(0.05, s * 0.3, 0.02, 0.0, 0x4f8a3e, 0, 0.8);
+});
+/** Le tas de lames de basalte : dalles noires, deux ébauches d'herminette, le percuteur rond posé sur une natte */
+const adzeBladesGeo = () => geo('mh:adzeblades', (p) => {
+  p.box(0.3, 0.005, 0.22, 0, 0, 0, 0xb89a5a);
+  for (const [x, z, a, h] of [[-0.06, -0.03, 0.3, 0], [0.04, -0.05, -0.4, 0.018], [-0.01, 0.04, 1.2, 0.036], [0.08, 0.05, 0.8, 0], [-0.1, 0.06, -0.9, 0.018]] as number[][])
+    p.box(0.1, 0.018, 0.05, x, 0.005 + h, z, [MH_BASALT, MH_BASALT_MID, MH_BASALT_LIGHT][Math.round(a * 10 + 20) % 3], a);
+  for (const [x, z, a] of [[0.1, -0.07, 0.5], [-0.11, -0.06, -0.3]] as number[][]) { p.box(0.07, 0.016, 0.03, x, 0.005, z, 0x2e3038, a); p.box(0.02, 0.012, 0.032, x + Math.cos(a) * 0.035, 0.008, z - Math.sin(a) * 0.035, 0x1a1c24, a); }
+  p.sphere(0.024, 0.12, 0.02, 0.07, 0x8d877c, 0, 0.8);
+});
+/** Les galets de basalte de la rivière : ronds, noirs et gris-bleu, luisants d'eau */
+const basaltPebblesGeo = () => geo('mh:basaltpebbles', (p) => { for (let i = 0; i < 9; i++) p.sphere(0.022 + (i % 3) * 0.008, Math.cos(i * 2.3) * 0.09, 0.008, Math.sin(i * 2.3) * 0.09, [MH_BASALT, 0x4a5058, MH_BASALT_LIGHT][i % 3], 0, 0.55); });
+/** Les galets triés, dans le panier : les plus allongés, ceux qui feront une herminette */
+const adzeBlanksGeo = () => geo('mh:adzeblanks', (p) => { for (let i = 0; i < 7; i++) p.add(new THREE.IcosahedronGeometry(0.017, 0).scale(0.8, 0.6, 1.6), Math.cos(i * 2.1) * 0.028, (i % 3) * 0.012, Math.sin(i * 2.1) * 0.028, i % 2 ? MH_BASALT : MH_BASALT_LIGHT, i * 0.7); });
+/** Une botte de cannes à sucre, couchée le long de z, liée de deux liens de fibre */
+const caneBundle = (p: Parts, x: number, y0: number, z: number, len = 0.3) => {
+  for (let k = 0; k < 5; k++) p.add(new THREE.CylinderGeometry(0.01, 0.01, len, 5).rotateX(Math.PI / 2), x + (k < 3 ? (k - 1) * 0.02 : (k - 3.5) * 0.02), y0 + 0.01 + (k < 3 ? 0 : 0.017), z, k % 2 ? CANE : CANE_DARK);
+  for (const t of [-0.3, 0.3]) p.add(new THREE.TorusGeometry(0.026, 0.004, 3, 8).scale(1.3, 0.9, 1), x, y0 + 0.017, z + t * len, 0xa08058);
+};
+/** Au départ de la voie : les rails en réserve, et les bottes de canne qui attendent le train */
+const caneStockGeo = () => geo('mh:canestock', (p) => {
+  for (let k = 0; k < 4; k++) p.box(0.012, 0.012, 0.36, -0.03 + (k % 2) * 0.03, 0.012 * Math.floor(k / 2), 0, 0x8a8f96);
+  for (let k = 0; k < 5; k++) caneBundle(p, 0.16 + (k % 3) * 0.065 + (k > 2 ? 0.032 : 0), k > 2 ? 0.032 : 0, 0);
+  p.cyl(0.03, 0.04, 0.06, 7, -0.16, 0, 0.12, 0xb08a5a);
+  for (let i = 0; i < 3; i++) p.box(0.006, 0.08, 0.006, -0.16 + (i - 1) * 0.012, 0.05, 0.12, CANE_DARK, 0, false, (i - 1) * 0.3);
+});
+/** Le wagon de la canne (avant = +z) : châssis, roues, ridelles de bambou, chargé de bottes de canne */
+const caneCarGeo = () => geo('mh:canecar', (p) => {
+  p.box(0.15, 0.03, 0.26, 0, 0.045, 0, 0x4a4a4e);
+  for (const z of [-0.08, 0.08]) for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.026, 0.026, 0.014, 8).rotateZ(Math.PI / 2), s * 0.05, 0.026, z, 0x2a2a2e);
+  for (const s of [-1, 1]) for (const z of [-0.11, 0, 0.11]) p.box(0.008, 0.07, 0.008, s * 0.07, 0.075, z, 0xb8a050);
+  for (const s of [-1, 1]) p.box(0.006, 0.008, 0.25, s * 0.07, 0.13, 0, 0xb8a050);
+  for (let k = 0; k < 3; k++) caneBundle(p, k < 2 ? (k - 0.5) * 0.065 : 0, 0.06 + (k < 2 ? 0 : 0.032), 0, 0.24);
+});
+/** Un carré de canne à sucre sur pied : tiges à nœuds, feuilles longues qui retombent */
+const caneFieldGeo = () => geo('mh:canefield', (p) => {
+  for (let i = 0; i < 9; i++) {
+    const x = (i % 3 - 1) * 0.09 + Math.sin(i * 3.1) * 0.015, z = (Math.floor(i / 3) - 1) * 0.09 + Math.cos(i * 2.3) * 0.015, h = 0.26 + (i % 4) * 0.03;
+    p.cyl(0.008, 0.01, h, 5, x, 0, z, i % 2 ? CANE : CANE_DARK);
+    for (let k = 1; k < 4; k++) p.cyl(0.011, 0.011, 0.006, 5, x, h * k / 4, z, 0x8a7a3a);
+    for (let k = 0; k < 3; k++) p.add(new THREE.BoxGeometry(0.13, 0.004, 0.016).translate(0.065, 0, 0).rotateZ(-0.5), x, h - 0.04 - k * 0.03, z, k % 2 ? CANE_LEAF : FERN_LIGHT, i * 1.9 + k * 2.2);
+  }
+});
+/** La bouche du tunnel sous le volcan : pente de scories et de basalte, arc de blocs noirs taillés, fougères ; vers +z */
+const lavaTunnelGeo = () => geo('mh:lavatunnel', (p) => {
+  for (const [x, yy, z, r, c] of [[0, 0.12, -0.12, 0.2, MH_BASALT], [-0.18, 0.06, -0.08, 0.13, SCORIA], [0.19, 0.07, -0.09, 0.14, MH_BASALT_MID], [0.06, 0.26, -0.16, 0.12, SCORIA_RED]] as number[][]) p.add(new THREE.IcosahedronGeometry(r, 0).scale(1, 0.85, 0.8), x, yy, z, c);
+  p.box(0.2, 0.22, 0.05, 0, 0, 0.02, 0x120e0c);
+  for (let i = 0; i < 9; i++) { const a = (i / 8) * Math.PI; p.add(new THREE.BoxGeometry(0.05, 0.045, 0.06), Math.cos(a) * 0.13, 0.12 + Math.sin(a) * 0.13, 0.04, i % 2 ? MH_BASALT_LIGHT : MH_BASALT_MID, 0, false, a - Math.PI / 2); }
+  for (const s of [-1, 1]) p.box(0.05, 0.12, 0.06, s * 0.13, 0, 0.04, MH_BASALT_MID);
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) p.add(new THREE.BoxGeometry(0.11, 0.006, 0.03).translate(0.055, 0, 0).rotateZ(0.5 - k * 0.25), s * 0.22, 0.03, 0.06, k % 2 ? FERN : FERN_LIGHT, s > 0 ? k * 0.7 : Math.PI - k * 0.7);
+  for (let i = 0; i < 6; i++) p.add(new THREE.IcosahedronGeometry(0.03 + (i % 3) * 0.01, 0).scale(1, 0.6, 1), -0.2 + i * 0.08, 0.01, 0.1 + (i % 2) * 0.05, i % 2 ? SCORIA : MH_BASALT_MID);
+});
+/** Deux fougères arborescentes du flanc du volcan : stipe brun velu, couronne de grandes frondes */
+const treeFernsGeo = () => geo('mh:treeferns', (p) => {
+  for (const [x, z, h] of [[0, 0, 0.32], [0.16, 0.08, 0.24]] as number[][]) {
+    p.cyl(0.018, 0.026, h, 6, x, 0, z, 0x5a3a26);
+    for (let k = 0; k < 4; k++) p.cyl(0.024, 0.024, 0.008, 6, x, h * (0.2 + k * 0.2), z, 0x4a3020);
+    for (let i = 0; i < 11; i++) p.add(new THREE.BoxGeometry(0.17, 0.005, 0.04).translate(0.085, 0, 0).rotateZ(i % 2 ? -0.55 : -0.85), x, h, z, i % 2 ? FERN : FERN_LIGHT, (i / 11) * Math.PI * 2 + x * 7);
+    p.add(new THREE.TorusGeometry(0.014, 0.005, 3, 6, Math.PI * 1.5), x, h + 0.02, z, FERN_LIGHT);
+  }
+  for (let i = 0; i < 5; i++) p.add(new THREE.IcosahedronGeometry(0.025, 0).scale(1, 0.5, 1), -0.12 + i * 0.07, 0.006, 0.12 - (i % 2) * 0.24, i % 2 ? SCORIA : SCORIA_RED);
+});
+/** L'entrée du tunnel de lave : une voûte basse et ronde de lave noire, la lèvre en cordes de lave, des racines qui pendent */
+const lavaTubeGeo = () => geo('mh:lavatube', (p) => {
+  for (const [x, y, z, r, sx, sy, c] of [[0, 0.2, -0.3, 0.4, 1, 0.8, MH_BASALT], [-0.36, 0.14, 0, 0.24, 1, 0.9, MH_BASALT_MID], [0.37, 0.15, 0, 0.25, 1, 0.9, SCORIA],
+    [0.06, 0.5, -0.16, 0.24, 1, 0.8, MH_BASALT_MID], [-0.24, 0.34, -0.12, 0.2, 1, 0.9, SCORIA_RED]] as number[][])
+    p.add(new THREE.DodecahedronGeometry(r, 0).scale(sx, sy, 0.9), x, y, z, c);
+  p.add(new THREE.TorusGeometry(0.2, 0.06, 5, 10, Math.PI).scale(1, 0.85, 1), 0, 0.02, 0.1, MH_BASALT_LIGHT);
+  for (let i = 0; i < 4; i++) p.add(new THREE.TorusGeometry(0.21 + i * 0.012, 0.012, 3, 10, Math.PI).scale(1, 0.85, 1), 0, 0.02, 0.15 + i * 0.02, i % 2 ? MH_BASALT : MH_BASALT_MID);
+  p.add(new THREE.CircleGeometry(0.17, 10, 0, Math.PI).scale(1, 0.85, 1), 0, 0.02, 0.12, 0x120e0c);
+  p.box(0.34, 0.15, 0.12, 0, 0, 0.06, 0x1a1512);
+  for (const [x, h] of [[-0.1, 0.08], [-0.02, 0.11], [0.07, 0.07], [0.12, 0.09]]) p.box(0.005, h, 0.005, x, 0.18 - h, 0.17, 0x6a4a30);
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) p.add(new THREE.BoxGeometry(0.12, 0.006, 0.035).translate(0.06, 0, 0).rotateZ(0.4 - k * 0.2), s * 0.3, 0.04, 0.18, k % 2 ? FERN : FERN_LIGHT, s > 0 ? k * 0.8 : Math.PI - k * 0.8);
+  for (const [x, z, r] of [[-0.2, 0.3, 0.05], [0.18, 0.28, 0.04], [0.05, 0.38, 0.035], [-0.08, 0.42, 0.03]]) p.add(new THREE.IcosahedronGeometry(r, 0).scale(1, 0.7, 1), x, r * 0.5, z, SCORIA);
+});
+/** L'arche de la course : deux bambous, une bande de tapa en damier brun et crème, des guirlandes de fleurs, deux fanions */
+const bambooArchGeo = () => geo('mh:bambooarch', (p) => {
+  for (const s of [-1, 1]) { p.cyl(0.014, 0.016, 0.46, 6, s * 0.3, 0, 0, 0xb8a050); for (let k = 1; k < 5; k++) p.cyl(0.017, 0.017, 0.008, 6, s * 0.3, k * 0.09, 0, 0x8a7a3a); }
+  p.add(new THREE.CylinderGeometry(0.012, 0.012, 0.64, 6).rotateZ(Math.PI / 2), 0, 0.44, 0, 0xb8a050);
+  for (let k = 0; k < 12; k++) for (let j = 0; j < 2; j++) p.box(0.05, 0.04, 0.006, -0.275 + k * 0.05, 0.36 + j * 0.04, 0, (k + j) % 2 ? TAPA_BROWN : TAPA_CREAM);
+  for (let i = 0; i < 13; i++) { const t = -0.27 + i * 0.045; p.sphere(0.012, t, 0.345 - 0.03 * Math.cos((t / 0.27) * Math.PI / 2), 0.012, [0xe0453c, 0xf2c640, 0xf4f0e8][i % 3]); }
+  for (const s of [-1, 1]) p.add(new THREE.ConeGeometry(0.03, 0.07, 3).rotateZ(-Math.PI / 2), s * 0.3 + 0.035, 0.49, 0, s > 0 ? 0xe0453c : 0xf2c640);
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) p.add(new THREE.BoxGeometry(0.08, 0.005, 0.02).translate(0.04, 0, 0).rotateZ(-0.6), s * 0.3, 0.03, 0.02, FROND, k * 2.1 + (s > 0 ? 0 : 1));
+});
+/** Le suintement noir de la grève : flaque de brut à reflet irisé, rochers noircis, galets ; un tonnelet de calebasse pour l'échantillon */
+const oilSeepGeo = () => geo('mh:oilseep', (p) => {
+  p.cyl(0.2, 0.22, 0.006, 10, 0, 0, 0, 0xd8c8a0);
+  p.cyl(0.13, 0.14, 0.008, 10, 0.02, 0.003, 0.0, 0x141216);
+  p.cyl(0.05, 0.06, 0.009, 7, -0.03, 0.004, 0.03, 0x3a4a6a);
+  p.cyl(0.03, 0.03, 0.01, 6, 0.06, 0.004, -0.04, 0x5a3a6a);
+  for (const [x, z, r] of [[-0.16, -0.1, 0.06], [0.17, -0.06, 0.05], [0.1, 0.15, 0.04], [-0.12, 0.14, 0.035]]) p.add(new THREE.IcosahedronGeometry(r, 0).scale(1, 0.7, 1), x, r * 0.4, z, r > 0.045 ? 0x2a2830 : MH_BASALT_MID);
+  p.sphere(0.035, -0.2, 0.03, 0.04, GOURD, 0, 1.1);
+  p.cyl(0.01, 0.014, 0.03, 6, -0.2, 0.065, 0.04, GOURD_DARK);
+});
 /** Les accessoires des Mahina, par nom (pour la planche et le test de leurs triangles) */
 export const MAHINA_SCENE_PROPS: Record<string, () => THREE.BufferGeometry> = {
   fare: fareGeo, kavaFare: kavaFareGeo, tanoa: tanoaGeo, kavaRoots: kavaRootsGeo, kavaPlant: kavaPlantGeo, tappedPalm: tappedPalmGeo,
   youngPalm: youngPalmGeo, gourds: gourdsGeo, quarry: quarryGeo, sledge: sledgeGeo, tiki: tikiGeo, lutteMat: lutteMatGeo, luttePit: luttePitGeo,
   taro: taroGeo, taroBaskets: taroBasketsGeo, tapaMat: tapaMatGeo,
+  basaltFlow: basaltFlowGeo, adzeBlades: adzeBladesGeo, basaltPebbles: basaltPebblesGeo, adzeBlanks: adzeBlanksGeo, caneStock: caneStockGeo,
+  caneCar: caneCarGeo, caneField: caneFieldGeo, lavaTunnel: lavaTunnelGeo, treeFerns: treeFernsGeo, lavaTube: lavaTubeGeo, bambooArch: bambooArchGeo,
+  oilSeep: oilSeepGeo,
 };
 /** Leurs pendants européens, au même nom (pour la planche) */
 export const EUROPE_SCENE_PROPS: Record<string, () => THREE.BufferGeometry> = {
   fare: hutGeo, kavaFare: chapelGeo, tanoa: kettleGeo, kavaRoots: barrelsGeo, kavaPlant: hopGeo, tappedPalm: oakGeo, youngPalm: sproutTreeGeo,
   gourds: logHiveGeo, quarry: () => galleryGeo(false), sledge: cartGeo, tiki: hermGeo, lutteMat: fightBenchGeo, luttePit: () => fightPitGeo(false),
   taro: potsGeo, taroBaskets: sacksGeo, tapaMat: blanketGeo,
+  basaltFlow: cliffGeo, adzeBlades: rocksGeo, basaltPebbles: pebblesGeo, adzeBlanks: flintsGeo, caneStock: railStockGeo, caneCar: flatcarGeo,
+  caneField: bushGeo, lavaTunnel: () => galleryGeo(true), treeFerns: boilerGeo, lavaTube: () => caveMouthGeo(), bambooArch: raceArchGeo, oilSeep: derrickGeo,
 };
 
 const steamGeo = () => geo('steam', (p) => p.sphere(0.035, 0, 0, 0, 0xf4f4f2, 1));
@@ -1552,10 +1664,11 @@ export class ExpeditionScene {
     else if (kind === 'mine') {
       const [ux, uz] = this.uphill(cx, cz), [rx, rz] = this.near(cx + ux * 0.56, cz + uz * 0.56, cx, cz);
       // (les boutures de taro des Mahina, au col : les bottes de boutures au lieu du minerai)
-      this.put(this.story === 'pass' ? (mahina() && a.m.id === 'seeds' ? taroGeo() : copperGeo()) : this.story === 'crater' ? meteorGeo() : rocksGeo(), rx, rz, 0);
+      // (la pierre à herminette des Mahina : les lames de basalte détachées de la coulée, au lieu du tas de pierres)
+      this.put(this.story === 'pass' ? (mahina() && a.m.id === 'seeds' ? taroGeo() : copperGeo()) : this.story === 'crater' ? meteorGeo() : mahina() && a.m.id === 'flint' ? adzeBladesGeo() : rocksGeo(), rx, rz, 0);
       if (this.story === 'pass') { const [qx, qz] = this.near(cx - 0.5, cz - 0.45, cx, cz); this.put(cairnGeo(), qx, qz, 0); }
       // le silex : un pan de falaise derrière le tas, face à l'équipe, même là où la pente est douce
-      if (a.m.id === 'flint') { const [fx, fz] = this.near(cx + ux * 0.95, cz + uz * 0.95, cx, cz); this.put(cliffGeo(), fx, fz, Math.atan2(-ux, -uz)); }
+      if (a.m.id === 'flint') { const [fx, fz] = this.near(cx + ux * 0.95, cz + uz * 0.95, cx, cz); this.put(mahina() ? basaltFlowGeo() : cliffGeo(), fx, fz, Math.atan2(-ux, -uz)); }
       if (this.story === 'crater') {
         // le cratère encore fumant, la pierre tombée du ciel qui rougeoie
         this.put(craterGeo(), rx, rz, 0);
@@ -1577,11 +1690,11 @@ export class ExpeditionScene {
         const ang = i * 1.256 + 0.3, r = 0.55 + (i % 2) * 0.3;
         const [bx, bz] = this.near(gx + Math.cos(ang) * r, gz + Math.sin(ang) * r, gx, gz);
         if (!this.free(bx, bz)) continue;
-        this.put(this.story === 'hops' ? (mahina() ? kavaPlantGeo() : hopGeo()) : this.story === 'pebbles' ? pebblesGeo() : bushGeo(), bx, bz, ang);
+        this.put(this.story === 'hops' ? (mahina() ? kavaPlantGeo() : hopGeo()) : this.story === 'pebbles' ? (mahina() ? basaltPebblesGeo() : pebblesGeo()) : bushGeo(), bx, bz, ang);
         this.spots.push([bx - Math.cos(ang) * 0.2, bz - Math.sin(ang) * 0.2]);
       }
       this.put(basketGeo(), gx, gz, 0);
-      this.basket = this.put(this.story === 'hops' ? (mahina() ? kavaRootsGeo() : hopConesGeo()) : this.story === 'pebbles' ? flintsGeo() : berriesGeo(), gx, gz, 0);
+      this.basket = this.put(this.story === 'hops' ? (mahina() ? kavaRootsGeo() : hopConesGeo()) : this.story === 'pebbles' ? (mahina() ? adzeBlanksGeo() : flintsGeo()) : berriesGeo(), gx, gz, 0);
       this.basket.scale.setScalar(0.001);
     }
     if (this.story === 'build' || this.story === 'corral') {
@@ -1640,8 +1753,14 @@ export class ExpeditionScene {
       const [ex, ez] = this.near(cx + sx * 0.3 * n + px * 0.25, cz + sz * 0.3 * n + pz * 0.25, cx, cz);
       this.put(telescopeGeo(), ex, ez, best + Math.PI);
       this.npc('scholar', a.m.age, ex + px * 0.12, ez + pz * 0.12, best + Math.PI, 'talk');
-      this.put(railStockGeo(), cx - sx * 0.3 - px * 0.3, cz - sz * 0.3 - pz * 0.3, best);
-      const train = new THREE.Group(), loco = new THREE.Mesh(geoOnce(`loco${a.m.age}`, () => locoGeo(a.m.age, 0x3a6ab8).body), mats.body), car = new THREE.Mesh(flatcarGeo(), mats.body);
+      // (le petit train de la canne des Mahina : les bottes de canne en réserve et sur le wagon, des carrés de canne le long de la voie)
+      const cane = mahina();
+      this.put(cane ? caneStockGeo() : railStockGeo(), cx - sx * 0.3 - px * 0.3, cz - sz * 0.3 - pz * 0.3, best);
+      if (cane) for (let i = 1; i < n; i += 2) for (const s of [-1, 1]) {
+        const fx = cx + sx * 0.3 * i + px * s * 0.42, fz = cz + sz * 0.3 * i + pz * s * 0.42;
+        if (this.free(fx, fz)) this.put(caneFieldGeo(), fx, fz, i * 1.3 + s);
+      }
+      const train = new THREE.Group(), loco = new THREE.Mesh(geoOnce(`loco${a.m.age}`, () => locoGeo(a.m.age, 0x3a6ab8).body), mats.body), car = new THREE.Mesh(cane ? caneCarGeo() : flatcarGeo(), mats.body);
       loco.castShadow = car.castShadow = true;
       car.position.z = 0.36;
       train.add(loco, car);
@@ -1778,8 +1897,9 @@ export class ExpeditionScene {
       // (la carrière de basalte des Mahina : un front d'orgues à ciel ouvert, sans galerie ni voie ; le traîneau fait la navette)
       const quarry = st === 'gallery' && mahina() && a.m.id === 'mine';
       if (quarry) this.put(quarryGeo(), mx, mz, face);
-      else if (st === 'gallery') this.put(galleryGeo(a.m.id === 'railway'), mx, mz, face);
-      else if (built) this.put(caveMouthGeo(), mx, mz, face).scale.setScalar(1.6);
+      // (chez les Mahina, le tunnel sous le volcan et l'entrée du tunnel de lave)
+      else if (st === 'gallery') this.put(mahina() && a.m.id === 'railway' ? lavaTunnelGeo() : galleryGeo(a.m.id === 'railway'), mx, mz, face);
+      else if (built) this.put(mahina() ? lavaTubeGeo() : caveMouthGeo(), mx, mz, face).scale.setScalar(1.6);
       if (st !== 'gallery') for (const s of [-1, 1]) { const tx = mx + Math.sin(face) * ahead + Math.cos(face) * s * side, tz = mz + Math.cos(face) * ahead - Math.sin(face) * s * side; this.put(stakeTorchGeo(), tx, tz, 0); this.flameAt(tx, y(tx, tz) + 0.26, tz, 0.6); }
       const found = st !== 'gallery';
       const hx = cx - Math.sin(face) * 0.3, hz = cz - Math.cos(face) * 0.3;
@@ -1798,7 +1918,7 @@ export class ExpeditionScene {
       // prépare tout autour, l'ingénieur donne ses consignes ; puis le pilote s'installe au volant et la voiture file faire ses
       // tours de circuit (un de plus si l'on pousse la machine à fond), repasse sous l'arche et revient sur la ligne
       const [ax, az] = this.near(cx + 0.55, cz, cx, cz);
-      this.put(raceArchGeo(), ax, az, Math.PI / 2);
+      this.put(mahina() ? bambooArchGeo() : raceArchGeo(), ax, az, Math.PI / 2);
       const [vx, vz] = this.near(cx + 0.12, cz, cx, cz);
       const car = this.put(oldCarGeo(), vx, vz, Math.PI / 2);
       // le circuit : une boucle qui part de la ligne vers l'arche, du côté le plus dégagé, aussi grande que le terrain le permet
@@ -1916,6 +2036,12 @@ export class ExpeditionScene {
       for (let i = 0; i < 7; i++) {
         const [x, z] = this.near(cx + 0.3 + (i % 2) * 0.04, cz - 0.36 + i * 0.1, cx, cz), o = this.put(coreGeo(), x, z, 0);
         o.visible = false; this.built.push(o); this.spots.push([x - 0.14, z]);
+      }
+      // (chez les Mahina : les fougères arborescentes du flanc du volcan pour le charbon, le suintement noir de la grève pour le pétrole)
+      if (mahina()) {
+        const [dx, dz] = this.near(cx - 0.15, cz - 0.42, cx, cz);
+        this.put(a.m.id === 'oil' ? oilSeepGeo() : treeFernsGeo(), dx, dz, 0.6);
+        if (a.m.id === 'oil') { const [qx, qz] = this.near(cx + 0.5, cz + 0.4, cx, cz); this.put(youngPalmGeo(), qx, qz, 1.1); }
       }
     } else if (st === 'summit' || st === 'basecamp') {
       // le drapeau planté, la station météo montée pièce à pièce, son anémomètre qui tourne ; le camp de base au pied
