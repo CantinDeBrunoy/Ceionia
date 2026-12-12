@@ -419,6 +419,7 @@ export class VegView {
   private moundPole!: Layer;
   private paddy!: Layer;
   private dike!: Layer;
+  private paddyBank!: Layer;
   /** la tarodière : la boue sombre au pied des plants, les lentilles d'eau éparses */
   private paddyMud!: Layer;
   private duckweed!: Layer;
@@ -546,6 +547,7 @@ export class VegView {
     paddyWaterLife(pool);
     this.paddy = layer([{ geo: paddyWaterGeo(), mat: pool }], { shadow: false });
     this.dike = layer([{ geo: paddyDikeGeo(), mat: earth }], { shadow: false });
+    this.paddyBank = layer([{ geo: paddyBankGeo(), mat: earth }], { shadow: false });
     this.paddyMud = layer([{ geo: mudSpotGeo(), mat: earth }], { shadow: false, detail: true });
     this.duckweed = layer([{ geo: duckweedGeo(), mat: earth }], { shadow: false, detail: true });
     this.plant = layer([{ geo: smoothBlobs([[0.07, 0, 0.045, 0, 0.72, 1]], false), mat: soft(false) }], { detail: true });
@@ -1269,7 +1271,12 @@ export class VegView {
       ([[0, 1, 0], [1, 0, Math.PI / 2], [0, -1, Math.PI], [-1, 0, -Math.PI / 2]] as [number, number, number][]).forEach(([dx, dz, rot], i) => {
         const n = this.paddyLevel(cx + dx, cz + dz);
         if (n !== null && n >= y - 1e-6) return;
-        this.dike.put(this.at(cx + 0.5, y, cz + 0.5, rot, 1), this.col.setScalar(0.94 + hash2(cx * 4 + i, cz, 1215) * 0.12).lerp(SNOWC, s.snow * 0.8));
+        const tint = this.col.setScalar(0.94 + hash2(cx * 4 + i, cz, 1215) * 0.12).lerp(SNOWC, s.snow * 0.8);
+        this.dike.put(this.at(cx + 0.5, y, cz + 0.5, rot, 1), tint);
+        // le talus, à la hauteur de la marche (jusqu'à l'eau d'en bas, ou jusqu'au sol au bord du champ), raide : il n'avance que
+        // de 0,08 à 0,24 et ne couvre plus le bassin d'en bas (l'auteur, 13 déc. 2026, variante A plutôt qu'un muret de pierres)
+        const ex = cx + 0.5 + dx * 0.5, ez = cz + 0.5 + dz * 0.5, drop = Math.min(1.2, Math.max(0.04, y - (n ?? w.hAt(ex + dx * 0.15, ez + dz * 0.15))));
+        this.paddyBank.put(this.at(ex, y + 0.01, ez, rot, 1, drop + 0.03, Math.min(0.24, 0.08 + drop * 0.32)), tint);
       });
       // les joncs d'un coin, et les lentilles d'eau d'une case en jachère
       if (fallow || hash2(cx, cz, 1208) < 0.3) for (let i = 0; i < (fallow ? 4 : 2); i++) {
@@ -2030,11 +2037,10 @@ function paddyWaterGeo(): THREE.BufferGeometry {
 
 /**
  * Un bord de bassin (le côté +z de la case, tourné pour les trois autres) : la diguette ronde et basse, sa crête d'herbe un peu
- * inégale, et le talus vert qui descend en pente douce jusqu'à l'eau de la terrasse d'en bas (ou sous la terre)
+ * inégale ; le talus qui descend à la terrasse d'en bas est à part (`paddyBankGeo`), à la hauteur de la marche
  */
 function paddyDikeGeo(): THREE.BufferGeometry {
-  const p = new Parts(), EARTH = 0x86704c, GRASS = 0x7aa04e, GRASS_D = 0x6a9044, BANK = 0x7fa850;
-  p.add(new THREE.BoxGeometry(1.04, 0.9, 0.02).translate(0, -0.45, 0).rotateX(-0.95), 0, 0.01, 0.5, BANK);
+  const p = new Parts(), EARTH = 0x86704c, GRASS = 0x7aa04e, GRASS_D = 0x6a9044;
   // le liseré clair où l'eau touche la diguette
   p.add(new THREE.PlaneGeometry(1.0, 0.035).rotateX(-Math.PI / 2), 0, 0.006, 0.415, 0xd6dcae);
   for (let k = 0; k < 3; k++) {
@@ -2042,6 +2048,20 @@ function paddyDikeGeo(): THREE.BufferGeometry {
     p.add(new THREE.CylinderGeometry(wd, wd, 0.36, 5, 1, true).rotateZ(Math.PI / 2).scale(1, 0.4, 1), x, 0.008, 0.47, k % 2 ? EARTH : 0x7e6a48);
     p.add(new THREE.BoxGeometry(0.34, 0.008, wd * 1.15), x, 0.026 + (k % 2) * 0.003, 0.47, k % 2 ? GRASS : GRASS_D);
   }
+  return p.build().body;
+}
+
+/** Incline une plaque : chaque point descend d'autant qu'il s'éloigne (y de 0 à -1, z de 0 à 1) */
+const SLOPE = new THREE.Matrix4().set(1, 0, 0, 0, 0, 1, 0, 0, 0, -1, 1, 0, 0, 0, 0, 1);
+/**
+ * Le talus d'une marche de tarodière, en hauteur 1 et en avancée 1 (l'instance le met à la hauteur de la marche et ne
+ * l'avance que d'un peu, pour ne pas couvrir le bassin d'en bas) : herbe en haut, terre mouillée au pied, sous l'eau
+ */
+function paddyBankGeo(): THREE.BufferGeometry {
+  const p = new Parts();
+  p.add(new THREE.BoxGeometry(1.04, 0.8, 0.02).translate(0, -0.4, 0).applyMatrix4(SLOPE), 0, 0, 0, 0x7fa850);
+  p.add(new THREE.BoxGeometry(1.04, 0.35, 0.02).translate(0, -0.975, 0).applyMatrix4(SLOPE), 0, 0, 0, 0x6e6444);
+  for (let k = 0; k < 4; k++) p.add(new THREE.BoxGeometry(0.2, 0.25, 0.03).translate(0, -0.3, 0).applyMatrix4(SLOPE), -0.38 + k * 0.25, -0.05 * (k % 2), 0.05 * (k % 2), k % 2 ? 0x6a9044 : 0x8ab05a);
   return p.build().body;
 }
 

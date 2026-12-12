@@ -73,4 +73,26 @@ describe('les champs des Mahina', () => {
     // (un bassin par case du champ, au moins)
     expect(bare.inst).toBeGreaterThanOrEqual(144);
   });
+
+  it('le talus d’une marche a la hauteur de la marche et ne couvre pas le bassin d’en bas', () => {
+    const { w } = farmland();
+    const veg = new VegView(w);
+    veg.setCrop('taro');
+    veg.applySeason(makeSeasonState());
+    // (la couche du talus : celle dont chaque instance est étirée en hauteur)
+    const m = new THREE.Matrix4(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    let banks = 0;
+    veg.group.traverse((o) => {
+      if (!(o instanceof THREE.InstancedMesh) || !o.count) return;
+      const box = (o.geometry.boundingBox ?? (o.geometry.computeBoundingBox(), o.geometry.boundingBox))!;
+      if (!(box.min.y < -0.9 && box.max.z > 0.9)) return;
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m); m.decompose(pos, q, sc);
+        banks++;
+        expect(sc.z).toBeLessThanOrEqual(0.24 + 1e-6);
+        expect(sc.y).toBeGreaterThan(0.06);
+      }
+    });
+    expect(banks).toBeGreaterThan(0);
+  });
 });
