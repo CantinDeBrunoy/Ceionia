@@ -270,9 +270,9 @@ export function missionOffered(w: Pick<World, 'isles' | 'diplo' | 'exp'>, id: st
   if (hiddenMission(id)) return false;
   if (!DIPLO_MISSIONS.has(id)) return true;
   if (!archipelagoOn(w)) return false;
-  // (l'île des pirates : pas de paix avec les Écumeurs, ni émissaires ni ambassade, même réussis. Une seule voie, la guerre,
-  // depuis le premier jour de cette carte : aucune sauvegarde ne les a en cours)
-  if (pirateTale() && (PEACE_CHAIN as readonly string[]).includes(id)) return false;
+  // (l'île des pirates : pas de paix avec les Écumeurs, ni émissaires, ni ambassade, ni candidature des Jeux, même réussis.
+  // Une seule voie, la guerre, depuis le premier jour de cette carte : aucune sauvegarde ne les a en cours)
+  if (pirateTale() && ((PEACE_CHAIN as readonly string[]).includes(id) || id === BID_MISSION)) return false;
   // (une étape déjà réussie reste dans la liste, en petit : ce qu'on a fait)
   if (w.exp.done.includes(id)) return true;
   const d = w.diplo;

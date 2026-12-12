@@ -70,16 +70,18 @@ describe('les visites sur la carte pirate', () => {
 });
 
 describe('pas de paix avec les Écumeurs', () => {
-  it('les émissaires et l’ambassade de la paix ne sont jamais proposés sur la carte pirate, même réussis', () => {
+  it('les émissaires, l’ambassade de la paix et la candidature des Jeux ne sont jamais proposés sur la carte pirate, même réussis', () => {
     const d = newDiplo();
     d.ally = 'asie'; d.conflict = 'open'; d.path = 'peace';
     const w = { isles: { kind: 'pirates', rivals: [{}] }, diplo: d, exp: { done: ['envoys'] } } as any;
     // (hors de la carte pirate, la voie de la paix les propose)
     expect(missionOffered(w, 'envoys')).toBe(true);
     expect(missionOffered(w, 'truce')).toBe(true);
+    expect(missionOffered(w, 'gamesBid')).toBe(true);
     pirates();
     expect(missionOffered(w, 'envoys')).toBe(false);
     expect(missionOffered(w, 'truce')).toBe(false);
+    expect(missionOffered(w, 'gamesBid')).toBe(false);
   });
 });
 
