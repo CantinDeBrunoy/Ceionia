@@ -21,6 +21,15 @@ export const OPEN_SEA = -0.5;
 export const archipelagoOn = (w: { isles: unknown }) => !!w.isles;
 
 /**
+ * Le passage d'« Explorer le monde » (sauvegarde, agrandissement, rechargement) sans rester bloqué : une étape qui lève une
+ * erreur, et `undo` remet la partie en état (l'écran de la traversée retiré, le jeu repris). Avant, la brume restait à
+ * l'écran pour toujours, la musique de la traversée en fond (vu par l'auteur, 12 déc. 2026). Rend ce que rend `go`, ou null
+ */
+export function expandOrUndo<T>(go: () => T, undo: (e: unknown) => void): T | null {
+  try { return go(); } catch (e) { undo(e); return null; }
+}
+
+/**
  * La sorte d'archipel d'une partie qui s'agrandit : l'île des pirates pour les Mahina, une fois l'interrupteur ouvert
  * (`PIRATE_ISLE`) ; sinon les deux îles rivales. Posée une fois pour toutes (`isles.kind`) : la partie ne change jamais d'îles
  */

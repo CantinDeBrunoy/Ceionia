@@ -142,7 +142,7 @@ import { troopPortrait } from './render/troopPortraits';
 import { PortalChoice } from './ui/portalChoice';
 import { WorldChoice } from './ui/worldChoice';
 import { PopupGate } from './ui/popupGate';
-import { canExpand, expandWorld, repairCoast } from './world/expand';
+import { canExpand, expandWorld, expandOrUndo, repairCoast } from './world/expand';
 import { CHOICE_LABEL, crossroadsDue, crossroadsSettled, hellWay, worldWay, type Way } from './sim/crossroads';
 import { DiploChoice } from './ui/diploChoice';
 import type { ConflictWay } from './ui/ways';
@@ -177,6 +177,9 @@ import { CompileJob, compilePaced, representatives, firstUseAll } from './render
 import { frontPerks, campPerks, isZoneKind, FRONT_KINDS, allyZone, rivalZone, frontOpen } from './sim/concession';
 import { setModelAlly } from './render/models';
 import { ConcessionView } from './render/concessionView';
+
+/** L'erreur d'« Explorer le monde » quand le navigateur refuse la sauvegarde du monde agrandi */
+const SAVE_REFUSED = 'sauvegarde refusée';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const uiRoot = document.getElementById('ui') as HTMLElement;
@@ -3027,29 +3030,47 @@ class Game implements UIHost {
    */
   exploreWorld() {
     if (!this.canExplore() || this.revealing || this.voyageStage.playing) return;
-    const w = this.world, app = uiRoot.parentElement!;
+    const w = this.world, app = uiRoot.parentElement!, was = w.crossroads, size = N;
     w.crossroads = true;
     this.revealing = true;
     clearFilmMark();
     // (la brume seule avant le rechargement : le film joue une fois, en entier, sur la page d'après ; voir `VoyageFilm`)
-    const film = new LoadingScreen(app, true, true, w.civ).film as VoyageFilm;
+    const screen = new LoadingScreen(app, true, true, w.civ), film = screen.film as VoyageFilm;
     // la musique de la traversée part tout de suite (le clic l'autorise), et reprendra au même moment après le rechargement
     audio.music('voyage');
+    // (une étape qui échoue : la brume s'en va, la partie reprend telle quelle, et le joueur peut réessayer ; la musique de
+    // l'âge revient d'elle-même, `musicScene`)
+    const undo = (e: unknown) => {
+      console.error('Explorer le monde : le monde ne s’est pas agrandi', e);
+      // (`expandWorld` passe la carte du jeu à la taille de l'archipel : la partie, elle, a gardé la sienne)
+      setMapSize(size);
+      try { sessionStorage.removeItem(AUTOSTART); } catch { /* (rien à retirer) */ }
+      clearFilmMark();
+      screen.done(true);
+      w.crossroads = was;
+      this.revealing = false;
+      if (!this.running) { this.running = true; this.frame(); }
+      this.ui.toast(e instanceof Error && e.message === SAVE_REFUSED ? tr('Sauvegarde impossible : le monde ne s’est pas agrandi.') : tr('Le monde n’a pas pu s’agrandir. Votre partie continue, vous pouvez réessayer.'));
+    };
     void new Promise<void>((r) => setTimeout(r, 700)).then(async () => {
       await painted();
-      const save = this.buildSave();
-      this.running = false;
-      save.world = expandWorld(save.world, w.mapId, w.seed);
-      save.world.exploredAt = this.sim.age;
-      if (!saveSlot(save)) { this.ui.toast(tr('Sauvegarde impossible : le monde ne s’est pas agrandi.')); }
-      sessionStorage.setItem(AUTOSTART, `${w.mapId}|continue|voyage`);
-      // un récit d'expédition pas encore montré survit au rechargement (il s'ouvre après la cinématique des îles)
-      keepLateReports([...this.reportsDue]);
-      // les équipes en route repartiront après la cinématique (le rechargement les aurait annulées)
-      keepLateTeams(this.expeditions.teamNotes(), 'voyage');
-      film.mark();
-      keepVoyageMusic(audio.musicMark());
-      location.reload();
+      expandOrUndo(() => {
+        const save = this.buildSave();
+        this.running = false;
+        save.world = expandWorld(save.world, w.mapId, w.seed);
+        save.world.exploredAt = this.sim.age;
+        // (la sauvegarde refusée, trop grosse pour le navigateur : avant, le rechargement repartait de l'ancienne en croyant le
+        // monde agrandi)
+        if (!saveSlot(save)) throw new Error(SAVE_REFUSED);
+        sessionStorage.setItem(AUTOSTART, `${w.mapId}|continue|voyage`);
+        // un récit d'expédition pas encore montré survit au rechargement (il s'ouvre après la cinématique des îles)
+        keepLateReports([...this.reportsDue]);
+        // les équipes en route repartiront après la cinématique (le rechargement les aurait annulées)
+        keepLateTeams(this.expeditions.teamNotes(), 'voyage');
+        film.mark();
+        keepVoyageMusic(audio.musicMark());
+        location.reload();
+      }, undo);
     });
   }
 
