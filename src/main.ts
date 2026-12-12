@@ -1031,7 +1031,8 @@ class Game implements UIHost {
       // (en attente jusqu'à ce que le récit s'ouvre : le grand choix l'attend, la traversée le garde)
       this.reportsDue.add(r);
       // pas en plein geste sur la carte : le récit (et la cinématique du trophée) attendent la fin de la pose
-      if (this.midGesture()) { setTimeout(() => this.expeditions.onReport?.(r), 250); return; }
+      // (ni pendant le tour du village d'un passage d'âge : il passe d'abord)
+      if (this.midGesture() || this.ageShot) { setTimeout(() => this.expeditions.onReport?.(r), 250); return; }
       const show = () => {
         this.reportsDue.delete(r);
         // la colonie fondée sur une autre planète : la fin de la partie (on peut continuer à bâtir), à la place du récit
@@ -1061,7 +1062,7 @@ class Game implements UIHost {
     };
     this.sim.onAgeUp = (age) => {
       this.audience?.ageUp();
-      // (la fenêtre du nouvel âge s'ouvre 3,6 s après la bannière : aucune fenêtre automatique ne passe avant elle)
+      // (la fenêtre du nouvel âge s'ouvre après le tour du village : aucune fenêtre automatique ne passe avant elle)
       this.popups.hold(5);
       // les illustrations des expéditions du nouvel âge, d'avance
       this.ui.preloadArt();
@@ -1075,12 +1076,14 @@ class Game implements UIHost {
       this.ui.banner(tr('Nouvel âge : {name}', { name: AGES[age].name }), AGES[age].tagline);
       // (le portail et l'archipel attendent le grand choix, au passage au Médiéval : voir `stepCrossroads`)
       // la liste de ce que l'âge apporte, comme dans Cities: Skylines : de quoi bâtir sans chercher
-      // d'abord le message de passage d'âge (la bannière reste ~4,2 s), puis la fenêtre des bâtiments
+      // deux temps (retour de l'auteur, 12 déc. 2026 : la fenêtre cachait le tour du village) : d'abord la vue qui tourne sur
+      // le village, avec la seule bannière de l'âge, puis la fenêtre des bâtiments, à la fin du tour ou dès qu'on le passe
+      // (clic, Échap, Espace). Sans tour (pas de village, une autre vue), la fenêtre attend la bannière (~3,6 s)
       // (au bac à sable, tout est déjà ouvert : pas de liste)
       // (une cinématique en cours, celle du trophée d'une chasse qui vient de finir l'âge par exemple : la fenêtre attend sa fin)
-      if (!this.world.sandbox) setTimeout(() => this.afterCinematics(() => this.ui.showNewAge(age)), 3600);
       // la vue se pose sur le village, un peu en hauteur, et tourne doucement pendant que les bâtiments changent d'âge
       this.ageShotStart();
+      if (!this.world.sandbox) setTimeout(() => this.afterAgeTour(() => this.ui.showNewAge(age)), this.ageShot ? 250 : 3600);
       audio.sfxAgeUp();
       this.propsDirty = true;
     };
@@ -1446,10 +1449,15 @@ class Game implements UIHost {
     const yaw = this.cam.view().yaw, dist = Math.max(24, Math.min(58, r * 1.5 + 14)), off = dist * AGE_OFF;
     this.cam.aim({ x: c[0] + Math.sin(yaw) * off, z: c[1] + Math.cos(yaw) * off, yaw, pitch: AGE_PITCH, dist });
     this.ageShot?.stop();
-    const stop = () => { this.ageShot = null; for (const e of ['pointerdown', 'wheel', 'keydown'] as const) window.removeEventListener(e, stop, true); };
+    // (`body.ageTour` le temps du tour : la bulle du guide se cache, la décision d'une équipe attend, voir `Tutorial.update`
+    // et `UI.forceDecision`)
+    const stop = () => { this.ageShot = null; document.body.classList.remove('ageTour'); for (const e of ['pointerdown', 'wheel', 'keydown'] as const) window.removeEventListener(e, stop, true); };
     for (const e of ['pointerdown', 'wheel', 'keydown'] as const) window.addEventListener(e, stop, true);
+    document.body.classList.add('ageTour');
     this.ageShot = { t: 0, stop, c, off };
   }
+  /** `f` à la fin du tour du village et de toute cinématique */
+  private afterAgeTour(f: () => void) { if (!this.ageShot && !this.cinematicPlaying()) f(); else setTimeout(() => this.afterAgeTour(f), 250); }
   private stepAgeShot(dt: number) {
     const a = this.ageShot;
     if (!a) return;
@@ -2955,7 +2963,7 @@ class Game implements UIHost {
   private popupBusy() {
     return !!document.getElementById('loadScreen') || !!uiRoot.querySelector('.overlay:not(#menu)') || this.portalChoice.visible || this.worldChoice.visible
       || !!document.querySelector('#warAlert.show') || this.ui.popupShowing() || this.fading || this.revealing || this.kingStage.playing || this.portalStage?.playing || this.staffStage?.playing || this.openingStage?.playing || this.trophyStage?.playing || this.voyageStage?.playing || this.mode !== 'surface'
-      || document.body.classList.contains('photo');
+      || document.body.classList.contains('photo') || !!this.ageShot;
   }
 
   /** Fin de la cinématique de découverte des îles (la vue revient au village) : pour enchaîner (expédition de premier contact…) */
@@ -3283,8 +3291,8 @@ class Game implements UIHost {
   }
   /** Fait avancer les objectifs ; un objectif atteint : sa récompense, un son et un mot de félicitation */
   private stepGoals() {
-    // (masqués : ils attendent, rien ne se gagne ni ne se dit)
-    if (!this.goalsOn || this.hideGoals) return;
+    // (masqués : ils attendent, rien ne se gagne ni ne se dit ; pendant le tour du village d'un passage d'âge aussi)
+    if (!this.goalsOn || this.hideGoals || this.ageShot) return;
     for (const g of stepGoals(this.world.goals, this.goalCtx())) {
       // ressources illimitées (bac à sable) : pas de ressources, le bien-être seulement, et un feu d'artifice au-dessus du
       // bâtiment de l'objectif (ou du village) ; demande de l'auteur
@@ -3568,7 +3576,7 @@ class Game implements UIHost {
       away: this.mode !== 'surface' || this.isleCmd || this.fading || this.revealing || this.voyageStage.playing,
       placing: this.tools.pressing || !!this.railEdit || !!this.powerEdit || !!this.islePlace || this.command.active,
       window: !!this.ui.root.querySelector('.overlay:not(#menu)') || this.portalChoice.visible || this.worldChoice.visible || !!document.querySelector('#warAlert.show'),
-      other: this.kingStage.playing || !!this.staffStage?.playing || document.body.classList.contains('photo') || document.hidden,
+      other: this.kingStage.playing || !!this.staffStage?.playing || document.body.classList.contains('photo') || document.hidden || !!this.ageShot,
       banner: !!document.querySelector('#banner.show'),
       notice: this.ui.popupShowing(),
     }, banner);

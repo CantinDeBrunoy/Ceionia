@@ -891,6 +891,8 @@ export class Tutorial {
   update() {
     this.proSync();
     if (!this.on) return;
+    // le tour du village d'un passage d'âge : la bulle se cache et rien n'avance, elle revient à la fin du tour
+    if (document.body.classList.contains('ageTour')) { this.box.hidden = true; this.ring.hidden = true; this.light(null); return; }
     const chap = this.ch ? this.chapters[this.ch]! : null;
     // un chapitre devenu sans objet (les Enfers quittés, le portail refermé) s'achève
     if (chap?.live && !chap.live()) { this.endChapter(true); return; }

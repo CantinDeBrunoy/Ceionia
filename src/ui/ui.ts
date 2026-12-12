@@ -3793,7 +3793,8 @@ export class UI {
    * fenêtre mangeait le clic de pose et lâchait l'outil)
    */
   private forceDecision(a: ActiveExpedition) {
-    if (this.root.querySelector('.decide') || this.host.midGesture()) return;
+    // (ni pendant le tour du village d'un passage d'âge, `body.ageTour` : `offerPending` l'ouvre à la fin)
+    if (this.root.querySelector('.decide') || this.host.midGesture() || document.body.classList.contains('ageTour')) return;
     // le récit du retour d'une autre équipe se lit d'abord : la décision le fermait avant qu'on l'ait vu (« Apprivoiser des
     // bêtes » réussie sans récit, testeur débutant, 26 nov. 2026). Elle attend sa fermeture (`offerPending`)
     if (this.root.querySelector('.modal.report')) return;
