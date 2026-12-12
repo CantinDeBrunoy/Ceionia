@@ -5,6 +5,8 @@ import { tri, quad, mesh } from './asian';
 import { hash2 } from '../../core/rng';
 import type { LairKind } from '../../world/pirateLair';
 import { lairCampModel } from './lairCamp';
+import { Fr as KitFr } from './mahina/kit';
+import { sunBanner } from './septi';
 
 /**
  * Les modèles du repaire de Coque-Noire (île des pirates, `docs/histoire-pirates-mahina.md`, vague 3) : la Grande Épave,
@@ -35,8 +37,16 @@ const pick = <T>(a: T[], i: number) => a[((i % a.length) + a.length) % a.length]
 
 // ---------- Petits objets ----------
 
+/**
+ * Les pavillons du repaire : ceux des Écumeurs, ou, la crique devenue un port des Septi (`lairGeo`, rôle `port`), leurs
+ * bannières du soleil sur les mêmes hampes
+ */
+let septiFlags = false;
+export function setSeptiFlags(on: boolean) { septiFlags = on; }
+
 /** Le pavillon de l'Arête et du Grappin : noir délavé, une arête de poisson blanche croisée avec un grappin */
 export function lairFlag(p: Parts, x: number, y: number, z: number, h: number, s = 1, ry = 0) {
+  if (septiFlags) { sunBanner(new KitFr(p, x, y, z, 0), 0, 0, h + 0.1 * s, ry, s * 1.1); return; }
   const c = Math.cos(ry), sn = Math.sin(ry), W = 0.34 * s, Ht = 0.21 * s, top = y + h;
   p.cyl(0.012 * s, 0.016 * s, h, 5, x, y, z, P.plankD);
   const at = (u: number, v: number): V3 => [x + u * c, top - v, z - u * sn];

@@ -161,6 +161,13 @@ registerDict('pirates', {
   "Pour débarquer plus tard : le bouton des Peuples, ou la condition « la guerre contre les Écumeurs ».": "To land later: the Peoples button, or the “war against the Reavers” condition.",
   "La bataille du repaire est gagnée": "The battle of the den is won",
   "La bataille du repaire attendra": "The battle of the den will wait",
+  // les plants volés : le savoir-faire et l'incident de la cale
+  "les plants de taro repris aux Écumeurs : champs +15 %": "taro plants taken back from the Reavers: fields +15%",
+  "Le gardien de la cale vous voit": "The hold's guard has seen you",
+  "Un pillard monte de la cale, une lanterne à la main. Il nous a vus.": "A raider climbs up from the hold, lantern in hand. He has seen us.",
+  "Une petite bourse a changé de main : le pillard a regardé ailleurs.": "A small purse changed hands: the raider looked the other way.",
+  "Se cacher derrière les tonneaux": "Hide behind the barrels",
+  "Cachés derrière les tonneaux, on a attendu que le pillard remonte.": "Hidden behind the barrels, we waited for the raider to climb back up.",
   // le survol d'arrivée (vague 6)
   "Une île de falaises grises": "An island of grey cliffs",
   "Le repaire des Écumeurs, et leur Grande Épave": "The Reavers' den, and their Great Wreck",

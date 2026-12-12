@@ -11,7 +11,7 @@ import { EVENTS } from '../sim/events';
 import { civMission, mahina, MAHINA_EVENTS, MAHINA_SWAPPED } from '../sim/missionsMahina';
 import { currentCiv, MAHINA_AGES, MAHINA_NAMES } from '../civ';
 import { TROOPS, type TroopKind } from '../sim/army';
-import { PIRATE_ISLE_TEXT } from '../sim/isleMissions';
+import { PIRATE_ISLE_TEXT, PIRATE_GARDENER } from '../sim/isleMissions';
 import { pirateTale } from '../sim/tale';
 
 for (const d of Object.values(KINDS)) localize(d, ['names', 'desc', 'perk']);
@@ -72,6 +72,8 @@ for (const m of MISSIONS) {
   const t = PIRATE_ISLE_TEXT[m.id];
   if (!t) continue;
   for (const f of ['title', 'intro'] as const) byCiv(m, f, () => (pirateTale() ? tr(t[f]) : undefined));
+  // (l'icône n'est pas un texte traduit : un accesseur à elle)
+  if (t.icon) { const eu = m.icon, alt = t.icon; Object.defineProperty(m, 'icon', { configurable: true, enumerable: true, get: () => (pirateTale() ? alt : eu) }); }
   m.choices.forEach((ch, i) => {
     for (const f of ['label', 'text', 'doing', 'winText', 'loseText'] as const) byCiv(ch, f, () => (pirateTale() && t.choices[i]?.[f] ? tr(t.choices[i][f]!) : undefined));
   });
@@ -81,6 +83,12 @@ for (const e of EVENTS) {
   if (!ce) continue;
   for (const f of ['title', 'text'] as const) byCiv(e, f, () => (mahina() ? tr(ce[f]) : undefined));
   e.options.forEach((o, i) => { for (const f of ['label', 'text'] as const) byCiv(o, f, () => (mahina() && ce.options[i] ? tr(ce.options[i][f]) : undefined)); });
+}
+// l'incident des plants volés, sur la carte pirate : la cale du repaire (posé après les Mahina, il passe devant)
+{
+  const e = EVENTS.find((x) => x.id === 'gardener')!, pe = PIRATE_GARDENER;
+  for (const f of ['title', 'text'] as const) byCiv(e, f, () => (pirateTale() ? tr(pe[f]) : undefined));
+  e.options.forEach((o, i) => { for (const f of ['label', 'text'] as const) byCiv(o, f, () => (pirateTale() && pe.options[i] ? tr(pe.options[i][f]) : undefined)); });
 }
 
 // les troupes des Mahina gardent leurs rôles, seuls leurs premiers noms changent (les dessins sont dans `render/civSoldiers.ts`) :

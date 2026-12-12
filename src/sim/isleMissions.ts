@@ -197,13 +197,27 @@ export const ISLE_MISSIONS: Mission[] = [
 export const ISLE_OFFERED = ISLE_MISSIONS.filter((m) => !RETIRED_ISLE.has(m.id));
 
 /** Les textes d'une visite qu'une autre carte change : le titre, l'accroche, et pour chaque choix ses phrases */
-export interface IsleText { title: string; intro: string; choices: Pick<Mission['choices'][number], 'label' | 'text' | 'doing' | 'winText' | 'loseText'>[] }
+export interface IsleText { title: string; intro: string; icon?: string; choices: Pick<Mission['choices'][number], 'label' | 'text' | 'doing' | 'winText' | 'loseText'>[] }
 
 /**
  * Les visites dans une partie de l'île des pirates (docs/histoire-pirates-mahina.md, section 2) : la fête des perles chez les
  * Septi, leurs maîtres plongeurs, la crique espionnée depuis les falaises, les plants de taro volés aux Septi. Mêmes ids, mêmes
  * effets, seuls les textes changent (`i18n/data.ts` les pose à l'affichage, comme les textes des Mahina)
  */
+/** Le savoir-faire des plants volés, sur la carte pirate (même effet que les semences des jardins rivaux) */
+export const PIRATE_SEEDS_PERK = 'les plants de taro repris aux Écumeurs : champs +15 %';
+/**
+ * L'incident de la visite des plants volés, sur la carte pirate : la cale d'un navire du repaire, pas le jardin d'un palais
+ * (`EVENTS`, id `gardener`)
+ */
+export const PIRATE_GARDENER = {
+  title: 'Le gardien de la cale vous voit',
+  text: 'Un pillard monte de la cale, une lanterne à la main. Il nous a vus.',
+  options: [
+    { label: 'Lui glisser une pièce', text: 'Une petite bourse a changé de main : le pillard a regardé ailleurs.' },
+    { label: 'Se cacher derrière les tonneaux', text: 'Cachés derrière les tonneaux, on a attendu que le pillard remonte.' },
+  ],
+};
 export const PIRATE_ISLE_TEXT: Record<string, IsleText> = {
   isleFair: {
     title: 'La fête des Septi',
@@ -230,7 +244,7 @@ export const PIRATE_ISLE_TEXT: Record<string, IsleText> = {
     ],
   },
   isleSeeds: {
-    title: 'Les plants volés aux Septi',
+    title: 'Les plants volés aux Septi', icon: '🌱',
     intro: 'Les Écumeurs ont pillé les tarodières des Septi : les plus beaux plants pourrissent dans leurs cales. Chez nous, ils donneraient de belles récoltes… si on les reprend.',
     choices: [
       { label: 'Les racheter à un pillard', text: 'Prudent : un pillard nous les vend, sans bruit.', doing: 'rachète des plants de taro à un pillard du repaire', winText: 'Les plants sont au village : nos champs donneront davantage. Les Septi nous en ont laissé quelques-uns, de bon cœur.', loseText: 'Le pillard a pris peur : il n’est pas venu.' },

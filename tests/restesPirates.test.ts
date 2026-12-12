@@ -103,3 +103,31 @@ describe('les patrouilles', () => {
     expect(RAIDER_GOLD).toBeLessThan(10);
   });
 });
+
+describe('les petits restes', () => {
+  it('le port des Septi : leurs bannières à la place des pavillons des Écumeurs (une autre géométrie, autant de pièces)', () => {
+    for (const k of ['shack', 'hulk', 'stilt'] as const) {
+      const pir = lairGeo(k, 3, 1, k === 'hulk' ? 2.6 : 1.1, k === 'hulk' ? 6.2 : 1.1), sep = lairGeo(k, 3, 1, k === 'hulk' ? 2.6 : 1.1, k === 'hulk' ? 6.2 : 1.1, 'intact', true);
+      expect(sep, k).not.toBe(pir);
+      if (k === 'hulk') expect(triCount(sep)).not.toBe(triCount(pir));
+    }
+  });
+
+  it('les plants volés : leur icône, le nom du savoir-faire, l’incident de la cale, sur la carte pirate seulement', async () => {
+    const { perkName } = await import('../src/sim/missions');
+    const { EVENTS } = await import('../src/sim/events');
+    const m = MISSIONS.find((x) => x.id === 'isleSeeds')!, e = EVENTS.find((x) => x.id === 'gardener')!;
+    const icon = m.icon, perk = perkName('isleSeeds'), title = e.title;
+    pirates();
+    expect(m.icon).toBe('🌱');
+    expect(m.icon).not.toBe(icon);
+    expect(perkName('isleSeeds')).toMatch(/taro/);
+    expect(e.title).toBe('Le gardien de la cale vous voit');
+    expect(e.options[1].label).toMatch(/tonneaux/);
+    for (const t of [e.title, e.text, ...e.options.flatMap((o) => [o.label, o.text])]) expect(t).not.toMatch(/;/);
+    setTale(null);
+    expect(m.icon).toBe(icon);
+    expect(perkName('isleSeeds')).toBe(perk);
+    expect(e.title).toBe(title);
+  });
+});

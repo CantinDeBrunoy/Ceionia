@@ -5,7 +5,7 @@ import { GeoBatch } from './batch';
 import { mats, mergeLit } from './materials';
 import { Parts } from './parts';
 import { lairPlan, lairCells, lairCampLots, lairRoles, PORT_SWAP, HULK_K, QUAY_H, type LairLot, type LairPlan, type LairKind, type LairWhen } from '../world/pirateLair';
-import { lairModel, lairSmoke } from './models/pirate';
+import { lairModel, lairSmoke, setSeptiFlags } from './models/pirate';
 import { withState, type TownState } from './townRuins';
 import { RuinSmoke } from './isleRuins';
 import { rivalAge } from './rivalTowns';
@@ -26,13 +26,15 @@ const SMOKE_DIST = 300;
 const cache = new Map<string, THREE.BufferGeometry>();
 
 /** Géométrie d'un lot du repaire à un âge, dans un état (fondue, en cache) */
-export function lairGeo(kind: LairKind, age: number, v: number, w: number, d: number, state: TownState = 'intact') {
+export function lairGeo(kind: LairKind, age: number, v: number, w: number, d: number, state: TownState = 'intact', septi = false) {
   const a = Math.max(2, Math.min(5, age)), vv = v % 6, qw = Math.round(w * 5) / 5, qd = Math.round(d * 5) / 5;
-  const key = `${kind}|${a}|${vv}|${qw}|${qd}|${state}`;
+  const key = `${kind}|${a}|${vv}|${qw}|${qd}|${state}${septi ? '|septi' : ''}`;
   let g = cache.get(key);
   if (g) return g;
   const p = new Parts();
-  lairModel(p, kind, a, vv, qw, qd);
+  // (le port des Septi : leurs bannières à la place des pavillons des Écumeurs)
+  setSeptiFlags(septi);
+  try { lairModel(p, kind, a, vv, qw, qd); } finally { setSeptiFlags(false); }
   const built = p.build(), { body, glow } = withState(built.body, built.glow, state, vv * 13 + kind.length, kind === 'rampart', 'orient');
   g = mergeLit(body, glow) ?? body;
   cache.set(key, g);
@@ -121,7 +123,7 @@ export class PirateLair {
       const st = lairLotState(l, this.state);
       // (les navires coulés pendant la ruine)
       if (l.kind === 'ship' && st === 'ruin') continue;
-      const k = l.kind === 'hulk' ? HULK_K : 1, geo = lairGeo(l.kind, age, l.v, l.w / k, l.d / k, st), inst = this.batch.add(geo);
+      const k = l.kind === 'hulk' ? HULK_K : 1, geo = lairGeo(l.kind, age, l.v, l.w / k, l.d / k, st, this.roles.has('port')), inst = this.batch.add(geo);
       if (inst < 0) continue;
       const y = this.footing(l);
       this.batch.setMatrix(inst, m.compose(new THREE.Vector3(l.x, y, l.z), q.setFromAxisAngle(up, l.rot), one.set(k, k, k)));
