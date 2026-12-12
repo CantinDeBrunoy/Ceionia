@@ -34,7 +34,7 @@ describe('l’île des pirates : les noms', () => {
     pirates();
     expect([2, 3, 4].map((a) => chapterTitle('war', a as 2 | 3 | 4))).toEqual(['La plage des pillards', 'Le blocus de la crique', 'La chute du repaire']);
     const d = { ally: SEPTI } as any;
-    expect(stepTitle('strait', d)).toBe('La bataille de la passe');
+    expect(stepTitle('strait', d)).toBe('Les pêcheurs de la passe');
     expect(stepTitle('port', d)).toBe('Le mouillage extérieur');
     expect(stepTitle('tour', d)).toBe('La tour à canons de l’éperon');
     expect(stepTitle('assault', d)).toBe('La bataille du repaire');

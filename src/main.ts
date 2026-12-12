@@ -120,6 +120,7 @@ import { isleDefenses, nearIsle, villageBarracks } from './world/portal';
 import { IsleFerry } from './render/isleFerry';
 import { NavalConflict } from './render/navalConflict';
 import { NavalBattleView, FleetMoorings, navalFrame } from './render/navalBattleView';
+import { conchTale, conchWhy, playConch, type ConchPick } from './sim/conch';
 import { NavalBattle, SEA_RETRY_DAYS, type NavalChoice } from './sim/navalBattle';
 import { afloat, armShip, armWhy, fleetBack, fleetCap, shipLabel, stepFleet, MIN_FLEET } from './sim/fleet';
 import type { ConflictState } from './sim/navalConflict';
@@ -146,7 +147,7 @@ import { canExpand, expandWorld, expandOrUndo, repairCoast } from './world/expan
 import { CHOICE_LABEL, crossroadsDue, crossroadsSettled, hellWay, worldWay, type Way } from './sim/crossroads';
 import { DiploChoice } from './ui/diploChoice';
 import type { ConflictWay } from './ui/ways';
-import { bindPostReady, allyPostReadyNow, pathDue, ageGate, allyPending, archipelagoOn, chooseAlly, choosePath, conflictState, endgameOpen, endgameWhy, peopleName, isleName, isleOf, rivalOf, battleReady, loseAllyBattle, claimVictory, chooseVictors, WAR_SPOILS, RETRY_DAYS, setTale, pirateTale, plunder, REAVERS, RAIDER_GOLD, type Victors } from './sim/diplomacy';
+import { addBoon, bindPostReady, allyPostReadyNow, pathDue, ageGate, allyPending, archipelagoOn, chooseAlly, choosePath, conflictState, endgameOpen, endgameWhy, peopleName, isleName, isleOf, rivalOf, battleReady, loseAllyBattle, claimVictory, chooseVictors, WAR_SPOILS, RETRY_DAYS, setTale, pirateTale, plunder, REAVERS, RAIDER_GOLD, type Victors } from './sim/diplomacy';
 import { RivalBattle, BattleGoal, BATTLE_LIMIT, type BattleKind, type Scheme } from './sim/rivalBattle';
 import { AirStrike } from './render/airStrike';
 import { GamesCeremony } from './render/gamesCeremony';
@@ -960,7 +961,7 @@ class Game implements UIHost {
       diplo: () => this.world.diplo, why: () => endgameWhy(this.world, this.sim.age), click: () => audio.sfxClick(), battle: () => { this.startRivalBattle(); },
       road: () => this.road(), mission: (id) => this.ui.gotoMission(id), hold: () => this.holdCamp(),
       build: (k) => this.buildForSaga(k), sign: () => this.signPeace(),
-      naval: () => { this.startNaval(); }, navalTactic: (c) => this.navalTactic(c), fleet: () => this.goFleet(),
+      naval: () => { this.startNaval(); }, navalTactic: (c) => this.navalTactic(c), fleet: () => this.goFleet(), conch: (p) => this.playConch(p),
       afloat: () => afloat(this.world.fleet), seaFirst: () => !!seaBefore(this.world.diplo, 'landing'),
       ally: (p) => {
         if (!chooseAlly(this.world.diplo, p, this.world.exp.clock)) return;
@@ -2437,6 +2438,12 @@ class Game implements UIHost {
     const now = stepNow(w, this.sim.age, this.sagaCtx());
     const sea: SeaStep | 'isles' | null = step ?? (now && isSeaStep(now.id) ? now.id : null);
     if (!sea) return false;
+    // (l'île des pirates : à la place de la bataille de la passe, la conque et les pêcheurs septi, `sim/conch.ts`)
+    if (sea === 'strait' && pirateTale()) {
+      if (!seaReady(d, w.exp.clock)) { this.ui.toast(tr('Les Septi se refont : la passe pourra se tenter de nouveau bientôt.')); return false; }
+      this.diploChoice.showConch(afloat(w.fleet));
+      return true;
+    }
     if (afloat(w.fleet) < MIN_FLEET) {
       this.ui.toast(tr('⛵ Il faut au moins {m} navires de guerre (nous en avons {n}) : armez-les au chantier naval.', { m: MIN_FLEET, n: afloat(w.fleet) }), () => this.goFleet(), 'action');
       return false;
@@ -2608,6 +2615,24 @@ class Game implements UIHost {
     if (won) setTimeout(() => {
       if (this.rivalBattle || this.navalBattle || this.diploChoice.visible) return;
       if (step === 'strait' && d.battle === 'ready' && !d.camp.held.length) this.diploChoice.showBattle();
+      else this.diploChoice.showRoad();
+    }, 2600);
+  }
+
+  /** La conque de la passe : le choix se joue, un récit, puis la suite (le débarquement) ou le délai d'un échec */
+  private playConch(pick: ConchPick) {
+    const w = this.world, d = w.diplo;
+    if (!d.ally || d.conflict !== 'open' || d.saga.sea.includes('strait') || conchWhy(pick, afloat(w.fleet))) return;
+    const r = playConch(pick, Math.random()), [title, line] = conchTale(pick, r.won);
+    if (r.won) { seaWon(d, 'strait'); w.gold += r.gold; if (r.allies) addBoon(d, 'allies', r.allies); }
+    else seaLost(d, w.exp.clock, this.time.dayLen, SEA_RETRY_DAYS);
+    this.ui.banner(title, line);
+    this.ui.update();
+    this.saveNow();
+    // (réussie : le débarquement, comme après la bataille de la passe ; ratée : la feuille de route)
+    setTimeout(() => {
+      if (this.rivalBattle || this.navalBattle || this.diploChoice.visible) return;
+      if (r.won && d.battle === 'ready' && !d.camp.held.length) this.diploChoice.showBattle();
       else this.diploChoice.showRoad();
     }, 2600);
   }

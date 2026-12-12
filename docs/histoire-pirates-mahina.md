@@ -30,7 +30,7 @@ La structure d'aujourd'hui revient presque entière : un allié, un rival, une c
 | La tête de pont chez le rival | la même, sur la plage extérieure de l'île des Écumeurs, séparée de la crique par la falaise et la gorge (déjà faite) |
 | La bataille des deux îles | **la bataille du repaire** : la gorge, les remparts de la baie, le port-forteresse, Coque-Noire. Les Septi y combattent à nos côtés |
 | La paix des vainqueurs | même carte, deux réponses : « Faire de la crique un port des Septi » (reconstruire) ou « Rendre le butin aux Septi » (le tribut). Mêmes chiffres (question 3) |
-| Les batailles navales | **la bataille de la passe** (le bras de mer), **le blocus de la crique**. Les pirogues de guerre des Septi s'y joignent, comme la flotte de l'allié aujourd'hui. **L'escorte des pirogues septi**, au Médiéval (décision 3) |
+| Les batailles navales | **les pêcheurs de la passe** (à la place du bras de mer : une carte à choix, ci-dessous), **le blocus de la crique**. Les pirogues de guerre des Septi s'y joignent, comme la flotte de l'allié aujourd'hui. **L'escorte des pirogues septi**, au Médiéval (décision 3) |
 | Les visites sur les îles | deux chez les Septi, deux chez les Écumeurs (section 2) |
 | Les villes de décor | **le village des Septi** (modèles mahina recolorés, section 3) et **le repaire** (fait) |
 | Le conflit vivant (deux flottes) | les navires des Écumeurs filent vers les côtes des Septi, leurs pirogues fuient ou se défendent, nos patrouilles chassent les pillards |
@@ -60,9 +60,16 @@ Dès l'arrivée, les Écumeurs pillent **les Septi**. **Du décor et des nouvell
 
 | Âge | Titre | Étapes |
 |---|---|---|
-| Médiéval | « La plage des pillards » | les éclaireurs de nuit sur la plage extérieure, la bataille de la passe, le débarquement, **l'escorte des pirogues septi** (ci-dessous), tenir le camp |
+| Médiéval | « La plage des pillards » | les éclaireurs de nuit sur la plage extérieure, **les pêcheurs de la passe** (ci-dessous), le débarquement, **l'escorte des pirogues septi** (ci-dessous), tenir le camp |
 | Industriel | « Le blocus de la crique » | le blocus de la crique, la prise du mouillage extérieur (le port), la tour à canons de l'éperon (la tour du rempart), le fort dans la tête de pont |
 | Moderne | « La chute du repaire » | la ville de garnison, puis la bataille du repaire : forcer la gorge, les remparts de la baie, le port-forteresse où Coque-Noire se bat (le chef de la bataille), son cri (une corne de brume), sa garde qui se rend |
+
+**Les pêcheurs de la passe** (retour n° 3 de l'auteur, 12 déc. 2026, variante C, `src/sim/conch.ts`) : à la place de la bataille navale du bras de mer, les Écumeurs fondent sur les pêcheurs septi dans la passe. Le clic sur l'étape (`strait`, même id, les sauvegardes n'y voient rien) ouvre la carte « La conque sonne », sans bataille en temps réel :
+- **Envoyer notre flotte** : il faut `MIN_FLEET` navires de guerre à flot. 90 % de réussite, les Septi offrent `CONCH_GOLD` = 40 or ;
+- **Armer les pirogues des Septi** : sans navire. 55 % de réussite, réussi : `CONCH_ALLIES` = 2 points d'alliés (`addBoon`, borné par `BOON_MAX`) ;
+- **Faire fuir les pêcheurs vers la côte** : toujours sûr, rien de plus.
+
+Un bandeau raconte le dénouement. Réussi, l'étape est faite (`seaWon`) et la carte du débarquement s'ouvre. Raté, on retente après `SEA_RETRY_DAYS` (`seaLost`), la feuille de route dit « les Septi se refont ». L'étape ne demande plus de navires sur cette carte (`diploRoad`). Hors de l'île des pirates, la bataille du bras de mer ne change pas.
 
 **L'escorte des pirogues septi** (décision 3) : l'escorte du convoi d'aujourd'hui (`convoy`, [flotte.md](flotte.md)), passée dans la guerre. Au Médiéval, après le débarquement et avant de tenir le camp, trois pirogues des Septi chargées de vivres et de bois partent de leur île pour le camp de la plage extérieure. Les navires des Écumeurs sortent de la passe pour les prendre. **Mêmes chiffres** que l'escorte d'aujourd'hui (`MERCHANTS` = 3, `CONVOY_T` = 96 s, `PIRATES`, `PIRATE_K`, les deux cartes, `PAY_GOLD`). Une pirogue arrivée rapporte `MERCHANT_GAIN` = 8 or, la dernière ne coule jamais. **Une pirogue coulée ne coûte rien** (décision de l'auteur, 12 déc. 2026 : `MERCHANT_LOSS` ne vaut pas ici). L'escorte des Européens ne change pas. Bandeau : « Les pirogues des Septi · Les Écumeurs sortent de la passe ».
 

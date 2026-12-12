@@ -106,13 +106,13 @@ export function stepTitle(id: string, d: Pick<DiploState, 'ally'>): string {
 /** Les étapes de la guerre aux Écumeurs (l'île des pirates), là où leur nom change */
 const PIRATE_STEPS: Record<string, () => string> = {
   plage: () => tr('Le débarquement sur la plage extérieure'), port: () => tr('Le mouillage extérieur'), tour: () => tr('La tour à canons de l’éperon'),
-  assault: () => tr('La bataille du repaire'), strait: () => tr('La bataille de la passe'), blockade: () => tr('Le blocus de la crique'),
+  assault: () => tr('La bataille du repaire'), strait: () => tr('Les pêcheurs de la passe'), blockade: () => tr('Le blocus de la crique'),
   convoy: () => tr('L’escorte des pirogues septi'),
 };
 /** Leurs sous-titres */
 const PIRATE_SUBS: Record<string, () => string> = {
   allywar: () => tr('reconnaître de nuit la plage extérieure'),
-  strait: () => tr('notre flotte et les pirogues des Septi contre les navires des Écumeurs'),
+  strait: () => tr('les Écumeurs fondent sur les pêcheurs septi : la conque sonne'),
   blockade: () => tr('fermer la passe : plus un navire ne sort de la crique'),
   convoy: () => tr('trois pirogues des Septi à mener au camp, malgré les Écumeurs'),
   plage: () => tr('la plage au pied des falaises : un camp et une caserne avancée'),
@@ -208,8 +208,10 @@ export function roadView(w: Pick<World, 'isles' | 'diplo' | 'exp'>, ctx: RoadCtx
     else if (s.go === 'naval') {
       // une bataille navale : il faut d'abord des navires de guerre (le chantier naval), puis le délai d'une défaite
       const f = ctx.fleet ?? { afloat: 0, arming: 0 }, seaWait = Math.max(0, d.saga.seaRetry - clock);
-      if (f.afloat < MIN_FLEET) { st.go = 'fleet'; st.sub = f.arming && f.afloat + f.arming >= MIN_FLEET ? tr('nos navires de guerre sont en chantier ({n}/{m} à flot)', { n: f.afloat, m: MIN_FLEET }) : tr('armez au moins {m} navires de guerre au chantier naval ({n}/{m})', { n: f.afloat, m: MIN_FLEET }); }
-      else if (!seaReady(d, clock)) { const n = Math.max(1, Math.ceil(seaWait / ctx.dayLen)); st.sub = n === 1 ? tr('notre flotte se refait : encore un jour') : tr('notre flotte se refait : encore {n} jours', { n }); }
+      // (l'île des pirates : la passe se joue à la conque, sans navire obligé, `sim/conch.ts`)
+      const conch = s.id === 'strait' && pirateTale();
+      if (f.afloat < MIN_FLEET && !conch) { st.go = 'fleet'; st.sub = f.arming && f.afloat + f.arming >= MIN_FLEET ? tr('nos navires de guerre sont en chantier ({n}/{m} à flot)', { n: f.afloat, m: MIN_FLEET }) : tr('armez au moins {m} navires de guerre au chantier naval ({n}/{m})', { n: f.afloat, m: MIN_FLEET }); }
+      else if (!seaReady(d, clock)) { const n = Math.max(1, Math.ceil(seaWait / ctx.dayLen)); st.sub = conch ? tr('les Septi se refont : encore un jour') : n === 1 ? tr('notre flotte se refait : encore un jour') : tr('notre flotte se refait : encore {n} jours', { n }); }
       else st.go = 'naval';
     }
     else if (s.go === 'battle') {

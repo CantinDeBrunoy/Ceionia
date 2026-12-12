@@ -1,6 +1,7 @@
 import { tr } from '../i18n';
 import { hudPic, pic } from './pics';
 import type { People } from '../world/archipelago';
+import { CONCH_CHANCE, CONCH_GOLD, conchWhy, type ConchPick } from '../sim/conch';
 import { DiploState, Path, isleName, peopleName, pirateTale, rivalOf, talkRisk, SEPTI, REAVERS, TALK_RISK, type Intel } from '../sim/diplomacy';
 import type { Road } from '../sim/diploRoad';
 import type { KindId } from '../build/catalog';
@@ -33,7 +34,9 @@ export interface GamesView {
  */
 export class DiploChoice {
   private el: HTMLElement;
-  private mode: 'ally' | 'path' | 'tactic' | 'battle' | 'road' | 'raid' | 'naval' | 'epic' | 'victors' | 'games' = 'ally';
+  private mode: 'ally' | 'path' | 'tactic' | 'battle' | 'road' | 'raid' | 'naval' | 'epic' | 'victors' | 'games' | 'conch' = 'ally';
+  /** les navires de guerre à flot, pour la carte de la conque */
+  private afloatNow = 0;
   private epic: EpicInfo = { ships: 0, air: false, battery: false };
   /** la carte de choix de la bataille navale : le temps (1, 2, 3), la bataille, l'âge, les options */
   private nav: { step: 1 | 2 | 3; kind: NavalKind; age: number; options: NavalOption[] } | null = null;
@@ -45,6 +48,8 @@ export class DiploChoice {
   constructor(root: HTMLElement, private host: { diplo(): DiploState; why?(): string | null; click(): void; ally(p: People): void; path(p: Path): void; tactic?(c: string): void; battle?(): void; road?(): Road | null; mission?(id: string): void; hold?(): void; build?(k: KindId): void; sign?(): void;
     /** la bataille navale du moment (le bras de mer, le blocus, l'escorte), un choix tactique pendant, le chantier naval pour armer des navires */
     naval?(): void; navalTactic?(c: NavalChoice): void; fleet?(): void;
+    /** la conque de la passe (l'île des pirates) : comment sauver les pêcheurs septi */
+    conch?(p: ConchPick): void;
     /** la flotte : navires à flot (pour la carte des éclaireurs revenus) ; la bataille navale attend-elle avant le débarquement ? */
     afloat?(): number; seaFirst?(): boolean;
     /** la bataille des deux îles : le plan choisi ; la paix des vainqueurs */
@@ -64,6 +69,7 @@ export class DiploChoice {
       if (b.dataset.nav) this.host.navalTactic?.(b.dataset.nav as NavalChoice);
       else if (a === 'plan' && b.dataset.id) this.host.epicPlan?.(b.dataset.id as Scheme);
       else if (a === 'victors' && b.dataset.id) this.host.victors?.(b.dataset.id as Victors);
+      else if (a === 'conch' && b.dataset.id) this.host.conch?.(b.dataset.id as ConchPick);
       else if (a.startsWith('g:')) this.host.gamesAct?.(a.slice(2), b.dataset.id);
       else if (b.dataset.tac) this.host.tactic?.(b.dataset.tac);
       else if (a === 'naval') this.host.naval?.();
@@ -111,6 +117,8 @@ export class DiploChoice {
   showTactic(step: 1 | 2 | 3, info?: EpicInfo) { this.mode = 'tactic'; this.step = step; if (info) this.epic = info; this.render(); this.el.style.display = ''; }
   /** La bataille des deux îles : le plan, avant tout (la mer vient ensuite) */
   showEpicPlan(info: EpicInfo) { this.mode = 'epic'; this.epic = info; this.render(); this.el.style.display = ''; }
+  /** La conque de la passe (l'île des pirates) : les Écumeurs fondent sur les pêcheurs septi, comment les sauver ? */
+  showConch(afloat: number) { this.mode = 'conch'; this.afloatNow = afloat; this.render(); this.el.style.display = ''; }
   /** La guerre gagnée : « La paix des vainqueurs », reconstruire leur ville ou le tribut */
   showVictors() { this.mode = 'victors'; this.render(); this.el.style.display = ''; }
   /** Les Jeux des îles : la carte de l'étape du moment (rien à montrer : rien ne s'ouvre) */
@@ -155,12 +163,15 @@ export class DiploChoice {
         <small class="pcNote">${tr('La bataille attend votre choix.')}</small>`;
       return;
     }
+    if (this.mode === 'conch') { this.el.innerHTML = conchHtml(this.afloatNow); return; }
     if (this.mode === 'naval' && this.nav) { this.el.innerHTML = navalHtml(this.nav, d.ally ?? 'orient'); return; }
     if (this.mode === 'battle') {
       const ally = d.ally ?? 'orient', rival = rivalOf(ally);
       // (chantier B : la bataille du bras de mer vient avant le débarquement ; sans flotte, d'abord armer des navires)
       const sea = this.host.seaFirst?.() ?? false, ships = this.host.afloat?.() ?? 0;
       const go = !sea ? choice('battle', 'pcGo', hudPic('militaire', 34), tr('Débarquer'), tr('prendre la plage et y poser un camp. Le port, la tour et la ville viendront aux âges suivants'))
+        // (l'île des pirates : d'abord sauver les pêcheurs septi de la passe, à la conque)
+        : pirateTale() ? choice('naval', 'pcGo', pic('🐚', 34), tr('Sauver les pêcheurs de la passe'), tr('les Écumeurs fondent sur les pêcheurs septi : la passe libre, nos troupes débarqueront'))
         : ships >= MIN_FLEET ? choice('naval', 'pcGo', pic('⛵', 34), tr('Livrer bataille en mer'), tr('notre flotte et {ally} contre leur flotte : la mer gagnée, nos troupes débarqueront', { ally: peopleName(ally) }))
           : choice('fleet', 'pcGo', pic('⛵', 34), tr('Armer des navires de guerre'), tr('leur flotte garde la côte : il faut {m} navires au moins (le chantier naval). Nous en avons {n}', { m: MIN_FLEET, n: ships }));
       const learnt = d.intel.map((i) => `<li>${INTEL[i]()}</li>`).join('') + warBoons(d).map((l) => `<li class="dcBoon">${l}</li>`).join('');
@@ -415,6 +426,24 @@ function rampartsHtml(ally: People, e: EpicInfo) {
       ${opt('armor', hudPic('militaire', 34), tr('Le bélier blindé'), tr('nos blindés foncent sur la porte, qui en sort entamée'), null, first === 'armor')}
     </div>
     <small class="pcNote">${tr('La bataille attend votre choix.')}</small>`;
+}
+
+/** La conque de la passe : trois façons de sauver les pêcheurs septi */
+function conchHtml(afloat: number) {
+  const pct = (p: ConchPick) => tr('{n} % de réussite', { n: Math.round(CONCH_CHANCE[p] * 100) });
+  const opt = (p: ConchPick, cls: string, icon: string, title: string, sub: string) => {
+    const why = conchWhy(p, afloat);
+    return btn('conch', cls, icon, title, why ? `🔒 ${why}` : sub, p, !!why);
+  };
+  return `<div class="dcCrests">${crest(SEPTI, 64)}<span class="dcVs">🐚</span>${crest(REAVERS, 64)}</div>
+    <h4>${tr('La conque sonne')}</h4>
+    <p class="pcSub">${nb(tr('Les Écumeurs fondent sur les pêcheurs septi, dans la passe. Leurs pirogues ne tiendront pas longtemps. Comment les sauver ?'))}</p>
+    <div class="pcBtns dcCol">
+      ${opt('fleet', conchWhy('fleet', afloat) ? 'pcNo' : 'pcGo', pic('⛵', 34), tr('Envoyer notre flotte'), `${pct('fleet')} · ${tr('les Septi nous offrent {n} or', { n: CONCH_GOLD })}`)}
+      ${opt('canoes', conchWhy('fleet', afloat) ? 'pcGo' : 'pcNo', pic('🛶', 34), tr('Armer les pirogues des Septi'), `${pct('canoes')} · ${tr('réussi, leurs guerriers se battront à nos côtés')}`)}
+      ${opt('flee', 'pcNo', pic('🏝️', 34), tr('Faire fuir les pêcheurs vers la côte'), tr('sans combat : les pêcheurs sont saufs, leurs filets perdus'))}
+    </div>
+    <small class="pcNote">${tr('Raté, on peut retenter le lendemain.')}</small>`;
 }
 
 /** La dernière carte de la guerre : reconstruire leur ville, ou le tribut */
