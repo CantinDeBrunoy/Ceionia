@@ -84,7 +84,7 @@ Arrivée tardive, bac à sable, sorties ennemies, corps de 25, 30, 35, nouvel es
 ### Qui ils sont
 Un peuple de **pêcheurs de perles et de passeurs de récifs**, voisins des Mahina par la mer, de la même grande famille de navigateurs, mais pas les mêmes. Paisibles, joueurs, rieurs, ils vivent du lagon : les perles, les nasses, les parcs à poissons de pierre. Ils n'ont pas d'armée, seulement des pirogues de guerre et des guerriers de village : c'est pourquoi les Écumeurs les pillent, et pourquoi ils ont besoin des Mahina. Au combat, ils sont nos alliés, comme les Sablais ou les Jadéens quand on les choisit.
 
-Leur nom : **les Septi** (EN « the Septi », invariable), leur île **l'île des Septi** (EN « the Septi Isle »). Une idée pour le nom, à garder ou non : ils se guident sur **sept étoiles**.
+Leur nom : **les Septi** (EN « the Septi », invariable), leur île **l'île des Septi** (EN « the Septi Isle »). **Les Septi, c'est le soleil** (l'auteur, 12 déc. 2026), comme les Mahina sont la lune.
 
 ### Leur allure : les modèles mahina, recolorés
 Comme les Marama de la deuxième version (a3978c11) : **aucun modèle neuf**. Leur village prend les modèles mahina de l'âge, posés sur le plan des villes (`townPlan`, le même squelette que les Sablais et les Jadéens), et une table de recoloration à eux (comme `civTint`). Ils se distinguent des Mahina par **leurs couleurs** et **leur blason**.
@@ -110,7 +110,7 @@ Les Mahina portent le noir et le brun de tapa, la crème, la nacre et le bleu de
 - pas de turquoise (les Sablais) ni de rouge laqué (les Jadéens).
 
 ### Leur blason
-**Sept étoiles en couronne au-dessus d'une vague**, jaune curcuma sur ocre rouge, porté en voile de pirogue comme celui des Mahina ([blason.md](blason.md), formes du Pacifique). C'est leur blason dans les cartes, la fiche et les navires.
+L'emblème **« Soleil des îles »** (`ra` : un disque et seize rayons en dents de tapa, déjà dessiné par le chef de chantier dans `13ee2987`), en jaune curcuma sur ocre rouge, porté en voile de pirogue ([blason.md](blason.md), formes du Pacifique). C'est leur blason, fixe, dans les cartes, la fiche et les navires. Les Mahina gardent la lune et composent leur blason eux-mêmes, comme les Européens (décision de l'auteur, 12 déc. 2026).
 
 ### Au combat et en mer
 - **Les guerriers septi** : les troupes mahina de l'âge (frondeurs, guerriers, puis les formes communes), à leurs couleurs.
@@ -236,7 +236,7 @@ Tout derrière l'interrupteur (`PIRATE_ISLE`, faux) jusqu'à la dernière vague.
 
 **Les questions à l'auteur** :
 1. **Où vivent les Septi ?** (a) une île à eux, neuve, à la place de la seconde île, ou (b) un village sur l'île pirate. **Ma recommandation : a** (section 4).
-2. **Leur allure** : les modèles mahina recolorés en ocre rouge et jaune curcuma, et le blason des sept étoiles au-dessus d'une vague (section 3) ? **Ma recommandation : oui.**
+2. **Leur allure** : les modèles mahina recolorés en ocre rouge et jaune curcuma, avec leur soleil (section 3) ? **Ma recommandation : oui.**
 3. **La carte des vainqueurs** : « Faire de la crique un port des Septi » (reconstruire) ou « Rendre le butin aux Septi » (le tribut), mêmes chiffres qu'aujourd'hui ? **Ma recommandation : oui**, les deux réponses tournées vers nos amis.
 
 ## 10. Les décisions de l'auteur
@@ -249,6 +249,7 @@ Toutes du 12 déc. 2026, gardées dans cette version :
 5. **L'île des pirates fait environ 1,3 fois une île rivale**, avec son repaire.
 6. **Les noms** : les Écumeurs, le capitaine Coque-Noire, le Repaire de Coque-Noire, la Grande Épave, la passe, la gorge.
 7. **Un peuple ami, les Septi**, qu'on aide parce que les pirates les pillent. **Notre peuple reste les Mahina.**
+8. **Les Septi, c'est le soleil** : leur blason porte l'emblème « Soleil des îles » (`ra`). Les Mahina gardent la lune et composent leur blason eux-mêmes.
 
 ## 11. Les retours de l'auteur
 
@@ -258,3 +259,4 @@ Toutes du 12 déc. 2026, gardées dans cette version :
 - 12 déc. 2026, la troisième version (une seule île, pas d'allié) : validée, avec les six décisions. Vague 1 faite, puis la vague 3 à la demande de l'auteur.
 - 12 déc. 2026, l'escorte : « on la retire ». Une pirogue coulée ne coûte plus 10 or.
 - 12 déc. 2026, la correction du nom : le renommage des Mahina en Septi était un malentendu. **Notre peuple reste les Mahina.** Les Septi sont **un peuple ami** : « remettre un peuple ami, les Septi, dans l'histoire de l'île pirate. Il leur faut une île à eux, ou un village sur l'île pirate (…) car on va les aider vu qu'ils se font piller et tout ». D'où cette quatrième version.
+- 12 déc. 2026, le blason : « les Septi c'est le soleil ». Leur blason porte l'emblème « Soleil des îles » (`ra`), les Mahina gardent la lune et composent leur blason eux-mêmes, comme chez les Européens.
