@@ -70,7 +70,7 @@ registerDict('ui', {
   'Tours, éoliennes et parcs': 'Towers, wind turbines and parks',
   'Arcologies, maglev et fusées': 'Arcologies, maglev and rockets',
   // les peuples jouables (src/civ.ts) et les âges des Mahina
-  'Peuple': 'People', 'Europe': 'Europe', 'Les Ceioniens': 'The Ceionians', 'Les Septi': 'The Septi', 'Polynésie': 'Polynesia', 'Nouveau': 'New',
+  'Peuple': 'People', 'Europe': 'Europe', 'Les Ceioniens': 'The Ceionians', 'Les Mahina': 'The Mahina', 'Polynésie': 'Polynesia', 'Nouveau': 'New',
   'Les Premiers Rivages': 'The First Shores', 'L’Âge des Grands Voyages': 'The Age of Great Voyages', 'Le Temps des Chefferies': 'The Time of Chiefdoms',
   'L’Âge de la Vapeur': 'The Age of Steam', 'Le Temps des Lagons': 'The Time of Lagoons', 'Les Cités-Récifs': 'The Reef Cities',
   'Pirogues et fare de palmes': 'Canoes and palm fare',
@@ -769,7 +769,7 @@ registerDict('goals', {
   'Droit': 'Straight', 'À queue d’aronde': 'Swallowtail', 'En flamme': 'Pennant',
   'Croissant de lune': 'Crescent moon', 'Soleil des îles': 'Island sun', 'Étoile de navigation': 'Navigator’s star', 'Pirogue double': 'Double canoe', 'Frégate': 'Frigatebird',
   'Fleur de tiaré': 'Tiare flower', 'Cocotier': 'Coconut palm', 'Frise de tapa': 'Tapa frieze',
-  'Voile de pirogue': 'Canoe sail', 'Pagaie': 'Paddle',
+  'Voile de pirogue': 'Canoe sail', 'Lune': 'Moon', 'Pagaie': 'Paddle',
   'Les Enfers : vos troupes et votre base, de l’autre côté du portail': 'Hell: your troops and your base, on the other side of the portal',
   // la carte d'un équipement survolé : la consommation du village (needUse)
   'À loger : {n} habitants': 'To house: {n} residents',
