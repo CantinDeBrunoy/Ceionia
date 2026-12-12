@@ -29,44 +29,45 @@ export const COLOR_NAME: Record<BlasonColor, string> = {
 };
 
 /**
- * Tous les emblèmes : ceux de l'Europe, puis ceux des Mahina (`docs/civ-polynesiens.md` : de la mer, du ciel, des plantes et
+ * Tous les emblèmes : ceux de l'Europe, puis ceux des Septi (`docs/civ-polynesiens.md` : de la mer, du ciel, des plantes et
  * des frises de tapa, rien de sacré). Chaque peuple n'en propose que les siens (`CIV_EMBLEMS`) ; les vagues sont aux deux
  */
 export const EMBLEMS = ['montagne', 'soleil', 'arbre', 'epis', 'etoile', 'vague', 'tour', 'couronne',
-  'lune', 'compas', 'pirogue', 'fregate', 'tiare', 'cocotier', 'tapa'] as const;
+  'lune', 'compas', 'pirogue', 'fregate', 'tiare', 'cocotier', 'tapa', 'ra'] as const;
 export type Emblem = (typeof EMBLEMS)[number];
 export const EMBLEM_NAME: Record<Emblem, string> = {
   montagne: 'Montagne', soleil: 'Soleil', arbre: 'Arbre', epis: 'Épis', etoile: 'Étoile', vague: 'Vagues', tour: 'Tour', couronne: 'Couronne',
   lune: 'Croissant de lune', compas: 'Étoile de navigation', pirogue: 'Pirogue double', fregate: 'Frégate', tiare: 'Fleur de tiaré',
-  cocotier: 'Cocotier', tapa: 'Frise de tapa',
+  cocotier: 'Cocotier', tapa: 'Frise de tapa', ra: 'Soleil des îles',
 };
 
 /**
  * Forme du drapeau. L'Europe : droit, à queue d'aronde, en flamme (pointe). Les Mahina : voile de grande pirogue (en pince
- * de crabe, deux cornes au bout), disque de lune, pale de pagaie. L'ordre compte : le shader lit l'index (`uTeamShape`)
+ * de crabe, deux cornes au bout), disque de soleil (l'identifiant `lune` reste celui des sauvegardes), pale de pagaie. L'ordre compte : le shader lit l'index (`uTeamShape`)
  */
 export const SHAPES = ['droit', 'aronde', 'flamme', 'voile', 'lune', 'pagaie'] as const;
 export type FlagShape = (typeof SHAPES)[number];
 export const SHAPE_NAME: Record<FlagShape, string> = {
-  droit: 'Droit', aronde: 'À queue d’aronde', flamme: 'En flamme', voile: 'Voile de pirogue', lune: 'Lune', pagaie: 'Pagaie',
+  droit: 'Droit', aronde: 'À queue d’aronde', flamme: 'En flamme', voile: 'Voile de pirogue', lune: 'Soleil', pagaie: 'Pagaie',
 };
 
 /** Les emblèmes et les formes que propose la fenêtre du blason à chaque peuple */
 export const CIV_EMBLEMS: Record<Civ, readonly Emblem[]> = {
   europe: ['montagne', 'soleil', 'arbre', 'epis', 'etoile', 'vague', 'tour', 'couronne'],
-  polynesiens: ['lune', 'compas', 'vague', 'pirogue', 'fregate', 'tiare', 'cocotier', 'tapa'],
+  // (le croissant de lune des Mahina a cédé la place au soleil des Septi, 12 déc. 2026 : un ancien blason à la lune se relit tel quel)
+  polynesiens: ['ra', 'compas', 'vague', 'pirogue', 'fregate', 'tiare', 'cocotier', 'tapa'],
 };
 export const CIV_SHAPES: Record<Civ, readonly FlagShape[]> = { europe: ['droit', 'aronde', 'flamme'], polynesiens: ['voile', 'lune', 'pagaie'] };
 
-/** Une forme découpée met l'emblème vers la hampe (le disque de lune le garde au milieu) */
+/** Une forme découpée met l'emblème vers la hampe (le disque de soleil le garde au milieu) */
 export const shapeCut = (s: FlagShape) => s !== 'droit' && s !== 'lune';
 
 export interface Blason { a: BlasonColor; b: BlasonColor; e: Emblem; s: FlagShape }
 
 /** Azur et or à la montagne, comme les sommets du titre du jeu */
 export const DEFAULT_BLASON: Blason = { a: 'azur', b: 'or', e: 'montagne', s: 'droit' };
-/** Le blason d'une partie neuve de chaque peuple : les Mahina, bleu nuit et argent au croissant de lune, en voile de grande pirogue */
-export const CIV_BLASON: Record<Civ, Blason> = { europe: DEFAULT_BLASON, polynesiens: { a: 'nuit', b: 'argent', e: 'lune', s: 'voile' } };
+/** Le blason d'une partie neuve de chaque peuple : les Septi, bleu nuit au soleil des îles d'or, en voile de grande pirogue */
+export const CIV_BLASON: Record<Civ, Blason> = { europe: DEFAULT_BLASON, polynesiens: { a: 'nuit', b: 'or', e: 'ra', s: 'voile' } };
 
 /** Relit un blason sauvé (absent, abîmé ou d'une ancienne version : le blason par défaut du peuple, champ par champ) */
 export function readBlason(v: unknown, civ: Civ = 'europe'): Blason {
@@ -162,6 +163,11 @@ export const EMBLEM_PATH: Record<Emblem, string> = {
     }).join('') + circle(53, 45, 5) + circle(62, 45, 5),
   tapa: Array.from({ length: 5 }, (_, i) => poly([[8 + i * 17, 10], [24 + i * 17, 10], [16 + i * 17, 32]])
     + poly([[8 + i * 17, 90], [24 + i * 17, 90], [16 + i * 17, 68]])).join('') + poly([[6, 44], [94, 44], [94, 56], [6, 56]]),
+  // le soleil des îles (les Septi) : un disque et seize rayons en dents de tapa, longs et courts tour à tour
+  ra: circle(50, 50, 17) + Array.from({ length: 16 }, (_, i) => {
+    const a = (i * Math.PI) / 8 - Math.PI / 2, r = i % 2 ? 34 : 46, w = i % 2 ? 0.17 : 0.21;
+    return poly([[50 + Math.cos(a - w) * 20, 50 + Math.sin(a - w) * 20], [50 + Math.cos(a) * r, 50 + Math.sin(a) * r], [50 + Math.cos(a + w) * 20, 50 + Math.sin(a + w) * 20]]);
+  }).join(''),
 };
 /** L'ouverture des emblèmes (porte de la tour, fenêtre) : percée dans la couleur du champ */
 export const EMBLEM_HOLE: Partial<Record<Emblem, string>> = {

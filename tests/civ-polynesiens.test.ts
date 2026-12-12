@@ -62,8 +62,11 @@ describe('les Mahina : la partie', () => {
 });
 
 describe('les Mahina : le blason', () => {
-  it('bleu nuit et argent au croissant de lune, en voile de grande pirogue, pour une partie mahina', () => {
-    expect(CIV_BLASON.polynesiens).toEqual({ a: 'nuit', b: 'argent', e: 'lune', s: 'voile' });
+  it('bleu nuit au soleil des îles d’or, en voile de grande pirogue, pour une partie septi', () => {
+    expect(CIV_BLASON.polynesiens).toEqual({ a: 'nuit', b: 'or', e: 'ra', s: 'voile' });
+    // (le soleil a remplacé la lune, 12 déc. 2026 : un ancien blason au croissant se relit tel quel)
+    expect(CIV_EMBLEMS.polynesiens).not.toContain('lune');
+    expect(readBlason({ a: 'nuit', b: 'argent', e: 'lune', s: 'lune' }, 'polynesiens')).toEqual({ a: 'nuit', b: 'argent', e: 'lune', s: 'lune' });
     expect(readBlason(undefined, 'polynesiens')).toEqual(CIV_BLASON.polynesiens);
     expect(readBlason(undefined)).toEqual(DEFAULT_BLASON);
     // une partie mahina sauvée sans blason (impossible aujourd'hui, mais lisible) prend le sien

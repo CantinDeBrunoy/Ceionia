@@ -767,9 +767,9 @@ registerDict('goals', {
   'Azur': 'Azure', 'Bleu nuit': 'Midnight blue', 'Pourpre': 'Purple', 'Bordeaux': 'Burgundy', 'Gueules': 'Red', 'Sinople': 'Green', 'Ocre': 'Ochre', 'Argent': 'Silver', 'Sable': 'Black',
   'Soleil': 'Sun', 'Arbre': 'Tree', 'Épis': 'Wheat', 'Étoile': 'Star', 'Vagues': 'Waves', 'Couronne': 'Crown',
   'Droit': 'Straight', 'À queue d’aronde': 'Swallowtail', 'En flamme': 'Pennant',
-  'Croissant de lune': 'Crescent moon', 'Étoile de navigation': 'Navigator’s star', 'Pirogue double': 'Double canoe', 'Frégate': 'Frigatebird',
+  'Croissant de lune': 'Crescent moon', 'Soleil des îles': 'Island sun', 'Étoile de navigation': 'Navigator’s star', 'Pirogue double': 'Double canoe', 'Frégate': 'Frigatebird',
   'Fleur de tiaré': 'Tiare flower', 'Cocotier': 'Coconut palm', 'Frise de tapa': 'Tapa frieze',
-  'Voile de pirogue': 'Canoe sail', 'Lune': 'Moon', 'Pagaie': 'Paddle',
+  'Voile de pirogue': 'Canoe sail', 'Pagaie': 'Paddle',
   'Les Enfers : vos troupes et votre base, de l’autre côté du portail': 'Hell: your troops and your base, on the other side of the portal',
   // la carte d'un équipement survolé : la consommation du village (needUse)
   'À loger : {n} habitants': 'To house: {n} residents',

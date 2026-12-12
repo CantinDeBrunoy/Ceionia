@@ -127,7 +127,7 @@ const FRAG_BODY = `
       float tU = clamp(vColor.r / tF, 0.0, 1.0), tG = vColor.g / tF;
       float tAsp = max(0.1, floor(tG + 0.02) / 10.0), tV = clamp(fract(tG + 0.02) / 0.9 - 0.022, 0.0, 1.0);
       // la forme, au bout du drapeau ou en bas de la bannière (tD : de la hampe au bout, tA : en travers, de -1 à 1). L'Europe :
-      // queue d'aronde (1), flamme (2) ; les Mahina : voile en pince de crabe (3), disque de lune (4), pale de pagaie (5).
+      // queue d'aronde (1), flamme (2) ; les Septi : voile en pince de crabe (3), disque de soleil (4), pale de pagaie (5).
       // Mêmes contours que SHAPE_PATH (sim/blason.ts)
       float tEnd = tBanner ? tV : 1.0 - tU, tAcross = tBanner ? tU : tV;
       float tD = 1.0 - tEnd, tA = 2.0 * tAcross - 1.0;
