@@ -72,7 +72,11 @@ export type Crop = 'wheat' | 'mounds' | 'taro';
 /** Les cultures d'un peuple à un âge */
 export const cropOf = (civ: string, age: number): Crop => (civ !== 'polynesiens' ? 'wheat' : age < 1 ? 'mounds' : 'taro');
 /** Le vert du taro et des feuilles de kūmara : la saison ne le jaunit qu'à peine (une part de `s.crop`) */
-const TARO_GREEN = new THREE.Color(0x8fc070), TARO_SEASON = 0.22;
+const TARO_GREEN = new THREE.Color(0x6fa452), TARO_SEASON = 0.22;
+/** L'eau des tarodières : brun-vert, un peu boueuse (sa teinte varie d'une case à l'autre), plus sombre en jachère */
+/** Le cran des terrasses de taro (hauteur d'une marche) */
+const TERRACE = 0.1;
+const PADDY_MUD = new THREE.Color(0xb2b27a), PADDY_GREEN = new THREE.Color(0x9ebe84), PADDY_FALLOW = new THREE.Color(0x8cae6a);
 const WHITE = new THREE.Color(1, 1, 1);
 /** Blé : 4 sillons par case, 4 touffes par sillon (grille monde continue d'une case à l'autre) */
 const WHEAT_DIV = 4;
@@ -414,6 +418,7 @@ export class VegView {
   private mound!: Layer;
   private moundPole!: Layer;
   private paddy!: Layer;
+  private dike!: Layer;
   private season: SeasonState | null = null;
   /** réglages de saison qui changent la forme ou le nombre des décors (et non leur teinte) : à leur dernière reconstruction */
   private builtSig = new Float32Array(10).fill(-1);
@@ -534,8 +539,9 @@ export class VegView {
     this.mound = layer([{ geo: moundGeo(false), mat: earth }, { geo: moundLeaves(), mat: this.taroMat }], { shadow: false, detail: true });
     this.moundPole = layer([{ geo: moundGeo(true), mat: earth }, { geo: moundLeaves(), mat: this.taroMat }], { detail: true });
     // (l'eau, presque lisse : le soleil y brille un peu)
-    const pool = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.12, metalness: 0.1 });
-    this.paddy = layer([{ geo: paddyWaterGeo(), mat: pool }, { geo: paddyDikeGeo(), mat: earth }], { shadow: false });
+    const pool = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.05, metalness: 0 });
+    this.paddy = layer([{ geo: paddyWaterGeo(), mat: pool }], { shadow: false });
+    this.dike = layer([{ geo: paddyDikeGeo(), mat: earth }], { shadow: false });
     this.plant = layer([{ geo: smoothBlobs([[0.07, 0, 0.045, 0, 0.72, 1]], false), mat: soft(false) }], { detail: true });
     this.blossom = layer([{ geo: new THREE.IcosahedronGeometry(0.035, 0).translate(0, 0.085, 0), mat: std(0xffffff) }], { shadow: false, detail: true });
     this.tuft = layer([{ geo: tuftGeo(), mat: this.tuftMat }], { shadow: false, detail: true });
@@ -841,11 +847,6 @@ export class VegView {
         for (let cx = xa; cx < xb; cx++) if (!w.inCells(cx, cz)) this.offshore(cx, cz, s);
     }
     for (const l of this.layers) l.end(ch);
-  }
-
-  /** Une instance couchée sur une pente (`sx`, `sz` : la montée par case en x et en z), sans la pencher : ses verticales le restent */
-  private sheared(x: number, y: number, z: number, sx: number, sz: number) {
-    return this.dummy.matrix.set(1, 0, 0, x, sx, 1, sz, y, 0, 0, 1, z, 0, 0, 0, 1);
   }
 
   private at(x: number, y: number, z: number, rot: number, sx: number, sy = sx, sz = sx) {
@@ -1231,26 +1232,54 @@ export class VegView {
     });
   }
 
+  /** Le niveau de l'eau d'une case de tarodière (null : pas un bassin) : au-dessus du coin le plus haut, au cran des terrasses */
+  private paddyLevel(cx: number, cz: number): number | null {
+    const w = this.world;
+    if (!w.inCells(cx, cz)) return null;
+    const k = w.ci(cx, cz);
+    if (w.veg[k] !== VEG_FIELD || w.occ[k] || w.decor[k]) return null;
+    const top = Math.max(w.hAt(cx, cz), w.hAt(cx + 1, cz), w.hAt(cx, cz + 1), w.hAt(cx + 1, cz + 1)) + 0.02;
+    return Math.ceil(top / TERRACE) * TERRACE;
+  }
+
   /**
-   * La tarodière des Mahina (dès l'Antiquité) : un bassin d'eau peu profonde par case, cerné de diguettes basses, couché sur la
-   * pente de sa case (cisaillé, il ne flotte ni ne s'enfonce), et 3 × 3 pieds de taro,
-   * moins que les touffes de blé. Le bassin reste toute l'année (il gèle l'hiver), les pieds suivent la saison comme le blé.
-   * Une décoration posée dans la case : pas de bassin, les pieds poussent autour
+   * La tarodière des Mahina (dès l'Antiquité), refaite le 12 déc. 2026 (l'auteur : « ça fait panneaux solaires », puis « un
+   * damier de cubes ») : chaque case a son eau plate au niveau de sa terrasse (`paddyLevel`, au cran `TERRACE`). Deux cases
+   * voisines au même niveau ne font qu'un bassin, sans diguette entre elles : une terrasse se lit comme une longue bande d'eau
+   * qui suit la courbe de niveau. Une diguette ronde à crête d'herbe et son talus vert ne bordent que le champ et chaque marche
+   * (côté haut). L'eau brun-vert, claire, brille. Les pieds laissent de l'eau libre : 7 en pleine saison, 4 dans une case
+   * jeune, et une case sur cinquante en jachère, verte de lentilles d'eau. Des touffes de joncs dans certains coins. Le bassin
+   * reste toute l'année (il gèle l'hiver), les pieds suivent la saison. Une décoration posée dans la case : pas de bassin, les
+   * pieds poussent autour
    */
   private taroField(cx: number, cz: number, s: SeasonState) {
-    const w = this.world, free = this.wheatRoom(cx, cz);
-    const h00 = w.hAt(cx, cz), h10 = w.hAt(cx + 1, cz), h01 = w.hAt(cx, cz + 1), h11 = w.hAt(cx + 1, cz + 1);
-    // la pente de la case (en x, en z) et la hauteur du sol sous un point du bassin, un peu au-dessus (la case n'est pas plane)
-    const sx = (h10 + h11 - h00 - h01) / 2, sz = (h01 + h11 - h00 - h10) / 2, y = (h00 + h10 + h01 + h11) / 4 + 0.03;
-    const yAt = (px: number, pz: number) => y + (px - cx - 0.5) * sx + (pz - cz - 0.5) * sz;
-    if (!free) this.paddy.put(this.sheared(cx + 0.5, y, cz + 0.5, sx, sz), this.col.setScalar(0.92 + hash2(cx, cz, 1201) * 0.12).lerp(SNOWC, s.snow * 0.8));
-    if (s.growth < 0.12) return;
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
-      const k = i * 3 + j, px = cx + 0.2 + i * 0.3 + (hash2(cx * 3 + i, cz * 3 + j, 1202) - 0.5) * 0.1, pz = cz + 0.2 + j * 0.3 + (hash2(cx * 3 + i, cz * 3 + j, 1203) - 0.5) * 0.1;
-      if (free && !free(px, pz)) continue;
-      const sc = s.growth * (1.35 + hash2(cx, cz, 1204 + k) * 0.5);
-      this.taro.put(this.at(px, (free ? w.hAt(px, pz) : yAt(px, pz)) - 0.01, pz, hash2(cx, cz, 1214 + k) * 6.28, sc), this.col.setScalar(0.85 + hash2(cx, cz, 1224 + k) * 0.25));
+    const w = this.world, free = this.wheatRoom(cx, cz), y = this.paddyLevel(cx, cz);
+    const r = hash2(cx, cz, 1201), fallow = r < 0.02, young = !fallow && r < 0.24;
+    if (!free && y !== null) {
+      const c = this.col.copy(fallow ? PADDY_FALLOW : PADDY_MUD).lerp(PADDY_GREEN, fallow ? 0 : 0.4 + hash2(cx, cz, 1205) * 0.2).multiplyScalar(0.97 + hash2(cx, cz, 1206) * 0.06);
+      this.paddy.put(this.at(cx + 0.5, y, cz + 0.5, 0, 1), c.lerp(SNOWC, s.snow * 0.8));
+      // les diguettes : au bord du champ, et du côté haut d'une marche ; rien entre deux cases d'une même terrasse
+      ([[0, 1, 0], [1, 0, Math.PI / 2], [0, -1, Math.PI], [-1, 0, -Math.PI / 2]] as [number, number, number][]).forEach(([dx, dz, rot], i) => {
+        const n = this.paddyLevel(cx + dx, cz + dz);
+        if (n !== null && n >= y - 1e-6) return;
+        this.dike.put(this.at(cx + 0.5, y, cz + 0.5, rot, 1), this.col.setScalar(0.94 + hash2(cx * 4 + i, cz, 1215) * 0.12).lerp(SNOWC, s.snow * 0.8));
+      });
+      // les joncs d'un coin, et les lentilles d'eau d'une case en jachère
+      if (fallow || hash2(cx, cz, 1208) < 0.3) for (let i = 0; i < (fallow ? 4 : 2); i++) {
+        const px = cx + 0.12 + i * 0.07 + (fallow ? hash2(cx, cz, 1216 + i) * 0.5 : 0), pz = cz + 0.1 + (hash2(cx, cz, 1209) > 0.5 ? 0.76 : 0) + i * 0.04, sc = 0.7 + hash2(cx, cz, 1210 + i) * 0.3;
+        this.reed.put(this.at(px, y - 0.02, pz, hash2(cx, cz, 1212 + i) * 6.28, sc, sc * (0.5 + 0.5 * s.growth)), this.col.setScalar(0.85 + hash2(cx, cz, 1213 + i) * 0.2).lerp(SNOWC, s.snow * 0.5));
+      }
     }
+    if (s.growth < 0.12 || (fallow && !free)) return;
+    // les pieds : sept en quinconce en pleine saison, quatre petits dans une case jeune ; l'eau se voit entre eux
+    const spots: [number, number][] = young ? [[0.3, 0.32], [0.7, 0.28], [0.32, 0.7], [0.68, 0.72]]
+      : [[0.22, 0.22], [0.62, 0.2], [0.42, 0.5], [0.82, 0.5], [0.2, 0.78], [0.6, 0.8], [0.1, 0.5]];
+    spots.forEach(([u, v], k) => {
+      const px = cx + u + (hash2(cx * 3 + k, cz, 1202) - 0.5) * 0.08, pz = cz + v + (hash2(cx, cz * 3 + k, 1203) - 0.5) * 0.08;
+      if (free && !free(px, pz)) return;
+      const sc = s.growth * (young ? 0.9 + hash2(cx, cz, 1204 + k) * 0.3 : 1.3 + hash2(cx, cz, 1204 + k) * 0.4);
+      this.taro.put(this.at(px, (free || y === null ? w.hAt(px, pz) : y) - 0.01, pz, hash2(cx, cz, 1214 + k) * 6.28, sc), this.col.setScalar(0.8 + hash2(cx, cz, 1224 + k) * 0.3));
+    });
   }
 
   /**
@@ -1884,19 +1913,19 @@ function wheatClumpGeo(): THREE.BufferGeometry {
 }
 
 /**
- * Pied de taro : trois ou quatre grandes feuilles en cœur au bout de longues tiges, penchées vers l'extérieur (environ 0,18 de
- * haut, une quarantaine de triangles). Origine au pied, dans l'eau
+ * Pied de taro : cinq grandes feuilles en cœur au bout de longues tiges, penchées vers l'extérieur (environ 0,18 de haut,
+ * une soixantaine de triangles). Origine au pied, dans l'eau
  */
 function taroGeo(): THREE.BufferGeometry {
   const p = new Parts();
   const STEM = 0xb8d08a, LEAF = 0xffffff, LEAF_D = 0xd8e8c8;
-  const leaves: [number, number, number][] = [[0, 0.17, 1], [2.1, 0.14, 0.9], [4.2, 0.155, 0.95], [5.4, 0.11, 0.75]];
+  const leaves: [number, number, number][] = [[0, 0.17, 1], [1.3, 0.13, 0.85], [2.5, 0.15, 0.95], [3.8, 0.12, 0.8], [5.1, 0.16, 0.95]];
   for (const [a, h, k] of leaves) {
     const tx = Math.sin(a) * 0.035, tz = Math.cos(a) * 0.035;
     // la tige, un peu penchée
     p.add(new THREE.CylinderGeometry(0.004, 0.006, h, 3, 1, true).translate(0, h / 2, 0), 0, 0, 0, STEM, 0, false, Math.cos(a) * -0.2, Math.sin(a) * 0.2);
     // la feuille en cœur : la pointe vers l'extérieur et un peu vers le bas, deux lobes vers la tige
-    const L = 0.09 * k, W = 0.045 * k;
+    const L = 0.12 * k, W = 0.07 * k;
     const v = [0, 0, 0, -W, 0.012, L * 0.45, 0, -0.025, L, W, 0.012, L * 0.45, -W * 0.8, 0.005, -L * 0.18, W * 0.8, 0.005, -L * 0.18, 0, 0.004, L * 0.12];
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
@@ -1929,19 +1958,24 @@ function moundLeaves(): THREE.BufferGeometry {
   return p.build().body;
 }
 
-/** L'eau d'une tarodière : un carré d'une case, moins les diguettes (origine au centre de la case, au ras du coin le plus haut) */
+/** L'eau d'une tarodière : un carré d'une case entière (deux cases d'une terrasse se touchent sans joint), au niveau de l'eau */
 function paddyWaterGeo(): THREE.BufferGeometry {
   const p = new Parts();
-  p.add(new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2), 0, 0.006, 0, 0xb4e0dc);
+  p.add(new THREE.PlaneGeometry(1.004, 1.004).rotateX(-Math.PI / 2), 0, 0.004, 0, 0xffffff);
   return p.build().body;
 }
 
-/** Les diguettes de terre autour du bassin : un bourrelet bas, à peine au-dessus de l'eau */
+/**
+ * Un bord de bassin (le côté +z de la case, tourné pour les trois autres) : la diguette ronde et basse, sa crête d'herbe un peu
+ * inégale, et le talus vert qui descend en pente douce jusqu'à l'eau de la terrasse d'en bas (ou sous la terre)
+ */
 function paddyDikeGeo(): THREE.BufferGeometry {
-  const p = new Parts();
-  for (const s of [-1, 1]) {
-    p.add(new THREE.BoxGeometry(1, 0.12, 0.05).translate(0, -0.04, 0), 0, 0, s * 0.475, 0x8a6e4c);
-    p.add(new THREE.BoxGeometry(0.05, 0.12, 0.9).translate(0, -0.04, 0), s * 0.475, 0, 0, 0x8a6e4c);
+  const p = new Parts(), EARTH = 0x86704c, GRASS = 0x7aa04e, GRASS_D = 0x6a9044, BANK = 0x7fa850;
+  p.add(new THREE.BoxGeometry(1.04, 0.9, 0.02).translate(0, -0.45, 0).rotateX(-0.95), 0, 0.01, 0.5, BANK);
+  for (let k = 0; k < 3; k++) {
+    const x = -0.33 + k * 0.33, wd = 0.05 + (k % 3) * 0.006;
+    p.add(new THREE.CylinderGeometry(wd, wd, 0.36, 5, 1, true).rotateZ(Math.PI / 2).scale(1, 0.4, 1), x, 0.008, 0.47, k % 2 ? EARTH : 0x7e6a48);
+    p.add(new THREE.BoxGeometry(0.34, 0.008, wd * 1.15), x, 0.026 + (k % 2) * 0.003, 0.47, k % 2 ? GRASS : GRASS_D);
   }
   return p.build().body;
 }
