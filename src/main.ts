@@ -125,6 +125,7 @@ import { afloat, armShip, armWhy, fleetBack, fleetCap, shipClass, stepFleet, MIN
 import type { ConflictState } from './sim/navalConflict';
 import { IsleRuins } from './render/isleRuins';
 import { RivalTowns } from './render/rivalTowns';
+import { PirateLair } from './render/pirateLair';
 import { setFxDensity } from './render/combatFx';
 import { War, clockText } from './sim/war';
 import { INVASION_WAVES } from './sim/hell';
@@ -593,6 +594,8 @@ class Game implements UIHost {
   private isleRuins: IsleRuins | null = null;
   /** les villes des deux peuples rivaux de l'archipel (décor ; seulement sur une carte avec archipel) */
   private rivalTowns: RivalTowns | null = null;
+  /** le repaire de Coque-Noire, sur l'île des pirates (partie septi) */
+  private pirateLair: PirateLair | null = null;
   /** on commande la garnison de l'île (la vue reste en surface) : vrai tant que la vue est près de l'île (`syncIsleView`) */
   isleCmd = false;
   /**
@@ -3161,6 +3164,12 @@ class Game implements UIHost {
       // (les villes suivent la campagne : défenses, ruines, faubourg et pont chez l'allié ; chantier D)
       this.rivalTowns.setCampaign(this.world.diplo, this.world.exp.clock, this.time.dayLen);
       this.rivalTowns.update(dt, this.sim.age, this.cam.camera.position); this.rivalTowns.group.visible = this.mode === 'surface';
+    }
+    // le repaire de Coque-Noire, sur l'île des pirates (après les villes : il s'ajoute à leur masque d'herbe)
+    if (this.rivalTowns && this.world.isles?.kind === 'pirates' && !this.pirateLair) { this.pirateLair = new PirateLair(this.world); this.scene.add(this.pirateLair.group); }
+    if (this.pirateLair) {
+      this.pirateLair.setCampaign(this.world.diplo, this.world.exp.clock, this.time.dayLen);
+      this.pirateLair.update(dt, this.sim.age, this.cam.camera.position); this.pirateLair.group.visible = this.mode === 'surface';
     }
     // la campagne de l'île rivale : le camp et nos drapeaux sur l'île rivale (pas pendant une bataille, qui a ses troupes)
     const dip = this.world.diplo;
