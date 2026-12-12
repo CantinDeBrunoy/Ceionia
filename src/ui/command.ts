@@ -2,7 +2,7 @@ import type { Hell, HellUnit } from '../sim/hell';
 import { Command, unitAt, foeAt, inRect } from '../sim/command';
 import type { BattleLayer } from '../render/battleUnits';
 import type { PointerInfo, ToolInput } from '../core/camera';
-import { TROOPS, TROOP_KINDS, TroopKind, armySize, armyCap, recruitWhy, onlyGearMissing, gearToCraft, troopForm, troopName, troopLabel, gearName, andJoin } from '../sim/army';
+import { TROOPS, TROOP_KINDS, TroopKind, armySize, armyCap, recruitWhy, onlyGearMissing, gearToCraft, troopForm, troopName, troopLabel, SLING, gearName, andJoin } from '../sim/army';
 import type { GearId } from '../sim/gear';
 import { tr, plural, nplural } from '../i18n';
 import { clockText, waveForce, type War } from '../sim/war';
@@ -151,7 +151,7 @@ const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** Le rôle d'une troupe à cet âge, en deux ou trois mots et un picto (la pilule des cartes de recrues) */
 export function troopRole(kind: TroopKind, age: number): { icon: string; text: string } {
   if (kind === 'soldier') return age >= 3 ? { icon: '🔫', text: 'Tir en rafales' } : { icon: '🛡', text: 'Corps à corps' };
-  if (kind === 'archer') return age >= 5 ? { icon: '🤖', text: 'Tir rapide' } : age >= 3 ? { icon: '🎯', text: 'Tir lointain' } : { icon: '🏹', text: 'Tir à distance' };
+  if (kind === 'archer') return age >= 5 ? { icon: '🤖', text: 'Tir rapide' } : age >= 3 ? { icon: '🎯', text: 'Tir lointain' } : { icon: troopForm('archer', age).icon === SLING ? SLING : '🏹', text: 'Tir à distance' };
   if (kind === 'knight') return age >= 4 ? { icon: '🚀', text: 'Tir lourd + armure' } : { icon: '⚔', text: 'Corps à corps + armure' };
   return age >= 4 ? { icon: '🚜', text: 'Blindé' } : { icon: '🐎', text: 'Charge rapide' };
 }

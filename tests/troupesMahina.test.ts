@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import '../src/i18n/data';
 import '../src/i18n/en';
 import { setCiv } from '../src/civ';
-import { TROOPS, troopForm, troopLabel } from '../src/sim/army';
+import { TROOPS, troopForm, troopLabel, SLING } from '../src/sim/army';
 import { setLang } from '../src/i18n';
 
 /** Les noms des troupes d'une partie mahina (bible `docs/civ-polynesiens.md`, section 10) : frondeurs et guerriers */
@@ -27,5 +27,13 @@ describe('les troupes des Mahina', () => {
     expect(troopForm('archer', 3).name).toBe('Tirailleur');
     expect(troopLabel('archer', 3)).toBe('Tirailleur (ex-frondeur)');
     expect(TROOPS.soldier.name).toBe('Soldat');
+  });
+
+  it('le frondeur a une pierre pour picto, pas l’arc de l’archer', () => {
+    expect(troopForm('archer', 1).icon).toBe('🏹');
+    setCiv('polynesiens');
+    expect(troopForm('archer', 1).icon).toBe(SLING);
+    expect(troopForm('archer', 2).icon).toBe(SLING);
+    expect(troopForm('archer', 3).icon).not.toBe(SLING);
   });
 });

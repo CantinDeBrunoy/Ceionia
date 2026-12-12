@@ -70,7 +70,7 @@ export const MAHINA_MISSIONS: Record<SwappedId, CivMission> = {
     ],
   },
   stag: {
-    icon: '🌊', title: 'La raie géante du lagon', dest: 'river', sea: true,
+    icon: '🐋', title: 'La raie géante du lagon', dest: 'river', sea: true,
     intro: 'Une raie immense, large comme une pirogue, glisse dans le lagon. Les anciens disent qu’elle porte chance au village qui la prend. La conque sonne.',
     choices: [
       {

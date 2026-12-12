@@ -1,3 +1,4 @@
+import { currentCiv } from '../civ';
 import type { UnitStats } from './hell';
 import { GEAR_BY, GearId, Stock } from './gear';
 import { tr, localize } from '../i18n';
@@ -97,9 +98,13 @@ export const isTroopKind = (k: unknown): k is TroopKind => typeof k === 'string'
 const AGE_K = 0.12;
 
 /** La forme d'une troupe à l'âge du village (par défaut, la troupe d'origine) */
+/** Le picto du frondeur des Mahina (une pierre, dessinée dans `ui/pics.ts`) */
+export const SLING = '🪨';
 export function troopForm(kind: TroopKind, age: number): TroopForm {
   const d = TROOPS[kind];
-  let f: TroopForm = { from: d.age, name: d.name, plural: d.plural, icon: d.icon, gear: d.gear, mount: d.mount, desc: d.desc };
+  // (le frondeur des Mahina lance des pierres : une pierre, pas l'arc de l'archer)
+  const icon = kind === 'archer' && currentCiv() === 'polynesiens' ? SLING : d.icon;
+  let f: TroopForm = { from: d.age, name: d.name, plural: d.plural, icon, gear: d.gear, mount: d.mount, desc: d.desc };
   for (const x of d.forms ?? []) if (age >= x.from) f = x;
   return f;
 }

@@ -3263,7 +3263,7 @@ class Game implements UIHost {
   private loadThrough(fn: (screen: LoadingScreen) => void | Promise<void>, label: string) {
     if (this.fading) return;
     this.fading = true;
-    const screen = new LoadingScreen(uiRoot.parentElement!);
+    const screen = new LoadingScreen(uiRoot.parentElement!, false, false, currentCiv());
     screen.step(label, 0.08);
     // l'écran arrive en fondu, puis le passage commence
     screen.el.classList.add('out');
@@ -4736,7 +4736,9 @@ async function boot() {
   const opensNow = !!autoFresh && autoFresh[1] === 'fresh' && openingFor(+autoFresh[0], 'new', isDifficulty(autoFresh[2]) ? autoFresh[2] : undefined, +autoFresh[3] || 0);
   // (l'accueil n'attend rien : pas d'écran de chargement avant lui)
   // (le peuple de la partie, pour son film : celui de la sauvegarde pour la traversée, celui choisi pour une partie neuve)
-  const autoCiv = voyage ? readCiv(loadSlot(+(autoFresh?.[0] ?? 0))?.world.civ) : opensNow ? peopleOf(isDifficulty(autoFresh![2]) ? autoFresh![2] : undefined, readCiv(autoFresh![5])) : 'europe';
+  // (une partie reprise : le peuple de sa sauvegarde, pour le fond de l'écran de chargement)
+  const autoCiv = voyage || autoFresh?.[1] === 'continue' ? readCiv(loadSlot(+(autoFresh?.[0] ?? 0))?.world.civ)
+    : autoFresh?.[1] === 'fresh' ? peopleOf(isDifficulty(autoFresh[2]) ? autoFresh[2] : undefined, readCiv(autoFresh[5])) : 'europe';
   let screen: LoadingScreen | null = auto || devN ? new LoadingScreen(app, voyage || (opensNow ? 'opening' : false), false, autoCiv) : null;
   // les modèles se chargent pendant que l'accueil est déjà là (17 Mo, 17 s à 10 Mb/s : l'accueil les attendait). La partie
   // lancée les attend avant de se bâtir ; leur avancée va à l'écran de chargement du moment (`modelsOn`)
@@ -4754,7 +4756,7 @@ async function boot() {
     // Une partie neuve : le film de la cinématique d'ouverture
     const opening = openingFor(map, mode, difficulty, age);
     if (screen && opening !== screen.film instanceof OpeningFilm) { screen.done(true); screen = null; }
-    const ld = screen ?? new LoadingScreen(app, opening ? 'opening' : false, false, opening ? peopleOf(difficulty, civ) : 'europe');
+    const ld = screen ?? new LoadingScreen(app, opening ? 'opening' : false, false, mode === 'continue' ? readCiv(loadSlot(map)?.world.civ) : peopleOf(difficulty, civ));
     screen = null;
     modelsOn = ld;
     showModels();
