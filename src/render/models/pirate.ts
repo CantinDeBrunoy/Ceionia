@@ -488,31 +488,11 @@ export function lairShip(p: Parts, a: number, v: number, w: number, d: number, f
   const L = d * 0.95, B = w * 0.9;
   // la coque faite de plusieurs coques : des bordages de couleurs dépareillées
   const deck = hull(p, L, B, 0.42, -0.4, a >= 4 ? pick([P.rust, P.iron], v) : P.tar, 0, 0, 0, 0, 0, a >= 4 ? P.iron : P.plankD);
-  for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) if (R(v, i + sx * 3) < 0.7) p.box(0.012, 0.12, 0.4, sx * (B / 2 - 0.02 - (Math.abs(i - 1.5) > 1 ? 0.05 : 0)), 0.12 + R(v, i) * 0.15, -1.2 + i * 0.75, pick([P.plank, P.drift, P.rust2, P.tarHi], v + i), sx * 0.04);
+  for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) if (R(v, i + sx * 3) < 0.7) { const y = 0.16 + R(v, i) * 0.12, z = -1.2 + i * 0.75; p.box(0.012, 0.12, 0.4, sx * (beam(L, B, z, y + 0.06) + 0.004), y, z, pick([P.plank, P.drift, P.rust2, P.tarHi], v + i), sx * (z > 0 ? -0.12 : 0.04)); }
   if (a === 2) brig(p, a, v, L, B, deck, flag, ck);
-  else if (a === 3) {
-    // vapeur de tôle dépareillée à roues
-    for (const sx of [-1, 1]) { p.add(new THREE.CylinderGeometry(0.32, 0.32, 0.18, 10).rotateZ(Math.PI / 2), sx * (B / 2 + 0.08), deck - 0.05, 0, P.rust); p.box(0.2, 0.2, 0.7, sx * (B / 2 + 0.08), deck + 0.1, 0, P.tin2); }
-    p.box(B * 0.7, 0.35, 1.3, 0, deck, -0.3, P.tin2);
-    for (let i = 0; i < 4; i++) p.box(0.012, 0.1, 0.12, B * 0.35 + 0.006, deck + 0.18, -0.8 + i * 0.3, P.lamp, 0, true);
-    p.cyl(0.08, 0.09, 1.1, 7, 0, deck + 0.35, 0.15, P.iron);
-    p.cyl(0.1, 0.08, 0.08, 7, 0, deck + 1.45, 0.15, P.rust);
-    p.cyl(0.025, 0.03, 1.4, 5, 0, deck, 1.1, P.plankD);
-    p.box(B * 0.6, 0.5, 0.02, 0, deck + 0.6, 1.12, P.sailG);
-    lairFlag(p, 0, deck + 1.4, 1.1, 0.3, 1);
-  } else if (a === 4) {
-    // vedette rouillée : cabine, mât radar, mitrailleuse à l'avant
-    p.box(B * 0.7, 0.4, 1.1, 0, deck, -0.4, P.tin2);
-    p.box(B * 0.72, 0.14, 0.02, 0, deck + 0.22, 0.16, P.glass, 0, true);
-    p.box(B * 0.5, 0.05, 0.8, 0, deck + 0.4, -0.4, P.iron);
-    tubeW(p, [0, deck + 0.45, -0.4], [0, deck + 1.2, -0.4], 0.015, P.iron);
-    p.box(0.35, 0.04, 0.06, 0, deck + 1.1, -0.4, P.iron);
-    p.box(0.1, 0.1, 0.1, 0, deck, 1.0, P.iron);
-    p.add(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 5).rotateX(Math.PI / 2), 0, deck + 0.12, 1.2, P.iron);
-    for (let i = 0; i < 4; i++) p.cyl(0.1, 0.1, 0.06, 8, (i % 2 - 0.5) * (B + 0.05), deck - 0.1, -1.2 + i * 0.6, 0x2a2a2a);
-    lairFlag(p, 0, deck + 1.2, -0.4, 0.25, 0.9);
-    lamp(p, a, 0, deck + 0.5, 0.0);
-  } else {
+  else if (a === 3) steamer(p, a, v, L, B, deck, flag, ck);
+  else if (a === 4) smuggler(p, a, v, L, B, deck, flag, ck);
+  else {
     // hydroglisseur de ferraille : flotteurs, verrière, hélice carénée, néons
     for (const sx of [-1, 1]) { p.box(0.08, 0.04, L * 0.7, sx * B * 0.45, -0.1, 0, P.rust); p.box(0.02, 0.22, 0.04, sx * B * 0.45, -0.1, 0.8, P.iron); p.box(0.02, 0.22, 0.04, sx * B * 0.45, -0.1, -0.8, P.iron); }
     p.add(new THREE.SphereGeometry(0.35, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.7, 1.5), 0, deck, 0.1, P.glass, 0, true);
@@ -521,7 +501,7 @@ export function lairShip(p: Parts, a: number, v: number, w: number, d: number, f
     for (const sx of [-1, 1]) p.box(0.015, 0.02, L * 0.8, sx * (B / 2 + 0.005), deck - 0.05, 0, P.neon, 0, 'neon');
     lairFlag(p, 0, deck + 0.4, -0.6, 0.35, 0.9);
   }
-  if (a >= 3) {
+  if (a >= 5) {
     if (R(v, 11) < 0.7) reaver(p, a, 0.12, -0.2, R(v, 12) * 6, deck, v, 'up', ck);
     reaver(p, a, -0.1, 0.9, 0, deck, v + 1, 'down', ck, 0.3);
     loot(p, a, 0, deck, -L / 2 + 0.95, v, 0.7);
@@ -529,6 +509,239 @@ export function lairShip(p: Parts, a: number, v: number, w: number, d: number, f
   // la figure de proue sous le beaupré (le brigantin et le vapeur) ; Coque-Noire sur la dunette de son vaisseau amiral
   if (a <= 3) figurehead(p, deck - 0.02, L / 2 + 0.02, flag);
   if (flag) blackhull(p, a, 0, deck + (a === 2 ? 0.42 : 0.36), -L / 2 + 0.3, Math.PI * 0.1, 1.25 * ck);
+}
+
+/** La tête de mort peinte des Écumeurs, à plat sur un flanc (`sx` : le bord, −1 ou 1), sa face vers l'extérieur */
+function skull(p: Parts, x: number, y: number, z: number, sx: number, s = 1) {
+  p.add(new THREE.CircleGeometry(0.075 * s, 8).rotateY(sx * Math.PI / 2), x, y + 0.03 * s, z, P.bone);
+  p.box(0.004, 0.045 * s, 0.075 * s, x - sx * 0.001, y - 0.035 * s, z, P.bone);
+  for (const e of [-1, 1]) p.add(new THREE.CircleGeometry(0.02 * s, 5).rotateY(sx * Math.PI / 2), x + sx * 0.002, y + 0.03 * s, z + e * 0.03 * s, P.flag);
+  for (const r of [0.75, -0.75]) p.add(new THREE.BoxGeometry(0.004, 0.026 * s, 0.22 * s).rotateX(r), x - sx * 0.001, y - 0.07 * s, z, P.bone);
+}
+
+/** La demi-largeur de la coque (`hull`, pont à 0.42) au niveau `y`, à la hauteur `z` (proue vers +z) */
+function beam(L: number, B: number, z: number, y = 0.42) {
+  const t = Math.max(-1, Math.min(1, z / (L / 2))), b = B / 2 * (t > 0 ? 1 - Math.pow(t, 1.8) : 1 - Math.pow(-t, 3) * 0.55) + 0.01;
+  // (sous le plat-bord, le bordé rentre : 0.82 à un tiers de la hauteur, puis vers la quille)
+  const u = Math.max(0, Math.min(1, (0.42 - y) / 0.273));
+  return b * (1 - 0.18 * u) * (y < 0.147 ? Math.max(0, (y + 0.4) / 0.547) : 1);
+}
+
+/** Une bande le long du flanc `sx`, qui en suit la courbe de z0 à z1 (préceinte, bandeau peint) */
+function strake(p: Parts, L: number, B: number, sx: number, y: number, z0: number, z1: number, h: number, c: number, out = 0.008, n = 8) {
+  for (let i = 0; i < n; i++) {
+    const za = z0 + (z1 - z0) * i / n, zb = z0 + (z1 - z0) * (i + 1) / n;
+    const xa = sx * (beam(L, B, za, y + h / 2) + out), xb = sx * (beam(L, B, zb, y + h / 2) + out);
+    p.box(0.02, h, Math.hypot(xb - xa, zb - za) + 0.004, (xa + xb) / 2, y, (za + zb) / 2, c, Math.atan2(xb - xa, zb - za));
+  }
+}
+
+/** La rambarde du pont, le long du flanc `sx`, en retrait de `inset`, qui suit la courbe de la coque */
+function deckRail(p: Parts, L: number, B: number, sx: number, y: number, z0: number, z1: number, n: number, c: number, h = 0.13, inset = 0.04) {
+  let prev: V3 | null = null;
+  for (let i = 0; i <= n; i++) {
+    const z = z0 + (z1 - z0) * i / n, x = sx * (beam(L, B, z) - inset);
+    p.box(0.014, h, 0.014, x, y, z, c);
+    const top: V3 = [x, y + h, z];
+    if (prev) tubeW(p, prev, top, 0.008, c, false, 4);
+    prev = top;
+  }
+}
+
+/** Rambarde de poteaux et de lisse, de (x, z0) à (x, z1) */
+function rail(p: Parts, x: number, y: number, z0: number, z1: number, n: number, c: number, h = 0.12) {
+  for (let i = 0; i <= n; i++) p.box(0.014, h, 0.014, x, y, z0 + (z1 - z0) * i / n, c);
+  tubeW(p, [x, y + h, z0], [x, y + h, z1], 0.008, c, false, 4);
+}
+
+/**
+ * Le vapeur à roues des Écumeurs (Industriel) : la coque goudronnée rivetée, ses hublots allumés et ses sabords à canons, les
+ * deux roues à aubes sous leurs tambours peints d'une tête de mort, le rouf de tôles dépareillées, la passerelle vitrée, la
+ * cheminée cerclée de rouille et son sifflet (deux sur le cuirassé, `v` 7), le mât de misaine à voile noire rapiécée et sa
+ * hune, le mât d'artimon et son fanal, le canot retourné sur le rouf, le charbon, les tonneaux, l'ancre et l'équipage
+ */
+export const STEAM_FUNNEL_Z = -0.35;
+function steamer(p: Parts, a: number, v: number, L: number, B: number, deck: number, flag: boolean, ck: number) {
+  const hb = B / 2, iron = flag ? 0x3a1e1a : P.tar2, two = v === 7;
+  // la coque : la préceinte rivetée (dorée sur le vaisseau amiral), la ligne de flottaison rouge, les hublots, les sabords
+  for (const sx of [-1, 1]) {
+    strake(p, L, B, sx, deck - 0.12, -L * 0.42, L * 0.42, 0.045, iron);
+    for (let i = 0; i < 7; i++) { const z = -L * 0.37 + i * L * 0.112; p.box(0.03, 0.012, 0.012, sx * (beam(L, B, z, deck - 0.1) + 0.014), deck - 0.105, z, flag ? P.gold : P.tin2); }
+    strake(p, L, B, sx, 0.07, -L * 0.36, L * 0.3, 0.04, P.red, 0.004);
+    for (const zz of [-1.2, -0.7, 0.7, 1.1]) { const lit = R(v, zz * 7 + sx) < 0.6; p.box(0.02, 0.05, 0.05, sx * (beam(L, B, zz, deck - 0.2) + 0.006), deck - 0.225, zz, lit ? P.lamp : 0x161414, 0, lit); }
+    for (const zz of [-1.04, -0.42, 0.42, 1.04]) {
+      const bx = beam(L, B, zz, deck - 0.03);
+      p.box(0.012, 0.07, 0.1, sx * (bx + 0.004), deck - 0.07, zz, 0x161414);
+      p.box(0.01, 0.07, 0.1, sx * (bx + 0.014), deck + 0.0, zz, P.rust, 0, false, sx * 0.9);
+      p.add(new THREE.CylinderGeometry(0.02, 0.026, 0.16, 6).rotateZ(Math.PI / 2), sx * (bx + 0.04), deck - 0.035, zz, P.iron);
+    }
+    // la roue à aubes : le moyeu, les aubes, sous son tambour peint d'une tête de mort, la bordure de rouille
+    const wx = sx * (hb + 0.11);
+    p.add(new THREE.CylinderGeometry(0.06, 0.06, 0.2, 6).rotateZ(Math.PI / 2), wx, deck - 0.05, 0, P.iron);
+    for (let k = 0; k < 6; k++) { const an = k / 6 * Math.PI * 2; p.add(new THREE.BoxGeometry(0.18, 0.03, 0.09).rotateX(an), wx, deck - 0.05 + Math.cos(an) * 0.26, Math.sin(an) * 0.26, P.plankD); }
+    p.add(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), wx, deck - 0.05, 0, flag ? 0x3a1e1a : P.tar);
+    p.add(new THREE.TorusGeometry(0.36, 0.018, 4, 10, Math.PI).rotateY(Math.PI / 2), sx * (hb + 0.23), deck - 0.05, 0, flag ? P.gold : P.rust);
+    skull(p, sx * (hb + 0.235), deck + 0.07, 0, sx, 1.3);
+  }
+  // l'ancre à la joue de l'étrave, le gouvernail
+  const ax = beam(L, B, L / 2 - 0.4, deck - 0.2) + 0.012;
+  p.box(0.02, 0.16, 0.02, ax, deck - 0.3, L / 2 - 0.4, P.iron);
+  p.add(new THREE.TorusGeometry(0.06, 0.012, 3, 6, Math.PI).rotateZ(Math.PI), ax, deck - 0.29, L / 2 - 0.4, P.iron);
+  p.box(0.03, 0.5, 0.14, 0, -0.3, -L / 2 - 0.04, P.plankD);
+  // le rouf : des tôles dépareillées, leurs rivets, les fenêtres allumées des deux bords, les portes, le toit qui déborde
+  const hw = B * 0.62, hz = -0.15, hd = 1.0, hh = 0.3;
+  p.box(hw, hh, hd, 0, deck, hz, P.tin2);
+  for (const sx of [-1, 1]) {
+    for (let i = 0; i < 3; i++) p.box(0.008, hh * (0.4 + R(v, i + sx) * 0.4), 0.22, sx * (hw / 2 + 0.004), deck + 0.02 + R(v, i * 2 + sx) * 0.05, hz - 0.35 + i * 0.33, pick([P.rust, P.tin, P.rust2, P.iron], v + i + sx));
+    for (let i = 0; i < 4; i++) p.box(0.01, 0.08, 0.1, sx * (hw / 2 + 0.006), deck + 0.15, hz - 0.36 + i * 0.24, P.lamp, 0, true);
+  }
+  p.box(0.16, 0.22, 0.01, 0, deck, hz + hd / 2 + 0.004, P.plankD);
+  p.box(hw + 0.08, 0.035, hd + 0.08, 0, deck + hh, hz, P.iron);
+  // la passerelle vitrée sur le rouf, sa barre ; la rambarde du toit
+  p.box(0.46, 0.24, 0.34, 0, deck + hh + 0.035, 0.12, P.plankD);
+  p.box(0.4, 0.09, 0.01, 0, deck + hh + 0.16, 0.295, P.glass, 0, true);
+  for (const sx of [-1, 1]) p.box(0.01, 0.09, 0.24, sx * 0.232, deck + hh + 0.16, 0.12, P.glass, 0, true);
+  p.box(0.52, 0.03, 0.4, 0, deck + hh + 0.275, 0.12, P.tar2);
+  lamp(p, a, 0.18, deck + hh + 0.305, 0.26, 0.8);
+  for (const sx of [-1, 1]) rail(p, sx * (hw / 2 + 0.02), deck + hh + 0.035, hz - hd / 2, hz + hd / 2 - 0.4, 3, P.iron, 0.1);
+  // la cheminée : cerclée de rouille, sa coiffe noire, le sifflet et son tuyau de vapeur (deux cheminées sur le cuirassé)
+  for (const fz of two ? [STEAM_FUNNEL_Z, STEAM_FUNNEL_Z - 0.38] : [STEAM_FUNNEL_Z]) {
+    const fr = two ? 0.07 : 0.085;
+    p.cyl(fr, fr + 0.01, 1.05, 8, 0, deck + hh + 0.035, fz, P.iron);
+    for (const yy of [0.25, 0.6]) p.cyl(fr + 0.012, fr + 0.012, 0.05, 8, 0, deck + hh + 0.035 + yy, fz, P.rust);
+    p.cyl(fr + 0.02, fr + 0.005, 0.1, 8, 0, deck + hh + 1.0, fz, 0x161414);
+    p.cyl(fr + 0.006, fr + 0.006, 0.05, 8, 0, deck + hh + 0.8, fz, P.red);
+  }
+  tubeW(p, [0.1, deck + hh + 0.035, STEAM_FUNNEL_Z], [0.1, deck + hh + 0.85, STEAM_FUNNEL_Z + 0.02], 0.012, P.tin);
+  p.cyl(0.018, 0.012, 0.07, 5, 0.1, deck + hh + 0.85, STEAM_FUNNEL_Z + 0.02, P.gold);
+  // le canot retourné sur le toit du rouf, ses cales
+  const bz = hz - 0.3;
+  p.add(new THREE.SphereGeometry(0.1, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 3.2).rotateX(Math.PI), 0.1, deck + hh + 0.1, bz, P.plank);
+  for (const dz of [-0.15, 0.15]) p.box(0.24, 0.05, 0.03, 0.1, deck + hh + 0.035, bz + dz, P.plankD);
+  // le mât de misaine : la voile noire rapiécée sur sa corne, la hune et sa vigie, les étais ; le pavillon en tête
+  const mz = 1.0, mh = 1.55;
+  p.cyl(0.025, 0.032, mh, 6, 0, deck, mz, P.plankD);
+  tubeW(p, [0, deck + mh * 0.82, mz], [0, deck + mh * 0.55, mz - 0.62], 0.012, P.plankD);
+  tubeW(p, [0, deck + 0.25, mz], [0, deck + 0.22, mz - 0.6], 0.012, P.plankD);
+  const SAILS = [0x2e2a28, 0x3a3532, 0x26221f];
+  const sail: V3[] = [[0, deck + 0.28, mz - 0.04], [0, deck + mh * 0.8, mz - 0.04], [0, deck + mh * 0.56, mz - 0.6], [0, deck + 0.26, mz - 0.58]];
+  const pts: number[] = [];
+  for (const sgn of [1, -1]) { const ref: V3 = [sgn * 3, deck + 0.6, mz - 0.3]; tri(pts, sail[0], sail[1], sail[2], ref); tri(pts, sail[0], sail[2], sail[3], ref); }
+  mesh(p, pts, 0, 0, 0, pick(SAILS, v));
+  // les pièces rapiécées de toile brune et grise, et un trou (le ciel au travers : toile claire)
+  for (const sgn of [-1, 1]) {
+    p.box(0.004, mh * 0.16, 0.18, sgn * 0.004, deck + 0.45, mz - 0.2, pick([P.sailB, P.sailG], v));
+    p.box(0.004, 0.08, 0.07, sgn * 0.005, deck + 0.75, mz - 0.38, 0xb8c4c8);
+  }
+  p.cyl(0.13, 0.11, 0.04, 8, 0, deck + mh * 0.72, mz, P.plankD);
+  for (let k = 0; k < 6; k++) { const an = (k / 6) * Math.PI * 2; p.box(0.01, 0.08, 0.01, Math.cos(an) * 0.12, deck + mh * 0.72 + 0.04, mz + Math.sin(an) * 0.12, P.plankD); }
+  reaver(p, a, 0.03, mz, 0.4, deck + mh * 0.72 + 0.04, v + 7, 'one', ck);
+  tubeW(p, [0, deck + mh, mz], [0, deck + 0.3, L / 2 + 0.05], 0.005, P.rope, false, 3);
+  for (const sx of [-1, 1]) tubeW(p, [0, deck + mh * 0.7, mz], [sx * (hb - 0.02), deck, mz - 0.25], 0.004, P.rope, false, 3);
+  tubeW(p, [0, deck + mh * 0.95, mz], [0, deck + hh + 1.0, STEAM_FUNNEL_Z], 0.004, P.rope, false, 3);
+  lairFlag(p, 0, deck + mh, mz, 0.3, flag ? 1.3 : 1);
+  // le mât d'artimon à la poupe et son fanal (le vaisseau amiral : Coque-Noire y tient la poupe, le fanal sur la rambarde)
+  const az = -L / 2 + 0.35;
+  if (flag) lamp(p, a, hb * 0.6, deck + 0.1, az, 1.1);
+  else {
+    p.cyl(0.02, 0.026, 0.95, 6, 0, deck, az, P.plankD);
+    lamp(p, a, 0, deck + 0.95, az, 1.1);
+    tubeW(p, [0, deck + 0.9, az], [0, deck + hh + 0.9, STEAM_FUNNEL_Z], 0.004, P.rope, false, 3);
+  }
+  // le pont : la rambarde des deux bords, le tas de charbon, les tonneaux, les boulets, le butin derrière le rouf
+  for (const sx of [-1, 1]) deckRail(p, L, B, sx, deck - 0.04, -L / 2 + 0.25, L / 2 - 0.45, 8, P.iron);
+  for (let i = 0; i < 4; i++) p.add(new THREE.IcosahedronGeometry(0.05 + R(v, i + 20) * 0.03, 0), -0.16 + (i % 2) * 0.09, deck + 0.02 + (i > 1 ? 0.04 : 0), hz + hd / 2 + 0.12 + (i % 2) * 0.05, 0x1c1c1e, R(v, i) * 3);
+  for (let i = 0; i < 3; i++) p.cyl(0.05, 0.045, 0.12, 7, hb * 0.55, deck, 0.55 + i * 0.11, P.plankD);
+  for (let i = 0; i < 4; i++) p.sphere(0.024, -hb * 0.55 + (i % 2) * 0.05, deck + 0.024 + (i === 3 ? 0.04 : 0), 0.62 + (i > 1 ? 0.045 : 0), 0x24221f);
+  p.add(new THREE.TorusGeometry(0.05, 0.016, 4, 9).rotateX(Math.PI / 2), -hb * 0.45, deck + 0.016, 1.35, P.rope);
+  loot(p, a, 0, deck, -L / 2 + 0.85, v, 0.7);
+  // l'équipage : au canon, à la roue, au charbon, à la proue
+  reaver(p, a, hb * 0.6, -0.95, Math.PI / 2, deck, v, 'front', ck);
+  reaver(p, a, -0.2, hz + hd / 2 + 0.2, Math.PI, deck, v + 2, 'down', ck);
+  reaver(p, a, -0.1, 1.35, 0, deck, v + 1, 'down', ck, 0.25);
+  reaver(p, a, 0.05, 0.12, 0, deck + hh + 0.035, v + 3, 'one', ck);
+}
+
+/**
+ * La vedette des Écumeurs (Moderne), un bateau de contrebandiers : la coque rouillée bandée de noir et de rouge, coulures de
+ * rouille, la tête de mort peinte à l'étrave, les pneus pour défenses ; la cabine et la timonerie vitrée, le mât radar et
+ * ses antennes, le projecteur ; la mitrailleuse sous son bouclier à l'avant ; à l'arrière la cargaison de contrebande (deux
+ * conteneurs sanglés, une bâche, des fûts), le mât de charge, le canot pneumatique et son moteur hors-bord ; l'équipage
+ */
+function smuggler(p: Parts, a: number, v: number, L: number, B: number, deck: number, flag: boolean, ck: number) {
+  const hb = B / 2;
+  // la coque : le bandeau noir sous le plat-bord, le liseré rouge (doré sur le navire de Coque-Noire), les coulures
+  for (const sx of [-1, 1]) {
+    strake(p, L, B, sx, deck - 0.15, -L * 0.45, L * 0.44, 0.11, P.flag, 0.006);
+    strake(p, L, B, sx, deck - 0.18, -L * 0.45, L * 0.44, 0.022, flag ? P.gold : P.red, 0.01);
+    for (let i = 0; i < 6; i++) { const z = -1.3 + i * 0.45 + R(v, i + 9) * 0.1, h = 0.06 + R(v, i + sx * 4) * 0.08; p.box(0.014, h, 0.025, sx * (beam(L, B, z, deck - 0.2 - h / 2) + 0.008), deck - 0.19 - h, z, P.rust2); }
+    skull(p, sx * (beam(L, B, 1.0, deck - 0.1) + 0.012), deck - 0.1, 1.0, sx, 1.1);
+  }
+  // les pneus en guise de défenses
+  for (let i = 0; i < 4; i++) { const z = -1.0 + Math.floor(i / 2) * 0.9; p.add(new THREE.TorusGeometry(0.08, 0.035, 4, 8).rotateY(Math.PI / 2), (i % 2 ? 1 : -1) * (beam(L, B, z, deck - 0.2) + 0.04), deck - 0.2, z, 0x2a2a2a); }
+  // la cabine, ses fenêtres allumées, sa porte ; la timonerie vitrée tout autour ; le toit
+  const cw = B * 0.64, cz = -0.05, cd = 1.0, ch = 0.34;
+  p.box(cw, ch, cd, 0, deck, cz, pick([P.tin2, P.tin], v));
+  for (const sx of [-1, 1]) {
+    for (let i = 0; i < 3; i++) p.box(0.01, 0.07, 0.14, sx * (cw / 2 + 0.006), deck + 0.17, cz - 0.3 + i * 0.25, P.lamp, 0, true);
+    p.box(0.008, ch * 0.6, 0.25, sx * (cw / 2 + 0.004), deck + 0.03, cz + 0.32, pick([P.rust, P.rust2], v + sx));
+  }
+  p.box(0.15, 0.24, 0.01, 0, deck, cz - cd / 2 - 0.004, P.iron);
+  p.box(cw * 0.9, 0.2, 0.5, 0, deck + ch, cz + 0.2, P.tin);
+  p.box(cw * 0.84, 0.11, 0.01, 0, deck + ch + 0.06, cz + 0.455, P.glass, 0, true);
+  for (const sx of [-1, 1]) p.box(0.01, 0.11, 0.4, sx * (cw * 0.45 + 0.006), deck + ch + 0.06, cz + 0.2, P.glass, 0, true);
+  p.box(cw * 0.96, 0.03, 0.62, 0, deck + ch + 0.2, cz + 0.22, P.iron);
+  p.box(cw * 0.9, 0.025, cd * 0.45, 0, deck + ch, cz - 0.27, P.iron);
+  // le mât radar : treillis, barre tournante, antennes, la corne de brume, le projecteur ; le pavillon en tête
+  const rz = cz + 0.1, ry0 = deck + ch + 0.23;
+  for (const [dx, dz] of [[-0.08, -0.06], [0.08, -0.06], [0, 0.07]]) tubeW(p, [dx, ry0, rz + dz], [0, ry0 + 0.7, rz], 0.01, P.iron, false, 4);
+  for (const t of [0.25, 0.5]) p.cyl(0.07 * (1 - t), 0.07 * (1 - t), 0.012, 6, 0, ry0 + 0.7 * t, rz, P.iron);
+  p.box(0.36, 0.04, 0.05, 0, ry0 + 0.7, rz, P.iron);
+  p.cyl(0.02, 0.02, 0.05, 5, 0, ry0 + 0.66, rz, P.tin2);
+  for (const sx of [-1, 1]) tubeW(p, [sx * 0.2, ry0, cz + 0.4], [sx * 0.22, ry0 + 0.55, cz + 0.42], 0.004, P.iron, false, 3);
+  p.sphere(0.06, -0.15, ry0 + 0.05, cz - 0.05, P.bone, 1);
+  p.add(new THREE.CylinderGeometry(0.05, 0.035, 0.08, 7).rotateX(Math.PI / 2), 0.16, ry0 + 0.05, cz + 0.5, P.tin);
+  p.add(new THREE.CircleGeometry(0.045, 7), 0.16, ry0 + 0.05, cz + 0.545, P.lamp, 0, true);
+  lairFlag(p, 0, ry0 + 0.72, rz, 0.25, 0.9);
+  lamp(p, a, 0, ry0 + 0.72, rz + 0.06, 0.7);
+  // à l'avant : la mitrailleuse sur son affût, son bouclier, la caisse de munitions ; le guindeau et l'ancre
+  const gz = 1.15;
+  p.cyl(0.05, 0.07, 0.12, 6, 0, deck, gz, P.iron);
+  p.add(new THREE.CylinderGeometry(0.018, 0.018, 0.4, 5).rotateX(Math.PI / 2), 0, deck + 0.17, gz + 0.12, P.iron);
+  p.box(0.06, 0.06, 0.16, 0, deck + 0.13, gz - 0.02, P.iron);
+  p.box(0.3, 0.16, 0.02, 0, deck + 0.1, gz + 0.06, pick([P.tin2, P.rust], v), 0, false);
+  p.box(0.12, 0.07, 0.08, 0.15, deck, gz - 0.2, 0x4a5a3a);
+  p.cyl(0.06, 0.06, 0.08, 7, 0, deck, gz + 0.38, P.iron);
+  tubeW(p, [0, deck + 0.04, gz + 0.42], [beam(L, B, L / 2 - 0.35) * 0.8, deck - 0.02, L / 2 - 0.35], 0.008, P.iron, false, 3);
+  // la rambarde de câble, ses chandeliers
+  for (const sx of [-1, 1]) deckRail(p, L, B, sx, deck - 0.04, -L / 2 + 0.3, L / 2 - 0.5, 7, P.tin2, 0.14);
+  // à l'arrière, la contrebande : deux conteneurs sanglés, une bâche sur des caisses, des fûts ; le mât de charge et son croc
+  const kz = -L / 2 + 0.85;
+  for (const [x, c] of [[-0.2, pick(CONT, v)], [0.2, pick(CONT, v + 2)]] as const) {
+    p.box(0.34, 0.26, 0.6, x, deck, kz, c);
+    for (let i = 0; i < 4; i++) p.box(0.35, 0.22, 0.01, x, deck + 0.02, kz - 0.25 + i * 0.167, new THREE.Color(c).multiplyScalar(0.75).getHex());
+    for (const dz of [-0.2, 0.2]) p.box(0.36, 0.272, 0.02, x, deck, kz + dz, P.rope);
+  }
+  p.add(new THREE.BoxGeometry(0.34, 0.18, 0.3).translate(0, 0.09, 0), 0.05, deck + 0.26, kz + 0.05, P.sailB, 0.2);
+  for (let i = 0; i < 3; i++) p.cyl(0.05, 0.05, 0.14, 7, -hb * 0.5 + i * 0.11, deck, kz + 0.45, pick([0x2f5f9e, P.red, 0x3f7a6a], v + i));
+  tubeW(p, [hb * 0.6, deck, kz + 0.45], [hb * 0.6, deck + 0.75, kz + 0.45], 0.02, P.rust);
+  tubeW(p, [hb * 0.6, deck + 0.2, kz + 0.45], [0.05, deck + 0.65, kz + 0.05], 0.014, P.rust);
+  tubeW(p, [0.05, deck + 0.65, kz + 0.05], [0.05, deck + 0.5, kz + 0.05], 0.004, P.rope, false, 3);
+  // le canot pneumatique sur le tableau arrière, son hors-bord (pas sur le navire de Coque-Noire, qui y tient la poupe)
+  if (!flag) {
+    const tz = -L / 2 + 0.12;
+    for (const sx of [-1, 1]) p.add(new THREE.CylinderGeometry(0.05, 0.05, 0.42, 6).rotateX(Math.PI / 2), sx * 0.16, deck + 0.05, tz, 0x3a3a40);
+    p.box(0.3, 0.02, 0.42, 0, deck + 0.01, tz, 0x2e2e34);
+    p.box(0.07, 0.14, 0.07, 0, deck + 0.04, tz - 0.24, 0x2a2a2e);
+  }
+  // le pot d'échappement de la cabine
+  p.cyl(0.03, 0.03, 0.28, 6, -cw * 0.3, deck + ch, cz - 0.4, P.rust);
+  p.cyl(0.04, 0.03, 0.04, 6, -cw * 0.3, deck + ch + 0.28, cz - 0.4, 0x161414);
+  // l'équipage : le tireur à la mitrailleuse, la vigie sur le toit, un homme à la cargaison, un autre qui fait les cent pas
+  reaver(p, a, 0, gz - 0.12, 0, deck, v, 'front', ck);
+  reaver(p, a, 0.12, cz - 0.3, 0.5, deck + ch + 0.025, v + 3, 'one', ck);
+  reaver(p, a, -hb * 0.6, kz + 0.45, Math.PI / 2, deck, v + 2, 'down', ck);
+  reaver(p, a, hb * 0.55, 0.65, 0, deck, v + 1, 'down', ck, 0.2);
 }
 
 /** La figure de proue : la tête de mort des Écumeurs, ou la sirène dorée du vaisseau amiral */
@@ -1001,7 +1214,7 @@ export function lairModel(p: Parts, kind: LairKind, a: number, v: number, w: num
 /** Les sommets des cheminées qui fument (coordonnées du lot) : la chaudière de la Grande Épave à l'Industriel */
 export function lairSmoke(kind: LairKind, a: number): V3[] {
   if (kind === 'hulk' && a === 3) return [[-0.45, 3.4, 0.9]];
-  if ((kind === 'ship' || kind === 'flagship') && a === 3) return [[0, 2.0, 0.15]];
+  if ((kind === 'ship' || kind === 'flagship') && a === 3) return [[0, 1.9, STEAM_FUNNEL_Z]];
   return [];
 }
 

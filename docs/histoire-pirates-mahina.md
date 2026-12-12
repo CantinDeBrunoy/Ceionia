@@ -209,7 +209,7 @@ L'ennemi prend la forme de notre troupe du même âge (`foeOf`) : seuls le dessi
 | Futuriste | exo-armure de ferraille rivetée, néon vert pâle | canon à rivets sur l'épaule, masque de soudeur |
 
 ### Leurs navires
-Des **épaves rafistolées** : brigantin rapiécé, vapeur de tôle à roues, vedettes rouillées, hydroglisseurs de ferraille (ceux du repaire sont déjà dessinés, `models/pirate.ts`). La caravelle et le boutre aux voiles noires d'aujourd'hui (`pirateLook`) deviennent le brigantin rapiécé dans une partie mahina.
+Des **épaves rafistolées** : brigantin rapiécé, vapeur de tôle à roues, vedettes rouillées, hydroglisseurs de ferraille (ceux du repaire sont déjà dessinés, `models/pirate.ts`). La caravelle et le boutre aux voiles noires d'aujourd'hui (`pirateLook`) deviennent le brigantin rapiécé dans une partie mahina. Le vapeur et la vedette, trop nus aux essais de l'auteur (retours n° 9 et 9b, 12 déc. 2026), sont refaits en détail : le vapeur (`steamer`) avec ses roues à aubes sous des tambours peints d'une tête de mort, son rouf de tôles dépareillées, sa passerelle vitrée, sa cheminée cerclée de rouille (deux sur le cuirassé), sa misaine à voile noire rapiécée, ses sabords à canons, son canot, son charbon ; la vedette (`smuggler`) en bateau de contrebandiers, coque rouillée bandée de noir et de rouge, tête de mort à l'étrave, mitrailleuse sous bouclier, mât radar, conteneurs sanglés, fûts, mât de charge et canot pneumatique. Les pièces des flancs suivent la courbe de la coque (`beam`, `strake`, `deckRail`). Environ 3 900 et 2 500 triangles dans le repaire (budget du navire : 4 000). Planche : `verifs-mahina/planche-navires-pirates.png`.
 
 ## 7. Les textes et la musique
 
