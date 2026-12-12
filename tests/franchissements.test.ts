@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { World, N, setMapSize, SEA } from '../src/world/world';
 import { DECK_CLEAR, RAMP_IN, TORRENT_WATER, carriedGroups, deckProfile, findCrossings, nearestOnDeck } from '../src/world/crossings';
 import { RoadView } from '../src/render/roads';
+import { setCiv } from '../src/civ';
 import { Streams } from '../src/render/streams';
 
 /** Terrain plat de 48 cases à la hauteur `h` ; `carve(x, z)` renvoie la hauteur à donner au sommet (ou undefined) */
@@ -287,6 +288,20 @@ describe('franchissements : dessin', () => {
       if (age >= 2) expect(solidVerts(v)).not.toBe(last);
       last = solidVerts(v);
     }
+  });
+
+  it('les Mahina ont leurs ponts jusqu\'au Médiéval (troncs, bambou, planches), les mêmes ensuite', () => {
+    const w = streams([20]);
+    row(w, 10, 8, 34);
+    const built = (age: number) => { const v = new RoadView(w); v.rebuild(age, 0); return solidVerts(v); };
+    try {
+      const eu = [0, 1, 2, 3].map(built);
+      setCiv('polynesiens');
+      const ma = [0, 1, 2, 3].map(built);
+      for (const age of [0, 1, 2]) expect(ma[age], `âge ${age}`).not.toBe(eu[age]);
+      expect(new Set(ma.slice(0, 3)).size).toBe(3);
+      expect(ma[3]).toBe(eu[3]);
+    } finally { setCiv('europe'); }
   });
 
   it('une jonction sur l\'eau et une boucle de routes sur l\'eau se dessinent sans erreur', () => {
