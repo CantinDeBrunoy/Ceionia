@@ -62,7 +62,7 @@ Une diagonale en mode « Ligne » est donc un escalier ; le mode « Libre » tra
 ## Liens avec les autres systèmes
 - Habitants, charrettes, véhicules, secours : ne marchent que sur `w.road` ([habitants.md](habitants.md), [trafic.md](trafic.md)).
 - Placement : `canPlace` refuse une case de route (sauf lampadaire et porte de rempart), la case devant une porte est réservée au chemin ([placement-construction.md](placement-construction.md)).
-- Remparts : un pan saute les routes ; la porte les enjambe ([remparts.md](remparts.md)).
+- Remparts : un pan saute les routes ; la porte les enjambe, et une route se trace à travers une porte déjà posée (`canRoad` laisse passer la case d'une `gate`) ([remparts.md](remparts.md)).
 - Chemin de fer : voies séparées de `World.road` ([chemin-de-fer.md](chemin-de-fer.md)).
 - Eau : ponts, torrents sous la route ([eau-rivieres.md](eau-rivieres.md)).
 

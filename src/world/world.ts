@@ -1821,7 +1821,8 @@ export class World {
     // (archipel : pas de route hors de son île et de celle de l'allié ; aucun pont ne les relie, les ports suffisent)
     if (!this.inCells(cx, cz) || !this.playable(cx, cz)) return false;
     const k = this.ci(cx, cz);
-    if (this.occ[k]) return false;
+    // une porte de rempart laisse passer la route : c'est son rôle (on la pose aussi sur une rue, voir `canPlace`)
+    if (this.occ[k] && this.buildings.get(this.occ[k])?.kind !== 'gate') return false;
     // au-dessus d'une faille : un pont, d'un rebord à l'autre (voir `crossings.ts`)
     if (this.rift[k]) return true;
     if (this.decor[k]) return false;
