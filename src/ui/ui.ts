@@ -1525,7 +1525,7 @@ export class UI {
     for (const id of m.requires?.missions ?? []) {
       if (h.expeditions.state.done.includes(id)) continue;
       const r = MISSIONS.find((x) => x.id === id);
-      out.push(`<button class="go" data-goto="${id}">${r?.icon ?? '🧭'} ${tr('Réussir « {title} »', { title: r?.title ?? id })}</button>`);
+      out.push(`<button class="go" data-goto="${id}">${pic(r?.icon ?? '🧭', 18)} ${tr('Réussir « {title} »', { title: r?.title ?? id })}</button>`);
     }
     for (const k of m.requires?.kinds ?? []) {
       if (h.expeditions.hasFor(k, m.requires!.kinds!)) continue;
@@ -3221,7 +3221,8 @@ export class UI {
         card.className = 'expCard panel';
         card.innerHTML = `<i class="team"></i><b class="mi"></b><div class="grow"><div class="t"></div><small></small><div class="bar"><i></i></div></div><button class="dec" hidden title="${tr('Une décision vous attend')}" aria-label="${tr('Prendre la décision')}">${ic('alert', 18)}</button><button class="cam" title="${tr('La caméra suit l\'équipe')}" aria-label="${tr('Suivre l\'équipe à la caméra')}">${ic('eye', 18)}</button>`;
         ($('.team', card) as HTMLElement).style.background = hex(TEAM_COLORS[(a.id - 1) % TEAM_COLORS.length]);
-        $('.mi', card).textContent = a.m.icon;
+        // (le picto peint de la mission, comme ailleurs : l'émoji seul ne reste que sans picto)
+        $('.mi', card).innerHTML = pic(a.m.icon, 22);
         $('.t', card).textContent = a.m.title;
         const id = a.id;
         // l'œil suit l'équipe ; sur l'équipe suivie, il la lâche et ramène la vue au village
@@ -3256,7 +3257,7 @@ export class UI {
         list.insertBefore(card, $('#toasts'));
         this.incCards.set(i.key, card);
       }
-      $('.mi', card).textContent = i.icon;
+      $('.mi', card).innerHTML = pic(i.icon, 22);
       $('.t', card).textContent = i.title;
       $('small', card).textContent = i.status;
       ($('.bar i', card) as HTMLElement).style.width = `${Math.round(i.progress * 100)}%`;
