@@ -3,6 +3,7 @@ import { isTyping } from '../core/typing';
 import { armWhy, costText, fleetCap, harbored, shipCost, PER_PORT } from '../sim/fleet';
 import { tr, plural, nplural, getLang, setLang, colon, pct as pctText, LANGS, type Lang, bothOf, bothLangs, isEnglish } from '../i18n';
 import { ToolController, ToolId, SCULPT_TOOLS, VEG_TOOLS, SINGLE_TOOLS, RoadMode } from '../build/tools';
+import { expBanner } from './expBanner';
 import { type Civ, CIVS, CIV_NAME, CIV_OPEN, CIV_ORIGIN, MAHINA_AGES, currentCiv, mahinaIsNew } from '../civ';
 import { KINDS, KIND_ORDER, AGES, KindId, KindDef, SEASONS, BUILD_CATS, BUILD_SUBS, KIND_SUB, KIND_ALSO, BuildCat, sizeOf, hasDoor, UPGRADES, Building, lineOf } from '../build/catalog';
 import { rampartTower } from '../build/rampart';
@@ -2153,7 +2154,7 @@ export class UI {
       ${trouble ? `<small class="rbad">${ic('alert', 13, 2)} ${trouble}</small>` : ''}
       <div class="acts"><button data-r="undo" ${e.stops.length ? '' : 'disabled'}>${ic('undo', 15, 2)} ${tr('Retirer le dernier')}</button><button data-r="auto" ${points ? '' : 'disabled'} title="${tr('Retirer tous les points de passage : la voie se pose d’elle-même')}">${ic('restart', 15, 2)} ${tr('Tracé auto')}</button><button data-r="cancel">${ic('close', 15, 2)} ${tr('Annuler')} <kbd>${tr('Échap')}</kbd></button><button data-r="ok" class="primary" ${e.stops.length >= 2 && !trouble ? '' : 'disabled'}>${ic('check', 15, 2)} ${tr('Valider')} <kbd>${tr('Entrée')}</kbd></button></div>`;
     // le paysage de l'âge du village derrière le titre, comme les fenêtres des expéditions
-    box.style.setProperty('--exp-banner', `url(./expeditions/banniere-${Math.max(0, Math.min(5, h.sim.age))}.webp)`);
+    box.style.setProperty('--exp-banner', `url(${expBanner(h.sim.age, currentCiv())})`);
     box.querySelectorAll<HTMLButtonElement>('[data-r]').forEach((b) => (b.onclick = () => {
       const r = b.dataset.r;
       if (r === 'undo') h.railUndo(); else if (r === 'auto') h.railAuto(); else if (r === 'ok') h.railFinish(); else h.railCancel();
@@ -2174,7 +2175,7 @@ export class UI {
       <small>${tr(e.stops.length < 2 ? 'Cliquez un producteur, un atelier ou une maison à {r} cases au plus de la centrale.' : 'Cliquez d’autres bâtiments pour prolonger la ligne ({r} cases au plus entre deux), ou validez.', { r: POWER_SPAN })} ${tr('Recliquer le dernier le retire.')}</small>
       <small class="rtip">${ic('bulb', 13, 2)} ${tr('Bâtiments alimentés : {n} sur {max}. Raccordés, les producteurs font +{p} %, les ateliers +{c} %, les maisons gagnent un peu de bien-être.', { n: load, max: cap, p: Math.round(POWER_BONUS * 100), c: Math.round(POWER_CRAFT * 100) })}</small>
       <div class="acts"><button data-r="undo" ${e.stops.length > 1 ? '' : 'disabled'}>${ic('undo', 15, 2)} ${tr('Retirer le dernier')}</button><button data-r="cancel">${ic('close', 15, 2)} ${tr('Annuler')} <kbd>${tr('Échap')}</kbd></button><button data-r="ok" class="primary" ${e.stops.length >= 2 ? '' : 'disabled'}>${ic('check', 15, 2)} ${tr('Valider')} <kbd>${tr('Entrée')}</kbd></button></div>`;
-    box.style.setProperty('--exp-banner', `url(./expeditions/banniere-${Math.max(0, Math.min(5, h.sim.age))}.webp)`);
+    box.style.setProperty('--exp-banner', `url(${expBanner(h.sim.age, currentCiv())})`);
     box.querySelectorAll<HTMLButtonElement>('[data-r]').forEach((b) => (b.onclick = () => {
       const r = b.dataset.r;
       if (r === 'undo') h.powerUndo(); else if (r === 'ok') h.powerFinish(); else h.powerCancel();
@@ -3289,7 +3290,7 @@ export class UI {
   preloadArt() {
     const age = Math.max(0, Math.min(5, this.host.sim.age));
     const ms = this.host.expeditions.list(age).filter((m) => m.age === age);
-    preloadPics([...popupPics(), `./expeditions/banniere-${age}.webp`,
+    preloadPics([...popupPics(), expBanner(age, currentCiv()),
       ...ms.map((m) => (MISSION_DIO.has(m.id) ? dioSrc(m.id) : missionArt(m).src)).filter((s): s is string => !!s)]);
   }
 
@@ -3373,10 +3374,10 @@ export class UI {
       <section data-sec="blason" class="blTab" ${tab === 'blason' ? '' : 'hidden'}>
         <div class="blHead"><div><b>${tr('Le blason du village')}</b><small>${tr('Il flotte sur vos tours, vos navires et vos bannières, et vos troupes en portent les couleurs.')}</small></div><button type="button" data-rand>${ic('dice', 16, 2)}${tr('Au hasard')}</button></div>
         ${blasonPickerHtml()}
-      </section>`);    // le paysage de l'en-tête suit l'âge du village (public/expeditions/banniere-{âge}.webp)
+      </section>`);    // le paysage de l'en-tête suit l'âge du village (`expBanner` : celui des Mahina dans leur partie)
     // l'onglet Blason : chaque clic change le blason du village (sauvé, tout le jeu se teint aussitôt)
     bindBlasonPicker($('[data-sec="blason"]', ov), h.world.blason, (b) => h.setBlason(b), { name: h.world.isleName, change: (n) => h.setIsleName(n) });
-    $('.expModal', ov).style.setProperty('--exp-banner', `url(./expeditions/banniere-${Math.max(0, Math.min(5, age))}.webp)`);
+    $('.expModal', ov).style.setProperty('--exp-banner', `url(${expBanner(age, currentCiv())})`);
 
     // la barre : un filtre montre les missions (toutes, légendaires), l'équipement et le chemin de fer leur section
     // le filtre en cours et la recherche (le titre de la mission, en français comme en anglais, sans accents)
@@ -3496,7 +3497,7 @@ export class UI {
     const head = `${EXP_EMBLEM}<span class="exTitle"><span>${tr('Lancer une expédition')}</span><small>${tr('Envoyez votre équipe explorer de nouveaux territoires.')}</small></span>`;
     const { ov, close } = modal(this.root, 'sendModal', head, `<div class="sendBody">${body()}</div>`, () => clearInterval(iv));
     // le paysage de l'âge du village dans l'en-tête, comme la fenêtre des expéditions
-    $('.sendModal', ov).style.setProperty('--exp-banner', `url(./expeditions/banniere-${Math.max(0, Math.min(5, h.sim.age))}.webp)`);
+    $('.sendModal', ov).style.setProperty('--exp-banner', `url(${expBanner(h.sim.age, currentCiv())})`);
     const root = $('.sendBody', ov);
     // une pièce fabriquée, une équipe partie ou de retour, la réserve qui bouge : les choix se redessinent ; la barre de
     // fabrication avance en continu
