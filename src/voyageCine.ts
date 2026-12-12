@@ -16,7 +16,9 @@
  */
 import type { Civ } from './civ';
 
-export type VoyShot = 'horizon' | 'orient' | 'asie' | 'fleets' | 'home';
+import { pirateTale } from './sim/tale';
+
+export type VoyShot = 'horizon' | 'orient' | 'asie' | 'fleets' | 'home' | 'lair' | 'cove';
 export interface VoyPlan { id: VoyShot; dur: number }
 
 /** Un film de la traversée : ses fichiers (WebM puis MP4), sa durée (s) et ses bandeaux, au temps de la vidéo */
@@ -66,6 +68,19 @@ export const VOY_ACT2: readonly VoyPlan[] = [
   { id: 'fleets', dur: 7 },
   { id: 'home', dur: 4.5 },
 ];
+/**
+ * Le survol d'une partie de l'île des pirates (`docs/histoire-pirates-mahina.md`, vague 6) : le repaire des Écumeurs vu de
+ * haut, la crique au ras de l'eau, depuis sa passe, l'île des Septi, puis le retour. Pas de plan des deux flottes : les
+ * Écumeurs et les Septi ne s'affrontent pas en mer, ils pillent et ils subissent
+ */
+export const VOY_ACT2_PIRATES: readonly VoyPlan[] = [
+  { id: 'lair', dur: 7 },
+  { id: 'cove', dur: 6.5 },
+  { id: 'asie', dur: 7 },
+  { id: 'home', dur: 4.5 },
+];
+/** Le survol de la partie : celui de l'île des pirates, ou celui des deux îles rivales */
+export const voyAct = (): readonly VoyPlan[] => (pirateTale() ? VOY_ACT2_PIRATES : VOY_ACT2);
 export const actTotal = (plan: readonly VoyPlan[]) => plan.reduce((s, p) => s + p.dur, 0);
 
 /** Les bandeaux du survol : à quel moment du plan (s) ils paraissent, combien de temps ils restent ; textes français */
@@ -74,6 +89,12 @@ export const VOY_CAPTIONS: { shot: VoyShot; at: number; dur: number; text: strin
   { shot: 'orient', at: 0.9, dur: 5.4, text: 'Une île de sable et de palmiers', sub: 'Sa mosquée, son port, tout un peuple' },
   { shot: 'asie', at: 0.9, dur: 5.4, text: 'Une île verte aux pitons rocheux', sub: 'Sa pagode, ses jonques, un autre peuple' },
   { shot: 'fleets', at: 0.9, dur: 5.4, text: 'Deux peuples, deux flottes', sub: 'Une vieille rivalité les oppose' },
+];
+/** Les bandeaux du survol de l'île des pirates (le plan `asie` y montre l'île des Septi) */
+export const VOY_CAPTIONS_PIRATES: typeof VOY_CAPTIONS = [
+  { shot: 'lair', at: 0.9, dur: 5.4, text: 'Une île de falaises grises', sub: 'Le repaire des Écumeurs, et leur Grande Épave' },
+  { shot: 'cove', at: 0.8, dur: 5, text: 'Une crique fermée par les rochers', sub: 'Leurs navires y guettent la passe' },
+  { shot: 'asie', at: 0.9, dur: 5.4, text: 'Une île verte, son lagon et sa chute', sub: 'Les Septi, un peuple de pêcheurs' },
 ];
 /** Le bandeau de l'attente (le film fini, la brume tient tant que le monde se prépare) */
 export const VOY_WAIT = { text: 'Au-delà de la brume…', sub: 'le monde s’agrandit' };
@@ -102,8 +123,9 @@ export function voyShotAt(plan: readonly VoyPlan[], t: number): { shot: VoyShot;
 /** Le bandeau visible à l'instant t du survol (il apparaît et s'efface en douceur), ou null */
 export function voyCaptionAt(plan: readonly VoyPlan[], t: number): { text: string; sub?: string; alpha: number } | null {
   let t0 = 0;
+  const caps = plan === VOY_ACT2_PIRATES ? VOY_CAPTIONS_PIRATES : VOY_CAPTIONS;
   for (const p of plan) {
-    for (const c of VOY_CAPTIONS) {
+    for (const c of caps) {
       if (c.shot !== p.id) continue;
       const s = t - (t0 + c.at);
       if (s >= 0 && s < c.dur) return { text: c.text, sub: c.sub, alpha: Math.min(1, s / 0.6, (c.dur - s) / 0.6) };
@@ -118,12 +140,12 @@ export function voyCaptionAt(plan: readonly VoyPlan[], t: number): { text: strin
  * `VOY_LIFT` secondes (`fromMist` : on sort du film ; sinon, partie rechargée autrement, un fondu au noir ouvre le survol),
  * puis un fondu au noir à chaque coupe
  */
-export function voyVeilAt(t: number, fromMist = true): { mist: number; black: number } {
+export function voyVeilAt(t: number, fromMist = true, plan: readonly VoyPlan[] = VOY_ACT2): { mist: number; black: number } {
   const mist = fromMist ? Math.max(0, 1 - t / VOY_LIFT) : 0;
   let black = fromMist ? 0 : Math.max(0, 1 - t / VOY_DIP);
   let t0 = 0;
-  for (let i = 0; i < VOY_ACT2.length - 1; i++) {
-    t0 += VOY_ACT2[i].dur;
+  for (let i = 0; i < plan.length - 1; i++) {
+    t0 += plan[i].dur;
     const d = Math.abs(t - t0);
     if (d < VOY_DIP) black = Math.max(black, 1 - d / VOY_DIP);
   }

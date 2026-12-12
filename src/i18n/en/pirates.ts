@@ -161,4 +161,11 @@ registerDict('pirates', {
   "Pour débarquer plus tard : le bouton des Peuples, ou la condition « la guerre contre les Écumeurs ».": "To land later: the Peoples button, or the “war against the Reavers” condition.",
   "La bataille du repaire est gagnée": "The battle of the den is won",
   "La bataille du repaire attendra": "The battle of the den will wait",
+  // le survol d'arrivée (vague 6)
+  "Une île de falaises grises": "An island of grey cliffs",
+  "Le repaire des Écumeurs, et leur Grande Épave": "The Reavers' den, and their Great Wreck",
+  "Une crique fermée par les rochers": "A cove shut in by rocks",
+  "Leurs navires y guettent la passe": "Their ships lie in wait for the channel",
+  "Une île verte, son lagon et sa chute": "A green island, its lagoon and its waterfall",
+  "Les Septi, un peuple de pêcheurs": "The Septi, a people of fishermen",
 });
