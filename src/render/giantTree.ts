@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { World, N, GIANT_R } from '../world/world';
-import { giantCenter } from '../world/giantTree';
+import { giantCenter, giantUphill } from '../world/giantTree';
 import { Simplex } from '../world/noise';
 import { hash2, smoothstep, clamp, lerp } from '../core/rng';
 import { SeasonState } from './season';
@@ -428,12 +428,15 @@ export class GiantTreeView {
     for (let a = 0; a < 8; a++) lo = Math.min(lo, w.hAt(this.cx + Math.cos(a * 0.785) * 0.9, this.cz + Math.sin(a * 0.785) * 0.9));
     this.by = Math.min(lo, w.hAt(this.cx, this.cz));
     // la trouée : du côté le plus dégagé (le plus de cases libres où lancer), toujours la même pour une même place
-    let bestA = 0, bestN = -1;
+    // (la chute d'eau : la falaise dos à la montée, s'il y en a une, et la trouée vers l'aval)
+    const up = falls ? giantUphill(w, this.cx, this.cz) : null, down = up && up.rise > 0.4 ? up.a + Math.PI : null;
+    let bestA = 0, bestN = -Infinity;
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * TAU + 0.2;
       let n = 0;
       for (let d = 3.6; d <= 6; d += 0.6) for (let s = -0.6; s <= 0.6; s += 0.3) if (this.free(this.cx + Math.cos(a + s) * d, this.cz + Math.sin(a + s) * d)) n++;
       n += hash2(w.giant, i, 101);
+      if (down !== null) n += 20 * Math.cos(a - down);
       if (n > bestN) { bestN = n; bestA = a; }
     }
     this.gap = bestA;

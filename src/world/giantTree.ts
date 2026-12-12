@@ -57,6 +57,27 @@ export function giantFits(w: World, cx: number, cz: number): boolean {
   return true;
 }
 
+/**
+ * La montée la plus forte autour de (x, z), au-delà de l'emprise (de 4,5 à 6,5 cases) : son angle et ce qu'elle gagne de
+ * hauteur. La chute d'eau des Mahina s'adosse à une pente de l'île, falaise vers l'amont (retour de l'auteur, 12 déc. 2026)
+ */
+export function giantUphill(w: World, x: number, z: number): { a: number; rise: number } {
+  // (les hauteurs des cases, pas le relief affiché : à la génération, il n'est pas encore calculé)
+  const h = (px: number, pz: number) => { const cx = Math.floor(px), cz = Math.floor(pz); return w.inCells(cx, cz) ? w.cellAvg(cx, cz) : 0; };
+  const h0 = h(x, z);
+  let a = 0, rise = -Infinity;
+  for (let i = 0; i < 16; i++) {
+    const t = (i / 16) * Math.PI * 2;
+    let s = 0;
+    for (const d of [4.5, 5.5, 6.5]) s += h(x + Math.cos(t) * d, z + Math.sin(t) * d);
+    if (s / 3 - h0 > rise) { rise = s / 3 - h0; a = t; }
+  }
+  return { a, rise };
+}
+
+/** La chute d'eau (partie mahina, ou île de lagon) plutôt que le camphrier */
+const fallsHere = (w: World) => w.civ === 'polynesiens' || w.carte === 'lagon';
+
 /** Note d'une place (plus petite : meilleure) : une prairie dégagée, plate, loin du village mais pas au bout du monde */
 function score(w: World, cx: number, cz: number, home: [number, number]): number {
   let wood = 0, rough = 0;
@@ -68,7 +89,9 @@ function score(w: World, cx: number, cz: number, home: [number, number]): number
     }
   const far = Math.hypot(cx + 0.5 - home[0], cz + 0.5 - home[1]);
   // (une lisière à quelques cases ne gêne pas : c'est même joli ; une forêt tout autour, si)
-  return Math.max(0, wood - 12) * 0.6 + rough * 1.5 + Math.max(0, far - GIANT_FAR_MAX) * 0.3 + hash2(cx, cz, w.seed + 1951) * 6;
+  // (la chute d'eau : une place au pied d'une pente, qui monte d'au moins une hauteur derrière elle)
+  const slope = fallsHere(w) ? Math.min(1.2, Math.max(0, giantUphill(w, cx + 0.5, cz + 0.5).rise - 0.15)) * 20 : 0;
+  return Math.max(0, wood - 12) * 0.6 + rough * 1.5 - slope + Math.max(0, far - GIANT_FAR_MAX) * 0.3 + hash2(cx, cz, w.seed + 1951) * 6;
 }
 
 /**
