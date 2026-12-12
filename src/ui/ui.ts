@@ -603,8 +603,8 @@ export function confirmBox(root: HTMLElement, message: string, ok = 'Confirmer')
   });
 }
 
-/** Les boutons de choix de l'âge de départ (bac à sable) : `data-a` porte l'âge, `aria-pressed` celui qui est choisi */
-const ageButtons = (cls: string, pick: number) => AGES.map((a, i) => `<button type="button" class="${cls}" data-a="${i}" aria-pressed="${i === pick}"><span class="ageNm">${a.name}</span></button>`).join('');
+/** Les boutons de choix de l'âge de départ (bac à sable) : `data-a` porte l'âge, `aria-pressed` celui qui est choisi, les noms du peuple `civ` */
+const ageButtons = (cls: string, pick: number, civ: Civ) => AGES.map((_, i) => `<button type="button" class="${cls}" data-a="${i}" aria-pressed="${i === pick}"><span class="ageNm">${ageNameOf(i, civ)}</span></button>`).join('');
 /**
  * Le choix du peuple d'une nouvelle partie (`src/civ.ts`) : une rangée de boutons (`data-c`), sous le titre « Peuple ». Au bac
  * à sable seulement, tant que `CIV_OPEN` est faux. Le nom des âges des boutons voisins (`[data-a]`) suit le peuple choisi
@@ -638,7 +638,7 @@ export function chooseDifficulty(root: HTMLElement, opts: { current?: Difficulty
     ov.style.zIndex = '40';
     ov.innerHTML = `<div class="modal panel diffpick"><div class="mtitle"><h3>${ic('target', 22)} ${T.choose}</h3></div><p class="hint">${T.chooseSub}</p>
       <div class="diffs">${DIFFICULTIES.map((d) => `<button class="diff ${d}" data-d="${d}" aria-pressed="${d === pick}"><b>${ic(T.icon[d], 30, 1.6)}</b><strong>${T.name[d]}</strong><em>${T.tagline[d]}</em><ul>${T.points[d].map((x) => `<li>${x}</li>`).join('')}</ul></button>`).join('')}</div>
-      <div class="pickAges" ${pick === 'sandbox' ? '' : 'hidden'}>${civRow(civ)}<span>${T.startAge}</span><div class="ageBtns">${ageButtons('ageBtn', age)}</div></div>
+      ${CIV_OPEN ? civRow(civ) : ''}<div class="pickAges" ${pick === 'sandbox' ? '' : 'hidden'}>${CIV_OPEN ? '' : civRow(civ)}<span>${T.startAge}</span><div class="ageBtns">${ageButtons('ageBtn', age, civ)}</div></div>
       ${opts.note ? `<p class="hint warn">${ic('alert', 14, 2)}${opts.note}</p>` : ''}
       <div class="row foot"><span class="grow"></span><button data-r="0">${T.cancel}</button><button data-r="1" class="active">${opts.ok ?? T.start}</button></div></div>`;
     const done = (r: { d: Difficulty; age: number; civ: Civ } | null) => { ov.remove(); resolve(r); };
@@ -4425,7 +4425,8 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
   const play = async () => {
     const d = pick;
     // bac à sable : l'âge où la partie commence, d'abord
-    const got = d === 'sandbox' ? await pickAge(root) : { age: 0, civ: 'europe' as Civ };
+    // hors bac à sable, le peuple seul, quand son choix est ouvert à tous (`CIV_OPEN`)
+    const got = d === 'sandbox' ? await pickAge(root) : CIV_OPEN ? await pickPeople(root) : { age: 0, civ: 'europe' as Civ };
     if (got === null) return;
     const { age, civ } = got;
     // hors bac à sable, toujours le prologue guidé : le joueur qui n'en veut pas fait « Passer le tutoriel » (demande de
@@ -4564,6 +4565,16 @@ function pickAge(root: HTMLElement): Promise<{ age: number; civ: Civ } | null> {
       `<p class="hint">${DIFF_TEXT.points.sandbox[0]}</p>${civRow(civ)}<div class="ageBtns">${btns}</div>`, () => resolve(got));
     bindCivRow(ov, (c) => { civ = c; });
     ov.querySelectorAll<HTMLButtonElement>('.ageBtn').forEach((b) => (b.onclick = () => { got = { age: +b.dataset.a!, civ }; close(); }));
+  });
+}
+/** Hors bac à sable, quand le choix est ouvert à tous : le peuple de la nouvelle partie ; null si le joueur renonce */
+function pickPeople(root: HTMLElement): Promise<{ age: number; civ: Civ } | null> {
+  return new Promise((resolve) => {
+    let got: { age: number; civ: Civ } | null = null, civ: Civ = 'europe';
+    const { ov, close } = menuPop(root, 'agePick civPick', 'tutoriel', tr('Votre peuple'),
+      `<p class="hint">${tr('Chaque peuple bâtit à sa façon. Le choix vaut pour toute la partie.')}</p>${civRow(civ)}<div class="popFoot"><button type="button" data-ok>${ic('play', 15, 2)}${tr('Jouer')}</button></div>`, () => resolve(got));
+    bindCivRow(ov, (c) => { civ = c; });
+    $('[data-ok]', ov).onclick = () => { got = { age: 0, civ }; close(); };
   });
 }
 export type { SaveData };

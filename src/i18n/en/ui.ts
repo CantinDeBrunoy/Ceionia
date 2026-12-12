@@ -71,6 +71,8 @@ registerDict('ui', {
   'Arcologies, maglev et fusées': 'Arcologies, maglev and rockets',
   // les peuples jouables (src/civ.ts) et les âges des Mahina
   'Peuple': 'People', 'Europe': 'Europe', 'Les Ceioniens': 'The Ceionians', 'Les Mahina': 'The Mahina', 'Polynésie': 'Polynesia', 'Nouveau': 'New',
+  'Votre peuple': 'Your people',
+  'Chaque peuple bâtit à sa façon. Le choix vaut pour toute la partie.': 'Each people builds in its own way. The choice holds for the whole game.',
   'Les Premiers Rivages': 'The First Shores', 'L’Âge des Grands Voyages': 'The Age of Great Voyages', 'Le Temps des Chefferies': 'The Time of Chiefdoms',
   'L’Âge de la Vapeur': 'The Age of Steam', 'Le Temps des Lagons': 'The Time of Lagoons', 'Les Cités-Récifs': 'The Reef Cities',
   'Pirogues et fare de palmes': 'Canoes and palm fare',

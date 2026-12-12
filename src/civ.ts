@@ -16,10 +16,10 @@ export const CIV_NAME: Record<Civ, string> = { europe: 'Les Ceioniens', polynesi
 export const CIV_ORIGIN: Record<Civ, string> = { europe: 'Europe', polynesiens: 'Polynésie' };
 
 /**
- * Le choix du peuple s'ouvre à tous dans la fenêtre de la nouvelle partie quand les vagues 1 à 3 des Mahina sont faites
- * (décision de l'auteur, 11 déc. 2026). D'ici là, il n'existe qu'au bac à sable
+ * Le choix du peuple, ouvert à tous les modes (décision de l'auteur, 12 déc. 2026 : « oui on ouvre de partout »). Faux, il
+ * n'existerait qu'au bac à sable
  */
-export const CIV_OPEN = false;
+export const CIV_OPEN: boolean = true;
 
 /** Le peuple d'une partie neuve : celui choisi, au bac à sable seulement tant que son choix n'est pas ouvert à tous */
 export const peopleOf = (difficulty: string | undefined, civ: Civ): Civ => (difficulty === 'sandbox' || CIV_OPEN ? civ : 'europe');

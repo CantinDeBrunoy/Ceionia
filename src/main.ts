@@ -661,7 +661,7 @@ class Game implements UIHost {
         newWorld(w, mapId, mapDef(mapId)!.defaultSeed);
       }
     } else {
-      // le peuple joué : au bac à sable seulement, tant que son choix n'est pas ouvert à tous (`CIV_OPEN`, `peopleOf`)
+      // le peuple joué : celui choisi (au bac à sable seulement si `CIV_OPEN` est faux, `peopleOf`)
       const people = peopleOf(difficulty, civ);
       // une carte de 384 : l'archipel (version 4) ; sinon le continent seul, ou l'île de lagon d'une partie mahina (vague 11)
       newWorld(w, mapId, seed ?? newSeed(), N >= ARCH_N ? GEN_ARCH : GEN, people === 'polynesiens' ? 'lagon' : 'continent');

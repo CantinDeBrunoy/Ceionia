@@ -3,7 +3,8 @@ import { existsSync } from 'fs';
 import { OPEN_FILM, OPEN_FILM_MAHINA, OPEN_LIVE_CAPTION, openFilmsFor, openFilmCaptionAt, openFallbackPlan } from '../src/openingCine';
 import { VOY_FILM, VOY_FILM_MAHINA, VOY_WAIT, voyFilmsFor, voyFilmCaptionAt } from '../src/voyageCine';
 import { fetchFirstFilm, filmChain, notFilm } from '../src/ui/filmLoad';
-import { peopleOf } from '../src/civ';
+import { CIV_OPEN, peopleOf } from '../src/civ';
+import { DIFFICULTIES } from '../src/sim/difficulty';
 import { tr, setLang } from '../src/i18n';
 import '../src/i18n/en';
 
@@ -90,8 +91,9 @@ describe('les cinématiques des Mahina : le film du peuple', () => {
     } finally { globalThis.fetch = real; }
   });
 
-  it('le peuple d’une partie neuve : choisi au bac à sable, l’Europe ailleurs tant que le choix n’est pas ouvert', () => {
-    expect(peopleOf('sandbox', 'polynesiens')).toBe('polynesiens');
+  it('le peuple d’une partie neuve : celui choisi, dans tous les modes (ouvert le 12 déc. 2026)', () => {
+    expect(CIV_OPEN).toBe(true);
+    for (const d of DIFFICULTIES) expect(peopleOf(d, 'polynesiens'), d).toBe('polynesiens');
     expect(peopleOf('normal', 'europe')).toBe('europe');
   });
 
