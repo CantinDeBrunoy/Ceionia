@@ -76,7 +76,7 @@ const TARO_GREEN = new THREE.Color(0x6fa452), TARO_SEASON = 0.22;
 /** L'eau des tarodières : brun-vert, un peu boueuse (sa teinte varie d'une case à l'autre), plus sombre en jachère */
 /** Le cran des terrasses de taro (hauteur d'une marche) */
 const TERRACE = 0.1;
-const PADDY_MUD = new THREE.Color(0xb2b27a), PADDY_GREEN = new THREE.Color(0x9ebe84), PADDY_FALLOW = new THREE.Color(0x8cae6a);
+const PADDY_SILT = new THREE.Color(0x6e6a42), PADDY_MUD = new THREE.Color(0xb2b27a), PADDY_GREEN = new THREE.Color(0x9ebe84), PADDY_FALLOW = new THREE.Color(0x8cae6a);
 const WHITE = new THREE.Color(1, 1, 1);
 /** Blé : 4 sillons par case, 4 touffes par sillon (grille monde continue d'une case à l'autre) */
 const WHEAT_DIV = 4;
@@ -419,6 +419,9 @@ export class VegView {
   private moundPole!: Layer;
   private paddy!: Layer;
   private dike!: Layer;
+  /** la tarodière : la boue sombre au pied des plants, les lentilles d'eau éparses */
+  private paddyMud!: Layer;
+  private duckweed!: Layer;
   private season: SeasonState | null = null;
   /** réglages de saison qui changent la forme ou le nombre des décors (et non leur teinte) : à leur dernière reconstruction */
   private builtSig = new Float32Array(10).fill(-1);
@@ -540,8 +543,11 @@ export class VegView {
     this.moundPole = layer([{ geo: moundGeo(true), mat: earth }, { geo: moundLeaves(), mat: this.taroMat }], { detail: true });
     // (l'eau, presque lisse : le soleil y brille un peu)
     const pool = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.05, metalness: 0 });
+    paddyWaterLife(pool);
     this.paddy = layer([{ geo: paddyWaterGeo(), mat: pool }], { shadow: false });
     this.dike = layer([{ geo: paddyDikeGeo(), mat: earth }], { shadow: false });
+    this.paddyMud = layer([{ geo: mudSpotGeo(), mat: earth }], { shadow: false, detail: true });
+    this.duckweed = layer([{ geo: duckweedGeo(), mat: earth }], { shadow: false, detail: true });
     this.plant = layer([{ geo: smoothBlobs([[0.07, 0, 0.045, 0, 0.72, 1]], false), mat: soft(false) }], { detail: true });
     this.blossom = layer([{ geo: new THREE.IcosahedronGeometry(0.035, 0).translate(0, 0.085, 0), mat: std(0xffffff) }], { shadow: false, detail: true });
     this.tuft = layer([{ geo: tuftGeo(), mat: this.tuftMat }], { shadow: false, detail: true });
@@ -1248,7 +1254,8 @@ export class VegView {
    * voisines au même niveau ne font qu'un bassin, sans diguette entre elles : une terrasse se lit comme une longue bande d'eau
    * qui suit la courbe de niveau. Une diguette ronde à crête d'herbe et son talus vert ne bordent que le champ et chaque marche
    * (côté haut). L'eau brun-vert, claire, brille. Les pieds laissent de l'eau libre : 7 en pleine saison, 4 dans une case
-   * jeune, et une case sur cinquante en jachère, verte de lentilles d'eau. Des touffes de joncs dans certains coins. Le bassin
+   * jeune, et une case sur cinquante en jachère, verte de lentilles d'eau. Le fond de l'eau a ses taches douces (`paddyWaterLife`), la boue
+   * sombre au pied des plants, des plaques de lentilles d'eau éparses. Des touffes de joncs dans certains coins. Le bassin
    * reste toute l'année (il gèle l'hiver), les pieds suivent la saison. Une décoration posée dans la case : pas de bassin, les
    * pieds poussent autour
    */
@@ -1269,6 +1276,11 @@ export class VegView {
         const px = cx + 0.12 + i * 0.07 + (fallow ? hash2(cx, cz, 1216 + i) * 0.5 : 0), pz = cz + 0.1 + (hash2(cx, cz, 1209) > 0.5 ? 0.76 : 0) + i * 0.04, sc = 0.7 + hash2(cx, cz, 1210 + i) * 0.3;
         this.reed.put(this.at(px, y - 0.02, pz, hash2(cx, cz, 1212 + i) * 6.28, sc, sc * (0.5 + 0.5 * s.growth)), this.col.setScalar(0.85 + hash2(cx, cz, 1213 + i) * 0.2).lerp(SNOWC, s.snow * 0.5));
       }
+      // les lentilles d'eau, par petites plaques éparses (pas sous la neige ni la glace)
+      if (s.snow < 0.5) for (let i = 0, n = hash2(cx, cz, 1240) < 0.45 ? 1 + Math.floor(hash2(cx, cz, 1241) * 2) : 0; i < n; i++) {
+        const sc = 0.7 + hash2(cx, cz, 1244 + i) * 0.6;
+        this.duckweed.put(this.at(cx + 0.12 + hash2(cx, cz, 1242 + i) * 0.76, y + 0.006, cz + 0.12 + hash2(cx, cz, 1246 + i) * 0.76, hash2(cx, cz, 1248 + i) * 6.28, sc, 1, sc), this.col.setScalar(0.88 + hash2(cx, cz, 1250 + i) * 0.2));
+      }
     }
     if (s.growth < 0.12 || (fallow && !free)) return;
     // les pieds : sept en quinconce en pleine saison, quatre petits dans une case jeune ; l'eau se voit entre eux
@@ -1279,6 +1291,8 @@ export class VegView {
       if (free && !free(px, pz)) return;
       const sc = s.growth * (young ? 0.9 + hash2(cx, cz, 1204 + k) * 0.3 : 1.3 + hash2(cx, cz, 1204 + k) * 0.4);
       this.taro.put(this.at(px, (free || y === null ? w.hAt(px, pz) : y) - 0.01, pz, hash2(cx, cz, 1214 + k) * 6.28, sc), this.col.setScalar(0.8 + hash2(cx, cz, 1224 + k) * 0.3));
+      // la boue remuée au pied du plant, plus sombre que l'eau
+      if (!free && y !== null) this.paddyMud.put(this.at(px, y + 0.005, pz, hash2(cx, cz, 1226 + k) * 6.28, 0.6 + sc * 0.45, 1, 0.6 + sc * 0.4), this.col.copy(PADDY_SILT).multiplyScalar(0.92 + hash2(cx, cz, 1228 + k) * 0.16).lerp(SNOWC, s.snow * 0.8));
     });
   }
 
@@ -1959,6 +1973,55 @@ function moundLeaves(): THREE.BufferGeometry {
 }
 
 /** L'eau d'une tarodière : un carré d'une case entière (deux cases d'une terrasse se touchent sans joint), au niveau de l'eau */
+/**
+ * L'eau des tarodières prend vie (l'auteur, 12 déc. 2026 : « la texture en dessous des plantes est uniforme, ça fait
+ * bizarre ») : des taches douces de clarté et de teinte, plus brunes ou plus vertes, et des reflets clairs dans l'eau libre.
+ * Elles suivent la position dans le monde, pas la case : elles débordent d'une case sur l'autre, sans damier. Rien à dessiner
+ * de plus, tout se fait au pixel
+ */
+function paddyWaterLife(m: THREE.MeshStandardMaterial) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'varying vec2 vPaddyW;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  {
+    vec4 pw = vec4(transformed, 1.0);
+    #ifdef USE_INSTANCING
+      pw = instanceMatrix * pw;
+    #endif
+    vPaddyW = (modelMatrix * pw).xz;
+  }`);
+    sh.fragmentShader = `varying vec2 vPaddyW;
+float paddyHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float paddyNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(paddyHash(i), paddyHash(i + vec2(1.0, 0.0)), u.x), mix(paddyHash(i + vec2(0.0, 1.0)), paddyHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  {
+    float a = paddyNoise(vPaddyW * 0.45) * 0.65 + paddyNoise(vPaddyW * 1.3 + 5.3) * 0.35;
+    float b = paddyNoise(vPaddyW * 0.8 + 17.1);
+    float c = paddyNoise(vPaddyW * 2.6 + 9.7);
+    diffuseColor.rgb *= 0.8 + 0.36 * a;
+    diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.06, 1.0, 0.78), diffuseColor.rgb * vec3(0.9, 1.06, 0.96), b);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.88, 0.86), smoothstep(0.7, 0.95, c) * 0.26);
+  }`);
+  };
+}
+
+/** La boue au pied d'un plant de taro : une tache plate (blanche, teintée par l'instance) */
+function mudSpotGeo(): THREE.BufferGeometry {
+  const p = new Parts();
+  p.add(new THREE.CircleGeometry(0.055, 6).rotateX(-Math.PI / 2), 0, 0, 0, 0xffffff);
+  return p.build().body;
+}
+
+/** Une plaque de lentilles d'eau : de petites feuilles rondes et plates, vert vif, autour d'un point */
+function duckweedGeo(): THREE.BufferGeometry {
+  const p = new Parts();
+  const pts: [number, number, number][] = [[0, 0, 0.022], [0.045, 0.018, 0.017], [-0.038, 0.03, 0.018], [0.018, -0.045, 0.015], [-0.03, -0.027, 0.014], [0.075, -0.015, 0.012], [-0.068, 0.006, 0.012], [0.03, 0.06, 0.011]];
+  pts.forEach(([x, z, r], i) => p.add(new THREE.CircleGeometry(r, 5).rotateX(-Math.PI / 2), x, 0.0005 * i, z, i % 2 ? 0xa8d448 : 0xc0e258));
+  return p.build().body;
+}
+
 function paddyWaterGeo(): THREE.BufferGeometry {
   const p = new Parts();
   p.add(new THREE.PlaneGeometry(1.004, 1.004).rotateX(-Math.PI / 2), 0, 0.004, 0, 0xffffff);
@@ -1972,6 +2035,8 @@ function paddyWaterGeo(): THREE.BufferGeometry {
 function paddyDikeGeo(): THREE.BufferGeometry {
   const p = new Parts(), EARTH = 0x86704c, GRASS = 0x7aa04e, GRASS_D = 0x6a9044, BANK = 0x7fa850;
   p.add(new THREE.BoxGeometry(1.04, 0.9, 0.02).translate(0, -0.45, 0).rotateX(-0.95), 0, 0.01, 0.5, BANK);
+  // le liseré clair où l'eau touche la diguette
+  p.add(new THREE.PlaneGeometry(1.0, 0.035).rotateX(-Math.PI / 2), 0, 0.006, 0.415, 0xd6dcae);
   for (let k = 0; k < 3; k++) {
     const x = -0.33 + k * 0.33, wd = 0.05 + (k % 3) * 0.006;
     p.add(new THREE.CylinderGeometry(wd, wd, 0.36, 5, 1, true).rotateZ(Math.PI / 2).scale(1, 0.4, 1), x, 0.008, 0.47, k % 2 ? EARTH : 0x7e6a48);
