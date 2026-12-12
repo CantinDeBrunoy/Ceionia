@@ -25,7 +25,7 @@ body.allege #hud #clock { height: 34px; background: none; border: none; box-shad
 body.allege #hudL { align-self: stretch; display: flex; align-items: center; }
 body.allege #agePanel {
   display: grid; grid-template-columns: auto auto auto; grid-template-rows: auto auto; grid-template-areas: 'logo name chev' 'logo gauge gauge';
-  align-items: center; column-gap: 7px; row-gap: 2px; width: auto; padding: 0 12px 0 5px;
+  align-items: center; column-gap: 7px; row-gap: 0; width: auto; padding: 0 12px 0 5px;
 }
 body.allege #agePanel:hover { background: linear-gradient(180deg, #FFFFFF, #FBF0D9); }
 body.allege #agePanel .vCard, body.allege #agePanel .vText { display: contents; }
@@ -34,7 +34,9 @@ body.allege #agePanel .vLogo img.pic { width: 30px; height: 30px; }
 body.allege #agePanel .ageTop { grid-area: chev; align-self: end; }
 body.allege #agePanel .vName, body.allege #agePct, body.allege #ageNext, body.allege #agePanel .ageLine .dot { display: none; }
 body.allege #agePanel .ageLine { grid-area: name; margin: 0; align-self: end; }
-body.allege #agePanel .ageLine b { font-family: var(--hSerif); font-weight: 800; font-size: 17px; line-height: 1.05; color: var(--hInk); letter-spacing: -0.01em; font-variation-settings: 'SOFT' 30, 'opsz' 48; }
+/* (la boîte du nom rognait les jambages, le « g » de « Les Premiers Rivages » : un peu de place dessous, prise sur l'écart
+   avec la jauge, et le badge garde sa hauteur) */
+body.allege #agePanel .ageLine b { padding-bottom: 0.2em; font-family: var(--hSerif); font-weight: 800; font-size: 17px; line-height: 1.05; color: var(--hInk); letter-spacing: -0.01em; font-variation-settings: 'SOFT' 30, 'opsz' 48; }
 body.allege #agePanel .ageGauge { grid-area: gauge; align-self: start; height: 5px; margin: 0; border: none; }
 /* tout est réuni : le bouton du passage pend sous la barre (sa place y manque) */
 body.allege #ageGo { position: absolute; top: calc(100% + 10px); left: 0; width: max-content; min-height: 32px; margin: 0; padding: 0 14px; }
