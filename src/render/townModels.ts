@@ -8,6 +8,7 @@ import * as asian from './models/asian';
 import { withState, type TownState } from './townRuins';
 import { townLandmark, landmarkSmoke } from './models/landmarks';
 import { campaignModel, type WarLot } from './models/townWar';
+import { septiCampaign } from './models/septiWar';
 import { kinModel } from './models';
 import { SEPTI_TINT, septiKin, septiModel, septiWall, sunBanner, sunCanoe } from './models/septi';
 import { Fr, sand, bush, P0 } from './models/mahina/kit';
@@ -136,9 +137,10 @@ export function townModel(people: TownLook, kind: TownKind | WarLot, age: number
   // (une sorte que le peuple n'a pas : une dalle, pour garder une géométrie valable)
   // (les lots de la campagne du nouveau monde d'abord : `models/townWar.ts`)
   const tk = kind as TownKind, folk = people === 'septi' ? 'asie' : people;
-  // (les Septi : leurs petits lots (`models/septi.ts`), leurs monuments repris aux Mahina ; la campagne reste au peuple asiatique)
-  const kin = people === 'septi' && !campaignModel(new Parts(), folk, kind, a, qw) ? septiKinGeo(tk, a, vv, qw, qd) : null;
-  const drawn = !!kin || campaignModel(p, folk, kind, a, qw) || (people === 'septi' ? septi(() => septiModel(p, tk, a, vv, qw, qd)) : townLandmark(p, folk, tk, a, vv) || (people === 'orient' ? orientModel(p, tk, a, vv, qw, qd) : asianModel(p, tk, a, vv, qw, qd)));
+  // (les Septi : leurs petits lots (`models/septi.ts`), leurs monuments repris aux Mahina, leur campagne (`models/septiWar.ts`))
+  const camp = people === 'septi' ? septi(() => septiCampaign(p, kind, a, qw)) : campaignModel(p, folk, kind, a, qw);
+  const kin = people === 'septi' && !camp ? septiKinGeo(tk, a, vv, qw, qd) : null;
+  const drawn = !!kin || camp || (people === 'septi' ? septi(() => septiModel(p, tk, a, vv, qw, qd)) : townLandmark(p, folk, tk, a, vv) || (people === 'orient' ? orientModel(p, tk, a, vv, qw, qd) : asianModel(p, tk, a, vv, qw, qd)));
   if (!drawn) p.box(Math.max(0.2, qw * 0.5), 0.02, Math.max(0.2, qd * 0.5), 0, 0, 0, 0x9a968c);
   const built = kin ?? p.build(), { body, glow } = withState(built.body, built.glow, state, vv * 13 + kind.length, false, folk);
   g = mergeLit(body, glow) ?? body;
