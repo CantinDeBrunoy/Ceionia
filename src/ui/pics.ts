@@ -83,11 +83,20 @@ const PICS: Record<string, string> = {
   // la carte du village : un picto par âge
   '🦣': 'mammoth',
   // les bêtes des expéditions mahina, peintes dans le style de leurs dioramas (12 déc. 2026). La raie n'a pas d'émoji : elle
-  // prend la baleine, pour ne plus emprunter le danger de l'eau. La pirogue du grand voyage reste en émoji en attendant la sienne
+  // prend la baleine, pour ne plus emprunter le danger de l'eau
   '🐦': 'moa',
   '🦅': 'pouakai',
   '🐋': 'raie',
   '🐗': 'sanglier',
+  // la pirogue du grand voyage et les missions racontées des Mahina, peintes dans le même style (Flow, 12 déc. 2026)
+  '🛶': 'pirogue',
+  '🥥': 'coco',
+  '🌱': 'taro',
+  '🤼': 'lutte',
+  '🥣': 'kava',
+  '🪶': 'plumes',
+  '🏎': 'course',
+  '🪁': 'deltaplane',
   '🏰': 'castle',
   '🏙': 'cityscape',
   // dangers des expéditions
