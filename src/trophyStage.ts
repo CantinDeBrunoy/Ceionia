@@ -56,7 +56,7 @@ const CAPTION: Record<string, () => string> = {
 const CAPTION_MAHINA: Record<string, () => string> = {
   mammoth: () => tr('Le trophée du moa rejoint la place'),
   dragon: () => tr('Les serres du Pouākai rejoignent la place'),
-  stag: () => tr('Le dard de la raie géante rejoint la place'),
+  stag: () => tr('La peau de la raie géante rejoint la place'),
 };
 
 /** l'orientation des trophées, tournés vers la vue d'ensemble (voir trophies.ts) : on les voit de face de ce côté */

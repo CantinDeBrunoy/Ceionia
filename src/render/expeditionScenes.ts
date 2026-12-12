@@ -1126,6 +1126,14 @@ export class ExpeditionScene {
    * celle du mégalodon (la pirogue, la bête qui tourne autour, les harpons, l'issue sous les yeux de l'équipe)
    */
   private ray = false;
+  /**
+   * La raie géante : les chasseurs à l'eau (leur place, à chaque image, au lieu de leur banc dans la pirogue), l'instant où
+   * chacun a plongé, ceux dont la gerbe d'entrée est faite ; `rayCheer` : prise, toute l'équipe remontée à bord lève les bras
+   */
+  private divers = new Map<number, Ride>();
+  private diveAt = new Map<number, number>();
+  private dived = new Set<number>();
+  private rayCheer = false;
   /** avancement du travail (0 … 1) à la dernière image : la barque du large part, reste et revient avec lui */
   private workK = 0;
   /**
@@ -4873,9 +4881,11 @@ export class ExpeditionScene {
       y = m.level - 0.02 + 0.016 * smooth(Math.min(1, m.death / 2));
       play(act, ['Death']);
     } else {
-      const speed = lost ? 0.9 : stalk ? 0.28 : k > 0.3 ? 0.7 : 0.4;
+      // (au corps à corps, chasseurs à l'eau, elle se débat sur place, en petits cercles près de la pirogue)
+      const fight = this.divers.size > 0 && !lost;
+      const speed = lost ? 0.9 : fight ? 0.32 : stalk ? 0.28 : k > 0.3 ? 0.7 : 0.4;
       m.ang += dt * speed;
-      const near = stalk ? 1.2 - 0.75 * smooth(Math.min(1, Math.max(0, (k - 0.2) / 0.5))) : 1 + 0.25 * Math.sin(this.t * 0.3);
+      const near = fight ? 1.05 : stalk ? 1.2 - 0.75 * smooth(Math.min(1, Math.max(0, (k - 0.2) / 0.5))) : 1 + 0.25 * Math.sin(this.t * 0.3);
       const rr = m.r * near * (lost ? 1 + m.death * 0.6 : 1);
       x = m.cx + Math.cos(m.ang) * rr * 1.1; z = m.cz + Math.sin(m.ang) * rr;
       heading = Math.atan2(-Math.sin(m.ang) * 1.1, Math.cos(m.ang));
@@ -4906,7 +4916,55 @@ export class ExpeditionScene {
     if (m.obj.visible && !won && m.breach < 0 && Math.random() < dt * 3) this.puffAt(x - Math.sin(heading) * 0.45, m.level + 0.01, z - Math.cos(heading) * 0.45);
     this.rough = m.breach >= 0 && m.breach < 0.6 ? 0.45 : Math.max(0, this.rough - dt * 0.5);
     // les harpons : à la poursuite dès qu'elle est en vue, à l'affût seulement quand elle passe sous la pirogue
-    if (fate === undefined && !over && m.obj.visible && (stalk ? k > 0.6 : k > 0.22)) this.throwDarts(dt, m, back, -1);
+    if (fate === undefined && !over && m.obj.visible && (stalk ? k > 0.6 : k > 0.22) && !this.divers.size) this.throwDarts(dt, m, back, -1);
+    this.rayDivers(dt, k, m, x, z, fate, stalk);
+  }
+
+  /**
+   * Le combat dans l'eau (l'auteur, 12 déc. 2026 : la raie géante se prend à la nage, comme le racontent les îles) : passé
+   * le premier tiers de la poursuite (les deux tiers à l'affût), les chasseurs plongent l'un après l'autre en arc depuis la
+   * pirogue, chacun dans sa gerbe, et l'entourent à la nage, la tête hors de l'eau, harpon au poing ; l'écume ne retombe pas.
+   * À chaque bond de la raie, le premier est projeté en l'air. Prise : ils la ramènent en nageant contre la pirogue, remontent
+   * à bord et lèvent les bras. Manquée : elle file d'un coup d'aile, ils regagnent la pirogue, le blessé repêché le dernier
+   */
+  private rayDivers(dt: number, k: number, m: Monster, x: number, z: number, fate: boolean | undefined, stalk: boolean) {
+    const bt = this.boat!, riders = bt.riders, n = riders.length, bp = bt.obj.position, lv = m.level;
+    const kDive = stalk ? 0.62 : 0.3, won = fate === true, lost = fate === false;
+    this.rayCheer = won && m.death > 3;
+    riders.forEach((id, i) => {
+      // (l'issue tombée : on regagne la pirogue, le blessé d'une chasse manquée le dernier)
+      const home = won ? 3 : lost ? (i === 0 ? 4.5 : 2.5) : Infinity;
+      if (m.death > home || (fate === undefined && k < kDive + i * 0.025)) { this.divers.delete(id); return; }
+      if (!this.diveAt.has(id)) this.diveAt.set(id, this.t);
+      const ang = (i / Math.max(1, n)) * Math.PI * 2 + this.t * 0.35;
+      let tx = x + Math.cos(ang) * 0.62, tz = z + Math.sin(ang) * 0.62;
+      if (fate !== undefined) {
+        // ils nagent vers la pirogue (prise : la raie qu'on remorque est déjà contre elle)
+        const r = Math.min(1, m.death / (home - 0.4)), sx = Math.cos(ang) * 0.22, sz = Math.sin(ang) * 0.22;
+        const o = this.divers.get(id);
+        const fx = o ? o.x : tx, fz = o ? o.z : tz;
+        tx = fx + (bp.x + sx - fx) * Math.min(1, dt * (0.6 + r * 2)); tz = fz + (bp.z + sz - fz) * Math.min(1, dt * (0.6 + r * 2));
+      }
+      if (this.depth(tx, tz) === null) { tx = bp.x + Math.cos(ang) * 0.25; tz = bp.z + Math.sin(ang) * 0.25; }
+      const u = Math.min(1, (this.t - this.diveAt.get(id)!) / 0.9);
+      // le plongeon : un arc depuis la pirogue jusqu'à sa place, et sa gerbe à l'entrée dans l'eau
+      let px = bp.x + (tx - bp.x) * u, pz = bp.z + (tz - bp.z) * u;
+      let py = bp.y + 0.1 + (lv - 0.21 - bp.y - 0.1) * u + Math.sin(u * Math.PI) * 0.28 + Math.sin(this.t * 2.3 + i) * 0.008;
+      if (u >= 1 && !this.dived.has(id)) { this.dived.add(id); this.splash(px, pz, lv); }
+      if (u >= 1) { px = tx; pz = tz; }
+      let act: Act = 'work';
+      // le bond de la raie projette le premier chasseur en l'air, et il retombe dans une gerbe
+      if (i === 0 && m.breach >= 0 && u >= 1) { py += Math.sin(Math.min(1, m.breach) * Math.PI) * 0.38; act = 'cheer'; }
+      if (lost && i === 0) { py -= 0.03; act = 'sit'; }
+      this.divers.set(id, { x: px, z: pz, y: py, heading: Math.atan2(x - px, z - pz), act });
+    });
+    // l'écume du corps à corps, qui ne retombe pas
+    if (this.divers.size && fate === undefined && Math.random() < dt * 8) {
+      const a = Math.random() * Math.PI * 2, r = 0.2 + Math.random() * 0.5, o = new THREE.Mesh(foamGeo(), mats.body);
+      this.group.add(o);
+      this.fx.push({ obj: o, t: 0, life: 0.8, kind: 'spray', x: x + Math.cos(a) * r, y: lv + 0.005, z: z + Math.sin(a) * r, vx: Math.cos(a) * 0.05, vz: Math.sin(a) * 0.05, vy: 0.2 + Math.random() * 0.2 });
+    }
+    if (this.divers.size && fate === undefined && Math.random() < dt * 0.5) this.splash(x + (Math.random() - 0.5) * 0.6, z + (Math.random() - 0.5) * 0.6, lv);
   }
 
   /**
@@ -6141,6 +6199,9 @@ export class ExpeditionScene {
     if (this.boatKind === 'steam' && Math.random() < dt * 4) this.puffAt(px - Math.sin(heading) * 0.02, y + STEAM_FUNNEL[1] * obj.scale.x + 0.01, pz - Math.cos(heading) * 0.02, 'smoke', -Math.sin(heading) * 0.04, -Math.cos(heading) * 0.04);
     const sc = obj.scale.x, seat = boatSeat(this.boatKind) * sc, m = this.monster, mon = m && m.obj.visible ? m.obj.position : null;
     riders.forEach((id, i) => {
+      // (la raie géante : les chasseurs à l'eau nagent à leur place, voir `rayDivers`)
+      const dv = main && this.ray ? this.divers.get(id) : undefined;
+      if (dv) { this.seat(id, dv); return; }
       // les hommes d'armes de la galère, répartis le long du bordage, face au monstre dès qu'il paraît ; sinon deux à bord :
       // le pêcheur à l'arrière
       // (sur la galère, deux par deux, un à chaque bord, les rangs serrés pour que tous tiennent dans la coque)
@@ -6156,6 +6217,7 @@ export class ExpeditionScene {
       // acclamations) passe avant le reste
       if (main && this.rowing) { this.seat(id, { x: rx, z: rz, y: y + seat, heading: heading + Math.PI, act: 'work' }, move); return; }
       const face = war ? (mon && !back ? Math.atan2(mon.x - rx, mon.z - rz) : heading + (i % 2 ? -1 : 1) * Math.PI / 2) : heading + (i ? Math.PI / 2 : 0);
+      if (main && this.rayCheer) { this.seat(id, { x: rx, z: rz, y: y + seat * WAR_STAND, heading: heading + (i % 2 ? -1 : 1) * Math.PI / 2, act: 'cheer' }, move); return; }
       if (main && this.crewAct) { this.seat(id, { x: rx, z: rz, y: y + seat * (this.crewAct === 'sit' ? 1 : WAR_STAND), heading: this.crewFace ?? face, act: this.crewAct }, move); return; }
       // (au combat, les hommes d'armes se dressent, harpon au poing, et frappent)
       this.seat(id, war && mon && !back ? { x: rx, z: rz, y: y + seat * WAR_STAND, heading: face, act: 'work' } : { x: rx, z: rz, y: y + seat, heading: face }, move);
