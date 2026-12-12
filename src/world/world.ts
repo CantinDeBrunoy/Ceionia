@@ -501,6 +501,13 @@ export class World {
    * c'est le lagon ; absente (toutes les parties d'avant, mahina comprises) : le continent, qui garde son décor
    */
   carte: Carte = 'continent';
+  /**
+   * Pas de tropiques sur l'île principale (12 déc. 2026, demande de l'auteur) : le pendant de l'île mahina, qui n'a pas de
+   * tempéré. Une case que son climat mettrait sous les tropiques y devient tempérée (marais au bord de l'eau), et le tropical
+   * ne vient que du pinceau des biomes. Vrai pour une nouvelle partie européenne, sauvé (`noTropic: 1`) ; absent (toutes
+   * les parties d'avant, et celles des Mahina) : l'ancienne règle, et le terrain d'une partie en cours ne bouge pas
+   */
+  noTropic = false;
   /** malades restés sans soins : soins en moins jusqu'à l'horloge des expéditions (`until`), voir `sim/mishaps.ts` */
   ills: { n: number; until: number }[] = [];
   /** deuils d'un village sans cimetière : bien-être en moins jusqu'à l'horloge des expéditions (`until`), voir `sim/mishaps.ts` */
@@ -1249,6 +1256,7 @@ export class World {
       if (t < -0.36) b = BIOME_TAIGA;
       else if (t > 0.3) b = m < 0.08 ? BIOME_DESERT : BIOME_TROPICAL;
       else if (m > 0.32 && h < 1.4 && d <= 4) b = BIOME_MARSH;
+      if (b === BIOME_TROPICAL && this.noTropic && this.inMain(cx, cz)) b = m > 0.32 && h < 1.4 && d <= 4 ? BIOME_MARSH : BIOME_TEMPERATE;
       if (rect && this.islet[k] && (b === BIOME_DESERT || b === BIOME_TROPICAL)) b = this.islet[k] - 1;
       const f = this.biomePaint[k];
       this.biome[k] = f ? f - 1 : b;
@@ -2085,6 +2093,7 @@ export class World {
       ...(this.isleName !== DEFAULT_ISLE ? { isleName: this.isleName } : {}),
       ...(this.civ !== 'europe' ? { civ: this.civ } : {}),
       ...(this.carte !== 'continent' ? { carte: this.carte } : {}),
+      ...(this.noTropic ? { noTropic: 1 } : {}),
       ...(this.exploredAt !== null ? { exploredAt: this.exploredAt } : {}),
       ...(this.coast ? { coast: 1 } : {}),
       ...(this.zoneGen && this.isles ? { zoneGen: 1 } : {}),
@@ -2252,6 +2261,7 @@ export class World {
     this.staff = readStaff(d.staff);
     this.civ = readCiv(d.civ);
     this.carte = readCarte(d.carte);
+    this.noTropic = d.noTropic === 1;
     this.blason = readBlason(d.blason, this.civ);
     this.isleName = readIsleName(d.isleName);
     // une ancienne partie (sans blason) ne voit pas la fenêtre s'ouvrir d'elle-même : le blason se change dans les paramètres

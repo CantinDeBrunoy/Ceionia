@@ -92,9 +92,10 @@ function archHeights(hts: Float32Array, N: number, seed: number, gen: number, s:
 /**
  * Crée le monde d'une graine. Sans `gen`, c'est le continent de référence des tests (version 2, qui ne bouge plus) ; une
  * nouvelle partie passe `GEN`. `carte` : le continent, ou l'île de lagon d'une partie mahina (`shapeLagoon`, seulement sur
- * le continent de 192 : pas sur la carte de l'archipel)
+ * le continent de 192 : pas sur la carte de l'archipel). `noTropic` : pas de tropiques sur l'île principale (une nouvelle
+ * partie européenne, `World.noTropic`)
  */
-export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PLAN, carte: Carte = 'continent') {
+export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PLAN, carte: Carte = 'continent', noTropic = false) {
   world.mapId = mapId;
   world.seed = seed;
   world.gen = gen;
@@ -106,6 +107,7 @@ export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PL
   world.restore({ heights, road: new Uint8Array(N * N), veg: new Uint8Array(N * N), cleared: new Uint8Array(N * N), rift: new Uint8Array(N * N), paving: new Uint8Array(N * N), buildings: [], nextId: 1 });
   world.oil.fill(0);
   world.biomePaint.fill(0);
+  world.noTropic = noTropic;
   world.decorDone = false;
   world.giant = -1;
   world.computeBiomes();

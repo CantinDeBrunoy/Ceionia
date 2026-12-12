@@ -664,7 +664,8 @@ class Game implements UIHost {
       // le peuple joué : celui choisi (au bac à sable seulement si `CIV_OPEN` est faux, `peopleOf`)
       const people = peopleOf(difficulty, civ);
       // une carte de 384 : l'archipel (version 4) ; sinon le continent seul, ou l'île de lagon d'une partie mahina (vague 11)
-      newWorld(w, mapId, seed ?? newSeed(), N >= ARCH_N ? GEN_ARCH : GEN, people === 'polynesiens' ? 'lagon' : 'continent');
+      // (une partie européenne : pas de tropiques sur son île, sauf au pinceau, `World.noTropic`)
+      newWorld(w, mapId, seed ?? newSeed(), N >= ARCH_N ? GEN_ARCH : GEN, people === 'polynesiens' ? 'lagon' : 'continent', people === 'europe');
       w.difficulty = difficulty;
       // (le prologue ou pas : choisi au lancement ; le bac à sable n'a pas de guide)
       w.guide = difficulty === 'sandbox' ? null : guide;
