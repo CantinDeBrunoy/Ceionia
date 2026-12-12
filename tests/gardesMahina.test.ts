@@ -6,6 +6,8 @@ import { makeSoldier, type SoldierRole } from '../src/render/soldiers';
 import { makeFolk } from '../src/render/folk';
 import { getModel } from '../src/render/models';
 import type { Kit } from '../src/render/soldiers';
+import { KINDS } from '../src/build/catalog';
+import '../src/i18n/data';
 
 /**
  * Les gardes et les décors d'un village mahina (12 déc. 2026, vus par l'auteur) : le guet, la police et les veilleurs du feu
@@ -69,5 +71,16 @@ describe('les gardes et les décors des Mahina', () => {
       const g = ma.body, tris = (g.index ? g.index.count : g.getAttribute('position').count) / 3;
       expect(tris, `${kind} ${age}`).toBeLessThan(kind === 'paving' ? 1500 : 3000);
     }
+  });
+
+  it('la place des chants : sa fiche parle de chants et de danses, sans « ; », l’européenne ne change pas', () => {
+    const eu = KINDS.theater.desc;
+    setCiv('polynesiens');
+    const ma = KINDS.theater.desc;
+    setCiv('europe');
+    expect(KINDS.theater.desc).toBe(eu);
+    expect(ma).not.toBe(eu);
+    expect(ma).toMatch(/Chants/);
+    expect(ma).not.toMatch(/;|[Tt]ragédie|opéra/);
   });
 });

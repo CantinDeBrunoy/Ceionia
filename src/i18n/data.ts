@@ -38,6 +38,10 @@ for (const k of Object.keys(MAHINA_NAMES) as (keyof typeof MAHINA_NAMES)[]) {
 byCiv(KINDS.triumph, 'desc', () => (currentCiv() === 'polynesiens'
   ? tr('Le souvenir de la guerre gagnée aux côtés de notre allié : un trilithe de pierres levées au temps des grands voyages, refait en chaux à l’âge de la vapeur, puis un arc de triomphe sous lequel passe l’avenue.')
   : undefined));
+// le théâtre des Mahina est une place des chants : des chants, des danses et des récits, pas des pièces (12 déc. 2026, l'auteur)
+byCiv(KINDS.theater, 'desc', () => (currentCiv() === 'polynesiens'
+  ? tr('Chants des ancêtres, danses au son des tambours et récits des grands voyages : tout le village vient s’asseoir autour de la place.')
+  : undefined));
 localize(SEASONS, [0, 1, 2, 3]);
 for (const c of BUILD_CATS) localize(c, ['label']);
 for (const subs of Object.values(BUILD_SUBS)) for (const s of subs) localize(s, ['label']);

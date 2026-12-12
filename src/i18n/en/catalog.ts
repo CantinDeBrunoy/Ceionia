@@ -942,4 +942,5 @@ registerDict('catalog', {
   'Grotte aux herminettes': 'Adze cave', 'Cercle de la paix': 'Circle of peace', 'Raffinerie d’algues': 'Algae refinery',
   'Station de la vallée': 'Valley station', 'Station des crêtes': 'Ridge station',
   'Le souvenir de la guerre gagnée aux côtés de notre allié : un trilithe de pierres levées au temps des grands voyages, refait en chaux à l’âge de la vapeur, puis un arc de triomphe sous lequel passe l’avenue.': 'The memory of the war won alongside our ally: a trilithon of raised stones in the age of great voyages, rebuilt in lime in the age of steam, then a triumphal arch with the avenue running beneath it.',
+  'Chants des ancêtres, danses au son des tambours et récits des grands voyages : tout le village vient s’asseoir autour de la place.': 'Songs of the ancestors, dances to the drums and tales of the great voyages: the whole village comes to sit around the ground.',
 });
