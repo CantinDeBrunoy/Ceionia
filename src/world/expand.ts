@@ -1,3 +1,4 @@
+import { readHigh } from './highIsland';
 import { World, readCarte, setMapSize, SEA_FLOOR } from './world';
 import { extendLagoon } from './lagoon';
 import { newWorld } from './mapgen';
@@ -110,12 +111,12 @@ export function expandWorld(old: any, map: number, seed: number, kind: IsleKind 
   setMapSize(n0);
   const first = new World();
   first.seed = seed;
-  newWorld(first, map, seed, base, readCarte(old.carte), false, old.highIsle === 1);
+  newWorld(first, map, seed, base, readCarte(old.carte), false, readHigh(old.highIsle));
   const untouched = (x: number, z: number) => Math.abs(Math.round(first.heights[z * (n0 + 1) + x] * 100) - old.heights[z * (n0 + 1) + x]) <= 1;
   setMapSize(n);
   const fresh = new World();
   fresh.seed = seed;
-  newWorld(fresh, map, seed, GEN_ARCH, 'continent', false, false, kind);
+  newWorld(fresh, map, seed, GEN_ARCH, 'continent', false, 0, kind);
   const neu: any = fresh.toJSON();
   /** case de l'ancienne carte → case de la nouvelle */
   const cell = (k: number) => (Math.floor(k / n0) + f.z) * n + (k % n0) + f.x;
@@ -215,7 +216,7 @@ export function repairCoast(d: any, map: number, seed: number): any {
   setMapSize(n0);
   const orig = new World();
   orig.seed = seed;
-  newWorld(orig, map, seed, d.mainGen ?? GEN_VAR, readCarte(d.carte), false, d.highIsle === 1);
+  newWorld(orig, map, seed, d.mainGen ?? GEN_VAR, readCarte(d.carte), false, readHigh(d.highIsle));
   const first = Array.from(orig.heights);
   setMapSize(n);
   const fresh = new World();

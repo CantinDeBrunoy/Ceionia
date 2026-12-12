@@ -37,9 +37,9 @@ export const newSeed = () => Math.floor(Math.random() * 100000) + 1;
  * ses contrées à la même place, la version 2 les place selon le plan tiré de la graine. `n` : côté de la carte (par défaut,
  * celui d'une nouvelle partie)
  */
-export function genHeights(mapId: number, seed: number, gen = GEN, n = (mapDef(mapId) ?? MAPS[0]).size, high = false, kind?: IsleKind): Float32Array {
+export function genHeights(mapId: number, seed: number, gen = GEN, n = (mapDef(mapId) ?? MAPS[0]).size, high = 0, kind?: IsleKind): Float32Array {
   // l'île haute des Mahina : la terre et le sol plat du continent de la graine, sur un relief à elle
-  if (high) return highIsland(seed, n, reliefStats(genHeights(mapId, seed, gen, n), n)).heights;
+  if (high) return highIsland(seed, n, reliefStats(genHeights(mapId, seed, gen, n), n), high).heights;
   const N = n;
   const hts = new Float32Array((N + 1) * (N + 1));
   const s = new Simplex(seed);
@@ -96,11 +96,14 @@ function archHeights(hts: Float32Array, N: number, seed: number, gen: number, s:
  * Crée le monde d'une graine. Sans `gen`, c'est le continent de référence des tests (version 2, qui ne bouge plus) ; une
  * nouvelle partie passe `GEN`. `carte` : le continent, ou l'île de lagon d'une partie mahina (`shapeLagoon`, seulement sur
  * le continent de 192 : pas sur la carte de l'archipel). `noTropic` : pas de tropiques sur l'île principale (une nouvelle
- * partie européenne, `World.noTropic`). `high` : l'île haute d'une nouvelle partie mahina (`World.highIsle`, seulement sur
+ * partie européenne, `World.noTropic`). `highIn` : la version de l'île haute d'une partie mahina (`World.highIsle`, `HIGH_ISLE`
+ * pour une nouvelle partie, seulement sur
  * l'île de lagon d'un générateur de la version 3 ou plus). `kind` : la sorte d'archipel (l'île des pirates d'une partie
  * mahina, `isleKindFor`)
  */
-export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PLAN, carte: Carte = 'continent', noTropic = false, high = false, kind?: IsleKind) {
+export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PLAN, carte: Carte = 'continent', noTropic = false, highIn: number | boolean = 0, kind?: IsleKind) {
+  // (vrai : la version 1, l'île haute d'avant son agrandissement, comme quand ce n'était qu'un oui ou non)
+  let high = +highIn;
   world.mapId = mapId;
   world.seed = seed;
   world.gen = gen;
@@ -108,7 +111,7 @@ export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PL
   world.isles = gen === GEN_ARCH ? archLayout(seed, N, kind) : null;
   world.zoneGen = world.isles && zoneReliefOn() ? 1 : 0;
   const plan = gen === GEN_FIXED ? null : continentPlan(seed, gen), v3 = gen >= GEN_VAR;
-  high = high && world.carte === 'lagon' && gen >= GEN_VAR;
+  high = world.carte === 'lagon' && gen >= GEN_VAR ? high : 0;
   const heights = genHeights(mapId, seed, gen, N, high, world.isles?.kind);
   world.restore({ heights, road: new Uint8Array(N * N), veg: new Uint8Array(N * N), cleared: new Uint8Array(N * N), rift: new Uint8Array(N * N), paving: new Uint8Array(N * N), buildings: [], nextId: 1 });
   world.oil.fill(0);
@@ -154,7 +157,7 @@ export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PL
   world.sanitize(0, 0, N, N);
   // le volcan, au cœur de l'île volcanique
   // (l'île haute : le cratère au sommet de son pic, pas sur l'île volcanique du continent)
-  if (high) { const [px, pz] = highIsland(seed, N, reliefStats(genHeights(mapId, seed, gen, N), N)).peak; raiseVolcano(world, px, pz, 3.5); }
+  if (high) { const [px, pz] = highIsland(seed, N, reliefStats(genHeights(mapId, seed, gen, N), N), high).peak; raiseVolcano(world, px, pz, 3.5); }
   else if (plan) {
     // (dans le cadre de l'île principale : toute la carte jusqu'à la version 3)
     const f = mainFrame(gen, seed, N), [vx, vz] = fromPlan(plan.orient, f.n * plan.volcano.u, f.n * plan.volcano.v, f.n);

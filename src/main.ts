@@ -1,3 +1,4 @@
+import { HIGH_ISLE } from './world/highIsland';
 import { type Civ, currentCiv, markMahinaPlayed, peopleOf, readCiv, setCiv } from './civ';
 import './style.css';
 import { isTyping } from './core/typing';
@@ -676,7 +677,7 @@ class Game implements UIHost {
       const people = peopleOf(difficulty, civ);
       // une carte de 384 : l'archipel (version 4) ; sinon le continent seul, ou l'île de lagon d'une partie mahina (vague 11)
       // (une partie européenne : pas de tropiques sur son île, sauf au pinceau, `World.noTropic`)
-      newWorld(w, mapId, seed ?? newSeed(), N >= ARCH_N ? GEN_ARCH : GEN, people === 'polynesiens' ? 'lagon' : 'continent', people === 'europe', people === 'polynesiens' && !OLD_ISLE);
+      newWorld(w, mapId, seed ?? newSeed(), N >= ARCH_N ? GEN_ARCH : GEN, people === 'polynesiens' ? 'lagon' : 'continent', people === 'europe', people === 'polynesiens' && !OLD_ISLE ? HIGH_ISLE : 0);
       w.difficulty = difficulty;
       // (le prologue ou pas : choisi au lancement ; le bac à sable n'a pas de guide)
       w.guide = difficulty === 'sandbox' ? null : guide;
