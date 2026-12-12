@@ -71,6 +71,12 @@ Une tâche est finie quand elle est fusionnée.
 
 En quelques lignes : ce qui est fusionné, ce qui a été vérifié et comment, ce qui ne l'a pas été, ce qui n'est pas poussé. Puis la prochaine décision qui lui revient.
 
+## 7. Les retours de l'auteur et les échéances (12 déc. 2026)
+
+- **Retours en lot** : l'auteur note ses retours de test dans `.claude/retours-test.md` (captures dans `.claude/retours-test/`) et dit « j'ai fini ». Le manager lit, trie par session, et dit seulement « la session X a besoin de toi sur tel sujet », avec son lien. Il ne relaie pas : l'auteur parle à la session, qui met le résultat dans son rapport. Un retour envoyé dans le chat : le noter dans le fichier, répondre en une ligne.
+- **Retouche visuelle** : la session montre d'abord un court plan et 2 ou 3 variantes sur une planche. Elle ne code que la variante choisie.
+- **Échéances, sans attendre qu'on demande** : une ligne avec un bouton « Oui, go », puis agir sans redemander. Fusionner chaque tâche finie et vérifiée tout de suite. Renouveler une session déjà résumée une fois, le manager compris (`passer-la-main`). Archiver les sessions finies. Revenir à un seul manager quand le chantier d'un second est fusionné.
+
 ## Les autres skills du manager
 
 - Pousser, déployer : `mise-en-ligne`.
