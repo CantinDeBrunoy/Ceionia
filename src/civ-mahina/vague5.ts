@@ -13,4 +13,6 @@ export const NAMES: Partial<Record<KindId, string[]>> = {
   manor: ['', '', 'Fare du chef', 'Maison du chef', '', ''],
   senate: ['', 'Maison du conseil', 'Fale fono', '', '', ''],
   fire: ['', 'Poste des vigies', '', '', '', ''],
+  // (le parc des cochons du pā, puis la porcherie de la vague 10, plus une bergerie ni une étable : 12 déc. 2026)
+  pen: ['', '', 'Parc aux cochons', 'Porcherie de la plantation', '', ''],
 };

@@ -80,7 +80,7 @@ function vehicle(p: Parts, age: number, orient: boolean, x: number, y: number, z
   box(0.1, 0.008, 0.24, 0, lift - 0.005, 0, orient ? O.turqL : A.cyan, 'neon');
 }
 
-/** Arbre d'avenue (Moderne, Futuriste) : palmier chez les Orientaux, arbre rond sinon */
+/** Arbre d'avenue (Moderne, Futuriste) : palmier chez les Orientaux et les Septi, arbre rond sinon */
 function tree(p: Parts, orient: boolean, x: number, y: number, z: number, k: number) {
   if (orient) { palm(p, x, z, 0.55 + (k % 3) * 0.06, k, 0x9a8a6a, 0x5f9442, false); return; }
   p.cyl(0.018, 0.026, 0.22, 5, x, y, z, A.darkwood);
@@ -109,7 +109,7 @@ export function townProps(plan: TownPlan, age: number, lots: Lot[], h: (x: numbe
         if (free(x, z, 0.05)) lamp(p, age, orient, x, h(x, z) + lift, z, Math.atan2(-nx * side, -nz * side));
         if (main && age >= 4) {
           const tx = a[0] + ux * (t + 0.9) - nx * side * off, tz = a[1] + uz * (t + 0.9) - nz * side * off;
-          if (t + 0.9 < len && free(tx, tz, 0.12)) tree(p, orient, tx, h(tx, tz) + lift, tz, k);
+          if (t + 0.9 < len && free(tx, tz, 0.12)) tree(p, orient || plan.look === 'septi', tx, h(tx, tz) + lift, tz, k);
         }
         k++;
       }

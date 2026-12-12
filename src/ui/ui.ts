@@ -3,6 +3,7 @@ import { isTyping } from '../core/typing';
 import { armWhy, costText, fleetCap, harbored, shipCost, PER_PORT } from '../sim/fleet';
 import { tr, plural, nplural, getLang, setLang, colon, pct as pctText, LANGS, type Lang, bothOf, bothLangs, isEnglish } from '../i18n';
 import { ToolController, ToolId, SCULPT_TOOLS, VEG_TOOLS, SINGLE_TOOLS, RoadMode } from '../build/tools';
+import { expBanner } from './expBanner';
 import { type Civ, CIVS, CIV_NAME, CIV_OPEN, CIV_ORIGIN, MAHINA_AGES, currentCiv, mahinaIsNew } from '../civ';
 import { KINDS, KIND_ORDER, AGES, KindId, KindDef, SEASONS, BUILD_CATS, BUILD_SUBS, KIND_SUB, KIND_ALSO, BuildCat, sizeOf, hasDoor, UPGRADES, Building, lineOf } from '../build/catalog';
 import { rampartTower } from '../build/rampart';
@@ -31,7 +32,9 @@ import { ExpEvent, RoadNeed, eventsOfChoice, optionOpen, roadNeeds } from '../si
 import { Railway, Train, isStation } from '../sim/railway';
 import type { RailEditState } from '../build/trackEdit';
 import { zoneLock, peacePerks } from '../sim/concession';
-import { isleName, kindOffered, allyPostReadyNow, boonsMatter, talkRisk, TALK_RISK } from '../sim/diplomacy';
+import { hiddenKind, mahina, MAHINA_LEGACY } from '../sim/missionsMahina';
+import { isleName, kindOffered, allyPostReadyNow, allyPostWhyNow, boonsMatter, talkRisk, TALK_RISK } from '../sim/diplomacy';
+import { chapterShown } from '../sim/saga';
 import { peoplesView } from '../sim/peoples';
 import { peoplesHtml } from './peoples';
 import { legacyOf } from '../sim/legacy';
@@ -492,7 +495,7 @@ const RES_META: Record<Exclude<Resource, 'gold'>, { label: string; icon: string;
  * monuments de la diplomatie (arc de triomphe, ambassade, concorde) s'ouvrent à leur âge sans guerre ni paix, comme le reste
  * (retour de l'auteur, 20 nov. 2026) ; le comptoir reste à l'archipel, il ne se pose que chez l'allié
  */
-const offered = (w: World, k: KindId) => (w.sandbox ? k !== 'tradepost' || archipelagoOn(w) : kindOffered(w, k) && (k !== 'tradepost' || archipelagoOn(w)));
+const offered = (w: World, k: KindId) => (w.sandbox ? !hiddenKind(k) && (k !== 'tradepost' || archipelagoOn(w)) : kindOffered(w, k) && (k !== 'tradepost' || archipelagoOn(w)));
 
 /** « +1 emploi », « +3 emplois » */
 /** La consommation du village, par besoin, dans la carte d'un équipement survolé (`needUse`) */
@@ -1578,7 +1581,7 @@ export class UI {
     this.root.querySelector('.peoplesModal')?.closest<HTMLElement & { close?: () => void }>('.overlay')?.close?.();
     const h = this.host, w = h.world;
     const ways = h.ways?.(), canExplore = ways?.world !== 'none';
-    const view = peoplesView(w, { age: h.sim.age, sandbox: w.sandbox, tradeOpen: h.sim.tradeOpen, postReady: allyPostReadyNow(w), canExplore, waysTab: !!ways && waysTabShown(w, ways.hell, ways.world) });
+    const view = peoplesView(w, { age: h.sim.age, sandbox: w.sandbox, tradeOpen: h.sim.tradeOpen, postReady: allyPostReadyNow(w), postWhy: allyPostWhyNow(w, h.sim.age, true), canExplore, waysTab: !!ways && waysTabShown(w, ways.hell, ways.world) });
     const { ov, close } = modal(this.root, 'peoplesModal', `${ic('flag', 22)} ${tr('Les peuples de l’archipel')}`, peoplesHtml(view));
     ov.querySelectorAll<HTMLButtonElement>('[data-g]').forEach((b) => (b.onclick = () => {
       const [i, k] = b.dataset.g!.split(':').map(Number), g = view.cards[i]?.gestures[k];
@@ -2152,7 +2155,7 @@ export class UI {
       ${trouble ? `<small class="rbad">${ic('alert', 13, 2)} ${trouble}</small>` : ''}
       <div class="acts"><button data-r="undo" ${e.stops.length ? '' : 'disabled'}>${ic('undo', 15, 2)} ${tr('Retirer le dernier')}</button><button data-r="auto" ${points ? '' : 'disabled'} title="${tr('Retirer tous les points de passage : la voie se pose d’elle-même')}">${ic('restart', 15, 2)} ${tr('Tracé auto')}</button><button data-r="cancel">${ic('close', 15, 2)} ${tr('Annuler')} <kbd>${tr('Échap')}</kbd></button><button data-r="ok" class="primary" ${e.stops.length >= 2 && !trouble ? '' : 'disabled'}>${ic('check', 15, 2)} ${tr('Valider')} <kbd>${tr('Entrée')}</kbd></button></div>`;
     // le paysage de l'âge du village derrière le titre, comme les fenêtres des expéditions
-    box.style.setProperty('--exp-banner', `url(./expeditions/banniere-${Math.max(0, Math.min(5, h.sim.age))}.webp)`);
+    box.style.setProperty('--exp-banner', `url(${expBanner(h.sim.age, currentCiv())})`);
     box.querySelectorAll<HTMLButtonElement>('[data-r]').forEach((b) => (b.onclick = () => {
       const r = b.dataset.r;
       if (r === 'undo') h.railUndo(); else if (r === 'auto') h.railAuto(); else if (r === 'ok') h.railFinish(); else h.railCancel();
@@ -2173,7 +2176,7 @@ export class UI {
       <small>${tr(e.stops.length < 2 ? 'Cliquez un producteur, un atelier ou une maison à {r} cases au plus de la centrale.' : 'Cliquez d’autres bâtiments pour prolonger la ligne ({r} cases au plus entre deux), ou validez.', { r: POWER_SPAN })} ${tr('Recliquer le dernier le retire.')}</small>
       <small class="rtip">${ic('bulb', 13, 2)} ${tr('Bâtiments alimentés : {n} sur {max}. Raccordés, les producteurs font +{p} %, les ateliers +{c} %, les maisons gagnent un peu de bien-être.', { n: load, max: cap, p: Math.round(POWER_BONUS * 100), c: Math.round(POWER_CRAFT * 100) })}</small>
       <div class="acts"><button data-r="undo" ${e.stops.length > 1 ? '' : 'disabled'}>${ic('undo', 15, 2)} ${tr('Retirer le dernier')}</button><button data-r="cancel">${ic('close', 15, 2)} ${tr('Annuler')} <kbd>${tr('Échap')}</kbd></button><button data-r="ok" class="primary" ${e.stops.length >= 2 ? '' : 'disabled'}>${ic('check', 15, 2)} ${tr('Valider')} <kbd>${tr('Entrée')}</kbd></button></div>`;
-    box.style.setProperty('--exp-banner', `url(./expeditions/banniere-${Math.max(0, Math.min(5, h.sim.age))}.webp)`);
+    box.style.setProperty('--exp-banner', `url(${expBanner(h.sim.age, currentCiv())})`);
     box.querySelectorAll<HTMLButtonElement>('[data-r]').forEach((b) => (b.onclick = () => {
       const r = b.dataset.r;
       if (r === 'undo') h.powerUndo(); else if (r === 'ok') h.powerFinish(); else h.powerCancel();
@@ -2780,7 +2783,7 @@ export class UI {
     const isle = esc(this.host.world.isleName);
     const reqHead = `<div class="rqHead"><b>${isle}</b><em>${ap ? `${pctText(pct)} · ${tr('{met}/{n} conditions', { met, n: ap.items.length })}` : ''}</em></div>`;
     const reqHtml = sbReq ?? (ap
-      ? `${reqHead}<b>${tr('Vers : {age}', { age: AGES[ap.next].name })}</b>` + ap.items.map((i) => `<span class="${i.have >= i.need ? 'ok' : ''} kind"${goAttr(i)}>${i.have >= i.need ? '✓' : '•'} ${i.mission ? tr('expédition « {title} »', { title: tr(i.mission) }) : tr(i.label)}${i.kind ? ` <small>${sim.whereOf(i.kind).replace(/^[^›]*› /, '')}</small>` : ''} <em>${Math.min(i.have, 999)}/${i.need}</em></span>`).join('')
+      ? `${reqHead}<b>${tr('Vers : {age}', { age: AGES[ap.next].name })}</b>` + ap.items.map((i) => `<span class="${i.have >= i.need ? 'ok' : ''} kind"${goAttr(i)}>${i.have >= i.need ? '✓' : '•'} ${i.mission ? tr('expédition « {title} »', { title: tr(i.mission) }) : tr(chapterShown(i.label))}${i.kind ? ` <small>${sim.whereOf(i.kind).replace(/^[^›]*› /, '')}</small>` : ''} <em>${Math.min(i.have, 999)}/${i.need}</em></span>`).join('')
       : reqHead + this.endRoad());
     // réécrite seulement si elle change, et pas sous le doigt : la liste refaite quatre fois par seconde entre l'appui et le
     // relâchement perdait le clic (le nœud appuyé n'existait plus), qui repliait alors la liste sans rien ouvrir
@@ -3288,7 +3291,7 @@ export class UI {
   preloadArt() {
     const age = Math.max(0, Math.min(5, this.host.sim.age));
     const ms = this.host.expeditions.list(age).filter((m) => m.age === age);
-    preloadPics([...popupPics(), `./expeditions/banniere-${age}.webp`,
+    preloadPics([...popupPics(), expBanner(age, currentCiv()),
       ...ms.map((m) => (MISSION_DIO.has(m.id) ? dioSrc(m.id) : missionArt(m).src)).filter((s): s is string => !!s)]);
   }
 
@@ -3372,10 +3375,10 @@ export class UI {
       <section data-sec="blason" class="blTab" ${tab === 'blason' ? '' : 'hidden'}>
         <div class="blHead"><div><b>${tr('Le blason du village')}</b><small>${tr('Il flotte sur vos tours, vos navires et vos bannières, et vos troupes en portent les couleurs.')}</small></div><button type="button" data-rand>${ic('dice', 16, 2)}${tr('Au hasard')}</button></div>
         ${blasonPickerHtml()}
-      </section>`);    // le paysage de l'en-tête suit l'âge du village (public/expeditions/banniere-{âge}.webp)
+      </section>`);    // le paysage de l'en-tête suit l'âge du village (`expBanner` : celui des Mahina dans leur partie)
     // l'onglet Blason : chaque clic change le blason du village (sauvé, tout le jeu se teint aussitôt)
     bindBlasonPicker($('[data-sec="blason"]', ov), h.world.blason, (b) => h.setBlason(b), { name: h.world.isleName, change: (n) => h.setIsleName(n) });
-    $('.expModal', ov).style.setProperty('--exp-banner', `url(./expeditions/banniere-${Math.max(0, Math.min(5, age))}.webp)`);
+    $('.expModal', ov).style.setProperty('--exp-banner', `url(${expBanner(age, currentCiv())})`);
 
     // la barre : un filtre montre les missions (toutes, légendaires), l'équipement et le chemin de fer leur section
     // le filtre en cours et la recherche (le titre de la mission, en français comme en anglais, sans accents)
@@ -3495,7 +3498,7 @@ export class UI {
     const head = `${EXP_EMBLEM}<span class="exTitle"><span>${tr('Lancer une expédition')}</span><small>${tr('Envoyez votre équipe explorer de nouveaux territoires.')}</small></span>`;
     const { ov, close } = modal(this.root, 'sendModal', head, `<div class="sendBody">${body()}</div>`, () => clearInterval(iv));
     // le paysage de l'âge du village dans l'en-tête, comme la fenêtre des expéditions
-    $('.sendModal', ov).style.setProperty('--exp-banner', `url(./expeditions/banniere-${Math.max(0, Math.min(5, h.sim.age))}.webp)`);
+    $('.sendModal', ov).style.setProperty('--exp-banner', `url(${expBanner(h.sim.age, currentCiv())})`);
     const root = $('.sendBody', ov);
     // une pièce fabriquée, une équipe partie ou de retour, la réserve qui bouge : les choix se redessinent ; la barre de
     // fabrication avance en continu
@@ -3683,6 +3686,8 @@ export class UI {
     const lose = parts.length ? parts.join(' · ') : effectSummary(c.lose);
     const warn = why ?? (this.needsHtml(m) ? '' : lose ? tr('En cas d’échec : {what}', { what: lose }) : tr('Une expédition peut échouer : l’équipement la rend plus sûre.'));
     const needs = ex.missing(m).length ? `<div class="sNeeds req">${this.needsHtml(m)}</div>` : '';
+    // une visite par mer sans port qui gagne l'île : un bouton prend le port en main (retour de l'auteur, 12 déc. 2026)
+    const portGo = !run && why && why === ex.portWhy(m, c) ? `<button type="button" class="go sPort" data-kind="harbor">${ic('hammer', 14, 2)} ${tr('Voir où bâtir')}</button>` : '';
     const L = './expeditions/depart/';
     return `<div class="sScroll">
       <div class="sTop mart ${art.dest}${MISSION_DIO.has(m.id) ? ' dio' : ''}">${MISSION_DIO.has(m.id) ? `<img class="dioImg" src="${dioSrc(m.id)}"${dioFallback(m.id)} alt="" decoding="async">` : art.src ? `<img src="${art.src}" alt="" decoding="async">` : `<b>${pic(m.icon, 120)}</b>`}</div>
@@ -3693,7 +3698,7 @@ export class UI {
     ${needs}
     <div class="sFoot">
       <button type="button" class="sBack">${ic('back', 18, 2.2)} ${tr('Retour')}</button>
-      <p class="sWarn ${why ? 'block' : ''}">${pic(why ? '⛔' : '🔥', 22)}<span>${warn}</span></p>
+      <p class="sWarn ${why ? 'block' : ''}">${pic(why ? '⛔' : '🔥', 22)}<span>${warn}</span>${portGo}</p>
       <button class="choice depart sGo" data-m="${m.id}" data-c="${i}" ${why ? 'disabled' : ''}>${SEND_ICON} ${tr('Lancer l’expédition')}</button>
     </div>`;
   }
@@ -3801,7 +3806,8 @@ export class UI {
    * fenêtre mangeait le clic de pose et lâchait l'outil)
    */
   private forceDecision(a: ActiveExpedition) {
-    if (this.root.querySelector('.decide') || this.host.midGesture()) return;
+    // (ni pendant le tour du village d'un passage d'âge, `body.ageTour` : `offerPending` l'ouvre à la fin)
+    if (this.root.querySelector('.decide') || this.host.midGesture() || document.body.classList.contains('ageTour')) return;
     // le récit du retour d'une autre équipe se lit d'abord : la décision le fermait avant qu'on l'ait vu (« Apprivoiser des
     // bêtes » réussie sans récit, testeur débutant, 26 nov. 2026). Elle attend sa fermeture (`offerPending`)
     if (this.root.querySelector('.modal.report')) return;
@@ -3902,7 +3908,7 @@ export class UI {
   private legacyHtml(m: Mission, done: boolean) {
     const l = m.unlocks ? null : legacyOf(m.id);
     if (!l) return '';
-    return `<p class="unlock" title="${attr(effectSummary([{ t: 'perk', id: l.perk }]))}">${pic(l.icon, 15)} ${tr(done ? 'A débloqué :' : 'Débloque :')} <b>${tr(l.label)}</b></p>`;
+    return `<p class="unlock" title="${attr(effectSummary([{ t: 'perk', id: l.perk }]))}">${pic(l.icon, 15)} ${tr(done ? 'A débloqué :' : 'Débloque :')} <b>${tr((mahina() && MAHINA_LEGACY[l.perk]) || l.label)}</b></p>`;
   }
 
   /** Récit du retour d'une expédition */

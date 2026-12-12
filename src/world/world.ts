@@ -8,11 +8,11 @@ import { START_WOOD, START_STONE } from '../sim/economy';
 import { patrolsOf } from '../sim/coverage';
 import { Difficulty, DIFF_VERSION, readDifficulty, rulesOf } from '../sim/difficulty';
 import { GEN, GEN_FIXED, GEN_VAR, GEN_ARCH, fillClimate, fillRiverBed, mainFrame } from './continent';
-import { archLayout, ARCH_N, type ArchLayout } from './archipelago';
+import { archLayout, ARCH_N, readIsleKind, isleSize, type ArchLayout } from './archipelago';
 import { ExpState, newExpState, readExpState } from '../sim/missions';
 import { GoalState, newGoalState, readGoalState } from '../sim/goals';
 import { TradeState, newTradeState, readTradeState, saveTradeState } from '../sim/trade';
-import { allyLand, awayWhy, tradepostWhy } from '../sim/allyLand';
+import { allyLand, awayWhy, harborAwayWhy, tradepostWhy } from '../sim/allyLand';
 import { zoneWhy } from '../sim/concession';
 import { DiploState, newDiplo, readDiplo, saveDiplo, spaceportWhy, archipelagoOn } from '../sim/diplomacy';
 import { FleetState, newFleet, readFleet, saveFleet } from '../sim/fleet';
@@ -1222,10 +1222,10 @@ export class World {
    * (sur un grand village, tout refaire à chaque bâtiment posé coûtait un à-coup)
    */
   computeBiomes(rect: [number, number, number, number] | null = null) {
-    const key = `${this.mapId}|${this.seed}|${this.gen}|${this.mainGen}|${this.highIsle ? 1 : 0}`;
+    const key = `${this.mapId}|${this.seed}|${this.gen}|${this.mainGen}|${this.isles?.kind ?? ''}|${this.highIsle ? 1 : 0}`;
     if (key !== this.climateKey) {
       this.climateKey = key;
-      fillClimate(this.gen, this.seed, N, this.temp, this.wet, this.mainGen);
+      fillClimate(this.gen, this.seed, N, this.temp, this.wet, this.mainGen, this.isles);
       fillRiverBed(this.gen, this.seed, N, this.bed, this.mainGen);
       if (this.highIsle) this.bed.fill(0);
       rect = null;
@@ -1496,7 +1496,7 @@ export class World {
     const zw = zoneWhy(this, kind, x, z, s);
     if (zw) return zw;
     // archipel : son île, et celle de l'allié hors de sa ville (les autres îles sont aux autres peuples)
-    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const why = this.playWhy(x + i, z + j); if (why) return why; }
+    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const why = this.playWhy(x + i, z + j); if (why) return (kind === 'harbor' ? harborAwayWhy(this, x, z, s) : null) ?? why; }
     // l'île du portail : des défenses seulement (et les défenses au village aussi)
     const isle = this.portalRule(kind, x, z, s);
     if (isle) return isle;
@@ -1838,7 +1838,8 @@ export class World {
     // (archipel : pas de route hors de son île et de celle de l'allié ; aucun pont ne les relie, les ports suffisent)
     if (!this.inCells(cx, cz) || !this.playable(cx, cz)) return false;
     const k = this.ci(cx, cz);
-    if (this.occ[k]) return false;
+    // une porte de rempart laisse passer la route : c'est son rôle (on la pose aussi sur une rue, voir `canPlace`)
+    if (this.occ[k] && this.buildings.get(this.occ[k])?.kind !== 'gate') return false;
     // au-dessus d'une faille : un pont, d'un rebord à l'autre (voir `crossings.ts`)
     if (this.rift[k]) return true;
     if (this.decor[k]) return false;
@@ -2264,8 +2265,9 @@ export class World {
     this.growLarge(buildings, heights, road, veg, d.plaza3 === PLAZA3, d.fort6 === FORT6);
     // les sauvegardes d'avant le plan du continent n'ont pas de version : leur climat reste celui de la version 1
     this.gen = Number.isInteger(d.gen) && d.gen > GEN_FIXED ? d.gen : GEN_FIXED;
-    // (la place des îles se tire de la graine : celle de la sauvegarde n'est là que pour qui la lit au dehors)
-    this.isles = this.gen === GEN_ARCH ? archLayout(this.seed, N) : null;
+    // (la place des îles se tire de la graine et de la sorte d'archipel, `isles.kind` : le reste de celle de la sauvegarde
+    // n'est là que pour qui la lit au dehors. Sans sorte, les deux îles rivales, comme toutes les parties d'avant l'île des pirates)
+    this.isles = this.gen === GEN_ARCH ? archLayout(this.seed, N, readIsleKind(d.isles?.kind), isleSize(d.isles)) : null;
     this.explore = d.explore === 'no' ? 'no' : 'ask';
     this.crossroads = d.crossroads === true;
     this.staff = readStaff(d.staff);

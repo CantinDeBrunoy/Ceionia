@@ -3,8 +3,12 @@ import '../src/i18n/data';
 import '../src/i18n/en';
 import { setCiv } from '../src/civ';
 import { MISSIONS, perkName, effectSummary } from '../src/sim/missions';
+import { KINDS } from '../src/build/catalog';
+import { kindOffered, missionOffered } from '../src/sim/diplomacy';
+import { unlockingMission } from '../src/sim/wishes';
+import { Expeditions } from '../src/sim/expeditions';
 import { EVENTS } from '../src/sim/events';
-import { MAHINA_EVENTS, MAHINA_MISSIONS, MAHINA_PERKS, MAHINA_SWAPPED } from '../src/sim/missionsMahina';
+import { MAHINA_EVENTS, MAHINA_LEGACY, MAHINA_MISSIONS, MAHINA_PERKS, MAHINA_RETOLD, MAHINA_SWAPPED } from '../src/sim/missionsMahina';
 import { i18nDuplicates, i18nEntries, setLang } from '../src/i18n';
 import { World } from '../src/world/world';
 import { trophiesWon } from '../src/render/trophies';
@@ -136,5 +140,111 @@ describe('les expéditions des Mahina', () => {
     setLang('en', false);
     setCiv('polynesiens');
     expect(mission('mammoth').title).toBe(en.get(MAHINA_MISSIONS.mammoth.title));
+  });
+});
+
+describe('les missions racontées à la mahina (lot du 12 déc. 2026)', () => {
+  const RETOLD = ['herd', 'flint', 'honey', 'seeds', 'pugilat', 'mine', 'brewer', 'spice', 'railway', 'coal', 'motorcar', 'flight', 'oil'];
+  /** Le rôle, sans l'espèce des bêtes ramenées (des cochons chez les Mahina) */
+  const roleNoHerd = (id: string) => role(id).replace(/"kinds":\[[^\]]*\]/g, '"kinds":[n]');
+
+  it('treize missions ont leurs textes mahina, avec les mêmes choix', () => {
+    expect(Object.keys(MAHINA_RETOLD).sort()).toEqual([...RETOLD].sort());
+    for (const id of RETOLD) expect(MAHINA_RETOLD[id].choices.length, id).toBe(mission(id).choices.length);
+  });
+
+  it('mêmes règles, mêmes gains, même déblocage : seuls les textes et l’icône changent', () => {
+    for (const id of RETOLD) {
+      setCiv('europe');
+      const eu = roleNoHerd(id), t = texts(id);
+      setCiv('polynesiens');
+      expect(roleNoHerd(id), id).toBe(eu);
+      expect(mission(id).title).toBe(MAHINA_RETOLD[id].title);
+      expect(texts(id).join('|'), id).not.toBe(t.join('|'));
+    }
+    setCiv('europe');
+    expect(mission('seeds').title).toBe('Le blé des collines');
+  });
+
+  it('apprivoiser des bêtes : des cochons, autant de bêtes qu’en Europe, pas de moutons', () => {
+    const herd = () => mission('herd').choices.map((c) => c.win.flatMap((e) => (e.t === 'herd' ? e.kinds : [])));
+    const eu = herd();
+    setCiv('polynesiens');
+    const ma = herd();
+    expect(ma.map((k) => k.length)).toEqual(eu.map((k) => k.length));
+    expect(new Set(ma.flat())).toEqual(new Set(['pig']));
+    expect(effectSummary(mission('herd').choices[0].win)).not.toMatch(/mouton/);
+    // (le même tableau d'une lecture à l'autre)
+    expect(mission('herd').choices[0].win).toBe(mission('herd').choices[0].win);
+    setCiv('europe');
+    expect(herd()).toEqual(eu);
+  });
+
+  it('les bâtiments ouverts citent le titre mahina, l’européen revient en Europe', () => {
+    setCiv('polynesiens');
+    expect(KINDS.apiary.perk).toContain('« La sève du cocotier »');
+    expect(KINDS.mine.perk).toContain('« La carrière de basalte »');
+    expect(KINDS.tavern.perk).toContain('« Le maître du kava »');
+    expect(KINDS.refinery.perk).toContain('« L’or noir du lagon »');
+    expect(perkName('seeds')).toBe('boutures de taro : champs +30 %');
+    setLang('en', false);
+    expect(KINDS.mine.perk).toContain('“The Basalt Quarry”');
+    setLang('fr', false);
+    setCiv('europe');
+    expect(KINDS.mine.perk).toContain('« Le filon de la montagne »');
+  });
+
+  it('textes sans « ; », tous traduits', () => {
+    const en = i18nEntries();
+    for (const m of Object.values(MAHINA_RETOLD)) {
+      for (const fr of [m.title, m.intro, ...m.choices.flatMap((c) => TEXT.map((k) => c[k]))]) {
+        expect(fr, fr).not.toContain(';');
+        expect(en.get(fr), `sans traduction : ${fr}`).toBeDefined();
+        expect(en.get(fr)!, fr).not.toContain(';');
+      }
+    }
+    for (const fr of Object.values(MAHINA_LEGACY)) expect(en.get(fr), fr).toBeDefined();
+    expect(i18nDuplicates()).toEqual([]);
+  });
+});
+
+describe('les cartes de déblocage d’une partie mahina', () => {
+  it('l’enclos, la taverne, l’écurie, la statue et la mare ont leur nom mahina là où l’européen jurait', () => {
+    setCiv('polynesiens');
+    expect(KINDS.pen.names.slice(2, 4)).toEqual(['Parc aux cochons', 'Porcherie de la plantation']);
+    expect(KINDS.tavern.names[3]).toBe('Fale du kava');
+    expect(KINDS.stable.names.slice(2)).toEqual(['Cour des chevaux du pā', 'Écurie de la plantation', 'Ranch des paniolos', 'Manège de nacre']);
+    expect(KINDS.statue.names[3]).toBe('Statue du navigateur');
+    expect(KINDS.pond.names[2]).toBe('Étang du pā');
+    setLang('en', false);
+    expect(KINDS.pen.names[2]).toBe('Pig yard');
+    setLang('fr', false);
+    setCiv('europe');
+    expect(KINDS.pen.names.slice(2, 4)).toEqual(['Bergerie', 'Étable']);
+  });
+});
+
+describe('les jongleurs et le cirque restent aux Européens', () => {
+  it('chez les Mahina, ni la mission ni le cirque ne sont proposés, ni réclamés par une envie', () => {
+    const w = new World();
+    expect(missionOffered(w, 'fair')).toBe(true);
+    expect(kindOffered(w, 'circus')).toBe(true);
+    expect(unlockingMission(w, 'circus', 2)?.id).toBe('fair');
+    setCiv('polynesiens');
+    expect(missionOffered(w, 'fair')).toBe(false);
+    expect(kindOffered(w, 'circus')).toBe(false);
+    expect(unlockingMission(w, 'circus', 2)).toBeNull();
+    // (les autres restent : le rucher, l'arène)
+    expect(kindOffered(w, 'arena')).toBe(true);
+    expect(missionOffered(w, 'pugilat')).toBe(true);
+  });
+
+  it('une équipe des jongleurs déjà en route dans une ancienne partie reste dans la liste', () => {
+    const w = new World();
+    setCiv('polynesiens');
+    const ex = new Expeditions(w, null as never, () => 100);
+    expect(ex.list(2).some((m) => m.id === 'fair')).toBe(false);
+    ex.active.push({ m: mission('fair') } as never);
+    expect(ex.list(2).some((m) => m.id === 'fair')).toBe(true);
   });
 });

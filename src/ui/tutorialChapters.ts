@@ -56,7 +56,6 @@ export const CHAPTER_TEXT = {
       title: 'Le comptoir',
       text: 'Pour finir, {post} sur {isle}, près du port : c’est là qu’on échangera avec vos alliés.',
       tasks: ['{post} sur l’île alliée'],
-      age: 'Le comptoir s’ouvre au Médiéval : passez d’abord à l’âge suivant, il sera là.',
     },
     gold: {
       title: 'L’or',
@@ -282,9 +281,11 @@ export function chapters(tuto: Tutorial, ui: UI, h: ChapterHost): Record<Exclude
     step('archPost', A.post, {
       text: () => arch(A.post.text), tasks: () => A.post.tasks.map(arch),
       check: () => [h.posts() > 0],
-      anchor: () => (h.age() >= KINDS.tradepost.minAge && h.atAlly() && !h.posts() ? tile('tradepost') : null),
-      // (le port se pose dès l'Antiquité, le comptoir seulement au Médiéval : choix de l'auteur, 20 nov. 2026)
-      note: () => (h.age() < KINDS.tradepost.minAge ? A.post.age : h.atAlly() && !h.posts() ? arrow('tradepost') : ''),
+      // (le port se pose dès l'Antiquité, le comptoir seulement au Médiéval : choix de l'auteur, 20 nov. 2026. Avant, l'étape
+      // attend cachée, pour les deux peuples, et revient d'elle-même au Médiéval, retour de l'auteur du 12 déc. 2026)
+      wait: () => h.age() < KINDS.tradepost.minAge,
+      anchor: () => (h.atAlly() && !h.posts() ? tile('tradepost') : null),
+      note: () => (h.atAlly() && !h.posts() ? arrow('tradepost') : ''),
       act: goAlly,
     }),
     step('archGold', A.gold, {

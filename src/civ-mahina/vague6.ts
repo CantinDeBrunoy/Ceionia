@@ -15,7 +15,8 @@ export const NAMES: Partial<Record<KindId, string[]>> = {
   baths: ['', 'Bassins d’eau douce', 'Bains de source', '', '', ''],
   acropolis: ['', 'Plateforme des chefs', 'Plateforme des chefs', 'Plateforme des chefs', 'Plateforme des chefs', 'Plateforme des chefs'],
   forum: ['', 'Marché du rivage', '', '', '', ''],
-  tavern: ['', '', 'Fare des conteurs', '', '', ''],
+  // (l'Industriel : le fale du kava de la vague 10, plus une brasserie, 12 déc. 2026)
+  tavern: ['', '', 'Fare des conteurs', 'Fale du kava', '', ''],
   triumph: ['', '', 'Trilithe de la victoire', '', '', ''],
   cemetery: ['', 'Paepae des ancêtres', '', '', '', ''],
 };

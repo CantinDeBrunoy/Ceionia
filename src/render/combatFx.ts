@@ -17,7 +17,7 @@ let density = 1;
 export function setFxDensity(d: number) { density = Math.max(0.35, Math.min(1, d)); }
 const few = (n: number) => Math.max(1, Math.round(n * density));
 /** `stone` : une pierre de fronde (les frondeurs des Mahina), ronde, qui tourne sur elle-même au lieu de pointer devant */
-interface Arrow { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; t: number; dur: number; arc: number; fire: boolean; stone?: boolean }
+interface Arrow { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; t: number; dur: number; arc: number; fire: boolean; stone?: boolean; ball?: boolean }
 
 /** `fly` : sans pesanteur (traçante) ; `big` : grosse lueur (bouche du canon, explosion) */
 interface Spark { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; c: THREE.Color; dust: boolean; fly?: boolean; big?: boolean }
@@ -84,11 +84,17 @@ export class CombatFx {
     this.stoneMesh.count = 0;
     this.stoneMesh.frustumCulled = false;
     this.group.add(this.stoneMesh);
+    // les boulets de canon : une boule de fonte noire, plus grosse que la pierre, toutes en un maillage instancié
+    this.ballMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.075, 1), new THREE.MeshLambertMaterial({ color: 0x24221f }), ARROWS);
+    this.ballMesh.count = 0;
+    this.ballMesh.frustumCulled = false;
+    this.group.add(this.ballMesh);
   }
 
   private arrows: Arrow[] = [];
   private arrowMesh: THREE.InstancedMesh;
   private stoneMesh: THREE.InstancedMesh;
+  private ballMesh: THREE.InstancedMesh;
   private am = new THREE.Matrix4();
   private aq = new THREE.Quaternion();
   private av = new THREE.Vector3();
@@ -113,21 +119,39 @@ export class CombatFx {
     this.arrows.push({ x0, y0, z0, x1, y1, z1, t: 0, dur: Math.max(0.22, d / 10), arc: Math.min(1, d * 0.1), fire: false, stone: true });
   }
 
+  /**
+   * Un boulet de canon tiré de (x0, y0, z0) vers (x1, y1, z1) : l'éclair et la fumée à la bouche, une boule noire en cloche
+   * basse, et à l'impact une gerbe de terre et d'éclats, un éclair et un nuage de poussière (le repaire des pirates, la flotte)
+   */
+  ball(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) {
+    if (this.arrows.length >= ARROWS) this.arrows.shift();
+    const d = Math.hypot(x1 - x0, z1 - z0);
+    this.flash(x0, y0, z0, 0xffc86a);
+    this.puff(x0, y0, z0, 5);
+    this.sound('shot');
+    this.arrows.push({ x0, y0, z0, x1, y1, z1, t: 0, dur: Math.max(0.3, d / 12), arc: Math.min(0.9, d * 0.06), fire: false, ball: true });
+  }
+
   private stepArrows(dt: number) {
     const m = this.am, v = this.av, w = this.aw, q = this.aq, white = BASE_C, fire = FIRE_C;
-    let n = 0, ns = 0;
+    let n = 0, ns = 0, nb = 0;
     for (let i = this.arrows.length - 1; i >= 0; i--) {
       const a = this.arrows[i];
       a.t += dt;
       const u = Math.min(1, a.t / a.dur), at = (k: number, out: THREE.Vector3) => out.set(a.x0 + (a.x1 - a.x0) * k, a.y0 + (a.y1 - a.y0) * k + Math.sin(k * Math.PI) * a.arc, a.z0 + (a.z1 - a.z0) * k);
       if (u >= 1) {
         // à l'impact : un éclat (de feu, ou de bois et de poussière)
-        if (a.stone) { this.chips(a.x1, a.y1, a.z1, 0x8a8478, 4); this.flash(a.x1, a.y1, a.z1, 0xfff0c0); }
+        if (a.ball) { this.chips(a.x1, a.y1, a.z1, 0x6a5a48, 9); this.flash(a.x1, a.y1, a.z1, 0xffd090); this.puff(a.x1, a.y1, a.z1, 6); this.sound('shot'); }
+        else if (a.stone) { this.chips(a.x1, a.y1, a.z1, 0x8a8478, 4); this.flash(a.x1, a.y1, a.z1, 0xfff0c0); }
         else if (a.fire) this.hit(a.x1, a.y1, a.z1, 0xff7a2a, 6, 'bite'); else { this.chips(a.x1, a.y1, a.z1, 0xf4f0e6, 3); this.flash(a.x1, a.y1, a.z1, 0xfff0c0); }
         this.arrows.splice(i, 1);
         continue;
       }
       at(u, v);
+      if (a.ball) {
+        this.ballMesh.setMatrixAt(nb++, m.compose(v, q.identity(), this.one));
+        continue;
+      }
       if (a.stone) {
         q.setFromAxisAngle(this.fwd, a.t * 14);
         this.stoneMesh.setMatrixAt(ns++, m.compose(v, q, this.one));
@@ -144,6 +168,8 @@ export class CombatFx {
     this.arrowMesh.instanceMatrix.needsUpdate = true;
     this.stoneMesh.count = ns;
     this.stoneMesh.instanceMatrix.needsUpdate = true;
+    this.ballMesh.count = nb;
+    this.ballMesh.instanceMatrix.needsUpdate = true;
     if (this.arrowMesh.instanceColor) this.arrowMesh.instanceColor.needsUpdate = true;
   }
 

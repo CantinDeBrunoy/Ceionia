@@ -106,6 +106,8 @@ class Recolor {
   }
 }
 const RECOLORS = TINTS.map((t) => new Recolor(t));
+/** Une recoloration faite d'une table et des nuances de ses couleurs (voir `Recolor`) : celle des Septi, `models/septi.ts` */
+export const recolorOf = (t: ReadonlyMap<number, number>): { get(c: number): number | undefined } => new Recolor(t);
 /** La recoloration des Mahina à un âge : la table et les nuances de ses couleurs (voir `Recolor`) */
 export const civRecolor = (age: number): { get(c: number): number | undefined } => RECOLORS[Math.max(0, Math.min(5, age))];
 

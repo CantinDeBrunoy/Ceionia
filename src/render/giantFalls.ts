@@ -84,9 +84,10 @@ function ribbon(pts: THREE.Vector3[], widths: number[], side: THREE.Vector3, acr
 
 /**
  * La chute d'eau, centrée en (0, 0, 0) comme le camphrier ; `ground(x, z)` donne le sol relatif au pied, `gap` l'angle de
- * la trouée (Damaris y joue, la falaise lui tourne le dos)
+ * la trouée (Damaris y joue, la falaise lui tourne le dos). `lake` : elle tombe dans un lac dont l'eau est au niveau du pied
+ * (l'île des Septi) : ni bassin de sable, ni trop-plein, ni pierre où s'asseoir ; `pool` n'est plus que l'écume
  */
-export function giantFallsGeo(ground: (x: number, z: number) => number, gap: number, seed = 7): FallsGeo {
+export function giantFallsGeo(ground: (x: number, z: number) => number, gap: number, seed = 7, lake = false): FallsGeo {
   const rock: THREE.BufferGeometry[] = [], ferns: THREE.BufferGeometry[] = [], falls: THREE.BufferGeometry[] = [];
   const greens: THREE.BufferGeometry[][] = [[], [], [], []];
   const fx = Math.cos(gap), fz = Math.sin(gap), sx = -fz, sz = fx;
@@ -140,7 +141,7 @@ export function giantFallsGeo(ground: (x: number, z: number) => number, gap: num
   }
 
   // ---- l'eau ----
-  const lipU = -(CLIFF_R + 0.32 - 0.19), topY = topAt(0) - 0.02, poolY = ground(at(POOL_U, 0).x, at(POOL_U, 0).z) + 0.05;
+  const lipU = -(CLIFF_R + 0.32 - 0.19), topY = topAt(0) - 0.02, poolY = lake ? 0.04 : ground(at(POOL_U, 0).x, at(POOL_U, 0).z) + 0.05;
   // la rivière du dessus, dans l'encoche, qui arrive de l'arrière
   {
     const pts = [at(-3.2, 0.05, topY + 0.04), at(-2.6, -0.04, topY + 0.02), at(-2.1, 0.02, topY + 0.01), at(lipU - 0.04, 0, topY)];
@@ -172,7 +173,7 @@ export function giantFallsGeo(ground: (x: number, z: number) => number, gap: num
     brook.push(gAt(u, w, 0.035 - 0.01 * t));
     bw.push(lerp(0.28, 0.1, t));
   }
-  {
+  if (!lake) {
     const dx = brook[7].x - brook[0].x, dz = brook[7].z - brook[0].z, l = Math.hypot(dx, dz);
     falls.push(ribbon(brook, bw, new THREE.Vector3(-dz / l, 0, dx / l), 2, 0.72));
     // des pierres de gué en travers du ruisseau, là où Damaris le saute en courant
@@ -205,7 +206,7 @@ export function giantFallsGeo(ground: (x: number, z: number) => number, gap: num
     return g;
   })();
   // le fond du bassin qui se devine au bord : une grève de sable et de galets sous l'eau claire
-  rock.push(paint(flat(new THREE.CylinderGeometry(POOL_R * 1.04, POOL_R * 0.9, 0.12, 20, 1).translate(at(POOL_U, 0).x, poolY - 0.075, at(POOL_U, 0).z)), (_x, _y, _z, ny, f) => (ny > 0.5 ? SAND : hash2(f, 3, 5) < 0.5 ? STONE : SAND)));
+  if (!lake) rock.push(paint(flat(new THREE.CylinderGeometry(POOL_R * 1.04, POOL_R * 0.9, 0.12, 20, 1).translate(at(POOL_U, 0).x, poolY - 0.075, at(POOL_U, 0).z)), (_x, _y, _z, ny, f) => (ny > 0.5 ? SAND : hash2(f, 3, 5) < 0.5 ? STONE : SAND)));
 
   // ---- les rochers moussus du bord, et la pierre plate où Damaris s'assied ----
   const seatR = POOL_U + POOL_R + 0.22;
@@ -217,12 +218,12 @@ export function giantFallsGeo(ground: (x: number, z: number) => number, gap: num
     const s = 0.11 + 0.12 * hash2(i, seed, 133), p = gAt(u + Math.cos(a) * 0.08, oz + Math.sin(a) * 0.08);
     rock.push(paint(flat(new THREE.IcosahedronGeometry(s, hash2(i, seed, 135) < 0.3 ? 1 : 0).scale(1.3, 0.7, 1).rotateY(i * 1.3).translate(p.x, Math.max(p.y, poolY) + s * 0.2, p.z)), (_x, _y, _z, ny, f) => (ny > 0.4 && hash2(f, i, 137) < 0.85 ? (hash2(f, i, 139) < 0.5 ? MOSS : MOSS_DARK) : STONE)));
   }
-  {
+  if (!lake) {
     const p = gAt(seatR + 0.02, 0);
     rock.push(paint(flat(new THREE.CylinderGeometry(0.2, 0.24, 0.05, 7).scale(1.2, 1, 0.9).rotateY(gap).translate(p.x, p.y + 0.01, p.z)), (_x, _y, _z, ny) => (ny > 0.5 ? STONE.clone().multiplyScalar(1.15) : STONE)));
   }
   // des galets au bout du ruisseau, où il se perd
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < (lake ? 0 : 6); i++) {
     const p = gAt(0.42 + 0.18 * (hash2(i, seed, 141) - 0.5), 2.8 + 0.25 * (hash2(i, seed, 143) - 0.3)), s = 0.06 + 0.06 * hash2(i, seed, 145);
     rock.push(paint(flat(new THREE.IcosahedronGeometry(s, 0).scale(1.3, 0.7, 1).rotateY(i * 2).translate(p.x, p.y + s * 0.25, p.z)), (_x, _y, _z, ny, f) => (ny > 0.5 && hash2(f, i, 147) < 0.6 ? MOSS : STONE)));
   }
@@ -348,8 +349,10 @@ export function giantFallsGeo(ground: (x: number, z: number) => number, gap: num
  * L'eau qui coule et le bassin : un matériau qui anime ses couleurs selon `flowUv` et l'heure (`time.value`, en secondes).
  * Le voile : des stries d'écume qui descendent. Le bassin : des rides qui partent du pied de la chute, l'écume autour
  */
-export function fallsWaterMat(kind: 'fall' | 'pool', time: { value: number }, flow: { value: number }) {
+export function fallsWaterMat(kind: 'fall' | 'pool' | 'foam', time: { value: number }, flow: { value: number }) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === 'fall' ? 0.35 : 0.12, metalness: 0, side: THREE.DoubleSide, flatShading: false });
+  // (l'écume seule, posée sur l'eau d'un lac : blanche, transparente hors des remous)
+  if (kind === 'foam') { m.vertexColors = false; m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
   if (kind === 'fall') { m.color.set(0xe6f6f6); m.emissive.set(0x1c3a40); }
   m.onBeforeCompile = (s) => {
     s.uniforms.uTime = time;
@@ -365,7 +368,12 @@ export function fallsWaterMat(kind: 'fall' | 'pool', time: { value: number }, fl
   float near = 1.0 - smoothstep(0.15, 0.75 + 0.35 * uFlow, d);
   float wave = ring * (1.0 - smoothstep(0.2, 1.9, d)) * 0.22;
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), clamp(near * (0.55 + 0.25 * ring) * uFlow + wave, 0.0, 0.85));`;
-    s.fragmentShader = 'uniform float uTime;\nuniform float uFlow;\nvarying vec2 vFlow;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n  ${body}`);
+    const foam = `float d = length(vFlow);
+  float ring = 0.5 + 0.5 * sin(d * 15.0 - uTime * 4.0);
+  float near = 1.0 - smoothstep(0.15, 1.0 + 0.4 * uFlow, d);
+  float wave = ring * (1.0 - smoothstep(0.3, 2.2, d)) * 0.5;
+  diffuseColor.a = clamp(near * (0.75 + 0.25 * ring) * (0.6 + 0.4 * uFlow) + wave, 0.0, 0.92);`;
+    s.fragmentShader = 'uniform float uTime;\nuniform float uFlow;\nvarying vec2 vFlow;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n  ${kind === 'foam' ? foam : body}`);
   };
   m.customProgramCacheKey = () => `giantFalls-${kind}`;
   return m;

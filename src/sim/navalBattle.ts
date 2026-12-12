@@ -121,6 +121,8 @@ export interface NavalOpts {
   allies?: number; foeCut?: number;
   /** l'or du village (pour « Payer le passage ») */
   gold?: number;
+  /** l'escorte : un marchand coulé ne coûte rien (les pirogues des Septi, île des pirates : décision de l'auteur, 12 déc. 2026) */
+  spare?: boolean;
 }
 
 /** Une option d'une carte de choix : son id, et ce qui l'empêche (null : possible) */
@@ -407,7 +409,7 @@ export class NavalBattle {
       if (s.hp > 0) continue;
       s.hp = 0; s.sunk = true; s.firing = false;
       this.news.push({ type: 'sunk', id: s.id, side: s.side });
-      if (s.side === 'merchant') this.goldLost += MERCHANT_LOSS;
+      if (s.side === 'merchant' && !this.opts.spare) this.goldLost += MERCHANT_LOSS;
     }
   }
 

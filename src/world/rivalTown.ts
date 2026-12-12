@@ -46,11 +46,15 @@ export interface TownPoints {
   /** le milieu de chaque porte ; la première donne sur la route du port */
   portes: [number, number][];
   palais: [number, number];
+  /** la tour à prendre, quand la ville en désigne une (le repaire : un bastion ou une tour à canons) ; sinon un sommet des remparts */
+  tour?: [number, number];
   temple: [number, number];
   marche: [number, number];
 }
 export interface TownPlan {
   people: People;
+  /** l'allure de la ville quand elle n'est pas celle de son peuple : le village des Septi, sur leur île à lagon (`models/septi.ts`) */
+  look?: 'septi';
   /** centre (le replat du village) */
   x: number; z: number;
   /** direction de la mer la plus proche (angle de (cos, sin) en x, z) et sa distance */
@@ -65,6 +69,10 @@ export interface TownPlan {
   gates: (number | null)[];
   points: TownPoints;
 }
+
+/** L'allure d'une ville : son peuple, ou les Septi (voir `TownPlan.look`) */
+export type TownLook = People | 'septi';
+export const townLook = (p: TownPlan): TownLook => p.look ?? p.people;
 
 /** Rayon de base des remparts (cases) */
 export const WALL_R = 13.5;
@@ -92,9 +100,9 @@ export function townPlan(w: World, q: RivalIsle): TownPlan {
 /** Oublie les plans calculés (tests : une même graine, avec et sans la zone dans le relief) */
 export function forgetTowns() { plans.clear(); }
 
-/** Les plans des deux villes de la carte (aucun sans archipel) */
+/** Les plans des villes de la carte : celles des deux peuples rivaux, ou celle des Septi dans la partie mahina (aucun sans archipel ; aucun sur l'île des pirates, qui a son repaire) */
 export function townPlans(w: World): TownPlan[] {
-  return w.isles ? w.isles.rivals.map((q) => townPlan(w, q)) : [];
+  return w.isles ? w.isles.rivals.filter((q) => !q.cove).map((q) => townPlan(w, q)) : [];
 }
 
 /** Les cases d'une ville (indices `w.ci`), mises en cache avec son plan */
@@ -472,7 +480,7 @@ function drawTown(w: World, q: RivalIsle): TownPlan {
   }
 
   return {
-    people, x: cx, z: cz, seaAng, seaDist, r: meanR, lots, streets, plazas, wall, gates,
+    people, ...(q.lagoon ? { look: 'septi' as const } : {}), x: cx, z: cz, seaAng, seaDist, r: meanR, lots, streets, plazas, wall, gates,
     points: { plage, port: quay, remparts: wall.map((p) => [p[0], p[1]]), portes, palais: pal, temple: [cx, cz], marche: mk },
   };
 }

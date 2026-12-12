@@ -14,8 +14,10 @@ export const DONE: Partial<Record<KindId, number[]>> = {
 export const NAMES: Partial<Record<KindId, string[]>> = {
   lamp: ['', 'Torche de bambou', 'Lampe de bancoulier', '', '', ''],
   fence: ['Palissade de bambou', 'Muret de basalte', 'Clôture de roseaux', '', '', ''],
-  statue: ['Pierre dressée', 'Poteau sculpté', 'Sculpture de pierre', '', '', ''],
-  pond: ['', 'Mare aux taros', '', '', '', ''],
+  // (l'Industriel : le navigateur de bronze sur sa proue, de la vague 10 ; l'âge 2 : la mare reprise de l'européenne, sa
+  // cabane sur pilotis et son ponton, plus « aux canards » : 12 déc. 2026)
+  statue: ['Pierre dressée', 'Poteau sculpté', 'Sculpture de pierre', 'Statue du navigateur', '', ''],
+  pond: ['', 'Mare aux taros', 'Étang du pā', '', '', ''],
   // (reprend la liste de la vague 6, que celle-ci remplace : le paepae des ancêtres aux pā aussi)
   cemetery: ['', 'Paepae des ancêtres', 'Paepae des ancêtres', '', '', ''],
 };

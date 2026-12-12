@@ -10,7 +10,8 @@ const onDisk = (src: string) => existsSync(new URL(`../public/${src.slice(2)}`, 
 describe('les dioramas des Mahina', () => {
   afterEach(() => setCiv('europe'));
 
-  it('chaque expédition remplacée a son diorama mahina, et le fichier existe', () => {
+  it('les cinq expéditions remplacées et les 34 autres ont leur diorama mahina, et chaque fichier existe', () => {
+    expect(MAHINA_DIO.size).toBe(39);
     setCiv('polynesiens');
     for (const id of MAHINA_DIO) {
       expect(MISSION_DIO.has(id)).toBe(true);
@@ -24,8 +25,8 @@ describe('les dioramas des Mahina', () => {
 
   it('les autres missions et les Européens gardent les dioramas d’origine', () => {
     setCiv('polynesiens');
-    expect(dioSrc('herd')).toBe('./expeditions/dio-herd.webp');
-    expect(dioFallback('herd')).toBe('');
+    expect(dioSrc('fair')).toBe('./expeditions/dio-fair.webp');
+    expect(dioFallback('fair')).toBe('');
     setCiv('europe');
     for (const id of MISSION_DIO) {
       expect(dioSrc(id)).toBe(`./expeditions/dio-${id}.webp`);

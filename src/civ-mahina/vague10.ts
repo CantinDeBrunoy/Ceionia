@@ -14,7 +14,8 @@ export const DONE: Partial<Record<KindId, number[]>> = {
 };
 
 export const NAMES: Partial<Record<KindId, string[]>> = {
-  stable: ['', 'Abri des chevaux', '', '', '', ''],
+  // (dès l'âge 2, des noms qui disent ce que montrent les modèles, plus l'écurie, le haras et le centre équestre : 12 déc. 2026)
+  stable: ['', 'Abri des chevaux', 'Cour des chevaux du pā', 'Écurie de la plantation', 'Ranch des paniolos', 'Manège de nacre'],
   fountain: ['', 'Source captée', 'Bassin du pā', '', '', ''],
   tradepost: ['', '', 'Place des échanges', 'Magasin de coprah', '', ''],
   embassy: ['', '', 'Maison des hôtes', '', '', ''],

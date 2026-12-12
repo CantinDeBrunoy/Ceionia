@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { World, SEA } from '../world/world';
 import type { People } from '../world/archipelago';
-import { navalSites, warshipKind, WEAPON, DEEP, type ShipWeapon } from '../sim/navalConflict';
+import { navalSites, warshipKind, shipWeapon, DEEP, type ShipWeapon } from '../sim/navalConflict';
 import { NavalBattle, NShip, START, FLEE, type NavalKind } from '../sim/navalBattle';
 import { harbored, shipClass } from '../sim/fleet';
 import { harborBerths, harborsOf, stepSailing, waterAt, type Berth, type Sailing } from './berths';
@@ -10,8 +10,11 @@ import { warshipModel, debrisGeo } from './warships';
 import { ourShipModel, pirateLook } from './models/ourShips';
 import { vesselModel, merchantKind } from './seaTraffic';
 import { CombatFx } from './combatFx';
+import { pirateTale, REAVERS } from '../sim/tale';
+import { Parts } from './parts';
+import { septiPirogue } from './models/septiPirogue';
 import { Puffs } from './particles';
-import { mats } from './materials';
+import { mats, crowdMat } from './materials';
 
 /**
  * La bataille navale à l'écran (chantier B du nouveau monde) : la simulation (`sim/navalBattle.ts`) donne où sont les navires,
@@ -27,6 +30,16 @@ const ease = (k: number) => k * k * (3 - 2 * k);
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** La taille d'un navire à l'écran (les modèles font environ une case de long) */
 const SHIP_K = 1.75, MERCHANT_K = 1.45;
+/** Les navires des Écumeurs, 1,5 fois ceux d'avant ; le vaisseau amiral de Coque-Noire (en tête) encore plus grand */
+const REAVER_SEA = 1.5, FLAG_SEA = 1.6;
+
+/** Les pirogues des Septi de l'escorte (carte pirate) : trois variantes d'équipage, une case de long comme les navires */
+const canoes: { body: THREE.BufferGeometry; glow: THREE.BufferGeometry | null }[] = [];
+function septiCanoeModel(i: number) {
+  const v = i % 3;
+  if (!canoes[v]) { const p = new Parts(); septiPirogue(p, 0, 0, 0, 0, 1, { crew: 3 + v, seed: v }); canoes[v] = p.build(false); }
+  return canoes[v];
+}
 const WHITE = new THREE.Color(0xe8f4f8), SMOKE = new THREE.Color(0.28, 0.26, 0.26), FIRE = new THREE.Color(1.6, 0.6, 0.2), STEAM = new THREE.Color(0.55, 0.55, 0.56);
 /** Le temps du naufrage (s) ; l'épave fume encore, puis s'efface */
 const SINK = 8, WRECK = 30;
@@ -92,28 +105,43 @@ export class NavalBattleView {
     const a = Math.max(2, age), mine = shipClass(a);
     let ai = 0, fi = 0, mi = 0;
     for (const s of battle.ships) {
-      let model: { body: THREE.BufferGeometry; glow: THREE.BufferGeometry | null; muzzles: [number, number, number][]; funnels: THREE.Vector3[] }, weapon: ShipWeapon, size = SHIP_K;
+      let model: { body: THREE.BufferGeometry; glow: THREE.BufferGeometry | null; muzzles: [number, number, number][]; funnels: THREE.Vector3[]; crowd?: THREE.BufferGeometry | null }, weapon: ShipWeapon, size = SHIP_K;
       if (s.side === 'ours') {
         const m = ourShipModel(mine);
         model = { body: m.body, glow: m.glow, muzzles: m.muzzles, funnels: m.funnels.map((f) => new THREE.Vector3(...f)) };
         weapon = mine === 'destroyer' ? 'guns' : 'cannon';
+      } else if (s.side === 'merchant' && pirateTale()) {
+        // (la carte pirate : les pirogues des Septi, leur soleil sur la voile)
+        const m = septiCanoeModel(mi++);
+        model = { body: m.body, glow: m.glow, muzzles: [], funnels: [] };
+        weapon = 'cannon'; size = MERCHANT_K;
       } else if (s.side === 'merchant') {
         const m = vesselModel(merchantKind(a, mi++), true);
         model = { body: m.geo, glow: null, muzzles: [], funnels: m.funnel ? [new THREE.Vector3(...m.funnel)] : [] };
         weapon = 'cannon'; size = MERCHANT_K;
+      } else if (battle.kind === 'convoy' && pirateTale()) {
+        // (les pillards de Coque-Noire, leurs navires à cet âge)
+        // (le premier : le vaisseau amiral de Coque-Noire ; tous 1,5 fois plus grands qu'avant, retour du 12 déc. 2026)
+        const lead = fi === 0, m = warshipModel(warshipKind(REAVERS, a, fi++), REAVERS, lead);
+        model = { body: m.body, glow: m.glow, muzzles: m.muzzles, funnels: m.funnel ? [new THREE.Vector3(...m.funnel)] : [], crowd: m.crowd };
+        weapon = 'cannon'; size = SHIP_K * (lead ? FLAG_SEA : 0.9 * REAVER_SEA);
       } else if (battle.kind === 'convoy') {
         const m = ourShipModel(pirateLook(fi++));
         model = { body: m.body, glow: m.glow, muzzles: m.muzzles, funnels: [] };
         weapon = 'cannon'; size = SHIP_K * 0.9;
       } else {
-        const people = s.side === 'ally' ? ally : rival, k = warshipKind(people, a, s.side === 'ally' ? ai++ : fi++), m = warshipModel(k, people);
-        model = { body: m.body, glow: m.glow, muzzles: m.muzzles, funnels: m.funnel ? [new THREE.Vector3(...m.funnel)] : [] };
-        weapon = WEAPON[k];
+        const people = s.side === 'ally' ? ally : rival, i = s.side === 'ally' ? ai++ : fi++, reav = pirateTale() && people === REAVERS;
+        const k = warshipKind(people, a, i), m = warshipModel(k, people, reav && i === 0);
+        if (reav) size = SHIP_K * (i === 0 ? FLAG_SEA : REAVER_SEA);
+        model = { body: m.body, glow: m.glow, muzzles: m.muzzles, funnels: m.funnel ? [new THREE.Vector3(...m.funnel)] : [], crowd: m.crowd };
+        weapon = shipWeapon(k, people);
       }
       const root = new THREE.Group(), hull = new THREE.Mesh(model.body, mats.body);
       hull.castShadow = true;
       root.add(hull);
       if (model.glow) root.add(new THREE.Mesh(model.glow, mats.glow));
+      // (les Écumeurs : le pavillon qui flotte, les marins qui bougent)
+      if (model.crowd) root.add(new THREE.Mesh(model.crowd, crowdMat));
       root.scale.setScalar(0.001);
       this.group.add(root);
       this.ships.push({ sim: s, root, size: size * Math.max(0.8, frame.k), weapon, muzzles: model.muzzles.length ? model.muzzles : [[0, 0.1, 0.3]], funnels: model.funnels, heading: this.toWorldAngle(s.heading), reload: 1 + rnd() * 2, dead: -1, fire: 0, seed: rnd() * 100, vis: 0 });

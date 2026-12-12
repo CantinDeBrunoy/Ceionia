@@ -1,7 +1,7 @@
 import { World, readCarte, setMapSize } from './world';
 import { newWorld } from './mapgen';
 import { GEN_FIXED, GEN_VAR, GEN_ARCH } from './continent';
-import { ARCH_N, MAIN_N, archLayout } from './archipelago';
+import { ARCH_N, MAIN_N, PIRATE_ISLE, archLayout, type IsleKind } from './archipelago';
 import { smoothstep, lerp } from '../core/rng';
 
 /**
@@ -21,6 +21,21 @@ export const OPEN_SEA = -0.5;
 export const archipelagoOn = (w: { isles: unknown }) => !!w.isles;
 
 /**
+ * Le passage d'« Explorer le monde » (sauvegarde, agrandissement, rechargement) sans rester bloqué : une étape qui lève une
+ * erreur, et `undo` remet la partie en état (l'écran de la traversée retiré, le jeu repris). Avant, la brume restait à
+ * l'écran pour toujours, la musique de la traversée en fond (vu par l'auteur, 12 déc. 2026). Rend ce que rend `go`, ou null
+ */
+export function expandOrUndo<T>(go: () => T, undo: (e: unknown) => void): T | null {
+  try { return go(); } catch (e) { undo(e); return null; }
+}
+
+/**
+ * La sorte d'archipel d'une partie qui s'agrandit : l'île des pirates pour les Mahina, une fois l'interrupteur ouvert
+ * (`PIRATE_ISLE`) ; sinon les deux îles rivales. Posée une fois pour toutes (`isles.kind`) : la partie ne change jamais d'îles
+ */
+export const isleKindFor = (old: { civ?: unknown }): IsleKind | undefined => (PIRATE_ISLE && old?.civ === 'polynesiens' ? 'pirates' : undefined);
+
+/**
  * La partie peut-elle s'agrandir ? Le continent sur la carte de 192, quelle que soit sa version (1, 2, 3 ou 5 ; une sauvegarde sans
  * version est de la 1) : son île garde la sienne (`World.mainGen`)
  */
@@ -30,7 +45,7 @@ export const canExpand = (world: { n?: number; gen?: number }) => world?.n === M
  * Sauvegarde du monde (`World.toJSON`) agrandie à l'archipel, pour la carte `map` et la graine `seed`. Change la taille de la
  * carte du jeu (`setMapSize(ARCH_N)`) : à appeler juste avant de recharger la partie
  */
-export function expandWorld(old: any, map: number, seed: number): any {
+export function expandWorld(old: any, map: number, seed: number, kind: IsleKind | undefined = isleKindFor(old)): any {
   if (!canExpand(old)) throw new Error('Seul le continent, sur la carte de 192, peut s’agrandir');
   const base = old.gen ?? GEN_FIXED;
   const n0 = MAIN_N, n = ARCH_N, f = archLayout(seed, n).main;
@@ -44,7 +59,7 @@ export function expandWorld(old: any, map: number, seed: number): any {
   setMapSize(n);
   const fresh = new World();
   fresh.seed = seed;
-  newWorld(fresh, map, seed, GEN_ARCH);
+  newWorld(fresh, map, seed, GEN_ARCH, 'continent', false, false, kind);
   const neu: any = fresh.toJSON();
   /** case de l'ancienne carte → case de la nouvelle */
   const cell = (k: number) => (Math.floor(k / n0) + f.z) * n + (k % n0) + f.x;

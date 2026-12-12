@@ -2,6 +2,7 @@ import type { World } from '../world/world';
 import { KINDS, KindId, Building, sizeOf, lineOf } from '../build/catalog';
 import { MISSIONS, Mission } from './missions';
 import { kindOffered } from './diplomacy';
+import { hiddenKind } from './missionsMahina';
 import { hash2 } from '../core/rng';
 import { tr } from '../i18n';
 
@@ -40,6 +41,8 @@ const PREF: Record<string, KindId[]> = {
 
 /** La mission qui débloque ce genre (catalogue ou mission), si elle reste à faire et qu'on peut déjà la tenter à cet âge */
 export function unlockingMission(w: World, k: KindId, age: number): Mission | null {
+  // (un bâtiment que ce peuple n'a pas : aucune envie ne le réclame)
+  if (hiddenKind(k)) return null;
   const req = KINDS[k].reqMission;
   for (const m of MISSIONS) {
     if (m.id !== req && m.unlocks !== k) continue;

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Parts } from './parts';
-import { Kit, archerKit, spear, longRifle, dark, registerKits } from './soldiers';
+import { Kit, archerKit, spear, longRifle, dark, registerKits, type PeopleRole } from './soldiers';
+import { pirateTale, REAVERS } from '../sim/tale';
+import './reaverSoldiers';
 
 /**
  * Les soldats des deux peuples des îles rivales, une tenue par époque (voir `makeSoldier`, rôles `orient`, `orientArcher`,
@@ -380,6 +382,8 @@ registerKits('asie', ASIE);
 registerKits('asieArcher', ASIE_ARCHERS);
 
 /** Le rôle d'un soldat d'un peuple : fantassin, ou archer (tireur une fois le fusil connu) */
-export function peopleRole(people: 'orient' | 'asie', archer: boolean) {
-  return (people === 'orient' ? (archer ? 'orientArcher' : 'orient') : archer ? 'asieArcher' : 'asie') as 'orient' | 'orientArcher' | 'asie' | 'asieArcher';
+export function peopleRole(people: 'orient' | 'asie', archer: boolean): PeopleRole {
+  // (sur la carte pirate : les Écumeurs et les Septi, `reaverSoldiers.ts`)
+  if (pirateTale()) return people === REAVERS ? (archer ? 'reaverArcher' : 'reaver') : archer ? 'septiArcher' : 'septi';
+  return people === 'orient' ? (archer ? 'orientArcher' : 'orient') : archer ? 'asieArcher' : 'asie';
 }

@@ -1,7 +1,7 @@
 import { tr } from '../i18n';
 import { hudPic, pic } from './pics';
 import type { People } from '../world/archipelago';
-import { DiploState, Path, isleName, peopleName, rivalOf, talkRisk, TALK_RISK, type Intel } from '../sim/diplomacy';
+import { DiploState, Path, isleName, peopleName, pirateTale, rivalOf, talkRisk, SEPTI, REAVERS, TALK_RISK, type Intel } from '../sim/diplomacy';
 import type { Road } from '../sim/diploRoad';
 import type { KindId } from '../build/catalog';
 import { PAY_GOLD, type NavalChoice, type NavalKind, type NavalOption } from '../sim/navalBattle';
@@ -85,7 +85,11 @@ export class DiploChoice {
   /** La carte du choix de l'allié */
   showAlly() { this.mode = 'ally'; this.render(); this.el.style.display = ''; }
   /** La carte du dénouement */
-  showPath() { this.mode = 'path'; this.render(); this.el.style.display = ''; }
+  showPath() {
+    // (l'île des pirates : une seule voie, la guerre ; la carte du dénouement n'existe pas)
+    if (pirateTale()) { this.host.path('war'); return; }
+    this.mode = 'path'; this.render(); this.el.style.display = '';
+  }
   /**
    * Les éclaireurs sont revenus : ce qu'ils ont appris, et « Lancer l'assaut » (ou « Plus tard »). Avant, la bataille partait
    * seule à leur retour, et l'on ne comprenait pas ce qui arrivait (demande de l'auteur, 17 nov. 2026)
@@ -116,6 +120,7 @@ export class DiploChoice {
     const d = this.host.diplo();
     // (`off` : la voie ne se prend pas encore, la carte dit pourquoi)
     const choice = (a: string, cls: string, icon: string, title: string, sub: string, on = false, off = false) => `<button data-a="${a}" class="${cls}${on ? ' on' : ''}"${off ? ' disabled' : ''}>${icon}<span><b>${title}</b><small>${sub}</small></span></button>`;
+    if (this.mode === 'ally' && pirateTale()) { this.el.innerHTML = meetHtml(); return; }
     if (this.mode === 'ally') {
       const card = (p: People) => choice(p, 'pcGo dcPeople', crest(p), cap(peopleName(p)), p === 'orient'
         ? tr('{isle}, ses dunes, ses palmiers et ses coupoles blanches. Un peuple de marchands et de navigateurs.', { isle: cap(isleName(p)) })
@@ -143,7 +148,7 @@ export class DiploChoice {
       const one = this.step === 1;
       this.el.innerHTML = `<div class="dcCrests">${crest(ally, 64)}<span class="dcVs">⚔</span>${crest(rivalOf(ally), 64)}</div>
         <h4>${one ? tr('Les remparts') : tr('L’assaut final')}</h4>
-        <p class="pcSub">${(one ? tr('La plage est à nous. La porte principale est fermée, des archers tiennent les murs. Comment prendre les remparts ?') : tr('Les remparts sont tombés. Reste le palais, sa garde et le chef rival.')).replace(/ ([?!:;])/g, ' $1')}</p>
+        <p class="pcSub">${(one ? tr('La plage est à nous. La porte principale est fermée, des archers tiennent les murs. Comment prendre les remparts ?') : (pirateTale() ? tr('Les remparts sont tombés. Reste la Grande Épave, sa garde et le capitaine Coque-Noire.') : tr('Les remparts sont tombés. Reste le palais, sa garde et le chef rival.'))).replace(/ ([?!:;])/g, ' $1')}</p>
         <div class="pcBtns dcCol">${one
           ? tac('ram', 'pcGo', 'militaire', tr('Le bélier contre la porte'), tr('un assaut direct : la porte cédera plus vite')) + tac('climb', 'pcNo', 'route', tr('Escalader par le côté'), tr('une brèche loin de la porte, sans l’enfoncer')) + tac('bombard', 'pcNo', 'eclair', tr('La flotte alliée bombarde'), tr('30 secondes : des boulets sur la porte et ses défenseurs'))
           : tac('charge', 'pcGo', 'militaire', tr('Assaut immédiat'), tr('sans attendre, tant que l’élan est là')) + tac('regroup', 'pcNo', 'sante', tr('Regrouper et soigner'), tr('30 secondes : les blessures se referment')) + tac('allyLead', 'pcNo', 'equipe', tr('Laisser l’allié ouvrir la voie'), tr('ses troupes partent devant, les nôtres suivent'))}</div>
@@ -161,13 +166,13 @@ export class DiploChoice {
       const learnt = d.intel.map((i) => `<li>${INTEL[i]()}</li>`).join('') + warBoons(d).map((l) => `<li class="dcBoon">${l}</li>`).join('');
       this.el.innerHTML = `<div class="dcCrests">${crest(ally, 64)}<span class="dcVs">⚔</span>${crest(rival, 64)}</div>
         <h4>${d.saga.sea.includes('strait') ? tr('La mer est à nous') : tr('Les éclaireurs sont de retour')}</h4>
-        <p class="pcSub">${d.saga.sea.includes('strait') ? tr('Notre flotte tient le bras de mer. Nos troupes et celles de nos alliés sont prêtes à débarquer.') : tr('La côte de {isle} est reconnue. Nos troupes et celles de {ally} sont prêtes à débarquer.', { isle: isleName(rival), ally: peopleName(ally) })}</p>
+        <p class="pcSub">${d.saga.sea.includes('strait') ? (pirateTale() ? tr('Notre flotte tient la passe. Nos troupes et les guerriers septi sont prêts à débarquer.') : tr('Notre flotte tient le bras de mer. Nos troupes et celles de nos alliés sont prêtes à débarquer.')) : tr('La côte de {isle} est reconnue. Nos troupes et celles de {ally} sont prêtes à débarquer.', { isle: isleName(rival), ally: peopleName(ally) })}</p>
         ${learnt ? `<ul class="dcIntel">${learnt}</ul>` : ''}
         <div class="pcBtns dcCol">
           ${go}
           ${choice('later', 'pcNo dcLater', hudPic('sablier', 34), tr('Plus tard'), tr('préparer encore le village : la bataille attendra'))}
         </div>
-        <small class="pcNote">${tr('Pour débarquer plus tard : le bouton des Peuples, ou la condition « le conflit des deux îles ».')}</small>`;
+        <small class="pcNote">${pirateTale() ? tr('Pour débarquer plus tard : le bouton des Peuples, ou la condition « la guerre contre les Écumeurs ».') : tr('Pour débarquer plus tard : le bouton des Peuples, ou la condition « le conflit des deux îles ».')}</small>`;
       return;
     }
     if (this.mode === 'raid') {
@@ -267,8 +272,50 @@ const INTEL: Record<Intel, () => string> = {
   scoutChief: () => tr('👑 On sait où se tiendra le chef rival : il sera plus vite à terre.'),
 };
 
-/** Le pavillon des pirates, en écu : noir, la tête de mort et les tibias blancs */
+/**
+ * La carte de rencontre de l'île des pirates (à la place du choix de l'allié) : le chef des Septi accueille les Mahina sur sa
+ * plage, les Écumeurs les pillent. Un seul bouton, « Les aider » : les Septi deviennent l'allié
+ */
+function meetHtml() {
+  return `<div class="dcCrests">${crest(SEPTI, 64)}<span class="dcVs">⚔</span>${crest(REAVERS, 64)}</div>
+    <h4>${tr('Les Septi')}</h4>
+    <p class="pcSub">${tr('Les Écumeurs pillent leurs villages')}</p>
+    <p class="pcSub">${tr('Le chef des Septi vous accueille sur sa plage. Depuis des lunes, les Écumeurs du capitaine Coque-Noire volent leurs pirogues, leurs filets et leurs perles. Les Septi sont des pêcheurs, pas des soldats.')}</p>
+    <div class="pcBtns dcCol">${`<button data-a="${SEPTI}" class="pcGo dcPeople">${crest(SEPTI)}<span><b>${tr('Les aider')}</b><small>${tr('Les Septi deviennent nos alliés. Ensemble, nous irons chercher les pirates chez eux.')}</small></span></button>`}</div>
+    <small class="pcNote">${tr('Les Septi accueilleront votre cosmodrome.')}</small>`;
+}
+
+/**
+ * Le blason des Septi : l'emblème « Soleil des îles » (`ra`), un disque et seize rayons, en jaune curcuma sur ocre rouge
+ * (docs/histoire-pirates-mahina.md, section 3)
+ */
+function septiBody() {
+  const shield = 'M20 3 L35 8 V20 C35 29 28 35 20 38 C12 35 5 29 5 20 V8 Z';
+  let rays = '';
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2, b = 0.17, r0 = 6.6, r1 = i % 2 ? 10 : 11.6, cx = 20, cy = 19.5;
+    const pt = (r: number, t: number) => `${(cx + Math.sin(t) * r).toFixed(2)} ${(cy - Math.cos(t) * r).toFixed(2)}`;
+    rays += `M${pt(r0, a - b)} L${pt(r1, a)} L${pt(r0, a + b)} Z `;
+  }
+  return `<path d="${shield}" fill="#b4532a" stroke="#d9a955" stroke-width="2"/><path d="${rays}" fill="#eaa823"/><circle cx="20" cy="19.5" r="5.6" fill="#eaa823"/><circle cx="20" cy="19.5" r="3" fill="none" stroke="#b4532a" stroke-width="1.1"/>`;
+}
+
+/**
+ * Le pavillon des Écumeurs, en écu : noir délavé et rapiécé, une arête de poisson blanche croisée avec un grappin (« l'Arête
+ * et le Grappin » : pas de crâne)
+ */
+function reaversBody() {
+  const shield = 'M20 3 L35 8 V20 C35 29 28 35 20 38 C12 35 5 29 5 20 V8 Z';
+  return `<path d="${shield}" fill="#2a2b2e" stroke="#d9a955" stroke-width="2"/><path d="M22 24 H31 V31 C29 33 26 34.5 24 35.5 L22 34 Z" fill="#3b3d41"/>`
+    // l'arête : l'épine, les côtes, la tête et la queue
+    + `<path d="M12 12 L28 30" stroke="#efe8d8" stroke-width="1.8" stroke-linecap="round"/><path d="M15.4 13.2 L13.6 17.4 M18.4 16.6 L16.6 20.8 M21.4 20 L19.6 24.2 M16.6 11.4 L20.6 9.6 M19.6 14.8 L23.6 13 M22.6 18.2 L26.6 16.4" stroke="#efe8d8" stroke-width="1.3" stroke-linecap="round"/><path d="M10 9.6 L14.2 11 L11.4 14.4 Z" fill="#efe8d8"/><path d="M28 30 L31.6 29.4 L29 33 Z" fill="#efe8d8"/>`
+    // le grappin : la tige, l'anneau, les trois becs
+    + `<path d="M28.5 11.5 L13 29" stroke="#c9ccd1" stroke-width="2" stroke-linecap="round"/><circle cx="29.6" cy="10.3" r="1.9" fill="none" stroke="#c9ccd1" stroke-width="1.3"/><path d="M13 29 C9.6 28.6 8.6 25.8 9.6 23.8 M13 29 C13.4 32.4 16.2 33.4 18.2 32.4 M13 29 L9.8 32.2" stroke="#c9ccd1" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+}
+
+/** Le pavillon des pirates, en écu : noir, la tête de mort et les tibias blancs (dans une partie de l'île des pirates, celui des Écumeurs) */
 export function pirateCrest(size = 40) {
+  if (pirateTale()) return `<svg class="dcCrest" width="${size}" height="${size}" viewBox="0 0 40 41" aria-hidden="true">${reaversBody()}</svg>`;
   const shield = 'M20 3 L35 8 V20 C35 29 28 35 20 38 C12 35 5 29 5 20 V8 Z';
   return `<svg class="dcCrest" width="${size}" height="${size}" viewBox="0 0 40 41" aria-hidden="true"><path d="${shield}" fill="#1e1c1a" stroke="#d9a955" stroke-width="2"/><path d="M12 27 L28 33 M28 27 L12 33" stroke="#efe8d8" stroke-width="2.6" stroke-linecap="round"/><circle cx="20" cy="18" r="6.5" fill="#efe8d8"/><rect x="16.5" y="21.5" width="7" height="4" rx="1" fill="#efe8d8"/><circle cx="17.6" cy="17.6" r="1.7" fill="#1e1c1a"/><circle cx="22.4" cy="17.6" r="1.7" fill="#1e1c1a"/></svg>`;
 }
@@ -279,7 +326,8 @@ export function pirateCrest(size = 40) {
  */
 export function crest(p: People, size = 40) {
   const shield = 'M20 3 L35 8 V20 C35 29 28 35 20 38 C12 35 5 29 5 20 V8 Z';
-  const body = p === 'orient'
+  // (l'île des pirates : le soleil des Septi, l'Arête et le Grappin des Écumeurs)
+  const body = pirateTale() ? (p === SEPTI ? septiBody() : reaversBody()) : p === 'orient'
     ? `<path d="${shield}" fill="#2aa8a0" stroke="#d9a955" stroke-width="2"/><path d="M11 29 H29 V25 H11 Z" fill="#f4e6c4"/><path d="M13 25 C13 17 27 17 27 25 Z" fill="#f8f6f0"/><path d="M20 13 V17" stroke="#e8b84a" stroke-width="2"/><circle cx="20" cy="12" r="2" fill="#e8b84a"/>`
     : `<path d="${shield}" fill="#c0392e" stroke="#d9a955" stroke-width="2"/><path d="M9 18 Q20 12 31 18 L27 18 L27 20 L13 20 L13 18 Z" fill="#2f7a5a"/><path d="M11 25 Q20 20 29 25 L25 25 L25 30 L15 30 L15 25 Z" fill="#2f7a5a"/><path d="M20 9 V14" stroke="#e8b84a" stroke-width="2"/>`;
   return `<svg class="dcCrest" width="${size}" height="${size}" viewBox="0 0 40 41" aria-hidden="true">${body}</svg>`;
@@ -298,10 +346,11 @@ const NAVAL_TEXT: Record<NavalChoice, (age: number) => [string, string, string]>
   torpedo: () => [hudPic('eclair', 34), tr('La torpille'), tr('un coup décisif : un navire ennemi coulé, un autre touché, mais l’un des nôtres est sacrifié')],
   pursue: () => [hudPic('militaire', 34), tr('Poursuivre'), tr('plus de navires ennemis coulés, un peu plus de dégâts chez nous')],
   return: () => [hudPic('village', 34), tr('Rentrer au port'), tr('on garde la flotte comme elle est')],
-  tight: () => [hudPic('securite', 34), tr('Serrer le convoi'), tr('sûr : l’escorte couvre les marchands')],
-  scout: () => [hudPic('longue-vue', 34), tr('Éclairer en avant'), tr('on voit venir les pirates : le choix suivant portera plus')],
-  repel: () => [hudPic('militaire', 34), tr('Repousser'), tr('la canonnade contre les pirates')],
-  lure: () => [hudPic('route', 34), tr('Leurrer'), tr('un de nos navires attire les pirates loin du convoi')],
+  // (l'île des pirates : les pirogues des Septi, les Écumeurs)
+  tight: () => [hudPic('securite', 34), pirateTale() ? tr('Serrer les pirogues') : tr('Serrer le convoi'), pirateTale() ? tr('sûr : l’escorte couvre les pirogues') : tr('sûr : l’escorte couvre les marchands')],
+  scout: () => [hudPic('longue-vue', 34), tr('Éclairer en avant'), pirateTale() ? tr('on voit venir les Écumeurs : le choix suivant portera plus') : tr('on voit venir les pirates : le choix suivant portera plus')],
+  repel: () => [hudPic('militaire', 34), tr('Repousser'), pirateTale() ? tr('la canonnade contre les Écumeurs') : tr('la canonnade contre les pirates')],
+  lure: () => [hudPic('route', 34), tr('Leurrer'), pirateTale() ? tr('un de nos navires attire les Écumeurs loin des pirogues') : tr('un de nos navires attire les pirates loin du convoi')],
   pay: (age) => [pic('💰', 34), tr('Payer le passage'), tr('{n} or, et aucun combat', { n: PAY_GOLD[Math.min(5, Math.max(2, age))] })],
 };
 const NAVAL_WHY: Record<string, () => string> = { two: () => tr('il faut au moins deux de nos navires'), gold: () => tr('pas assez d’or') };
@@ -309,10 +358,12 @@ const NAVAL_WHY: Record<string, () => string> = { two: () => tr('il faut au moin
 /** La carte d'un choix de la bataille navale : le titre du temps, ce qui se passe, les options (la première en or) */
 function navalHtml(n: { step: 1 | 2 | 3; kind: NavalKind; age: number; options: NavalOption[] }, ally: People) {
   const esc = n.kind === 'convoy', rival = rivalOf(ally);
-  const head = n.step === 1 ? tr('L’approche') : n.step === 2 ? (esc ? tr('Les pirates attaquent') : tr('L’engagement')) : tr('La flotte rivale rompt');
+  const septi = esc && pirateTale();
+  const head = n.step === 1 ? tr('L’approche') : n.step === 2 ? (septi ? tr('Les Écumeurs attaquent') : esc ? tr('Les pirates attaquent') : tr('L’engagement')) : tr('La flotte rivale rompt');
   const sub = n.step === 1
-    ? esc ? tr('Le convoi lève l’ancre. Des voiles noires rôdent au large. Comment l’escorter ?') : n.kind === 'blockade' ? tr('L’escadre du port de {isle} sort à notre rencontre. Dans quel ordre l’aborder ?', { isle: isleName(rival) }) : n.kind === 'isles' ? tr('Leurs vedettes et leurs batteries côtières gardent {isle}. Dans quel ordre les aborder ?', { isle: isleName(rival) }) : tr('{rival} sortent leur flotte à notre rencontre. Dans quel ordre l’aborder ?', { rival: cap(peopleName(rival)) })
-    : n.step === 2 ? esc ? tr('Les pirates fondent sur le convoi. Que faire ?') : tr('Les deux lignes sont à portée de canon. Comment combattre ?')
+    ? septi ? tr('Trois pirogues des Septi quittent leur lagon pour notre camp, chargées de vivres et de bois. Les Écumeurs sortent de la passe. Comment les escorter ?')
+    : esc ? tr('Le convoi lève l’ancre. Des voiles noires rôdent au large. Comment l’escorter ?') : n.kind === 'blockade' ? tr('L’escadre du port de {isle} sort à notre rencontre. Dans quel ordre l’aborder ?', { isle: isleName(rival) }) : n.kind === 'isles' ? tr('Leurs vedettes et leurs batteries côtières gardent {isle}. Dans quel ordre les aborder ?', { isle: isleName(rival) }) : tr('{rival} sortent leur flotte à notre rencontre. Dans quel ordre l’aborder ?', { rival: cap(peopleName(rival)) })
+    : n.step === 2 ? septi ? tr('Les Écumeurs fondent sur les pirogues. Que faire ?') : esc ? tr('Les pirates fondent sur le convoi. Que faire ?') : tr('Les deux lignes sont à portée de canon. Comment combattre ?')
       : tr('Leurs navires tournent la poupe. Les poursuivre, ou rentrer ?');
   const opts = n.options.map((o, i) => {
     const [icon, title, what] = NAVAL_TEXT[o.id](n.age);
@@ -338,8 +389,8 @@ function epicHtml(ally: People, e: EpicInfo) {
   const sea = e.ships >= MIN_FLEET ? tr('Ensuite la mer : nos {n} navires de guerre contre leurs vedettes et leurs batteries côtières.', { n: e.ships })
     : tr('Sans flotte ({n} navires sur {m}), la mer est à eux : leurs batteries côtières tireront sur nos troupes.', { n: e.ships, m: MIN_FLEET });
   return `<div class="dcCrests">${crest(ally, 64)}<span class="dcVs">⚔</span>${crest(rival, 64)}</div>
-    <h4>${tr('La bataille des deux îles')}</h4>
-    <p class="pcSub">${nb(tr('Le fort et la ville de garnison sont prêts. Il est temps de prendre {isle}. Quel plan ?', { isle: isleName(rival) }))}</p>
+    <h4>${pirateTale() ? tr('La bataille du repaire') : tr('La bataille des deux îles')}</h4>
+    <p class="pcSub">${nb(pirateTale() ? tr('Le fort et la ville de garnison sont prêts. Il est temps d’aller chercher Coque-Noire dans son repaire. Quel plan ?') : tr('Le fort et la ville de garnison sont prêts. Il est temps de prendre {isle}. Quel plan ?', { isle: isleName(rival) }))}</p>
     <div class="pcBtns dcCol">
       ${btn('plan', 'pcGo', hudPic('militaire', 34), tr('Débarquer en force'), tr('deux plages : {ally} prennent le passage à revers', { ally: peopleName(ally) }), 'force')}
       ${btn('plan', 'pcNo', pic('💥', 34), tr('Le siège'), tr('bombarder d’abord : plus long, moins de pertes'), 'siege')}
@@ -369,6 +420,15 @@ function rampartsHtml(ally: People, e: EpicInfo) {
 /** La dernière carte de la guerre : reconstruire leur ville, ou le tribut */
 function victorsHtml(ally: People) {
   const rival = rivalOf(ally);
+  // (l'île des pirates : la crique devient un port des Septi (reconstruire), ou le butin leur est rendu (le tribut), mêmes chiffres)
+  if (pirateTale()) return `<div class="dcCrests">${crest(ally, 64)}<span class="dcVs">🏆</span>${crest(rival, 64)}</div>
+    <h4>${tr('La paix des vainqueurs')}</h4>
+    <p class="pcSub">${nb(tr('Le repaire est tombé et Coque-Noire s’est rendu. Que faire de la crique et du butin ?'))}</p>
+    <div class="pcBtns dcCol">
+      ${btn('victors', 'pcGo', hudPic('village', 34), tr('Faire de la crique un port des Septi'), tr('leurs pirogues s’y amarrent en quelques jours : un peu d’or chaque jour'), 'rebuild')}
+      ${btn('victors', 'pcNo', pic('💰', 34), tr('Rendre le butin aux Septi'), tr('les Septi partagent avec nous : deux fois plus d’or chaque jour, mais la crique reste en ruine plus longtemps'), 'tribute')}
+    </div>
+    <small class="pcNote">${tr('Ce choix est définitif.')}</small>`;
   return `<div class="dcCrests">${crest(ally, 64)}<span class="dcVs">🏆</span>${crest(rival, 64)}</div>
     <h4>${tr('La paix des vainqueurs')}</h4>
     <p class="pcSub">${nb(tr('{rival} ont déposé les armes. Que faire de leur ville ?', { rival: cap(peopleName(rival)) }))}</p>

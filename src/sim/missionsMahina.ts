@@ -1,5 +1,5 @@
 import { currentCiv } from '../civ';
-import type { Choice, DestKind, Mission } from './missions';
+import type { Choice, DestKind, Effect, HerdKind, Mission } from './missions';
 
 /**
  * Les expéditions des Mahina (la bible : `docs/civ-polynesiens.md`, section 10, « Expéditions », décision de l'auteur du
@@ -20,7 +20,11 @@ import type { Choice, DestKind, Mission } from './missions';
 
 /** Les textes d'un choix mahina, dans l'ordre des choix européens */
 export interface CivChoiceText { label: string; text: string; doing: string; winText: string; loseText: string }
-export interface CivMission { icon: string; title: string; intro: string; choices: CivChoiceText[]; dest?: DestKind; sea?: boolean }
+/**
+ * Une mission racontée à la mahina. `icon` absent : celle des Européens. `herd` : les bêtes ramenées, changées d'espèce
+ * (autant de bêtes, donc les mêmes gains)
+ */
+export interface CivMission { icon?: string; title: string; intro: string; choices: CivChoiceText[]; dest?: DestKind; sea?: boolean; herd?: Partial<Record<HerdKind, HerdKind>> }
 
 /** Les missions remplacées dans une partie mahina */
 export const MAHINA_SWAPPED = ['mammoth', 'dragon', 'stag', 'wolf', 'caravel'] as const;
@@ -125,6 +129,276 @@ export const MAHINA_MISSIONS: Record<SwappedId, CivMission> = {
   },
 };
 
+/**
+ * Les missions racontées à la mahina sans changer de rôle (lot validé par l'auteur le 12 déc. 2026) : même id, mêmes règles,
+ * mêmes gains, même déblocage. Seuls changent les textes, et parfois l'icône. Les bêtes ramenées par « Apprivoiser des
+ * bêtes » sont des cochons (pas de moutons ni de vaches sur l'île), autant qu'en Europe
+ */
+export const MAHINA_RETOLD: Record<string, CivMission> = {
+  herd: {
+    icon: '🐖', title: 'Apprivoiser des bêtes', herd: { sheep: 'pig', cow: 'pig' },
+    intro: 'Des cochons à demi sauvages fouillent la lisière, des poules picorent sous les arbres à pain, et des chiens rôdent autour du camp. Si on les gardait près des fares, on aurait de la viande et des œufs toute l’année.',
+    choices: [
+      {
+        label: 'Suivre les cochons dans la plaine', text: 'Long mais sûr : on marche avec la bande de cochons.',
+        doing: 'marche avec les cochons jusqu’à ce qu’ils se laissent approcher',
+        winText: 'Les cochons ont suivi les chasseurs jusqu’au camp, sans se presser, et les poules derrière eux. Ils fouillent maintenant près des fares.',
+        loseText: 'Un orage a éclaté et dispersé la bande. Les chasseurs rentrent bredouilles, mais ils retenteront leur chance.',
+      },
+      {
+        label: 'Bâtir un enclos de bambou en lisière', text: 'On rabat les cochons de la forêt dans un enclos.',
+        doing: 'rabat les cochons dans un enclos de bambou',
+        winText: 'L’enclos a tenu : les cochons ont été menés au village, et les chiens les gardent déjà.',
+        loseText: 'Un vieux verrat a forcé l’enclos et blessé un chasseur. Il se repose au fare.',
+      },
+      {
+        label: 'Attirer les cochons avec des noix de coco', text: 'Rapide mais risqué : les cochons viennent se régaler au bord de l’eau.',
+        doing: 'attend, cachée, que les cochons viennent fouiller les noix de coco',
+        winText: 'Les noix de coco ont fait merveille : les cochons, doux comme des chiots, ont suivi les chasseurs jusqu’au camp.',
+        loseText: 'Un verrat a chargé ! Un chasseur est blessé, et le camp a eu très peur.',
+      },
+    ],
+  },
+  flint: {
+    icon: '🪨', title: 'La pierre à herminette',
+    intro: 'Au pied du volcan, une coulée de basalte noir se fend en belles lames, et la rivière en roule des galets. Avec de bonnes herminettes, tout le monde travaillerait mieux.',
+    choices: [
+      {
+        label: 'Escalader la coulée de basalte', text: 'Les plus belles lames sont en hauteur.',
+        doing: 'détache les lames de basalte de la coulée',
+        winText: 'Des lames de basalte magnifiques : herminettes et grattoirs pour tout le village.',
+        loseText: 'Une pierre a roulé sur la coulée : un grimpeur est blessé.',
+      },
+      {
+        label: 'Ramasser des galets de basalte à la rivière', text: 'Plus petits, mais sans danger.',
+        doing: 'trie les galets de basalte sur la berge',
+        winText: 'Des galets de basalte, petits mais durs : de bonnes herminettes pour tous.',
+        loseText: 'Rien que de la pierre ponce… il faudra chercher ailleurs.',
+      },
+    ],
+  },
+  honey: {
+    icon: '🥥', title: 'La sève du cocotier',
+    intro: 'Les anciens savent tirer du cocotier une sève douce et sucrée. Si l’on apprenait leur secret, on aurait du sirop et du sucre toute l’année.',
+    choices: [
+      {
+        label: 'Grimper au plus vieux cocotier', text: 'La sève y coule fort… mais il est haut, et les fourmis veillent.',
+        doing: 'grimpe au vieux cocotier et entaille la tige des fleurs',
+        winText: 'La tige entaillée a pleuré toute la nuit : des calebasses de sève sucrée rentrent au camp.',
+        loseText: 'Les fourmis rouges gardaient l’arbre : des piqûres en pagaille, un grimpeur gonflé comme une outre.',
+      },
+      {
+        label: 'Suivre les anciens dans la cocoteraie', text: 'Patient : on apprend leurs gestes, arbre après arbre.',
+        doing: 'suit les anciens de cocotier en cocotier, calebasses à la main',
+        winText: 'Au bout de la cocoteraie, les anciens ont montré chaque geste : la sève coule maintenant près du camp.',
+        loseText: 'La sève ne coulait pas cette saison : les calebasses sont restées vides.',
+      },
+    ],
+  },
+  seeds: {
+    icon: '🌱', title: 'Les boutures de taro',
+    intro: 'Au-delà des collines, un village cultive un taro géant dans ses tarodières. Il faudrait en rapporter des boutures.',
+    choices: [
+      {
+        label: 'Partir avec des nattes à échanger', text: 'Le plus long chemin, mais on arrive en amis.',
+        doing: 'troque ses nattes tressées contre des boutures de taro',
+        winText: 'Les nattes ont fait forte impression : les paniers de boutures sont arrivés. Les tarodières donneront davantage.',
+        loseText: 'Les gens des collines ont refusé l’échange. Il faudra revenir avec d’autres présents.',
+      },
+      {
+        label: 'Descendre la rivière jusqu’aux tarodières', text: 'Rapide… si l’on passe les rapides.',
+        doing: 'descend la rivière en pirogue jusqu’aux tarodières',
+        winText: 'Le courant a porté les pirogues jusqu’au village voisin, et les boutures sont rentrées bien fraîches.',
+        loseText: 'Une pirogue a chaviré dans les rapides : un rameur blessé, les boutures perdues.',
+      },
+      {
+        label: 'Couper par le col de la montagne', text: 'Le sentier des cochons sauvages : on pourrait y trouver autre chose.',
+        doing: 'franchit le col et ramasse les pierres vertes',
+        winText: 'Par le col, on a trouvé les boutures… et des pierres vertes qui sentent le cuivre !',
+        loseText: 'Le col était pris dans la brume. Un marcheur s’est blessé en glissant.',
+      },
+    ],
+  },
+  pugilat: {
+    icon: '🤼', title: 'L’école de lutte',
+    intro: 'Un vieux champion, les épaules couvertes de tatouages, enseigne la lutte aux jeunes gens sur le sable. Apprenons de lui : le village rêve déjà d’une arène des champions.',
+    choices: [
+      {
+        label: 'Suivre ses leçons de lutte', text: 'Prises, appuis, chutes : on apprend sans casse.',
+        doing: 's’entraîne à la lutte dans le cercle de sable',
+        winText: 'Nos jeunes tiennent leurs appuis et renversent leurs aînés : le village veut une arène des champions pour les voir lutter.',
+        loseText: 'Une chute mal amortie, une épaule froissée : on rentre penauds.',
+      },
+      {
+        label: 'Lutter contre ses élèves', text: 'De vrais combats, au loin. Plus de gloire, plus de bosses.',
+        doing: 'lutte contre les élèves du champion devant la foule',
+        winText: 'Trois chutes à une devant toute la vallée ! On parle déjà de bâtir l’arène des champions.',
+        loseText: 'Nos lutteurs sont rentrés couverts de bosses : deux blessés.',
+      },
+    ],
+  },
+  mine: {
+    icon: '⛰️', title: 'La carrière de basalte',
+    intro: 'Les tailleurs d’herminettes manquent de bonne pierre. Au cœur de la montagne, dit-on, une veine de basalte bleu sonne comme une cloche.',
+    choices: [
+      {
+        label: 'Ouvrir une carrière dans la falaise', text: 'Du travail de carrier, long et solide.',
+        doing: 'fend la falaise et descend les blocs sur des traîneaux',
+        winText: 'La carrière a percé la veine : les traîneaux rentrent chargés de basalte, les tailleurs vont chanter.',
+        loseText: 'Un éboulement a bloqué la carrière. Un carrier blessé, et seulement quelques blocs.',
+      },
+      {
+        label: 'Explorer la grotte de lave', text: 'On raconte qu’elle cache une veine… et qu’on s’y perd.',
+        doing: 'explore la grotte de lave à la lueur des torches',
+        winText: 'Au fond de la grotte, une veine de basalte grosse comme une pirogue ! Le village fête ses explorateurs.',
+        loseText: 'Les torches se sont éteintes dans la grotte de lave. Deux explorateurs se sont blessés en ressortant.',
+      },
+      {
+        label: 'Troquer la pierre aux tailleurs de l’autre vallée', text: 'Sans danger, mais ils voudront beaucoup de vivres.',
+        doing: 'échange des vivres contre les blocs des tailleurs',
+        winText: 'Les tailleurs ont échangé leur pierre contre des vivres : il faudra se serrer un peu la ceinture.',
+        loseText: 'Les tailleurs n’ont rien voulu échanger : leur pierre partira ailleurs.',
+      },
+    ],
+  },
+  brewer: {
+    icon: '🥣', title: 'Le maître du kava',
+    intro: 'Dans le village voisin, un vieux maître prépare un kava dont on parle sur toutes les îles. S’il nous apprenait la cérémonie, le village aurait son fare des conteurs.',
+    choices: [
+      {
+        label: 'Assister à sa cérémonie', text: 'Une longue route, et un maître qui aime qu’on l’écoute.',
+        doing: 'assiste à la cérémonie du kava et boit à la coupe',
+        winText: 'Le maître a tout montré, de la racine pilée à la coupe partagée : le premier fare des conteurs peut ouvrir.',
+        loseText: 'Le maître n’a rien voulu dire de son secret : le fare des conteurs attendra.',
+      },
+      {
+        label: 'Arracher le kava sauvage au bord de l’eau', text: 'On rapporte les racines d’abord. Le maître viendra goûter.',
+        doing: 'arrache les racines de kava sauvage',
+        winText: 'Des paniers de racines odorantes : le maître est venu en personne, et le fare des conteurs a ouvert le soir même.',
+        loseText: 'Une glissade sur la berge : un cueilleur blessé, les racines perdues.',
+      },
+    ],
+  },
+  spice: {
+    icon: '🪶', title: 'Le voyage des plumes rouges',
+    intro: 'Le but : rapporter des plumes rouges, le trésor des chefs. Une pirogue double troque nattes et herminettes contre les plumes d’une île lointaine, puis revient. Route courte et sûre, ou longue et risquée mais plus riche.',
+    choices: [
+      {
+        label: 'Troquer aux îles proches', text: 'Traversée courte : nattes et herminettes contre des plumes rouges.',
+        doing: 'troque nattes et herminettes contre des plumes rouges',
+        winText: 'Des paquets de plumes rouges plein les coques : les capes des chefs flamboient, et les marchands sont ravis.',
+        loseText: 'Prise dans la brume, la pirogue double a perdu sa route et elle est rentrée à vide.',
+      },
+      {
+        label: 'Pousser jusqu’à l’île lointaine', text: 'Longue route, tempêtes peut-être, mais les plus belles plumes.',
+        doing: 'pousse jusqu’à l’île lointaine et charge les coques',
+        winText: 'L’île lointaine ! Les coques débordent de plumes rouges et de nacre : le marché du village n’a jamais été aussi animé.',
+        loseText: 'Une tempête a pris la pirogue double en chasse : deux marins blessés, la cargaison jetée à la mer.',
+      },
+    ],
+  },
+  railway: {
+    icon: '🚂', title: 'Le petit train de la canne',
+    intro: 'Les planteurs de canne à sucre veulent un petit train pour descendre la récolte jusqu’au village. Des géomètres doivent repérer le meilleur tracé.',
+    choices: [
+      {
+        label: 'Par la plaine, entre les champs de canne', text: 'Le plus long, le plus sûr.',
+        doing: 'pose la voie étroite entre les champs de canne',
+        winText: 'Le tracé le plus long, mais le plus sûr : les wagons de canne arrivent, et les ouvriers avec eux.',
+        loseText: 'Les relevés des géomètres étaient faux : il faudra recommencer.',
+      },
+      {
+        label: 'Percer un tunnel sous le volcan', text: 'Audacieux, et les déblais pourraient rapporter.',
+        doing: 'perce le tunnel sous le volcan et sort les déblais',
+        winText: 'Le tunnel est percé ! En prime, les déblais regorgent de bonne pierre.',
+        loseText: 'Un éboulement sous le volcan : deux ouvriers blessés.',
+      },
+      {
+        label: 'Jeter un pont sur la rivière pour le petit train', text: 'Un ouvrage d’art qu’on viendra voir de loin.',
+        doing: 'jette le pont du petit train sur la rivière',
+        winText: 'Le pont de fer enjambe la rivière, et le petit train y passe chargé de canne : on vient l’admirer de toutes les îles !',
+        loseText: 'Une poutre a glissé du pont : un ouvrier blessé.',
+      },
+    ],
+  },
+  coal: {
+    title: 'Le charbon du volcan',
+    intro: 'Les machines à vapeur ont faim. On murmure qu’une veine de charbon affleure au flanc du volcan, sous les fougères.',
+    choices: [
+      {
+        label: 'Sonder le flanc du volcan', text: 'Des carottages patients, entre les fougères.',
+        doing: 'carotte la roche du volcan à la recherche du charbon',
+        winText: 'Une belle veine sous les fougères : les paniers rentrent pleins.',
+        loseText: 'Rien que de la roche volcanique.',
+      },
+      {
+        label: 'Descendre dans le tunnel de lave', text: 'Plus riche, plus dangereux.',
+        doing: 'descend dans le tunnel de lave, torche au poing',
+        winText: 'Le tunnel de lave cachait une veine énorme !',
+        loseText: 'Une poche de gaz s’est enflammée : un prospecteur blessé.',
+      },
+    ],
+  },
+  motorcar: {
+    icon: '🏎️', title: 'La course de la route côtière',
+    intro: 'Un ingénieur de passage a monté une drôle de voiture à moteur. Il cherche une équipe pour la mener à la grande course, tout autour du lagon par la route côtière.',
+    choices: [
+      {
+        label: 'Rouler prudemment autour du lagon', text: 'Finir la course, c’est déjà la gagner.',
+        doing: 'prépare la voiture et file sur la route côtière',
+        winText: 'La voiture franchit la ligne sous les vivats, au bout du lagon : l’ingénieur ouvre une usine au village, et les premières automobiles remplacent les charrettes à bras.',
+        loseText: 'Une roue cassée dans le sable : la voiture rentre en remorque.',
+      },
+      {
+        label: 'Pousser la machine à fond sur la côte', text: 'La victoire, ou le fossé.',
+        doing: 'pousse la voiture à fond sur la route côtière',
+        winText: 'Première sur la ligne ! Toutes les îles parlent de la voiture du village : une usine automobile s’y installe, et les charrettes cèdent la route aux autos.',
+        loseText: 'Un tête-à-queue dans un virage au-dessus des vagues : le pilote est blessé.',
+      },
+    ],
+  },
+  // (une première version : le chef dessine le deltaplane et précisera le texte)
+  flight: {
+    icon: '🪁', title: 'Le deltaplane de bambou',
+    intro: 'Des jeunes gens ont lié une grande aile de bambou tendue de tapa. Ils veulent planer jusqu’au lagon. Il leur faut des bras pour la porter, et du cran pour s’y suspendre.',
+    choices: [
+      {
+        label: 'S’élancer de la dune, face au vent du large', text: 'Par temps calme, au ras de la plage.',
+        doing: 'porte l’aile de bambou en haut de la dune et guette la brise',
+        winText: 'L’aile de tapa glisse au-dessus du village sous les applaudissements : un terrain d’envol s’ouvre, d’autres ailes y viendront.',
+        loseText: 'Un coup de vent a couché l’aile sur le sable : un poignet foulé.',
+      },
+      {
+        label: 'Décoller de la falaise, dans les vents de la montagne', text: 'Plus haut, plus loin, plus risqué.',
+        doing: 'hisse l’aile de bambou en haut de la falaise et guette le vent',
+        winText: 'L’aile a survolé toute l’île, et de là-haut on a repéré une veine de pierre. Le terrain d’envol ouvre ses portes.',
+        loseText: 'Atterrissage dans les rochers : un pilote blessé.',
+      },
+    ],
+  },
+  oil: {
+    title: 'L’or noir du lagon',
+    intro: 'Un pêcheur a vu un liquide noir remonter à la surface du lagon, près des rochers. S’il y a là du pétrole, un ingénieur viendra bâtir une raffinerie au village : on en tirera le carburant des futures automobiles.',
+    choices: [
+      {
+        label: 'Forer un trou d’essai sur la grève', text: 'Court et sans danger.',
+        doing: 'fore un trou d’essai là où le brut suinte sur la grève',
+        winText: 'Le pétrole jaillit sur la grève ! L’ingénieur promet sa raffinerie : bâtissez-la, avec des puits de pétrole sur les taches sombres.',
+        loseText: 'Rien que de l’eau saumâtre : il faudra forer ailleurs.',
+      },
+      {
+        label: 'Suivre les suintements jusqu’à l’autre rive', text: 'Plus loin, un gisement plus riche.',
+        doing: 'suit les suintements jusqu’à l’autre rive et fore au cœur du gisement',
+        winText: 'Un geyser de pétrole sur l’autre rive ! Toutes les îles en parlent, et l’ingénieur promet sa raffinerie au village.',
+        loseText: 'Le trépan s’est brisé sur le corail : un foreur blessé à la main.',
+      },
+    ],
+  },
+};
+
+/** Toutes les missions qui ont leurs textes mahina : les cinq remplacées, puis celles racontées autrement */
+export const MAHINA_TOLD: Record<string, CivMission> = { ...MAHINA_MISSIONS, ...MAHINA_RETOLD };
+
 /** Les imprévus propres à ces missions, racontés à la mahina (mêmes options, dans le même ordre, mêmes effets) */
 export interface CivEventText { title: string; text: string; options: { label: string; text: string }[] }
 export const MAHINA_EVENTS: Record<string, CivEventText> = {
@@ -198,19 +472,37 @@ export const MAHINA_PERKS: Record<string, string> = {
   dragon: 'le trésor du Pouākai : sa légende court sur toutes les îles',
   stag: 'la peau et le dard de la raie géante : un trophée à l’entrée de la place',
   caravel: 'la pirogue double a tenu la mer : le chantier naval est ouvert',
+  seeds: 'boutures de taro : champs +30 %',
+  spices: 'les plumes rouges de l’île lointaine parent les fêtes : chaque taverne +2 bien-être',
 };
+
+/** Les noms courts des savoir-faire (« Débloque : … » sur la carte de la mission, `legacy.ts`), nommés à la mahina */
+export const MAHINA_LEGACY: Record<string, string> = { spices: 'plumes rouges' };
 
 /** La partie en cours est-elle mahina ? */
 export const mahina = () => currentCiv() === 'polynesiens';
 
+/**
+ * Ce qui reste aux Européens (décision de l'auteur, 12 déc. 2026) : la troupe de jongleurs du carrefour et son cirque. Dans
+ * une partie mahina, ni la mission ni le bâtiment ne sont proposés. Un cirque déjà bâti dans une ancienne partie reste, avec
+ * sa parade, et une équipe déjà en route revient
+ */
+export const EUROPE_ONLY_MISSIONS: ReadonlySet<string> = new Set(['fair']);
+export const EUROPE_ONLY_KINDS: ReadonlySet<string> = new Set(['circus']);
+/** Cette mission est-elle cachée au peuple joué ? */
+export const hiddenMission = (id: string) => mahina() && EUROPE_ONLY_MISSIONS.has(id);
+/** Ce bâtiment est-il caché au peuple joué ? */
+export const hiddenKind = (k: string) => mahina() && EUROPE_ONLY_KINDS.has(k);
+
 /** L'équivalent mahina de cette mission, si la partie est mahina et qu'elle en a un */
 export function civMission(id: string): CivMission | null {
-  return mahina() && id in MAHINA_MISSIONS ? MAHINA_MISSIONS[id as SwappedId] : null;
+  return mahina() ? MAHINA_TOLD[id] ?? null : null;
 }
 
 /**
- * Les champs du jeu (pas des textes) qui changent avec le peuple : la pastille, et le lieu de la raie géante (en mer, au lieu
- * de la forêt du cerf blanc). Appelée une fois par `missions.ts`, sur ses missions : un accesseur rend la valeur du peuple
+ * Les champs du jeu (pas des textes) qui changent avec le peuple : la pastille, le lieu de la raie géante (en mer, au lieu
+ * de la forêt du cerf blanc) et l'espèce des bêtes ramenées. Appelée une fois par `missions.ts`, sur ses missions : un
+ * accesseur rend la valeur du peuple
  */
 export function installCivMissions(missions: Mission[]) {
   const field = <T extends object>(o: T, f: keyof T, alt: () => unknown) => {
@@ -218,12 +510,17 @@ export function installCivMissions(missions: Mission[]) {
     Object.defineProperty(o, f, { enumerable: true, configurable: true, get() { const v = alt(); return v === undefined ? eu : v; } });
   };
   for (const m of missions) {
-    const cm = (MAHINA_MISSIONS as Record<string, CivMission>)[m.id];
+    const cm = MAHINA_TOLD[m.id];
     if (!cm) continue;
-    field(m, 'icon', () => (mahina() ? cm.icon : undefined));
+    if (cm.icon) field(m, 'icon', () => (mahina() ? cm.icon : undefined));
     for (const c of m.choices as Choice[]) {
       if (cm.dest) field(c, 'dest', () => (mahina() ? cm.dest : undefined));
       if (cm.sea !== undefined) field(c, 'sea', () => (mahina() ? cm.sea : undefined));
+      if (cm.herd) {
+        // (un seul tableau changé par choix : les vues qui le gardent le retrouvent à l'identique)
+        const sw = cm.herd, mahinaWin: Effect[] = c.win.map((e) => (e.t === 'herd' ? { ...e, kinds: e.kinds.map((k) => sw[k] ?? k) } : e));
+        field(c, 'win', () => (mahina() ? mahinaWin : undefined));
+      }
     }
   }
 }

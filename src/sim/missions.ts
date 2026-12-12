@@ -3,7 +3,8 @@ import { Danger, GearId, Stock, emptyStock, GEAR_BY } from './gear';
 import type { KindId } from '../build/catalog';
 import { tr, plural } from '../i18n';
 import { applyDiplo, claimVictory, DiploAct, addBoon, BoonKind, IsleWhen } from './diplomacy';
-import { ISLE_MISSIONS } from './isleMissions';
+import { ISLE_MISSIONS, SEEDS_PERK, PIRATE_SEEDS_PERK } from './isleMissions';
+import { pirateTale } from './tale';
 import { grantLegacies } from './legacy';
 import { installCivMissions, mahina, MAHINA_PERKS } from './missionsMahina';
 
@@ -1358,7 +1359,8 @@ PERK_NAME.satellites = 'des satellites : volcans et catastrophes annoncés plus 
 PERK_NAME.hellforge = 'la forge infernale : l’équipement se fabrique plus vite, les expéditions sont plus sûres';
 
 /** Le nom d'un savoir-faire, celui des Mahina dans une partie mahina (les plumes du moa plutôt que les peaux du mammouth) */
-export const perkName = (id: string): string | undefined => (mahina() && MAHINA_PERKS[id]) || PERK_NAME[id];
+export const perkName = (id: string): string | undefined =>
+  (id === SEEDS_PERK && pirateTale() ? PIRATE_SEEDS_PERK : undefined) || (mahina() && MAHINA_PERKS[id]) || PERK_NAME[id];
 
 /** Ce que la diplomatie gagne, en clair et en pastille */
 const DIPLO_NAME: Record<DiploAct, string> = { meet: 'les deux peuples des îles rencontrés', post: 'un comptoir chez le rival de notre allié', truce: 'la trêve des deux îles : les combats cessent', feast: 'l’amitié des trois peuples', landing: 'la côte reconnue : la bataille peut commencer', victory: 'la guerre gagnée : butin et tribut d’or', bid: 'la candidature des Jeux des îles acceptée', scoutBeach: 'la plage de débarquement repérée', scoutGarrison: 'la garnison rivale comptée', scoutChief: 'le chef rival repéré', scoutGate: 'la porte faible repérée' };

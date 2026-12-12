@@ -66,6 +66,27 @@ describe('bâtiments militaires au village', () => {
     expect(w.occ[w.ci(sx + 3, sz)]).toBe(0);
   });
 
+  it('une route se trace à travers une porte déjà posée, mais pas à travers un pan', () => {
+    const { w, sx, sz } = setup();
+    // un mur est-ouest percé d'une porte, posés avant la route
+    w.place('wall', sx - 1, sz, 0, false, 1, false);
+    w.place('gate', sx, sz, 0, false, 1, false);
+    w.place('wall', sx + 1, sz, 0, false, 1, false);
+    expect(w.canRoad(sx, sz)).toBe(true);
+    expect(w.canRoad(sx, sz, true)).toBe(true);
+    expect(w.canRoad(sx + 1, sz)).toBe(false);
+    expect(w.canRoad(sx - 1, sz)).toBe(false);
+    // la rue nord-sud passe sous l'arche, la porte reste posée
+    for (let z = sz - 2; z <= sz + 2; z++) expect(w.setRoad(sx, z, true), `z ${z}`).toBe(true);
+    expect(w.occ[w.ci(sx, sz)]).not.toBe(0);
+    // une retouche du terrain alentour ne retire pas la rue sous la porte
+    w.sanitize(sx - 2, sz - 2, sx + 2, sz + 2);
+    expect(w.road[w.ci(sx, sz)]).toBe(1);
+    // un autre bâtiment bloque toujours la route
+    w.place('house', sx + 3, sz + 3, 0, true, 1, false);
+    expect(w.canRoad(sx + 3, sz + 3)).toBe(false);
+  });
+
   it('la porte sur une rue : seulement une rue droite (pas de virage, de carrefour ni d’escalier en diagonale), tournée dans son axe', () => {
     const { w, sx, sz } = setup();
     // une rue droite nord-sud, un coude, un carrefour, un escalier en diagonale
