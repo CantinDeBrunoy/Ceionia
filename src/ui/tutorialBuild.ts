@@ -47,8 +47,8 @@ export function buildChapters(h: BuildHost): { school: Chapter; power: Chapter }
     }),
     step('schoolPick', S.pick, {
       check: () => [h.researching()],
-      // (la carte des trois recherches ouverte : la bulle montre la carte, et c'est aussi le bouton qui devient « Annuler »)
-      anchor: open('school', () => { h.pin(null); return q('#selCard .research [data-act="rpick"]') ?? q('#selCard .research .rpick') ?? q('#selCard .research'); }),
+      // (la carte des trois recherches ouverte : la bulle montre la carte, pas le bouton devenu « Annuler »)
+      anchor: open('school', () => { h.pin(null); return q('#selCard .research .rpick') ?? q('#selCard .research [data-act="rpick"]') ?? q('#selCard .research'); }),
     }),
     step('schoolDone', S.done, {
       read: true, check: () => [],
