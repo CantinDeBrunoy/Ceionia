@@ -928,6 +928,8 @@ registerDict('catalog', {
   // les noms des Mahina, vague 7
   'Arcologie-récif': 'Reef arcology', 'Remblai du pā': 'Pā earthwork', 'Porte du pā': 'Pā gate',
   // les noms des Mahina, vague 8 (la torche garde son nom), et la description du monument de la victoire chez eux
+  'Paepae': 'Paepae', 'Plancher de bois': 'Wooden boardwalk', 'Dalles de basalte': 'Basalt slabs', 'Dalles de nacre': 'Mother-of-pearl slabs',
+  'Banc de planches': 'Plank bench', 'Banc sur pierres': 'Bench on stones', 'Banc de bois': 'Wooden bench', 'Banc de bois lamellé': 'Glulam bench', 'Banc de nacre': 'Mother-of-pearl bench',
   'Torche de bambou': 'Bamboo torch', 'Lampe de bancoulier': 'Candlenut lamp',
   'Palissade de bambou': 'Bamboo fence', 'Muret de basalte': 'Basalt wall', 'Clôture de roseaux': 'Reed fence',
   'Pierre dressée': 'Standing stone', 'Poteau sculpté': 'Carved post', 'Sculpture de pierre': 'Stone sculpture',

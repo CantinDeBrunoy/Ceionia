@@ -368,3 +368,21 @@ export function mahinaDrummer(K: FolkKit, p: Parts, v: number, skin: number): We
   p.box(0.05, 0.008, 0.05, 0, 0.244, 0, OCHRE);
   return { leg: skin, boot: skin, shoe: 'bare', arm: skin, hand: skin, skin, hair: true, band: SENNIT };
 }
+
+/**
+ * Le pêcheur des barques mahina : buste nu, pagne de tapa, ceinture de coco et chapeau de pandanus jusqu'aux chefferies ;
+ * puis la chemise claire ou à fleurs sur le sulu, et toujours le pāpale (à la place du ciré jaune et du suroît)
+ */
+export function mahinaFisher(K: FolkKit, p: Parts, era: number, v: number, skin: number): Wear {
+  if (era <= 2) {
+    bare(K, p, skin); loinWrap(K, p, K.of(TAPAS, v, 76), TAPA_B); sennitBelt(p);
+    papale(p, v, K, 0.064);
+    return { leg: skin, boot: skin, shoe: 'bare', arm: skin, hand: skin, skin, hair: false };
+  }
+  const shirt = K.of(era >= 4 ? [0xd8503a, NIGHT, 0x2a7a5a, 0xf2c84a] : [WHITE, 0xe8dcc8, 0x8aa0b8], v, 77);
+  K.slab(p, 0.076, 0.11, 0.052, 0, 0.1, 0, shirt, 1.06, 1.04);
+  if (era >= 4) prints(K, p, v, shirt, true);
+  sulu(K, p, K.of([NIGHT, TAPA_B, 0x3a5a4a], v, 78), LASH);
+  papale(p, v, K, 0.062);
+  return { leg: skin, boot: skin, shoe: era >= 4 ? 'sandal' : 'bare', arm: shirt, fore: skin, cuff: shirt, hand: skin, skin, hair: false };
+}
