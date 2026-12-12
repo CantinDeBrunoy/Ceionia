@@ -7,7 +7,7 @@ import type { Choice, DestKind, Mission } from './missions';
  * id), même âge, même statut, mêmes récompenses, même difficulté, même déblocage. Seuls changent l'histoire, la bête, la
  * scène, les textes et le trophée :
  * - `mammoth` : la chasse au moa, l'oiseau géant de trois mètres ;
- * - `dragon` : le Pouākai, l'aigle géant des falaises, dans l'antre du dragon devenu son aire ;
+ * - `dragon` : le Pouākai, l'aigle géant des falaises, son nid au sommet d'un piton et le piège du treillis ;
  * - `stag` : la raie géante du lagon, chassée en pirogue (une scène en mer, non plus en forêt) ;
  * - `wolf` : les sangliers sauvages ;
  * - `caravel` : le grand voyage aux étoiles en pirogue double.
@@ -53,19 +53,19 @@ export const MAHINA_MISSIONS: Record<SwappedId, CivMission> = {
   },
   dragon: {
     icon: '🦅', title: 'Chasser le Pouākai',
-    intro: 'Le Pouākai, l’aigle géant des falaises, a fait son aire dans une grotte de la montagne : il fond sur les cochons et emporte les poules. On dit que son aire regorge de nacre et de pierres taillées… Les guerriers sont prêts à l’en déloger.',
+    intro: 'Le Pouākai, l’aigle géant des falaises, a fait son nid au sommet d’un piton de la montagne : il fond sur les cochons et emporte les poules. On dit que son nid regorge de nacre et de pierres taillées… Les guerriers ont tressé un treillis pour le prendre au piège, comme Hau-o-Tawera autrefois.',
     choices: [
       {
-        label: 'L’affronter devant son aire', text: 'On le défie à l’entrée de son aire. Court et dangereux.',
-        doing: 'affronte le Pouākai à l’entrée de son aire',
-        winText: 'Le Pouākai s’est abattu devant son aire ! Les guerriers rentrent avec son trésor : nacre, basalte et herminettes plein la civière.',
-        loseText: 'Le Pouākai a fondu sur la troupe, serres en avant, puis repris son envol : deux guerriers blessés, et l’aigle rôde toujours.',
+        label: 'L’attirer sous le treillis', text: 'Un appât à découvert, les guerriers cachés sous le treillis. Court et dangereux.',
+        doing: 'tend le piège du treillis au Pouākai, un appât à découvert',
+        winText: 'Les serres du Pouākai se sont prises dans le treillis, et les lances ont fait le reste ! Les guerriers rentrent avec le trésor de son nid : nacre, basalte et herminettes plein la civière.',
+        loseText: 'Le Pouākai a arraché le treillis et regagné son nid, une lance dans les serres : deux guerriers blessés, et l’aigle rôde toujours.',
       },
       {
-        label: 'L’enfumer hors de son aire', text: 'Un grand feu devant l’entrée l’affaiblit. Plus long, plus sûr.',
-        doing: 'enfume l’aire du Pouākai et l’attend, frondes et lances prêtes',
-        winText: 'Le Pouākai est sorti en toussant, et les frondes ont fait le reste ! Son trésor rentre au village sur la civière.',
-        loseText: 'Le Pouākai a jailli de la fumée et s’est envolé par-dessus la montagne : un guerrier griffé.',
+        label: 'L’enfumer sur son nid', text: 'Un grand feu au pied de la falaise l’affaiblit. Plus long, plus sûr.',
+        doing: 'enfume le nid du Pouākai et l’attend sous le treillis, frondes et lances prêtes',
+        winText: 'Le Pouākai, à demi étouffé, a plongé droit dans le treillis, et les frondes ont fait le reste ! Son trésor rentre au village sur la civière.',
+        loseText: 'Le Pouākai a jailli de la fumée, arraché le treillis et regagné son nid : un guerrier griffé.',
       },
     ],
   },
@@ -146,17 +146,17 @@ export const MAHINA_EVENTS: Record<string, CivEventText> = {
     ],
   },
   bones: {
-    title: 'Des ossements devant l’aire',
-    text: 'Des os rongés et des boucliers brisés jonchent l’entrée de l’aire : d’autres sont venus avant vous…',
+    title: 'Des ossements au pied de la falaise',
+    text: 'Des os rongés et des boucliers brisés jonchent le pied de la falaise : d’autres sont venus avant vous…',
     options: [
       { label: 'Fouiller les boucliers brisés', text: 'Sous les os, de bonnes pierres à tailler.' },
-      { label: 'Serrer les rangs, boucliers levés', text: 'Boucliers levés, rangs serrés : la troupe est entrée sans trembler.' },
+      { label: 'Serrer les rangs, boucliers levés', text: 'Boucliers levés, rangs serrés : la troupe a avancé sans trembler.' },
       { label: 'Avancer sans un regard', text: 'On a enjambé les os sans un mot.' },
     ],
   },
   flames: {
     title: 'Le Pouākai fond sur la troupe',
-    text: 'Le Pouākai déploie ses ailes immenses : il fond sur l’entrée de l’aire, serres en avant, dans un tourbillon de poussière !',
+    text: 'Le Pouākai déploie ses ailes immenses : il fond du haut de sa falaise, serres en avant, dans un tourbillon de poussière !',
     options: [
       { label: 'Lever les boucliers', text: 'Les serres ont griffé les boucliers sans les percer.' },
       { label: 'Se jeter derrière les rochers', text: 'Tout le monde s’est jeté derrière les rochers : l’aigle est passé au-dessus des têtes.' },
