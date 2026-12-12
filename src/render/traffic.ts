@@ -9,6 +9,7 @@ import { Parts } from './parts';
 import { mats } from './materials';
 import { makeDraftHorse, rideStep, Rider } from './riders';
 import { carGeos, rowboatGeo, sailboatGeo, Geo } from './roadVehicles';
+import { currentCiv } from '../civ';
 
 const MAX_CARTS = 10, MAX_BOATS = 16, MAX_SAILS = 5;
 /** Écart à l'axe de la rue des véhicules : la voie de droite, au milieu de la chaussée (les piétons longent le trottoir plus loin) */
@@ -21,7 +22,7 @@ interface Vehicle {
   /** le véhicule qui lui barre la route (il attend qu'il passe), et depuis combien de temps (s) */
   blockedBy?: Vehicle | null; stall?: number;
 }
-interface CartRig {
+export interface CartRig {
   root: THREE.Group; wheels: THREE.Object3D[]; phase: number;
   /** le charretier : un habitant de l'époque, assis sur son siège, rênes en main */
   driver: Folk;
@@ -29,6 +30,8 @@ interface CartRig {
   actor: Actor | null; draft: Rider | null;
   /** tangage et roulis lissés (pentes, rampes des ponts), écart du cheval dans les virages, cap de l'image d'avant */
   pitch: number; roll: number; lean: number; lastHeading: number;
+  /** chez les Mahina : pas de charrette, l'homme marche devant le cheval de bât et le mène à la longe (voir `packRig`) */
+  walker?: boolean;
 }
 /** Charrette, avant = +z : essieu en z = AXLE, sabots avant du cheval en z = HOOF (points d'appui pour suivre la pente) */
 const AXLE = -0.16, HOOF = 0.3;
@@ -133,7 +136,8 @@ function harness(a: Actor) {
  * rayons, charretier et cheval à part, pour les animer. Le cheval est celui de la faune et des écuries (robe baie ou
  * blanche, il marche au pas) ; sans son modèle, le cheval de trait dessiné
  */
-function cartRig(age: number, v: number): CartRig {
+export function cartRig(age: number, v: number): CartRig {
+  if (currentCiv() === 'polynesiens') return packRig(age, v);
   const root = new THREE.Group(), p = new Parts(), wood = 0xa07850, dk = 0x6a4a34, load = v % 3;
   const z0 = -0.14;
   p.box(0.2, 0.03, 0.27, 0, 0.13, z0, wood);
@@ -197,6 +201,109 @@ function cartRig(age: number, v: number): CartRig {
   root.rotation.order = 'YXZ';
   return { root, wheels, driver, actor, draft, phase: Math.random() * 6, pitch: 0, roll: 0, lean: 0, lastHeading: NaN };
 }
+/** Le cheval de bât des Mahina : centré en z = PACK_Z, l'homme qui le mène marche devant lui en z = LEAD_Z */
+const PACK_Z = -0.04, LEAD_Z = 0.25;
+const PANDANUS = 0xd8c49a, WEAVE = 0xb89a68, ROPE = 0xc8a878;
+
+/**
+ * Le bât (repère du cheval, avant = +z, dos à 0,2 de haut) : la selle de bois et de fibres, deux paniers tressés de pandanus
+ * (ou des ballots de tapa) de chaque côté, et par-dessus la charge du moment, selon `v` : courges, régimes de bananes,
+ * noix de coco ou fagot de bois
+ */
+function packSaddle(p: Parts, v: number, y: number) {
+  const load = v % 4, tapa = v % 3 === 1;
+  // la selle : un tapis de natte, deux arceaux de bois en X sur le dos, une sangle sous le ventre
+  p.box(0.075, 0.01, 0.12, 0, y - 0.004, -0.03, WEAVE);
+  for (const z of [-0.075, 0.015]) for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.008, 0.06, 0.012), s * 0.012, y + 0.022, z, 0x8a6a48, 0, false, s * 0.5);
+  p.box(0.012, 0.012, 0.11, 0, y + 0.045, -0.03, 0x8a6a48);
+  for (const s of [-1, 1]) p.box(0.006, 0.09, 0.014, s * 0.046, y - 0.07, -0.03, ROPE);
+  for (const s of [-1, 1]) {
+    if (tapa) {
+      // un ballot de tapa roulé, ficelé de deux tours de corde
+      p.add(new THREE.CylinderGeometry(0.03, 0.03, 0.11, 8).rotateX(Math.PI / 2), s * 0.07, y - 0.035, -0.03, s > 0 ? 0xe9dcc0 : 0xb8583a);
+      for (const z of [-0.06, 0]) p.add(new THREE.TorusGeometry(0.031, 0.004, 3, 8), s * 0.07, y - 0.035, -0.03 + z, ROPE);
+      continue;
+    }
+    // le panier : une caisse tressée, ses rangs de tressage et son bord roulé
+    p.box(0.045, 0.07, 0.1, s * 0.068, y - 0.08, -0.03, PANDANUS);
+    for (let k = 0; k < 3; k++) p.box(0.047, 0.006, 0.102, s * 0.068, y - 0.07 + k * 0.022, -0.03, WEAVE);
+    p.box(0.05, 0.008, 0.105, s * 0.068, y - 0.012, -0.03, WEAVE);
+    // ce qui dépasse du panier
+    if (load === 0) for (const z of [-0.06, 0]) p.sphere(0.022, s * 0.068, y - 0.002, -0.03 + z, 0x6a8a3a);
+    else if (load === 1) for (const z of [-0.06, -0.02, 0.02]) p.sphere(0.018, s * 0.068, y - 0.004, -0.03 + z, 0x7a5434);
+    else p.sphere(0.02, s * 0.068, y - 0.004, -0.03, 0xe0c048);
+  }
+  // la charge du dessus, sanglée en travers
+  const top = y + 0.055;
+  if (load === 0) {
+    // courges vertes et jaunes
+    for (const [x, z, c] of [[-0.02, -0.06, 0xd8a83a], [0.02, -0.01, 0x6a8a3a], [0, -0.035, 0xe0b848]] as number[][]) p.add(new THREE.IcosahedronGeometry(0.03, 0).scale(1.1, 0.8, 1), x, top + 0.012, z, c);
+  } else if (load === 1) {
+    // noix de coco en tas
+    for (const [x, z, h] of [[-0.02, -0.06, 0], [0.02, -0.06, 0], [-0.02, -0.01, 0], [0.02, -0.01, 0], [0, -0.035, 0.03]] as number[][]) p.sphere(0.021, x, top + 0.008 + h, z, 0x6a4a2e);
+  } else if (load === 2) {
+    // deux régimes de bananes sur leur tige
+    for (const z of [-0.065, -0.005]) {
+      p.cyl(0.006, 0.006, 0.07, 5, 0, top - 0.01, z, 0x6a7a3a);
+      for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; p.add(new THREE.BoxGeometry(0.01, 0.034, 0.01), Math.cos(a) * 0.018, top + 0.012 + (k % 2) * 0.012, z + Math.sin(a) * 0.018, k % 3 ? 0xd8c448 : 0x9ab848, 0, false, Math.cos(a) * 0.4, -Math.sin(a) * 0.4); }
+    }
+  } else {
+    // un fagot de bois
+    for (let k = 0; k < 5; k++) p.add(new THREE.CylinderGeometry(0.011, 0.011, 0.16, 5).rotateX(Math.PI / 2), -0.024 + k * 0.012, top + (k % 2) * 0.012, -0.03, k % 2 ? 0x7a5a3a : 0x8a6a48);
+  }
+  p.box(0.09, 0.006, 0.012, 0, top + 0.035, -0.035, ROPE);
+}
+
+/**
+ * Le convoi des Mahina (sans roue ni charrette, retour de l'auteur du 12 déc. 2026) : le cheval de l'écurie porte un bât
+ * (`packSaddle`), et un homme du village, en tenue des champs et chapeau tressé, marche devant et le mène à la longe. Même
+ * vitesse, même place sur la route que la charrette
+ */
+function packRig(age: number, v: number): CartRig {
+  const root = new THREE.Group();
+  const actor = hasModel('horse') ? makeActor(v % 3 === 2 && hasModel('horse_white') ? 'horse_white' : 'horse', HORSE_LEN) : null;
+  let draft: Rider | null = null;
+  if (actor) {
+    // le bât suit le dos du cheval qui marche (accroché à son os), comme le harnais des attelages
+    const bones = new Map<string, THREE.Object3D>();
+    actor.root.traverse((o) => { if ((o as THREE.Bone).isBone) bones.set(o.name, o); });
+    actor.root.updateMatrixWorld(true);
+    const pk = new Parts();
+    packSaddle(pk, v, 0.2);
+    const m = new THREE.Mesh(pk.build(false).body, mats.body);
+    m.castShadow = true;
+    actor.root.add(m);
+    const back = bones.get('Torso2');
+    if (back) { m.updateMatrixWorld(true); back.attach(m); }
+    actor.mixer.setTime(v * 0.37);
+    actor.root.position.z = PACK_Z;
+    root.add(actor.root);
+  } else {
+    draft = makeDraftHorse(v);
+    const pk = new Parts();
+    packSaddle(pk, v, 0.27);
+    const m = new THREE.Mesh(pk.build(false).body, mats.body);
+    m.castShadow = true;
+    draft.body.add(m);
+    draft.root.position.z = PACK_Z;
+    root.add(draft.root);
+  }
+  // l'homme : un habitant de l'époque, en tenue des champs (chapeau tressé), qui marche devant et tient la longe
+  const driver = makeFolk({ age, v: v * 7919 + 13, woman: false, farmer: true, size: DRIVER_SIZE });
+  driver.root.position.set(0.035, 0, LEAD_Z);
+  root.add(driver.root);
+  // la longe, du licol à sa main droite, qui pend un peu entre les deux
+  const rope = new Parts(), bit: [number, number, number] = [0, actor ? 0.232 : 0.3, PACK_Z + (actor ? 0.155 : 0.25)];
+  const hand: [number, number, number] = [0.035 + 0.05 * DRIVER_K, 0.09 * DRIVER_K, LEAD_Z - 0.035];
+  const mid: [number, number, number] = [(bit[0] + hand[0]) / 2, Math.min(bit[1], hand[1]) - 0.03, (bit[2] + hand[2]) / 2];
+  strap(rope, bit, mid, 0.005, ROPE);
+  strap(rope, mid, hand, 0.005, ROPE);
+  const rm = new THREE.Mesh(rope.build(false).body, mats.body);
+  root.add(rm);
+  root.rotation.order = 'YXZ';
+  return { root, wheels: [], driver, actor, draft, phase: Math.random() * 6, pitch: 0, roll: 0, lean: 0, lastHeading: NaN, walker: true };
+}
+
 interface Boat {
   home: Building | null; x: number; z: number; tx: number; tz: number; heading: number; wait: number; mx: number; mz: number; seed: number;
   /** le pêcheur assis dans la barque (habitant de l'époque) */
@@ -599,8 +706,14 @@ export class Traffic {
         if (!gait) r.draft.body.rotation.x = Math.sin(r.phase * 0.7) * 0.03;
       }
       for (const wh of r.wheels) wh.rotation.x += moved / 0.062;
-      // le charretier reste assis sur son banc : un léger cahot au pas, il se penche un peu dans les virages
       const going = speed > 0.01 ? 1 : 0;
+      // chez les Mahina, l'homme marche devant le cheval, la longe dans la main droite tendue en arrière
+      if (r.walker) {
+        folkStep(r.driver, r.phase * 0.9, going ? 'walk' : 'idle');
+        r.driver.arms[0].rotation.x = 0.45; r.driver.arms[0].rotation.z = 0.1;
+        return;
+      }
+      // le charretier reste assis sur son banc : un léger cahot au pas, il se penche un peu dans les virages
       sitDriver(r.driver, r.phase, going);
       r.driver.body.position.y += Math.abs(Math.sin(r.phase)) * 0.006 * going;
       r.driver.body.rotation.z = Math.sin(r.phase * 0.5) * 0.02 * (going || 0.3) - r.lean * 0.15;
