@@ -572,8 +572,10 @@ export class Expeditions {
     const w = this.world;
     if (!c.sea || !(c.visit || PEACE_TRIPS.has(m.id)) || !w.diplo.ally || !w.isles) return null;
     // (les émissaires par l'île alliée longent d'abord sa plage : le port mène chez l'allié)
-    if (m.id === 'envoys' && c.variant === 'ally') return w.diplo.ally;
-    return expeditionDest(w, m.id, c) ?? w.diplo.ally;
+    const to: RouteDest = m.id === 'envoys' && c.variant === 'ally' ? w.diplo.ally : expeditionDest(w, m.id, c) ?? w.diplo.ally;
+    // (une île absente de la carte, ou une petite île inconnue : pas de traversée à préparer, la visite part comme avant)
+    if (to.startsWith('i') ? !w.isles.small[Number(to.slice(1))] : !w.isles.rivals.some((q) => q.people === to)) return null;
+    return to;
   }
 
   /** Les ports de notre île, du plus proche du village au plus loin, et le trajet de leur cargo vers cette île (null : aucun passage) */
