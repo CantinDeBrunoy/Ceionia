@@ -46,9 +46,10 @@ function openSea(w: World) {
 }
 
 describe('L’île des pirates', () => {
-  it('l’interrupteur est fermé : une partie mahina qui s’agrandit garde les deux îles rivales', () => {
-    expect(PIRATE_ISLE).toBe(false);
-    expect(isleKindFor({ civ: 'polynesiens' })).toBeUndefined();
+  it('l’interrupteur est ouvert : une partie mahina qui s’agrandit reçoit l’île des pirates, une partie européenne les deux îles rivales', () => {
+    expect(PIRATE_ISLE).toBe(true);
+    expect(isleKindFor({ civ: 'polynesiens' })).toBe('pirates');
+    expect(isleKindFor({})).toBeUndefined();
     expect(isleKindFor({ civ: 'europe' })).toBeUndefined();
     expect(readIsleKind('pirates')).toBe('pirates');
     expect(readIsleKind(undefined)).toBeUndefined();
@@ -158,18 +159,20 @@ describe('L’île des pirates', () => {
     expect(old.isles!.rivals.map((q) => q.people).sort()).toEqual(['asie', 'orient']);
   });
 
-  it('une partie mahina qui s’agrandit : les deux îles rivales tant que l’interrupteur est fermé, l’île des pirates s’il l’ouvre', () => {
+  it('une partie mahina qui s’agrandit reçoit l’île des pirates, une partie européenne garde les deux îles rivales', () => {
     const seed = 4242;
     setMapSize(MAIN_N);
     const w = new World();
     w.seed = seed;
     newWorld(w, CONTINENT, seed, GEN);
-    w.civ = 'polynesiens';
-    const old = JSON.parse(JSON.stringify(w.toJSON()));
-    const shut = expandWorld(old, CONTINENT, seed);
+    const europe = JSON.parse(JSON.stringify(w.toJSON()));
+    const shut = expandWorld(europe, CONTINENT, seed);
     expect(shut.isles.kind).toBeUndefined();
     expect(shut.isles.rivals).toHaveLength(2);
-    const open = expandWorld(old, CONTINENT, seed, 'pirates');
+    setMapSize(MAIN_N);
+    w.civ = 'polynesiens';
+    const old = JSON.parse(JSON.stringify(w.toJSON()));
+    const open = expandWorld(old, CONTINENT, seed);
     expect(open.isles.kind).toBe('pirates');
     expect(open.isles.rivals.map((q: { cove?: unknown; lagoon?: unknown }) => (q.cove ? 'pirates' : q.lagoon ? 'septi' : '?'))).toEqual(['pirates', 'septi']);
     const e = new World();

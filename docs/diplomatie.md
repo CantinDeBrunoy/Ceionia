@@ -165,7 +165,7 @@ L'auteur a préféré les Jeux à l'Exposition (24 nov. 2026). Les étapes du ch
 ### Le cosmodrome
 `spaceportWhy` (dans `World.canPlace`) : sans archipel, l'île principale ; avec, l'île alliée seulement (les quatre coins, `onRival`). Voir [fin-de-partie.md](fin-de-partie.md) et la construction chez l'allié (`World.playable`, `sim/allyLand.ts`).
 
-### L'île des pirates (partie mahina, derrière `PIRATE_ISLE`)
+### L'île des pirates (partie mahina, `PIRATE_ISLE` ouvert le 12 déc. 2026)
 Dans une partie dont l'archipel est `isles.kind = 'pirates'` ([histoire-pirates-mahina.md](histoire-pirates-mahina.md)), `orient` est l'île des Écumeurs (les pirates) et `asie` celle des Septi (le peuple ami). La carte, pas le peuple joué, choisit les textes : `sim/tale.ts` (`setTale`, posé au chargement et à chaque pas de la diplomatie, `pirateTale()`).
 - **Les noms** : `peopleName` et `isleName` disent les Septi, les Écumeurs et leurs îles. Les blasons (`crest`) : le soleil des Septi, l'Arête et le Grappin des Écumeurs (aussi `pirateCrest`).
 - **La rencontre** : à la place du choix de l'allié, une carte « Les Septi · Les Écumeurs pillent leurs villages » et un seul bouton, « Les aider ». `chooseAlly` refuse les Écumeurs et note l'heure de la rencontre (`metAt`, -1 dans les parties d'avant).

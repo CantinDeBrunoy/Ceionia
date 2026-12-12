@@ -42,9 +42,9 @@ describe("le survol de l'île des pirates", () => {
 });
 
 describe("l'interrupteur", () => {
-  it("reste fermé : une partie polynésienne garde les deux îles rivales tant qu'il ne s'ouvre pas", () => {
-    expect(PIRATE_ISLE).toBe(false);
-    expect(isleKindFor({ civ: 'polynesiens' })).toBeUndefined();
+  it("est ouvert : une partie polynésienne reçoit l'île des pirates, une partie européenne garde les deux îles rivales", () => {
+    expect(PIRATE_ISLE).toBe(true);
+    expect(isleKindFor({ civ: 'polynesiens' })).toBe('pirates');
     expect(isleKindFor({ civ: 'europe' })).toBeUndefined();
   });
 });

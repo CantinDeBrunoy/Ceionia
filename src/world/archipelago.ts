@@ -60,10 +60,10 @@ export function septiFalls(lk: SeptiLake): { x: number; z: number; gap: number }
 /** La sorte d'archipel : absente, les deux îles rivales ; `pirates`, l'île des pirates */
 export type IsleKind = 'pirates';
 /**
- * L'interrupteur de l'île des pirates : fermé, aucune partie ne la reçoit (une partie mahina agrandie garde les deux îles
- * rivales). Il s'ouvre à la dernière vague du chantier
+ * L'interrupteur de l'île des pirates : ouvert (12 déc. 2026, avec les Mahina), une partie mahina qui s'agrandit la reçoit.
+ * Fermé, aucune partie ne la reçoit et une partie mahina agrandie garde les deux îles rivales
  */
-export const PIRATE_ISLE = false;
+export const PIRATE_ISLE = true;
 /** Cases de terre d'une île rivale : la moitié de l'île principale */
 export const RIVAL_LAND = 11900;
 /** Surface de l'île des pirates : 1,3 fois une île rivale (décision de l'auteur, 12 déc. 2026) */
