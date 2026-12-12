@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Parts, setTint, type Glow } from './parts';
+import { Parts, setTint, setSkinSwap, type Glow } from './parts';
 import { TEAM_A, TEAM_B, TEAM_BANNER, TEAM_EMBLEM, TEAM_FLAG, TEAM_FLAG_R } from './teamPaint';
 import { discWater, rectWater, ringWater, splashWater, splashRing, fallWater, curtainWater, sheetWater, waterTint } from './buildingWater';
 import { KindId, KINDS, smallSize, isRampart, isLinear } from '../build/catalog';
@@ -22,6 +22,7 @@ import { frontInfirmary, frontForge, fortModel, coastBattery, garrisonBarracks, 
 import { allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, type ConcessionKit } from './models/concession';
 import type { People } from '../world/archipelago';
 import { currentCiv, civDone } from '../civ';
+import { mahinaLook, setFigureAge, skinSwapOf } from './figCiv';
 import { civRecolor, mahinaModel, type MahinaKit } from './models/civ-polynesiens';
 import { civFreighter } from './models/civShips';
 
@@ -7051,11 +7052,24 @@ function figure(p: Parts, x: number, z: number, body: number, ry = 0, sit = fals
   if (lifeK !== 1 && !lifeIn) { lifeSize(p, x, up, z, () => figure(p, x, z, body, ry, sit, hair, pose, up)); return; }
   const c = Math.cos(ry), s = Math.sin(ry), P = (u: number, w: number): [number, number] => [x + u * c + w * s, z - u * s + w * c];
   const y0 = (sit ? 0.07 : 0.012) + up;
+  // dans une partie mahina : teint, cheveux et tenue des Mahina de l'âge (figCiv.ts) ; le pagne ou le sulu sur les hanches
+  const m = mahinaLook(x, z, body, hair, undefined);
+  const skin = m?.skin ?? 0xe8b894, legs = m?.legs ?? 0x3c3c48, torso = m?.torso ?? body, arm = m?.arm ?? body;
+  hair = m?.hair ?? hair;
+  const lap = m?.wrap ?? legs;
+  const wrap = (q: Parts) => { if (m?.wrap != null && !sit) { const [px, pz] = P(0, 0); q.box(0.058, m.long ? 0.05 : 0.032, 0.038, px, 0.012 + up + (m.long ? 0.022 : 0.042), pz, m.wrap, ry); } };
+  const extras = (q: Parts) => {
+    if (!m) return;
+    const hy = y0 + (sit ? 0.112 : 0.172);
+    if (m.bun) { const [bx, bz] = P(0, -0.014); q.box(0.018, 0.016, 0.016, bx, hy + 0.004, bz, hair, ry); }
+    if (m.flower !== null) { const [fx, fz] = P(0.019, 0.004); q.box(0.01, 0.01, 0.01, fx, hy - 0.008, fz, m.flower, ry); }
+  };
   if (p !== mainParts) {
-    if (!sit) for (const u of [-0.014, 0.014]) { const [px, pz] = P(u, 0); p.box(0.02, 0.07, 0.022, px, 0.012 + up, pz, 0x3c3c48, ry); }
-    else { const [px, pz] = P(0, 0.03); p.box(0.05, 0.02, 0.06, px, 0.07 + up, pz, 0x3c3c48, ry); }
-    { const [px, pz] = P(0, 0); p.box(0.055, 0.07, 0.035, px, y0 + (sit ? 0.01 : 0.07), pz, body, ry); }
-    { const [px, pz] = P(0, 0); p.box(0.032, 0.032, 0.032, px, y0 + (sit ? 0.085 : 0.145), pz, 0xe8b894, ry); p.box(0.034, 0.012, 0.034, px, y0 + (sit ? 0.112 : 0.172), pz, hair, ry); }
+    if (!sit) for (const u of [-0.014, 0.014]) { const [px, pz] = P(u, 0); p.box(0.02, 0.07, 0.022, px, 0.012 + up, pz, legs, ry); }
+    else { const [px, pz] = P(0, 0.03); p.box(0.05, 0.02, 0.06, px, 0.07 + up, pz, lap, ry); }
+    wrap(p);
+    { const [px, pz] = P(0, 0); p.box(0.055, 0.07, 0.035, px, y0 + (sit ? 0.01 : 0.07), pz, torso, ry); }
+    { const [px, pz] = P(0, 0); p.box(0.032, 0.032, 0.032, px, y0 + (sit ? 0.085 : 0.145), pz, skin, ry); p.box(0.034, 0.012, 0.034, px, y0 + (sit ? 0.112 : 0.172), pz, hair, ry); extras(p); }
     return;
   }
   // chacun à son rythme : il discute en gesticulant, lève le bras, ou se balance d'un pied sur l'autre
@@ -7065,23 +7079,25 @@ function figure(p: Parts, x: number, z: number, body: number, ry = 0, sit = fals
   // jambes
   if (!sit) for (const [i, u] of [[0, -0.014], [1, 0.014]]) {
     const [px, pz] = P(u, 0);
-    const leg = (q: Parts) => q.box(0.02, 0.07, 0.022, px, 0.012 + up, pz, 0x3c3c48, ry);
+    const leg = (q: Parts) => q.box(0.02, 0.07, 0.022, px, 0.012 + up, pz, legs, ry);
     if (run) animPart(leg, [px, 0.082 + up, pz], right, 0.55, fq, ph + i * Math.PI, bob); else leg(p);
-  } else { const [px, pz] = P(0, 0.03); p.box(0.05, 0.02, 0.06, px, 0.07 + up, pz, 0x3c3c48, ry); }
+  } else { const [px, pz] = P(0, 0.03); p.box(0.05, 0.02, 0.06, px, 0.07 + up, pz, lap, ry); }
   // corps et tête : il se balance (de côté debout, d'avant en arrière assis)
   const [tx, tz] = P(0, 0), ysh = y0 + (sit ? 0.075 : 0.135);
   animPart((q) => {
-    q.box(0.055, 0.07, 0.035, tx, y0 + (sit ? 0.01 : 0.07), tz, body, ry);
-    q.box(0.032, 0.032, 0.032, tx, y0 + (sit ? 0.085 : 0.145), tz, 0xe8b894, ry);
+    wrap(q);
+    q.box(0.055, 0.07, 0.035, tx, y0 + (sit ? 0.01 : 0.07), tz, torso, ry);
+    q.box(0.032, 0.032, 0.032, tx, y0 + (sit ? 0.085 : 0.145), tz, skin, ry);
     q.box(0.034, 0.012, 0.034, tx, y0 + (sit ? 0.112 : 0.172), tz, hair, ry);
+    extras(q);
   }, [tx, y0, tz], sit ? right : fwd, run ? 0.04 : sit ? 0.05 : 0.045, fq, ph, bob);
   // bras : pendants (ils gesticulent en parlant), levés pour acclamer ou saluer, ou qui battent la course
   const talk = !run && !cheer && h < 0.5, wave = !run && !cheer && !sit && h > 0.82;
   for (const [i, u] of [[0, -0.037], [1, 0.037]]) {
     const [ax, az] = P(u, 0), up = cheer || (wave && i === 1);
     animPart((q) => {
-      if (up) { q.box(0.016, 0.06, 0.018, ax, ysh, az, body, ry); q.box(0.018, 0.018, 0.02, ax, ysh + 0.058, az, 0xe8b894, ry); }
-      else { q.box(0.016, 0.055, 0.018, ax, ysh - 0.055, az, body, ry); q.box(0.018, 0.018, 0.02, ax, ysh - 0.07, az, 0xe8b894, ry); }
+      if (up) { q.box(0.016, 0.06, 0.018, ax, ysh, az, arm, ry); q.box(0.018, 0.018, 0.02, ax, ysh + 0.058, az, skin, ry); }
+      else { q.box(0.016, 0.055, 0.018, ax, ysh - 0.055, az, arm, ry); q.box(0.018, 0.018, 0.02, ax, ysh - 0.07, az, skin, ry); }
     }, [ax, ysh, az], up ? fwd : right, run ? 0.75 : up ? 0.35 : talk && i === 1 ? 0.45 : 0.07, run ? fq : up ? fq * 1.4 : talk ? 0.9 + h : f, ph + (run ? (i ? 0 : Math.PI) : i * 0.9), bob);
   }
 }
@@ -14413,6 +14429,8 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   // un autre peuple que l'Europe : son modèle propre s'il l'a dessiné, sinon le modèle commun à sa palette (pas dans les
   // zones de l'allié, qui gardent son style)
   setTint(civ === 'polynesiens' && !own && !ZONE_STYLED.has(kind) ? civRecolor(age) : null);
+  setFigureAge(age, !ZONE_STYLED.has(kind));
+  setSkinSwap(skinSwapOf(age, !ZONE_STYLED.has(kind)));
   smokeOut = [];
   attachOut = [];
   sinkOut = 0;
@@ -14510,6 +14528,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   }
   if (extras) futureExtras(p, kind, kind === 'forum' && size === 3 ? 2 : size);
   setTint(null);
+  setSkinSwap(null);
   lifeK = 1;
   // un modèle fait seulement de pièces importées (le point d'eau préhistorique) n'a pas de partie procédurale
   if (!p.body.length && attachOut.length) m = { body: mergeGeometries(attachOut, false)!, glow: null, smoke: smokeOut };
