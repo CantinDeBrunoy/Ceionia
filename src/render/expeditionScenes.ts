@@ -19,7 +19,7 @@ import { rocketGeo, ROCKET_H, ROCKET_R, RocketKind } from './rocket';
 import { SPACEPAD, sharkGeometry, sharkSwim, crocodile, tentacle, krakenHead, harpoon } from './models';
 import { makeBeast } from './beasts';
 import { mahina } from '../sim/missionsMahina';
-import { doubleHull } from './models/civShips';
+import { doubleHull, warCanoe } from './models/civShips';
 import { Fr } from './models/mahina/kit';
 import { Building, sizeOf } from '../build/catalog';
 import { FloatIsles, FLOAT_LAND, FLOAT_BACK } from './floatIsles';
@@ -283,9 +283,15 @@ const BOAT_MAKE: Record<BoatKind, (p: Parts) => void> = {
  */
 const pahiGeo = () => geo('boat:pahi', (p) => { doubleHull(new Fr(p), 'ride'); });
 const isPahi = (kind: BoatKind) => kind === 'sail' && mahina();
-export const boatGeo = (kind: BoatKind = 'rowboat') => (isPahi(kind) ? pahiGeo() : geo(`boat:${kind}`, BOAT_MAKE[kind]));
-/** La galère de guerre (partagée avec la traversée vers l'île du portail, voir `isleFerry`) */
-export const galleyGeo = () => boatGeo('galley');
+/**
+ * La pirogue double de guerre des Mahina (`warCanoe` de `civShips.ts`), à la place de la galère : dans le repère et à la taille
+ * de la galère (mêmes sièges, même échelle). `big` : celle du Médiéval, à deux voiles et à case de pont
+ */
+const wakaGeo = (big: boolean) => geo(`boat:waka${+big}`, (p) => { warCanoe(new Fr(p), big); });
+/** Le bateau d'une sorte ; `big` : l'âge de la troupe a atteint le Médiéval (seule la pirogue de guerre mahina en change) */
+export const boatGeo = (kind: BoatKind = 'rowboat', big = false) => (isPahi(kind) ? pahiGeo() : kind === 'galley' && mahina() ? wakaGeo(big) : geo(`boat:${kind}`, BOAT_MAKE[kind]));
+/** La galère de guerre (partagée avec la traversée vers l'île du portail, voir `isleFerry`) ; `big` : dès le Médiéval */
+export const galleyGeo = (big = false) => boatGeo('galley', big);
 /** Hauteur du siège des passagers au-dessus de l'eau selon l'embarcation, et haut de la cheminée du vapeur (pour sa fumée) */
 const BOAT_SEAT: Record<BoatKind, number> = { canoe: 0.0, rowboat: 0.03, sail: 0.05, steam: 0.06, launch: 0.06, hover: 0.07, galley: 0.05 };
 /**
@@ -746,7 +752,13 @@ const chestGeo = () => geo('chest', (p) => { p.box(0.09, 0.05, 0.06, 0, 0, 0, 0x
 /** Une ancre de fer */
 const anchorGeo = () => geo('anchor', (p) => { p.box(0.012, 0.11, 0.012, 0, 0, 0, 0x4a4e58); p.box(0.05, 0.01, 0.012, 0, 0.085, 0, 0x4a4e58); p.box(0.08, 0.012, 0.012, 0, 0.004, 0, 0x4a4e58); for (const x of [-0.04, 0.04]) p.cone(0.012, 0.03, 4, x, 0.01, 0, 0x4a4e58); });
 /** Un bouclier rond (les boucliers levés) */
-const roundShieldGeo = () => geo('rshield', (p) => { p.add(new THREE.CylinderGeometry(0.04, 0.04, 0.008, 10).rotateX(Math.PI / 2), 0, 0.04, 0, TEAM_EMBLEM); });
+const roundShieldGeo = () => (mahina() ? matShieldGeo() : geo('rshield', (p) => { p.add(new THREE.CylinderGeometry(0.04, 0.04, 0.008, 10).rotateX(Math.PI / 2), 0, 0.04, 0, TEAM_EMBLEM); }));
+/** Chez les Mahina, le bouclier est un pavois de pandanus tressé, haut et étroit, bordé de rouge, la bande du blason au milieu */
+const matShieldGeo = () => geo('rshieldM', (p) => {
+  p.box(0.05, 0.09, 0.006, 0, 0, 0, 0xcdb27a);
+  for (const y of [0.002, 0.084]) p.box(0.054, 0.008, 0.008, 0, y, 0, 0x9a3b26);
+  p.box(0.052, 0.018, 0.008, 0, 0.036, 0, TEAM_EMBLEM);
+});
 /** Une table basse et ronde, ou longue (les pourparlers) */
 const tableGeo = (round: boolean) => geo(`table${+round}`, (p) => { if (round) p.cyl(0.14, 0.14, 0.012, 14, 0, 0.07, 0, 0xb08458); else p.box(0.32, 0.012, 0.11, 0, 0.07, 0, 0xb08458); for (const [x, z] of round ? [[0.08, 0], [-0.08, 0], [0, 0.08], [0, -0.08]] : [[0.13, 0.04], [-0.13, 0.04], [0.13, -0.04], [-0.13, -0.04]]) p.box(0.012, 0.07, 0.012, x, 0, z, 0x6a4a34); });
 /** Un gâteau à trois étages */
@@ -1107,6 +1119,8 @@ export class ExpeditionScene {
   private volley = 0;
   /** l'embarcation de l'âge (pirogue, barque, voilier, vapeur, vedette, hydroglisseur, galère de guerre) */
   private boatKind: BoatKind = 'rowboat';
+  /** la troupe a atteint le Médiéval : la pirogue de guerre mahina a deux voiles et sa case de pont */
+  private bigBoat = false;
   /** l'expédition prend la mer : sa barque file bien plus loin que la rive, sur l'eau profonde, et revient au bout du travail */
   private offshore = false;
   /**
@@ -1114,6 +1128,14 @@ export class ExpeditionScene {
    * celle du mégalodon (la pirogue, la bête qui tourne autour, les harpons, l'issue sous les yeux de l'équipe)
    */
   private ray = false;
+  /**
+   * La raie géante : les chasseurs à l'eau (leur place, à chaque image, au lieu de leur banc dans la pirogue), l'instant où
+   * chacun a plongé, ceux dont la gerbe d'entrée est faite ; `rayCheer` : prise, toute l'équipe remontée à bord lève les bras
+   */
+  private divers = new Map<number, Ride>();
+  private diveAt = new Map<number, number>();
+  private dived = new Set<number>();
+  private rayCheer = false;
   /** avancement du travail (0 … 1) à la dernière image : la barque du large part, reste et revient avec lui */
   private workK = 0;
   /**
@@ -1250,6 +1272,7 @@ export class ExpeditionScene {
     this.ray = this.story === 'stag' && mahina();
     this.offshore = !!a.sea;
     this.boatKind = boatKindFor(a.age, this.story === 'megalodon' || this.story === 'kraken' || this.story === 'portal');
+    this.bigBoat = a.age >= 2;
     let kind = this.ray ? 'boat' : BEHAVIOR[this.story] ?? 'camp';
     // le volcan gagné à pied : pas de barque, l'équipe monte depuis le pied du cône
     if (VOLCANIC.has(this.story) && !a.sea) { kind = 'volcano'; this.volcanoSite(a, [cx, cz]); }
@@ -3862,7 +3885,7 @@ export class ExpeditionScene {
         l.o.visible = Math.abs(l.u) < r * 0.85;
       }
       // en barque : elle traverse l'eau haute
-      if (s.pick === 1 && !boat && wat) boat = this.sPut(s, boatGeo(this.boatKind), wx, wz, Math.atan2(ux, uz));
+      if (s.pick === 1 && !boat && wat) boat = this.sPut(s, boatGeo(this.boatKind, this.bigBoat), wx, wz, Math.atan2(ux, uz));
       if (boat) { const k = Math.min(1, s.after / 6); boat.position.set(wx + ux * (k - 0.5) * 1.6, sheet.position.y + 0.01, wz + uz * (k - 0.5) * 1.6); }
       return high || rise > 0.002;
     };
@@ -4553,7 +4576,7 @@ export class ExpeditionScene {
     const dx = wx - bx, dz = wz - bz, d = Math.max(0.01, Math.hypot(dx, dz));
     // le bateau, plus long que son modèle (`BOAT_SCALE`), mouille d'autant plus loin du bord, en eau assez profonde : sa poupe
     // ne monte pas sur la grève
-    const g0 = boatGeo(this.boatKind);
+    const g0 = boatGeo(this.boatKind, this.bigBoat);
     if (!g0.boundingBox) g0.computeBoundingBox();
     const extra = ((g0.boundingBox!.max.z - g0.boundingBox!.min.z) / 2) * (this.boatScale() - 1);
     for (let k = 0.1; k <= extra + 0.01; k += 0.1) { const x = wx + (dx / d) * 0.1, z = wz + (dz / d) * 0.1; if (this.depth(x, z) === null) break; wx = x; wz = z; }
@@ -4606,7 +4629,7 @@ export class ExpeditionScene {
       }
     }
     const hullOf = () => {
-      const obj = new THREE.Group(), hull = new THREE.Mesh(boatGeo(this.boatKind), mats.body);
+      const obj = new THREE.Group(), hull = new THREE.Mesh(boatGeo(this.boatKind, this.bigBoat), mats.body);
       hull.castShadow = true;
       obj.add(hull);
       // la chasse armée : des galères plus grandes
@@ -4860,9 +4883,11 @@ export class ExpeditionScene {
       y = m.level - 0.02 + 0.016 * smooth(Math.min(1, m.death / 2));
       play(act, ['Death']);
     } else {
-      const speed = lost ? 0.9 : stalk ? 0.28 : k > 0.3 ? 0.7 : 0.4;
+      // (au corps à corps, chasseurs à l'eau, elle se débat sur place, en petits cercles près de la pirogue)
+      const fight = this.divers.size > 0 && !lost;
+      const speed = lost ? 0.9 : fight ? 0.32 : stalk ? 0.28 : k > 0.3 ? 0.7 : 0.4;
       m.ang += dt * speed;
-      const near = stalk ? 1.2 - 0.75 * smooth(Math.min(1, Math.max(0, (k - 0.2) / 0.5))) : 1 + 0.25 * Math.sin(this.t * 0.3);
+      const near = fight ? 1.05 : stalk ? 1.2 - 0.75 * smooth(Math.min(1, Math.max(0, (k - 0.2) / 0.5))) : 1 + 0.25 * Math.sin(this.t * 0.3);
       const rr = m.r * near * (lost ? 1 + m.death * 0.6 : 1);
       x = m.cx + Math.cos(m.ang) * rr * 1.1; z = m.cz + Math.sin(m.ang) * rr;
       heading = Math.atan2(-Math.sin(m.ang) * 1.1, Math.cos(m.ang));
@@ -4893,7 +4918,55 @@ export class ExpeditionScene {
     if (m.obj.visible && !won && m.breach < 0 && Math.random() < dt * 3) this.puffAt(x - Math.sin(heading) * 0.45, m.level + 0.01, z - Math.cos(heading) * 0.45);
     this.rough = m.breach >= 0 && m.breach < 0.6 ? 0.45 : Math.max(0, this.rough - dt * 0.5);
     // les harpons : à la poursuite dès qu'elle est en vue, à l'affût seulement quand elle passe sous la pirogue
-    if (fate === undefined && !over && m.obj.visible && (stalk ? k > 0.6 : k > 0.22)) this.throwDarts(dt, m, back, -1);
+    if (fate === undefined && !over && m.obj.visible && (stalk ? k > 0.6 : k > 0.22) && !this.divers.size) this.throwDarts(dt, m, back, -1);
+    this.rayDivers(dt, k, m, x, z, fate, stalk);
+  }
+
+  /**
+   * Le combat dans l'eau (l'auteur, 12 déc. 2026 : la raie géante se prend à la nage, comme le racontent les îles) : passé
+   * le premier tiers de la poursuite (les deux tiers à l'affût), les chasseurs plongent l'un après l'autre en arc depuis la
+   * pirogue, chacun dans sa gerbe, et l'entourent à la nage, la tête hors de l'eau, harpon au poing ; l'écume ne retombe pas.
+   * À chaque bond de la raie, le premier est projeté en l'air. Prise : ils la ramènent en nageant contre la pirogue, remontent
+   * à bord et lèvent les bras. Manquée : elle file d'un coup d'aile, ils regagnent la pirogue, le blessé repêché le dernier
+   */
+  private rayDivers(dt: number, k: number, m: Monster, x: number, z: number, fate: boolean | undefined, stalk: boolean) {
+    const bt = this.boat!, riders = bt.riders, n = riders.length, bp = bt.obj.position, lv = m.level;
+    const kDive = stalk ? 0.62 : 0.3, won = fate === true, lost = fate === false;
+    this.rayCheer = won && m.death > 3;
+    riders.forEach((id, i) => {
+      // (l'issue tombée : on regagne la pirogue, le blessé d'une chasse manquée le dernier)
+      const home = won ? 3 : lost ? (i === 0 ? 4.5 : 2.5) : Infinity;
+      if (m.death > home || (fate === undefined && k < kDive + i * 0.025)) { this.divers.delete(id); return; }
+      if (!this.diveAt.has(id)) this.diveAt.set(id, this.t);
+      const ang = (i / Math.max(1, n)) * Math.PI * 2 + this.t * 0.35;
+      let tx = x + Math.cos(ang) * 0.62, tz = z + Math.sin(ang) * 0.62;
+      if (fate !== undefined) {
+        // ils nagent vers la pirogue (prise : la raie qu'on remorque est déjà contre elle)
+        const r = Math.min(1, m.death / (home - 0.4)), sx = Math.cos(ang) * 0.22, sz = Math.sin(ang) * 0.22;
+        const o = this.divers.get(id);
+        const fx = o ? o.x : tx, fz = o ? o.z : tz;
+        tx = fx + (bp.x + sx - fx) * Math.min(1, dt * (0.6 + r * 2)); tz = fz + (bp.z + sz - fz) * Math.min(1, dt * (0.6 + r * 2));
+      }
+      if (this.depth(tx, tz) === null) { tx = bp.x + Math.cos(ang) * 0.25; tz = bp.z + Math.sin(ang) * 0.25; }
+      const u = Math.min(1, (this.t - this.diveAt.get(id)!) / 0.9);
+      // le plongeon : un arc depuis la pirogue jusqu'à sa place, et sa gerbe à l'entrée dans l'eau
+      let px = bp.x + (tx - bp.x) * u, pz = bp.z + (tz - bp.z) * u;
+      let py = bp.y + 0.1 + (lv - 0.21 - bp.y - 0.1) * u + Math.sin(u * Math.PI) * 0.28 + Math.sin(this.t * 2.3 + i) * 0.008;
+      if (u >= 1 && !this.dived.has(id)) { this.dived.add(id); this.splash(px, pz, lv); }
+      if (u >= 1) { px = tx; pz = tz; }
+      let act: Act = 'work';
+      // le bond de la raie projette le premier chasseur en l'air, et il retombe dans une gerbe
+      if (i === 0 && m.breach >= 0 && u >= 1) { py += Math.sin(Math.min(1, m.breach) * Math.PI) * 0.38; act = 'cheer'; }
+      if (lost && i === 0) { py -= 0.03; act = 'sit'; }
+      this.divers.set(id, { x: px, z: pz, y: py, heading: Math.atan2(x - px, z - pz), act });
+    });
+    // l'écume du corps à corps, qui ne retombe pas
+    if (this.divers.size && fate === undefined && Math.random() < dt * 8) {
+      const a = Math.random() * Math.PI * 2, r = 0.2 + Math.random() * 0.5, o = new THREE.Mesh(foamGeo(), mats.body);
+      this.group.add(o);
+      this.fx.push({ obj: o, t: 0, life: 0.8, kind: 'spray', x: x + Math.cos(a) * r, y: lv + 0.005, z: z + Math.sin(a) * r, vx: Math.cos(a) * 0.05, vz: Math.sin(a) * 0.05, vy: 0.2 + Math.random() * 0.2 });
+    }
+    if (this.divers.size && fate === undefined && Math.random() < dt * 0.5) this.splash(x + (Math.random() - 0.5) * 0.6, z + (Math.random() - 0.5) * 0.6, lv);
   }
 
   /**
@@ -6122,7 +6195,7 @@ export class ExpeditionScene {
     const rough = this.rough, heading = yaw + Math.sin(t * 0.4) * 0.15 * calm + Math.sin(t * 3.1) * 0.2 * rough + (main ? nd.yaw : 0);
     // (plus long que son modèle, voir `BOAT_SCALE` : si sa proue ou sa poupe touche le fond, au quai surtout, il recule d'autant
     // le long de son axe, d'une demi-longueur au plus)
-    const g0 = boatGeo(this.boatKind);
+    const g0 = boatGeo(this.boatKind, this.bigBoat);
     if (!g0.boundingBox) g0.computeBoundingBox();
     const hl = Math.max(g0.boundingBox!.max.z, -g0.boundingBox!.min.z) * obj.scale.x * 0.9, hx = Math.sin(heading), hz = Math.cos(heading);
     const ground = (x: number, z: number) => { const cx = Math.floor(x), cz = Math.floor(z); return !this.world.inCells(cx, cz) || this.world.hAt(x, z) > level - 0.02; };
@@ -6144,6 +6217,9 @@ export class ExpeditionScene {
     if (this.boatKind === 'steam' && Math.random() < dt * 4) this.puffAt(px - Math.sin(heading) * 0.02, y + STEAM_FUNNEL[1] * obj.scale.x + 0.01, pz - Math.cos(heading) * 0.02, 'smoke', -Math.sin(heading) * 0.04, -Math.cos(heading) * 0.04);
     const sc = obj.scale.x, seat = boatSeat(this.boatKind) * sc, m = this.monster, mon = m && m.obj.visible ? m.obj.position : null;
     riders.forEach((id, i) => {
+      // (la raie géante : les chasseurs à l'eau nagent à leur place, voir `rayDivers`)
+      const dv = main && this.ray ? this.divers.get(id) : undefined;
+      if (dv) { this.seat(id, dv); return; }
       // les hommes d'armes de la galère, répartis le long du bordage, face au monstre dès qu'il paraît ; sinon deux à bord :
       // le pêcheur à l'arrière
       // (sur la galère, deux par deux, un à chaque bord, les rangs serrés pour que tous tiennent dans la coque)
@@ -6159,6 +6235,7 @@ export class ExpeditionScene {
       // acclamations) passe avant le reste
       if (main && this.rowing) { this.seat(id, { x: rx, z: rz, y: y + seat, heading: heading + Math.PI, act: 'work' }, move); return; }
       const face = war ? (mon && !back ? Math.atan2(mon.x - rx, mon.z - rz) : heading + (i % 2 ? -1 : 1) * Math.PI / 2) : heading + (i ? Math.PI / 2 : 0);
+      if (main && this.rayCheer) { this.seat(id, { x: rx, z: rz, y: y + seat * WAR_STAND, heading: heading + (i % 2 ? -1 : 1) * Math.PI / 2, act: 'cheer' }, move); return; }
       if (main && this.crewAct) { this.seat(id, { x: rx, z: rz, y: y + seat * (this.crewAct === 'sit' ? 1 : WAR_STAND), heading: this.crewFace ?? face, act: this.crewAct }, move); return; }
       // (au combat, les hommes d'armes se dressent, harpon au poing, et frappent)
       this.seat(id, war && mon && !back ? { x: rx, z: rz, y: y + seat * WAR_STAND, heading: face, act: 'work' } : { x: rx, z: rz, y: y + seat, heading: face }, move);

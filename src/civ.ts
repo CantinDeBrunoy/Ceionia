@@ -51,7 +51,7 @@ export function setCiv(c: Civ) { civ = c; }
  */
 export const MAHINA_AGES: { name: string; tagline: string }[] = [
   { name: 'Les Premiers Rivages', tagline: 'Pirogues et fare de palmes' },
-  { name: 'Le Temps des Chefferies', tagline: 'Paepae, marae et tarodières' },
+  { name: 'Le Temps des Chefferies', tagline: 'Paepae, marae et champs de taro' },
   { name: 'L’Âge des Grands Voyages', tagline: 'Pirogues doubles, grands voyages et pā' },
   { name: 'L’Âge de la Vapeur', tagline: 'Corail, coprah et vapeurs' },
   { name: 'Le Temps des Lagons', tagline: 'Grands toits de bois, béton et lagons' },

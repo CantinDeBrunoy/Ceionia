@@ -40,7 +40,20 @@ const SLOTS: [number, number][][] = [
   [[0.78, -0.78], [-0.8, -0.62], [0.6, 0.8], [-0.86, 0.3], [-0.25, 0.92]],
   [[0.6, -0.65], [-0.65, 0.6], [0.66, 0.52], [-0.62, -0.66], [0, -0.92]],
 ];
+/**
+ * Les places des trois trophées des Mahina sur leur place des fêtes, par âge : leur place commune tombait sous les bâtiments de
+ * la place mahina (retour de l'auteur, 12 déc. 2026 : « le trophée de la raie est invisible », sous la grande maison du pā ;
+ * le moa et le Pouākai aussi, à certains âges). Choisies là où le modèle de la place est bas, loin des autres trophées ; la
+ * raie, la plus large, au bord de l'entrée, devant. `tests/trophees.test.ts` vérifie qu'elles restent dégagées
+ */
+export const MAHINA_SLOTS: Partial<Record<TrophyId, [number, number][]>> = {
+  stag: [[0, 1.2], [0, 1.2], [-0.9, 1], [0, 0.8], [-1.1, 0.7], [1.2, 0.8]],
+  mammoth: [[-0.7, 0.8], [-0.85, 0.72], [-0.4, 0.7], [0.9, -1.1], [1.2, -0.5], [-0.9, -1.2]],
+  dragon: [[1.2, -0.7], [0.95, -0.72], [0.8, 1.2], [-1, -1.1], [-0.7, 0.3], [-1.2, 0.9]],
+};
 export function trophySlot(id: TrophyId, age: number): [number, number] {
+  const ma = currentCiv() === 'polynesiens' ? MAHINA_SLOTS[id] : undefined;
+  if (ma) return ma[Math.max(0, Math.min(5, age))];
   return slotAt(TROPHIES.indexOf(id), age);
 }
 /** La place du trophée de rang `i` (exportée pour les tests) */
@@ -325,31 +338,56 @@ function pouakaiTrophy(p: Parts, age: number) {
 }
 
 /**
- * Le dard de la raie géante : la longue épine dentelée, dressée dans une monture de bois sculpté liée de fibre rouge, devant la
- * silhouette de la raie gravée sur une dalle ; des coquillages à son pied
+ * La raie géante prise (refaite le 12 déc. 2026 : l'ancien dard sur sa dalle ne se voyait pas) : sa grande peau séchée,
+ * tendue à plat sur un haut chevalet de perches en A liées de fibre rouge, le dos sombre tacheté de clair bien face à la vue,
+ * la queue qui pend ; à côté, son dard dentelé dressé au sommet d'un poteau sculpté. Plus haute et plus large que les autres
+ * trophées : on la voit du premier coup d'œil, à l'entrée de la place (`MAHINA_SLOTS`)
  */
 function rayTrophy(p: Parts, age: number) {
-  const y = ahu(p, age, 0.3), wood = 0x6a4a2c, lash = 0xa83a28, spine = 0xd8ccb0;
-  // la dalle gravée, derrière : la raie en losange, sa queue
-  p.box(0.22, 0.2, 0.024, 0, y, -0.08, age >= 2 ? 0xd8d0bc : 0x4a4c50);
-  const ray = new THREE.Shape();
-  ray.moveTo(0, 0.08); ray.quadraticCurveTo(0.03, 0.02, 0.09, -0.01); ray.quadraticCurveTo(0.03, -0.03, 0, -0.05); ray.quadraticCurveTo(-0.03, -0.03, -0.09, -0.01); ray.quadraticCurveTo(-0.03, 0.02, 0, 0.08);
-  p.add(new THREE.ShapeGeometry(ray), 0, y + 0.12, -0.0675, 0x2a3440);
-  p.box(0.004, 0.06, 0.002, 0, y + 0.04, -0.067, 0x2a3440);
-  // la monture : deux pièces de bois liées, l'épine dressée au milieu
-  p.box(0.08, 0.03, 0.05, 0, y, 0.02, wood);
-  for (let i = 0; i < 3; i++) p.box(0.084, 0.004, 0.054, 0, y + 0.006 + i * 0.009, 0.02, lash);
-  const sh = new THREE.Shape();
-  sh.moveTo(-0.012, 0); sh.lineTo(0, 0.26); sh.lineTo(0.012, 0); sh.lineTo(-0.012, 0);
-  p.add(new THREE.ExtrudeGeometry(sh, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 1 }).translate(0, 0, -0.003), 0, y + 0.03, 0.02, spine);
-  // la dentelure, pointée vers la base, des deux côtés
-  for (let k = 1; k < 10; k++) {
-    const t = k / 10, w = 0.012 * (1 - t);
-    for (const s of [-1, 1]) p.add(new THREE.ConeGeometry(0.0035, 0.012, 3).rotateZ(Math.PI + s * 0.5), s * (w + 0.003), y + 0.03 + t * 0.26, 0.02, IVORY_TIP);
+  const y = ahu(p, age, 0.36), pole = 0xd8c08a, lash = 0xb8302a, skin = 0x2e3a48, rim = 0xe8e2d4, spot = 0xd8e0e4, carved = 0x6b4a32;
+  // la peau penche en arrière, comme sur un chevalet : on la voit de côté comme d'en haut. `lean` couche une pièce posée
+  // dans le plan de la peau (x, hauteur sur la peau, épaisseur) autour de son milieu
+  const W = 0.27, cy = y + 0.33, tilt = 0.5, ct = Math.cos(tilt), st0 = Math.sin(tilt);
+  const lean = (g: THREE.BufferGeometry, x: number, v: number, d: number) => g.translate(x, v, d).rotateX(-tilt);
+  const at = (v: number): [number, number] => [cy + v * ct, -v * st0];
+  // le chevalet : de chaque côté une perche devant et une derrière, liées en haut ; la traverse du haut, celle du bas
+  const [ty, tz] = at(0.21), [by, bz] = at(-0.17);
+  for (const s of [-1, 1]) {
+    tube(p, [s * W, y, bz + 0.05], [s * (W - 0.04), ty + 0.02, tz], 0.008, 0.007, pole, 5);
+    tube(p, [s * W, y, tz - 0.12], [s * (W - 0.04), ty + 0.02, tz], 0.008, 0.007, pole, 5);
+    p.box(0.022, 0.014, 0.022, s * (W - 0.04), ty + 0.005, tz, lash);
   }
-  // les coquillages et le corail
-  for (const [x, z, c] of [[0.09, 0.07, 0xe8dcd4], [-0.1, 0.06, 0xf0c8b0], [0.06, 0.1, 0xbcd8d8]] as number[][]) p.add(new THREE.SphereGeometry(0.018, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1), x, y, z, c, x * 9);
-  for (let i = 0; i < 3; i++) p.cyl(0.004, 0.006, 0.04 + i * 0.01, 4, -0.08 + i * 0.012, y, 0.1 - i * 0.008, 0xe86a5a);
+  tube(p, [-W + 0.02, ty + 0.01, tz], [W - 0.02, ty + 0.01, tz], 0.007, 0.007, pole, 5);
+  tube(p, [-W + 0.01, by, bz + 0.012], [W - 0.01, by, bz + 0.012], 0.006, 0.006, pole, 5);
+  // la peau : le losange aux ailes pointues, son liseré de ventre clair, tendu entre les perches par des liens rouges
+  const sh = new THREE.Shape(), wing = (sx: number) => [[sx * 0.24, 0.02], [sx * 0.08, -0.09]];
+  sh.moveTo(0, 0.2);
+  for (const [x, z] of [[0.08, 0.13], ...wing(1), [0, -0.16], ...wing(-1).reverse(), [-0.08, 0.13]]) sh.lineTo(x, z);
+  sh.lineTo(0, 0.2);
+  const back = new THREE.ShapeGeometry(sh);
+  p.add(lean(back.clone().scale(1.08, 1.08, 1), 0, 0, -0.006), 0, cy, 0, rim);
+  p.add(lean(back, 0, 0, 0), 0, cy, 0, skin);
+  for (let i = 0; i < 18; i++) {
+    const x = Math.sin(i * 2.4) * 0.15 * ((i % 5) / 5 + 0.2), v = Math.cos(i * 1.7) * 0.1 * ((i % 4) / 4 + 0.2);
+    p.add(lean(new THREE.CircleGeometry(0.008 + (i % 3) * 0.003, 6), x, v, 0.002), 0, cy, 0, spot);
+  }
+  // les deux lobes de la tête, et la queue qui pend du bas de la peau jusqu'au sol
+  for (const s of [-1, 1]) p.add(lean(new THREE.CircleGeometry(0.014, 5), s * 0.02, 0.205, 0.001), 0, cy, 0, skin);
+  const [qy, qz] = at(-0.16);
+  tube(p, [0, qy, qz], [0.03, y + 0.02, qz + 0.1], 0.007, 0.002, skin, 4);
+  // les liens rouges aux quatre pointes
+  for (const [x, v] of [[-0.23, 0.02], [0.23, 0.02], [0, 0.2], [0, -0.15]] as [number, number][]) p.add(lean(new THREE.BoxGeometry(0.014, 0.014, 0.012), x, v, 0.002), 0, cy, 0, lash);
+  // le dard : au sommet d'un poteau sculpté à côté du chevalet, dentelé, liés de fibre rouge
+  const px = W + 0.1, ph = 0.36;
+  p.cyl(0.016, 0.019, ph, 6, px, y, 0.04, carved);
+  for (let k = 1; k < 4; k++) p.cyl(0.02, 0.02, 0.014, 6, px, y + ph * (k / 4.2), 0.04, 0x4a3324);
+  p.cyl(0.022, 0.022, 0.02, 6, px, y + ph, 0.04, lash);
+  const st = new THREE.Shape();
+  st.moveTo(-0.012, 0); st.lineTo(0, 0.2); st.lineTo(0.012, 0); st.lineTo(-0.012, 0);
+  p.add(new THREE.ExtrudeGeometry(st, { depth: 0.006, bevelEnabled: false }).translate(0, 0, -0.003), px, y + ph + 0.02, 0.04, IVORY_TIP);
+  for (let k = 1; k < 7; k++) for (const s of [-1, 1]) p.add(new THREE.ConeGeometry(0.003, 0.01, 3).rotateZ(Math.PI + s * 0.5), px + s * (0.012 * (1 - k / 7) + 0.003), y + ph + 0.02 + (k / 7) * 0.2, 0.04, BONE);
+  // des coquillages au pied
+  for (const [x, z, c] of [[0.12, 0.11, 0xe8dcd4], [-0.14, 0.1, 0xf0c8b0], [0.02, 0.13, 0xbcd8d8]] as number[][]) p.add(new THREE.SphereGeometry(0.018, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1), x, y, z, c, x * 9);
 }
 
 const DRAW: Record<TrophyId, (p: Parts, age: number) => void> = { mammoth, kraken, megalodon, dragon, hellking, stag, starstone };

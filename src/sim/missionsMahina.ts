@@ -78,22 +78,22 @@ export const MAHINA_MISSIONS: Record<SwappedId, CivMission> = {
     intro: 'Une raie immense, large comme une pirogue, glisse dans le lagon. Les anciens disent qu’elle porte chance au village qui la prend. La conque sonne.',
     choices: [
       {
-        label: 'La poursuivre en pirogue', text: 'Audacieux : on la rabat vers le récif, harpons levés.',
-        doing: 'poursuit la raie géante en pirogue, harpons levés',
-        winText: 'La pirogue l’a acculée contre le récif : la raie géante est prise ! Son grand dard orné rejoindra la place.',
-        loseText: 'La raie géante a plongé sous le récif et disparu dans le bleu. Un pêcheur s’est entaillé la main sur le corail.',
+        label: 'La poursuivre en pirogue', text: 'Audacieux : on la rabat vers le récif, puis on plonge l’affronter, harpon au poing.',
+        doing: 'plonge autour de la raie géante, harpons au poing',
+        winText: 'Les chasseurs l’ont encerclée à la nage contre le récif : la raie géante est prise ! On la remorque jusqu’à la pirogue. Sa grande peau séchera à l’entrée de la place.',
+        loseText: 'D’un coup d’aile, la raie géante a filé sous le récif. On a repêché un chasseur blessé, la main entaillée sur le corail.',
       },
       {
-        label: 'La guetter au-dessus du corail', text: 'Prudent : on l’attend sans bruit, harpon en main.',
-        doing: 'guette la raie géante sans bruit, le harpon en main',
-        winText: 'Au petit matin, la raie géante est venue glisser sous la pirogue : un harpon, un seul. Son dard rejoint la place.',
+        label: 'La guetter au-dessus du corail', text: 'Prudent : on l’attend sans bruit, prêts à plonger.',
+        doing: 'guette la raie géante sans bruit, prêt à plonger',
+        winText: 'Au petit matin, la raie géante est venue glisser sous la pirogue : tous ont plongé d’un coup et l’ont prise. Sa grande peau séchera à l’entrée de la place.',
         loseText: 'La raie géante a senti la pirogue et s’est éloignée sans hâte. On l’a vue, au moins.',
       },
     ],
   },
   wolf: {
     icon: '🐗', title: 'Les sangliers sauvages',
-    intro: 'Des sangliers sauvages retournent les tarodières la nuit et effraient les cochons du village. Les cultivateurs ne dorment plus.',
+    intro: 'Des sangliers sauvages retournent les champs de taro la nuit et effraient les cochons du village. Les cultivateurs ne dorment plus.',
     choices: [
       {
         label: 'Les chasser avec les chiens', text: 'Il faudra les pister loin dans la forêt.',
@@ -102,8 +102,8 @@ export const MAHINA_MISSIONS: Record<SwappedId, CivMission> = {
         loseText: 'Le vieux mâle s’est défendu : un chasseur blessé par ses défenses, et les sangliers toujours là.',
       },
       {
-        label: 'Bâtir des murets de pierre sèche', text: 'Pas de chasse : on protège les tarodières.',
-        doing: 'monte des murets de pierre sèche autour des tarodières',
+        label: 'Bâtir des murets de pierre sèche', text: 'Pas de chasse : on protège les champs de taro.',
+        doing: 'monte des murets de pierre sèche autour des champs de taro',
         winText: 'De beaux murets de pierre : les sangliers peuvent toujours rôder.',
         loseText: 'Les pierres manquaient : les murets attendront.',
       },
@@ -439,7 +439,7 @@ export const MAHINA_EVENTS: Record<string, CivEventText> = {
   },
   gaze: {
     title: 'Le regard de la raie géante',
-    text: 'La raie géante remonte près de la pirogue et fixe les pêcheurs. Une lumière pâle l’entoure. Personne n’ose bouger.',
+    text: 'La raie géante remonte au milieu des chasseurs et les fixe. Une lumière pâle l’entoure. Personne n’ose bouger.',
     options: [
       { label: 'Lever le harpon sans bruit', text: 'On a levé le harpon sans un bruit, couchés au fond de la pirogue.' },
       { label: 'Baisser les harpons et la saluer', text: 'On a baissé les harpons et salué la raie géante. Le village ne parle que de ce moment.' },
@@ -470,7 +470,7 @@ export const MAHINA_EVENTS: Record<string, CivEventText> = {
 export const MAHINA_PERKS: Record<string, string> = {
   furs: 'plumes de moa : des capes de plumes pour tout le camp',
   dragon: 'le trésor du Pouākai : sa légende court sur toutes les îles',
-  stag: 'le dard de la raie géante : un trophée sur la place du village',
+  stag: 'la peau et le dard de la raie géante : un trophée à l’entrée de la place',
   caravel: 'la pirogue double a tenu la mer : le chantier naval est ouvert',
   seeds: 'boutures de taro : champs +30 %',
   spices: 'les plumes rouges de l’île lointaine parent les fêtes : chaque taverne +2 bien-être',

@@ -10,7 +10,7 @@ import { bench, bike, breadfruit, canoeOnTrestles, clothesLine, dog, fishNet, go
 
 /**
  * Vague 6 des Mahina : les loisirs et la vie publique. La place des chants et la maison des danses (théâtre), la conque de
- * spectacle du Moderne, le terrain de lutte et les joutes de pirogues (arène), les bassins d'eau douce et les bains de source
+ * spectacle du Moderne, le terrain de lutte et l'arène des champions, les bassins d'eau douce et les bains de source
  * (thermes), la plateforme des chefs (acropole, la même aux deux âges), le marché du rivage, sa halle du pā et les halles de
  * fer (forum), le fare des conteurs (taverne), le tertre et le paepae des ancêtres (cimetière, sobres), le trilithe de la
  * victoire et son arc de chaux (monument de la victoire). Origine au centre du lot, façade vers +z. Le forum est dessiné
@@ -520,66 +520,91 @@ function arena1(F: Fr, bare: boolean) {
   for (const [x, z] of [[-1.42, 0.6], [1.44, 0.2], [0.98, 1.42], [-0.96, 1.44]] as [number, number][]) ti(F, x, z, 0.16, x > 0);
 }
 
+/** Plumes rouges et jaunes des grands chefs ; les pierres sèches de l'arène, assises et murets */
+const FEATHER_R = 0xb8302a, FEATHER_Y = 0xf0c040, STONE_SEAT = 0x8c867a, STONE_WALL = 0x5a5650;
+
+/** Kāhili : l'étendard de plumes des chefs, un haut cylindre de plumes rouges et jaunes au bout de sa perche */
+function kahili(F: Fr, u: number, w: number, h: number) {
+  F.cyl(0.006, 0.008, h, 4, u, 0, w, P1.carvedD);
+  F.cyl(0.03, 0.026, h * 0.22, 7, u, h * 0.8, w, FEATHER_R);
+  F.cyl(0.032, 0.032, 0.014, 7, u, h * 0.86, w, FEATHER_Y);
+  F.sphere(0.024, u, h * 1.02, w, FEATHER_R, 0.8);
+}
+
+/** Un champion au taiaha (le bâton de combat), debout : son bâton levé en travers, pointe vers l'adversaire */
+function taiahaFighter(F: Fr, u: number, w: number, ry: number, c: number, high: boolean) {
+  F.fig(u, w, c, ry, false, 'idle');
+  const G = F.sub(u, 0, w, ry);
+  // le bâton tenu à deux mains, haut ou bas ; sa tête à touffe de plumes
+  const a: [number, number, number] = [-0.04, high ? 0.09 : 0.07, -0.02], b: [number, number, number] = [0.05, high ? 0.25 : 0.16, 0.16];
+  pole(G, a, b, 0.0045, P1.carvedD);
+  G.box(0.014, 0.014, 0.014, b[0], b[1] - 0.004, b[2], FEATHER_R);
+  // le chignon et la ceinture de sennit
+  G.box(0.018, 0.016, 0.016, 0, 0.19, -0.012, 0x1e1a18);
+}
+
+/**
+ * L'arène des champions (refaite le 12 déc. 2026 : l'auteur ne voulait plus de joutes de pirogues) : un grand cercle de
+ * sable bordé de cinq terrasses de pierre sèche, à la manière des grands jeux hawaïens, ouvert vers +z pour l'entrée. Au
+ * centre, deux champions se battent au taiaha (sauf pendant le tournoi, qui a les siens) ; autour, des lutteurs et des
+ * boxeurs aux prises. Au fond, sur la plus haute terrasse, le chef sous son dais de plumes, entre ses deux kāhili. La foule
+ * assise sur les terrasses, les torches, les pieux sculptés, les grands tambours ; dehors, la porte sculptée
+ */
 function arena2(F: Fr, bare: boolean) {
-  const seed = 6601;
+  const seed = 6601, cz = -0.08;
   sand(F, seed, 8, 1.3);
-  // les joutes de pirogues : un grand bassin de lagon devant, où deux pirogues doubles s'affrontent à la perche ; la lice de
-  // sable au milieu (les joutes du tournoi) ; derrière, trois terrasses du pā en gradins, l'abri des chefs et la palissade
-  terrace(F, 0, -1.02, 1.96, 0.72, 0.09, seed, false);
-  terrace(F, 0, -1.14, 1.96, 0.48, 0.17, seed + 1, false);
-  terrace(F, 0, -1.26, 1.96, 0.24, 0.25, seed + 2, false);
-  for (const [z, y] of [[-0.78, 0.09], [-1.02, 0.17], [-1.26, 0.25]] as [number, number][]) {
-    for (let i = 0; i < 14; i++) {
-      const x = -0.86 + i * 0.132;
-      if ((y > 0.2 && Math.abs(x) < 0.28) || hash2(i, Math.round(z * 10), seed) < 0.2) continue;
-      fan(F, x, y, z, 0, cloth(2, i + Math.round(z * 10)), hash2(i, 3, seed + Math.round(y * 100)) > 0.75);
-    }
+  const gap = 0.5, a0 = gap / 2, a1 = Math.PI * 2 - gap / 2;
+  const steps: [number, number, number][] = [[0.7, 0.82, 0.11], [0.82, 0.94, 0.22], [0.94, 1.06, 0.33], [1.06, 1.18, 0.44], [1.18, 1.38, 0.56]];
+  // l'aire de sable cerclée de pierres claires, et la ligne de galets qui marque le cercle des duels
+  F.add(new THREE.CircleGeometry(0.71, 22).rotateX(-Math.PI / 2), 0, 0.009, cz, P0.sand);
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; F.box(0.08, 0.022, 0.04, Math.sin(a) * 0.69, 0, cz + Math.cos(a) * 0.69, i % 2 ? P0.basaltL : P1.coral, a); }
+  F.add(new THREE.RingGeometry(0.29, 0.31, 18).rotateX(-Math.PI / 2), 0, 0.011, cz, P1.coralD);
+  // les cinq terrasses de pierre sèche (les assises claires, les murets de pierre de lave), et dehors le talus de pierres
+  arcSteps(F, 0, cz, 1, steps, a0, a1, 16, STONE_SEAT, STONE_WALL, undefined, 0.12);
+  // la foule assise sur les terrasses (pas devant le dais du chef, au fond)
+  steps.forEach(([r0, r1, y], k) => {
+    const r = (r0 + r1) / 2 + (k === 4 ? -0.04 : 0.01), n = 12 + k;
+    if (k < 3) crowdArc(F, 0, cz, 1, r, y, a0 + 0.1, a1 - 0.1, n, 2, seed + k);
+    else { crowdArc(F, 0, cz, 1, r, y, a0 + 0.1, Math.PI - 0.36, 6, 2, seed + 7 + k); crowdArc(F, 0, cz, 1, r, y, Math.PI + 0.36, a1 - 0.1, 6, 2, seed + 9 + k); }
+  });
+  // le dais du chef au fond : le toit couvert de plumes rouges, sa frange jaune, les poteaux sculptés ; le chef assis au
+  // manteau de plumes et au casque à crête, ses deux conseillers, les deux kāhili et le grand tambour
+  const C = F.sub(0, 0.56, cz - 1.26);
+  matAwning(C, 0, 0, 0.42, 0.18, 0.22, 0, FEATHER_R, P1.carved);
+  for (let k = 0; k < 9; k++) C.box(0.04, 0.03, 0.006, -0.18 + k * 0.045, 0.2, 0.108, k % 2 ? FEATHER_Y : FEATHER_R);
+  C.box(0.3, 0.012, 0.14, 0, 0, 0, P1.mat);
+  C.fig(0, -0.01, FEATHER_Y, 0, true, 'idle', -0.05);
+  C.sphere(0.022, 0, 0.128, -0.01, FEATHER_R, 0.75); C.box(0.008, 0.026, 0.044, 0, 0.138, -0.01, FEATHER_Y);
+  for (const x of [-0.12, 0.12]) C.fig(x, 0.02, cloth(2, x * 10 + 4), 0, true, 'idle', -0.05);
+  for (const s of [-1, 1]) kahili(C, s * 0.27, 0.02, 0.4);
+  bigDrum(C, 0.36, -0.02);
+  // au centre : les deux champions au taiaha ; autour, les lutteurs et les boxeurs aux prises, les juges
+  if (!bare) {
+    taiahaFighter(F, -0.08, cz, Math.PI / 2, 0x24466e, true);
+    taiahaFighter(F, 0.08, cz + 0.02, -Math.PI / 2, 0x8e3a24, false);
   }
-  const C = F.sub(0, 0.25, -1.27);
-  matAwning(C, 0, 0, 0.48, 0.18, 0.2, 0, P1.mat, PA.red);
-  for (const x of [-0.12, 0, 0.12]) C.fig(x, 0, cloth(2, x * 10 + 4), 0, true, 'idle', -0.05);
-  for (const s of [-1, 1]) banner(C, s * 0.32, -0.04, 0.44);
-  palisade(F, [[-1.44, -0.62], [-1.44, -1.44], [1.44, -1.44], [1.44, -0.62]], 0.26, 0.15, 5);
-  // la lice : sable battu, la barrière basse de pieux et sa corde de fibre, ses fanions
-  F.box(1.76, 0.004, 0.62, 0, 0, -0.08, P0.sand);
-  for (let k = 0; k <= 10; k++) { const x = -0.7 + k * 0.14; F.cyl(0.006, 0.007, 0.08, 4, x, 0, -0.08, P0.postD); if (k % 2 === 0) F.box(0.03, 0.022, 0.003, x + 0.016, 0.06, -0.08, k % 4 ? PA.red : P0.tapa); }
-  F.rod(0.004, 1.42, 0, 0.072, -0.08, P0.sennit);
-  if (!bare) { F.fig(-0.62, 0.06, cloth(2, 1), Math.PI / 2, false, 'cheer'); F.fig(0.62, -0.22, cloth(2, 4), -Math.PI / 2, false, 'cheer'); }
-  // le bassin : margelle de basalte, l'eau du lagon, les deux pirogues doubles qui s'affrontent, leurs jouteurs debout
-  const bz = 0.87, bw = 2.56, bd = 1.02;
-  for (const s of [-1, 1]) { F.box(bw + 0.08, 0.06, 0.05, 0, 0, bz + s * (bd / 2 + 0.02), P0.basalt); F.box(0.05, 0.06, bd, s * (bw / 2 + 0.02), 0, bz, P0.basalt); }
-  for (let i = 0; i < 16; i++) F.box(0.12, 0.012, 0.055, -1.2 + i * 0.16, 0.06, bz + bd / 2 + 0.02, i % 2 ? P0.basaltL : P1.coral);
-  F.box(bw, 0.02, bd, 0, 0, bz, 0x4a6a6a);
-  water(F, rectWater(bw, bd), 0, 0.034, bz, POOL);
-  const W = F.sub(0, 0.012, 0);
-  for (const s of [-1, 1]) {
-    paCanoe(W, s * 0.34, bz, s < 0 ? 0 : Math.PI, 0.62, { sail: false, hut: false });
-    W.fig(s * 0.13, bz, cloth(2, s > 0 ? 1 : 2), s < 0 ? Math.PI / 2 : -Math.PI / 2, false, 'idle', 0.054);
-    for (const t of [-1, 1]) W.fig(s * 0.44, bz + t * 0.08, cloth(2, t + 3), s < 0 ? Math.PI / 2 : -Math.PI / 2, true, 'idle', -0.03);
-    water(F, splashWater(0.06, 8), s * 0.06, 0.036, bz + 0.03, POOL);
+  for (const [x, z, r, k] of [[-0.44, cz + 0.3, 0.5, 1], [0.46, cz + 0.26, -0.6, 3], [-0.42, cz - 0.36, 2.4, 0], [0.44, cz - 0.34, -2.2, 2]] as number[][]) {
+    const c = Math.cos(r) * 0.05, s2 = Math.sin(r) * 0.05;
+    F.fig(x - s2, z - c, cloth(2, k), r, false, 'cheer');
+    F.fig(x + s2, z + c, cloth(2, k + 3), r + Math.PI, false, k % 2 ? 'cheer' : 'idle');
   }
-  // les deux perches matelassées qui se croisent
-  pole(W, [-0.24, 0.17, bz - 0.02], [0.1, 0.19, bz + 0.03], 0.005, P0.bamboo);
-  pole(W, [0.24, 0.17, bz + 0.02], [-0.1, 0.2, bz - 0.03], 0.005, P0.bamboo);
-  W.sphere(0.018, 0.1, 0.19, bz + 0.03, P0.tapa); W.sphere(0.018, -0.1, 0.2, bz - 0.03, P0.tapaBrown);
-  // la pirogue des juges, les pirogues qui attendent
-  vaa(W, 0.9, bz + 0.3, 0.4, 0.34); W.fig(0.9, bz + 0.3, cloth(2, 0), -0.6, true, 'idle', -0.03);
-  vaa(W, -0.96, bz - 0.28, -0.2, 0.34);
-  // la tour des juges au bout de la lice : quatre perches liées, la plate-forme, son petit toit de roseaux ; le tambour
-  const tx = 1.22, tz = -0.36;
-  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) pole(F, [tx + a * 0.1, 0, tz + b * 0.1], [tx + a * 0.06, 0.62, tz + b * 0.06], 0.008, P0.postD);
-  for (const y of [0.18, 0.38]) F.box(0.18, 0.012, 0.18, tx, y, tz, P0.sennit);
-  F.box(0.2, 0.016, 0.2, tx, 0.5, tz, P1.carvedD);
-  fareRoof(F, tx, 0.66, tz, 0.0, 0.15, 0.16, { c: PA.reed, ridge: false, segs: 3 });
-  for (const [a, b] of [[-1, -1], [1, 1]]) F.cyl(0.006, 0.006, 0.16, 4, tx + a * 0.08, 0.51, tz + b * 0.08, P0.postD);
-  F.fig(tx - 0.03, tz + 0.02, cloth(2, 2), -Math.PI / 2, false, 'cheer', 0.51);
-  slitDrum(F, -1.2, -0.36, Math.PI / 2, 0.28, true, 2);
-  // les bannières aux coins du bassin, les spectateurs debout le long de la margelle, les palmiers
-  for (const [x, z] of [[-1.32, 0.34], [1.32, 0.34]] as [number, number][]) banner(F, x, z, 0.62, TEAM_FLAG);
-  for (const x of [-1.0, -0.62, 0.66, 1.04]) F.fig(x, 0.3, cloth(2, x * 10), Math.PI, false, x > 0 ? 'cheer' : 'idle');
-  kid(F, -0.2, 0.3, cloth(2, 3), Math.PI, 'cheer');
-  F.palm(-1.42, 0.06, 0.86); F.palm(1.44, 0.1, 0.8);
-  dog(F, 0.36, 0.3, 1.2, 0xc8a070, true);
+  for (const [x, z, r] of [[-0.58, cz, Math.PI / 2], [0.58, cz + 0.04, -Math.PI / 2]] as number[][]) { F.fig(x, z, P1.nacre, r); F.cyl(0.004, 0.004, 0.24, 3, x, 0, z + 0.04, P1.carved); }
+  // les torches tout autour du haut, les pieux sculptés au pied des terrasses, les tambours de l'entrée
+  const T = F.sub(0, 0.56, 0);
+  for (const t of [0.9, 1.7, 2.5, -0.9, -1.7, -2.5]) torch(T, Math.sin(t) * 1.3, cz + Math.cos(t) * 1.3, 0.24);
+  for (const t of [1.2, 2.4, -1.2, -2.4]) carvedPost(F, Math.sin(t) * 0.66, cz + Math.cos(t) * 0.66, 0.2, 0.014);
+  for (const s of [-1, 1]) { drum(F, s * 0.36, 0.68, 0.14); F.fig(s * 0.44, 0.74, cloth(2, s + 2), s > 0 ? -2.4 : 2.4); }
+  // la porte : deux grands tiki, le linteau aux points de nacre, la bande de tapa ; le chemin de basalte, les bannières
+  for (const s of [-1, 1]) { tiki(F, s * 0.3, 1.02, 0.46, 0); carvedPost(F, s * 0.4, 1.06, 0.7, 0.024); }
+  F.box(0.9, 0.06, 0.06, 0, 0.66, 1.06, P1.carved);
+  for (let k = 0; k < 8; k++) F.add(new THREE.CircleGeometry(0.008, 5), -0.32 + k * 0.09, 0.69, 1.091, P1.nacre);
+  tapa(F, 0, 0.6, 1.095, 0.7, 0.05);
+  stonePath(F, [[0, 1.46], [0, 0.62]], seed, P0.basaltL, 0.12);
+  for (const [x, z] of [[-1.34, 0.9], [1.34, 0.9]] as [number, number][]) banner(F, x, z, 0.62, TEAM_FLAG);
+  // dehors : les gens qui arrivent, les enfants, les palmiers
+  for (const [x, z, r] of [[-0.62, 1.3, 2.8], [0.6, 1.34, -2.7], [0.2, 1.42, 3.0]] as number[][]) F.fig(x, z, cloth(2, x * 10), r);
+  kid(F, -0.18, 1.36, cloth(2, 3), Math.PI, 'cheer');
+  F.palm(-1.42, 1.38, 0.86); F.palm(1.44, 1.34, 0.8);
 }
 
 // ---------- Thermes ----------

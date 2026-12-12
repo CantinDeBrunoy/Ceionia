@@ -83,4 +83,15 @@ describe('les gardes et les décors des Mahina', () => {
     expect(ma).toMatch(/Chants/);
     expect(ma).not.toMatch(/;|[Tt]ragédie|opéra/);
   });
+
+  it('l’arène du Médiéval : « Arène des champions », sans pirogues ni chevaliers, l’européenne ne change pas', () => {
+    const eu = { name: KINDS.arena.names[2], desc: KINDS.arena.desc };
+    setCiv('polynesiens');
+    const ma = { name: KINDS.arena.names[2], desc: KINDS.arena.desc };
+    setCiv('europe');
+    expect(KINDS.arena.names[2]).toBe(eu.name);
+    expect(KINDS.arena.desc).toBe(eu.desc);
+    expect(ma.name).toBe('Arène des champions');
+    expect(ma.desc).not.toMatch(/;|chevalier|pirogue/);
+  });
 });

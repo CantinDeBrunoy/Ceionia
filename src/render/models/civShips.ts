@@ -213,6 +213,101 @@ export function doubleHull(F: Fr, use: CivUse = 'trade'): V3[] {
 }
 const k2 = (x: number, z: number) => (Math.round(x * 50 + z * 30) % 2 ? team(TEAM_A, 0.9) : P2.lashRed);
 
+// ---------- La pirogue double de guerre des expéditions ----------
+
+/** Plumes rouges et jaunes des guerriers */
+const PLUME_R = 0xb8302a, PLUME_Y = 0xf0c040;
+
+/** Un guerrier debout (pieds en y), sa crête de plumes sur la tête, sa lance dressée */
+function warrior(F: Fr, x: number, y: number, z: number, body: number, ry: number) {
+  crew(F, x, y, z, body, ry, false, 'spear');
+  const G = F.sub(x, y, z, ry);
+  G.box(0.004, 0.014, 0.022, 0, 0.085, -0.002, PLUME_R);
+  G.box(0.005, 0.005, 0.024, 0, 0.098, -0.002, PLUME_Y);
+}
+
+/** L'étambot sculpté de la guerre : haute volute ajourée qui monte à la poupe, ses cercles de nacre, ses touffes de plumes */
+function sternSpire(F: Fr, x: number, z: number, h: number) {
+  const base: V3 = [x, 0.03, z], top: V3 = [x, 0.03 + h, z - h * 0.32];
+  spar(F, base, top, 0.008, P1.carved, 5);
+  spar(F, [x, 0.03 + h * 0.3, z - h * 0.09], [x, 0.03 + h * 0.85, z - h * 0.2], 0.004, PA.red, 4);
+  for (let k = 1; k < 5; k++) F.add(new THREE.CircleGeometry(0.005, 5).rotateY(Math.PI / 2), x + 0.009, 0.03 + h * (k / 5.2), z - h * 0.32 * (k / 5.2), P1.nacre);
+  for (const [t, c] of [[0.5, PLUME_R], [0.75, PLUME_Y], [1, PLUME_R]] as [number, number][]) F.box(0.006, 0.02, 0.012, x, 0.03 + h * t, z - h * 0.32 * t - 0.012, c, 0, false, 0.4);
+}
+
+/**
+ * La pirogue double de guerre (pahi tama'i), à la place de la galère européenne dans une partie mahina : les expéditions armées
+ * (le kraken, le mégalodon, le portail) et la traversée des recrues vers l'île du portail. Le repère et la taille de la galère
+ * (`BOAT_MAKE.galley` d'`expeditionScenes.ts`) : environ 0,7 de long, pont à y = 0,05 où l'équipe se tient, entre x ±0,08 et z
+ * ±0,22. Deux coques aux étraves hautes et sculptées, l'étambot en volute à plumes, le pont lié, une voile en pince de crabe
+ * aux couleurs du blason (deux, plus la case de pont à la poupe, au Médiéval : `big`), le pavillon au mât, les pagayeurs assis
+ * sur les coques, deux guerriers à crête de plumes et à lance à la proue, le tambour de guerre et la conque
+ */
+export function warCanoe(F: Fr, big = false) {
+  const len = big ? 0.8 : 0.7, gap = 0.072, r = 0.036, dy = 0.042, z0 = big ? -0.29 : -0.24, z1 = 0.24;
+  for (const s of [-1, 1]) {
+    canoeHull(F, s * gap, len, r, 0x6a5040, { post: P1.carved, rise: 0.12 });
+    // la tête sculptée de l'étrave : le visage du tiki, ses yeux de nacre, la langue tirée vers l'ennemi
+    const bz = len * 0.5 - 0.004, by = 0.012 + r + 0.12 - 0.03;
+    F.box(0.02, 0.026, 0.016, s * gap, by, bz, P1.carvedD);
+    for (const e of [-1, 1]) F.add(new THREE.CircleGeometry(0.004, 5), s * gap + e * 0.005, by + 0.018, bz + 0.0085, P1.nacre);
+    F.box(0.006, 0.008, 0.004, s * gap, by + 0.002, bz + 0.009, PA.red);
+    sternSpire(F, s * gap, -len * 0.48, big ? 0.2 : 0.17);
+    // la frise peinte le long des coques : triangles rouges et noirs
+    for (let k = 0; k < 6; k++) F.box(0.003, 0.012, 0.03, s * (gap + r * 0.82), 0.026, -0.2 + k * 0.08, k % 2 ? P2.lashBlack : PA.red, 0, false, s * 0.5);
+  }
+  // la guirlande de plumes tendue entre les deux étambots
+  const gz = -len * 0.48 - 0.04, gy = 0.03 + (big ? 0.2 : 0.17) * 0.62;
+  spar(F, [-gap, gy, gz], [gap, gy, gz], 0.0012, ROPE, 3);
+  for (let k = 0; k < 5; k++) F.box(0.008, 0.016, 0.004, -gap + 0.024 + k * ((gap * 2 - 0.048) / 4), gy - 0.012, gz, k % 2 ? PLUME_Y : PLUME_R);
+  // le pont : traverses liées, plancher, garde-corps de perches
+  for (let k = 0; k < 6; k++) {
+    const z = z0 + 0.02 + (k * (z1 - z0 - 0.04)) / 5;
+    spar(F, [-gap - 0.03, dy, z], [gap + 0.03, dy, z], 0.006, P0.postD);
+    for (const s of [-1, 1]) F.cyl(0.008, 0.008, 0.008, 4, s * gap, dy - 0.004, z, k % 2 ? P2.lashRed : P2.lashBlack);
+  }
+  F.box(gap * 2 + 0.02, 0.006, z1 - z0, 0, dy + 0.002, (z0 + z1) / 2, P1.carvedD);
+  for (let k = 0; k < 8; k++) F.box(gap * 2 + 0.01, 0.002, 0.003, 0, dy + 0.008, z0 + 0.03 + (k * (z1 - z0 - 0.06)) / 7, dark(P1.carvedD, 0.8));
+  for (const s of [-1, 1]) spar(F, [s * (gap + 0.016), dy + 0.035, z0 + 0.02], [s * (gap + 0.016), dy + 0.035, z1 - 0.02], 0.0025, P0.bamboo, 3);
+  // la ou les voiles en pince de crabe, au blason ; les haubans, les fanions, le pavillon du village au grand mât
+  const sails: [number, number][] = big ? [[0.08, 0.42], [-0.17, 0.32]] : [[0.04, 0.4]];
+  for (const [z, h] of sails) {
+    crabSail(F, 0, dy + 0.008, z, h, TEAM_A, { rim: team(TEAM_B, 0.8), band: team(TEAM_A, 0.8) });
+    for (const s of [-1, 1]) spar(F, [0, dy + h * 0.9, z], [s * (gap + 0.02), dy + 0.006, z - 0.05], 0.0011, ROPE, 3);
+    // le fanion au bout de la vergue arrière
+    streamer(F, 0, dy + 0.008 + h * 1.04, z - h * 0.16, TEAM_B, 0.07);
+  }
+  // le pavillon du village, sur une hampe au bout de la vergue avant de la grande voile
+  const [fz, fh] = sails[0], tip: V3 = [0, dy + 0.008 + fh, fz + fh * 0.5];
+  spar(F, tip, [0, tip[1] + 0.07, tip[2] + 0.01], 0.002, P0.postD, 3);
+  flag(F, tip[1] + 0.07, tip[2] + 0.01, 0.07);
+  // la case de pont du Médiéval, à la poupe : toit de chaume arrondi sur ses poteaux sculptés, les nattes du chef
+  if (big) {
+    const hz = -0.25;
+    for (const [a, b] of [[-0.05, -0.03], [0.05, -0.03], [-0.05, 0.03], [0.05, 0.03]]) F.cyl(0.004, 0.004, 0.06, 4, a, dy + 0.008, hz + b, P1.carved);
+    F.add(new THREE.CylinderGeometry(0.065, 0.065, 0.08, 7, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).scale(1, 0.6, 1), 0, dy + 0.066, hz, P0.thatchD);
+    for (const s of [-1, 1]) F.add(new THREE.CylinderGeometry(0.066, 0.066, 0.006, 7, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).scale(1, 0.6, 1), 0, dy + 0.066, hz + s * 0.04, PA.red);
+    F.box(0.09, 0.012, 0.06, 0, dy + 0.008, hz, P1.mat);
+  }
+  // la grande pagaie de gouverne
+  spar(F, [0.04, dy + 0.05, z0 - 0.02], [0.08, -0.05, z0 - 0.2], 0.004, P0.postD);
+  F.box(0.005, 0.06, 0.024, 0.084, -0.08, z0 - 0.22, P0.post);
+  // les pagayeurs assis sur les coques, pagaie à l'eau, de chaque bord
+  const rows = big ? [-0.18, -0.08, 0.02, 0.12] : [-0.14, -0.04, 0.06, 0.15];
+  for (const s of [-1, 1]) rows.forEach((z, k) => crew(F, s * (gap + 0.012), dy - 0.006, z, k % 2 ? team(TEAM_A, 0.9) : P2.lashRed, s > 0 ? Math.PI : 0, true, 'paddle'));
+  // à la proue : deux guerriers à crête de plumes, lance dressée ; le tambour de guerre, la conque, les massues rangées
+  for (const s of [-1, 1]) warrior(F, s * 0.04, dy + 0.008, z1 - 0.03, s > 0 ? team(TEAM_B, 0.9) : team(TEAM_A, 0.9), s * 0.3);
+  F.cyl(0.016, 0.013, 0.04, 6, 0, dy + 0.008, z1 - 0.07, P1.carved); F.cyl(0.017, 0.017, 0.004, 6, 0, dy + 0.048, z1 - 0.07, P0.tapa);
+  F.add(new THREE.ConeGeometry(0.009, 0.03, 5).rotateZ(Math.PI / 2), 0.03, dy + 0.014, z1 - 0.08, 0xf0e0d0);
+  for (let k = 0; k < 3; k++) F.box(0.005, 0.005, 0.06, -0.05 + k * 0.01, dy + 0.009, z0 + 0.06, P1.carvedD, 0.15);
+  // le faisceau de lances de rechange, liées contre le garde-corps, pointes de basalte vers la proue
+  for (let k = 0; k < 4; k++) {
+    const x = gap + 0.006, y = dy + 0.03 + (k % 2) * 0.006, z = -0.02 + k * 0.004;
+    spar(F, [x, y, z - 0.12], [x, y + 0.01, z + 0.12], 0.0018, P0.postD, 3);
+    F.add(new THREE.ConeGeometry(0.003, 0.014, 4).rotateX(Math.PI / 2), x, y + 0.01, z + 0.127, P0.basalt);
+  }
+}
+
 // ---------- Le vapeur à balancier (Industriel) ----------
 
 /**

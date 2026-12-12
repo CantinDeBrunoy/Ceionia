@@ -47,6 +47,9 @@ byCiv(KINDS.triumph, 'desc', () => (pirateTale()
   : undefined));
 byCiv(KINDS.triumph, 'perk', () => (pirateTale() ? tr('Débloquée par la chute du repaire des Écumeurs. Elle évolue avec les âges.') : undefined));
 // le théâtre des Mahina est une place des chants : des chants, des danses et des récits, pas des pièces (12 déc. 2026, l'auteur)
+byCiv(KINDS.arena, 'desc', () => (currentCiv() === 'polynesiens'
+  ? tr('Le grand lieu des combats : lutteurs sur le terrain de lutte, puis champions au bâton de combat dans l’arène de pierre, devant le chef et tout le village. Ensuite, boxeurs sur le ring et robots géants dans leur cage de lumière.')
+  : undefined));
 byCiv(KINDS.theater, 'desc', () => (currentCiv() === 'polynesiens'
   ? tr('Chants des ancêtres, danses au son des tambours et récits des grands voyages : tout le village vient s’asseoir autour de la place.')
   : undefined));

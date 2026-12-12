@@ -8,6 +8,7 @@ import { KindId, isDecor, sizeOf } from '../build/catalog';
 import { mats } from './materials';
 import { SNOWY } from './terrainView';
 import { sampleCurve } from '../world/curves';
+import { currentCiv } from '../civ';
 
 /** Chaussée selon l'âge : sentier, chemin de terre, dalles, pavés, asphalte */
 const ROAD_COL = [0xb8915f, 0xb48b58, 0xb2a590, 0x8c8479, 0x5d6169];
@@ -30,6 +31,14 @@ const FILLET = 0.12;
 /** Ponts : tablier de la chaussée de l'âge (planches, planches, dalles, pavés, bitume) ; piles et culées de bois, de pierre, de brique, de béton */
 const DECK_COL = [0xb48c5c, 0xb48c5c, 0xb2a590, 0x8c8479, 0x5d6169].map((c) => new THREE.Color(c));
 const PILE_COL = [0x7a5a3e, 0x7a5a3e, 0x8f887c, 0x8a4b3a, 0xb9b6ae].map((c) => new THREE.Color(c));
+/**
+ * Ponts des Mahina (Préhistoire à Médiéval) : tronc de cocotier, bottes de bambou, planches ; leurs pieux, leur main courante
+ * (liane, bambou, bois sculpté), et la pierre sèche de basalte des culées du Médiéval
+ */
+const MA_DECK = [0x8c6a4a, 0xc9b479, 0xa8805a].map((c) => new THREE.Color(c));
+const MA_PILE = [0x6e5238, 0x8a7044, 0x5e4430].map((c) => new THREE.Color(c));
+const MA_RAIL = [0x5f6a36, 0xb9a86a, 0x6b4a32].map((c) => new THREE.Color(c));
+const MA_LASH = new THREE.Color(0x4a3a28), MA_BASALT = new THREE.Color(0x55524e), MA_RED = new THREE.Color(0x8e3a24);
 /** neige des chemins : la teinte de la neige des champs (une neige plus blanche y dessinerait des plaques crues) */
 const SNOW = new THREE.Color(0xe9f0f8);
 const PEBBLE = [0xb3aba1, 0x9d9890, 0xc8c2b8].map((c) => new THREE.Color(c));
@@ -989,7 +998,9 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     // ponts et cailloux
     const sp: number[] = [], sc: number[] = [];
     // tablier des ponts : teinte sans neige ; ses sommets sont notés pour que la neige s'y pose ensuite sans tout refaire
-    const deck = DECK_COL[a].clone(), pile = age >= 5 ? new THREE.Color(0xe9eef2) : PILE_COL[a];
+    // (un village mahina, jusqu'au Médiéval : ses ponts à lui ; les passages, les rampes et les prix ne changent pas)
+    const ma = currentCiv() === 'polynesiens' && age <= 2;
+    const deck = (ma ? MA_DECK[age] : DECK_COL[a]).clone(), pile = age >= 5 ? new THREE.Color(0xe9eef2) : ma ? MA_PILE[age] : PILE_COL[a];
     if (age >= 5) deck.set(0xeef2f5);
     const deckV: number[] = [], plank = new THREE.Color();
     let plankM = 1;
@@ -1035,18 +1046,26 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
      * moderne), tablier blanc à liserés lumineux et haubans (futur). Un nœud (jonction sur l'eau) est un plateau carré d'où
      * partent les tronçons ; un torrent sous la route reçoit une petite dalle ou passerelle du même style
      */
-    const a5 = Math.min(age, 5), isWood = a5 <= 1, isStone = a5 === 2, isIron = a5 === 3, isModern = a5 >= 4, isFut = a5 === 5;
+    const a5 = Math.min(age, 5), isWood = a5 <= 1 || ma, isStone = a5 === 2 && !ma, isIron = a5 === 3, isModern = a5 >= 4, isFut = a5 === 5;
     const K = (c: number) => new THREE.Color(c);
     const steelC = K(isFut ? 0xf2f6f9 : 0x9aa0a8), concreteC = K(isFut ? 0xf4f6f8 : 0xdedbd4), whiteC = K(0xf3f3ee), glowC = K(0x8fe6ff), capC = K(0xb9b3a9);
     const edgeC = isWood ? deck.clone().multiplyScalar(0.78) : isModern ? concreteC : pile;
-    const railC = isWood ? pile : isStone ? K(0xa39d95) : isIron ? K(0x3c4a44) : steelC;
+    const railC = ma ? MA_RAIL[a5] : isWood ? pile : isStone ? K(0xa39d95) : isIron ? K(0x3c4a44) : steelC;
     const dhw = hw0 + 0.02, dth = isWood ? 0.08 : 0.12;
     const dn = (v: number[], d = dth) => [v[0], v[1] - d, v[2]];
     const upY = (p: number[], dy: number) => [p[0], p[1] + dy, p[2]];
     /** garde-corps continu d'un côté : centre, axe, demi-longueur, hauteur du tablier ; `small` : plus bas (dalle d'un torrent) */
     const railRun = (mx: number, mz: number, ux: number, uz: number, half: number, my: number, small: boolean) => {
       const h = small ? 0.6 : 1;
-      if (isWood) obox(mx, mz, ux, uz, half + 0.006, 0.012, my + 0.1 * h, my + 0.13 * h, railC);
+      if (ma && a5 === 0) obox(mx, mz, ux, uz, half + 0.006, 0.006, my + 0.115 * h, my + 0.127 * h, railC);
+      else if (ma && a5 === 1) {
+        // deux bambous liés, l'un au-dessus de l'autre
+        obox(mx, mz, ux, uz, half + 0.006, 0.014, my + 0.105 * h, my + 0.135 * h, railC);
+        obox(mx, mz, ux, uz, half + 0.006, 0.011, my + 0.055 * h, my + 0.077 * h, railC);
+      } else if (ma) {
+        obox(mx, mz, ux, uz, half + 0.006, 0.014, my + 0.11 * h, my + 0.14 * h, railC);
+        obox(mx, mz, ux, uz, half + 0.006, 0.008, my + 0.05 * h, my + 0.066 * h, railC);
+      } else if (isWood) obox(mx, mz, ux, uz, half + 0.006, 0.012, my + 0.1 * h, my + 0.13 * h, railC);
       else if (isStone) {
         // parapet de pierre continu coiffé d'une tablette
         obox(mx, mz, ux, uz, half + 0.004, 0.028, my, my + 0.09 * h, railC);
@@ -1067,7 +1086,14 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     /** poteau de garde-corps */
     const railPost = (x: number, z: number, ux: number, uz: number, y: number, small: boolean) => {
       const h = small ? 0.6 : 1;
-      if (isWood) obox(x, z, ux, uz, 0.012, 0.012, y, y + 0.1 * h, railC);
+      if (ma && a5 === 0) {
+        // la fourche de bois où repose la liane
+        obox(x, z, ux, uz, 0.011, 0.011, y, y + 0.115 * h, MA_PILE[0]);
+        obox(x, z, ux, uz, 0.022, 0.007, y + 0.115 * h, y + 0.135 * h, MA_PILE[0]);
+      } else if (ma) {
+        obox(x, z, ux, uz, 0.014, 0.014, y, y + 0.14 * h, railC);
+        obox(x, z, ux, uz, 0.017, 0.017, y + 0.09 * h, y + 0.104 * h, MA_LASH);
+      } else if (isWood) obox(x, z, ux, uz, 0.012, 0.012, y, y + 0.1 * h, railC);
       else if (isStone) obox(x, z, ux, uz, 0.03, 0.036, y, y + 0.12 * h, railC);
       else if (isIron) obox(x, z, ux, uz, 0.009, 0.009, y + 0.04, y + 0.15 * h, railC);
       else obox(x, z, ux, uz, 0.01, 0.01, y + 0.04, y + (isFut ? 0.095 : 0.13) * h, railC);
@@ -1110,6 +1136,15 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
         if (i + 2 === n) quad([l1, dn(l1), dn(r1), r1], edgeC);
         const p = P[i], q = P[i + 1], seg = Math.hypot(q[0] - p[0], q[2] - p[2]);
         if (seg < 1e-6) continue;
+        if (ma && a5 === 0) {
+          // deux troncs liés : la fente entre eux, leurs flancs ronds relevés aux bords
+          quad([lat(i, -0.03, 0.004), lat(i + 1, -0.03, 0.004), lat(i + 1, 0.03, 0.004), lat(i, 0.03, 0.004)], MA_LASH);
+          for (const f of [-0.93, 0.93]) beam(lat(i, f, -0.01), lat(i + 1, f, -0.01), 0.022, 0.03, edgeC);
+        } else if (ma && a5 === 1) {
+          // les bottes de bambou : leurs joints en long, et une ligature de sennit en travers tous les deux pas
+          for (const f of [-0.5, 0, 0.5]) quad([lat(i, f - 0.025, 0.004), lat(i + 1, f - 0.025, 0.004), lat(i + 1, f + 0.025, 0.004), lat(i, f + 0.025, 0.004)], edgeC);
+          if (i % 2 === 0) beam(lat(i, -1.02, 0.006), lat(i, 1.02, 0.006), 0.008, 0.006, MA_LASH);
+        }
         const ux = (q[0] - p[0]) / seg, uz = (q[2] - p[2]) / seg;
         // marquage de la chaussée moderne, dans le prolongement de celui de la route : lignes de rive et axe en tirets
         if (isModern && !isFut) {
@@ -1155,16 +1190,25 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
           } else if (isStone || isIron) {
             obox(x, z, -uz, ux, dhw * 0.7, 0.08, foot, y - dth - 0.04, pile);
             obox(x, z, -uz, ux, dhw * 0.94, 0.09, y - dth - 0.04, y - dth, pile);
-          } else for (const o of [-1, 1]) obox(x - uz * o * (dhw - 0.07), z + ux * o * (dhw - 0.07), ux, uz, 0.03, 0.03, foot, y - dth, pile);
+          } else for (const o of [-1, 1]) {
+            const px2 = x - uz * o * (dhw - 0.07), pz2 = z + ux * o * (dhw - 0.07);
+            obox(px2, pz2, ux, uz, 0.03, 0.03, foot, y - dth, pile);
+            // les pieux sculptés du Médiéval mahina : deux anneaux d'entailles sous le tablier
+            if (ma && a5 === 2) for (const dy of [0.12, 0.26]) obox(px2, pz2, ux, uz, 0.036, 0.036, y - dth - dy, y - dth - dy + 0.03, MA_LASH);
+          }
         } else nextPile = Math.max(nextPile, run + seg + 0.2);
         run += seg;
       }
       if (small || sb <= sa) return;
       // culées aux deux rives (bien ancrées dans le sol) pour les ouvrages de pierre, de brique et de béton
-      if (!isWood) for (const s of [sa + 0.08, sb - 0.08]) {
+      if (!isWood || (ma && a5 === 2)) for (const s of [sa + 0.08, sb - 0.08]) {
         if (s <= 0 || s >= S[n - 1]) continue;
         const c = onS(s, P), [j0] = seek(s), tx = P[j0 + 1][0] - P[j0][0], tz = P[j0 + 1][2] - P[j0][2], tl = Math.hypot(tx, tz) || 1;
-        obox(c[0], c[2], tx / tl, tz / tl, 0.09, dhw + 0.01, Math.min(w.hAt(c[0], c[2]), c[1] - dth - 0.05) - 0.12, c[1] - dth + 0.002, pile);
+        if (ma) {
+          // culée de pierre sèche : trois assises de basalte, un peu décalées
+          const g0 = Math.min(w.hAt(c[0], c[2]), c[1] - dth - 0.05) - 0.12, top = c[1] - dth + 0.002, hh = (top - g0) / 3;
+          for (let k = 0; k < 3; k++) obox(c[0], c[2], tx / tl, tz / tl, 0.1 - k * 0.012, dhw + 0.03 - k * 0.012, g0 + k * hh, g0 + (k + 1) * hh, k % 2 ? MA_BASALT : MA_BASALT.clone().multiplyScalar(1.2));
+        } else obox(c[0], c[2], tx / tl, tz / tl, 0.09, dhw + 0.01, Math.min(w.hAt(c[0], c[2]), c[1] - dth - 0.05) - 0.12, c[1] - dth + 0.002, pile);
       }
       // longue portée : poutres treillis (fonte à l'âge industriel, acier au moderne) au-dessus du tablier, ou pylône et haubans (futur)
       if (longSpan && (isIron || isModern)) {
@@ -1193,7 +1237,12 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
           if (!on) continue;
           const c = P[i];
           for (const [side, sd] of [[L[i], 1], [R[i], -1]] as const) {
-            if (!isModern) obox(side[0], side[2], 1, 0, 0.022, 0.022, c[1] - dth, c[1] + 0.2, railC);
+            if (ma && a5 === 2) {
+              // les poteaux gardiens aux deux bouts : hauts, entaillés, la tête rouge
+              obox(side[0], side[2], 1, 0, 0.03, 0.03, c[1] - dth, c[1] + 0.34, railC);
+              for (const dy of [0.1, 0.22]) obox(side[0], side[2], 1, 0, 0.036, 0.036, c[1] + dy, c[1] + dy + 0.025, MA_LASH);
+              obox(side[0], side[2], 1, 0, 0.042, 0.042, c[1] + 0.34, c[1] + 0.39, MA_RED);
+            } else if (!isModern) obox(side[0], side[2], 1, 0, 0.022, 0.022, c[1] - dth, c[1] + 0.2, railC);
             if (sd === sg) { const dx = side[0] - c[0], dz = side[2] - c[2], dl = Math.hypot(dx, dz) || 1; bridgePosts.push([side[0], c[1], side[2], dx / dl, dz / dl]); }
           }
         }

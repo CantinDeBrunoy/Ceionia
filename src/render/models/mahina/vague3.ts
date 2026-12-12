@@ -3,8 +3,8 @@ import type { KindId } from '../../../build/catalog';
 import type { ModelOpts } from '../../models';
 import { hash2 } from '../../../core/rng';
 import { TEAM_B, TEAM_BANNER, TEAM_FLAG } from '../../teamPaint';
-import { COCO, Fr, K, LAMP, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, cocos, dark, drum, fareRoof, hullRoof, ironRoof, nacreShell, paepae, sand, shell, solarSail, stadium, stilts, tapa, tapaFrame, taroPatch, torch, umu, vaa } from './kit';
-import { PA, doubleCanoe as paCanoe, palisade, pataka, terrace, whare } from './pa';
+import { COCO, Fr, K, LAMP, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, cocos, dark, drum, fareBody, fareRoof, hullRoof, ironRoof, nacreShell, paepae, sand, shell, solarSail, stadium, stilts, tapa, tapaFrame, taroPatch, torch, umu, vaa } from './kit';
+import { PA, doubleCanoe as paCanoe, palisade, pataka, whare } from './pa';
 import { bike, breadfruit, canoeOnTrestles, clothesLine, coralGarden, dog, fishNet, flowerBed, gourds as ipu, hen, kid, pig, rolledMats, shellLamp, surfboards } from './vie';
 
 /**
@@ -766,6 +766,7 @@ function chiefBase(F: Fr, seed: number, top = P1.coralD, tiers = 3): number {
   for (let i = 0; i < tiers; i++) {
     const [wd, d, w, h] = T[i];
     paepae(F.sub(0, y, 0), 0, w, wd, d, h, seed + i, i === tiers - 1 ? top : P0.basaltL, false);
+    F.box(wd + 0.008, 0.012, d + 0.008, 0, y + h - 0.012, w, i % 2 ? P1.coral : P1.coralD);
     F.box(0.26 - i * 0.02, 0.07, 0.07, 0, y, w + d / 2 + 0.035, P0.basaltL);
     y += h;
   }
@@ -777,60 +778,110 @@ function guardians(F: Fr, h = 0.46) {
   for (const s of [-1, 1]) carvedPost(F, s * 0.24, 0.6, h, 0.026);
 }
 
-/** Plate-forme de combat du pā (pūwhara) : quatre hauts poteaux, le plancher, le garde-corps de perches, le guetteur */
-function fightStage(F: Fr, u: number, w: number, h = 0.36) {
-  const G = F.sub(u, 0, w);
-  for (const [a, b] of [[-0.06, -0.06], [0.06, -0.06], [-0.06, 0.06], [0.06, 0.06]] as [number, number][]) G.cyl(0.008, 0.01, h + 0.08, 4, a, 0, b, P0.postD);
-  G.box(0.16, 0.014, 0.16, 0, h, 0, P0.post);
-  for (const [a, b, r] of [[0, -0.075, 0], [0, 0.075, 0], [-0.075, 0, Math.PI / 2], [0.075, 0, Math.PI / 2]] as [number, number, number][]) G.box(0.15, 0.008, 0.008, a, h + 0.06, b, P0.postD, r);
-  G.add(new THREE.BoxGeometry(0.02, h * 1.15, 0.014).translate(0, (h * 1.15) / 2, 0), 0.09, 0, 0.0, P0.post, 0, false, 0.35);
-  G.fig(0, 0, cloth(2, 2), Math.PI / 4, false, 'idle', h + 0.014);
+/** Plumes rouges et jaunes des grands chefs, corail blanc de la cour du marae */
+const FEATHER_R = 0xb8302a, FEATHER_Y = 0xf0c040, CORAL_W = 0xece6d6;
+
+/** Kāhili : l'étendard de plumes des chefs, un haut cylindre de plumes rouges et jaunes au bout de sa perche */
+function kahili(F: Fr, u: number, w: number, h: number) {
+  F.cyl(0.006, 0.008, h, 4, u, 0, w, P1.carvedD);
+  F.cyl(0.03, 0.026, h * 0.22, 7, u, h * 0.8, w, FEATHER_R);
+  F.cyl(0.032, 0.032, 0.014, 7, u, h * 0.86, w, FEATHER_Y);
+  F.sphere(0.024, u, h * 1.02, w, FEATHER_R, 0.8);
 }
 
-/** La grande porte sculptée rouge du pā (waharoa) : deux montants à figures, le linteau, la tête au-dessus */
-function paGate(F: Fr, u: number, w: number, h = 0.44) {
-  // f : les montants s'épaississent avec la hauteur de la porte
-  const G = F.sub(u, 0, w), f = Math.max(1, h / 0.5);
-  for (const s of [-1, 1]) {
-    G.box(0.05 * f, h, 0.04 * f, s * 0.1 * f, 0, 0, PA.red);
-    for (let k = 0; k < 3; k++) { G.sphere(0.024 * f, s * 0.1 * f, h * (0.25 + k * 0.28), 0.02 * f, PA.redD, 1.1); G.add(new THREE.CircleGeometry(0.006 * f, 5), s * 0.1 * f + 0.008 * f, h * (0.27 + k * 0.28), 0.043 * f, P1.nacre); }
-  }
-  G.box(0.3 * f, 0.05 * f, 0.05 * f, 0, h, 0, PA.red);
-  G.box(0.04 * f, 0.08 * f, 0.03 * f, 0, h + 0.05 * f, 0, PA.redD);
-  G.sphere(0.03 * f, 0, h + 0.15 * f, 0, PA.red, 1.2);
-  for (const s of [-1, 1]) G.add(new THREE.CircleGeometry(0.007 * f, 5), s * 0.012 * f, h + 0.155 * f, 0.03 * f, P1.nacre);
+/** La flamme de plumes : une perche sculptée et sa longue bande rouge à liserés jaunes qui flotte au vent */
+function featherStreamer(F: Fr, u: number, w: number, h: number) {
+  F.cyl(0.008, 0.01, h, 4, u, 0, w, P1.carvedD);
+  F.sphere(0.016, u, h, w, FEATHER_Y);
+  const [x, z] = F.at(u, w), sw = K.sway([x, F.y + h - 0.03, z], [0, 1, 0], 0.4, 0.8);
+  sw.box(0.012, 0.32, 0.05, 0.01, -0.33, 0.03, FEATHER_R);
+  for (const y of [-0.33, -0.18, -0.03]) sw.box(0.014, 0.014, 0.052, 0.01, y, 0.03, FEATHER_Y);
 }
 
+/** Un tiki de pierre : le corps trapu, la grosse tête, les yeux de nacre */
+function stoneTiki(F: Fr, u: number, w: number, h: number) {
+  F.cyl(0.03, 0.034, h * 0.55, 6, u, 0, w, P0.basaltL);
+  F.box(0.07, h * 0.42, 0.06, u, h * 0.55, w, P0.basaltL);
+  F.box(0.074, 0.012, 0.064, u, h * 0.95, w, P0.basalt);
+  for (const s of [-1, 1]) F.box(0.022, 0.016, 0.004, u + s * 0.018, h * 0.8, w + 0.031, P1.nacre);
+  F.box(0.04, 0.012, 0.006, u, h * 0.66, w + 0.031, P0.basalt);
+}
+
+/** Un garde du chef, debout, sa cape de plumes rouges bordée de jaune sur le dos et sa lance */
+function capedGuard(F: Fr, u: number, w: number, ry: number, up = 0) {
+  F.fig(u, w, cloth(2, 3), ry, false, 'idle', up);
+  const G = F.sub(u, up, w, ry);
+  G.box(0.07, 0.09, 0.014, 0, 0.1, -0.03, FEATHER_R);
+  G.box(0.074, 0.014, 0.016, 0, 0.1, -0.03, FEATHER_Y);
+  G.cyl(0.004, 0.004, 0.3, 4, 0.04, 0, 0.02, P1.carvedD);
+}
+
+/**
+ * Le marae du grand chef (Médiéval), sur le modèle de Mahaiatea (refait le 12 déc. 2026, l'auteur : « on dirait une
+ * maison sur une colline ») : une large pyramide de six gradins bas de basalte, chaque marche coiffée de corail taillé,
+ * l'escalier du milieu et ses tiki, la grande maison du chef au toit de palmes très haut, la cour de corail blanc
+ */
 function landmark2(F: Fr) {
-  const seed = 3200, th = 0.24;
-  sand(F, seed, 6, 0.88);
-  // le grand pā sur sa colline : les trois mêmes gradins que la résidence aux autres âges, ici en hautes terrasses de terre
-  // herbue aux talus raides, qui montent aux trois quarts d'un lot : il doit se voir de loin comme un château
-  const T: [number, number, number][] = [[1.84, 1.36, -0.22], [1.38, 0.98, -0.36], [0.94, 0.66, -0.47]];
-  let y = 0;
-  T.forEach(([wd, d, w], i) => { terrace(F.sub(0, y, 0), 0, w, wd, d, th, seed + i, i === 0); y += th; });
-  // la double palissade de hauts pieux : celle du bas, coupée par la grande porte sculptée rouge, et celle du haut
-  palisade(F, [[-0.14, 0.6], [-0.96, 0.6]], 0.34, 0.12, 6);
-  palisade(F, [[-0.96, -0.96], [0.96, -0.96], [0.96, 0.6], [0.14, 0.6]], 0.34, 0.12, 6);
-  paGate(F, 0, 0.6, 0.86);
-  palisade(F.sub(0, th * 2, 0), [[-0.5, -0.12], [-0.5, -0.82], [0.5, -0.82], [0.5, -0.12]], 0.24, 0.12, 5);
-  // au sommet, la grande maison du chef à pignon et porche, le grand poteau sculpté (pou) et le mât à bannière
-  const S = F.sub(0, y, 0);
-  whare(S, 0, -0.5, { wd: 0.66, d: 0.6, h: 0.3, porch: 0.16 });
-  carvedPost(S, -0.4, -0.22, 0.9, 0.04);
-  banner(S, 0.4, -0.22, 0.95);
-  // les plates-formes de combat : deux aux coins du haut, une au-dessus de la porte
-  for (const s of [-1, 1]) fightStage(F.sub(0, th * 2, 0), s * 0.6, -0.72, 0.62);
-  fightStage(F.sub(0, th, 0), 0.78, 0.34, 0.8);
-  // la deuxième terrasse : les tambours d'alarme ; le chef et l'orateur devant la porte d'en haut
-  const M = F.sub(0, th * 2, 0);
-  drum(M, 0.34, 0.02, 0.12);
-  M.fig(0.12, 0.04, cloth(2, 4), 0, true);
-  M.fig(-0.16, 0.06, cloth(2, 1), 0.3, false, 'cheer');
-  // en bas : les gardes à la porte, les hautes bannières, le chemin vers la porte
-  for (const s of [-1, 1]) F.fig(s * 0.22, 0.7, cloth(2, 3), 0);
-  for (const [x, z] of [[-0.84, -0.84], [0.84, -0.84]] as [number, number][]) banner(F, x, z, 1.1);
-  F.box(0.22, 0.004, 0.3, 0, 0.002, 0.8, P2.earth);
+  const seed = 3200, h = 0.065, w0 = -0.22;
+  F.box(1.96, 0.01, 1.96, 0, 0, 0, CORAL_W);
+  // les six gradins : le bloc de basalte, la marche de corail taillé qui le coiffe, les joints des pierres sur la face
+  let y = 0.01;
+  for (let i = 0; i < 6; i++) {
+    const wd = 1.8 - i * 0.2, d = 1.38 - i * 0.16, front = w0 + d / 2;
+    F.box(wd, h, d, 0, y, w0, i % 2 ? P0.basalt : dark(P0.basalt, 1.12));
+    F.box(wd + 0.008, 0.012, d + 0.008, 0, y + h - 0.012, w0, i % 2 ? P1.coral : P1.coralD);
+    const n = Math.round(wd / 0.26);
+    for (let k = 1; k < n; k++) {
+      const x = -wd / 2 + (k * wd) / n + (hash2(k, i, seed) - 0.5) * 0.04;
+      if (Math.abs(x) < 0.14) continue;
+      F.box(0.006, h - 0.016, 0.004, x, y + 0.004, front + 0.001, dark(P0.basalt, 0.7));
+    }
+    for (const s of [-1, 1]) F.box(0.004, h - 0.016, d * 0.5, s * (wd / 2 + 0.001), y + 0.004, w0 + (hash2(s, i, seed) - 0.5) * d * 0.3, dark(P0.basalt, 0.7));
+    // l'escalier du milieu : une demi-marche de corail devant chaque gradin, ses deux rampes de basalte
+    F.box(0.2, h * 0.5, 0.04, 0, y, front + 0.02, P1.coral);
+    for (const s of [-1, 1]) F.box(0.03, h + 0.02, 0.08, s * 0.115, y, front + 0.01, P0.basaltL);
+    y += h;
+  }
+  const top = y, wt = w0, front0 = w0 + 0.69;
+  // les deux tiki de pierre au pied de l'escalier, les deux kāhili qui l'encadrent en haut
+  for (const s of [-1, 1]) stoneTiki(F, s * 0.17, front0 + 0.08, 0.2);
+  for (const s of [-1, 1]) kahili(F.sub(0, top, 0), s * 0.32, wt + 0.24, 0.42);
+  // au sommet, la grande maison du chef : murs bas de bambou, poteaux sculptés, l'immense toit de palmes à deux pans
+  // très raide, ses débords profonds, le faîtage lié de rouge et de noir ; la véranda devant, la frise de tapa
+  const H = F.sub(0, top, wt - 0.06);
+  H.box(0.62, 0.008, 0.46, 0, 0, 0.04, P1.mat);
+  fareBody(H, 0.5, 0.11, 0.14, P0.bamboo, 0x2a2220, { roof: P0.thatch, R: 0.2, H: 0.6, lash: [P2.lashRed, P2.lashBlack], posts: P1.carved });
+  for (const x of [-0.3, -0.1, 0.1, 0.3]) carvedPost(H, x, 0.2, 0.15, 0.012, false);
+  tapa(H, 0, 0.12, 0.206, 0.7, 0.024);
+  for (const s of [-1, 1]) { H.box(0.03, 0.06, 0.02, s * 0.3, 0.6, 0, P1.carvedD); H.sphere(0.018, s * 0.3, 0.65, 0, FEATHER_R); }
+  // le chef sous la véranda, sa cape de plumes ; l'orateur à côté
+  capedGuard(H, 0.02, 0.2, 0);
+  H.fig(-0.16, 0.22, cloth(2, 1), 0.3, false, 'cheer');
+  // sur les marches : deux gardes en cape de plumes, deux porteurs d'offrandes qui montent, les musiciens au pied
+  for (const s of [-1, 1]) capedGuard(F, s * 0.2, w0 + 0.43, 0, 0.01 + h * 3);
+  for (const [z, k] of [[front0 - 0.06, 1], [front0 - 0.22, 3]] as [number, number][]) {
+    const up = 0.01 + h * k;
+    F.fig(0.02, z, cloth(2, 2 + k), Math.PI, false, 'idle', up);
+    F.box(0.06, 0.03, 0.05, 0.02, up + 0.24, z, P0.bamboo);
+    F.sphere(0.022, 0.02, up + 0.28, z, 0xe0a040);
+  }
+  for (const s of [-1, 1]) { drum(F, s * 0.34, front0 + 0.12, 0.1); F.fig(s * 0.42, front0 + 0.14, cloth(2, 4 + s), -s * 1.2, true); }
+  // la cour : les pierres dressées (unu) en rang, les flammes de plumes, les torches, les deux pirogues de cérémonie
+  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) {
+    const x = s * (0.42 + i * 0.13), hh = 0.12 + hash2(i, s, seed) * 0.06;
+    F.box(0.05, hh, 0.022, x, 0, front0 + 0.05, i % 2 ? P0.basaltL : P1.coral, (hash2(i, s + 3, seed) - 0.5) * 0.2);
+  }
+  for (const s of [-1, 1]) { featherStreamer(F, s * 0.92, front0 + 0.04, 0.62); featherStreamer(F, s * 0.92, w0 - 0.4, 0.55); }
+  for (const s of [-1, 1]) { torch(F, s * 0.26, front0 + 0.22, 0.28); torch(F, s * 0.6, 0.86, 0.26); }
+  for (const s of [-1, 1]) {
+    canoeOnTrestles(F, s * 0.6, front0 + 0.3, 0, 0.6, P1.carved);
+    // la haute proue et la poupe sculptées, relevées, et leur bande blanche de corail
+    for (const e of [-1, 1]) F.box(0.016, 0.1, 0.03, s * 0.6 + e * 0.27, 0.07, front0 + 0.3, P1.carvedD, 0, false, -e * 0.35);
+    F.box(0.4, 0.008, 0.044, s * 0.6, 0.08, front0 + 0.3, P1.nacre);
+  }
+  F.box(0.24, 0.004, 1 - front0, 0, 0.01, (front0 + 1) / 2, P1.coralD);
+  // les palmiers aux angles de la cour
+  for (const s of [-1, 1]) F.palm(s * 0.88, 0.86, 0.7);
 }
 
 function landmark3(F: Fr, v: number) {

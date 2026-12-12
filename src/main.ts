@@ -40,7 +40,7 @@ import { Transports } from './render/transports';
 import { SeaRouteView } from './render/seaRouteView';
 import { closeRoute, destName, lightRoute, openRoute, routedPorts, stepRoutes, unlightRoute, type Cargo, type RouteDest } from './sim/seaRoutes';
 import { ecoPace } from './sim/economy';
-import { VegView, syncChunks } from './render/vegetation';
+import { VegView, cropOf, syncChunks } from './render/vegetation';
 import { Environment } from './render/env';
 import { computeSeason, makeSeasonState, setTropicSeasons } from './render/season';
 import { CameraRig, SURFACE_MIN_PITCH, PointerInfo, ToolInput, CAM_SENS } from './core/camera';
@@ -4383,6 +4383,8 @@ class Game implements UIHost {
       // neige sur les toits selon le biome (la carte a pu changer : refaite seulement dans ce cas, voir `setSnowMap`)
       const w = this.world;
       setSnowMap(N, (k) => SNOWY[w.biome[k]] ?? 1);
+      // (ce qui pousse dans les champs : le blé, ou les buttes et le taro des Mahina ; avant la première pousse)
+      this.veg.setCrop(cropOf(currentCiv(), this.sim.age));
       this.veg.applySeason(this.season);
       // la neige des routes suit la saison sans les refaire (shader) ; elles ne se refont que lorsqu'elle franchit un seuil où
       // leurs décors changent : sur un grand village, les refaire coûte un à-coup, et à ×4 la neige bouge quatre fois plus vite
@@ -4699,6 +4701,7 @@ class Game implements UIHost {
       this.windT += dt * (1 + this.env.weatherK * 0.6);
       this.veg.animate(this.windT, this.elapsed, 1 - this.env.weatherK * 0.3);
       this.veg.fogFar = this.env.fog.far;
+      this.veg.setCrop(cropOf(currentCiv(), this.sim.age));
       this.veg.update(dt, this.cam.camera.position);
     }
     // l'ambiance sonore se règle 20 fois par seconde : ses volumes glissent sur 0,4 s et ses notes se posent d'avance ; à

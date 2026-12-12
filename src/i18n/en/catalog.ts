@@ -854,7 +854,7 @@ registerDict('catalog', {
   // vague 2 : lieu de culte, atelier, champ, point d'eau
   'Marae': 'Marae', 'Grand marae': 'Great marae', 'Temple de corail': 'Coral church', 'Dôme des étoiles': 'Dome of the stars',
   'Tailleur d’herminettes': 'Adze maker', 'Atelier de tapa': 'Tapa workshop', 'Atelier des sculpteurs': 'Carvers’ workshop',
-  'Jardin d’ignames': 'Yam garden', 'Tarodière': 'Taro patch', 'Jardins en terrasses': 'Terraced gardens', 'Séchoir à coprah': 'Copra dryer',
+  'Jardin d’ignames': 'Yam garden', 'Champ de taro': 'Taro field', 'Jardins en terrasses': 'Terraced gardens', 'Séchoir à coprah': 'Copra dryer',
   'Source captée': 'Tapped spring', 'Citerne de pierre': 'Stone cistern',
   // vague 3 : soins, écoles, résidence du grand chef, râperie
   'Fare des remèdes': 'House of remedies', 'Maison des soins': 'House of care',
@@ -917,7 +917,8 @@ registerDict('catalog', {
   'Place des chants': 'Song ground',
   'Maison des danses': 'House of dances',
   'Terrain de lutte': 'Wrestling ground',
-  'Joutes de pirogues': 'Canoe jousts',
+  'Arène des champions': 'Arena of Champions',
+  'Le grand lieu des combats : lutteurs sur le terrain de lutte, puis champions au bâton de combat dans l’arène de pierre, devant le chef et tout le village. Ensuite, boxeurs sur le ring et robots géants dans leur cage de lumière.': 'The great place of combat: wrestlers on the wrestling ground, then champions with fighting staffs in the stone arena, before the chief and the whole village. Later, boxers in the ring and giant robots in their cage of light.',
   'Bassins d’eau douce': 'Freshwater pools',
   'Bains de source': 'Spring baths',
   'Plateforme des chefs': 'Chiefs’ platform',
