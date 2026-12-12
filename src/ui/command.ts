@@ -1284,15 +1284,16 @@ export class CommandUI implements ToolInput {
     const hasCamp = b.buildings().some((x) => x.kind === 'camp');
     const miss = (c: BaseCost) => costText({ wood: Math.max(0, c.wood - world.wood), stone: Math.max(0, c.stone - world.stone), ore: Math.max(0, c.ore - world.ore) });
     const btn = (k: BaseKind, legend: string, extra = '') => {
-      const d = BASE_DEFS[k], afford = canAfford(world, d.cost), locked = k !== 'camp' && !hasCamp;
-      const why = locked ? tr('d’abord le Camp') : afford ? '' : tr('manque {x}', { x: miss(d.cost) });
+      const d = BASE_DEFS[k], afford = canAfford(world, d.cost), locked = !hasCamp;
+      // (le camp ne se bâtit plus : il se dresse de lui-même, à l'arrivée au Seuil et sur les ruines de chaque forteresse abattue)
+      const why = locked ? tr('le camp se relève quand vos troupes y reviennent') : afford ? '' : tr('manque {x}', { x: miss(d.cost) });
       return `<button data-a="build:${k}" class="trb tb tbv${this.placing === k ? ' on' : ''}${why ? ' off' : ''}${extra}" ${cardData(d.name, tr(legend), d.desc, tr('Coût : {cost}', { cost: costText(d.cost) }), why)}>${this.preview(`b:${k}:${age}`, () => this.host.baseThumb?.(k, age), d.icon)}<b>${tr(CommandUI.BSHORT[k])}</b><small class="co">${CommandUI.costIcons(d.cost)}</small></button>`;
     };
     // (les familles — tenir, défendre, éclairer — se lisent au filet qui les sépare ; leur nom est dans l'infobulle)
     const fam = (cls: string, title: string, tip: string, inner: string) => `<div class="tfam ${cls}" title="${tr(title)} : ${tr(tip)}"><div class="tbuilds">${inner}</div></div>`;
     const tab = this.menuTab;
     const inner = tab === 'build'
-      ? `${fam('hold', 'Tenir', 'Tenir la zone', btn('camp', hasCamp ? 'point de repli' : 'à poser d’abord', hasCamp ? '' : ' first') + btn('post', 'recrues sur place') + btn('smithy', '+20 % de force') + btn('infirmary', 'soins rapides'))}${
+      ? `${fam('hold', 'Tenir', 'Tenir la zone', btn('post', 'recrues sur place') + btn('smithy', '+20 % de force') + btn('infirmary', 'soins rapides'))}${
         fam('def', 'Défendre', 'Se défendre', btn('tower', 'archers') + btn('palisade', 'glisser pour tracer') + btn('gate', 'sur un mur'))}${
         fam('lit', 'Éclairer', 'Éclairer : repousse la brume', btn('brazier', 'repousse la brume'))}${
         w.direct ? '' : fam('far', 'Sur l’île', 'Les défenses de l’île', this.farTiles('isle', age))}`

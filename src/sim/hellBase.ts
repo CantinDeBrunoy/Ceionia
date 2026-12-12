@@ -20,7 +20,7 @@ export interface BaseDef {
 }
 
 export const BASE_DEFS: Record<BaseKind, BaseDef> = {
-  camp: { kind: 'camp', name: 'Camp de base', icon: '⛺', r: 1.2, max: 1, cost: { wood: 30, stone: 10, ore: 0 }, desc: 'Le cœur de la base : point de ralliement et de repli, les troupes y réapparaissent et y pansent leurs blessures. À poser en premier.' },
+  camp: { kind: 'camp', name: 'Camp de base', icon: '⛺', r: 1.2, max: 1, cost: { wood: 30, stone: 10, ore: 0 }, desc: 'Le cœur de la base : point de ralliement et de repli, les troupes y réapparaissent et y pansent leurs blessures. Il se dresse de lui-même : à l’arrivée au Seuil, et sur les ruines de chaque forteresse abattue.' },
   post: { kind: 'post', name: 'Caserne avancée', icon: '⚔️', r: 1, max: 1, cost: { wood: 40, stone: 30, ore: 0 }, desc: 'Recrute sur place : les recrues arrivent directement au camp, sans passer par l’île.' },
   smithy: { kind: 'smithy', name: 'Forge', icon: '⚒️', r: 1, max: 1, cost: { wood: 20, stone: 30, ore: 10 }, desc: 'Répare et affûte l’équipement des troupes de la base (+20 % de dégâts, coups reçus adoucis). Elle forge aussi, contre du minerai, les lances, arcs et armures qui manquent à la réserve du village pour recruter sur place.' },
   infirmary: { kind: 'infirmary', name: 'Infirmerie', icon: '🩹', r: 1, max: 1, cost: { wood: 30, stone: 20, ore: 0 }, desc: 'Soigne vite les troupes de la base. Un soldat tombé dans les Enfers y est soigné (deux fois plus vite) au lieu de rentrer sur l’île.' },
@@ -663,7 +663,12 @@ export class HellBase {
       // au Seuil : les démons occupent les ruines du camp ; les en chasser le relève
       const ruin = this.buildings(true).find((b) => b.kind === 'camp' && b.zone === 0 && b.down);
       if (ruin) { this.occupied = { x: ruin.site.x, z: ruin.site.z }; this.events.push({ type: 'occupied', zone }); }
-      else this.events.push({ type: 'campLost', zone });
+      else {
+        // (sans ruines, le camp se relèvera près de l'arrivée : le joueur ne bâtit plus de camp, retour 19 de l'auteur)
+        const [ax, az] = h.map.arrival;
+        this.occupied = { x: ax, z: az + 3 };
+        this.events.push({ type: 'campLost', zone });
+      }
     } else this.events.push({ type: 'campLost', zone });
   }
 

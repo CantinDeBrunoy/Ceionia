@@ -89,6 +89,21 @@ describe('le camp sur les ruines', () => {
     expect(b.occupied).toBeNull();
   });
 
+  it('au Seuil, un camp perdu sans ruines se relève aussi de lui-même, près de l’arrivée (le joueur ne bâtit plus de camp)', () => {
+    const { m, h, b } = setup();
+    const camp = b.build('camp', m.arrival[0], m.arrival[1] + 3) as HellBuilding;
+    h.damage(camp, 1e6, -1);
+    // (les ruines effacées : plus rien à occuper)
+    h.buildings.delete(camp.id);
+    expect(run(h, b, 0.2)).toContain('campLost');
+    expect(b.camp(0)).toBeNull();
+    expect(b.occupied).not.toBeNull();
+    const t = h.addPlayerUnit('soldier', troopStats('soldier', 1), m.arrival[0], m.arrival[1] + 1);
+    t.hp = 1e6; t.maxHp = 1e6;
+    expect(run(h, b, 0.5)).toContain('raised');
+    expect(b.camp(0)).not.toBeNull();
+  });
+
   it('se sauvegarde ; une ancienne sauvegarde (sans ruines occupées) se relit', () => {
     const { m, h, b } = setup();
     b.occupied = { x: 32.5, z: 10.5 };
