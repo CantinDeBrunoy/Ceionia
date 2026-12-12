@@ -185,6 +185,7 @@ registerDict('expeditions', {
   'Les chevaux ramenés y vivront.': 'The horses you bring back will live there.',
   'Elle rapportera du minerai chaque jour.': 'It will bring in ore every day.',
   'Les automobiles remplacent désormais les charrettes sur les routes. Les écuries gardent leurs chevaux pour la cavalerie.': 'Automobiles now replace carts on the roads. Stables keep their horses for the cavalry.',
+  'Les deltaplanes prendront l’air depuis sa grève.': 'Hang gliders will take off from its beach.',
   'Montgolfières et dirigeable prendront l’air depuis son terrain.': 'Hot-air balloons and the airship will take off from its field.',
 
   // ---- chemin de fer : fenêtre, tracé d'une ligne, trains

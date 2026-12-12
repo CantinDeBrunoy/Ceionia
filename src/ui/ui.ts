@@ -726,6 +726,8 @@ const UNLOCK_NOTE: Partial<Record<KindId, string>> = {
   carworks: ' Les automobiles remplacent désormais les charrettes sur les routes. Les écuries gardent leurs chevaux pour la cavalerie.',
   aerodrome: ' Montgolfières et dirigeable prendront l’air depuis son terrain.',
 };
+/** La note d'un bâtiment débloqué, selon le peuple joué (le fare des ailes des Mahina : des deltaplanes) */
+const unlockNote = (k: KindId) => (k === 'aerodrome' && mahina() ? ' Les deltaplanes prendront l’air depuis sa grève.' : UNLOCK_NOTE[k]);
 
 /** Le bâtiment se montre-t-il dans le rayon `cat` (le sien, ou un second rayon de `KIND_ALSO`) ? */
 const inCat = (k: KindId, cat: BuildCat) => KINDS[k].cat === cat || KIND_ALSO[k]?.cat === cat;
@@ -3919,7 +3921,7 @@ export class UI {
       <p class="story"></p>
       <p class="sum">${r.summary === tr('rien') ? tr('Rien gagné, rien perdu.') : r.summary}</p>
       ${r.notes.length ? `<details class="mstory"><summary>${tr('Le détail')}</summary><ul class="notes">${r.notes.map((n) => `<li>${n}</li>`).join('')}</ul></details>` : ''}
-      ${r.ok && r.m.unlocks && !r.redo ? `<p class="unlock">${ic(KIND_ICON[r.m.unlocks], 18, 2)} ${tr('Nouveau : {name} à bâtir', { name: `<b>${KINDS[r.m.unlocks].names[this.host.sim.age].toLowerCase()}</b>` })}${UNLOCK_NOTE[r.m.unlocks] ? `<span class="unote" title="${tr('Rayon {cat}.', { cat: BUILD_CATS.find((c) => c.id === KINDS[r.m.unlocks!].cat)!.label })} ${tr(UNLOCK_NOTE[r.m.unlocks]!.trim())}"> ⓘ</span>` : ''}</p>` : ''}
+      ${r.ok && r.m.unlocks && !r.redo ? `<p class="unlock">${ic(KIND_ICON[r.m.unlocks], 18, 2)} ${tr('Nouveau : {name} à bâtir', { name: `<b>${KINDS[r.m.unlocks].names[this.host.sim.age].toLowerCase()}</b>` })}${unlockNote(r.m.unlocks) ? `<span class="unote" title="${tr('Rayon {cat}.', { cat: BUILD_CATS.find((c) => c.id === KINDS[r.m.unlocks!].cat)!.label })} ${tr(unlockNote(r.m.unlocks)!.trim())}"> ⓘ</span>` : ''}</p>` : ''}
       ${r.ok && r.m.mandatory && !r.redo && r.m.age === this.host.sim.age ? `<p class="hint">${tr('Obligatoire réussie : l’âge suivant approche.')}</p>` : !r.ok && r.m.mandatory && !r.redo ? `<p class="hint">${tr('On peut retenter, avec le même choix ou un autre.')}</p>` : ''}
       <div class="row"><span class="grow"></span>${build ? `<button class="build bgo">${ic(KIND_ICON[build], 16, 2)} ${tr('Bâtir {name}', { name: KINDS[build].names[this.host.sim.age].toLowerCase() })}</button>` : ''}<button class="active ok">${tr('Fermer')}</button></div>`);
     // une ou deux phrases ; le reste du récit est sous « Lire la suite »

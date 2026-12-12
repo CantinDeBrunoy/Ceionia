@@ -232,8 +232,9 @@ export class Airships {
       for (const at of PROPS[modern ? 'modern' : 'classic']) { const pr = new THREE.Mesh(propGeo(modern), mats.body); pr.position.set(...at); ship.root.add(pr); ship.props.push(pr); }
       this.group.add(ship.root);
       const balloons: Balloon[] = [];
-      // (chez les Mahina, des deltaplanes à la place des montgolfières : `glider.ts`)
+      // (chez les Mahina, des deltaplanes à la place des montgolfières, et pas de dirigeable : le fare des ailes, `glider.ts`)
       const glider = currentCiv() === 'polynesiens';
+      ship.root.visible = !glider;
       for (let i = 0; i < 2; i++) {
         const [a, c] = COLORS[(b.id + i) % COLORS.length];
         const root = new THREE.Group(), env = new THREE.Mesh(glider ? gliderGeo(true) : balloonEnvelopeGeo(a, c), mats.body);
@@ -267,7 +268,7 @@ export class Airships {
     if (this.world.version !== this.version || age !== this.age) { this.version = this.world.version; this.sync(age); }
     const day = hour > 7 && hour < 19.5;
     for (const f of this.fields.values()) {
-      this.stepShip(f, dt, day);
+      if (f.ship.root.visible) this.stepShip(f, dt, day);
       for (const bl of f.balloons) if (bl.glider) this.stepGlider(bl, dt, day); else this.stepBalloon(bl, dt, day);
     }
   }
