@@ -4461,9 +4461,10 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
   resume.onclick = () => host.start(map, 'continue');
   const play = async () => {
     const d = pick;
-    // bac à sable : l'âge où la partie commence, d'abord
-    // hors bac à sable, le peuple seul, quand son choix est ouvert à tous (`CIV_OPEN`)
-    const got = d === 'sandbox' ? await pickAge(root) : CIV_OPEN ? await pickPeople(root) : { age: 0, civ: 'europe' as Civ };
+    // le peuple d'abord, quand son choix est ouvert à tous (`CIV_OPEN`), dans la même grande fenêtre pour tous les modes.
+    // En bac à sable, ensuite, l'âge où la partie commence
+    const people = CIV_OPEN ? await pickPeople(root, d === 'sandbox') : { age: 0, civ: 'europe' as Civ };
+    const got = people && d === 'sandbox' ? await pickAge(root, people.civ) : people;
     if (got === null) return;
     const { age, civ } = got;
     // hors bac à sable, toujours le prologue guidé : le joueur qui n'en veut pas fait « Passer le tutoriel » (demande de
@@ -4593,14 +4594,13 @@ export function chooseControls(root: HTMLElement, cur: Controls, first = false):
   });
 }
 
-/** Bac à sable : le peuple et l'âge où commence la partie ; null si le joueur renonce */
-function pickAge(root: HTMLElement): Promise<{ age: number; civ: Civ } | null> {
+/** Bac à sable : l'âge où commence la partie du peuple déjà choisi (`civ`) ; null si le joueur renonce */
+function pickAge(root: HTMLElement, civ: Civ): Promise<{ age: number; civ: Civ } | null> {
   return new Promise((resolve) => {
-    let got: { age: number; civ: Civ } | null = null, civ: Civ = 'europe';
+    let got: { age: number; civ: Civ } | null = null;
     const btns = AGES.map((a, i) => `<button type="button" class="ageBtn" data-a="${i}" aria-pressed="${i === 0}">${AGE_ICON[i] ? popIc(`epoque_${AGE_ICON[i]}`) : ''}<span class="ageNm">${a.name}</span></button>`).join('');
     const { ov, close } = menuPop(root, 'agePick', 'age_calendrier', DIFF_TEXT.startAge,
-      `<p class="hint">${DIFF_TEXT.points.sandbox[0]}</p>${civRow(civ)}<div class="ageBtns">${btns}</div>`, () => resolve(got));
-    bindCivRow(ov, (c) => { civ = c; });
+      `<p class="hint">${DIFF_TEXT.points.sandbox[0]}</p><div class="ageBtns">${btns}</div>`, () => resolve(got));
     ov.querySelectorAll<HTMLButtonElement>('.ageBtn').forEach((b) => (b.onclick = () => { got = { age: +b.dataset.a!, civ }; close(); }));
   });
 }
@@ -4610,12 +4610,13 @@ const CIV_LINE: Record<Civ, string> = {
   polynesiens: 'Navigateurs des îles, de la pirogue à balancier aux cités-récifs de nacre.',
 };
 /**
- * Hors bac à sable, quand le choix est ouvert à tous : le peuple de la nouvelle partie ; null si le joueur renonce. Deux
+ * Quand le choix est ouvert à tous : le peuple de la nouvelle partie ; null si le joueur renonce. En bac à sable (`next`),
+ * le bouton dit « Continuer » : le choix de l'âge suit. Deux
  * grandes cartes (le schéma de l'auteur, 12 déc. 2026) : l'habitant en pied (`public/menu/peuple-*.webp`, 600 × 800, ciel
  * libre en haut), le nom et sa phrase par-dessus. Un clic choisit, un double clic lance. Au clavier : les flèches passent
  * d'une carte à l'autre, Entrée lance la partie
  */
-function pickPeople(root: HTMLElement): Promise<{ age: number; civ: Civ } | null> {
+function pickPeople(root: HTMLElement, next = false): Promise<{ age: number; civ: Civ } | null> {
   return new Promise((resolve) => {
     let got: { age: number; civ: Civ } | null = null, civ: Civ = 'europe';
     const cards = CIVS.map((c) => `<button type="button" class="civCard" data-c="${c}" role="radio" aria-checked="${c === civ}" tabindex="${c === civ ? 0 : -1}">`
@@ -4624,7 +4625,7 @@ function pickPeople(root: HTMLElement): Promise<{ age: number; civ: Civ } | null
       + `${c === 'polynesiens' && mahinaIsNew() ? newTag() : ''}<i class="civTick" aria-hidden="true">${ic('check', 18, 3)}</i></button>`).join('');
     const { ov, close } = menuPop(root, 'civPick', 'tutoriel', tr('Votre peuple'),
       `<p class="hint">${tr('Chaque peuple bâtit à sa façon. Le choix vaut pour toute la partie.')}</p><div class="civCards" role="radiogroup" aria-label="${tr('Votre peuple')}">${cards}</div>`
-      + `<div class="popFoot"><button type="button" class="active" data-ok>${ic('play', 15, 2)}${tr('Jouer')}</button></div>`, () => resolve(got));
+      + `<div class="popFoot"><button type="button" class="active" data-ok>${ic('play', 15, 2)}${tr(next ? 'Continuer' : 'Jouer')}</button></div>`, () => resolve(got));
     const btns = [...ov.querySelectorAll<HTMLButtonElement>('.civCard')];
     const go = () => { got = { age: 0, civ }; close(); };
     const pick = (b: HTMLButtonElement, focus = false) => {
