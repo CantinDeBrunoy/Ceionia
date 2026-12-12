@@ -661,6 +661,183 @@ const fightBenchGeo = () => geo('fbench', (p) => {
   p.box(0.26, 0.016, 0.06, 0, 0.045, 0, 0x9a7452); for (const s of [-1, 1]) p.box(0.02, 0.045, 0.05, s * 0.11, 0, 0, 0x6f5640);
   p.cyl(0.018, 0.024, 0.07, 7, 0.17, 0, 0.01, 0xb8673e); p.cyl(0.008, 0.018, 0.02, 7, 0.17, 0.07, 0.01, 0xb8673e);
 });
+// ---------------- Les accessoires des Mahina (les missions racontées autrement, lot 1 du 12 déc. 2026) ----------------
+const THATCH = 0xc9a96a, THATCH_DARK = 0xa8884e, MH_WOOD = 0x7a5236, MH_WOOD_DARK = 0x5a3a26, TAPA_CREAM = 0xeadcc0, TAPA_BROWN = 0x7a4a2a;
+const MH_BASALT = 0x3e3f46, MH_BASALT_MID = 0x4e4f57, MH_BASALT_LIGHT = 0x63646c, MOSS_TOP = 0x5f8a34;
+const KAVA_ROOT = 0xb89a78, GOURD = 0xb0a052, GOURD_DARK = 0x8a7a3a, COCO_GREEN = 0x6a7a2e, PALM_TRUNK = 0x8c7a60, FROND = 0x5c9a3a, FROND_DARK = 0x4a8030;
+/** Un fare : plancher sur pierres, quatre poteaux, toit de pandanus à quatre pans, paroi tressée au fond ; entrée vers +z */
+const fareGeo = () => geo('mh:fare', (p) => {
+  p.box(0.34, 0.03, 0.28, 0, 0, 0, 0x8d877c);
+  p.box(0.32, 0.012, 0.26, 0, 0.03, 0, 0xc8a878);
+  for (const [x, z] of [[-0.15, -0.12], [0.15, -0.12], [-0.15, 0.12], [0.15, 0.12]]) p.box(0.022, 0.15, 0.022, x, 0.04, z, MH_WOOD);
+  p.box(0.3, 0.13, 0.014, 0, 0.04, -0.12, THATCH_DARK);
+  for (let i = 0; i < 5; i++) p.box(0.3, 0.006, 0.016, 0, 0.06 + i * 0.024, -0.118, i % 2 ? THATCH : 0x9a7a44);
+  p.pyramid(0.44, 0.2, 0.38, 0, 0.19, 0, THATCH);
+  p.cone(0.012, 0.06, 4, 0, 0.38, 0, MH_WOOD_DARK);
+});
+/** Le fare du kava : une grande maison de réunion ouverte sur sa terrasse de pierre, poteaux sculptés, toit de pandanus, nattes */
+const kavaFareGeo = () => geo('mh:kavafare', (p) => {
+  p.box(0.5, 0.045, 0.38, 0, 0, 0, 0x8d877c);
+  for (let i = 0; i < 8; i++) p.sphere(0.03, -0.24 + i * 0.068, 0.02, 0.19, i % 2 ? 0x7d7a74 : 0x9a958c, 0, 0.7);
+  p.box(0.46, 0.008, 0.34, 0, 0.045, 0, 0xc8a878);
+  for (let i = 0; i < 3; i++) p.box(0.12, 0.004, 0.2, -0.13 + i * 0.13, 0.053, 0, i % 2 ? TAPA_CREAM : 0xd8c49a);
+  for (let i = 0; i < 3; i++) p.box(0.1, 0.005, 0.01, -0.13 + i * 0.13, 0.055, 0.06, TAPA_BROWN);
+  for (const [x, z] of [[-0.22, -0.16], [0, -0.16], [0.22, -0.16], [-0.22, 0.16], [0, 0.16], [0.22, 0.16]]) {
+    p.box(0.026, 0.2, 0.026, x, 0.05, z, MH_WOOD);
+    p.box(0.03, 0.02, 0.03, x, 0.12, z, 0xa83a2a);
+  }
+  p.pyramid(0.62, 0.26, 0.5, 0, 0.25, 0, THATCH);
+  p.pyramid(0.56, 0.02, 0.44, 0, 0.245, 0, THATCH_DARK);
+  p.cone(0.016, 0.08, 4, 0, 0.49, 0, MH_WOOD_DARK); p.sphere(0.014, 0, 0.575, 0, 0xc8443a);
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + Math.PI / 4; p.box(0.022, 0.03, 0.022, Math.cos(a) * 0.3, 0.23, Math.sin(a) * 0.24, MH_WOOD_DARK); }
+});
+/** Le tanoa : le grand bol à kava sur ses pieds, le kava couleur de boue, la coupe de coco, la corde de bourre à cauris */
+const tanoaGeo = () => geo('mh:tanoa', (p) => {
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; p.box(0.016, 0.04, 0.016, Math.cos(a) * 0.06, 0, Math.sin(a) * 0.06, MH_WOOD_DARK); }
+  p.cyl(0.1, 0.05, 0.05, 12, 0, 0.035, 0, MH_WOOD);
+  p.add(new THREE.TorusGeometry(0.098, 0.008, 4, 14).rotateX(Math.PI / 2), 0, 0.085, 0, MH_WOOD_DARK);
+  p.cyl(0.088, 0.088, 0.004, 12, 0, 0.085, 0, 0xc2ad86);
+  p.box(0.008, 0.008, 0.1, 0.1, 0.06, 0.04, 0xa08058, 0.3);
+  for (let i = 0; i < 3; i++) p.sphere(0.009, 0.11 + i * 0.012, 0.055, 0.08 + i * 0.016, 0xf4efe2, 0, 0.7);
+  p.add(new THREE.SphereGeometry(0.03, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), -0.14, 0.03, 0.05, 0x5a4026);
+  p.cyl(0.028, 0.028, 0.003, 8, -0.14, 0.028, 0.05, 0x9a8466);
+});
+/** Les racines de kava en tas, le pilon et son mortier de pierre */
+const kavaRootsGeo = () => geo('mh:kavaroots', (p) => {
+  // (des souches noueuses : un gros nœud et ses racines tordues)
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.25, x = Math.cos(a) * 0.04, z = Math.sin(a) * 0.04;
+    p.add(new THREE.IcosahedronGeometry(0.03, 0).scale(1, 0.75, 1), x, 0.022 + (i % 2) * 0.02, z, i % 2 ? KAVA_ROOT : 0x8a6a4a);
+    for (let k = 0; k < 3; k++) p.add(new THREE.CylinderGeometry(0.005, 0.01, 0.07, 4).rotateZ(Math.PI / 2 - 0.5), x + Math.cos(a + k * 2) * 0.03, 0.02, z + Math.sin(a + k * 2) * 0.03, 0x9a7a58, a + k * 2);
+  }
+  for (let i = 0; i < 5; i++) p.sphere(0.012, 0.05 - i * 0.025, 0.07, 0.06, 0xd8c8a8, 0, 0.6);
+  p.cyl(0.04, 0.045, 0.04, 8, 0.13, 0, 0.02, MH_BASALT_MID);
+  p.cyl(0.03, 0.03, 0.004, 8, 0.13, 0.04, 0.02, 0x9a8466);
+  p.add(new THREE.CylinderGeometry(0.01, 0.014, 0.1, 6), 0.13, 0.08, 0.02, MH_BASALT_LIGHT, 0, false, 0.3);
+});
+/** Un plant de kava : tiges noueuses en touffe, grandes feuilles en cœur */
+const kavaPlantGeo = () => geo('mh:kavaplant', (p) => {
+  for (let k = 0; k < 4; k++) {
+    const a = k * 1.6, lean = 0.18, h = 0.3 + (k % 2) * 0.08;
+    p.add(new THREE.CylinderGeometry(0.008, 0.012, h, 5).translate(0, h / 2, 0), Math.cos(a) * 0.02, 0, Math.sin(a) * 0.02, 0x4a7a34, 0, false, Math.cos(a) * lean, -Math.sin(a) * lean);
+    for (let j = 1; j < 4; j++) {
+      const y = (h * j) / 4, x = Math.cos(a) * (0.02 + lean * y), z = Math.sin(a) * (0.02 + lean * y);
+      p.box(0.016, 0.008, 0.016, x, y, z, 0x2e5a26);
+      p.add(new THREE.ConeGeometry(0.034, 0.06, 4).scale(1, 1, 0.2).rotateX(-1.1).translate(0, 0, 0.03), x, y, z, j % 2 ? 0x4f8a3e : 0x5c9a46, a + j * 2.1);
+    }
+  }
+});
+/** Le cocotier qu'on saigne : tronc penché à anneaux, couronne de palmes, régime de cocos, calebasse pendue sous la couronne */
+const tappedPalmGeo = () => geo('mh:tappedpalm', (p) => {
+  let x = 0, y = 0;
+  for (let k = 0; k < 8; k++) {
+    const h = 0.1, r = 0.04 - k * 0.002;
+    p.cyl(r, r + 0.004, h, 7, x, y, 0, k % 2 ? PALM_TRUNK : 0x7a6a52);
+    x += 0.012 + k * 0.002; y += h;
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2, droop = 0.35 + (i % 3) * 0.15;
+    p.add(new THREE.BoxGeometry(0.3, 0.008, 0.06).translate(0.15, 0, 0).rotateZ(-droop), x, y + 0.02, 0, i % 2 ? FROND : FROND_DARK, -a);
+  }
+  for (let i = 0; i < 5; i++) p.sphere(0.028, x + Math.cos(i * 1.3) * 0.05, y - 0.03 - (i % 2) * 0.02, Math.sin(i * 1.3) * 0.05, COCO_GREEN);
+  p.box(0.004, 0.06, 0.004, x + 0.05, y - 0.09, 0.03, 0x8a7a5a);
+  p.sphere(0.03, x + 0.05, y - 0.12, 0.03, GOURD, 0, 1.2);
+  p.cyl(0.008, 0.012, 0.03, 5, x + 0.05, y - 0.095, 0.03, GOURD_DARK);
+  for (const yy of [0.18, 0.38, 0.58]) p.add(new THREE.TorusGeometry(0.05, 0.004, 3, 10).rotateX(Math.PI / 2), yy * 0.09 + 0.01, yy, 0, 0x6a5a3a);
+});
+/** Un jeune cocotier (l'arbre de la sève, côté plaine) */
+const youngPalmGeo = () => geo('mh:youngpalm', (p) => {
+  for (let k = 0; k < 4; k++) p.cyl(0.03, 0.034, 0.09, 6, k * 0.01, k * 0.09, 0, k % 2 ? PALM_TRUNK : 0x7a6a52);
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; p.add(new THREE.BoxGeometry(0.22, 0.008, 0.05).translate(0.11, 0, 0).rotateZ(-0.4), 0.04, 0.37, 0, i % 2 ? FROND : FROND_DARK, -a); }
+  for (let i = 0; i < 4; i++) p.sphere(0.024, 0.04 + Math.cos(i * 1.6) * 0.04, 0.34, Math.sin(i * 1.6) * 0.04, COCO_GREEN);
+});
+/** Les calebasses où coule la sève */
+const gourdsGeo = () => geo('mh:gourds', (p) => {
+  for (const [x, z, s] of [[0, 0, 1], [0.08, 0.04, 0.8], [-0.06, 0.06, 0.75]] as number[][]) {
+    p.sphere(0.05 * s, x, 0.045 * s, z, s < 0.9 ? GOURD_DARK : GOURD, 0, 1.1);
+    p.cyl(0.015 * s, 0.022 * s, 0.05 * s, 6, x, 0.09 * s, z, GOURD_DARK);
+  }
+  p.box(0.12, 0.006, 0.12, 0.01, 0, 0.03, 0xb89a5a);
+});
+/** La carrière de basalte : un front d'orgues de basalte dressées, quelques colonnes tombées et taillées, les éclats ; vers +z */
+const quarryGeo = () => geo('mh:quarry', (p) => {
+  for (let i = 0; i < 11; i++) {
+    const x = -0.25 + i * 0.05, row = i % 2, h = 0.22 + 0.16 * Math.sin(i * 1.7 + 0.5) ** 2 - row * 0.05, z = -0.12 + row * 0.05;
+    p.cyl(0.03, 0.03, h, 6, x, 0, z, [MH_BASALT, MH_BASALT_MID, MH_BASALT_LIGHT][i % 3]);
+    p.cyl(0.031, 0.031, 0.01, 6, x, h, z, i % 3 ? MOSS_TOP : MH_BASALT_LIGHT);
+  }
+  for (let i = 0; i < 6; i++) p.cyl(0.032, 0.032, 0.32 - i * 0.03, 6, -0.22 + i * 0.09, 0, -0.2, MH_BASALT);
+  for (const [x, z, a] of [[-0.12, 0.1, 0.4], [0.06, 0.13, -0.3], [0.2, 0.06, 1.2]] as number[][]) p.add(new THREE.CylinderGeometry(0.028, 0.028, 0.16, 6).rotateZ(Math.PI / 2), x, 0.028, z, MH_BASALT_MID, a);
+  for (let i = 0; i < 8; i++) p.add(new THREE.IcosahedronGeometry(0.018 + (i % 3) * 0.008, 0).scale(1, 0.6, 1), -0.24 + i * 0.065, 0.008, 0.05 + (i % 2) * 0.08, i % 2 ? MH_BASALT_LIGHT : MH_BASALT_MID);
+  for (const s of [-1, 1]) p.sphere(0.06, s * 0.3, 0.02, -0.14, 0x4f8a3e, 0, 0.8);
+});
+/** Le traîneau de bois : deux patins relevés devant, plateau de lattes, corde de bourre, deux rondins pour le faire rouler */
+const sledgeGeo = () => geo('mh:sledge', (p) => {
+  for (const s of [-1, 1]) { p.box(0.016, 0.016, 0.22, s * 0.055, 0.01, 0, MH_WOOD_DARK); p.add(new THREE.BoxGeometry(0.016, 0.016, 0.05), s * 0.055, 0.03, 0.12, MH_WOOD_DARK, 0, false, 0, -0.7); }
+  for (let k = 0; k < 6; k++) p.box(0.14, 0.01, 0.026, 0, 0.026, -0.09 + k * 0.035, k % 2 ? MH_WOOD : 0x8a6244);
+  p.box(0.006, 0.006, 0.2, 0, 0.034, 0.12, 0xa08058, 0, false, 0);
+  for (const z of [-0.06, 0.08]) p.add(new THREE.CylinderGeometry(0.014, 0.014, 0.18, 6).rotateZ(Math.PI / 2), 0, 0.007, z + 0.0, 0x9a7452);
+});
+/** Le tiki du vieux champion : grosse tête, grands yeux de nacre, bouche ouverte, les mains sur le ventre ; un collier de fleurs */
+const tikiGeo = () => geo('mh:tiki', (p) => {
+  p.box(0.07, 0.02, 0.07, 0, 0, 0, 0x8d877c);
+  p.box(0.05, 0.1, 0.045, 0, 0.02, 0, MH_WOOD);
+  for (const s of [-1, 1]) p.box(0.018, 0.018, 0.012, s * 0.015, 0.07, 0.024, MH_WOOD_DARK);
+  p.box(0.07, 0.08, 0.055, 0, 0.12, 0, MH_WOOD);
+  for (const s of [-1, 1]) { p.sphere(0.01, s * 0.017, 0.17, 0.024, 0xf2ece0, 0, 0.7); p.sphere(0.005, s * 0.017, 0.17, 0.031, 0x1e1a18); }
+  p.box(0.04, 0.012, 0.01, 0, 0.135, 0.028, 0x3a2418);
+  p.box(0.075, 0.012, 0.06, 0, 0.2, 0, MH_WOOD_DARK);
+  for (let i = 0; i < 7; i++) { const a = -0.9 + i * 0.3; p.sphere(0.009, Math.sin(a) * 0.035, 0.115, Math.cos(a) * 0.03, i % 2 ? 0xe0453c : 0xf2c640); }
+});
+/** Au bord du cercle de lutte : une natte de pandanus, des cocos verts ouverts et une calebasse d'eau */
+const lutteMatGeo = () => geo('mh:luttemat', (p) => {
+  for (let i = 0; i < 5; i++) p.box(0.06, 0.005, 0.12, -0.12 + i * 0.06, 0, 0, i % 2 ? 0xc8a868 : 0xd8bc80);
+  for (let i = 0; i < 3; i++) { p.sphere(0.022, 0.18 + i * 0.03, 0.02, 0.02 - i * 0.02, COCO_GREEN); p.cyl(0.012, 0.012, 0.003, 6, 0.18 + i * 0.03, 0.04, 0.02 - i * 0.02, 0xf2ece0); }
+  p.sphere(0.03, -0.19, 0.03, 0.02, GOURD, 0, 1.1); p.cyl(0.01, 0.014, 0.03, 6, -0.19, 0.055, 0.02, GOURD_DARK);
+});
+/** Le cercle de lutte des Mahina : sable ratissé, cerclé de blocs de corail blanc et de quelques torches de bambou */
+const luttePitGeo = () => geo('mh:luttepit', (p) => {
+  p.cyl(PIT_R + 0.04, PIT_R + 0.05, 0.012, 22, 0, 0, 0, 0xe6d6ac);
+  for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; p.add(new THREE.IcosahedronGeometry(0.022, 0).scale(1, 0.6, 1), Math.cos(a) * (PIT_R + 0.03), 0.012, Math.sin(a) * (PIT_R + 0.03), i % 2 ? 0xf2ede2 : 0xd8d0c0); }
+  for (const a of [0.8, 2.4, 3.9, 5.5]) { p.cyl(0.008, 0.01, 0.2, 5, Math.cos(a) * (PIT_R + 0.08), 0, Math.sin(a) * (PIT_R + 0.08), 0x9a8a4a); p.cyl(0.014, 0.01, 0.03, 5, Math.cos(a) * (PIT_R + 0.08), 0.2, Math.sin(a) * (PIT_R + 0.08), 0x4a3a2e); }
+});
+/** Les boutures de taro : des tiges coupées liées en bottes, leurs grandes feuilles en cœur, quelques bulbes */
+const taroGeo = () => geo('mh:taro', (p) => {
+  for (const [x, z, s] of [[0, 0, 1], [0.09, 0.03, 0.8], [-0.08, 0.05, 0.75], [0.02, -0.08, 0.7]] as number[][]) {
+    for (let k = 0; k < 3; k++) p.add(new THREE.CylinderGeometry(0.006, 0.008, 0.12 * s, 4).translate(0, 0.06 * s, 0), x + (k - 1) * 0.008, 0, z, 0x7aa04a, 0, false, (k - 1) * 0.25);
+    p.cyl(0.016 * s, 0.016 * s, 0.01, 6, x, 0.04 * s, z, 0xa08058);
+    // (la feuille en cœur, presque à plat, qui retombe au bout de sa tige)
+    for (let k = 0; k < 3; k++) p.add(new THREE.ConeGeometry(0.035 * s, 0.075 * s, 3).scale(1, 1, 0.15).translate(0, 0.0375 * s, 0).rotateX(Math.PI / 2 + 0.35), x, 0.12 * s, z, k % 2 ? 0x4f8a3e : 0x5c9a46, k * 2.1 + x * 9);
+    p.sphere(0.02 * s, x + 0.02, 0.012, z + 0.03, 0x8a6a5a, 0, 0.8);
+  }
+});
+/** Les paniers tressés pleins de bulbes de taro */
+const taroBasketsGeo = () => geo('mh:tarobaskets', (p) => {
+  for (const [x, z, s] of [[0, 0, 1], [0.1, 0.04, 0.85], [-0.08, 0.07, 0.9]] as number[][]) {
+    p.cyl(0.05 * s, 0.04 * s, 0.06 * s, 8, x, 0, z, 0xb89a5a);
+    p.add(new THREE.TorusGeometry(0.05 * s, 0.006, 3, 10).rotateX(Math.PI / 2), x, 0.06 * s, z, 0x9a7a44);
+    for (let i = 0; i < 4; i++) p.sphere(0.018 * s, x + Math.cos(i * 1.6) * 0.022 * s, 0.065 * s, z + Math.sin(i * 1.6) * 0.022 * s, 0x8a6a5a, 0, 0.85);
+  }
+});
+/** La natte de tapa où l'on échange : bandes crème et brunes, frise de losanges */
+const tapaMatGeo = () => geo('mh:tapamat', (p) => {
+  for (let i = 0; i < 6; i++) p.box(0.07, 0.006, 0.4, -0.175 + i * 0.07, 0.002, 0, i % 2 ? 0xd8c49a : TAPA_CREAM);
+  for (let i = 0; i < 6; i++) p.add(new THREE.BoxGeometry(0.03, 0.004, 0.03).rotateY(Math.PI / 4), -0.175 + i * 0.07, 0.008, 0.12, TAPA_BROWN);
+  for (const s of [-1, 1]) p.box(0.42, 0.005, 0.012, 0, 0.006, s * 0.18, TAPA_BROWN);
+});
+/** Les accessoires des Mahina, par nom (pour la planche et le test de leurs triangles) */
+export const MAHINA_SCENE_PROPS: Record<string, () => THREE.BufferGeometry> = {
+  fare: fareGeo, kavaFare: kavaFareGeo, tanoa: tanoaGeo, kavaRoots: kavaRootsGeo, kavaPlant: kavaPlantGeo, tappedPalm: tappedPalmGeo,
+  youngPalm: youngPalmGeo, gourds: gourdsGeo, quarry: quarryGeo, sledge: sledgeGeo, tiki: tikiGeo, lutteMat: lutteMatGeo, luttePit: luttePitGeo,
+  taro: taroGeo, taroBaskets: taroBasketsGeo, tapaMat: tapaMatGeo,
+};
+/** Leurs pendants européens, au même nom (pour la planche) */
+export const EUROPE_SCENE_PROPS: Record<string, () => THREE.BufferGeometry> = {
+  fare: hutGeo, kavaFare: chapelGeo, tanoa: kettleGeo, kavaRoots: barrelsGeo, kavaPlant: hopGeo, tappedPalm: oakGeo, youngPalm: sproutTreeGeo,
+  gourds: logHiveGeo, quarry: () => galleryGeo(false), sledge: cartGeo, tiki: hermGeo, lutteMat: fightBenchGeo, luttePit: () => fightPitGeo(false),
+  taro: potsGeo, taroBaskets: sacksGeo, tapaMat: blanketGeo,
+};
+
 const steamGeo = () => geo('steam', (p) => p.sphere(0.035, 0, 0, 0, 0xf4f4f2, 1));
 const smokeGeo = () => geo('smoke', (p) => p.sphere(0.04, 0, 0, 0, 0x8a8680, 1));
 const cloudGeo = () => geo('cloud', (p) => p.sphere(0.05, 0, 0, 0, 0xf2f0ec, 1));
@@ -1374,7 +1551,8 @@ export class ExpeditionScene {
     else if (kind === 'fish') this.spots = this.bankSpots(a.party.length);
     else if (kind === 'mine') {
       const [ux, uz] = this.uphill(cx, cz), [rx, rz] = this.near(cx + ux * 0.56, cz + uz * 0.56, cx, cz);
-      this.put(this.story === 'pass' ? copperGeo() : this.story === 'crater' ? meteorGeo() : rocksGeo(), rx, rz, 0);
+      // (les boutures de taro des Mahina, au col : les bottes de boutures au lieu du minerai)
+      this.put(this.story === 'pass' ? (mahina() && a.m.id === 'seeds' ? taroGeo() : copperGeo()) : this.story === 'crater' ? meteorGeo() : rocksGeo(), rx, rz, 0);
       if (this.story === 'pass') { const [qx, qz] = this.near(cx - 0.5, cz - 0.45, cx, cz); this.put(cairnGeo(), qx, qz, 0); }
       // le silex : un pan de falaise derrière le tas, face à l'équipe, même là où la pente est douce
       if (a.m.id === 'flint') { const [fx, fz] = this.near(cx + ux * 0.95, cz + uz * 0.95, cx, cz); this.put(cliffGeo(), fx, fz, Math.atan2(-ux, -uz)); }
@@ -1387,7 +1565,7 @@ export class ExpeditionScene {
         this.emits.push({ x: rx, y: this.world.surfaceAt(rx, rz) + 0.12, z: rz, kind: 'smoke', every: 0.5, t: 0 });
       }
       const [kx, kz] = this.near(cx - ux * 0.3 - uz * 0.45, cz - uz * 0.3 + ux * 0.45, cx, cz);
-      this.put(cartGeo(), kx, kz, 0.6);
+      this.put(mahina() ? sledgeGeo() : cartGeo(), kx, kz, 0.6);
       for (let i = 0; i < 4; i++) { const ang = i * 1.57 + 0.6; this.spots.push([rx + Math.cos(ang) * 0.26, rz + Math.sin(ang) * 0.26]); }
     } else if (kind === 'gather') {
       // les buissons de baies poussent en lisière : dans la clairière la plus proche, où l'on voit les cueilleurs
@@ -1399,11 +1577,11 @@ export class ExpeditionScene {
         const ang = i * 1.256 + 0.3, r = 0.55 + (i % 2) * 0.3;
         const [bx, bz] = this.near(gx + Math.cos(ang) * r, gz + Math.sin(ang) * r, gx, gz);
         if (!this.free(bx, bz)) continue;
-        this.put(this.story === 'hops' ? hopGeo() : this.story === 'pebbles' ? pebblesGeo() : bushGeo(), bx, bz, ang);
+        this.put(this.story === 'hops' ? (mahina() ? kavaPlantGeo() : hopGeo()) : this.story === 'pebbles' ? pebblesGeo() : bushGeo(), bx, bz, ang);
         this.spots.push([bx - Math.cos(ang) * 0.2, bz - Math.sin(ang) * 0.2]);
       }
       this.put(basketGeo(), gx, gz, 0);
-      this.basket = this.put(this.story === 'hops' ? hopConesGeo() : this.story === 'pebbles' ? flintsGeo() : berriesGeo(), gx, gz, 0);
+      this.basket = this.put(this.story === 'hops' ? (mahina() ? kavaRootsGeo() : hopConesGeo()) : this.story === 'pebbles' ? flintsGeo() : berriesGeo(), gx, gz, 0);
       this.basket.scale.setScalar(0.001);
     }
     if (this.story === 'build' || this.story === 'corral') {
@@ -1492,6 +1670,19 @@ export class ExpeditionScene {
       this.put(corralGeo(), x, z, 0);
       this.corral = [x, z];
       for (const b of this.beasts) b.speed = 0.34;
+    } else if ((st === 'smoke' || st === 'swarm') && mahina()) {
+      // (chez les Mahina, la sève du cocotier : pas d'abeilles. Le grand cocotier qu'on saigne, un grimpeur accroché au tronc,
+      // les calebasses de sève au pied ; dans la plaine, un jeune cocotier et ses calebasses)
+      const [ox, oz] = this.clearing(cx, cz, 0.6), [tx, tz] = this.near(ox + 0.35, oz - 0.3, ox, oz);
+      this.put(st === 'smoke' ? tappedPalmGeo() : youngPalmGeo(), tx, tz, 0);
+      if (st === 'smoke') {
+        const climber = this.npc('villager', age, tx + 0.07, tz + 0.05, Math.PI * 0.75, 'work');
+        climber.folk.root.position.y += 0.38;
+      }
+      const [hx, hz] = this.near(ox - 0.35, oz + 0.3, ox, oz);
+      this.grows.push({ obj: this.put(gourdsGeo(), hx, hz, 0), from: 0.001, to: 1 });
+      for (let i = 0; i < 4; i++) { const ang = i * 1.57 + 0.4; this.spots.push(this.near(tx + Math.cos(ang) * 0.32, tz + Math.sin(ang) * 0.32, ox, oz)); }
+      this.focus = [tx, tz];
     } else if (st === 'smoke' || st === 'swarm') {
       // le vieux chêne enfumé ou l'arbre où l'essaim s'est posé, en lisière (pas caché sous la forêt) ; les abeilles tournent autour
       const [ox, oz] = this.clearing(cx, cz, 0.6), [tx, tz] = this.near(ox + 0.35, oz - 0.3, ox, oz), ty = y(tx, tz);
@@ -1515,14 +1706,15 @@ export class ExpeditionScene {
       this.focus = [tx, tz];
     } else if (st === 'trade') {
       // chez les voisins (ou les mineurs nomades) : une natte, nos marchandises qui partent, les leurs qui arrivent au chariot
-      const nomads = a.m.id === 'mine';
-      this.put(blanketGeo(), cx, cz, 0);
-      this.grows.push({ obj: this.put(nomads ? foodGeo() : potsGeo(), cx - 0.08, cz, 0), from: 1, to: 0.15 });
+      // (chez les Mahina : la natte de tapa, les bottes de taro, les paniers de bulbes, le traîneau, les fare ; pas de nomades)
+      const nomads = a.m.id === 'mine', mh = mahina();
+      this.put(mh ? tapaMatGeo() : blanketGeo(), cx, cz, 0);
+      this.grows.push({ obj: this.put(nomads ? foodGeo() : mh ? taroGeo() : potsGeo(), cx - 0.08, cz, 0), from: 1, to: 0.15 });
       const [kx, kz] = this.near(cx - 0.6, cz - 0.15, cx, cz);
-      this.put(cartGeo(), kx, kz, 0.4);
-      this.grows.push({ obj: this.put(nomads ? rocksGeo() : sacksGeo(), kx + 0.05, kz + 0.25, 0), from: 0.001, to: 1 });
-      for (const [dx, dz] of [[0.78, -0.4], [0.72, 0.42]]) { const [hx, hz] = this.near(cx + dx, cz + dz, cx, cz); this.put(nomads ? yurtGeo() : hutGeo(), hx, hz, Math.atan2(cx - hx, cz - hz)); }
-      const people: FolkRole[] = nomads ? ['nomad', 'drummer'] : ['villager', 'villager'];
+      this.put(mh ? sledgeGeo() : cartGeo(), kx, kz, 0.4);
+      this.grows.push({ obj: this.put(nomads ? rocksGeo() : mh ? taroBasketsGeo() : sacksGeo(), kx + 0.05, kz + 0.25, 0), from: 0.001, to: 1 });
+      for (const [dx, dz] of [[0.78, -0.4], [0.72, 0.42]]) { const [hx, hz] = this.near(cx + dx, cz + dz, cx, cz); this.put(mh ? fareGeo() : nomads ? yurtGeo() : hutGeo(), hx, hz, Math.atan2(cx - hx, cz - hz)); }
+      const people: FolkRole[] = nomads && !mh ? ['nomad', 'drummer'] : nomads ? ['villager', 'drummer'] : ['villager', 'villager'];
       people.forEach((m, i) => this.npc(m, age, cx + 0.28, cz + (i ? 0.14 : -0.12), -Math.PI / 2, 'talk'));
       this.spots.push([cx - 0.24, cz - 0.08], [cx - 0.24, cz + 0.1], [kx + 0.15, kz + 0.12]);
       this.focus = [cx + 0.28, cz];
@@ -1530,13 +1722,15 @@ export class ExpeditionScene {
       // le cercle de sable (un ring dès l'âge industriel), sur le replat le plus plat ; deux par deux, ils y boxent à tour de rôle
       // sous l'œil du vieux champion, les autres crient autour ; la stèle, le banc et l'amphore au bord
       const ring = a.age >= 3, [px, pz] = this.flatSpot(cx, cz, PIT_R + 0.08), [, hi] = this.relief(px, pz, PIT_R + 0.05), py = hi + 0.002;
-      this.put(fightPitGeo(ring), px, pz, 0).position.y = py;
+      // (chez les Mahina, avant le ring : le cercle de sable bordé de corail, le tiki du vieux champion, la natte au bord)
+      const mh = mahina();
+      this.put(mh && !ring ? luttePitGeo() : fightPitGeo(ring), px, pz, 0).position.y = py;
       this.pit = { x: px, z: pz, y: py + (ring ? 0.058 : 0.012), in: new Set() };
       const [hx, hz] = this.near(px - PIT_R - 0.2, pz - 0.18, cx, cz);
-      this.put(hermGeo(), hx, hz, Math.PI / 2);
+      this.put(mh ? tikiGeo() : hermGeo(), hx, hz, Math.PI / 2);
       const [bx, bz] = this.near(px + 0.05, pz - PIT_R - 0.22, cx, cz);
-      this.put(fightBenchGeo(), bx, bz, 0);
-      this.npc('sage', age, px - PIT_R - 0.12, pz + 0.05, Math.PI / 2, 'talk');
+      this.put(mh ? lutteMatGeo() : fightBenchGeo(), bx, bz, 0);
+      this.npc(mh ? 'villager' : 'sage', age, px - PIT_R - 0.12, pz + 0.05, Math.PI / 2, 'talk');
       // quelques curieux venus voir
       for (const [ang, r] of [[0.5, 0.62], [2.4, 0.66], [3.9, 0.6]]) {
         const [x, z] = this.near(px + Math.cos(ang) * r, pz + Math.sin(ang) * r, cx, cz);
@@ -1581,15 +1775,18 @@ export class ExpeditionScene {
       if (st !== 'gallery' && !real) { const [qx, qz] = this.clearing(mx, mz, 0.8); if (Math.hypot(qx - cx, qz - cz) > 0.5) [mx, mz] = [qx, qz]; }
       // (l'entrée bâtie : la bouche s'ouvre à 0,22 devant la butte ; les torches se plantent devant ses rochers)
       const face = Math.atan2(cx - mx, cz - mz), built = st !== 'gallery' && !real, lip = built ? 0.22 : 0.12, ahead = built ? 0.42 : 0.07, side = built ? 0.36 : 0.2;
-      if (st === 'gallery') this.put(galleryGeo(a.m.id === 'railway'), mx, mz, face);
+      // (la carrière de basalte des Mahina : un front d'orgues à ciel ouvert, sans galerie ni voie ; le traîneau fait la navette)
+      const quarry = st === 'gallery' && mahina() && a.m.id === 'mine';
+      if (quarry) this.put(quarryGeo(), mx, mz, face);
+      else if (st === 'gallery') this.put(galleryGeo(a.m.id === 'railway'), mx, mz, face);
       else if (built) this.put(caveMouthGeo(), mx, mz, face).scale.setScalar(1.6);
       if (st !== 'gallery') for (const s of [-1, 1]) { const tx = mx + Math.sin(face) * ahead + Math.cos(face) * s * side, tz = mz + Math.cos(face) * ahead - Math.sin(face) * s * side; this.put(stakeTorchGeo(), tx, tz, 0); this.flameAt(tx, y(tx, tz) + 0.26, tz, 0.6); }
       const found = st !== 'gallery';
       const hx = cx - Math.sin(face) * 0.3, hz = cz - Math.cos(face) * 0.3;
       this.grows.push({ obj: this.put(rocksGeo(), hx, hz, 0), from: 0.25, to: 1.1 });
       if (!found) {
-        for (let i = 0; i < 3; i++) { const t = 0.15 + i * 0.3, x = mx + (cx - mx) * t, z = mz + (cz - mz) * t; this.put(trackGeo(), x, z, face + Math.PI); }
-        this.cartRun = { obj: this.put(cartGeo(), mx, mz, face), a: [mx + Math.sin(face) * 0.12, mz + Math.cos(face) * 0.12], b: [hx + Math.sin(face) * 0.1, hz + Math.cos(face) * 0.1] };
+        if (!quarry) for (let i = 0; i < 3; i++) { const t = 0.15 + i * 0.3, x = mx + (cx - mx) * t, z = mz + (cz - mz) * t; this.put(trackGeo(), x, z, face + Math.PI); }
+        this.cartRun = { obj: this.put(quarry ? sledgeGeo() : cartGeo(), mx, mz, face), a: [mx + Math.sin(face) * 0.12, mz + Math.cos(face) * 0.12], b: [hx + Math.sin(face) * 0.1, hz + Math.cos(face) * 0.1] };
       }
       this.emits.push({ x: hx, y: y(hx, hz) + 0.1, z: hz, kind: 'puff', every: 0.7, t: 0 });
       this.mouth = { at: [mx + Math.sin(face) * lip, mz + Math.cos(face) * lip], heap: [hx, hz] };
@@ -1677,14 +1874,18 @@ export class ExpeditionScene {
       this.focus = [cx + 0.22, cz];
     } else if (st === 'abbey') {
       // la chapelle de l'abbaye, le frère qui touille sa cuve fumante, les tonneaux ; l'équipe écoute et goûte
-      const [ax, az] = this.near(cx + 0.75, cz, cx, cz);
-      this.put(chapelGeo(), ax, az, Math.PI);
+      // (chez les Mahina, le maître du kava : le fare de réunion, le grand bol sur ses pieds, les racines et le pilon ; un ancien
+      // à la place du moine, ni feu ni vapeur)
+      const mh = mahina(), [ax, az] = this.near(cx + 0.75, cz, cx, cz);
+      this.put(mh ? kavaFareGeo() : chapelGeo(), ax, az, Math.PI);
       const kx = cx + 0.25, kz = cz;
-      this.put(kettleGeo(), kx, kz, Math.PI / 2);
-      this.emits.push({ x: kx, y: y(kx, kz) + 0.14, z: kz, kind: 'steam', every: 0.3, t: 0 });
-      this.flameAt(kx, y(kx, kz) + 0.01, kz, 0.6);
-      this.monk = this.npc('monk', age, kx + 0.13, kz + 0.02, -Math.PI / 2, 'talk');
-      this.put(barrelsGeo(), cx + 0.42, cz + 0.32, 0);
+      this.put(mh ? tanoaGeo() : kettleGeo(), kx, kz, Math.PI / 2);
+      if (!mh) {
+        this.emits.push({ x: kx, y: y(kx, kz) + 0.14, z: kz, kind: 'steam', every: 0.3, t: 0 });
+        this.flameAt(kx, y(kx, kz) + 0.01, kz, 0.6);
+      }
+      this.monk = this.npc(mh ? 'villager' : 'monk', age, kx + 0.13, kz + 0.02, -Math.PI / 2, 'talk');
+      this.put(mh ? kavaRootsGeo() : barrelsGeo(), cx + 0.42, cz + 0.32, 0);
       this.focus = [kx, kz];
     } else if (st === 'stars') {
       // lunettes braquées vers le ciel, l'astronome ; des étoiles filantes passent au-dessus

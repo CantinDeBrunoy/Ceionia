@@ -5,6 +5,7 @@ import { AGES, KINDS, KindId } from '../src/build/catalog';
 import { getModel, type Model } from '../src/render/models';
 import { makeRider, makeDraftHorse } from '../src/render/riders';
 import { unitGeo } from '../src/render/emergency';
+import { MAHINA_SCENE_PROPS, EUROPE_SCENE_PROPS } from '../src/render/expeditionScenes';
 import { CIV_DONE, CIVS, MAHINA_AGES, MAHINA_NAMES, readCiv, setCiv } from '../src/civ';
 import { P0, P1, P2, P3, P4, P5, civTint } from '../src/render/models/civ-polynesiens';
 import { CIV_BLASON, CIV_EMBLEMS, CIV_SHAPES, DEFAULT_BLASON, EMBLEM_PATH, SHAPE_PATH, randomBlason, readBlason } from '../src/sim/blason';
@@ -158,6 +159,17 @@ describe('les Mahina : les modèles', () => {
       const own = getModel('harbor', a, { ...opts, small: true });
       expect(own.body.attributes.position.count, `port ${a}`).not.toBe(eu.body.attributes.position.count);
       expect(tris(own), `port ${a}`).toBeLessThanOrEqual(BUDGET[2]);
+    }
+  });
+
+  it('les scènes des missions racontées ont leurs accessoires mahina, chacun à la place d’un européen (lot 1)', () => {
+    expect(Object.keys(MAHINA_SCENE_PROPS).sort()).toEqual(Object.keys(EUROPE_SCENE_PROPS).sort());
+    for (const [k, make] of Object.entries(MAHINA_SCENE_PROPS)) {
+      const g = make(), eu = EUROPE_SCENE_PROPS[k]();
+      // (une géométrie colorée sommet par sommet : sans couleur, elle sort noire)
+      expect(g.attributes.color, k).toBeTruthy();
+      expect(g, k).not.toBe(eu);
+      expect(g.attributes.position.count / 3, k).toBeLessThan(1500);
     }
   });
 });
