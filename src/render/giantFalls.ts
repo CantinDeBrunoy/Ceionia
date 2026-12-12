@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash2, smoothstep, lerp } from '../core/rng';
+import { GIANT_R } from '../world/world';
 import { fernShape } from './treeShapes';
 import { paint, flat, clump, limb, knob } from './giantShapes';
 
@@ -18,8 +19,14 @@ import { paint, flat, clump, limb, knob } from './giantShapes';
 
 const TAU = Math.PI * 2;
 
+
 /** Hauteur de la falaise au droit de la chute (le camphrier en fait 6,5 avec sa couronne) */
 export const CLIFF_H = 3.3;
+/**
+ * La chute des Mahina (pas celle des Septi, dans un lac) : une falaise moins haute, adossée à une colline boisée qui redescend
+ * jusqu'à l'herbe (retour de l'auteur, 12 déc. 2026 : la falaise seule, posée dans une prairie plate, sortait de nulle part)
+ */
+export const HILL_K = 0.72;
 /** Rayon du pied de la falaise (sa première rangée de colonnes), demi-ouverture de son arc autour de l'arrière */
 const CLIFF_R = 1.75, ARC = 1.42;
 /** Le bassin : son centre (en arrière du centre, vers la falaise) et son rayon */
@@ -108,7 +115,8 @@ export function giantFallsGeo(ground: (x: number, z: number) => number, gap: num
     { r: CLIFF_R + 1.26, k: 0.72 },
     { r: CLIFF_R + 1.52, k: 0.4 },
   ];
-  const topAt = (d: number) => CLIFF_H * (1 - 0.6 * smoothstep(0.45, ARC, Math.abs(d))) - 0.24 * (1 - smoothstep(0.06, 0.2, Math.abs(d)));
+  const hk = lake ? 1 : HILL_K;
+  const topAt = (d: number) => hk * CLIFF_H * (1 - 0.6 * smoothstep(0.45, ARC, Math.abs(d))) - 0.24 * (1 - smoothstep(0.06, 0.2, Math.abs(d)));
   ROWS.forEach((row, ri) => {
     const n = Math.round((2 * ARC * row.r) / 0.34);
     for (let i = 0; i <= n; i++) {
@@ -140,12 +148,55 @@ export function giantFallsGeo(ground: (x: number, z: number) => number, gap: num
     rock.push(paint(flat(new THREE.IcosahedronGeometry(1, 0).scale(s, topAt(d) * 0.55, s * 0.8).rotateY(a).translate(x, ground(x, z), z)), (_x, _y, _z, ny, f) => (ny > 0.3 ? (hash2(f, i, 15) < 0.6 ? MOSS_DARK : MOSS) : BASALT_DARK)));
   }
 
+  const hillPalms: [THREE.Vector3, number, number, number][] = [];
+  /** le haut de la rivière, dans l'encoche de la falaise */
+  const riverY = topAt(0) - 0.02;
+  if (!lake) {
+    // la colline : un dôme moussu derrière les orgues, qui redescend jusqu'au sol (et s'enfonce dans une vraie pente de l'île),
+    // creusé d'une rigole où coule la rivière ; de la jungle et des cocotiers dessus
+    const UC = -2.45, RU = 1.42, RW = 2.5, H = topAt(0) * 1.02, g0 = ground(at(UC, 0).x, at(UC, 0).z);
+    /** la hauteur de la colline à la distance r (0 au sommet, 1 au pied) : un haut arrondi, un pied qui s'étale en pente douce */
+    const prof = (r: number) => H * (1 - smoothstep(0.3, 1, r));
+    const dome = new THREE.SphereGeometry(1, 28, 7, 0, TAU, 0, Math.PI / 2), pa = dome.attributes.position;
+    for (let k = 0; k < pa.count; k++) {
+      const u = UC + pa.getZ(k) * RU, w = pa.getX(k) * RW, q = at(u, w), y = pa.getY(k);
+      let h = y > 0.02 ? g0 + prof(Math.sqrt(Math.max(0, 1 - y * y))) : ground(q.x, q.z) - 0.1;
+      // (la rigole : sous la rivière, du flanc de la colline jusqu'à l'encoche)
+      if (y > 0.02 && u > -3.35 && Math.abs(w) < 0.6) h = Math.min(h, riverY - 0.08);
+      pa.setXYZ(k, q.x, h + 0.04 * Math.sin(k * 1.7), q.z);
+    }
+    rock.push(paint(flat(dome), (_x, cy, _z, ny, f) => (ny < 0.25 && cy > g0 + 0.6 ? (hash2(f, 3, 19) < 0.5 ? BASALT_DARK : BASALT) : hash2(f, 5, 21) < 0.55 ? MOSS : MOSS_DARK)));
+    // la source : des pierres mouillées autour de l'eau qui sort du flanc
+    for (let i = 0; i < 4; i++) {
+      const p = at(-3.3 + 0.08 * (i % 2), (i - 1.5) * 0.28, riverY + 0.02), s2 = 0.16 + 0.06 * hash2(i, seed, 307);
+      rock.push(paint(flat(new THREE.IcosahedronGeometry(s2, 0).scale(1, 0.7, 1).rotateY(i * 1.3).translate(p.x, p.y, p.z)), (_x, _y, _z, ny) => (ny > 0.4 ? MOSS_DARK : WET)));
+    }
+    for (let i = 0; i < 26; i++) {
+      const t = hash2(i, seed, 301) * TAU, r = 0.25 + 0.7 * Math.sqrt(hash2(i, seed, 303));
+      const uu = Math.cos(t) * r, ww = Math.sin(t) * r;
+      if (UC + uu * RU > -1.9 && Math.abs(ww * RW) < 1.0) continue;
+      if (Math.abs(ww * RW) < 0.7) continue;
+      const q = at(UC + uu * RU, ww * RW), y = g0 + prof(r), sz = 0.4 + 0.3 * hash2(i, seed, 305);
+      // (dans l'emprise du grand arbre)
+      if (Math.hypot(q.x, q.z) + sz * 1.25 > GIANT_R + 0.5) continue;
+      greens[i % 4].push(clump(sz * 1.2, sz * 0.8, q.x, Math.max(y, ground(q.x, q.z)) + sz * 0.2, q.z, i * 2.3 + seed));
+    }
+    for (const [uu, ww, h, k] of [[0.1, -0.38, 1.5, 11], [0.25, 0.36, 1.35, 12], [-0.3, 0.3, 1.6, 13]] as [number, number, number, number][]) {
+      const r = Math.hypot(uu, ww), q = at(UC + uu * RU, ww * RW);
+      q.y = Math.max(g0 + prof(r), ground(q.x, q.z));
+      hillPalms.push([q, h, gap + k, k]);
+    }
+  }
+
   // ---- l'eau ----
-  const lipU = -(CLIFF_R + 0.32 - 0.19), topY = topAt(0) - 0.02, poolY = lake ? 0.04 : ground(at(POOL_U, 0).x, at(POOL_U, 0).z) + 0.05;
+  const lipU = -(CLIFF_R + 0.32 - 0.19), topY = riverY, poolY = lake ? 0.04 : ground(at(POOL_U, 0).x, at(POOL_U, 0).z) + 0.05;
   // la rivière du dessus, dans l'encoche, qui arrive de l'arrière
   {
-    const pts = [at(-3.2, 0.05, topY + 0.04), at(-2.6, -0.04, topY + 0.02), at(-2.1, 0.02, topY + 0.01), at(lipU - 0.04, 0, topY)];
-    falls.push(ribbon(pts, [0.26, 0.32, 0.36, 0.42], side, 2));
+    // (adossée à une vraie pente de l'île, elle la descend d'abord : elle suit le sol tant qu'il est plus haut que l'encoche)
+    const over = (u: number, w: number, dy: number) => { const p = at(u, w); p.y = lake ? topY + dy : Math.max(topY + dy, ground(p.x, p.z) + 0.05); return p; };
+    const pts = [over(-3.2, 0.05, 0.04), over(-2.6, -0.04, 0.02), over(-2.1, 0.02, 0.01), at(lipU - 0.04, 0, topY)], ws = [0.26, 0.32, 0.36, 0.42];
+    if (!lake && ground(at(-3.75, 0).x, at(-3.75, 0).z) + 0.05 > topY + 0.1) { pts.unshift(over(-3.75, -0.06, 0.06)); ws.unshift(0.22); }
+    falls.push(ribbon(pts, ws, side, 2));
   }
   // le grand voile : il passe la lèvre, s'écarte un peu de la paroi, s'élargit en tombant
   {
@@ -280,6 +331,7 @@ export function giantFallsGeo(ground: (x: number, z: number) => number, gap: num
     if (c !== TIARE) rock.push(paint(flat(new THREE.OctahedronGeometry(s * 0.35, 0).translate(p.x, p.y + s * 0.4, p.z)), () => HEART));
   };
 
+  for (const [q, h, t, k] of hillPalms) palm(q, h, t, k);
   // fougères arborescentes : de part et d'autre du bassin, et sur la falaise
   const fernSpots: [number, number, number][] = [[-0.6, -2.05, 1.55], [-0.2, 2.15, 1.9], [0.45, -1.75, 1.25], [-1.3, 2.0, 1.4], [-1.25, -2.15, 1.7]];
   fernSpots.forEach(([u, w, h], i) => treeFern(gAt(u, w, -0.02), h, i));

@@ -2,11 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { World, N, setMapSize, VEG_FOREST, VEG_GIANT, GIANT_R, BIOME_TEMPERATE, BIOME_TAIGA } from '../src/world/world';
 import { newWorld } from '../src/world/mapgen';
 import { GEN } from '../src/world/continent';
-import { placeGiantTree, villageHome, giantCenter, GIANT_FAR } from '../src/world/giantTree';
+import { placeGiantTree, villageHome, giantCenter, giantUphill, GIANT_FAR } from '../src/world/giantTree';
+import { HIGH_ISLE } from '../src/world/highIsland';
 import { sculpt } from '../src/world/terraform';
 import { KINDS } from '../src/build/catalog';
 import { giantTreeGeo, damarisLook, DAMARIS_SKIN, DAMARIS_HAIR, GiantTreeView, DAMARIS_ID, GIANT_ID } from '../src/render/giantTree';
-import { giantFallsGeo, POOL_U, POOL_R, CLIFF_H } from '../src/render/giantFalls';
+import { giantFallsGeo, POOL_U, POOL_R, CLIFF_H, HILL_K } from '../src/render/giantFalls';
 import { seasonOf } from '../src/render/season';
 import { folkTraits } from '../src/render/folk';
 import { setCiv } from '../src/civ';
@@ -184,6 +185,16 @@ describe('la chute d’eau des Mahina, à la place du grand camphrier', () => {
     } finally { setCiv('europe'); }
   });
 
+  it('sur l’île de lagon, elle s’adosse à une pente de l’île (retour n° 12)', () => {
+    setMapSize(192);
+    for (const seed of [7, 555]) {
+      const w = new World();
+      newWorld(w, 3, seed, GEN, 'lagon', false, HIGH_ISLE);
+      const [cx, cz] = giantCenter(w)!;
+      expect(giantUphill(w, cx, cz).rise).toBeGreaterThan(0.4);
+    }
+  });
+
   it('elle tient dans l’emprise, plus légère que le camphrier, et le bassin laisse la place de Damaris', () => {
     const f = giantFallsGeo(() => 0, 0.4, 7), t = giantTreeGeo(() => 0, 0.4, 7);
     const all = (o: object) => Object.values(o).flat().filter((g): g is THREE.BufferGeometry => !!g && typeof g === 'object' && 'attributes' in g);
@@ -194,7 +205,7 @@ describe('la chute d’eau des Mahina, à la place du grand camphrier', () => {
       for (let i = 0; i < p.count; i++) expect(Math.hypot(p.getX(i), p.getZ(i))).toBeLessThanOrEqual(GIANT_R + 0.6);
     }
     f.rock.computeBoundingBox();
-    expect(f.rock.boundingBox!.max.y).toBeGreaterThan(CLIFF_H * 0.9);
+    expect(f.rock.boundingBox!.max.y).toBeGreaterThan(CLIFF_H * HILL_K * 0.9);
     // (Damaris s'assied le soir au bord du bassin, pas dedans ; elle joue devant, hors de l'eau)
     expect(f.seatR).toBeGreaterThan(POOL_U + POOL_R);
   });
