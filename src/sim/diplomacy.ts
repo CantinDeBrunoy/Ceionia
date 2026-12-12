@@ -9,6 +9,7 @@ import { newGames, readGames, BID_MISSION, type GamesState } from './islandGames
 import { RETIRED_ISLE } from './isleMissions';
 import { newSaga, readSaga, conflictAge, FIRST_CHAPTER, type SagaState } from './saga';
 import { isZoneKind, zoneKindOffered } from './concession';
+import { hiddenKind, hiddenMission } from './missionsMahina';
 
 /**
  * La diplomatie de l'archipel (voir `docs/diplomatie.md`) : les deux peuples des îles rivales, l'allié qu'on choisit parmi eux
@@ -265,6 +266,8 @@ export const allyPostReadyNow = (w: World) => w.sandbox || postReady(w);
 
 /** Une mission de la diplomatie est-elle proposée dans cette partie ? (les autres le sont toujours) */
 export function missionOffered(w: Pick<World, 'isles' | 'diplo' | 'exp'>, id: string): boolean {
+  // (les jongleurs du carrefour : seulement chez les Européens, `EUROPE_ONLY_MISSIONS`)
+  if (hiddenMission(id)) return false;
   if (!DIPLO_MISSIONS.has(id)) return true;
   if (!archipelagoOn(w)) return false;
   // (l'île des pirates : pas de paix avec les Écumeurs, ni émissaires ni ambassade, même réussis. Une seule voie, la guerre,
@@ -509,8 +512,10 @@ export function rivalPost(w: Pick<World, 'isles' | 'diplo'>): People | null {
 /** Les bâtiments de la diplomatie, et la mission qui les ouvre */
 export const DIPLO_KINDS: Partial<Record<KindId, string>> = { concord: 'truce' };
 
-/** Le bâtiment est-il proposé dans cette partie ? (le monument de la concorde : seulement sur la voie de la paix) */
+/** Le bâtiment est-il proposé dans cette partie ? (le monument de la concorde : seulement sur la voie de la paix, le cirque : pas chez les Mahina) */
 export function kindOffered(w: Pick<World, 'isles' | 'diplo' | 'exp'>, k: KindId) {
+  // le cirque : seulement chez les Européens (`EUROPE_ONLY_KINDS`)
+  if (hiddenKind(k)) return false;
   // les bâtiments des zones des îles (chantier C) : seulement sur leur voie (`sim/concession.ts`)
   if (isZoneKind(k)) return zoneKindOffered(w, k);
   // l'obélisque de la victoire : seulement la guerre gagnée (il n'a pas d'expédition qui l'ouvre, c'est la bataille)

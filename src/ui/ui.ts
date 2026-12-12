@@ -32,6 +32,7 @@ import { ExpEvent, RoadNeed, eventsOfChoice, optionOpen, roadNeeds } from '../si
 import { Railway, Train, isStation } from '../sim/railway';
 import type { RailEditState } from '../build/trackEdit';
 import { zoneLock, peacePerks } from '../sim/concession';
+import { hiddenKind } from '../sim/missionsMahina';
 import { isleName, kindOffered, allyPostReadyNow, allyPostWhyNow, boonsMatter, talkRisk, TALK_RISK } from '../sim/diplomacy';
 import { chapterShown } from '../sim/saga';
 import { peoplesView } from '../sim/peoples';
@@ -494,7 +495,7 @@ const RES_META: Record<Exclude<Resource, 'gold'>, { label: string; icon: string;
  * monuments de la diplomatie (arc de triomphe, ambassade, concorde) s'ouvrent à leur âge sans guerre ni paix, comme le reste
  * (retour de l'auteur, 20 nov. 2026) ; le comptoir reste à l'archipel, il ne se pose que chez l'allié
  */
-const offered = (w: World, k: KindId) => (w.sandbox ? k !== 'tradepost' || archipelagoOn(w) : kindOffered(w, k) && (k !== 'tradepost' || archipelagoOn(w)));
+const offered = (w: World, k: KindId) => (w.sandbox ? !hiddenKind(k) && (k !== 'tradepost' || archipelagoOn(w)) : kindOffered(w, k) && (k !== 'tradepost' || archipelagoOn(w)));
 
 /** « +1 emploi », « +3 emplois » */
 /** La consommation du village, par besoin, dans la carte d'un équipement survolé (`needUse`) */

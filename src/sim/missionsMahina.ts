@@ -479,6 +479,18 @@ export const MAHINA_PERKS: Record<string, string> = {
 /** La partie en cours est-elle mahina ? */
 export const mahina = () => currentCiv() === 'polynesiens';
 
+/**
+ * Ce qui reste aux Européens (décision de l'auteur, 12 déc. 2026) : la troupe de jongleurs du carrefour et son cirque. Dans
+ * une partie mahina, ni la mission ni le bâtiment ne sont proposés. Un cirque déjà bâti dans une ancienne partie reste, avec
+ * sa parade, et une équipe déjà en route revient
+ */
+export const EUROPE_ONLY_MISSIONS: ReadonlySet<string> = new Set(['fair']);
+export const EUROPE_ONLY_KINDS: ReadonlySet<string> = new Set(['circus']);
+/** Cette mission est-elle cachée au peuple joué ? */
+export const hiddenMission = (id: string) => mahina() && EUROPE_ONLY_MISSIONS.has(id);
+/** Ce bâtiment est-il caché au peuple joué ? */
+export const hiddenKind = (k: string) => mahina() && EUROPE_ONLY_KINDS.has(k);
+
 /** L'équivalent mahina de cette mission, si la partie est mahina et qu'elle en a un */
 export function civMission(id: string): CivMission | null {
   return mahina() ? MAHINA_TOLD[id] ?? null : null;
