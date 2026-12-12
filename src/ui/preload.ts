@@ -1,4 +1,4 @@
-import { dioSrc } from './dio';
+import { worldWayPic } from './ways';
 
 /**
  * Les images des fenêtres, chargées et décodées d'avance, au repos. Sans cela, la première ouverture d'une fenêtre (grand
@@ -15,8 +15,8 @@ export const POPUP_PICS = [
   './menu/popup/icone_options.webp',
 ];
 
-/** Les images des fenêtres qui s'ouvrent d'elles-mêmes, selon le peuple joué (le diorama de la caravelle a sa version mahina) */
-export const popupPics = () => [...POPUP_PICS, dioSrc('caravel')];
+/** Les images des fenêtres qui s'ouvrent d'elles-mêmes, selon le peuple joué (la caravelle, ou l'image des pirates d'une partie mahina) */
+export const popupPics = () => [...POPUP_PICS, worldWayPic()];
 
 /** Les images déjà demandées (gardées : le navigateur les garde en mémoire tant qu'on les tient) */
 const kept = new Map<string, HTMLImageElement>();

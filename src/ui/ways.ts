@@ -22,7 +22,9 @@ export interface ConflictWay { ally: People; badge: 'free' | 'wait' | 'taken'; b
  */
 export const pirateWay = () => isleKindFor({ civ: currentCiv() }) === 'pirates';
 /** L'illustration de cette voie : la caravelle, ou la pirogue d'une partie mahina */
-export const worldWayPic = () => dioSrc('caravel');
+/** L'image de la voie : la caravelle (la pirogue d'une partie mahina) ; à l'île des pirates, leur image (choix de l'auteur, 12 déc. 2026) */
+export const PIRATES_PIC = './ui/pirates-choix.webp';
+export const worldWayPic = () => (pirateWay() ? PIRATES_PIC : dioSrc('caravel'));
 
 /** Ce que dit chaque voie : son illustration, son nom, une phrase d'envie, ce qu'elle ouvre */
 const WAYS: Record<Way, { img: string; icon: string; title: string; pitch: string; gives: string[] }> = {

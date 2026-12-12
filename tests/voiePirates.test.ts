@@ -1,6 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { setCiv } from '../src/civ';
-import { pirateWay, waysHtml } from '../src/ui/ways';
+import { pirateWay, waysHtml, worldWayPic, PIRATES_PIC } from '../src/ui/ways';
+import { popupPics } from '../src/ui/preload';
+import { existsSync } from 'node:fs';
 import { tr, setLang } from '../src/i18n';
 import '../src/i18n/en';
 
@@ -48,5 +50,16 @@ describe('la voie des pirates', () => {
     }
     setCiv('polynesiens');
     expect(waysHtml(free as any)).toContain('Face the pirates');
+  });
+
+  it('l’image des pirates : sur la voie et dans le grand choix d’une partie mahina, chargée d’avance ; la caravelle ailleurs', () => {
+    expect(existsSync('public/ui/pirates-choix.webp')).toBe(true);
+    setCiv('polynesiens');
+    expect(worldWayPic()).toBe(PIRATES_PIC);
+    expect(waysHtml(free as any)).toContain(PIRATES_PIC);
+    expect(popupPics()).toContain(PIRATES_PIC);
+    setCiv('europe');
+    expect(worldWayPic()).not.toBe(PIRATES_PIC);
+    expect(popupPics()).not.toContain(PIRATES_PIC);
   });
 });
