@@ -15,6 +15,7 @@
  * l'a vue saccader en partie réelle, le 15 nov. 2026. Mesure en build de production : voir docs/grand-choix.md)
  */
 import type { Civ } from './civ';
+import { PIRATE_ISLE } from './world/archipelago';
 
 import { pirateTale } from './sim/tale';
 
@@ -41,22 +42,42 @@ export const VOY_FILM: VoyFilm = {
 /**
  * Le film des Mahina (scénario validé par l'auteur le 11 déc. 2026, prompts dans `.claude/prompts-video-mahina.md`) : une
  * grande pirogue double et trois va'a quittent le lagon à la voile, puis au crépuscule la navigatrice lit les étoiles avant
- * que la brume n'avale la flotte. Mêmes durées et même brume de fin que le film européen. Tant que ses fichiers manquent, le
+ * que la brume n'avale la flotte. Deux plans de 8 s collés à 7,5 s (15,5 s), la dernière demi-seconde fondue vers la brume (#dfe6e8). Tant que ses fichiers manquent, le
  * film européen joue (`voyFilmsFor`)
  */
 export const VOY_FILM_MAHINA: VoyFilm = {
   webm: './voyage/traversee-mahina.webm',
   mp4: './voyage/traversee-mahina.mp4',
-  dur: 19.5,
+  dur: 15.5,
   captions: [
     { at: 1.2, dur: 5.6, text: 'Les pirogues prennent la mer', sub: 'Cap sur l’inconnu' },
-    { at: 15.6, dur: 3.9, text: 'La brume se lève…' },
+    { at: 8.1, dur: 4.5, text: 'La brume se lève…' },
   ],
 };
 
-/** Les films de la traversée d'un peuple, dans l'ordre où les essayer : le sien, puis le film européen tant que le sien manque */
+/**
+ * Le film de la voie « Affronter les pirates » (`pirateWay`) : le même départ et la même haute mer, puis la brume laisse
+ * voir au loin la voile noire d'un navire des Écumeurs qui vient vers la flotte. Trois plans coupés (7, 6,6 et 7 s) et collés
+ * par des fondus d'une demi-seconde : 19,6 s, l'auteur en veut 20 au plus
+ */
+export const VOY_FILM_PIRATES: VoyFilm = {
+  webm: './voyage/traversee-pirates.webm',
+  mp4: './voyage/traversee-pirates.mp4',
+  dur: 19.6,
+  captions: [
+    { at: 1.2, dur: 5.0, text: 'Les pirogues prennent la mer', sub: 'Cap sur l’inconnu' },
+    { at: 7.2, dur: 4.5, text: 'La brume se lève…' },
+    { at: 13.5, dur: 4.6, text: 'Une voile noire à l’horizon' },
+  ],
+};
+
+/**
+ * Les films de la traversée d'un peuple, dans l'ordre où les essayer : le sien (chez les Mahina, celui des pirates tant que
+ * la voie mène à leur île, `PIRATE_ISLE`), puis le film européen tant que le sien manque
+ */
 export function voyFilmsFor(civ: Civ): VoyFilm[] {
-  return civ === 'polynesiens' ? [VOY_FILM_MAHINA, VOY_FILM] : [VOY_FILM];
+  if (civ !== 'polynesiens') return [VOY_FILM];
+  return PIRATE_ISLE ? [VOY_FILM_PIRATES, VOY_FILM_MAHINA, VOY_FILM] : [VOY_FILM_MAHINA, VOY_FILM];
 }
 
 /** Le survol en direct (secondes) : l'horizon, les deux îles, les deux flottes, le retour (≈ 30 s) */

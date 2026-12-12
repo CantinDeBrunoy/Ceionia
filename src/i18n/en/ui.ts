@@ -212,6 +212,7 @@ registerDict('ui', {
   'Les pirogues prennent la mer': 'The canoes put to sea',
   'Cap sur l’inconnu': 'Bound for the unknown',
   'La brume se lève…': 'The mist rises…',
+  'Une voile noire à l’horizon': 'A black sail on the horizon',
   'La mer s’ouvre': 'The sea opens up',
   'et l’horizon recule': 'and the horizon draws back',
   'Une île de sable et de palmiers': 'An island of sand and palms',
