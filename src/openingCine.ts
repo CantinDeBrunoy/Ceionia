@@ -37,17 +37,18 @@ export const OPEN_FILM: CineFilm = {
 /**
  * Le film des Mahina (scénario validé par l'auteur le 11 déc. 2026, prompts dans `.claude/prompts-video-mahina.md`) :
  * l'océan sauvage à l'aube et une île volcanique au loin, puis deux pirogues doubles qui franchissent la passe du récif, le
- * chef qui plante son bâton dans le sable et la caméra qui monte dans la même nuée. Mêmes durées et même enchaînement que le
- * film européen (deux plans de 10 s, un fondu d'une demi-seconde) : le plan en direct qui suit ne change pas. Son image de
- * remplacement : la première image du plan 1. Tant que ses fichiers manquent, le film européen joue (`openFilmsFor`)
+ * chef qui plante son bâton dans le sable et la caméra qui monte dans la même nuée. Monté le 12 déc. 2026 depuis les plans
+ * Flow de l'auteur : l'océan (10 s) puis les navigateurs (8 s), collés par un fondu d'une demi-seconde à 9,5 s, 17,5 s en
+ * tout ; la dernière seconde fond vers la nuée. Le plan en direct qui suit ne change pas. Son image de remplacement : la
+ * première image du plan 1. Si ses fichiers manquent, le film européen joue (`openFilmsFor`)
  */
 export const OPEN_FILM_MAHINA: CineFilm = {
-  dur: 19.58,
+  dur: 17.5,
   webm: './ouverture/ouverture-mahina.webm',
   mp4: './ouverture/ouverture-mahina.mp4',
   captions: [
     { at: 1, dur: 5.6, text: 'Il y a très longtemps…', sub: 'L’océan était sans fin' },
-    { at: 10.2, dur: 6, text: 'Un peuple voguait', sub: 'cherchant sa terre' },
+    { at: 10.1, dur: 5.6, text: 'Un peuple voguait', sub: 'cherchant sa terre' },
   ],
   still: './ouverture/lagon.webp',
 };
