@@ -19,6 +19,8 @@ import { bench, bike, breadfruit, canoeOnTrestles, clothesLine, dog, fishNet, go
  */
 
 const SKIN = 0xe8b894, HAIR = 0x2a221e, GRASS = 0x7a9a52, TRUNK = 0x6a5a4a;
+/** les dalles de la place des chants (le gris clair du dallage des Mahina, `mahina/vague14.ts`) */
+const PLAZA = 0xa49c8e, PLAZA_L = 0xb8af9e, PLAZA_D = 0x8a8376;
 const STONE = 0xb4aa94, POOL = 0x4f8fa8, HOT = 0x7fb0bc, SINTER = 0xeee4d8, SINTER_P = 0xe2c8bc, PLUMERIA = 0x7a6a5a;
 
 // ---------- Petites pièces de la vague ----------
@@ -245,65 +247,99 @@ function beached(F: Fr, u: number, w: number, ry: number) {
 
 // ---------- Théâtre ----------
 
+/** Un pieu sculpté (tiki) : le fût, la grosse tête aux yeux de nacre et à la bouche ouverte, les mains sur le ventre */
+function tiki(F: Fr, u: number, w: number, h: number, ry = 0) {
+  const G = F.sub(u, 0, w, ry);
+  G.cyl(0.026, 0.03, h * 0.6, 6, 0, 0, 0, P1.carved);
+  G.box(0.06, h * 0.34, 0.05, 0, h * 0.6, 0, P1.carved);
+  G.box(0.064, 0.012, 0.054, 0, h * 0.94, 0, P1.carvedD);
+  for (const s of [-1, 1]) G.box(0.02, 0.014, 0.004, s * 0.015, h * 0.82, 0.026, P1.nacre);
+  G.box(0.032, 0.012, 0.006, 0, h * 0.7, 0.026, P1.carvedD);
+  G.box(0.05, 0.012, 0.008, 0, h * 0.42, 0.028, P1.carvedD);
+  G.cyl(0.032, 0.032, 0.008, 6, 0, h * 0.3, 0, P1.carvedD);
+}
+
+/** Un danseur en jupe de feuilles (ti) : le danseur, la jupe de lanières vertes qui lui tombe aux genoux, la couronne */
+function dancer(F: Fr, u: number, w: number, body: number, ry: number, k: number, up: number) {
+  F.fig(u, w, body, ry, false, 'cheer', up);
+  // (une seule pièce : un cône ouvert à huit pans, deux verts en alternance par la frange du bas)
+  F.add(new THREE.CylinderGeometry(0.03, 0.044, 0.06, 8, 1, true), u, up + 0.04, w, k % 2 ? 0x4f8a3e : 0x6aa04a);
+  F.add(new THREE.CylinderGeometry(0.044, 0.048, 0.012, 8, 1, true), u, up + 0.034, w, k % 2 ? 0x6aa04a : 0x4f8a3e);
+  F.box(0.062, 0.01, 0.046, u, up + 0.094, w, k % 2 ? 0x8a6a3a : 0x5a7a34, ry);
+  F.box(0.04, 0.008, 0.04, u, up + 0.184, w, k % 2 ? 0xf4f0e8 : 0xd8484a, Math.PI / 4);
+}
+
+/** Le grand tambour (pahu nui) : haut fût sculpté sur son pied ajouré, la peau, les cordes de coco */
+function bigDrum(F: Fr, u: number, w: number) {
+  F.cyl(0.05, 0.045, 0.06, 8, u, 0, w, P1.carvedD);
+  for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2; F.box(0.012, 0.05, 0.012, u + Math.cos(a) * 0.04, 0.005, w + Math.sin(a) * 0.04, P0.basalt); }
+  F.cyl(0.055, 0.05, 0.2, 8, u, 0.06, w, P1.carved);
+  F.cyl(0.058, 0.058, 0.01, 8, u, 0.26, w, P0.tapa);
+  for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + 0.4; F.box(0.004, 0.14, 0.004, u + Math.cos(a) * 0.057, 0.12, w + Math.sin(a) * 0.057, P0.sennit); }
+  F.cyl(0.058, 0.058, 0.01, 8, u, 0.12, w, P0.sennit);
+}
+
 function theater1(F: Fr) {
   const seed = 6101, cz = 0.1;
   sand(F, seed, 7, 0.86);
-  // la place des chants : des gradins de terre herbue au parement de basalte, en demi-cercle, tournés vers la scène (+z) ;
-  // au milieu, l'aire des danses dallée de corail ; devant, la scène de basalte et son grand écran de tapa entre deux
-  // poteaux sculptés (ce qu'on voit de la rue). Pas de toit : ce n'est pas une maison
-  const steps: [number, number, number][] = [[0.42, 0.55, 0.05], [0.55, 0.68, 0.1], [0.68, 0.81, 0.15], [0.81, 0.94, 0.2]];
-  const a0 = Math.PI / 2 + 0.2, a1 = Math.PI * 1.5 - 0.2;
-  arcSteps(F, 0, cz, 1, steps, a0, a1, 14, GRASS, P0.basalt, P0.basaltL);
-  steps.forEach(([r0, r1, y], k) => crowdArc(F, 0, cz, 1, (r0 + r1) / 2 + 0.01, y, a0 + 0.1, a1 - 0.1, 5 + k, 1, seed + k));
-  // des nattes sur les gradins, des calebasses
-  for (let k = 0; k < 4; k++) { const t = a0 + 0.3 + k * 0.62, r = 0.62 + (k % 2) * 0.26; F.box(0.1, 0.004, 0.07, Math.sin(t) * r, steps[k % 2 === 0 ? 1 : 3][2], cz + Math.cos(t) * r, P1.mat, t); }
-  // l'aire des danses : dalles de corail, cercle de basalte, dents de tapa incrustées
-  F.cyl(0.31, 0.32, 0.036, 14, 0, 0, cz, P1.coralD);
-  F.add(new THREE.CircleGeometry(0.295, 14).rotateX(-Math.PI / 2), 0, 0.037, cz, P1.coral);
-  F.add(new THREE.RingGeometry(0.12, 0.145, 14).rotateX(-Math.PI / 2), 0, 0.038, cz, P0.basaltL);
-  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; F.add(new THREE.CircleGeometry(0.024, 3).rotateX(-Math.PI / 2), Math.sin(a) * 0.22, 0.039, cz + Math.cos(a) * 0.22, i % 2 ? P0.tapaBrown : P0.tapaBlack, a); }
-  F.fig(-0.14, cz - 0.04, cloth(1, 1), 0.3, false, 'cheer', 0.036);
-  F.fig(0.15, cz - 0.02, cloth(1, 3), -0.3, false, 'cheer', 0.036);
-  F.fig(0, cz - 0.16, cloth(1, 0), 0, false, 'idle', 0.036);
-  // la scène de basalte, ses dalles côté public, son plancher de nattes, les marches de corail
-  const sz = 0.44, sh = 0.14;
-  F.box(1.02, sh, 0.3, 0, 0, sz, P0.basalt);
-  for (let i = 0; i < 9; i++) { const h = hash2(i, 4, seed); F.box(0.104, sh * (0.45 + h * 0.3), 0.01, -0.45 + i * 0.1125, sh * 0.12, sz - 0.152, h > 0.5 ? P0.basaltL : dark(P0.basalt, 0.85)); }
-  F.box(1.0, 0.008, 0.28, 0, sh, sz, P1.mat);
-  for (let k = 0; k < 6; k++) F.box(0.005, 0.009, 0.28, -0.42 + k * 0.17, sh, sz, dark(P1.mat, 0.8));
-  for (const s of [-1, 1]) { F.box(0.14, sh * 0.5, 0.07, s * 0.4, 0, sz - 0.185, P1.coral); F.box(0.14, sh * 0.25, 0.06, s * 0.4, 0, sz - 0.24, P1.coralD); }
-  // l'écran : deux hauts poteaux sculptés, le linteau aux points de nacre, la grande étoffe de tapa et ses trois frises
-  const bz = 0.62;
-  for (const s of [-1, 1]) carvedPost(F, s * 0.52, bz, 0.8, 0.026);
-  F.box(1.14, 0.05, 0.05, 0, 0.74, bz, P1.carved);
-  for (const t of [-1, 1]) for (let k = 0; k < 7; k++) F.add(new THREE.CircleGeometry(0.007, 5), -0.48 + k * 0.16, 0.765, bz + t * 0.026, P1.nacre, t < 0 ? Math.PI : 0);
-  // trois grandes étoffes pendues au linteau, de longueurs inégales : frise en haut, losanges bruns et noirs
-  for (const [x, len] of [[-0.31, 0.44], [0, 0.52], [0.31, 0.46]] as [number, number][]) {
-    F.box(0.28, len, 0.008, x, 0.72 - len, bz, x === 0 ? P0.tapa : dark(P0.tapa, 0.96));
-    for (const t of [-1, 1]) {
-      tapa(F, x, 0.64, bz + t * 0.006, 0.26, 0.04, t < 0 ? Math.PI : 0, x > 0 ? 1 : 0);
-      for (let k = 0; k < 3; k++) F.add(new THREE.CircleGeometry(0.026, 4), x - 0.08 + k * 0.08, 0.5 - (k % 2) * 0.1, bz + t * 0.0062, k % 2 ? P0.tapaBrown : P0.tapaBlack, t < 0 ? Math.PI : 0);
-    }
-    F.box(0.28, 0.014, 0.012, x, 0.72 - len, bz, P0.tapaBrown);
+  // la place des chants (12 déc. 2026, l'auteur : l'ancienne, gradins en demi-cercle, scène couverte et toiles de fond,
+  // était un théâtre antique habillé en tapa) : un paepae plat de dalles de basalte, l'aire des danses de corail au milieu,
+  // une estrade basse de pierre sèche pour les chanteurs, le public assis à même le sol et sur des nattes tout autour, sans
+  // gradins. Derrière l'estrade, les tambours sous leur abri de feuilles ; des pieux sculptés et des torches tout autour
+  // (des dalles claires, usées par les pieds : un basalte sombre ferait un trou dans le pré)
+  paepae(F, 0, 0.05, 1.56, 1.24, 0.026, seed, PLAZA, false);
+  for (let i = 0; i < 9; i++) {
+    const h = (k: number) => hash2(i, k, seed);
+    F.add(new THREE.CircleGeometry(0.06 + h(1) * 0.03, 5).rotateX(-Math.PI / 2).scale(1, 1, 0.8 + h(4) * 0.3), -0.72 + h(2) * 1.44, 0.035, -0.5 + h(3) * 1.1, h(5) > 0.5 ? PLAZA_D : PLAZA_L, h(6) * 3);
   }
-  // la frange de feuilles le long du linteau
-  for (let k = 0; k < 10; k++) F.add(new THREE.ConeGeometry(0.016, 0.07, 3).rotateX(Math.PI), -0.5 + k * 0.111, 0.72, bz + 0.03, k % 2 ? 0x4f8a3e : 0x6a9a48);
-  // les tambours au pied de la scène, les batteurs assis, les torches
-  for (const s of [-1, 1]) { drum(F, s * 0.64, 0.38, 0.12); F.fig(s * 0.66, 0.24, cloth(1, s > 0 ? 2 : 4), s > 0 ? -2.6 : 2.6, true, 'idle', -0.05); }
-  for (const [x, z] of [[-0.6, 0.6], [0.6, 0.6]] as [number, number][]) torch(F, x, z, 0.3);
-  // côté rue : l'abri où les danseurs se préparent, les couronnes, les étoffes qui sèchent, les arbres
-  matAwning(F, 0.74, 0.82, 0.32, 0.2, 0.2, 0.1);
-  F.fig(0.7, 0.84, cloth(1, 3), 0.4, true, 'idle', -0.05);
-  for (let k = 0; k < 6; k++) F.sphere(0.01, 0.82 + Math.cos(k) * 0.03, 0.06, 0.8 + Math.sin(k) * 0.03, k % 2 ? 0xd8484a : 0xf4f0e8);
-  tapaFrame(F, -0.62, 0.86, 0.2);
-  rolledMats(F, -0.3, 0.86, 0.3, 3);
-  F.palm(-0.9, 0.9, 0.8); F.palm(0.92, -0.62, 0.7);
-  breadfruit(F, -0.86, -0.78, 0.5, 2);
-  for (const [x, z] of [[-0.66, 0.36], [0.68, 0.62], [-0.9, 0.3], [0.94, 0.34]] as [number, number][]) ti(F, x, z, 0.15, x < 0);
-  bush(F, 0.38, 0.86, 1, 0xf4f0e8);
-  kid(F, -0.12, 0.9, cloth(1, 2), 0.6);
-  dog(F, 0.24, 0.94, -0.4, 0xc8a070, true);
-  hen(F, -0.5, 0.66, 1.2);
+  // l'aire des danses : le cercle de corail, sa bordure de basalte, les dents de tapa incrustées
+  F.cyl(0.31, 0.32, 0.01, 14, 0, 0.026, cz, P1.coralD);
+  F.add(new THREE.CircleGeometry(0.295, 14).rotateX(-Math.PI / 2), 0, 0.037, cz, P1.coral);
+  F.add(new THREE.RingGeometry(0.295, 0.325, 14).rotateX(-Math.PI / 2), 0, 0.038, cz, P0.basalt);
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; F.add(new THREE.CircleGeometry(0.022, 3).rotateX(-Math.PI / 2), Math.sin(a) * 0.24, 0.039, cz + Math.cos(a) * 0.24, i % 2 ? P0.tapaBrown : P0.tapaBlack, a); }
+  // les danseurs en ligne, jupes de feuilles, tournés vers le public (vers -z), et la meneuse devant eux
+  for (let k = 0; k < 4; k++) dancer(F, -0.18 + k * 0.12, cz + 0.06, cloth(1, k + 1), Math.PI, k, 0.036);
+  dancer(F, 0, cz - 0.12, cloth(1, 6), Math.PI, 1, 0.036);
+  // l'estrade basse de pierre sèche des chanteurs : les pierres empilées de la face, son dessus de dalles et de nattes
+  // (le dessus à 0,14 : le spectacle y pose ses chanteurs, `STAGES` de shows/play.ts)
+  const sz = 0.44, sh = 0.13;
+  F.box(0.96, sh, 0.24, 0, 0, sz, P0.basalt);
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) {
+    const hh = hash2(i + r * 11, 4, seed), x = -0.42 + i * 0.105 + (r % 2 ? 0.052 : 0);
+    if (x > 0.46) continue;
+    F.box(0.088 + hh * 0.02, 0.038, 0.012, x, 0.006 + r * 0.042, sz - 0.12, hh > 0.55 ? P0.basaltL : dark(P0.basalt, 0.88), (hh - 0.5) * 0.3, false, (hh - 0.5) * 0.12);
+  }
+  for (const s of [-1, 1]) for (let r = 0; r < 3; r++) F.box(0.012, 0.038, 0.1, s * 0.48, 0.006 + r * 0.042, sz + (r - 1) * 0.05, r % 2 ? P0.basaltL : dark(P0.basalt, 0.88));
+  F.box(0.92, 0.008, 0.2, 0, sh, sz, P0.basaltL);
+  for (let k = 0; k < 3; k++) F.box(0.26, 0.006, 0.16, -0.3 + k * 0.3, sh + 0.008, sz, k % 2 ? P1.mat : dark(P1.mat, 0.92));
+  for (const s of [-1, 1]) F.box(0.16, sh * 0.5, 0.06, s * 0.3, 0, sz - 0.15, P0.basaltL);
+  // les chanteurs assis sur l'estrade, face au public (le spectacle y fait monter les siens)
+  for (let k = 0; k < 3; k++) fan(F, -0.3 + k * 0.3, sh + 0.008, sz + 0.07, Math.PI, cloth(1, k + 3), k === 1);
+  // derrière l'estrade : l'abri de feuilles du grand tambour, les petits tambours pahu, les batteurs
+  matAwning(F, 0, 0.74, 0.5, 0.2, 0.28, 0, 0x8a9a4a, P0.postD);
+  for (let k = 0; k < 6; k++) F.add(new THREE.ConeGeometry(0.024, 0.07, 3, 1, true).rotateX(Math.PI), -0.22 + k * 0.088, 0.29, 0.84, k % 2 ? 0x4f8a3e : 0x6a9a48);
+  bigDrum(F, 0, 0.74);
+  for (const s of [-1, 1]) { drum(F, s * 0.16, 0.72, 0.12); F.fig(s * 0.24, 0.78, cloth(1, s > 0 ? 2 : 4), s > 0 ? -2.2 : 2.2, true, 'cheer', -0.05); }
+  // le public, assis à même le sol et sur des nattes tout autour de l'aire, sans gradins (deux rangs, les enfants devant)
+  const a0 = Math.PI / 2 + 0.25, a1 = Math.PI * 1.5 - 0.25;
+  for (let k = 0; k < 7; k++) { const t = a0 + ((a1 - a0) * (k + 0.5)) / 7, r = 0.5 + (k % 2) * 0.16; F.box(0.16, 0.005, 0.1, Math.sin(t) * r, 0.03, cz + Math.cos(t) * r, k % 2 ? P1.mat : dark(P1.mat, 0.9), t); }
+  crowdArc(F, 0, cz, 1, 0.46, 0.032, a0, a1, 8, 1, seed);
+  crowdArc(F, 0, cz, 1, 0.64, 0.032, a0 + 0.12, a1 - 0.12, 8, 1, seed + 1);
+  fan(F, 0.52, 0.032, 0.34, -1.2, cloth(1, 7), true);
+  // les pieux sculptés aux angles de l'aire, les torches, les couronnes et les calebasses d'eau
+  for (const [x, z] of [[-0.72, -0.44], [0.72, -0.44], [-0.72, 0.62], [0.72, 0.62]] as [number, number][]) tiki(F, x, z, 0.24, Math.atan2(-x, cz - z));
+  for (const [x, z] of [[-0.42, -0.52], [0.42, -0.52], [-0.58, 0.58], [0.58, 0.58]] as [number, number][]) torch(F, x, z, 0.3);
+  for (let k = 0; k < 6; k++) F.box(0.016, 0.01, 0.016, 0.56 + Math.cos(k) * 0.03, 0.04, 0.6 + Math.sin(k) * 0.03, k % 2 ? 0xd8484a : 0xf4f0e8, k);
+  ipu(F, -0.6, 0.66, 3, 2);
+  // côté rue : les étoffes qui sèchent, les nattes roulées, les arbres et les ti, un enfant, le chien, une poule
+  tapaFrame(F, -0.62, 0.9, 0.2);
+  rolledMats(F, 0.34, 0.92, 0.3, 2);
+  F.palm(0.92, -0.7, 0.75);
+  breadfruit(F, -0.86, -0.8, 0.5, 2);
+  for (const [x, z] of [[-0.9, 0.3], [0.94, 0.34], [0.86, 0.86]] as [number, number][]) ti(F, x, z, 0.15, x < 0);
+  bush(F, 0.6, 0.92, 1, 0xf4f0e8);
+  dog(F, 0.2, 0.96, -0.4, 0xc8a070, true);
+  hen(F, -0.5, -0.72, 1.2);
 }
 
 function theater2(F: Fr) {

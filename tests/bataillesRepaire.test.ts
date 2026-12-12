@@ -25,7 +25,7 @@ function pirates(seed: number) {
     setMapSize(ARCH_N);
     const w = new World();
     w.seed = seed;
-    newWorld(w, CONTINENT, seed, GEN_ARCH, 'continent', 'pirates');
+    newWorld(w, CONTINENT, seed, GEN_ARCH, 'continent', false, false, 'pirates');
     w.isles!.kind = 'pirates';
     cache.set(seed, w);
   }

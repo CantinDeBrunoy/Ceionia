@@ -4568,14 +4568,45 @@ function pickAge(root: HTMLElement): Promise<{ age: number; civ: Civ } | null> {
     ov.querySelectorAll<HTMLButtonElement>('.ageBtn').forEach((b) => (b.onclick = () => { got = { age: +b.dataset.a!, civ }; close(); }));
   });
 }
-/** Hors bac à sable, quand le choix est ouvert à tous : le peuple de la nouvelle partie ; null si le joueur renonce */
+/** La phrase de chaque peuple, sous son nom, sur sa carte de « Votre peuple » */
+const CIV_LINE: Record<Civ, string> = {
+  europe: 'Bâtisseurs de pierre, des huttes aux châteaux forts, puis aux villes de verre.',
+  polynesiens: 'Navigateurs des îles, de la pirogue à balancier aux cités-récifs de nacre.',
+};
+/**
+ * Hors bac à sable, quand le choix est ouvert à tous : le peuple de la nouvelle partie ; null si le joueur renonce. Deux
+ * grandes cartes (le schéma de l'auteur, 12 déc. 2026) : l'habitant en pied (`public/menu/peuple-*.webp`, 600 × 800, ciel
+ * libre en haut), le nom et sa phrase par-dessus. Un clic choisit, un double clic lance. Au clavier : les flèches passent
+ * d'une carte à l'autre, Entrée lance la partie
+ */
 function pickPeople(root: HTMLElement): Promise<{ age: number; civ: Civ } | null> {
   return new Promise((resolve) => {
     let got: { age: number; civ: Civ } | null = null, civ: Civ = 'europe';
-    const { ov, close } = menuPop(root, 'agePick civPick', 'tutoriel', tr('Votre peuple'),
-      `<p class="hint">${tr('Chaque peuple bâtit à sa façon. Le choix vaut pour toute la partie.')}</p>${civRow(civ)}<div class="popFoot"><button type="button" data-ok>${ic('play', 15, 2)}${tr('Jouer')}</button></div>`, () => resolve(got));
-    bindCivRow(ov, (c) => { civ = c; });
-    $('[data-ok]', ov).onclick = () => { got = { age: 0, civ }; close(); };
+    const cards = CIVS.map((c) => `<button type="button" class="civCard" data-c="${c}" role="radio" aria-checked="${c === civ}" tabindex="${c === civ ? 0 : -1}">`
+      + `<img src="./menu/peuple-${c === 'polynesiens' ? 'mahina' : 'europe'}.webp" alt="" draggable="false">`
+      + `<span class="civTxt"><b>${tr(CIV_NAME[c])}</b><em>${tr(CIV_LINE[c])}</em></span>`
+      + `${c === 'polynesiens' && mahinaIsNew() ? newTag() : ''}<i class="civTick" aria-hidden="true">${ic('check', 18, 3)}</i></button>`).join('');
+    const { ov, close } = menuPop(root, 'civPick', 'tutoriel', tr('Votre peuple'),
+      `<p class="hint">${tr('Chaque peuple bâtit à sa façon. Le choix vaut pour toute la partie.')}</p><div class="civCards" role="radiogroup" aria-label="${tr('Votre peuple')}">${cards}</div>`
+      + `<div class="popFoot"><button type="button" class="active" data-ok>${ic('play', 15, 2)}${tr('Jouer')}</button></div>`, () => resolve(got));
+    const btns = [...ov.querySelectorAll<HTMLButtonElement>('.civCard')];
+    const go = () => { got = { age: 0, civ }; close(); };
+    const pick = (b: HTMLButtonElement, focus = false) => {
+      civ = b.dataset.c as Civ;
+      for (const x of btns) { x.setAttribute('aria-checked', `${x === b}`); x.tabIndex = x === b ? 0 : -1; }
+      if (focus) b.focus();
+    };
+    btns.forEach((b, i) => {
+      b.onclick = () => pick(b);
+      b.ondblclick = go;
+      b.onkeydown = (e) => {
+        const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        if (d) { e.preventDefault(); pick(btns[(i + d + btns.length) % btns.length], true); }
+        else if (e.key === 'Enter') { e.preventDefault(); pick(b); go(); }
+      };
+    });
+    $('[data-ok]', ov).onclick = go;
+    requestAnimationFrame(() => btns[0]?.focus());
   });
 }
 export type { SaveData };

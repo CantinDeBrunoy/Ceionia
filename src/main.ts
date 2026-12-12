@@ -211,6 +211,8 @@ const HANDS_MS = 3000;
 const GESTURE_MS = 1500;
 /** la parade des colons, une fois la fusée lâchée par la caméra : secondes de jeu, et secondes réelles au moins, avant le voyage */
 const PARADE_G = 10, PARADE_MS = 6000;
+/** En développement, `?…&ancienne` : une partie mahina sur l'île de lagon d'avant l'île haute (les planches avant / après) */
+const OLD_ISLE = import.meta.env.DEV && new URLSearchParams(location.search).has('ancienne');
 const AUTOSTART = 'village-lowpoly:autostart';
 /** Attente du retour de la carte graphique avant de recharger la partie (voir `Game.watchGpu`) */
 const GPU_WAIT = 4000;
@@ -671,7 +673,8 @@ class Game implements UIHost {
       // le peuple joué : celui choisi (au bac à sable seulement si `CIV_OPEN` est faux, `peopleOf`)
       const people = peopleOf(difficulty, civ);
       // une carte de 384 : l'archipel (version 4) ; sinon le continent seul, ou l'île de lagon d'une partie mahina (vague 11)
-      newWorld(w, mapId, seed ?? newSeed(), N >= ARCH_N ? GEN_ARCH : GEN, people === 'polynesiens' ? 'lagon' : 'continent');
+      // (une partie européenne : pas de tropiques sur son île, sauf au pinceau, `World.noTropic`)
+      newWorld(w, mapId, seed ?? newSeed(), N >= ARCH_N ? GEN_ARCH : GEN, people === 'polynesiens' ? 'lagon' : 'continent', people === 'europe', people === 'polynesiens' && !OLD_ISLE);
       w.difficulty = difficulty;
       // (le prologue ou pas : choisi au lancement ; le bac à sable n'a pas de guide)
       w.guide = difficulty === 'sandbox' ? null : guide;
@@ -4821,7 +4824,8 @@ async function boot() {
     void game.askControls().then(() => game.askBlason());
   };
   let menu: HTMLElement | null = null;
-  if (devN) { void start(CONTINENT, 'new', Number(dev?.get('seed')) || undefined); return; }
+  // (`&civ=polynesiens` : une partie mahina ; `&ancienne` : sur l'île de lagon d'avant l'île haute, pour comparer)
+  if (devN) { void start(CONTINENT, 'new', Number(dev?.get('seed')) || undefined, undefined, undefined, null, readCiv(dev?.get('civ'))); return; }
   if (auto) {
     sessionStorage.removeItem(AUTOSTART);
     const [m, mode, diff, ageS, guide, civ] = auto.split('|');

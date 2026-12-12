@@ -271,6 +271,115 @@ function champion(): Kit {
   };
 }
 
+// ---------- Le guet et les veilleurs du feu (les gardes des postes, jusqu'aux chefferies) ----------
+
+/**
+ * Le casque de vannerie (mahiole) : la calotte tressée de fibres, ses côtes, la crête qui court d'avant en arrière, couverte
+ * de plumes aux couleurs du blason aux chefferies
+ */
+function wickerHelm(p: Parts, era: number) {
+  p.add(new THREE.SphereGeometry(0.03, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.85, 1.05), 0, 0.236, -0.002, SENNIT);
+  for (let k = 0; k < 3; k++) p.add(new THREE.TorusGeometry(0.029 - k * 0.006, 0.0018, 3, 10).rotateX(Math.PI / 2), 0, 0.24 + k * 0.007, -0.002, dark(SENNIT, 0.62));
+  p.box(0.01, 0.022, 0.066, 0, 0.268, -0.004, era >= 2 ? TEAM_A : dark(SENNIT, 0.8));
+  if (era >= 2) for (let k = 0; k < 5; k++) p.box(0.0105, 0.004, 0.008, 0, 0.278, -0.028 + k * 0.012, k % 2 ? TEAM_B : FEATHER);
+  p.box(0.064, 0.006, 0.066, 0, 0.234, -0.002, TEAM_B);
+}
+
+/** La coiffe de plumes du guet des premiers temps : le chignon, le bandeau au blason, trois plumes dressées */
+function featherBand(p: Parts) {
+  topknot(p);
+  for (let k = 0; k < 3; k++) p.add(new THREE.BoxGeometry(0.006, 0.045, 0.004).translate(0, 0.022, 0), (k - 1) * 0.012, 0.24, -0.022, k === 1 ? FEATHER : dark(FEATHER, 0.55), 0, false, 0, (k - 1) * 0.3);
+}
+
+/** La courte cape de tapa sur les épaules, nouée devant, son liseré au blason */
+function tapaCape(p: Parts, c = TAPA) {
+  p.box(0.1, 0.04, 0.066, 0, 0.178, -0.002, c);
+  p.box(0.102, 0.007, 0.068, 0, 0.16, -0.002, TEAM_A);
+  for (let k = 0; k < 4; k++) p.add(new THREE.CircleGeometry(0.006, 3), -0.03 + k * 0.02, 0.18, -0.0365, TAPA_B, Math.PI, false, Math.PI / 2);
+  p.box(0.012, 0.012, 0.006, 0, 0.19, 0.033, SENNIT);
+}
+
+/** La conque (pū) qui donne l'alerte, tenue de la main gauche, sa cordelette */
+function conch(p: Parts) {
+  p.add(new THREE.ConeGeometry(0.014, 0.04, 6).rotateZ(Math.PI / 2), 0, -0.03, 0.006, 0xf0e4d0);
+  p.add(new THREE.SphereGeometry(0.014, 6, 4), -0.016, -0.03, 0.006, 0xe8c8a8);
+  p.box(0.003, 0.02, 0.003, 0.004, -0.01, 0, SENNIT);
+}
+
+/** Le tison de palmes du veilleur de feu : la tige, la gerbe de folioles de cocotier liée au bout */
+function frondBeater(p: Parts) {
+  p.box(0.008, 0.2, 0.008, 0, 0.05, 0, WOOD_L);
+  p.box(0.012, 0.008, 0.012, 0, 0.13, 0, SENNIT);
+  for (let k = 0; k < 6; k++) p.add(new THREE.BoxGeometry(0.004, 0.06, 0.006), (k - 2.5) * 0.006, 0.17, 0, k % 2 ? 0x6a9a3a : 0x8aac4a, 0, false, (k - 2.5) * 0.16);
+}
+
+/** La longue perche à crochet de bois des chefferies (on abat la toiture de palmes en feu) */
+function hookPole(p: Parts) {
+  p.box(0.008, 0.26, 0.008, 0, 0.08, 0, WOOD_L);
+  p.add(new THREE.BoxGeometry(0.006, 0.03, 0.006), 0, 0.2, 0.012, WOOD, 0.7);
+  p.box(0.012, 0.012, 0.012, 0, 0.18, 0, SENNIT);
+}
+
+/** La calebasse d'eau dans son filet de bourre de coco, tenue par le col */
+function calabash(p: Parts) {
+  p.box(0.004, 0.014, 0.004, 0, -0.008, 0, SENNIT);
+  p.add(new THREE.SphereGeometry(0.02, 7, 5).scale(1, 1.15, 1), 0, -0.04, 0, 0xc8a050);
+  p.add(new THREE.SphereGeometry(0.012, 6, 4), 0, -0.016, 0, 0xc8a050);
+  for (const y of [-0.03, -0.05]) p.add(new THREE.TorusGeometry(0.019, 0.0015, 3, 8).rotateX(Math.PI / 2), 0, y, 0, SENNIT);
+}
+
+/**
+ * Le garde du village (le guet, le rôle du gendarme jusqu'aux chefferies) : pagne de tapa et courte cape au blason, coiffe de
+ * plumes, lance de bois dur, la conque de l'alerte (0) ; plastron de fibres tressées, écharpe au blason, casque de vannerie et
+ * casse-tête de bois (1) ; aux chefferies, jupe de lanières, plastron, cape au blason, casque de vannerie à crête de plumes et
+ * lance (2)
+ */
+function villageGuard(era: number): Kit {
+  return {
+    leg: SKIN, boot: BODY, hip: era >= 2 ? FLAX : TAPA, torso: era >= 1 ? SENNIT : BODY, arm: SKIN, hand: SKIN, hold: era === 1 ? 'blade' : 'spear',
+    dress(p) {
+      bareChest(p);
+      if (era >= 2) flaxKilt(p); else tapaWrap(p, TEAM_A);
+      if (era >= 1) { fibreArmour(p); sash(p); }
+      if (era !== 1) tapaCape(p, era >= 2 ? TAPA_B : TAPA);
+      if (era === 0) necklace(p);
+    },
+    shin(p) { p.box(0.032, 0.006, 0.036, 0, -0.045, 0, SENNIT); p.box(0.033, 0.006, 0.037, 0, -0.06, 0, TEAM_A); },
+    sleeve(p) { p.box(0.026, 0.008, 0.03, 0, -0.02, 0, era >= 2 ? TEAM_A : SENNIT); },
+    head(p) { if (era >= 1) wickerHelm(p, era); else featherBand(p); },
+    right: era === 1 ? club : woodSpear,
+    left: conch,
+  };
+}
+
+/**
+ * Le veilleur du feu (le rôle des vigiles jusqu'aux chefferies) : pagne de tapa, bandeau au blason, tison de palmes et
+ * calebasse d'eau (0) ; une pèlerine de fibres contre les braises (1) ; aux chefferies, jupe de lanières et la perche à crochet (2)
+ */
+function fireWatch(era: number): Kit {
+  return {
+    leg: SKIN, boot: BODY, hip: era >= 2 ? FLAX : TAPA, torso: BODY, arm: SKIN, hand: SKIN, hold: 'spear',
+    dress(p) {
+      bareChest(p);
+      if (era >= 2) flaxKilt(p); else tapaWrap(p, OCHRE_BAND);
+      if (era >= 1) {
+        // la pèlerine de fibres tressées, épaisse, contre les braises ; ses rangs
+        p.box(0.098, 0.04, 0.066, 0, 0.178, 0, SENNIT);
+        for (let k = 0; k < 2; k++) p.box(0.1, 0.005, 0.068, 0, 0.165 + k * 0.016, 0, dark(SENNIT, 0.62));
+      } else necklace(p);
+    },
+    shin(p) { p.box(0.032, 0.006, 0.036, 0, -0.05, 0, SENNIT); },
+    head(p) {
+      topknot(p);
+      // (le bandeau ocre du feu, par-dessus celui du blason)
+      p.box(0.048, 0.008, 0.048, 0, 0.226, -0.002, OCHRE_BAND);
+    },
+    right: era >= 2 ? hookPole : frondBeater,
+    left: calabash,
+  };
+}
+const OCHRE_BAND = 0xc8642e;
+
 // ---------- Les uniformes, de l'Industriel au Futuriste ----------
 
 /**
@@ -325,9 +434,13 @@ function uniform(eu: Kit, era: number): Kit {
 
 /**
  * La tenue mahina d'un rôle de troupe à l'époque `era` (`eu` : celle de l'Europe, dont les âges des uniformes gardent l'arme),
- * ou null : ce rôle garde la tenue commune (gendarmes, pompiers, mineurs, soignants, et les soldats des îles rivales)
+ * ou null : ce rôle garde la tenue commune (pompiers dès l'Industriel, mineurs, soignants, et les soldats des îles rivales)
  */
 export function mahinaKit(role: SoldierRole, era: number, eu: Kit): Kit | null {
+  // le guet et la police (les patrouilles des postes) : le garde du village, puis l'uniforme aux couleurs du blason, avec le
+  // bâton ou l'arme de l'Europe ; les veilleurs du feu jusqu'aux chefferies (les pompiers d'après gardent leur tenue)
+  if (role === 'gendarme' || role === 'police') return era >= 3 ? cached(`${role}|${era}`, () => uniform(eu, era)) : cached(`guard|${era}`, () => villageGuard(era));
+  if (role === 'vigil' && era <= 2) return cached(`vigil|${era}`, () => fireWatch(era));
   if (role !== 'soldier' && role !== 'spearman' && role !== 'archer' && role !== 'knight' && role !== 'gunner' && role !== 'rifleman') return null;
   if (era >= 3) return cached(`${role}|${era}`, () => uniform(eu, era));
   if (role === 'archer') return cached(`archer|${era}`, () => slinger(era));

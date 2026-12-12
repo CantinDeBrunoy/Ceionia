@@ -4,6 +4,7 @@ import { World, type Carte, N, SEA_FLOOR, VEG_FOREST, VEG_ROCKS, VEG_CAVE, VEG_W
 import { raiseVolcano } from './terraform';
 import { addPortalIsland } from './portal';
 import { Simplex } from './noise';
+import { highIsland, reliefStats } from './highIsland';
 import { mulberry32, smoothstep, clamp, lerp, hash2 } from '../core/rng';
 import { localize } from '../i18n';
 import { GEN, GEN_FIXED, GEN_PLAN, GEN_VAR, GEN_ARCH, continentPlan, fixedHeight, plannedHeight, toPlan, fromPlan, mainFrame } from './continent';
@@ -36,7 +37,9 @@ export const newSeed = () => Math.floor(Math.random() * 100000) + 1;
  * ses contrées à la même place, la version 2 les place selon le plan tiré de la graine. `n` : côté de la carte (par défaut,
  * celui d'une nouvelle partie)
  */
-export function genHeights(mapId: number, seed: number, gen = GEN, n = (mapDef(mapId) ?? MAPS[0]).size, kind?: IsleKind): Float32Array {
+export function genHeights(mapId: number, seed: number, gen = GEN, n = (mapDef(mapId) ?? MAPS[0]).size, high = false, kind?: IsleKind): Float32Array {
+  // l'île haute des Mahina : la terre et le sol plat du continent de la graine, sur un relief à elle
+  if (high) return highIsland(seed, n, reliefStats(genHeights(mapId, seed, gen, n), n)).heights;
   const N = n;
   const hts = new Float32Array((N + 1) * (N + 1));
   const s = new Simplex(seed);
@@ -92,9 +95,12 @@ function archHeights(hts: Float32Array, N: number, seed: number, gen: number, s:
 /**
  * Crée le monde d'une graine. Sans `gen`, c'est le continent de référence des tests (version 2, qui ne bouge plus) ; une
  * nouvelle partie passe `GEN`. `carte` : le continent, ou l'île de lagon d'une partie mahina (`shapeLagoon`, seulement sur
- * le continent de 192 : pas sur la carte de l'archipel)
+ * le continent de 192 : pas sur la carte de l'archipel). `noTropic` : pas de tropiques sur l'île principale (une nouvelle
+ * partie européenne, `World.noTropic`). `high` : l'île haute d'une nouvelle partie mahina (`World.highIsle`, seulement sur
+ * l'île de lagon d'un générateur de la version 3 ou plus). `kind` : la sorte d'archipel (l'île des pirates d'une partie
+ * mahina, `isleKindFor`)
  */
-export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PLAN, carte: Carte = 'continent', kind?: IsleKind) {
+export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PLAN, carte: Carte = 'continent', noTropic = false, high = false, kind?: IsleKind) {
   world.mapId = mapId;
   world.seed = seed;
   world.gen = gen;
@@ -102,10 +108,13 @@ export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PL
   world.isles = gen === GEN_ARCH ? archLayout(seed, N, kind) : null;
   world.zoneGen = world.isles && zoneReliefOn() ? 1 : 0;
   const plan = gen === GEN_FIXED ? null : continentPlan(seed, gen), v3 = gen >= GEN_VAR;
-  const heights = genHeights(mapId, seed, gen, N, world.isles?.kind);
+  high = high && world.carte === 'lagon' && gen >= GEN_VAR;
+  const heights = genHeights(mapId, seed, gen, N, high, world.isles?.kind);
   world.restore({ heights, road: new Uint8Array(N * N), veg: new Uint8Array(N * N), cleared: new Uint8Array(N * N), rift: new Uint8Array(N * N), paving: new Uint8Array(N * N), buildings: [], nextId: 1 });
   world.oil.fill(0);
   world.biomePaint.fill(0);
+  world.noTropic = noTropic;
+  world.highIsle = high;
   world.decorDone = false;
   world.giant = -1;
   world.computeBiomes();
@@ -117,7 +126,8 @@ export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PL
   // dégagées (bruit lent, presque toutes les cases boisées au-dessus du seuil, une lisière étroite)
   const vary = mulberry32(seed + 6), dOff = v3 ? (vary() - 0.5) * 0.26 : 0, fq = v3 ? lerp(0.022, 0.038, vary()) : 0.14;
   // (version 3 : seuil abaissé de 0,12, la forêt couvre environ la moitié des terres boisables)
-  const dense = [0.12, 0, 0.42, 0.04, 0.1].map((d, b) => d + dOff - (v3 && b !== BIOME_DESERT ? 0.12 : 0));
+  // (l'île haute des Mahina n'a pas le désert du continent : ses forêts, un peu moins denses, gardent le même bois)
+  const dense = [0.12, 0, 0.42, 0.04, 0.1].map((d, b) => d + dOff - (v3 && b !== BIOME_DESERT ? 0.12 : 0) + (high ? 0.07 : 0));
   const s = new Simplex(seed + 99);
   const rnd = mulberry32(seed + 5);
   for (let z = 0; z < N; z++)
@@ -143,7 +153,9 @@ export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PL
   // sanitize (pentes)
   world.sanitize(0, 0, N, N);
   // le volcan, au cœur de l'île volcanique
-  if (plan) {
+  // (l'île haute : le cratère au sommet de son pic, pas sur l'île volcanique du continent)
+  if (high) { const [px, pz] = highIsland(seed, N, reliefStats(genHeights(mapId, seed, gen, N), N)).peak; raiseVolcano(world, px, pz, 3.5); }
+  else if (plan) {
     // (dans le cadre de l'île principale : toute la carte jusqu'à la version 3)
     const f = mainFrame(gen, seed, N), [vx, vz] = fromPlan(plan.orient, f.n * plan.volcano.u, f.n * plan.volcano.v, f.n);
     raiseVolcano(world, vx + f.x, vz + f.z, 5.5);

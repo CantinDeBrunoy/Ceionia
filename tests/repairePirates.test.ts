@@ -18,7 +18,7 @@ function pirates(seed: number) {
     setMapSize(ARCH_N);
     const w = new World();
     w.seed = seed;
-    newWorld(w, CONTINENT, seed, GEN_ARCH, 'continent', 'pirates');
+    newWorld(w, CONTINENT, seed, GEN_ARCH, 'continent', false, false, 'pirates');
     cache.set(seed, w);
   }
   return cache.get(seed)!;
@@ -71,7 +71,7 @@ describe('Le repaire de Coque-Noire', () => {
     setMapSize(ARCH_N);
     const w = new World();
     w.seed = 42;
-    newWorld(w, CONTINENT, 42, GEN_ARCH, 'continent', 'pirates');
+    newWorld(w, CONTINENT, 42, GEN_ARCH, 'continent', false, false, 'pirates');
     expect(lairPlan(w)!.lots.map((l) => `${l.kind}${l.x.toFixed(2)}${l.z.toFixed(2)}`)).toEqual(a);
   }, 120000);
 

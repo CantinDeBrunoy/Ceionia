@@ -19,7 +19,7 @@ function carte(seed: number) {
     setMapSize(ARCH_N);
     const w = new World();
     w.seed = seed;
-    newWorld(w, CONTINENT, seed, GEN_ARCH, 'continent', 'pirates');
+    newWorld(w, CONTINENT, seed, GEN_ARCH, 'continent', false, false, 'pirates');
     cache.set(seed, w);
   }
   return cache.get(seed)!;

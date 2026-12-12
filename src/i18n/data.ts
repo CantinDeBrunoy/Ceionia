@@ -46,6 +46,10 @@ byCiv(KINDS.triumph, 'desc', () => (pirateTale()
   ? tr('Le souvenir de la chute du repaire : la grande cloche de la Grande Épave, pendue sous un portique de mâts, entre les bannières des Septi et le butin rendu.')
   : undefined));
 byCiv(KINDS.triumph, 'perk', () => (pirateTale() ? tr('Débloquée par la chute du repaire des Écumeurs. Elle évolue avec les âges.') : undefined));
+// le théâtre des Mahina est une place des chants : des chants, des danses et des récits, pas des pièces (12 déc. 2026, l'auteur)
+byCiv(KINDS.theater, 'desc', () => (currentCiv() === 'polynesiens'
+  ? tr('Chants des ancêtres, danses au son des tambours et récits des grands voyages : tout le village vient s’asseoir autour de la place.')
+  : undefined));
 localize(SEASONS, [0, 1, 2, 3]);
 for (const c of BUILD_CATS) localize(c, ['label']);
 for (const subs of Object.values(BUILD_SUBS)) for (const s of subs) localize(s, ['label']);

@@ -64,7 +64,7 @@ describe('la campagne autour du repaire', () => {
   setMapSize(ARCH_N);
   const w = new World();
   w.seed = 2026;
-  newWorld(w, CONTINENT, 2026, GEN_ARCH, 'continent', 'pirates');
+  newWorld(w, CONTINENT, 2026, GEN_ARCH, 'continent', false, false, 'pirates');
   const plan = lairPlan(w)!;
 
   it('la guerre : barricades, batteries, projecteurs ; la victoire : les bannières ; le port : marché et pirogues', () => {

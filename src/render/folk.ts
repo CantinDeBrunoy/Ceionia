@@ -3,7 +3,7 @@ import { Parts, Glow } from './parts';
 import { mats, mergeLit } from './materials';
 import { HUMAN_K } from './assets';
 import { currentCiv } from '../civ';
-import { MAHINA_FOLK_SKINS, MAHINA_HAIRS, mahinaDrummer, mahinaFarm, mahinaFarmHat, mahinaHat, mahinaWear } from './civFolk';
+import { MAHINA_FOLK_SKINS, MAHINA_HAIRS, mahinaDrummer, mahinaFisher, mahinaFarm, mahinaFarmHat, mahinaHat, mahinaWear } from './civFolk';
 
 /**
  * Les habitants, dessinés comme les soldats, les gendarmes et les pompiers : buste et tête, jambes qui pivotent à la hanche,
@@ -703,12 +703,13 @@ function armGeo(w: Wear, i: number, s: number) {
 export function makeFolk(look: FolkLook): Folk {
   const era = Math.min(5, Math.max(0, look.age)), v = look.v, role = look.role ?? 'villager', child = !!look.child;
   const woman = look.woman ?? (role === 'villager' && hv(v, 1) % 2 === 1);
-  // (une partie mahina : leurs habitants et leur tambour des fêtes, voir civFolk.ts ; les autres figures restent)
-  const mahina = currentCiv() === 'polynesiens' && (role === 'villager' || role === 'drummer');
+  // (une partie mahina : leurs habitants, leur tambour des fêtes et le pêcheur des barques, voir civFolk.ts ; les figures
+  // qu'on croise en expédition restent celles du monde)
+  const mahina = currentCiv() === 'polynesiens' && (role === 'villager' || role === 'drummer' || role === 'fisher');
   const { skin, hair, old } = looks(v, child, mahina);
   const p = new FolkParts(), face: Face = {};
   const w = role === 'villager' ? (mahina ? mahinaWear(KIT, p, era, v, woman, child, skin, face, old) : wear(p, era, v, woman, child, skin, face))
-    : mahina ? mahinaDrummer(KIT, p, v, skin) : figure(p, role, era, v, skin);
+    : mahina ? (role === 'fisher' ? mahinaFisher(KIT, p, era, v, skin) : mahinaDrummer(KIT, p, v, skin)) : figure(p, role, era, v, skin);
   const farmer = !!look.farmer && role === 'villager' && !child;
   if (farmer) (mahina ? mahinaFarm(KIT, p, era, v, woman, w) : farmWear(p, era, v, woman, w));
   // la tête à part : celle des enfants est un peu plus grosse
