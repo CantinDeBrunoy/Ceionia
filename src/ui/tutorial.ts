@@ -203,6 +203,8 @@ export interface Step {
   read?: boolean;
   /** tâches à faire pour passer (toutes par défaut) */
   need?: number;
+  /** l'étape n'a pas encore lieu (le comptoir avant le Médiéval) : la bulle attend, cachée, et le guide ne tient pas la main */
+  wait?(): boolean;
 }
 
 /**
@@ -668,7 +670,7 @@ export class Tutorial {
   /** les deux premières étapes (accueil, regarder autour de soi) : rien en main, le feu de camp attend son étape */
   get looking() { return this.on && this.guiding && !this.ch && ['welcome', 'camera'].includes(this.steps[this.i]?.id); }
   get holdsPause() { return this.on && this.guiding && !this.ch && ['welcome', 'camera', 'fire'].includes(this.steps[this.i]?.id); }
-  get active() { return this.on && !(this.ch && this.chapters[this.ch]!.away?.()); }
+  get active() { return this.on && !(this.ch && this.chapters[this.ch]!.away?.()) && !this.cur?.wait?.(); }
 
   /** Le chapitre en cours (null : aucun) */
   get chapterOn() { return this.ch; }
@@ -897,6 +899,8 @@ export class Tutorial {
     // un chapitre devenu sans objet (les Enfers quittés, le portail refermé) s'achève
     if (chap?.live && !chap.live()) { this.endChapter(true); return; }
     const s = this.cur;
+    // une étape qui n'a pas encore lieu : la bulle attend, cachée, sans rien cocher (le comptoir avant le Médiéval)
+    if (s.wait?.()) { this.box.hidden = true; this.ring.hidden = true; this.light(null); return; }
     s.check().forEach((v, j) => { if (v) this.ticks[j] = true; });
     const all = this.ticks.filter(Boolean).length >= (s.need ?? this.ticks.length);
     if (all && !s.read) {
