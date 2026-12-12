@@ -159,7 +159,7 @@ Ce que ça coûte et change :
 - **Par âge** : bois, pierre sèche et toile (Médiéval), tôle rouillée et vapeur (Industriel), béton et conteneurs (Moderne), ferraille et néon vert pâle, coupole de verre sur l'épave (Futuriste). Vaincu, il passe par la ruine puis la reconstruction.
 - Détails dans [iles.md](iles.md), « Le repaire ».
 
-Restent à faire avec la guerre : les lots de la campagne à la manière du repaire (bastions, batterie du quai, casemates, barbelés, radar), le repaire repris (« Faire de la crique un port des Septi » : leurs drapeaux, leurs pirogues, un marché), la cloche. Les falaises gardent la couleur craie que le rendu du terrain donne aux pentes basses : la roche grise est une retouche du rendu.
+Restent à faire avec la guerre : les lots de la campagne à la manière du repaire (bastions, batterie du quai, casemates, barbelés, radar), le repaire repris (« Faire de la crique un port des Septi » : leurs drapeaux, leurs pirogues, un marché), la cloche. Les falaises sont en roche grise sombre depuis le 12 déc. 2026 (`PIRATE_CLIFF` dans le rendu du terrain, limité à l'île pirate).
 
 ## 6. Les Écumeurs
 
