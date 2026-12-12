@@ -64,6 +64,15 @@ const VIEW_MOVE = 2, VIEW_EVERY = 30;
 const BUDGET_MS = 5;
 
 const SNOWC = new THREE.Color(0xf1f5f9);
+/**
+ * Ce qui pousse dans les champs : le blé, ou chez les Mahina (pas de céréales en Polynésie) le jardin d'ignames et de kūmara
+ * en buttes à la Préhistoire, puis les tarodières, bassins inondés à diguettes de terre (`cropOf`)
+ */
+export type Crop = 'wheat' | 'mounds' | 'taro';
+/** Les cultures d'un peuple à un âge */
+export const cropOf = (civ: string, age: number): Crop => (civ !== 'polynesiens' ? 'wheat' : age < 1 ? 'mounds' : 'taro');
+/** Le vert du taro et des feuilles de kūmara : la saison ne le jaunit qu'à peine (une part de `s.crop`) */
+const TARO_GREEN = new THREE.Color(0x8fc070), TARO_SEASON = 0.22;
 const WHITE = new THREE.Color(1, 1, 1);
 /** Blé : 4 sillons par case, 4 touffes par sillon (grille monde continue d'une case à l'autre) */
 const WHEAT_DIV = 4;
@@ -398,6 +407,13 @@ export class VegView {
   private willowMat: THREE.MeshStandardMaterial;
   private imported = false;
   private wheatMat: THREE.MeshStandardMaterial;
+  /** ce qui pousse dans les champs (`cropOf`, donné par le jeu avec `setCrop`) ; le taro, les buttes et les bassins */
+  private crop: Crop = 'wheat';
+  private taroMat: THREE.MeshStandardMaterial;
+  private taro!: Layer;
+  private mound!: Layer;
+  private moundPole!: Layer;
+  private paddy!: Layer;
   private season: SeasonState | null = null;
   /** réglages de saison qui changent la forme ou le nombre des décors (et non leur teinte) : à leur dernière reconstruction */
   private builtSig = new Float32Array(10).fill(-1);
@@ -428,6 +444,8 @@ export class VegView {
     this.willowMat = soft(true);
     this.wheatMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, flatShading: true, roughness: 0.9, side: THREE.DoubleSide });
     addWind(this.wheatMat, this.uTime, 0.25);
+    this.taroMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, flatShading: true, roughness: 0.8, side: THREE.DoubleSide });
+    addWind(this.taroMat, this.uTime, 0.12);
     addWind(this.blobMat, this.uTime, 0.035);
     addWind(this.blob2Mat, this.uTime, 0.035);
     addWind(this.willowMat, this.uTime, 0.05);
@@ -510,6 +528,14 @@ export class VegView {
     this.shrub = layer([{ geo: bush, mat: shrubMat }], { detail: true, lod: true });
     this.shrubDry = layer([{ geo: bush, mat: soft(true) }], { detail: true, lod: true });
     this.wheat = layer([{ geo: wheatClumpGeo(), mat: this.wheatMat }], { shadow: false, detail: true });
+    // les champs des Mahina (rien n'est posé dans une partie européenne : des couches vides ne coûtent rien)
+    const earth = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, flatShading: true, roughness: 1 });
+    this.taro = layer([{ geo: taroGeo(), mat: this.taroMat }], { shadow: false, detail: true });
+    this.mound = layer([{ geo: moundGeo(false), mat: earth }, { geo: moundLeaves(), mat: this.taroMat }], { shadow: false, detail: true });
+    this.moundPole = layer([{ geo: moundGeo(true), mat: earth }, { geo: moundLeaves(), mat: this.taroMat }], { detail: true });
+    // (l'eau, presque lisse : le soleil y brille un peu)
+    const pool = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.12, metalness: 0.1 });
+    this.paddy = layer([{ geo: paddyWaterGeo(), mat: pool }, { geo: paddyDikeGeo(), mat: earth }], { shadow: false });
     this.plant = layer([{ geo: smoothBlobs([[0.07, 0, 0.045, 0, 0.72, 1]], false), mat: soft(false) }], { detail: true });
     this.blossom = layer([{ geo: new THREE.IcosahedronGeometry(0.035, 0).translate(0, 0.085, 0), mat: std(0xffffff) }], { shadow: false, detail: true });
     this.tuft = layer([{ geo: tuftGeo(), mat: this.tuftMat }], { shadow: false, detail: true });
@@ -672,6 +698,7 @@ export class VegView {
     COVER.color.value = s.ground.moss;
     COVER.k.value = s.ground.mossK;
     this.wheatMat.color.copy(s.crop);
+    this.taroMat.color.copy(TARO_GREEN).lerp(s.crop, TARO_SEASON);
     this.fernMat.color.copy(s.ground.fern);
     // forme et nombre (feuillage, neige, cultures, fleurs, herbe, champignons, feuilles mortes, roseaux) : les tuiles se
     // refont au fil des images quand l'un d'eux a assez bougé
@@ -814,6 +841,11 @@ export class VegView {
         for (let cx = xa; cx < xb; cx++) if (!w.inCells(cx, cz)) this.offshore(cx, cz, s);
     }
     for (const l of this.layers) l.end(ch);
+  }
+
+  /** Une instance couchée sur une pente (`sx`, `sz` : la montée par case en x et en z), sans la pencher : ses verticales le restent */
+  private sheared(x: number, y: number, z: number, sx: number, sz: number) {
+    return this.dummy.matrix.set(1, 0, 0, x, sx, 1, sz, y, 0, 0, 1, z, 0, 0, 0, 1);
   }
 
   private at(x: number, y: number, z: number, rot: number, sx: number, sy = sx, sz = sx) {
@@ -1176,14 +1208,62 @@ export class VegView {
       }
   }
 
+  /**
+   * Ce qui pousse dans les champs (`cropOf`) : à donner par le jeu à chaque image (rien ne se passe s'il ne change pas). En
+   * changeant, toutes les tuiles se refont au fil des images
+   */
+  setCrop(c: Crop) {
+    if (c === this.crop) return;
+    this.crop = c;
+    if (this.built) for (let ch = 0; ch < NC * NC; ch++) this.enqueue(ch, false);
+  }
+
   private field(cx: number, cz: number, s: SeasonState) {
+    if (this.crop === 'taro') { this.taroField(cx, cz, s); return; }
     if (s.growth < 0.12) return;
+    if (this.crop === 'mounds') { this.moundField(cx, cz, s); return; }
     const w = this.world, t = w.veg[w.ci(cx, cz)], free = this.wheatRoom(cx, cz);
     this.furrows(cx, cz, 1 / WHEAT_DIV, 1 / WHEAT_DIV, (px, pz, gx, gz) => {
       const cov = this.cover(t, px, pz);
       if (cov < 0.5 || (free && !free(px, pz))) return;
       const sc = s.growth * (0.82 + hash2(gx, gz, 103) * 0.3) * (0.65 + 0.35 * smoothstep(0.5, 0.8, cov));
       this.wheat.put(this.at(px, w.hAt(px, pz) - 0.01, pz, hash2(gx, gz, 104) * 6.28, 0.9 + hash2(gx, gz, 105) * 0.3, sc, 0.9 + hash2(gx, gz, 106) * 0.3), this.col.setScalar(0.88 + hash2(gx, gz, 107) * 0.2));
+    });
+  }
+
+  /**
+   * La tarodière des Mahina (dès l'Antiquité) : un bassin d'eau peu profonde par case, cerné de diguettes basses, couché sur la
+   * pente de sa case (cisaillé, il ne flotte ni ne s'enfonce), et 3 × 3 pieds de taro,
+   * moins que les touffes de blé. Le bassin reste toute l'année (il gèle l'hiver), les pieds suivent la saison comme le blé.
+   * Une décoration posée dans la case : pas de bassin, les pieds poussent autour
+   */
+  private taroField(cx: number, cz: number, s: SeasonState) {
+    const w = this.world, free = this.wheatRoom(cx, cz);
+    const h00 = w.hAt(cx, cz), h10 = w.hAt(cx + 1, cz), h01 = w.hAt(cx, cz + 1), h11 = w.hAt(cx + 1, cz + 1);
+    // la pente de la case (en x, en z) et la hauteur du sol sous un point du bassin, un peu au-dessus (la case n'est pas plane)
+    const sx = (h10 + h11 - h00 - h01) / 2, sz = (h01 + h11 - h00 - h10) / 2, y = (h00 + h10 + h01 + h11) / 4 + 0.03;
+    const yAt = (px: number, pz: number) => y + (px - cx - 0.5) * sx + (pz - cz - 0.5) * sz;
+    if (!free) this.paddy.put(this.sheared(cx + 0.5, y, cz + 0.5, sx, sz), this.col.setScalar(0.92 + hash2(cx, cz, 1201) * 0.12).lerp(SNOWC, s.snow * 0.8));
+    if (s.growth < 0.12) return;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      const k = i * 3 + j, px = cx + 0.2 + i * 0.3 + (hash2(cx * 3 + i, cz * 3 + j, 1202) - 0.5) * 0.1, pz = cz + 0.2 + j * 0.3 + (hash2(cx * 3 + i, cz * 3 + j, 1203) - 0.5) * 0.1;
+      if (free && !free(px, pz)) continue;
+      const sc = s.growth * (1.35 + hash2(cx, cz, 1204 + k) * 0.5);
+      this.taro.put(this.at(px, (free ? w.hAt(px, pz) : yAt(px, pz)) - 0.01, pz, hash2(cx, cz, 1214 + k) * 6.28, sc), this.col.setScalar(0.85 + hash2(cx, cz, 1224 + k) * 0.25));
+    }
+  }
+
+  /**
+   * Le jardin des Mahina à la Préhistoire : des buttes rondes d'ignames et de kūmara le long des sillons de la parcelle (un
+   * peu moins serrées que le blé), quelques-unes avec la perche où grimpe l'igname
+   */
+  private moundField(cx: number, cz: number, s: SeasonState) {
+    const w = this.world, t = w.veg[w.ci(cx, cz)], free = this.wheatRoom(cx, cz);
+    this.furrows(cx, cz, 1 / 3, 1 / 3, (px, pz, gx, gz) => {
+      const cov = this.cover(t, px, pz);
+      if (cov < 0.55 || (free && !free(px, pz))) return;
+      const sc = 0.85 + hash2(gx, gz, 1231) * 0.3, layer = hash2(gx, gz, 1232) < 0.18 ? this.moundPole : this.mound;
+      layer.put(this.at(px, w.hAt(px, pz) - 0.015, pz, hash2(gx, gz, 1233) * 6.28, sc, sc * (0.55 + 0.45 * s.growth), sc), this.col.setScalar(0.88 + hash2(gx, gz, 1234) * 0.2));
     });
   }
 
@@ -1799,6 +1879,69 @@ function wheatClumpGeo(): THREE.BufferGeometry {
     const leaf = new THREE.BufferGeometry();
     leaf.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.007, 0.075 * h, 0.1 * h, 0, 0, 0.012, 0.007], 3));
     p.add(leaf, ox, 0.05 * h, oz, LEAF, a + 1.3);
+  }
+  return p.build().body;
+}
+
+/**
+ * Pied de taro : trois ou quatre grandes feuilles en cœur au bout de longues tiges, penchées vers l'extérieur (environ 0,18 de
+ * haut, une quarantaine de triangles). Origine au pied, dans l'eau
+ */
+function taroGeo(): THREE.BufferGeometry {
+  const p = new Parts();
+  const STEM = 0xb8d08a, LEAF = 0xffffff, LEAF_D = 0xd8e8c8;
+  const leaves: [number, number, number][] = [[0, 0.17, 1], [2.1, 0.14, 0.9], [4.2, 0.155, 0.95], [5.4, 0.11, 0.75]];
+  for (const [a, h, k] of leaves) {
+    const tx = Math.sin(a) * 0.035, tz = Math.cos(a) * 0.035;
+    // la tige, un peu penchée
+    p.add(new THREE.CylinderGeometry(0.004, 0.006, h, 3, 1, true).translate(0, h / 2, 0), 0, 0, 0, STEM, 0, false, Math.cos(a) * -0.2, Math.sin(a) * 0.2);
+    // la feuille en cœur : la pointe vers l'extérieur et un peu vers le bas, deux lobes vers la tige
+    const L = 0.09 * k, W = 0.045 * k;
+    const v = [0, 0, 0, -W, 0.012, L * 0.45, 0, -0.025, L, W, 0.012, L * 0.45, -W * 0.8, 0.005, -L * 0.18, W * 0.8, 0.005, -L * 0.18, 0, 0.004, L * 0.12];
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    g.setIndex([0, 1, 6, 6, 1, 2, 6, 2, 3, 0, 6, 3, 0, 4, 1, 0, 3, 5]);
+    p.add(g.toNonIndexed(), tx, h, tz, a % 2 < 1 ? LEAF : LEAF_D, a);
+  }
+  return p.build().body;
+}
+
+/** Butte de terre ronde (et, avec `pole`, la perche de l'igname et sa liane) : environ 0,24 de large, 0,08 de haut */
+function moundGeo(pole: boolean): THREE.BufferGeometry {
+  const p = new Parts();
+  p.add(new THREE.IcosahedronGeometry(0.12, 0).scale(1, 0.42, 1).translate(0, 0.012, 0), 0, 0, 0, 0x8a6a48);
+  if (pole) {
+    p.add(new THREE.CylinderGeometry(0.005, 0.007, 0.34, 4, 1, true).translate(0, 0.17, 0), 0.012, 0, 0, 0x8a7254, 0, false, 0.06);
+    for (let k = 0; k < 3; k++) p.add(new THREE.TetrahedronGeometry(0.028, 0).scale(1, 0.5, 1), 0.012 - k * 0.003, 0.12 + k * 0.08, 0.006, 0x6a9a48, k * 1.7);
+  }
+  return p.build().body;
+}
+
+/** Les feuilles de kūmara sur la butte : cinq feuilles plates en étoile, couchées (teintées par la saison, comme le taro) */
+function moundLeaves(): THREE.BufferGeometry {
+  const p = new Parts();
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2 + 0.3, g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.07, 0, -0.04, 0.06, 0.065, 0, 0.035, 0.125, 0.04, 0.06, 0.065], 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    p.add(g.toNonIndexed(), 0, 0, 0, k % 2 ? 0xffffff : 0xd0e0c0, a);
+  }
+  return p.build().body;
+}
+
+/** L'eau d'une tarodière : un carré d'une case, moins les diguettes (origine au centre de la case, au ras du coin le plus haut) */
+function paddyWaterGeo(): THREE.BufferGeometry {
+  const p = new Parts();
+  p.add(new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2), 0, 0.006, 0, 0xb4e0dc);
+  return p.build().body;
+}
+
+/** Les diguettes de terre autour du bassin : un bourrelet bas, à peine au-dessus de l'eau */
+function paddyDikeGeo(): THREE.BufferGeometry {
+  const p = new Parts();
+  for (const s of [-1, 1]) {
+    p.add(new THREE.BoxGeometry(1, 0.12, 0.05).translate(0, -0.04, 0), 0, 0, s * 0.475, 0x8a6e4c);
+    p.add(new THREE.BoxGeometry(0.05, 0.12, 0.9).translate(0, -0.04, 0), s * 0.475, 0, 0, 0x8a6e4c);
   }
   return p.build().body;
 }
