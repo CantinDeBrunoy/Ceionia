@@ -33,12 +33,15 @@ export const COLOR_NAME: Record<BlasonColor, string> = {
  * des frises de tapa, rien de sacré). Chaque peuple n'en propose que les siens (`CIV_EMBLEMS`) ; les vagues sont aux deux
  */
 export const EMBLEMS = ['montagne', 'soleil', 'arbre', 'epis', 'etoile', 'vague', 'tour', 'couronne',
-  'lune', 'compas', 'pirogue', 'fregate', 'tiare', 'cocotier', 'tapa'] as const;
+  'lune', 'compas', 'pirogue', 'fregate', 'tiare', 'cocotier', 'tapa',
+  // (le soleil des îles : réservé aux Septi, le peuple ami de l'île pirate. Aucun peuple jouable ne le propose encore, mais un
+  // blason qui le porte se relit)
+  'ra'] as const;
 export type Emblem = (typeof EMBLEMS)[number];
 export const EMBLEM_NAME: Record<Emblem, string> = {
   montagne: 'Montagne', soleil: 'Soleil', arbre: 'Arbre', epis: 'Épis', etoile: 'Étoile', vague: 'Vagues', tour: 'Tour', couronne: 'Couronne',
   lune: 'Croissant de lune', compas: 'Étoile de navigation', pirogue: 'Pirogue double', fregate: 'Frégate', tiare: 'Fleur de tiaré',
-  cocotier: 'Cocotier', tapa: 'Frise de tapa',
+  cocotier: 'Cocotier', tapa: 'Frise de tapa', ra: 'Soleil des îles',
 };
 
 /**
@@ -162,6 +165,11 @@ export const EMBLEM_PATH: Record<Emblem, string> = {
     }).join('') + circle(53, 45, 5) + circle(62, 45, 5),
   tapa: Array.from({ length: 5 }, (_, i) => poly([[8 + i * 17, 10], [24 + i * 17, 10], [16 + i * 17, 32]])
     + poly([[8 + i * 17, 90], [24 + i * 17, 90], [16 + i * 17, 68]])).join('') + poly([[6, 44], [94, 44], [94, 56], [6, 56]]),
+  // le soleil des îles (les Septi, peuple ami de l'île pirate) : un disque et seize rayons en dents de tapa, longs et courts tour à tour
+  ra: circle(50, 50, 17) + Array.from({ length: 16 }, (_, i) => {
+    const a = (i * Math.PI) / 8 - Math.PI / 2, r = i % 2 ? 34 : 46, w = i % 2 ? 0.17 : 0.21;
+    return poly([[50 + Math.cos(a - w) * 20, 50 + Math.sin(a - w) * 20], [50 + Math.cos(a) * r, 50 + Math.sin(a) * r], [50 + Math.cos(a + w) * 20, 50 + Math.sin(a + w) * 20]]);
+  }).join(''),
 };
 /** L'ouverture des emblèmes (porte de la tour, fenêtre) : percée dans la couleur du champ */
 export const EMBLEM_HOLE: Partial<Record<Emblem, string>> = {

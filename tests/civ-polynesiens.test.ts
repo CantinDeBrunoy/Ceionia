@@ -76,6 +76,12 @@ describe('les Mahina : le blason', () => {
     expect(w2.blason).toEqual(CIV_BLASON.polynesiens);
   });
 
+  it('le soleil des îles (des Septi, le peuple ami de l’île pirate) : dessiné, absent des listes du joueur, relu dans une sauvegarde', () => {
+    expect(EMBLEM_PATH.ra).toMatch(/^M/);
+    for (const c of CIVS) expect(CIV_EMBLEMS[c]).not.toContain('ra');
+    expect(readBlason({ a: 'nuit', b: 'or', e: 'ra', s: 'voile' }, 'polynesiens').e).toBe('ra');
+  });
+
   it('chaque peuple a ses symboles et ses formes, tous dessinés ; le hasard reste chez le peuple', () => {
     for (const c of CIVS) {
       expect(CIV_EMBLEMS[c].length).toBe(8);

@@ -65,7 +65,7 @@ Par case de terre (`cellAvg ≥ 0.12`), bruit `Simplex(seed+99)` :
 - Île du portail contaminée : `blighted(cx, cz)` remplace forêts et prairies par arbres morts, herbe brûlée, obsidienne ([portail-ile.md](portail-ile.md)) ; fleurs vives dans les halos des défenses.
 - Décors uniques (grottes, failles, épaves, volcans, fumée, lave) : `rebuildSpecial`, refaits seulement si la zone modifiée en touche un (`specialNear`).
 
-### L'île de lagon des Septi (vague 11)
+### L'île de lagon des Mahina (vague 11)
 Sur une partie `World.carte = 'lagon'` (voir [monde-carte.md](monde-carte.md)), les biomes restent ceux du climat (les règles n'en dépendent pas), mais leur dessin change, dans le cadre de l'île principale seulement :
 - **Essences** (`VegView.tropicTree`, formes de `render/tropicalTrees.ts`, faites seulement sur cette carte) : cocotiers (les palmiers importés) et pandanus sur le rivage (2 cases de l'eau, sous 1,2), arbres à pain, cocotiers et pandanus dans les plaines, pandanus au marais et sur les terres sèches (biome désert), fougères arborescentes au-dessus de 3,2 et en taïga (forêt de nuages), parfois au-dessus de 2,2. Toujours vertes : leurs couleurs sont dans les sommets, sans palette de saison. Mêmes cases boisées, même nombre d'arbres par case que les palmiers (1 ou 2, plus un au cœur des massifs).
 - **Sol** (`terrainView.ts`) : plages de sable de corail jusqu'à 0,68 (0,42 sur le continent), fond du lagon blanc qui vire au turquoise (`LAGOON_TURQ`) sous l'eau, falaises et montagnes de basalte sombre moussu (`BASALT_CLIFF`, `BASALT_ROCK`, `LAGOON_MOUNTAIN`), terre rouge au lieu du désert, vert de forêt de nuages au lieu de la taïga, pas de neiges éternelles ni de glaciers. La mini-carte suit (basalte, sans neige).

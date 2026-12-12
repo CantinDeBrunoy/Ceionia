@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync } from 'fs';
+import { existsSync, statSync } from 'fs';
 import { OPEN_FILM, OPEN_FILM_MAHINA, OPEN_LIVE_CAPTION, openFilmsFor, openFilmCaptionAt, openFallbackPlan } from '../src/openingCine';
 import { VOY_FILM, VOY_FILM_MAHINA, VOY_WAIT, voyFilmsFor, voyFilmCaptionAt } from '../src/voyageCine';
 import { fetchFirstFilm, filmChain, notFilm } from '../src/ui/filmLoad';
-import { peopleOf } from '../src/civ';
+import { CIV_OPEN, peopleOf } from '../src/civ';
+import { DIFFICULTIES } from '../src/sim/difficulty';
 import { tr, setLang } from '../src/i18n';
 import '../src/i18n/en';
 
@@ -33,11 +34,29 @@ describe('les cinématiques des Mahina : le film du peuple', () => {
     expect(VOY_FILM_MAHINA.mp4).toBe('./voyage/traversee-mahina.mp4');
   });
 
-  it('mêmes durées et même enchaînement que les films européens : les bandeaux aux mêmes moments', () => {
-    for (const [m, e] of [[OPEN_FILM_MAHINA, OPEN_FILM], [VOY_FILM_MAHINA, VOY_FILM]] as const) {
-      expect(m.dur).toBe(e.dur);
-      expect(m.captions.map((c) => [c.at, c.dur])).toEqual(e.captions.map((c) => [c.at, c.dur]));
+  it('l’ouverture mahina : environ 17,5 s, un bandeau dans chaque plan, le second fini avant la nuée', () => {
+    // (l'océan, 10 s, puis les navigateurs, 8 s, collés par un fondu d'une demi-seconde à 9,5 s ; la dernière seconde fond vers la nuée)
+    const PLAN2 = 9.5;
+    expect(OPEN_FILM_MAHINA.dur).toBeGreaterThanOrEqual(15);
+    expect(OPEN_FILM_MAHINA.dur).toBeLessThanOrEqual(22);
+    const [a, b] = OPEN_FILM_MAHINA.captions;
+    expect(a.at + a.dur).toBeLessThanOrEqual(PLAN2);
+    expect(b.at).toBeGreaterThanOrEqual(PLAN2);
+    expect(b.at + b.dur).toBeLessThanOrEqual(OPEN_FILM_MAHINA.dur - 1);
+  });
+
+  it('ses fichiers sont là, sous 16 Mo chacun, avec l’image du fondu de remplacement', () => {
+    for (const u of [OPEN_FILM_MAHINA.webm, OPEN_FILM_MAHINA.mp4]) {
+      const size = statSync(`public/${u.slice(2)}`).size;
+      expect(size, u).toBeGreaterThan(200_000);
+      expect(size, u).toBeLessThan(16 * 1024 * 1024);
     }
+    expect(existsSync(`public/${OPEN_FILM_MAHINA.still!.slice(2)}`)).toBe(true);
+  });
+
+  it('la traversée mahina, pas encore montée : mêmes durées et mêmes bandeaux que le film européen', () => {
+    expect(VOY_FILM_MAHINA.dur).toBe(VOY_FILM.dur);
+    expect(VOY_FILM_MAHINA.captions.map((c) => [c.at, c.dur])).toEqual(VOY_FILM.captions.map((c) => [c.at, c.dur]));
   });
 
   it('les bons bandeaux pour chaque film', () => {
@@ -90,8 +109,9 @@ describe('les cinématiques des Mahina : le film du peuple', () => {
     } finally { globalThis.fetch = real; }
   });
 
-  it('le peuple d’une partie neuve : choisi au bac à sable, l’Europe ailleurs tant que le choix n’est pas ouvert', () => {
-    expect(peopleOf('sandbox', 'polynesiens')).toBe('polynesiens');
+  it('le peuple d’une partie neuve : celui choisi, dans tous les modes (ouvert le 12 déc. 2026)', () => {
+    expect(CIV_OPEN).toBe(true);
+    for (const d of DIFFICULTIES) expect(peopleOf(d, 'polynesiens'), d).toBe('polynesiens');
     expect(peopleOf('normal', 'europe')).toBe('europe');
   });
 

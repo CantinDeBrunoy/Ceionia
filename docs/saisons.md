@@ -24,7 +24,7 @@ Chaque saison a une **fiche** dans `seasonConfig.ts` : sol, arbres, végétation
 - L'hiver éteint : l'objectif « Passer votre premier hiver » ne se propose pas (`GoalCtx.noWinter`, voir [objectifs.md](objectifs.md)), il serait resté bloqué.
 - **Aucune saison allumée** (sauvegarde trafiquée, ou plus tard un autre chemin) : `isOn` les dit toutes allumées, l'année tourne comme avant. Test : `tests/saisonsChoisies.test.ts`.
 
-### L'île de lagon des Septi (vague 11)
+### L'île de lagon des Mahina (vague 11)
 Sur une partie `World.carte = 'lagon'`, `setTropicSeasons(true)` (`season.ts`, appelé par `Game` au chargement) remplace les fiches par `SEASONS_LAGON` (`seasonConfig.ts`) : printemps (fin des pluies), été et automne (saison sèche, l'herbe jaunit par plaques à l'automne, les arbres restent verts), hiver (saison des pluies : verts profonds, ciel voilé). Jamais de neige ni de glace, pas de feuilles mortes, le lagon turquoise toute l'année. Les cultures (`growth`) gardent le calendrier européen. Le temps de neige de l'hiver tombe en averses tièdes (`Env.tropic`) : seulement à l'écran, `rainK` (que lit la simulation) ne change pas, ni les crues. Les noms des saisons ne changent pas.
 
 ## Fonctionnement dans le code
