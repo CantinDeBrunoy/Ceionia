@@ -166,7 +166,14 @@ Ce que ça coûte et change :
 - **Par âge** : bois, pierre sèche et toile (Médiéval), tôle rouillée et vapeur (Industriel), béton et conteneurs (Moderne), ferraille et néon vert pâle, coupole de verre sur l'épave (Futuriste). Vaincu, il passe par la ruine puis la reconstruction.
 - Détails dans [iles.md](iles.md), « Le repaire ».
 
-Avec la guerre (faits le 12 déc. 2026) : les lots de la campagne à la manière du repaire (barricades, batteries du quai, projecteurs), le repaire repris (« Faire de la crique un port des Septi » : leurs bannières, leurs pirogues, un marché), la cloche. Les pavillons noirs des cabanes restent dans le port des Septi. Les falaises sont en roche grise sombre depuis le 12 déc. 2026 (`PIRATE_CLIFF` dans le rendu du terrain, limité à l'île pirate).
+Avec la guerre (faits le 12 déc. 2026) : les lots de la campagne à la manière du repaire (barricades, batteries du quai, projecteurs), le repaire repris (« Faire de la crique un port des Septi » : leurs bannières, leurs pirogues, un marché), la cloche. Le port des Septi vient dès la reconstruction de la crique, échafaudages compris (`lairRoles`, retour n° 17 de l'auteur). Il a son propre décor depuis le 12 déc. 2026 (variante B, `pirate.ts`, rôle `port`, `tests/portSepti.test.ts`) :
+- la Grande Épave porte la halle de leur marché (`hall`) : un grand toit de palmes, deux étals, des guirlandes de tapa, des marchandes. Coque-Noire n'y est plus ;
+- les cabanes deviennent des fare (`septiFare`, la maison du village septi posée sur le socle) ;
+- au bout des pontons, deux pêcheurs à la ligne, un séchoir où pend un filet, parfois une pirogue à balancier (`fishers`) ;
+- le butin devient des paniers de poisson, des noix de coco et des perles (`goods`), et les gens du port sont des Septi (`reaver`) ;
+- les pavillons noirs deviennent les bannières du soleil.
+
+La crique entière pèse au pire 20 000 triangles de plus, sans perte d'images par seconde mesurée. Les falaises sont en roche grise sombre depuis le 12 déc. 2026 (`PIRATE_CLIFF` dans le rendu du terrain, limité à l'île pirate).
 
 ## 6. Les Écumeurs
 

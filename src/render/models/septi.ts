@@ -216,8 +216,8 @@ function shade(F: Fr, u: number, w: number, ry: number) {
  * coque et brise-soleil (Moderne) ; la coque tressée sur pilotis (Futuriste). Autour, selon la variante : cocotier, noix,
  * pirogue, buisson fleuri, tapa qui sèche, grenier
  */
-function house(p: Parts, age: number, v: number, w: number, d: number) {
-  const F = new Fr(p), r = mulberry32(v * 13 + age * 7 + 3), R = (a: number, b: number) => a + (b - a) * r();
+function house(p: Parts, age: number, v: number, w: number, d: number, y0 = 0) {
+  const F = new Fr(p, 0, y0, 0), r = mulberry32(v * 13 + age * 7 + 3), R = (a: number, b: number) => a + (b - a) * r();
   const big = w > 1.05 && d > 0.95, zc = -d * 0.08;
   sand(F, v * 7 + age, 3, Math.min(w, d) * 0.36, age >= 4 ? 0xd8ccb0 : P0.sand);
   if (age <= 2) {
@@ -276,6 +276,9 @@ function house(p: Parts, age: number, v: number, w: number, d: number) {
   if (v % 4 === 1 && age <= 3) vaa(F, 0.05, d * 0.42, 0.15, 0.34);
   if (v % 4 === 3) tapaLine(F, w * 0.3, -d * 0.36, 0.4);
 }
+
+/** Une maison des Septi posée à la hauteur `y0` : les fare de leur port, à la place des cabanes des Écumeurs (`pirate.ts`) */
+export function septiFare(p: Parts, age: number, v: number, w: number, d: number, y0: number) { house(p, age, v, w, d, y0); }
 
 /**
  * Un atelier des Septi : la pirogue sur ses tréteaux sous un abri de palmes (Antiquité, Médiéval) ; le séchoir à coprah sous sa

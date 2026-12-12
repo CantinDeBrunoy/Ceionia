@@ -6,8 +6,8 @@ import { tri, quad, mesh } from './asian';
 import { hash2 } from '../../core/rng';
 import { SHIP_LAIR_K, FLAG_K, type LairKind } from '../../world/pirateLair';
 import { lairCampModel } from './lairCamp';
-import { Fr as KitFr } from './mahina/kit';
-import { sunBanner } from './septi';
+import { Fr as KitFr, P0 } from './mahina/kit';
+import { S, roof, septiFare, sunBanner } from './septi';
 
 /**
  * Les modèles du repaire de Coque-Noire (île des pirates, `docs/histoire-pirates-mahina.md`, vague 3) : la Grande Épave,
@@ -132,6 +132,7 @@ function pile(p: Parts, a: number, x: number, z: number, y0: number, y1: number,
 
 /** Butin en vrac : caisses, tonneaux, filet, coffre ; conteneurs et ferraille aux âges récents */
 function loot(p: Parts, a: number, x: number, y: number, z: number, v: number, s = 1) {
+  if (septiFlags) { goods(p, x, y, z, v, s); return; }
   const r = (i: number) => R(v, i);
   for (let i = 0; i < 3; i++) p.box(0.15 * s, 0.13 * s, 0.15 * s, x - 0.12 * s + i * 0.12 * s, y + (i === 1 ? 0.13 * s : 0), z + (r(i) - 0.5) * 0.1, pick([P.plank, P.plankL, P.plankD], v + i), r(i + 4) * 0.6);
   for (let i = 0; i < 2; i++) p.cyl(0.06 * s, 0.055 * s, 0.15 * s, 7, x + 0.16 * s, y, z + (i - 0.5) * 0.14 * s, P.plankD);
@@ -139,6 +140,19 @@ function loot(p: Parts, a: number, x: number, y: number, z: number, v: number, s
   p.box(0.12 * s, 0.03 * s, 0.07 * s, x - 0.05 * s, y + 0.09 * s, z + 0.13 * s, P.gold);
   if (a >= 4) p.box(0.5 * s, 0.24 * s, 0.22 * s, x - 0.05 * s, y, z - 0.2 * s, pick(CONT, v));
   if (a >= 5) p.box(0.04 * s, 0.03 * s, 0.24 * s, x + 0.2 * s, y + 0.2 * s, z - 0.2 * s, P.neon, 0, 'neon');
+}
+
+/** Les marchandises du port des Septi, à la place du butin : paniers de poissons, noix de coco, régimes de bananes, une natte et ses perles */
+function goods(p: Parts, x: number, y: number, z: number, v: number, s = 1) {
+  for (let i = 0; i < 2; i++) {
+    const bx = x - 0.1 * s + i * 0.2 * s;
+    p.cyl(0.07 * s, 0.055 * s, 0.09 * s, 7, bx, y, z, P0.sennit);
+    for (let j = 0; j < 3; j++) p.add(new THREE.IcosahedronGeometry(0.02 * s, 0).scale(2.2, 0.6, 1), bx + (j - 1) * 0.03 * s, y + 0.09 * s, z + (j % 2 - 0.5) * 0.04 * s, i ? 0x8aa4b0 : 0x6a8a9a, R(v, j) * 3);
+  }
+  for (let i = 0; i < 4; i++) p.sphere(0.03 * s, x + (i % 2 - 0.5) * 0.06 * s, y + 0.03 * s + (i > 1 ? 0.04 * s : 0), z + 0.14 * s, 0x6a4a2a);
+  p.cyl(0.02 * s, 0.035 * s, 0.1 * s, 5, x + 0.16 * s, y, z + 0.14 * s, 0xe0b43a);
+  p.box(0.2 * s, 0.006, 0.14 * s, x - 0.14 * s, y, z + 0.15 * s, 0xd4ae62);
+  for (let i = 0; i < 4; i++) p.sphere(0.01 * s, x - 0.19 * s + i * 0.035 * s, y + 0.01, z + 0.15 * s, S.coral);
 }
 
 /** Corde à linge entre deux points, ses draps de couleur */
@@ -158,6 +172,8 @@ export function reaver(p: Parts, a: number, x: number, z: number, ry: number, y:
   // (`k` : sa taille, plus petite sur un navire dessiné petit puis agrandi, voir `lairShip`)
   const draw = (q: Parts) => {
     const f = new Fr(q, 0, 0, 0, k, 0);
+    // (le port des Septi : les gens du port, à leurs couleurs)
+    if (septiFlags) { person(f, x / k, z / k, ry, pick([S.turmeric, S.ochre, S.coral, S.algae, 0xd4ae62], v), { y: y / k, legs: 0x7a5a3e, arms, hair: 0x1e1814, skin: 0x9a6a46 }); return; }
     person(f, x / k, z / k, ry, pick(a >= 4 ? [0x4a5a4a, 0x3a3a40, 0x6a5a3a] : CLOTH, v), { y: y / k, legs: a >= 4 ? 0x2e3036 : 0x4a3a2e, arms, hat: R(v, 9) < 0.5 ? 'brim' : a >= 4 ? 'cap' : 'none', hatColor: R(v, 8) < 0.5 ? P.flag : P.red });
   };
   // (le pivot des cent pas, sur le côté : il tourne autour, le pas suit l'arc)
@@ -280,8 +296,9 @@ function hulk(p: Parts, a: number, v: number) {
     p.box(0.5, 0.04, 0.5, 0, dy + hm * 0.72, zm, P.plankD);
     if (zm > 0) for (const sx of [-1, 1]) { tubeW(p, [0, dy + hm * 0.95, zm], [sx * 1.15, dy + 0.1, zm - 0.6], 0.006, P.rope, false, 3); tubeW(p, [0, dy + hm * 0.95, zm], [sx * 1.15, dy + 0.1, zm + 0.5], 0.006, P.rope, false, 3); }
   }
-  // la toile tendue sur le pont, rapiécée
-  if (a <= 3) {
+  // la toile tendue sur le pont, rapiécée ; dans le port des Septi, la halle de leur marché
+  if (septiFlags) hall(p, a, dy, v);
+  else if (a <= 3) {
     const pts: number[] = [], y0 = dy + 0.75, y1 = dy + 1.25;
     quad(pts, [-1.05, y0, 0.7], [1.05, y0, 0.7], [0.3, y1, 1.1], [-0.3, y1, 1.1], [0, -5, 0.9]);
     mesh(p, pts, 0, 0, 0, P.sail);
@@ -301,7 +318,7 @@ function hulk(p: Parts, a: number, v: number) {
     tubeW(p, [-0.4, dy + 1.3, -2.15], [-0.4, dy + 2.0, -2.15], 0.012, P.iron);
     p.box(0.3, 0.02, 0.02, 0.4, dy + 2.2, -2.15, P.iron);
     p.box(0.16, 0.16, 0.2, 0, dy + 2.2 * 0.72 + 0.04, 0.85, P.lamp, 0, true);
-    for (let i = 0; i < 2; i++) p.box(0.5, 0.26, 1.1, (i - 0.5) * 0.55, dy, 0.6, pick(CONT, v + i));
+    if (!septiFlags) for (let i = 0; i < 2; i++) p.box(0.5, 0.26, 1.1, (i - 0.5) * 0.55, dy, 0.6, pick(CONT, v + i));
   }
   if (a >= 5) {
     // les néons du plat-bord et un drone de récupération
@@ -323,8 +340,36 @@ function hulk(p: Parts, a: number, v: number) {
   loot(p, a, -0.6, dy, 1.0, v);
   loot(p, a, 0.55, dy, -1.15, v + 3, 0.9);
   for (let i = 0; i < 4; i++) reaver(p, a, (R(v, i + 20) - 0.5) * 1.4, -1.0 + i * 0.6, R(v, i + 30) * 6.28, dy, v + i, i === 0 ? 'one' : 'down');
-  // Coque-Noire sur la galerie, qui toise la crique
-  blackhull(p, a, 0.3, dy + 0.67, -2.95, Math.PI);
+  // Coque-Noire sur la galerie, qui toise la crique (rendu, il n'y est plus dans le port des Septi)
+  if (!septiFlags) blackhull(p, a, 0.3, dy + 0.67, -2.95, Math.PI);
+}
+
+/**
+ * La halle du marché des Septi sur le pont de la Grande Épave (le port des Septi, retour n° 17 de l'auteur, variante B) : un
+ * grand toit de palmes sur six poteaux, deux étals de poissons et de fruits, des guirlandes de tapa, les marchandes
+ */
+function hall(p: Parts, a: number, dy: number, v: number) {
+  const F = new KitFr(p, 0, dy, 0.75), H = 0.85;
+  for (const u of [-1.0, 0, 1.0]) for (const w of [-0.55, 0.55]) if (u || w > 0) F.cyl(0.03, 0.036, H, 5, u, 0, w, a >= 4 ? 0x8a6a48 : P0.postD);
+  roof(F.sub(0, H, 0), 1.4, 0.78, 0.62, a >= 5 ? P0.thatchL : P0.thatch, [S.turmeric, S.ochre]);
+  // les guirlandes de tapa sous l'égout, curcuma, ocre et corail
+  for (const w of [-0.62, 0.62]) for (let i = 0; i < 9; i++) F.box(0.12, 0.07, 0.006, -1.0 + i * 0.25, H - 0.1, w, [S.turmeric, S.ochre, S.coral][i % 3]);
+  // les deux étals : poissons en rang, fruits et noix ; une natte et ses perles entre eux
+  for (const sx of [-1, 1]) {
+    const G = F.sub(sx * 0.5, 0, -0.1);
+    for (const [u, w] of [[-0.3, -0.12], [0.3, -0.12], [-0.3, 0.12], [0.3, 0.12]]) G.cyl(0.012, 0.014, 0.25, 4, u, 0, w, P0.postD);
+    G.box(0.7, 0.03, 0.3, 0, 0.25, 0, P0.postD);
+    G.box(0.72, 0.006, 0.32, 0, 0.28, 0, sx > 0 ? S.coral : S.turmericL);
+    if (sx < 0) for (let i = 0; i < 7; i++) G.add(new THREE.IcosahedronGeometry(0.03, 0).scale(2.2, 0.6, 1), -0.27 + i * 0.09, 0.3, (i % 2 - 0.5) * 0.1, i % 2 ? 0x8aa4b0 : 0x6a8a9a);
+    else { for (let i = 0; i < 6; i++) G.sphere(0.035, -0.25 + i * 0.1, 0.31, (i % 2 - 0.5) * 0.1, i % 2 ? 0x6a4a2a : 0xe0b43a); G.cyl(0.06, 0.05, 0.07, 6, 0.22, 0.285, 0.06, P0.sennit); }
+  }
+  F.box(0.4, 0.006, 0.3, 0, 0.005, 0.35, 0xd4ae62);
+  for (let i = 0; i < 6; i++) F.sphere(0.014, -0.12 + (i % 3) * 0.12, 0.015, 0.3 + Math.floor(i / 3) * 0.1, S.coral);
+  // les marchandes derrière leurs étals, des clients devant
+  reaver(p, a, -0.5, 0.75 - 0.42, 0, dy, v, 'front');
+  reaver(p, a, 0.5, 0.75 - 0.42, 0, dy, v + 1, 'front');
+  reaver(p, a, -0.25, 0.75 + 0.3, Math.PI, dy, v + 2, 'one');
+  reaver(p, a, 0.7, 0.75 + 0.35, Math.PI + 0.4, dy, v + 3, 'down');
 }
 
 // ---------- Maisons sur pilotis, pontons, navires, grues ----------
@@ -400,6 +445,39 @@ function pier(p: Parts, a: number, v: number, w: number, d: number) {
   for (const sx of [-1, 1]) { p.cyl(0.02, 0.02, 0.5, 5, sx * (w / 2 - 0.06), deck, hd - 0.05, P.plankD); lamp(p, a, sx * (w / 2 - 0.06), deck + 0.5, hd - 0.05); }
   loot(p, a, 0, deck + 0.05, -hd + 0.5, v, 0.8);
   for (let i = 0; i < 2; i++) reaver(p, a, (R(v, i) - 0.5) * 0.4, -hd + 1.2 + i * d * 0.35, R(v, i + 4) * 6, deck + 0.05, v + i, i ? 'front' : 'down');
+  if (septiFlags) fishers(p, a, v, w, d, deck + 0.05);
+}
+
+/**
+ * Le ponton du port des Septi (retour n° 17 de l'auteur, variante B) : deux pêcheurs au bout, leurs lignes dans l'eau, un
+ * séchoir où pendent les filets, une pirogue à balancier amarrée le long
+ */
+function fishers(p: Parts, a: number, v: number, w: number, d: number, y: number) {
+  const hd = d / 2;
+  for (const sx of [-1, 1]) {
+    const x = sx * (w / 2 - 0.12), z = hd - 0.3;
+    reaver(p, a, x, z, 0, y, v + 5 + sx, 'front');
+    const tip: V3 = [x + sx * 0.2, y + 0.42, z + 0.7];
+    tubeW(p, [x, y + 0.12, z + 0.06], tip, 0.006, P0.postD, false, 3);
+    tubeW(p, tip, [tip[0], -0.05, tip[2] + 0.05], 0.002, 0xe8e0d0, false, 3);
+  }
+  // le séchoir à filets, près du quai
+  const zr = -hd + 0.25;
+  for (const sx of [-1, 1]) p.cyl(0.014, 0.016, 0.5, 4, sx * (w / 2 - 0.06), y, zr, P0.postD);
+  p.box(w - 0.1, 0.012, 0.012, 0, y + 0.48, zr, P0.postD);
+  // le filet qui pend : ses mailles, des fils croisés, plus court au milieu où il retombe
+  const nw = w - 0.2, nx = Math.max(6, Math.round(nw / 0.05));
+  for (let i = 0; i <= nx; i++) { const u = -nw / 2 + (i * nw) / nx, h = 0.3 - Math.sin((i / nx) * Math.PI) * 0.08; p.box(0.004, h, 0.004, u, y + 0.47 - h, zr, 0x8a7a54); }
+  for (let j = 0; j < 5; j++) p.box(nw, 0.004, 0.004, 0, y + 0.44 - j * 0.05, zr, 0x9a8a62);
+  for (let i = 0; i < 4; i++) p.sphere(0.018, -w / 2 + 0.15 + i * (w - 0.3) / 3, y + 0.2, zr + 0.01, i % 2 ? S.turmeric : S.coral);
+  // la pirogue à balancier le long du ponton
+  if (R(v, 40) < 0.7) {
+    const sx = R(v, 41) < 0.5 ? -1 : 1, x = sx * (w / 2 + 0.22), zc = (R(v, 42) - 0.5) * d * 0.4;
+    p.add(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 6).rotateX(Math.PI / 2).scale(1, 0.6, 1), x, 0.03, zc, P0.postD);
+    p.box(0.08, 0.01, 0.7, x, 0.07, zc, S.turmericD);
+    p.add(new THREE.CylinderGeometry(0.025, 0.025, 0.6, 5).rotateX(Math.PI / 2), x + sx * 0.35, 0.01, zc, P0.post);
+    for (const o of [-0.15, 0.15]) p.box(0.38, 0.012, 0.015, x + sx * 0.17, 0.08, zc + o, P0.postD);
+  }
 }
 
 /**
@@ -608,6 +686,14 @@ function crane(p: Parts, a: number, v: number) {
 function shack(p: Parts, a: number, v: number, w: number, d: number) {
   // le socle de pierre sèche, puis la cabane, plus ou moins haute
   p.box(w, 0.7, d, 0, -0.6, 0, a >= 4 ? P.concreteD : P.stoneD);
+  // (le port des Septi : un de leurs fare sur le socle, sa bannière parfois, des paniers de poisson devant)
+  if (septiFlags) {
+    septiFare(p, a, v, w, d, 0.1);
+    if (R(v, 7) < 0.3) lairFlag(p, w * 0.38, 0.1, -d * 0.3, 0.6, 0.8);
+    if (R(v, 6) < 0.5) goods(p, -w * 0.3, 0.1, d * 0.3, v, 0.7);
+    if (R(v, 3) < 0.6) reaver(p, a, w * 0.25, d * 0.38, R(v, 4) * 6, 0.1, v, R(v, 5) < 0.5 ? 'one' : 'down');
+    return;
+  }
   const two = R(v, 1) < 0.45, W = w * 0.8, D = d * 0.7;
   if (two) {
     // le rez-de-chaussée de pierre sèche, l'étage de planches en encorbellement, son escalier par dehors
