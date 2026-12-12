@@ -2043,7 +2043,7 @@ class Game implements UIHost {
   /**
    * La bataille de l'archipel (voir `sim/rivalBattle.ts`) : nos troupes débarquées sur la plage rivale, les objectifs dans
    * l'ordre (plage, remparts, port, palais). La vue va sur la plage, la barre de bataille prend la main (choisir, envoyer) ;
-   * sans ordre, les troupes marchent sur l'objectif en cours. Rien n'est sauvegardé pendant : une partie rechargée la
+   * sans ordre, les troupes tiennent leur place et se défendent. Rien n'est sauvegardé pendant : une partie rechargée la
    * recommence. On ne change pas d'âge pendant (`allyBattle`)
    */
   startRivalBattle() {
@@ -2191,7 +2191,7 @@ class Game implements UIHost {
     const b = this.rivalBattle;
     if (!b) return;
     let left = Math.min(gdt, 1);
-    while (left > 1e-6 && !b.outcome && !b.waiting) { const s = Math.min(0.25, left); b.step(s, true, false); left -= s; }
+    while (left > 1e-6 && !b.outcome && !b.waiting) { const s = Math.min(0.25, left); b.step(s, false, false); left -= s; }
     const [ox, oz] = [b.map.ox, b.map.oz];
     for (const n of b.news.splice(0)) {
       if (n.type === 'goal' && n.next) {

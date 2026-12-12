@@ -1002,7 +1002,7 @@ export class CommandUI implements ToolInput {
       const html = `<div class="tstate twtop">${t.status?.() ?? ''}</div>
       <div class="tfoot tisle">
         ${field}
-        <div class="tbub" role="status"><span class="tbi" aria-hidden="true">i</span><p class="thint">${this.cmd.selected.size ? this.hint() : tr('Choisissez des troupes (clic, ou « Tous »), puis un clic droit pour les envoyer. Sans ordre, elles marchent sur l’objectif.')}</p></div>
+        <div class="tbub" role="status"><span class="tbi" aria-hidden="true">i</span><p class="thint">${this.cmd.selected.size ? this.hint() : tr('Choisissez des troupes (clic, ou « Tous »), puis un clic droit pour les envoyer. Sans ordre, elles tiennent leur place et se défendent.')}</p></div>
         <div class="tcorner panel">${corner}</div>
       </div>${this.helpOpen ? `<ul class="thelp panel">${CONTROLS_HELP.map(([k, tx]) => `<li><b>${tr(k)}</b><span>${tr(tx)}</span></li>`).join('')}</ul>` : ''}`;
       if (html !== this.barKey) { this.barKey = html; this.bar.innerHTML = html; }
