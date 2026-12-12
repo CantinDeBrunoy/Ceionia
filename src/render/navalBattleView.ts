@@ -49,27 +49,59 @@ export interface NavalFrame { cx: number; cz: number; ux: number; uz: number; k:
 
 /**
  * Où se livre la bataille : au milieu du bras de mer entre le port de l'allié et celui du rival (le blocus : devant le port
- * rival), l'axe de l'un vers l'autre ; l'échelle la plus grande (jusqu'à 1) pour que la scène tienne sur l'eau, au besoin un
- * peu à côté. Null sans archipel
+ * rival), l'axe de l'un vers l'autre ; l'échelle la plus grande (jusqu'à 1) pour que la scène tienne sur l'eau profonde, au
+ * besoin plus loin, jusqu'à `FRAME_REACH` cases. Retour de l'auteur (12 déc. 2026) : devant la crique des Écumeurs, la scène ne
+ * tenait nulle part à moins de 16 cases ; elle se posait alors telle quelle à l'échelle la plus petite, et nos navires
+ * partaient de la terre, ou y entraient. Si rien ne tient, le lieu le plus mouillé, et la vue garde chaque navire sur l'eau
+ * (`NavalBattleView.pose`). Null sans archipel
  */
 export function navalFrame(w: World, kind: NavalKind, ally: People, rival: People): NavalFrame | null {
   const s = navalSites(w);
   if (!s) return null;
   const [ax, az] = s.ports[ally], [bx, bz] = s.ports[rival], l = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / l, uz = (bz - az) / l;
   const base: P = kind === 'blockade' ? [bx - ux * 16, bz - uz * 16] : s.battle;
-  const water = (x: number, z: number) => { const ix = Math.floor(x), iz = Math.floor(z); return w.inCells(ix, iz) && !w.lake[w.ci(ix, iz)] && w.cellAvg(ix, iz) < DEEP; };
-  const fits = (cx: number, cz: number, k: number) => {
-    for (let x = -START - 6; x <= START + 4; x += 3) for (let z = -8; z <= 14; z += 3) {
-      const px = cx + (ux * x - uz * z) * k, pz = cz + (uz * x + ux * z) * k;
-      if (!water(px, pz)) return false;
+  const water = (x: number, z: number) => navalWater(w, x, z);
+  /** la part des points de la scène sur l'eau profonde (1 : elle tient), en s'arrêtant au premier point sec si `all` */
+  const wet = (cx: number, cz: number, k: number, all: boolean) => {
+    let n = 0, ok = 0;
+    // (un point par case de la carte : un rocher entre deux points plus espacés passait inaperçu)
+    const step = 1 / k;
+    for (let x = FRAME_X[0]; x <= FRAME_X[1]; x += step) for (let z = FRAME_Z[0]; z <= FRAME_Z[1]; z += step) {
+      n++;
+      if (water(cx + (ux * x - uz * z) * k, cz + (uz * x + ux * z) * k)) ok++;
+      else if (all) return 0;
     }
-    return true;
+    return ok / n;
   };
-  for (const k of [1, 0.85, 0.72, 0.62, 0.54])
-    for (const [a, b] of [[0, 0], [0, 8], [0, -8], [6, 0], [-6, 0], [0, 16], [0, -16], [8, 8], [-8, -8]])
-      { const cx = base[0] + ux * a - uz * b, cz = base[1] + uz * a + ux * b; if (fits(cx, cz, k)) return { cx, cz, ux, uz, k }; }
-  return { cx: base[0], cz: base[1], ux, uz, k: 0.54 };
+  // les centres essayés : autour du lieu prévu, du plus proche au plus loin, sur l'eau profonde
+  const spots: P[] = [];
+  for (let b = -FRAME_REACH; b <= FRAME_REACH; b += 3) for (let a = -FRAME_REACH; a <= FRAME_REACH; a += 3)
+    if (a * a + b * b <= FRAME_REACH * FRAME_REACH) spots.push([a, b]);
+  spots.sort((p, q) => p[0] * p[0] + p[1] * p[1] - q[0] * q[0] - q[1] * q[1]);
+  const at = ([a, b]: P): P => [base[0] + ux * a - uz * b, base[1] + uz * a + ux * b];
+  const centers = spots.map(at).filter(([x, z]) => water(x, z));
+  for (const k of FRAME_K) for (const [cx, cz] of centers) if (wet(cx, cz, k, true)) return { cx, cz, ux, uz, k };
+  // rien ne tient : le lieu le plus mouillé à la plus petite échelle
+  const k = FRAME_K[FRAME_K.length - 1];
+  let best: P = base, most = -1;
+  for (const [cx, cz] of centers) { const r = wet(cx, cz, k, false); if (r > most) { most = r; best = [cx, cz]; } }
+  return { cx: best[0], cz: best[1], ux, uz, k };
 }
+
+/** L'eau où un navire de la bataille peut être : en mer (ni lac ni terre), assez profonde pour un cargo (`DEEP`) */
+export function navalWater(w: World, x: number, z: number) {
+  const ix = Math.floor(x), iz = Math.floor(z);
+  return w.inCells(ix, iz) && !w.lake[w.ci(ix, iz)] && w.cellAvg(ix, iz) < DEEP;
+}
+/**
+ * L'étendue de la scène dans le repère de la bataille, mesurée sur toutes les batailles, à chaque âge, par chaque choix : de
+ * nos marchands derrière la ligne de départ (-29) aux ennemis (`START`, 22) ; en travers, nos navires en croissant (-13) et
+ * les pillards qui chassent le leurre de l'escorte (20). Une case de marge. Les fuyards vont plus loin, mais rapetissent et
+ * s'effacent
+ */
+export const FRAME_X: P = [-START - 9, START + 1], FRAME_Z: P = [-14, 21];
+/** Les échelles essayées, de la plus grande à la plus petite ; et jusqu'où chercher de l'eau libre autour du lieu prévu */
+export const FRAME_K = [1, 0.85, 0.72, 0.62, 0.54], FRAME_REACH = 48;
 
 interface Ship {
   sim: NShip;
@@ -86,6 +118,8 @@ interface Ship {
   seed: number;
   /** grandit à l'apparition, rapetisse en fuyant (0 … 1) */
   vis: number;
+  /** le dernier point de la carte où il était sur l'eau (null : pas encore) */
+  wet: P | null;
 }
 
 export class NavalBattleView {
@@ -100,7 +134,7 @@ export class NavalBattleView {
   /** un bruit de combat proche (pour le son) */
   onShot: ((big: boolean) => void) | null = null;
 
-  constructor(world: World, readonly battle: NavalBattle, readonly frame: NavalFrame, ally: People, rival: People, age: number) {
+  constructor(private readonly world: World, readonly battle: NavalBattle, readonly frame: NavalFrame, ally: People, rival: People, age: number) {
     this.group.add(this.fx.group, this.smoke.mesh);
     const a = Math.max(2, age), mine = shipClass(a);
     let ai = 0, fi = 0, mi = 0;
@@ -144,7 +178,7 @@ export class NavalBattleView {
       if (model.crowd) root.add(new THREE.Mesh(model.crowd, crowdMat));
       root.scale.setScalar(0.001);
       this.group.add(root);
-      this.ships.push({ sim: s, root, size: size * Math.max(0.8, frame.k), weapon, muzzles: model.muzzles.length ? model.muzzles : [[0, 0.1, 0.3]], funnels: model.funnels, heading: this.toWorldAngle(s.heading), reload: 1 + rnd() * 2, dead: -1, fire: 0, seed: rnd() * 100, vis: 0 });
+      this.ships.push({ sim: s, root, size: size * Math.max(0.8, frame.k), weapon, muzzles: model.muzzles.length ? model.muzzles : [[0, 0.1, 0.3]], funnels: model.funnels, heading: this.toWorldAngle(s.heading), reload: 1 + rnd() * 2, dead: -1, fire: 0, seed: rnd() * 100, vis: 0, wet: null });
     }
   }
 
@@ -198,7 +232,7 @@ export class NavalBattleView {
 
   /** Pose le navire où le dit la simulation : roulis, tangage, le cap qui tourne doucement (le flanc vers l'ennemi au combat) */
   private pose(sh: Ship, dt: number) {
-    const s = sh.sim, [x, z] = this.at(s.x, s.z);
+    const s = sh.sim, [x, z] = this.onWater(sh, this.at(s.x, s.z));
     let want = this.toWorldAngle(s.heading);
     const moving = Math.hypot(s.gx - s.x, s.gz - s.z) > 0.3;
     // au poste, en combat : le flanc (canons) ou la proue (le reste) vers la cible
@@ -213,6 +247,21 @@ export class NavalBattleView {
     sh.root.position.set(x, SEA + Math.sin(t * 1.1) * 0.012, z);
     sh.root.rotation.set(Math.sin(t * 0.8) * 0.018, sh.heading, Math.sin(t * 0.9) * 0.024 + (s.taken ? 0.06 : 0));
     sh.root.visible = sh.vis > 0.002;
+  }
+
+  /**
+   * Le point où poser un navire : celui de la simulation s'il est sur l'eau ; sinon (la scène ne tenait pas sur l'eau, voir
+   * `navalFrame`), le navire reste où il était, ou part de l'eau la plus proche : il ne monte jamais sur la terre
+   */
+  private onWater(sh: Ship, p: P): P {
+    if (navalWater(this.world, p[0], p[1])) { sh.wet = p; return p; }
+    if (sh.wet) return sh.wet;
+    for (let r = 1; r <= 24; r++)
+      for (let i = 0; i < 8 * r; i++) {
+        const a = (i / (8 * r)) * Math.PI * 2, x = p[0] + Math.cos(a) * r, z = p[1] + Math.sin(a) * r;
+        if (navalWater(this.world, x, z)) { sh.wet = [x, z]; return sh.wet; }
+      }
+    return p;
   }
 
   /** Un point d'un navire dans le monde (repère du navire) */

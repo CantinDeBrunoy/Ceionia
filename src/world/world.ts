@@ -1,3 +1,4 @@
+import { readHigh } from './highIsland';
 import { Building, KINDS, KindId, DEFENSES, hasDoor, sizeOf, smallSize, isRampart, isDecor } from '../build/catalog';
 import { readPortal } from './portal';
 import { readStaff, type StaffState } from '../sim/staff';
@@ -511,10 +512,11 @@ export class World {
   /**
    * L'île haute des Mahina (12 déc. 2026) : une île de lagon au relief à elle (pic volcanique, crêtes et vallées, baies et
    * caps, `world/highIsland.ts`) et non plus le continent de la graine. Sans désert ni lit de rivière (ceux du plan du
-   * continent tombaient au hasard de ses pentes). Vrai pour une nouvelle partie mahina, sauvé (`highIsle: 1`) ; absent (les
-   * parties d'avant) : l'île de lagon d'avant, dont le relief est sauvé et ne bouge pas
+   * continent tombaient au hasard de ses pentes). Sa version (`HIGH_ISLE` pour une nouvelle partie mahina, 1 : l'île du
+   * 12 déc. avant son agrandissement), sauvée (`highIsle`) ; 0 ou absent (les parties d'avant) : l'île de lagon d'avant, dont
+   * le relief est sauvé et ne bouge pas
    */
-  highIsle = false;
+  highIsle = 0;
   /** malades restés sans soins : soins en moins jusqu'à l'horloge des expéditions (`until`), voir `sim/mishaps.ts` */
   ills: { n: number; until: number }[] = [];
   /** deuils d'un village sans cimetière : bien-être en moins jusqu'à l'horloge des expéditions (`until`), voir `sim/mishaps.ts` */
@@ -524,6 +526,8 @@ export class World {
   deaths: { at: number; rest: boolean }[] = [];
   /** la côte de l'île principale est sûre (agrandie après le 21 nov. 2026, ou réparée par `repairCoast`, voir `expand.ts`) */
   coast = 0;
+  /** la mer du cadre de l'île principale est au fond du large de l'archipel (agrandie après le 12 déc. 2026, ou réparée par `repairSea`, voir `expand.ts`) */
+  seaLevel = 0;
   /** le monde vient de s'agrandir : la cinématique de découverte des îles est à jouer (sauvegardé jusqu'à ce qu'elle passe) */
   reveal = false;
   /** la diplomatie de l'archipel : peuples rencontrés, allié, conflit des deux îles (sauvegardée, voir `sim/diplomacy.ts`) */
@@ -2104,9 +2108,10 @@ export class World {
       ...(this.civ !== 'europe' ? { civ: this.civ } : {}),
       ...(this.carte !== 'continent' ? { carte: this.carte } : {}),
       ...(this.noTropic ? { noTropic: 1 } : {}),
-      ...(this.highIsle ? { highIsle: 1 } : {}),
+      ...(this.highIsle ? { highIsle: this.highIsle } : {}),
       ...(this.exploredAt !== null ? { exploredAt: this.exploredAt } : {}),
       ...(this.coast ? { coast: 1 } : {}),
+      ...(this.seaLevel ? { seaLevel: 1 } : {}),
       ...(this.zoneGen && this.isles ? { zoneGen: 1 } : {}),
       ...(this.modernSteps !== null ? { modern: this.modernSteps ? 1 : 0 } : {}),
       ...(this.ills.length ? { ills: this.ills.filter((i) => i.until > this.exp.clock) } : {}),
@@ -2274,7 +2279,7 @@ export class World {
     this.civ = readCiv(d.civ);
     this.carte = readCarte(d.carte);
     this.noTropic = d.noTropic === 1;
-    this.highIsle = d.highIsle === 1 && this.carte === 'lagon';
+    this.highIsle = this.carte === 'lagon' ? readHigh(d.highIsle) : 0;
     this.blason = readBlason(d.blason, this.civ);
     this.isleName = readIsleName(d.isleName);
     // une ancienne partie (sans blason) ne voit pas la fenêtre s'ouvrir d'elle-même : le blason se change dans les paramètres
@@ -2282,6 +2287,7 @@ export class World {
     this.guide = readGuide(d.guide);
     this.exploredAt = Number.isInteger(d.exploredAt) && this.isles ? d.exploredAt : null;
     this.coast = d.coast === 1 ? 1 : 0;
+    this.seaLevel = d.seaLevel === 1 && this.isles ? 1 : 0;
     this.zoneGen = d.zoneGen === 1 && this.isles ? 1 : 0;
     this.modernSteps = d.modern === 1 ? true : d.modern === 0 ? false : null;
     this.ills = readIlls(d.ills);

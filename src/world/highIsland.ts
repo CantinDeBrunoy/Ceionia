@@ -11,8 +11,9 @@ import { mulberry32, smoothstep, lerp, clamp } from '../core/rng';
  *   à l'opposé du pic.
  * Le lagon, le récif, les passes et les motu viennent ensuite, comme avant (`shapeLagoon`).
  *
- * L'équilibre ne bouge pas : la taille de l'île et la portée des montagnes s'ajustent, graine par graine, pour que la terre et
- * le sol plat (où l'on bâtit) soient ceux du continent européen de la même graine (`target`, `tests/ileHaute.test.ts`)
+ * L'équilibre : la taille de l'île et la portée des montagnes s'ajustent, graine par graine, pour que la terre et le sol plat
+ * (où l'on bâtit) soient ceux du continent européen de la même graine (`target`), et `HIGH_GROW` fois plus depuis la
+ * version 2 (`tests/ileHaute.test.ts`)
  */
 
 export interface HighIsland {
@@ -48,10 +49,23 @@ export function reliefStats(h: Float32Array, n: number) {
 const cache = new Map<string, HighIsland>();
 
 /**
+ * Les versions de l'île haute (`World.highIsle`, sauvée) : 1, l'île du 12 déc. 2026, la terre du continent de la graine ;
+ * 2, une nouvelle partie : l'île agrandie de `HIGH_GROW` (retour de l'auteur, 12 déc. 2026 : l'île de départ trop petite).
+ * Une sauvegarde garde la version de son île
+ */
+export const HIGH_ISLE = 2;
+/** La terre et le sol plat de l'île haute de la version 2, en part de ceux du continent de la graine */
+export const HIGH_GROW = 1.175;
+/** La version d'île haute d'une sauvegarde (0 : pas d'île haute) */
+export function readHigh(v: unknown): number { return v === 1 || v === 2 ? v : 0; }
+
+/**
  * Le relief de l'île haute de la graine, sur une grille de `n` cases. `target` : la terre et le sol plat à retrouver (ceux du
  * continent de la graine, `reliefStats`)
  */
-export function highIsland(seed: number, n: number, target: { land: number; flat: number }): HighIsland {
+export function highIsland(seed: number, n: number, target: { land: number; flat: number }, version = 1): HighIsland {
+  const grow = version >= 2 ? HIGH_GROW : 1;
+  target = { land: target.land * grow, flat: target.flat * grow };
   const key = `${seed}|${n}|${target.land}|${target.flat}`;
   const hit = cache.get(key);
   if (hit) return { heights: Float32Array.from(hit.heights), peak: [...hit.peak] };
@@ -149,13 +163,16 @@ export function highIsland(seed: number, n: number, target: { land: number; flat
     }
     return (lo + hi) / 2;
   };
+  // (l'île agrandie demande plus de place : jusqu'à 0,46 de la carte, le bord de la carte bornait l'île de certaines graines ;
+  // la version 1 garde sa borne, sa recherche et donc son île à l'identique)
+  const rMax = version >= 2 ? 0.52 : 0.46;
   let reach = 0.75, r0 = 0.34;
   for (let pass = 0; pass < 2; pass++) {
-    r0 = fit(0.2, 0.46, (m) => reliefStats(build(m, reach), n).land, target.land, true);
+    r0 = fit(0.2, rMax, (m) => reliefStats(build(m, reach), n).land, target.land, true);
     // (le continent perd encore des places après le relief : lacs, chenal de la rivière, canyon ; l'île haute n'en a pas)
     reach = fit(0.3, 1.8, (m) => reliefStats(build(r0, m), n).flat, target.flat * FLAT_K, false);
   }
-  r0 = fit(0.2, 0.46, (m) => reliefStats(build(m, reach), n).land, target.land, true);
+  r0 = fit(0.2, rMax, (m) => reliefStats(build(m, reach), n).land, target.land, true);
   const heights = Float32Array.from(build(r0, reach));
   const R0 = n * r0, peak: [number, number] = [Math.round(cx + Math.cos(phi) * rho * R0), Math.round(cz + Math.sin(phi) * rho * R0)];
   cache.set(key, { heights: Float32Array.from(heights), peak: [...peak] });

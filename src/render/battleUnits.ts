@@ -41,6 +41,11 @@ const BARS = 600, RINGS = 120;
 const FOES = 400;
 /** Taille des soldats du joueur (au-dessus de celle des habitants : on les lit de loin) */
 const TROOP_K: Record<string, number> = { soldier: 1.6, archer: 1.5, knight: 1.85, cavalry: 1.5, warlord: 2.6 };
+/**
+ * Les chars (Moderne) et les chars antigrav (Futuriste) en plus grand : à l'échelle du cheval, ils n'étaient guère plus longs
+ * qu'un soldat n'est haut (retour 16 de l'auteur, 12 déc. 2026). Un char fait désormais près de deux fois la taille d'un soldat
+ */
+export const MECH_K = 1.75;
 /** Le modèle de chaque troupe : lancier (lance et bouclier), archer (arc, carquois, capuchon), chevalier (armure, écu, épée) */
 const TROOP_ROLE: Record<string, SoldierRole> = { soldier: 'spearman', archer: 'archer', knight: 'knight' };
 
@@ -255,7 +260,8 @@ export class BattleLayer {
       // (mort : le cavalier bascule sur le côté, comme une bête qui s'écroule)
       if (horse) root.rotation.set(0, u.heading, dead ? Math.min(1, u.hurt / 0.4) * 1.4 : 0, 'YXZ');
       else root.rotation.set(dead ? -Math.min(1, u.hurt / 0.4) * 1.4 : 0, u.heading, 0, 'YXZ');
-      root.scale.setScalar((TROOP_K[u.kind.replace('ally:', '')] ?? 1.6) * (dead ? Math.max(0.01, 1 - Math.max(0, u.hurt - 1) / 0.9) : 1));
+      const mech = look.mount === 'tank' || look.mount === 'hover' ? MECH_K : 1;
+      root.scale.setScalar((TROOP_K[u.kind.replace('ally:', '')] ?? 1.6) * mech * (dead ? Math.max(0.01, 1 - Math.max(0, u.hurt - 1) / 0.9) : 1));
       if (t.r?.hover) {
         // char antigrav : il flotte et tangue, recul des canons à plasma à chaque tir, le bouclier scintille quand il est touché
         hoverStep(t.r, this.uTime, u.moving ? 1 : 0, u.state === 'attack' ? -0.03 : -0.06, dead ? 0 : Math.max(0, 1 - (this.uTime - (this.shotAt.get(u.id) ?? -9)) / 0.3), dead ? 0 : u.hurt < 0.4 ? 1 - u.hurt / 0.4 : 0);

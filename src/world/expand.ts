@@ -1,4 +1,6 @@
-import { World, readCarte, setMapSize } from './world';
+import { readHigh } from './highIsland';
+import { World, readCarte, setMapSize, SEA_FLOOR } from './world';
+import { extendLagoon } from './lagoon';
 import { newWorld } from './mapgen';
 import { GEN_FIXED, GEN_VAR, GEN_ARCH } from './continent';
 import { ARCH_N, MAIN_N, PIRATE_ISLE, archLayout, type IsleKind } from './archipelago';
@@ -19,6 +21,61 @@ import { smoothstep, lerp } from '../core/rng';
 export const OPEN_SEA = -0.5;
 
 export const archipelagoOn = (w: { isles: unknown }) => !!w.isles;
+
+/**
+ * Le fond d'un sommet de pleine mer du cadre de l'île (jamais retouché par le joueur) sur l'archipel : `hm` sa hauteur sur
+ * l'ancienne carte, `neu` celle de la carte neuve au même endroit, `edge` sa distance au bord de l'ancienne carte (en cases).
+ * Sous -0,98, la mer rejoint le fond du large de l'archipel (`SEA_FLOOR`, -1), y compris en remontant (le continent descend
+ * à -1,2 : l'eau du cadre était plus sombre, un carré autour de l'île) ; sur les 12 cases du bord, elle se fond dans la mer de
+ * la carte neuve (`SEA_FLOOR` si c'y est de la terre), seulement en pleine mer (`open` : le sommet et ses voisins à deux
+ * sommets sous `OPEN_SEA`)
+ */
+export function seaFloorAt(hm: number, neu: number, edge: number, open: boolean) {
+  const hs = hm > -0.98 ? hm : lerp(hm, SEA_FLOOR, smoothstep(-0.98, -1.1, hm));
+  // (près de la côte, `open` faux : seule l'eau déjà sous -0,98 rejoint le fond du large, sans se fondre dans la carte neuve)
+  if (!open) return hs;
+  return lerp(neu < OPEN_SEA ? neu : SEA_FLOOR, hs, smoothstep(0, 12, edge));
+}
+
+/** `extendLagoon` sur des hauteurs sauvegardées (au centième) : seuls les sommets qui changent sont réécrits */
+function lagoonOut(heights: number[], n: number, f: { x: number; z: number; n: number }, seed: number, keep: (v: number) => boolean) {
+  const H = Float32Array.from(heights, (v) => v / 100), before = Float32Array.from(H);
+  extendLagoon(H, n, f, seed, keep);
+  for (let v = 0; v < H.length; v++) if (H[v] !== before[v]) heights[v] = Math.round(H[v] * 100);
+}
+
+/**
+ * Répare une partie agrandie avant le 12 déc. 2026 (sans `seaLevel`) : la pleine mer du cadre de l'île était restée au fond du
+ * continent (-1,2) quand celle de l'archipel est à -1, d'où un carré d'eau d'une autre teinte autour de l'île ; et sur l'île de
+ * lagon, le lagon s'arrêtait net au bord du cadre. Comme `expandWorld` aujourd'hui (`seaFloorAt`, `extendLagoon`), sans la
+ * carte neuve ni le continent d'origine : la mer ne remonte au fond du large que si le sommet est en pleine mer avec ses voisins
+ * à deux sommets, et le lagon ne prend pas l'eau à moins de 0,3 sous la surface. Un bassin creusé par le joueur en pleine mer
+ * remonte au plus à -1, ou au fond du lagon (-0,42) près du bord du cadre : il reste de l'eau navigable. Rend la sauvegarde du monde
+ * marquée (`seaLevel`), ou telle quelle si elle n'a rien à réparer
+ */
+export function repairSea(d: any, seed: number): any {
+  if (!d || d.seaLevel || d.gen !== GEN_ARCH || !d.isles || d.n !== ARCH_N || !Array.isArray(d.heights)) return d;
+  const n = ARCH_N, S = n + 1, n0 = MAIN_N, m = d.isles.main;
+  const f = m && Number.isInteger(m.x) && Number.isInteger(m.z) && m.n === n0 ? { x: m.x, z: m.z, n: n0 } : archLayout(seed, n).main;
+  const old: number[] = d.heights, heights = old.slice(), keep = new Uint8Array(S * S);
+  const openSea = (x: number, z: number) => {
+    for (let dz = -2; dz <= 2; dz++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const a = x + dx, b = z + dz;
+        if (a >= 0 && b >= 0 && a <= n && b <= n && old[b * S + a] / 100 > OPEN_SEA) return false;
+      }
+    return true;
+  };
+  for (let z = 0; z <= n0; z++)
+    for (let x = 0; x <= n0; x++) {
+      const i = (z + f.z) * S + x + f.x;
+      // (sans le continent d'origine, on ne sait pas ce que le joueur a retouché : le lagon ne touche pas l'eau près du rivage)
+      if (old[i] / 100 > -0.3) keep[i] = 1;
+      heights[i] = Math.round(seaFloorAt(old[i] / 100, SEA_FLOOR, Math.min(x, z, n0 - x, n0 - z), openSea(x + f.x, z + f.z)) * 100);
+    }
+  if (readCarte(d.carte) === 'lagon') lagoonOut(heights, n, f, seed, (v) => !!keep[v]);
+  return { ...d, heights, seaLevel: 1 };
+}
 
 /**
  * Le passage d'« Explorer le monde » (sauvegarde, agrandissement, rechargement) sans rester bloqué : une étape qui lève une
@@ -54,12 +111,12 @@ export function expandWorld(old: any, map: number, seed: number, kind: IsleKind 
   setMapSize(n0);
   const first = new World();
   first.seed = seed;
-  newWorld(first, map, seed, base, readCarte(old.carte), false, old.highIsle === 1);
+  newWorld(first, map, seed, base, readCarte(old.carte), false, readHigh(old.highIsle));
   const untouched = (x: number, z: number) => Math.abs(Math.round(first.heights[z * (n0 + 1) + x] * 100) - old.heights[z * (n0 + 1) + x]) <= 1;
   setMapSize(n);
   const fresh = new World();
   fresh.seed = seed;
-  newWorld(fresh, map, seed, GEN_ARCH, 'continent', false, false, kind);
+  newWorld(fresh, map, seed, GEN_ARCH, 'continent', false, 0, kind);
   const neu: any = fresh.toJSON();
   /** case de l'ancienne carte → case de la nouvelle */
   const cell = (k: number) => (Math.floor(k / n0) + f.z) * n + (k % n0) + f.x;
@@ -89,15 +146,18 @@ export function expandWorld(old: any, map: number, seed: number, kind: IsleKind 
       }
     return true;
   };
+  // (la pleine mer du cadre rejoint le fond du large de l'archipel, `SEA_FLOOR` = -1, même là où le continent descendait à
+  // -1,2 : sinon un carré d'eau d'une autre teinte entourait l'île, retour de l'auteur du 12 déc. 2026)
+  const keep = new Uint8Array(S * S);
   for (let z = 0; z <= n0; z++)
     for (let x = 0; x <= n0; x++) {
       const i = (z + f.z) * S + x + f.x, raw = old.heights[z * S0 + x], hm = raw / 100;
-      if (!openSea(x, z) || !untouched(x, z)) { heights[i] = raw; continue; }
-      const deep = Math.min(hm, neu.heights[i] / 100);
-      // (sous -0,98, la mer rejoint déjà le fond du large ; près du bord, elle s'y fond tout à fait)
-      const hs = hm > -0.98 ? hm : lerp(hm, deep, smoothstep(-0.98, -1.1, hm));
-      heights[i] = Math.round(Math.min(hm, lerp(deep, hs, smoothstep(0, 12, Math.min(x, z, n0 - x, n0 - z)))) * 100);
+      const mine = !untouched(x, z);
+      if (mine) keep[i] = 1;
+      heights[i] = mine ? raw : Math.round(seaFloorAt(hm, neu.heights[i] / 100, Math.min(x, z, n0 - x, n0 - z), openSea(x, z)) * 100);
     }
+  // l'île de lagon des Mahina : le lagon se prolonge au-delà de l'ancien bord (`extendLagoon`)
+  if (readCarte(old.carte) === 'lagon') lagoonOut(heights, n, f, seed, (v) => !!keep[v]);
   const move = (p: { x: number; z: number } | null | undefined) => (p ? { ...p, x: p.x + f.x, z: p.z + f.z } : p ?? null);
   const war = old.war && typeof old.war === 'object' ? { ...old.war } : old.war;
   if (war?.raid?.units) war.raid = { ...war.raid, units: war.raid.units.map((u: any) => move(u)) };
@@ -110,8 +170,9 @@ export function expandWorld(old: any, map: number, seed: number, kind: IsleKind 
     // (l'île garde la version de son générateur : son climat, sa rivière et ses biomes ne changent pas)
     ...(base !== GEN_VAR ? { mainGen: base } : {}),
     heights,
-    // (agrandie avec la côte gardée telle quelle : `repairCoast` n'a rien à faire)
+    // (agrandie avec la côte gardée telle quelle : `repairCoast` n'a rien à faire ; la mer du cadre au fond du large : `repairSea` non plus)
     coast: 1,
+    seaLevel: 1,
     // (les îles viennent de la carte neuve : la zone de chaque île est dans leur relief, voir `world/concession.ts`)
     ...(neu.zoneGen ? { zoneGen: 1 } : {}),
     roads: list(old.roads, neu.roads),
@@ -155,7 +216,7 @@ export function repairCoast(d: any, map: number, seed: number): any {
   setMapSize(n0);
   const orig = new World();
   orig.seed = seed;
-  newWorld(orig, map, seed, d.mainGen ?? GEN_VAR, readCarte(d.carte), false, d.highIsle === 1);
+  newWorld(orig, map, seed, d.mainGen ?? GEN_VAR, readCarte(d.carte), false, readHigh(d.highIsle));
   const first = Array.from(orig.heights);
   setMapSize(n);
   const fresh = new World();

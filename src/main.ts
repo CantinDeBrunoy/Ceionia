@@ -1,3 +1,4 @@
+import { HIGH_ISLE } from './world/highIsland';
 import { type Civ, currentCiv, markMahinaPlayed, peopleOf, readCiv, setCiv } from './civ';
 import './style.css';
 import { isTyping } from './core/typing';
@@ -143,7 +144,7 @@ import { troopPortrait } from './render/troopPortraits';
 import { PortalChoice } from './ui/portalChoice';
 import { WorldChoice } from './ui/worldChoice';
 import { PopupGate } from './ui/popupGate';
-import { canExpand, expandWorld, expandOrUndo, repairCoast } from './world/expand';
+import { canExpand, expandWorld, expandOrUndo, repairCoast, repairSea } from './world/expand';
 import { CHOICE_LABEL, crossroadsDue, crossroadsSettled, hellWay, worldWay, type Way } from './sim/crossroads';
 import { DiploChoice } from './ui/diploChoice';
 import type { ConflictWay } from './ui/ways';
@@ -652,8 +653,9 @@ class Game implements UIHost {
     if (save) {
       try {
         w.mapId = save.map; w.seed = save.seed;
-        // (une partie agrandie avant le 21 nov. 2026 : sa côte, abîmée près du bord de l'ancienne carte, est réparée une fois)
-        w.fromJSON(repairCoast(save.world, save.map, save.seed));
+        // (une partie agrandie avant le 21 nov. 2026 : sa côte, abîmée près du bord de l'ancienne carte, est réparée une fois ;
+        // avant le 12 déc. 2026, la mer du cadre de l'île, restée au fond du continent : `repairSea`)
+        w.fromJSON(repairSea(repairCoast(save.world, save.map, save.seed), save.seed));
         // (la concession prend le style du peuple allié ; les noms et les textes suivent la sorte d'archipel)
         setModelAlly(w.diplo.ally);
         setTale(w);
@@ -675,7 +677,7 @@ class Game implements UIHost {
       const people = peopleOf(difficulty, civ);
       // une carte de 384 : l'archipel (version 4) ; sinon le continent seul, ou l'île de lagon d'une partie mahina (vague 11)
       // (une partie européenne : pas de tropiques sur son île, sauf au pinceau, `World.noTropic`)
-      newWorld(w, mapId, seed ?? newSeed(), N >= ARCH_N ? GEN_ARCH : GEN, people === 'polynesiens' ? 'lagon' : 'continent', people === 'europe', people === 'polynesiens' && !OLD_ISLE);
+      newWorld(w, mapId, seed ?? newSeed(), N >= ARCH_N ? GEN_ARCH : GEN, people === 'polynesiens' ? 'lagon' : 'continent', people === 'europe', people === 'polynesiens' && !OLD_ISLE ? HIGH_ISLE : 0);
       w.difficulty = difficulty;
       // (le prologue ou pas : choisi au lancement ; le bac à sable n'a pas de guide)
       w.guide = difficulty === 'sandbox' ? null : guide;
@@ -2042,7 +2044,7 @@ class Game implements UIHost {
   /**
    * La bataille de l'archipel (voir `sim/rivalBattle.ts`) : nos troupes débarquées sur la plage rivale, les objectifs dans
    * l'ordre (plage, remparts, port, palais). La vue va sur la plage, la barre de bataille prend la main (choisir, envoyer) ;
-   * sans ordre, les troupes marchent sur l'objectif en cours. Rien n'est sauvegardé pendant : une partie rechargée la
+   * sans ordre, les troupes tiennent leur place et se défendent. Rien n'est sauvegardé pendant : une partie rechargée la
    * recommence. On ne change pas d'âge pendant (`allyBattle`)
    */
   startRivalBattle() {
@@ -2190,7 +2192,7 @@ class Game implements UIHost {
     const b = this.rivalBattle;
     if (!b) return;
     let left = Math.min(gdt, 1);
-    while (left > 1e-6 && !b.outcome && !b.waiting) { const s = Math.min(0.25, left); b.step(s, true, false); left -= s; }
+    while (left > 1e-6 && !b.outcome && !b.waiting) { const s = Math.min(0.25, left); b.step(s, false, false); left -= s; }
     const [ox, oz] = [b.map.ox, b.map.oz];
     for (const n of b.news.splice(0)) {
       if (n.type === 'goal' && n.next) {

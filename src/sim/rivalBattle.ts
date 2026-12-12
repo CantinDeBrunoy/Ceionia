@@ -19,7 +19,8 @@ import { FORGE_DMG } from './concession';
  * au moment de bascule le gros de l'allié débarque en renfort. Enfin l'assaut du palais et de son chef : quand il tombe, la
  * ville se rend. Entre les phases, deux choix tactiques. Même moteur de combat que l'île du portail et les Enfers (`Hell`),
  * sur une carte taillée autour de la ville rivale (`RivalMap`). Simulation pure : la vue (`BattleLayer`) la montre, le joueur
- * commande ses troupes ; l'allié est piloté par l'ordinateur ; sans ordre, nos troupes marchent sur l'objectif en cours
+ * commande ses troupes ; l'allié est piloté par l'ordinateur ; sans ordre, nos troupes tiennent leur place (elles ne
+ * marchent d'elles-mêmes que sur les assaillants du camp)
  */
 
 /**
@@ -821,7 +822,9 @@ export class RivalBattle {
 
   /**
    * Un pas de bataille. Les choix en attente suspendent tout (`pick` : les tests prennent le premier choix ; le jeu attend
-   * celui du joueur). Puis : les ordres de l'ordinateur (l'allié marche toujours sur l'objectif ; nos troupes sans ordre aussi), les
+   * celui du joueur). Puis : les ordres de l'ordinateur (l'allié marche toujours sur l'objectif ; nos troupes sans ordre aussi
+   * avec `auto`, le joueur qu'on simule dans les tests ; en jeu, `auto` est faux : sans ordre, elles tiennent leur place et ne
+   * marchent que sur les assaillants du camp), les
    * moments de la bataille (contre-attaque, vagues, renfort allié, bombardement, cri du chef), le combat, les objectifs, l'issue
    */
   step(dt: number, auto = true, pick = auto) {
@@ -861,7 +864,9 @@ export class RivalBattle {
         } else this.sim.order(idle.map((u) => u.id), { kind: 'attack', x: gx, z: gz });
       };
       go(this.allied());
-      if (auto && this.allyFirst <= 0) go(this.troops());
+      // (en jeu, sans ordre, nos troupes tiennent leur place et se défendent : elles gagnaient l'assaut du port sans un clic,
+      // retour de l'auteur du 12 déc. 2026. Le camp attaqué reste à défendre de soi-même)
+      if ((auto || raider) && this.allyFirst <= 0) go(this.troops());
     }
     this.sim.step(dt);
     if (this.gate && this.gate.down && !this.gateSaid) { this.gateSaid = true; this.news.push({ type: 'gate' }); }

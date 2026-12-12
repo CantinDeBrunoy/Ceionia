@@ -368,7 +368,7 @@ registerDict('ui', {
   // la diplomatie de l'archipel au Médiéval : la bataille, la cinématique de la paix
   "une ambassade, sans risque : un comptoir, un monument, une fête": "an embassy, without risk: a trading post, a monument, a feast",
   "des éclaireurs, puis une campagne en trois chapitres : butin et tribut d’or": "scouts, then a campaign in three chapters: spoils and a tribute of gold",
-  "Choisissez des troupes (clic, ou « Tous »), puis un clic droit pour les envoyer. Sans ordre, elles marchent sur l’objectif.": "Select troops (click, or “All”), then right-click to send them. Without orders, they march on the objective.",
+  "Choisissez des troupes (clic, ou « Tous »), puis un clic droit pour les envoyer. Sans ordre, elles tiennent leur place et se défendent.": "Select troops (click, or “All”), then right-click to send them. Without orders, they hold their ground and defend themselves.",
   "Défaite": "Defeat",
   "Installez d’abord un port et un comptoir sur l’île de votre allié.": "First set up a port and a trading post on your ally’s island.",
   'Il manque un port et le comptoir sur {isle}': 'A harbour and the trading post are missing on {isle}',
