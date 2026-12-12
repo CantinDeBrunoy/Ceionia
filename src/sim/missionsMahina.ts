@@ -400,7 +400,8 @@ export const MAHINA_RETOLD: Record<string, CivMission> = {
 export const MAHINA_TOLD: Record<string, CivMission> = { ...MAHINA_MISSIONS, ...MAHINA_RETOLD };
 
 /** Les imprévus propres à ces missions, racontés à la mahina (mêmes options, dans le même ordre, mêmes effets) */
-export interface CivEventText { title: string; text: string; options: { label: string; text: string }[] }
+/** `herd` : les bêtes que rapporte une option (`bonus`), changées d'espèce comme celles des missions */
+export interface CivEventText { title: string; text: string; options: { label: string; text: string }[]; herd?: Partial<Record<HerdKind, HerdKind>> }
 export const MAHINA_EVENTS: Record<string, CivEventText> = {
   tusks: {
     title: 'Le grand moa frappe',
@@ -455,6 +456,53 @@ export const MAHINA_EVENTS: Record<string, CivEventText> = {
       { label: 'Foncer à travers les ailes', text: 'On a foncé à travers les ailes et les cris, les bras devant les yeux.' },
     ],
   },
+  // ---- la mission des bêtes (lot 3 du 13 déc. 2026) : des cochons à la place du bélier, de l'agneau et de l'aurochs ----
+  ram: {
+    title: 'La vieille truie de tête', herd: { sheep: 'pig' },
+    text: 'Une vieille truie mène la bande, et grogne en baissant la tête dès qu’on approche.',
+    options: [
+      { label: 'Lui tendre une noix de coco ouverte', text: 'Une noix de coco ouverte, et la vieille truie s’est laissé gratter le dos.' },
+      { label: 'La mener à la corde', text: 'Une corde de bourre au cou, la truie a suivi… et toute la bande derrière elle.' },
+      { label: 'La laisser filer', text: 'On a laissé partir la vieille truie, et la bande s’est un peu dispersée.' },
+    ],
+  },
+  lamb: {
+    title: 'Un porcelet dans les ronces', herd: { sheep: 'pig' },
+    text: 'Un porcelet s’est pris dans un fourré d’épines et couine à fendre l’âme. Sa mère tourne autour, affolée.',
+    options: [
+      { label: 'Le libérer doucement', text: 'Libéré des épines, le porcelet ne nous a plus quittés.' },
+      { label: 'Laisser la mère s’en charger', text: 'La truie a fini par tirer son petit des épines.' },
+    ],
+  },
+  bull: {
+    title: 'Le grand verrat', herd: { cow: 'pig' },
+    text: 'Un verrat énorme, défenses en avant, fouille le sol près des noix de coco et souffle bruyamment.',
+    options: [
+      { label: 'Rester cachés jusqu’à ce qu’il se calme', text: 'Cachés dans les fougères, on a attendu que le grand verrat se calme.' },
+      { label: 'Le mener à la corde', text: 'Une corde passée au cou : le grand verrat a suivi, doux comme un chiot.' },
+      { label: 'Le chasser à grands cris', text: 'Le verrat a détalé à nos cris… et les cochons l’ont suivi un moment.' },
+    ],
+  },
+  // le petit train de la canne : des cochons sur le tracé, pas des vaches
+  cows: {
+    title: 'Des cochons sur le tracé',
+    text: 'Des cochons fouillent en plein sur le tracé de la voie, et ne comptent pas bouger.',
+    options: [
+      { label: 'Attendre qu’ils passent', text: 'On a attendu que les cochons finissent de fouiller.' },
+      { label: 'Les mener plus loin', text: 'On a mené les cochons un peu plus loin, sous les cocotiers.' },
+      { label: 'Faire siffler la locomotive', text: 'Un coup de sifflet : les cochons ont détalé en couinant, et tout le chantier a ri.' },
+    ],
+  },
+  // pas de loups sur l'île : des chiens à demi sauvages
+  wolves: {
+    title: 'Des chiens sauvages rôdent',
+    text: 'Des silhouettes fauves tournent autour de l’équipe : une bande de chiens à demi sauvages, qui garde ses distances… pour l’instant.',
+    options: [
+      { label: 'Monter la garde, armes en main', text: 'Les veilleurs armés ont tenu la bande à distance, et elle a fini par filer.' },
+      { label: 'Allumer un grand feu', text: 'Un grand feu bien nourri : les chiens n’ont pas osé approcher.' },
+      { label: 'Plier bagage sur-le-champ', text: 'On a plié bagage en vitesse, les chiens sur les talons.' },
+    ],
+  },
   pack: {
     title: 'Les traces des sangliers',
     text: 'Les traces sont fraîches, et deux autres sangliers sortent des fourrés : le vieux mâle n’est pas seul, toute la harde est là.',
@@ -465,6 +513,23 @@ export const MAHINA_EVENTS: Record<string, CivEventText> = {
     ],
   },
 };
+
+/**
+ * Les bêtes que rapportent les imprévus (`bonus`), changées d'espèce dans une partie mahina (`herd` de `MAHINA_EVENTS`), par
+ * un accesseur comme celui des missions
+ */
+export function installCivEvents(events: { id: string; options: { bonus?: Effect[] }[] }[]) {
+  for (const e of events) {
+    const sw = MAHINA_EVENTS[e.id]?.herd;
+    if (!sw) continue;
+    for (const o of e.options) {
+      const eu = o.bonus;
+      if (!eu) continue;
+      const mh: Effect[] = eu.map((x) => (x.t === 'herd' ? { ...x, kinds: x.kinds.map((k) => sw[k] ?? k) } : x));
+      Object.defineProperty(o, 'bonus', { enumerable: true, configurable: true, get: () => (mahina() ? mh : eu) });
+    }
+  }
+}
 
 /** Les savoir-faire et trophées de ces missions, nommés à la mahina (`effectSummary`) */
 export const MAHINA_PERKS: Record<string, string> = {

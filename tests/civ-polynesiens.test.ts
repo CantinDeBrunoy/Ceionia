@@ -6,6 +6,8 @@ import { getModel, type Model } from '../src/render/models';
 import { makeRider, makeDraftHorse } from '../src/render/riders';
 import { unitGeo } from '../src/render/emergency';
 import { MAHINA_SCENE_PROPS, EUROPE_SCENE_PROPS } from '../src/render/expeditionScenes';
+import { EVENTS } from '../src/sim/events';
+import { MAHINA_EVENTS } from '../src/sim/missionsMahina';
 import { CIV_DONE, CIVS, MAHINA_AGES, MAHINA_NAMES, readCiv, setCiv } from '../src/civ';
 import { P0, P1, P2, P3, P4, P5, civTint } from '../src/render/models/civ-polynesiens';
 import { CIV_BLASON, CIV_EMBLEMS, CIV_SHAPES, DEFAULT_BLASON, EMBLEM_PATH, SHAPE_PATH, randomBlason, readBlason } from '../src/sim/blason';
@@ -61,6 +63,16 @@ describe('les Mahina : la partie', () => {
       expect(names!.length).toBe(6);
       for (const n of names!) expect(n).not.toContain(';');
     }
+  });
+
+  it('les imprévus de la mission des bêtes ramènent des cochons, et pas de loups sur l’île (lot 3)', () => {
+    const kinds = (id: string) => EVENTS.find((e) => e.id === id)!.options.flatMap((o) => (o.bonus ?? []).flatMap((b) => (b.t === 'herd' ? b.kinds : [])));
+    setCiv('polynesiens');
+    for (const id of ['ram', 'lamb', 'bull']) expect(kinds(id), id).toEqual(['pig']);
+    for (const id of ['ram', 'lamb', 'bull', 'wolves', 'cows']) expect(EVENTS.find((e) => e.id === id)!.options.length, id).toBe(MAHINA_EVENTS[id].options.length);
+    setCiv('europe');
+    expect(kinds('bull')).toEqual(['cow']);
+    expect(kinds('lamb')).toEqual(['sheep']);
   });
 });
 
@@ -162,8 +174,10 @@ describe('les Mahina : les modèles', () => {
     }
   });
 
-  it('les scènes des missions racontées ont leurs accessoires mahina, chacun à la place d’un européen (lot 1)', () => {
+  it('les scènes des missions racontées ont leurs accessoires mahina, chacun à la place d’un européen (lots 1 à 3)', () => {
     expect(Object.keys(MAHINA_SCENE_PROPS).sort()).toEqual(Object.keys(EUROPE_SCENE_PROPS).sort());
+    // (lot 3, les bêtes : les cocos de la harde, la palissade de l'enclos, l'appât de cocos fendues et la cachette de fougères)
+    for (const k of ['fallenCocos', 'palisade', 'cocoBait', 'fernClump']) expect(MAHINA_SCENE_PROPS, k).toHaveProperty(k);
     for (const [k, make] of Object.entries(MAHINA_SCENE_PROPS)) {
       const g = make(), eu = EUROPE_SCENE_PROPS[k]();
       // (une géométrie colorée sommet par sommet : sans couleur, elle sort noire)
