@@ -3,6 +3,8 @@ import '../src/i18n/data';
 import { World } from '../src/world/world';
 import { AGES, KINDS, KindId } from '../src/build/catalog';
 import { getModel, type Model } from '../src/render/models';
+import { makeRider, makeDraftHorse } from '../src/render/riders';
+import { unitGeo } from '../src/render/emergency';
 import { CIV_DONE, CIVS, MAHINA_AGES, MAHINA_NAMES, readCiv, setCiv } from '../src/civ';
 import { P0, P1, P2, P3, P4, P5, civTint } from '../src/render/models/civ-polynesiens';
 import { CIV_BLASON, CIV_EMBLEMS, CIV_SHAPES, DEFAULT_BLASON, EMBLEM_PATH, SHAPE_PATH, randomBlason, readBlason } from '../src/sim/blason';
@@ -136,6 +138,16 @@ describe('les Mahina : les modèles', () => {
         expect(tris(own), `${k} ${a}`).toBeLessThanOrEqual(BUDGET[KINDS[k].size]);
       }
     }
+  });
+
+  it('les chevaux des Mahina : cavaliers, chevaux de trait et voitures des secours ont leur dessin (retour n° 13)', () => {
+    const verts = (o: { root: import('three').Object3D }) => { let n = 0; o.root.traverse((m) => { const g = (m as import('three').Mesh).geometry; if (g) n += g.attributes.position.count; }); return n; };
+    const draw = () => [1, 2, 3].map((a) => verts(makeRider(a, 1))).concat(verts(makeDraftHorse(1)), ...(['fire', 'health', 'police'] as const).map((sv) => unitGeo(sv, 3, false).body.attributes.position.count));
+    setCiv('europe');
+    const eu = draw();
+    setCiv('polynesiens');
+    const mh = draw();
+    mh.forEach((n, i) => expect(n, `pièce ${i}`).not.toBe(eu[i]));
   });
 
   it('le port resté en 2 × 2 d\'une vieille partie a son modèle mahina à chaque âge, sans entrepôt européen, sous le budget', () => {

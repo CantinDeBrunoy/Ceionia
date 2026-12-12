@@ -4,6 +4,7 @@ import { TEAM_A, TEAM_B, TEAM_EMBLEM, TEAM_FLAG_R, team, isTeam, teamShade } fro
 import { mats } from './materials';
 import { HUMAN_K } from './assets';
 import type { HoverParts } from './futureTroops';
+import { currentCiv } from '../civ';
 
 /**
  * Cavaliers de la charge de cavalerie, dans le style des chevaliers qui joutent dans les jardins : cheval low-poly aux jambes
@@ -144,7 +145,7 @@ function saddle(p: Parts, cloth: number, trim: number) {
 }
 
 /** Le cavalier assis : bassin et cuisses sur la selle, bottes aux étriers, buste, bras aux rênes, tête (yeux, nez) */
-function seated(p: Parts, o: { thigh: number; boot: number; coat: number; arm: number; glove: number; belt?: number }) {
+function seated(p: Parts, o: { thigh: number; boot: number; coat: number; arm: number; glove: number; belt?: number; skin?: number }) {
   p.box(0.08, 0.03, 0.06, 0, 0.268, -0.005, o.thigh);
   for (const s of [-1, 1]) {
     p.box(0.03, 0.03, 0.075, s * 0.05, 0.268, 0.025, o.thigh);
@@ -160,15 +161,15 @@ function seated(p: Parts, o: { thigh: number; boot: number; coat: number; arm: n
     p.add(new THREE.BoxGeometry(0.024, 0.024, 0.06), s * 0.05, 0.31, 0.045, o.arm);
     p.box(0.024, 0.022, 0.022, s * 0.045, 0.298, 0.08, o.glove);
   }
-  face(p, 0.395, 0.004);
+  face(p, 0.395, 0.004, o.skin);
 }
 
 /** Tête du cavalier (base à `y`), deux yeux et le nez */
-function face(p: Parts, y: number, z: number) {
-  p.box(0.022, 0.01, 0.022, 0, y - 0.006, z, SKIN);
-  p.box(0.046, 0.046, 0.046, 0, y, z, SKIN);
+function face(p: Parts, y: number, z: number, skin = SKIN) {
+  p.box(0.022, 0.01, 0.022, 0, y - 0.006, z, skin);
+  p.box(0.046, 0.046, 0.046, 0, y, z, skin);
   for (const s of [-1, 1]) p.box(0.007, 0.007, 0.003, s * 0.011, y + 0.022, z + 0.023, 0x2a1e18);
-  p.box(0.008, 0.012, 0.006, 0, y + 0.01, z + 0.024, dark(SKIN, 0.88));
+  p.box(0.008, 0.012, 0.006, 0, y + 0.01, z + 0.024, dark(skin, 0.88));
 }
 
 /** Lance rayée (hampe de frêne pour les Romains), garde en cône, fer ; flamme au blason du village si `pennon` ; couchée vers +z */
@@ -454,17 +455,89 @@ function cuirassierRider(p: Parts) {
  * Cavalier de l'époque (âge 1 à 3 ; plus tôt, le cavalier romain ; à l'époque moderne, un char) ; `v` varie la robe du
  * cheval. Tourné vers +z, posé à y = 0, à l'échelle des habitants
  */
+// ---------- Les chevaux des Mahina ----------
+
+// (retour de l'auteur n° 13, 12 déc. 2026 : il a choisi la variante riche, fleurs et plumes, sur la planche
+// `verifs-mahina/planche-chevaux-mahina.png`)
+const MH = { body: 0xa8744e, hair: 0x1e1814, tapa: 0xe8dcc0, tapaB: 0x7a4a2e, sennit: 0xb8955a, wood: 0x5a3a24, flax: 0x8a6a3a, straw: 0xd8c08a, red: 0xc8382a, yellow: 0xf0c040, white: 0xf0ece0 };
+const FLOWERS = [0xe84a5a, 0xf0c040, 0xf4f0e8, 0xe87a3a];
+
+/** Le tapis de tapa jeté sur le dos (à la place de la selle de cuir) : crème, bordé de brun, losanges bruns sur les flancs */
+function tapaCloth(p: Parts, w: number, d: number, y: number, z = -0.01) {
+  p.box(w, 0.06, d, 0, y - 0.03, z, MH.tapa);
+  p.box(w + 0.002, 0.01, d + 0.002, 0, y - 0.03, z, MH.tapaB);
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) p.add(new THREE.BoxGeometry(0.004, 0.014, 0.014), s * (w / 2 + 0.002), y + 0.004, z - d / 3 + k * d / 3, MH.tapaB, 0, false, 0, Math.PI / 4);
+}
+
+/** Le collier de fleurs (lei) autour de l'encolure, et le plumet rouge piqué sur le front */
+function horseLei(p: Parts) {
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2, zl = Math.sin(a) * 0.044;
+    p.add(new THREE.IcosahedronGeometry(0.012, 0), Math.cos(a) * 0.05, 0.264 - zl * 0.57, 0.12 + zl * 0.82, FLOWERS[k % 4]);
+  }
+  p.add(new THREE.ConeGeometry(0.009, 0.05, 4), 0, 0.41, 0.176, MH.red, 0, false, 0, -0.35);
+  p.sphere(0.006, 0, 0.437, 0.168, MH.yellow);
+}
+
+/** La cape de plumes ('ahu 'ula) rouge bordée de jaune, sur les épaules et la croupe */
+function featherCloak(p: Parts) {
+  p.add(new THREE.BoxGeometry(0.1, 0.13, 0.014), 0, 0.33, -0.042, MH.red, 0, false, 0, 0.22);
+  p.add(new THREE.BoxGeometry(0.104, 0.014, 0.062), 0, 0.266, -0.09, MH.red, 0, false, 0, -0.35);
+  p.add(new THREE.BoxGeometry(0.106, 0.014, 0.016), 0, 0.255, -0.12, MH.yellow, 0, false, 0, -0.35);
+  for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.014, 0.12, 0.016), s * 0.048, 0.33, -0.04, MH.yellow, 0, false, 0, 0.22);
+}
+
+/**
+ * Le cavalier des Mahina, sur son tapis de tapa : guerrier au pagne et au chignon (Antiquité), guerrier du pā à la jupe
+ * de lin (Médiéval) sous la cape et le casque de plumes, cavalier en vareuse, sulu, collier de fleurs et chapeau tressé
+ * (Industriel ; bleu nuit pour la police montée). Le cheval porte le collier de fleurs et le plumet. Renvoie son arme
+ */
+function mahinaRider(p: Parts, era: number, gendarme: boolean): Parts {
+  tapaCloth(p, 0.15, 0.13, 0.23);
+  p.box(0.07, 0.012, 0.08, 0, 0.23, -0.002, MH.tapa);
+  p.box(0.13, 0.014, 0.022, 0, 0.142, 0.03, MH.sennit);
+  bridle(p, MH.sennit, MH.wood);
+  horseLei(p);
+  if (era <= 2) {
+    const kilt = era === 2 ? MH.flax : MH.tapa;
+    seated(p, { thigh: kilt, boot: MH.body, coat: MH.body, arm: MH.body, glove: MH.body, belt: MH.sennit, skin: MH.body });
+    p.box(0.092, 0.035, 0.066, 0, 0.262, 0, kilt);
+    p.box(0.093, 0.008, 0.067, 0, 0.29, 0, era === 2 ? TEAM_A : MH.tapaB);
+    p.box(0.012, 0.022, 0.004, 0, 0.33, 0.031, MH.white);
+    {
+      featherCloak(p);
+      // le casque de vannerie à crête (mahiole), couvert de plumes rouges, la crête jaune
+      p.sphere(0.03, 0, 0.432, 0.002, MH.red, 1, 0.8);
+      p.box(0.014, 0.034, 0.07, 0, 0.44, -0.004, MH.yellow);
+      if (era === 2) p.add(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 10).rotateZ(Math.PI / 2).scale(1, 1.3, 1), 0.076, 0.3, 0.02, TEAM_EMBLEM);
+    }
+    return lance(MH.wood, era === 2 ? MH.red : dark(MH.wood, 0.8), era === 2);
+  }
+  // l'Industriel : vareuse aux couleurs du blason (bleu nuit pour la police montée), sulu blanc, chapeau de pandanus tressé
+  const coat = gendarme ? 0x22305a : COAT;
+  seated(p, { thigh: MH.white, boot: MH.body, coat, arm: coat, glove: MH.body, belt: MH.sennit, skin: MH.body });
+  p.box(0.092, 0.03, 0.066, 0, 0.262, 0, MH.white);
+  p.box(0.004, 0.06, 0.04, 0.0435, 0.3, 0.005, TEAM_B);
+  p.cyl(0.056, 0.056, 0.006, 12, 0, 0.438, 0.004, MH.straw);
+  p.cyl(0.026, 0.029, 0.028, 10, 0, 0.441, 0.004, MH.straw);
+  p.cyl(0.0295, 0.0295, 0.008, 10, 0, 0.443, 0.004, MH.red);
+  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; p.add(new THREE.IcosahedronGeometry(0.009, 0), Math.cos(a) * 0.032, 0.388, 0.004 + Math.sin(a) * 0.03, FLOWERS[k % 4]); }
+  return saber();
+}
+
 export function makeRider(age: number, v = 0, gendarme = false): Rider {
   const era = Math.min(4, Math.max(1, age)), ci = (v % COATS.length + COATS.length) % COATS.length, coat = COATS[ci];
   if (era === 4 && !gendarme) return tank(v);
-  const key = `${era}|${ci}|${gendarme ? 'g' : ''}|${v % 2 ? 1 : 0}`;
+  const mh = currentCiv() === 'polynesiens';
+  const key = `${mh ? 'mahina|' : ''}${era}|${ci}|${gendarme ? 'g' : ''}|${v % 2 ? 1 : 0}`;
   const kind: 'lance' | 'saber' | 'rifle' = gendarme ? (era === 4 ? 'rifle' : era >= 2 ? 'saber' : 'lance') : era <= 2 ? 'lance' : 'saber';
   let g = riderGeo.get(key);
   if (!g) {
     const p = new Parts();
     horse(p, coat, MANES[ci], ci !== 2 && v % 3 === 1);
     let weapon: Parts;
-    if (gendarme && era >= 3) {
+    if (mh) weapon = mahinaRider(p, era, gendarme);
+    else if (gendarme && era >= 3) {
       // gendarme à cheval : tapis bleu bordé de blanc, culotte de peau blanche et bottes noires, habit bleu de roi, baudrier
       // jaune bordé de blanc, trèfles d'argent, bicorne en bataille à cocarde (képi à l'époque moderne), sabre
       const navy = 0x22305a, buff = 0xe8c060, silver = 0xd8dce2;
@@ -537,30 +610,32 @@ export function makeRider(age: number, v = 0, gendarme = false): Rider {
 export function makeDraftHorse(v = 0): Rider {
   const ci = (v % COATS.length + COATS.length) % COATS.length, coat = COATS[ci], p = new Parts();
   horse(p, coat, MANES[ci], v % 3 === 1 && ci !== 2);
-  bridle(p, LEATHER, GOLD, false);
+  const mh = currentCiv() === 'polynesiens', strap = mh ? MH.sennit : LEATHER, brass = mh ? MH.wood : GOLD;
+  bridle(p, strap, brass, false);
   // œillères, rênes de guide qui filent vers la voiture
   for (const s of [-1, 1]) {
     p.box(0.004, 0.022, 0.024, s * 0.028, 0.33, 0.19, BLACK);
-    bar(p, V(s * 0.022, 0.298, 0.252), V(s * 0.03, 0.29, -0.06), 0.004, LEATHER);
+    bar(p, V(s * 0.022, 0.298, 0.252), V(s * 0.03, 0.29, -0.06), 0.004, strap);
   }
   // collier rembourré, attelles de laiton dressées en pointe
-  p.add(new THREE.TorusGeometry(0.045, 0.015, 5, 10), 0, 0.255, 0.115, LEATHER, 0, false, 0, -0.5);
-  p.add(new THREE.TorusGeometry(0.047, 0.006, 4, 10), 0, 0.262, 0.11, GOLD, 0, false, 0, -0.5);
-  for (const s of [-1, 1]) p.add(new THREE.ConeGeometry(0.006, 0.05, 4), s * 0.02, 0.31, 0.096, GOLD, 0, false, s * -0.25, -0.5);
+  p.add(new THREE.TorusGeometry(0.045, 0.015, 5, 10), 0, 0.255, 0.115, strap, 0, false, 0, -0.5);
+  p.add(new THREE.TorusGeometry(0.047, 0.006, 4, 10), 0, 0.262, 0.11, mh ? MH.tapaB : GOLD, 0, false, 0, -0.5);
+  for (const s of [-1, 1]) p.add(new THREE.ConeGeometry(0.006, 0.05, 4), s * 0.02, 0.31, 0.096, brass, 0, false, s * -0.25, -0.5);
   // sellette, ses clés (anneaux du guide), sous-ventrière
-  p.box(0.08, 0.03, 0.05, 0, 0.27, -0.01, LEATHER);
-  p.box(0.06, 0.008, 0.052, 0, 0.3, -0.01, dark(LEATHER, 0.8));
-  for (const s of [-1, 1]) p.add(new THREE.TorusGeometry(0.008, 0.002, 3, 8), s * 0.024, 0.315, -0.01, GOLD);
-  p.box(0.15, 0.012, 0.03, 0, 0.2, -0.01, LEATHER);
-  p.box(0.134, 0.012, 0.024, 0, 0.144, -0.01, LEATHER);
+  if (mh) tapaCloth(p, 0.13, 0.1, 0.205);
+  else { p.box(0.08, 0.03, 0.05, 0, 0.27, -0.01, LEATHER); p.box(0.06, 0.008, 0.052, 0, 0.3, -0.01, dark(LEATHER, 0.8)); }
+  for (const s of [-1, 1]) p.add(new THREE.TorusGeometry(0.008, 0.002, 3, 8), s * 0.024, 0.315, -0.01, brass);
+  p.box(0.15, 0.012, 0.03, 0, 0.2, -0.01, strap);
+  p.box(0.134, 0.012, 0.024, 0, 0.144, -0.01, strap);
   // traits du collier vers l'arrière, avaloire autour de la croupe, croupière jusqu'à la queue
   for (const s of [-1, 1]) {
-    p.box(0.008, 0.008, 0.2, s * 0.06, 0.22, -0.06, LEATHER);
-    bar(p, V(s * 0.062, 0.232, -0.1), V(s * 0.05, 0.19, -0.15), 0.01, LEATHER);
-    p.sphere(0.006, s * 0.062, 0.222, 0.0, GOLD);
+    p.box(0.008, 0.008, 0.2, s * 0.06, 0.22, -0.06, strap);
+    bar(p, V(s * 0.062, 0.232, -0.1), V(s * 0.05, 0.19, -0.15), 0.01, strap);
+    p.sphere(0.006, s * 0.062, 0.222, 0.0, brass);
   }
-  p.add(new THREE.TorusGeometry(0.063, 0.005, 3, 10, Math.PI).rotateX(-Math.PI / 2), 0, 0.2, -0.1, LEATHER);
-  bar(p, V(0, 0.285, -0.01), V(0, 0.27, -0.15), 0.008, LEATHER);
+  p.add(new THREE.TorusGeometry(0.063, 0.005, 3, 10, Math.PI).rotateX(-Math.PI / 2), 0, 0.2, -0.1, strap);
+  bar(p, V(0, 0.285, -0.01), V(0, 0.27, -0.15), 0.008, strap);
+  if (mh) horseLei(p);
   const root = new THREE.Group(), body = new THREE.Group();
   root.add(body);
   root.scale.setScalar((1 + HUMAN_K) / 2);

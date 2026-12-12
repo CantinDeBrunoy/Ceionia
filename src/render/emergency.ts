@@ -12,6 +12,7 @@ import type { Fires } from './fires';
 import { makeSoldier, soldierStep, Soldier, SoldierMode } from './soldiers';
 import { makeFolk, disposeFolk, folkStep, Folk, FolkPose } from './folk';
 import { makeDraftHorse, rideStep, Rider } from './riders';
+import { currentCiv } from '../civ';
 import { fireEngine, fireLadder, LADDER_AT } from './fireEngine';
 import { guardReach } from '../sim/legacy';
 import { UNAIDED_WAIT } from '../sim/mishaps';
@@ -112,16 +113,24 @@ function tyre(p: Parts, x: number, z: number, r: number) {
 }
 
 /** Le cocher ou le chauffeur assis, rênes ou volant en main (tourné vers +z) ; sa coiffe */
-function driver(p: Parts, x: number, y: number, z: number, coat: number, hat: (p: Parts, y: number) => void) {
+function driver(p: Parts, x: number, y: number, z: number, coat: number, hat: (p: Parts, y: number) => void, skin = SKIN) {
   p.box(0.05, 0.018, 0.05, x, y, z + 0.01, dark(coat, 0.75));
   p.box(0.052, 0.062, 0.034, x, y + 0.012, z - 0.012, coat);
   for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.016, 0.045, 0.016), x + s * 0.031, y + 0.05, z + 0.012, coat, 0, false, 0, -0.9);
-  p.box(0.032, 0.032, 0.032, x, y + 0.074, z - 0.01, SKIN);
+  p.box(0.032, 0.032, 0.032, x, y + 0.074, z - 0.01, skin);
   hat(p, y + 0.106);
 }
 
 const helmet = (x: number, z: number) => (p: Parts, y: number) => { p.sphere(0.02, x, y - 0.004, z - 0.01, BRASS, 0, 0.8); p.box(0.006, 0.01, 0.03, x, y + 0.008, z - 0.01, 0xe8c66a); };
 const kepi = (x: number, z: number, c: number) => (p: Parts, y: number) => { p.cyl(0.018, 0.017, 0.024, 8, x, y - 0.006, z - 0.01, c); p.box(0.03, 0.004, 0.014, x, y - 0.006, z + 0.008, 0x1e1e22); };
+/** (Mahina) le chapeau de pandanus tressé, large bord, son ruban ; et le teint, la paille, le tapa */
+const MH_SKIN = 0xa8744e, STRAW = 0xd8c08a, TAPA = 0xe8dcc0, TAPA_B = 0x7a4a2e;
+const strawHat = (x: number, z: number, band: number) => (p: Parts, y: number) => { p.cyl(0.034, 0.034, 0.005, 10, x, y - 0.008, z - 0.01, STRAW); p.cyl(0.017, 0.019, 0.02, 8, x, y - 0.006, z - 0.01, STRAW); p.cyl(0.0195, 0.0195, 0.006, 8, x, y - 0.004, z - 0.01, band); };
+/** (Mahina) la frise de tapa le long d'un flanc : bande crème, losanges bruns */
+function tapaBand(p: Parts, x: number, y: number, z0: number, z1: number) {
+  p.box(0.004, 0.024, z1 - z0, x, y, (z0 + z1) / 2, TAPA);
+  for (let z = z0 + 0.02; z < z1 - 0.01; z += 0.035) p.add(new THREE.BoxGeometry(0.005, 0.012, 0.012), x, y + 0.012, z, TAPA_B, 0, false, 0, Math.PI / 4);
+}
 const cap = (x: number, z: number, c: number) => (p: Parts, y: number) => { p.cyl(0.02, 0.02, 0.012, 8, x, y - 0.004, z - 0.01, c); p.cyl(0.03, 0.03, 0.004, 8, x, y - 0.006, z - 0.01, c); };
 
 /** Lanterne de laiton à verre luisant, de part et d'autre de l'avant */
@@ -176,6 +185,7 @@ export function unitGeo(service: Service, age: number, motor: boolean): UnitGeo 
   }
   if (!motor) {
     out.horse = true;
+    const mh = currentCiv() === 'polynesiens';
     // brancards jusqu'au cheval, siège du cocher
     for (const s of [-1, 1]) p.box(0.01, 0.01, 0.3, s * 0.06, 0.13, 0.27, 0x6a4a34);
     if (service === 'fire') {
@@ -192,8 +202,10 @@ export function unitGeo(service: Service, age: number, motor: boolean): UnitGeo 
       p.add(new THREE.CylinderGeometry(0.035, 0.035, 0.1, 10).rotateZ(Math.PI / 2), 0, 0.165, -0.225, 0xd8d0b8);
       for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.045, 0.045, 0.008, 10).rotateZ(Math.PI / 2), s * 0.054, 0.165, -0.225, RED);
       p.box(0.12, 0.02, 0.05, 0, 0.16, 0.1, 0x3a2a20); p.box(0.12, 0.04, 0.008, 0, 0.16, 0.074, RED);
-      driver(p, 0, 0.18, 0.105, 0x22305a, helmet(0, 0.105));
-      p.cyl(0.012, 0.018, 0.022, 8, 0.05, 0.2, 0.125, BRASS);
+      if (mh) { driver(p, 0, 0.18, 0.105, 0x22305a, strawHat(0, 0.105, RED), MH_SKIN); for (const s of [-1, 1]) tapaBand(p, s * 0.072, 0.1, -0.2, 0.14); }
+      else driver(p, 0, 0.18, 0.105, 0x22305a, helmet(0, 0.105));
+      if (mh) { p.add(new THREE.ConeGeometry(0.014, 0.05, 6).rotateZ(Math.PI / 2), 0.05, 0.215, 0.125, 0xf0d8c8); }
+      if (!mh) p.cyl(0.012, 0.018, 0.022, 8, 0.05, 0.2, 0.125, BRASS);
       lanterns(p, 0.16, 0.135, 0.064);
       for (const s of [-1, 1]) { spoked(p, s * 0.088, -0.13, 0.075, RED, 0x3c3c40); spoked(p, s * 0.08, 0.08, 0.055, RED, 0x3c3c40); }
       out.chimney = [0, 0.36, -0.12];
@@ -202,7 +214,12 @@ export function unitGeo(service: Service, age: number, motor: boolean): UnitGeo 
       const health = service === 'health', body = health ? WHITE : 0x1e2a48, roof = health ? 0xd8d4cc : 0x141c30;
       p.box(0.14, 0.02, 0.32, 0, 0.1, -0.04, 0x5a4030);
       p.box(0.15, 0.15, 0.25, 0, 0.12, -0.075, body);
-      p.add(new THREE.CylinderGeometry(0.078, 0.078, 0.26, 10, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(1, 0.35, 1), 0, 0.27, -0.075, roof);
+      if (mh) {
+        // le toit de pandanus à deux pans qui débordent, sa frange, son faîtage de bourre
+        for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.1, 0.012, 0.3), s * 0.042, 0.29, -0.075, STRAW, 0, false, s * -0.5);
+        for (const s of [-1, 1]) for (let k = 0; k < 6; k++) p.box(0.006, 0.02, 0.04, s * 0.088, 0.248, -0.2 + k * 0.05, dark(STRAW, 0.85));
+        p.box(0.016, 0.014, 0.3, 0, 0.312, -0.075, TAPA_B);
+      } else p.add(new THREE.CylinderGeometry(0.078, 0.078, 0.26, 10, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(1, 0.35, 1), 0, 0.27, -0.075, roof);
       for (const s of [-1, 1]) p.box(0.004, 0.006, 0.25, s * 0.076, 0.13, -0.075, health ? 0xd84a3e : BRASS);
       p.box(0.1, 0.13, 0.004, 0, 0.125, -0.201, dark(body, 0.92)); p.box(0.006, 0.012, 0.006, 0.035, 0.18, -0.205, BRASS);
       p.box(0.1, 0.008, 0.03, 0, 0.1, -0.215, 0x3c3c40);
@@ -210,7 +227,7 @@ export function unitGeo(service: Service, age: number, motor: boolean): UnitGeo 
         // voiture d'ambulance : croix rouges, fenêtres à rideaux, cocher au chapeau
         for (const s of [-1, 1]) { cross(p, s * 0.076, 0.15, -0.1, true); for (const z of [-0.17, 0.02]) { p.box(0.004, 0.032, 0.036, s * 0.076, 0.215, z, GLASS); p.box(0.005, 0.012, 0.038, s * 0.077, 0.236, z, 0xe8d8b0); } }
         cross(p, 0, 0.16, -0.203, false, 0.8);
-        driver(p, 0, 0.18, 0.105, 0x5a5a62, cap(0, 0.105, 0x2a2a2e));
+        if (mh) driver(p, 0, 0.18, 0.105, WHITE, strawHat(0, 0.105, 0xd84a3e), MH_SKIN); else driver(p, 0, 0.18, 0.105, 0x5a5a62, cap(0, 0.105, 0x2a2a2e));
       } else {
         // fourgon cellulaire : lucarnes grillagées, plaque « POLICE », lanterne bleue, cocher en képi
         for (const s of [-1, 1]) {
@@ -218,14 +235,17 @@ export function unitGeo(service: Service, age: number, motor: boolean): UnitGeo 
           p.box(0.004, 0.024, 0.11, s * 0.0765, 0.16, -0.075, WHITE);
           for (let k = 0; k < 6; k++) p.box(0.005, 0.012, 0.008, s * 0.077, 0.166, -0.11 + k * 0.014, 0x1e2a48);
         }
-        driver(p, 0, 0.18, 0.105, 0x22305a, kepi(0, 0.105, 0x22305a));
+        if (mh) driver(p, 0, 0.18, 0.105, 0x22305a, strawHat(0, 0.105, 0x22305a), MH_SKIN); else driver(p, 0, 0.18, 0.105, 0x22305a, kepi(0, 0.105, 0x22305a));
         lights.push([0, 0.32, 0.04, 0]);
       }
+      if (mh) for (const s of [-1, 1]) tapaBand(p, s * 0.077, 0.1, -0.2, 0.05);
+      if (mh && !health) for (const s of [-1, 1]) for (let k = 0; k < 5; k++) p.box(0.005, 0.15, 0.006, s * 0.078, 0.12, -0.19 + k * 0.057, STRAW);
       p.box(0.12, 0.02, 0.05, 0, 0.16, 0.1, 0x3a2a20);
       lanterns(p, 0.2, 0.06, 0.08);
       for (const s of [-1, 1]) { spoked(p, s * 0.088, -0.14, 0.07, 0x4a3a2e, 0x3c3c40); spoked(p, s * 0.08, 0.06, 0.055, 0x4a3a2e, 0x3c3c40); }
     }
   } else if (age === 3) {
+    const mh = currentCiv() === 'polynesiens';
     // les premières automobiles : capot à persiennes, radiateur de laiton à grille, phares, ailes et marchepieds, roues à
     // rayons, pare-brise et volant
     const front = (body: number) => {
@@ -249,20 +269,23 @@ export function unitGeo(service: Service, age: number, motor: boolean): UnitGeo 
       for (const s of [-1, 1]) p.box(0.006, 0.09, 0.006, s * 0.045, 0.12, 0.08, 0x8a8f96);
       p.add(new THREE.TorusGeometry(0.035, 0.014, 4, 12).rotateY(Math.PI / 2), 0, 0.15, -0.2, 0xe8d8b0);
       p.cyl(0.014, 0.02, 0.025, 8, 0.06, 0.13, 0.1, BRASS);
+      if (mh) for (const s of [-1, 1]) tapaBand(p, s * 0.077, 0.075, -0.18, 0.06);
     } else if (service === 'health') {
       // voiture d'ambulance : caisse blanche haute à croix rouges, fenêtres dépolies, portes arrière, chauffeur
       front(0xe8e4dc);
       p.box(0.15, 0.16, 0.23, 0, 0.06, -0.085, WHITE); p.box(0.156, 0.016, 0.24, 0, 0.22, -0.085, 0xd8d4cc);
       for (const s of [-1, 1]) { cross(p, s * 0.076, 0.12, -0.1, true); p.box(0.004, 0.03, 0.05, s * 0.076, 0.18, -0.02, 0xe8eef2); }
       p.box(0.004, 0.14, 0.004, 0, 0.07, -0.2005, 0xb8b4ac); cross(p, 0, 0.13, -0.202, false, 0.7);
-      driver(p, 0, 0.11, 0.035, 0x5a5a62, cap(0, 0.035, 0x2a2a2e));
+      if (mh) { driver(p, 0, 0.11, 0.035, WHITE, strawHat(0, 0.035, 0xd84a3e), MH_SKIN); for (const s of [-1, 1]) tapaBand(p, s * 0.077, 0.064, -0.195, -0.0); }
+      else driver(p, 0, 0.11, 0.035, 0x5a5a62, cap(0, 0.035, 0x2a2a2e));
     } else {
       // voiture de police : limousine noire, liseré bleu, plaque « POLICE », lanterne bleue sur le toit, agent en képi
       front(0x1e1e22);
       p.box(0.15, 0.14, 0.22, 0, 0.06, -0.09, 0x1e1e22); p.box(0.154, 0.012, 0.224, 0, 0.12, -0.09, 0x2c4a9a);
       p.box(0.156, 0.012, 0.23, 0, 0.2, -0.09, 0x141418);
       for (const s of [-1, 1]) { p.box(0.004, 0.035, 0.07, s * 0.076, 0.15, -0.06, TINT); p.box(0.004, 0.035, 0.05, s * 0.076, 0.15, -0.15, TINT); p.box(0.004, 0.018, 0.08, s * 0.0765, 0.085, -0.1, WHITE); }
-      driver(p, 0, 0.11, 0.035, 0x22305a, kepi(0, 0.035, 0x22305a));
+      if (mh) { driver(p, 0, 0.11, 0.035, 0x22305a, strawHat(0, 0.035, 0x22305a), MH_SKIN); for (const s of [-1, 1]) tapaBand(p, s * 0.077, 0.06, -0.195, -0.0); }
+      else driver(p, 0, 0.11, 0.035, 0x22305a, kepi(0, 0.035, 0x22305a));
       lights.push([0, 0.22, -0.06, 0]);
     }
   } else if (service === 'fire') {
@@ -277,7 +300,7 @@ export function unitGeo(service: Service, age: number, motor: boolean): UnitGeo 
     // ambulance : fourgon blanc à capot plongeant, pare-brise et vitres de cabine, cellule haute à damier jaune et vert, étoile
     // de vie bleue, porte latérale vitrée, portes arrière vitrées et marchepied, climatiseur sur le toit, rampes de feux à
     // l'avant et à l'arrière, calandre, phares et feux, passages de roue, rétroviseurs
-    const W = 0.15;
+    const W = 0.15, mh = currentCiv() === 'polynesiens';
     p.add(sideBody([[-0.2, 0.03], [0.2, 0.03], [0.2, 0.08], [0.185, 0.1], [0.13, 0.112], [0.085, 0.17], [0.075, 0.2], [-0.2, 0.2]], W), 0, 0, 0, WHITE);
     p.add(new THREE.BoxGeometry(0.13, 0.064, 0.004).rotateX(-0.85), 0, 0.142, 0.108, TINT);
     for (const s of [-1, 1]) {
@@ -285,7 +308,7 @@ export function unitGeo(service: Service, age: number, motor: boolean): UnitGeo 
       p.box(0.004, 0.045, 0.045, x, 0.12, 0.075, TINT);
       p.box(0.004, 0.08, 0.004, x, 0.075, 0.05, 0xb8b4ac);
       // le damier : deux rangs de cases sous la ceinture, la bande jaune au-dessus
-      for (let k = 0; k < 9; k++) for (let r = 0; r < 2; r++) p.box(0.004, 0.024, 0.031, x, 0.06 + r * 0.024, -0.185 + k * 0.031, (k + r) % 2 ? 0xd8e83a : 0x2a9a5a);
+      for (let k = 0; k < 9; k++) for (let r = 0; r < 2; r++) p.box(0.004, 0.024, 0.031, x, 0.06 + r * 0.024, -0.185 + k * 0.031, (k + r) % 2 ? (mh ? TAPA : 0xd8e83a) : (mh ? TAPA_B : 0x2a9a5a));
       p.box(0.004, 0.014, 0.27, x, 0.11, -0.065, 0xd8e83a);
       // l'étoile de vie, la porte latérale et sa vitre, une vitre dépolie
       p.box(0.004, 0.034, 0.012, x, 0.14, -0.1, 0x2c6ad8); p.add(new THREE.BoxGeometry(0.004, 0.034, 0.012), x, 0.157, -0.1, 0x2c6ad8, 0, false, 0, Math.PI / 3); p.add(new THREE.BoxGeometry(0.004, 0.034, 0.012), x, 0.157, -0.1, 0x2c6ad8, 0, false, 0, -Math.PI / 3);
@@ -312,7 +335,7 @@ export function unitGeo(service: Service, age: number, motor: boolean): UnitGeo 
     // voiture de patrouille : berline blanche à capot et portières bleus, vitres teintées et montants, bandes tricolores et
     // « POLICE », poignées et rétroviseurs, pare-buffle, calandre, phares et feux, plaques, passages de roue, rampe de feux sur
     // le toit (verres bleu et rouge), antenne
-    const W = 0.15, blue = 0x2c4a9a;
+    const W = 0.15, blue = 0x2c4a9a, mh = currentCiv() === 'polynesiens';
     p.add(sideBody([[-0.155, 0.028], [0.155, 0.028], [0.16, 0.058], [0.152, 0.085], [0.075, 0.095], [-0.115, 0.1], [-0.155, 0.09]], W), 0, 0, 0, WHITE);
     p.add(sideBody([[0.07, 0.094], [0.02, 0.143], [-0.08, 0.146], [-0.12, 0.099]], W - 0.02), 0, 0, 0, TINT);
     p.box(0.124, 0.006, 0.098, 0, 0.143, -0.03, WHITE);
@@ -324,7 +347,7 @@ export function unitGeo(service: Service, age: number, motor: boolean): UnitGeo 
       p.box(0.004, 0.05, 0.003, x, 0.04, -0.02, dark(blue, 0.7));
       for (const z of [0.03, -0.065]) p.box(0.006, 0.005, 0.014, x, 0.075, z, 0xc4cad2);
       for (let k = 0; k < 6; k++) p.box(0.005, 0.01, 0.008, x, 0.055, -0.07 + k * 0.016, WHITE);
-      for (const [z, c] of [[0.13, 0x2c4a9a], [0.112, WHITE], [0.094, 0xd84a3e]] as [number, number][]) p.box(0.005, 0.03, 0.018, x, 0.045, z, c);
+      for (const [z, c] of (mh ? [[0.13, TAPA_B], [0.112, TAPA], [0.094, TAPA_B]] : [[0.13, 0x2c4a9a], [0.112, WHITE], [0.094, 0xd84a3e]]) as [number, number][]) p.box(0.005, 0.03, 0.018, x, 0.045, z, c);
       // les montants blancs entre les vitres, le rétroviseur, les passages de roue
       for (const z of [-0.02]) p.box(0.004, 0.045, 0.012, s * 0.066, 0.098, z, WHITE);
       p.box(0.014, 0.012, 0.018, s * 0.083, 0.098, 0.06, 0x2a2a2e);
@@ -351,13 +374,15 @@ export function unitGeo(service: Service, age: number, motor: boolean): UnitGeo 
 }
 
 /** Bleu nuit des carénages futuristes, chrome, cyan des patins */
-const HULL = 0x2e3440, CHROME = 0xc8d0da, CYAN = 0x9ff8ff;
+const HULL = 0x2e3440, CHROME = 0xc8d0da, CYAN = 0x9ff8ff, VIOLET = 0x9a8cff;
+/** Le néon du Futuriste : cyan, violet chez les Mahina (leur bible : ni cyan ni turquoise) */
+const neon = () => (currentCiv() === 'polynesiens' ? VIOLET : CYAN);
 
 /** Patins de sustentation : carénage sombre de part et d'autre, semelle qui luit dessous, buses aux deux bouts */
 function hoverPads(p: Parts, w: number, len: number, z = 0) {
   for (const s of [-1, 1]) {
     p.box(0.034, 0.022, len, s * w, 0.03, z, HULL);
-    p.box(0.028, 0.004, len - 0.02, s * w, 0.026, z, CYAN, 0, 'neon');
+    p.box(0.028, 0.004, len - 0.02, s * w, 0.026, z, neon(), 0, 'neon');
     for (const e of [-1, 1]) p.cyl(0.016, 0.02, 0.012, 8, s * w, 0.018, z + e * (len / 2 - 0.022), 0x5a6270);
   }
 }
@@ -420,11 +445,11 @@ function futureUnit(p: Parts, service: Service, out: UnitGeo) {
     p.add(new THREE.CylinderGeometry(0.008, 0.012, 0.08, 8).rotateX(Math.PI / 2 - 0.3), 0, 0.2, 0.08, CHROME);
     p.cyl(0.002, 0.002, 0.09, 4, 0.07, 0.19, 0.12, 0x2a2a2e);
     p.box(0.12, 0.012, 0.02, 0, 0.198, 0.13, HULL);
-    for (const s of [-1, 1]) p.box(0.04, 0.004, 0.012, s * 0.035, 0.196, 0.142, CYAN, 0, 'neon');
+    for (const s of [-1, 1]) p.box(0.04, 0.004, 0.012, s * 0.035, 0.196, 0.142, neon(), 0, 'neon');
     lights.push([-0.04, 0.21, 0.13, 0], [0.04, 0.21, 0.13, 1], [-0.07, 0.18, -0.2, 1], [0.07, 0.18, -0.2, 0]);
     // la grande échelle télescopique (repère de son pied), blanche à liseré lumineux
     const lp = new Parts();
-    for (const s of [-1, 1]) { lp.box(0.01, 0.014, 0.38, s * 0.028, 0, 0.19, 0xe8ecf0); lp.box(0.003, 0.004, 0.36, s * 0.034, 0.008, 0.19, CYAN); }
+    for (const s of [-1, 1]) { lp.box(0.01, 0.014, 0.38, s * 0.028, 0, 0.19, 0xe8ecf0); lp.box(0.003, 0.004, 0.36, s * 0.034, 0.008, 0.19, neon()); }
     for (let k = 0; k < 10; k++) lp.box(0.056, 0.006, 0.006, 0, 0.004, 0.02 + k * 0.038, CHROME);
     lp.box(0.05, 0.016, 0.03, 0, 0.004, 0.38, 0x5a6270);
     lp.box(0.05, 0.03, 0.05, 0, -0.012, 0, 0x5a6270);
@@ -446,7 +471,7 @@ function futureUnit(p: Parts, service: Service, out: UnitGeo) {
     for (const s of [-1, 1]) {
       // bandeau vert lumineux, damier jaune et vert, croix, hublot
       p.box(0.004, 0.006, 0.4, s * 0.0805, 0.11, -0.02, 0x3aff9a, 0, 'neon');
-      for (let k = 0; k < 8; k++) p.box(0.004, 0.022, 0.032, s * 0.0805, 0.076 + (k % 2) * 0.022, -0.2 + k * 0.032, k % 2 ? 0xd8e83a : 0x2a9a5a);
+      for (let k = 0; k < 8; k++) p.box(0.004, 0.022, 0.032, s * 0.0805, 0.076 + (k % 2) * 0.022, -0.2 + k * 0.032, currentCiv() === 'polynesiens' ? (k % 2 ? TAPA : TAPA_B) : k % 2 ? 0xd8e83a : 0x2a9a5a);
       cross(p, s * 0.081, 0.14, -0.08, true);
       p.box(0.004, 0.03, 0.04, s * 0.081, 0.16, 0.0, TINT);
     }
@@ -488,7 +513,7 @@ function futureUnit(p: Parts, service: Service, out: UnitGeo) {
       for (let k = 0; k < 3; k++) p.box(0.005, 0.002, 0.04, s * 0.076, 0.088 + k * 0.005, 0.06, CHROME);
       p.box(0.004, 0.035, 0.003, s * 0.0755, 0.082, -0.06, 0x1c2a4a);
     }
-    p.box(0.03, 0.01, 0.02, 0, 0.074, 0.19, 0x5a6270); p.box(0.018, 0.006, 0.004, 0, 0.076, 0.2, CYAN, 0, 'neon');
+    p.box(0.03, 0.01, 0.02, 0, 0.074, 0.19, 0x5a6270); p.box(0.018, 0.006, 0.004, 0, 0.076, 0.2, neon(), 0, 'neon');
     // l'aileron arrière entre les dérives, les verres de la rampe de feux
     p.box(0.13, 0.006, 0.03, 0, 0.165, -0.155, WHITE);
     p.box(0.04, 0.008, 0.012, 0.035, 0.192, -0.06, 0x2c4ad8); p.box(0.04, 0.008, 0.012, -0.035, 0.192, -0.06, 0xc83a2e);
@@ -505,7 +530,7 @@ function futureUnit(p: Parts, service: Service, out: UnitGeo) {
       p.add(new THREE.BoxGeometry(0.006, 0.05, 0.05), s * 0.06, 0.135, -0.14, 0x1c2a4a, 0, false, s * 0.25);
       p.box(0.004, 0.004, 0.03, s * 0.063, 0.15, -0.15, s < 0 ? 0x4a8aff : 0xff4a3a, 0, 'neon');
       p.add(new THREE.CylinderGeometry(0.02, 0.016, 0.03, 8).rotateX(Math.PI / 2), s * 0.04, 0.07, -0.17, 0x5a6270);
-      p.add(new THREE.CircleGeometry(0.014, 8).rotateY(Math.PI), s * 0.04, 0.07, -0.186, CYAN, 0, 'neon');
+      p.add(new THREE.CircleGeometry(0.014, 8).rotateY(Math.PI), s * 0.04, 0.07, -0.186, neon(), 0, 'neon');
       p.box(0.034, 0.008, 0.004, s * 0.045, 0.07, 0.16, 0xfff1c9, 0, true);
     }
     p.cyl(0.0015, 0.0015, 0.12, 4, 0.06, 0.12, -0.12, 0x2a2a2e);
@@ -597,7 +622,7 @@ export class Emergencies {
   }
 
   private geo(service: Service, age: number) {
-    const k = `${service}|${age}|${+this.builtMotor}`;
+    const k = `${currentCiv()}|${service}|${age}|${+this.builtMotor}`;
     let g = this.geos.get(k);
     if (!g) { g = unitGeo(service, age, this.builtMotor); this.geos.set(k, g); }
     return g;

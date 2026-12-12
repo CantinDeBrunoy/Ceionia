@@ -175,10 +175,21 @@ export function saddle(m: Actor) {
   m.root.updateMatrixWorld(true);
   const at = back.getWorldPosition(new THREE.Vector3()).sub(m.root.position);
   const p = new Parts();
-  p.box(0.07, 0.006, 0.07, 0, at.y + SADDLE_UP - 0.008, at.z, 0x7a2f2a);
-  p.box(0.05, 0.012, 0.05, 0, at.y + SADDLE_UP - 0.002, at.z, 0x4a3426);
-  p.box(0.04, 0.014, 0.01, 0, at.y + SADDLE_UP + 0.004, at.z + 0.024, 0x4a3426);
-  for (const s of [-1, 1]) p.box(0.006, 0.05, 0.012, s * 0.036, at.y + SADDLE_UP - 0.03, at.z, 0x4a3426);
+  if (currentCiv() === 'polynesiens') {
+    // (Mahina) le tapis de tapa crème bordé de brun, ses losanges, la sangle de bourre de coco : ni selle de cuir ni étriers
+    p.box(0.074, 0.008, 0.08, 0, at.y + SADDLE_UP - 0.008, at.z, 0xe8dcc0);
+    p.box(0.076, 0.003, 0.082, 0, at.y + SADDLE_UP - 0.009, at.z, 0x7a4a2e);
+    for (const s of [-1, 1]) {
+      p.box(0.004, 0.036, 0.08, s * 0.037, at.y + SADDLE_UP - 0.04, at.z, 0xe8dcc0);
+      for (const dz of [-0.022, 0.022]) p.add(new THREE.BoxGeometry(0.005, 0.012, 0.012), s * 0.038, at.y + SADDLE_UP - 0.024, at.z + dz, 0x7a4a2e, 0, false, 0, Math.PI / 4);
+      p.box(0.005, 0.05, 0.01, s * 0.036, at.y + SADDLE_UP - 0.05, at.z + 0.012, 0xb8955a);
+    }
+  } else {
+    p.box(0.07, 0.006, 0.07, 0, at.y + SADDLE_UP - 0.008, at.z, 0x7a2f2a);
+    p.box(0.05, 0.012, 0.05, 0, at.y + SADDLE_UP - 0.002, at.z, 0x4a3426);
+    p.box(0.04, 0.014, 0.01, 0, at.y + SADDLE_UP + 0.004, at.z + 0.024, 0x4a3426);
+    for (const s of [-1, 1]) p.box(0.006, 0.05, 0.012, s * 0.036, at.y + SADDLE_UP - 0.03, at.z, 0x4a3426);
+  }
   const mesh = new THREE.Mesh(p.build(false).body, mats.body);
   mesh.castShadow = true;
   const seat = new THREE.Object3D();
