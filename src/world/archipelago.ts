@@ -727,7 +727,8 @@ export function zoneSite(seed: number, q: RivalIsle, main: Frame): ZoneSite {
     const t = lobeT(q.lobes, v.x + ux * d0 - uz * sd2, v.z + uz * d0 + ux * sd2, s, s2) + rnd() * 0.04;
     if (t < inner) { inner = t; pass = sd2; }
   }
-  return { x: v.x + ux * dc, z: v.z + uz * dc, r, ux, uz, d0, half, pass, limit: q.people === 'asie' ? 'ria' : 'ridge' };
+  // (l'île des Septi : une arête, pas une ria, qui y ferait une tranchée droite de part en part de l'île basse)
+  return { x: v.x + ux * dc, z: v.z + uz * dc, r, ux, uz, d0, half, pass, limit: q.people === 'asie' && !q.lagoon ? 'ria' : 'ridge' };
 }
 
 /** Le fond de la ria : une eau qu'on voit bien, qui ne se traverse pas */
@@ -765,8 +766,11 @@ export function addZones(hts: Float32Array, n: number, seed: number, lay: ArchLa
             // l'arête : une crête rocheuse, au moins à 4, un col au passage ; elle descend dans l'eau peu profonde en un cap
             // rocheux (on ne la contourne pas par la plage)
             // (l'île des pirates n'en a pas besoin : sa falaise barre déjà le chemin, la gorge est le seul passage)
-            const k = q.cove ? 0 : smoothstep(2.6, 0.2, Math.abs(along - z0.d0)) * end * gap * smoothstep(-0.7, 0.1, orig);
-            if (k > 0) h = lerp(h, Math.max(orig + 2.4, 4) + 0.5 * s.fbm(x * 0.2 + 3, z * 0.2 - 8, 2), k);
+            // (sur l'île basse des Septi : une chaîne de buttes de basalte couvertes de forêt, plus basse, qui ondule un peu)
+            const low = !!q.lagoon, wav = low ? 1.1 * s.noise2(side * 0.11 + 31, 7) : 0;
+            const k = q.cove ? 0 : smoothstep(2.6, 0.2, Math.abs(along - z0.d0 - wav)) * end * gap * smoothstep(-0.7, 0.1, orig);
+            const top = low ? Math.max(orig + 1.5, 2.4) + 0.9 * (0.5 + 0.5 * s.noise2(side * 0.23 - 4, 19)) : Math.max(orig + 2.4, 4);
+            if (k > 0) h = lerp(h, top + 0.5 * s.fbm(x * 0.2 + 3, z * 0.2 - 8, 2), k);
             // (le col, sur une terre déjà haute : abaissé au niveau du replat)
             const kc = smoothstep(2.6, 0.2, Math.abs(along - z0.d0)) * end * (1 - gap);
             if (kc > 0 && h > ZONE_H + 0.6) h = lerp(h, ZONE_H + 0.6, kc);

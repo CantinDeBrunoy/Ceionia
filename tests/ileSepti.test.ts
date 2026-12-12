@@ -2,7 +2,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import { World, setMapSize } from '../src/world/world';
 import { newWorld, CONTINENT } from '../src/world/mapgen';
 import { GEN_ARCH } from '../src/world/continent';
-import { ARCH_N, MAIN_N, SEPTI_LAND, archLayout } from '../src/world/archipelago';
+import { ARCH_N, MAIN_N, SEPTI_LAND, archLayout, zoneSite } from '../src/world/archipelago';
 import { concession, ZONE_MIN } from '../src/world/concession';
 import { townPlans } from '../src/world/rivalTown';
 import { DEEP } from '../src/sim/navalConflict';
@@ -146,6 +146,27 @@ describe('L’île des Septi', () => {
       expect(z).not.toBeNull();
       expect(z.cells.size).toBeGreaterThanOrEqual(ZONE_MIN);
       expect([...z.shore].some((k) => seaNear(sea, k % ARCH_N, Math.floor(k / ARCH_N), 2)), `graine ${seed}, concession`).toBe(true);
+    }
+  });
+
+  it('la limite de la concession : une chaîne de buttes, pas une tranchée d’eau à travers l’île', () => {
+    for (const seed of SEEDS) {
+      const w = carte(seed), q = septi(w), z0 = zoneSite(seed, q, archLayout(seed, ARCH_N, 'pirates').main), v = q.village;
+      expect(z0.limit).toBe('ridge');
+      // (le long de la ligne de la limite, autour du passage : la terre d'un seul tenant sur 15 cases au moins ; une ria
+      // n'y laisserait que les trois cases du passage)
+      const land: boolean[] = [], t0 = -z0.half - 6;
+      for (let t = t0; t <= z0.half + 6; t += 0.5) {
+        const x = v.x + z0.ux * z0.d0 - z0.uz * t, z = v.z + z0.uz * z0.d0 + z0.ux * t;
+        // (une mare (`lake`) n'est pas une tranchée)
+        land.push(w.cellAvg(Math.floor(x), Math.floor(z)) > 0.08 || !!w.lake[w.ci(Math.floor(x), Math.floor(z))]);
+      }
+      const i0 = Math.round((z0.pass - t0) * 2);
+      let a = i0, b = i0;
+      while (a > 0 && land[a - 1]) a--;
+      while (b < land.length - 1 && land[b + 1]) b++;
+      expect(land[i0], `graine ${seed}`).toBe(true);
+      expect((b - a) / 2, `graine ${seed}`).toBeGreaterThan(15);
     }
   });
 
