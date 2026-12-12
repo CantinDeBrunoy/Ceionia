@@ -6,6 +6,8 @@ import { ARCH_N } from '../src/world/archipelago';
 import { KINDS } from '../src/build/catalog';
 import { onRival, bindPostReady, endgameWhy } from '../src/sim/diplomacy';
 import { allyIsle, allyPostReady, allyPostWhy, allyPostMissing, harborAtAlly, onAllyIsle } from '../src/sim/allyLand';
+import { inAllyZone } from '../src/sim/concession';
+import { setTale } from '../src/sim/diplomacy';
 import { peoplesView, type PeoplesCtx } from '../src/sim/peoples';
 
 /**
@@ -93,4 +95,45 @@ describe('ce qui manque chez l’allié, dit exactement', () => {
     const far = [Math.floor(isle.x + isle.r * 3), Math.floor(isle.z)] as const;
     expect(harborAtAlly(w, far[0], far[1], s)).toBe(false);
   });
+});
+
+describe('poser le port chez l’allié, dans sa concession', () => {
+  afterEach(() => setTale(null));
+
+  /** Les emprises de port qui touchent la concession de l'allié : posables, et le refus de celles qui ne le sont pas */
+  function spots(w: World) {
+    const ok: [number, number][] = [], why: string[] = [];
+    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+      let any = false;
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (inAllyZone(w, x + i, z + j)) any = true;
+      if (!any) continue;
+      const r = w.canPlace('harbor', x, z);
+      if (r === null) ok.push([x, z]); else why.push(r);
+    }
+    return { ok, why };
+  }
+
+  for (const [seed, kind, ally, isle] of [[2026, 'pirates', 'asie', 'l’île des Septi'], [11, undefined, 'orient', 'l’île des Sables']] as const) {
+    it(`${kind ? 'le port mahina chez les Septi' : 'le port européen chez l’allié'} (graine ${seed}) : il se pose au bord de l’eau, et le comptoir ouvre la suite`, () => {
+      setMapSize(ARCH_N);
+      const w = new World();
+      w.seed = seed;
+      newWorld(w, CONTINENT, seed, GEN_ARCH, 'continent', false, false, kind);
+      if (kind) setTale(w);
+      w.diplo.met = ['orient', 'asie']; w.diplo.ally = ally;
+      const { ok, why } = spots(w);
+      expect(ok.length).toBeGreaterThan(10);
+      // plus de « hors de votre île » au bord de la concession : le refus dit où poser
+      expect(why.some((m) => m.startsWith('Hors de votre île'))).toBe(false);
+      expect(why).toContain(`Posez le port au bord de l’eau, dans l’espace réservé sur ${isle}`);
+      // (au lagon des Septi, des emprises qui sortent des cercles de l'île se posent désormais)
+      if (kind) expect(ok.some(([x, z]) => !onAllyIsle(w, x, z, KINDS.harbor.size))).toBe(true);
+      const [x, z] = ok[0];
+      w.place('harbor', x, z, 0, true, 2, false);
+      expect(allyPostMissing(w)).toEqual(['tradepost']);
+      const p = spot(w, 'tradepost', true)!;
+      w.place('tradepost', p[0], p[1], 0, true, 2, false);
+      expect(allyPostReady(w)).toBe(true);
+    });
+  }
 });

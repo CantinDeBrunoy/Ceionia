@@ -12,7 +12,7 @@ import { archLayout, ARCH_N, readIsleKind, wideIsle, type ArchLayout } from './a
 import { ExpState, newExpState, readExpState } from '../sim/missions';
 import { GoalState, newGoalState, readGoalState } from '../sim/goals';
 import { TradeState, newTradeState, readTradeState, saveTradeState } from '../sim/trade';
-import { allyLand, awayWhy, tradepostWhy } from '../sim/allyLand';
+import { allyLand, awayWhy, harborAwayWhy, tradepostWhy } from '../sim/allyLand';
 import { zoneWhy } from '../sim/concession';
 import { DiploState, newDiplo, readDiplo, saveDiplo, spaceportWhy, archipelagoOn } from '../sim/diplomacy';
 import { FleetState, newFleet, readFleet, saveFleet } from '../sim/fleet';
@@ -1496,7 +1496,7 @@ export class World {
     const zw = zoneWhy(this, kind, x, z, s);
     if (zw) return zw;
     // archipel : son île, et celle de l'allié hors de sa ville (les autres îles sont aux autres peuples)
-    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const why = this.playWhy(x + i, z + j); if (why) return why; }
+    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const why = this.playWhy(x + i, z + j); if (why) return (kind === 'harbor' ? harborAwayWhy(this, x, z, s) : null) ?? why; }
     // l'île du portail : des défenses seulement (et les défenses au village aussi)
     const isle = this.portalRule(kind, x, z, s);
     if (isle) return isle;
