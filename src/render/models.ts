@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { schoolSignParts } from './models/schoolSign';
 import { reaversBell, type BellKit } from './models/bell';
 import { pirateTale } from '../sim/tale';
 import { Parts, setTint, setKinTint, setSkinSwap, type Glow } from './parts';
@@ -14550,6 +14551,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'gate': rampartGate(p, age, o.mask ?? 0, DEF_KIT); break;
   }
   if (extras) futureExtras(p, kind, kind === 'forum' && size === 3 ? 2 : size);
+  if (kind === 'school') schoolSignParts(p, age, own && civ === 'polynesiens');
   setTint(null);
   setSkinSwap(null);
   lifeK = 1;

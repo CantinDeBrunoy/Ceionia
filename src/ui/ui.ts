@@ -3300,8 +3300,8 @@ export class UI {
 
   openExpeditions(tab: 'missions' | 'gear' | 'rail' | 'ways' | 'blason' = 'missions') {
     const h = this.host, ex = h.expeditions, age = h.sim.age, max = ex.slots(), pop = Math.floor(h.sim.pop);
-    // le chemin de fer ne vient qu'à l'âge industriel : avant, pas d'onglet
-    const railOn = age >= 3;
+    // l'onglet Commerce : le chemin de fer à l'âge industriel, les routes de mer dès le Médiéval, dans l'archipel ouvert
+    const railOn = age >= 3 || (age >= 2 && !!h.world.isles);
     if (tab === 'rail' && !railOn) tab = 'missions';
     // les voies du grand choix (les Enfers, explorer le monde) : une fois le grand choix fait (au bac à sable, tout de suite)
     const ways = h.ways?.() ?? { hell: 'none' as WayState, world: 'none' as WayState };
@@ -3363,7 +3363,7 @@ export class UI {
         <label class="expFind" ${tab === 'missions' ? '' : 'hidden'}>${ic('search', 15, 2.2)}<input type="search" autocomplete="off" spellcheck="false" placeholder="${tr('Rechercher…')}" aria-label="${tr('Rechercher une expédition')}"></label>
         <span class="grow"></span>
         <button data-tab="gear" class="${tab === 'gear' ? 'on' : ''}">${ic('ex-gear', 19, 1.8)}${tr('Équipement')}</button>
-        ${railOn ? `<button data-tab="rail" class="${tab === 'rail' ? 'on' : ''}">${ic('ex-rail', 19, 1.8)}${tr('Chemin de fer')}</button>` : ''}
+        ${railOn ? `<button data-tab="rail" class="${tab === 'rail' ? 'on' : ''}">${ic('ex-rail', 19, 1.8)}${tr('Commerce')}</button>` : ''}
         ${waysOn ? `<button data-tab="ways" class="${tab === 'ways' ? 'on' : ''}">${ic('compass', 19, 1.8)}${tr('Grands choix')}</button>` : ''}
         <button data-tab="blason" title="${tr('Blason')}" class="${tab === 'blason' ? 'on' : ''}">${ic('flag', 19, 1.8)}${tr('Blason')}</button>
       </nav>
@@ -3431,6 +3431,8 @@ export class UI {
     ov.addEventListener('click', (e) => {
       // « Me guider pas à pas » : la fenêtre se ferme, la bulle reprend la première ligne du début
       if ((e.target as HTMLElement).closest('[data-guide]')) { close(); h.audio.sfxClick(); h.railGuide?.(); return; }
+      const cg = (e.target as HTMLElement).closest<HTMLElement>('[data-cargo]');
+      if (cg) { close(); h.audio.sfxClick(); h.followCargo?.(+cg.dataset.cargo!); return; }
       const el = (e.target as HTMLElement).closest<HTMLElement>('[data-train]');
       if (!el) return;
       close();
@@ -3707,10 +3709,36 @@ export class UI {
   }
 
   /**
-   * Chemin de fer : l'en-tête (le train, une phrase), puis une carte par ligne : son paysage (public/expeditions/rail/,
+   * Commerce (ex-onglet Chemin de fer) : le chemin de fer, puis les routes de mer. Chemin de fer : l'en-tête (le train, une phrase), puis une carte par ligne : son paysage (public/expeditions/rail/,
    * cinq illustrations qui tournent selon le numéro de la ligne), sa couleur, son trajet, où en est son train, « Suivre le train »
    */
   private railHtml() {
+    const age = this.host.sim.age, sea = this.seaHtml();
+    if (age < 3) return sea || `<div class="rlTop">${hudPic('train', 58)}<div><h4>${tr('Commerce')}</h4><p>${tr('Le chemin de fer viendra avec les gares, à l’âge industriel.')}</p></div></div>`;
+    return this.trainHtml() + sea;
+  }
+
+  /**
+   * Les routes de mer, sous les lignes de train : une carte par route de commerce (port, île, où en est le cargo, « Suivre le
+   * cargo ») et par route éclairée (phare, île). Rien d'ouvert : une phrase dit où les ouvrir
+   */
+  private seaHtml() {
+    const h = this.host, w = h.world, age = h.sim.age;
+    if (age < 2 || !w.isles) return '';
+    const cards = w.routes.map((r) => {
+      const b = w.buildings.get(r.port);
+      if (!b || b.kind !== 'harbor') return '';
+      const p = routePath(w, b, r.dest), c = p ? cargoOf(r.dest, w.diplo.ally, Math.max(age, b.age), p.len) : null, back = returnIn(w, r, age);
+      const where = r.leg === 'load' ? tr('charge au quai') : r.leg === 'out' ? tr('en route vers l’île') : r.leg === 'stay' ? tr('décharge sur l’île') : tr('rentre chargé');
+      return `<div class="rlCard rlSea"><div class="rlBody"><b>${pic('⚓', 16)} ${tr('Port → {isle}', { isle: destName(r.dest) })}${isLit(w, r.dest) ? ` <small>· ${tr('route éclairée')}</small>` : ''}</b><span>${tr('Cargo : {where}', { where })}${back === null ? '' : ` · ${tr('retour dans {t}', { t: this.gameSpan(back) })}`}${c ? ` · ${this.cargoChips(c)}` : ''}</span></div><button class="trainBtn" data-cargo="${r.port}">${ic('eye', 18, 2)}${tr('Suivre le cargo')}</button></div>`;
+    }).join('');
+    const lit = w.lit.map((l) => w.buildings.get(l.tower)?.kind === 'lighthouse'
+      ? `<div class="rlCard rlSea"><div class="rlBody"><b>${pic('🗼', 16)} ${tr('Phare → {isle}', { isle: destName(l.dest) })}</b><span>${tr('Route éclairée : cargos et expéditions plus rapides, expéditions plus sûres.')}</span></div></div>` : '').join('');
+    const none = !cards && !lit ? `<p class="hint rlNone">${tr('Aucune route de mer. Ouvrez une route de commerce depuis la fiche d’un port, ou éclairez-en une depuis un phare.')}</p>` : '';
+    return `<div class="rlTop rlSeaTop">${hudPic('boussole', 58)}<div><h4>${tr('Routes de mer')}</h4><p>${tr('Un cargo fait l’aller-retour du port à une île et rapporte sa cargaison. Un phare éclaire une route pour l’accélérer.')}</p></div></div>${none}<div class="rlList">${cards}${lit}</div>`;
+  }
+
+  private trainHtml() {
     const h = this.host, r = h.railway, age = h.sim.age, R = './expeditions/rail/';
     const head = (sub: string) => `<div class="rlTop">${hudPic('train', 58)}<div><h4>${tr('Chemin de fer')}</h4><p>${sub}</p></div></div>`;
     // sous les lignes, une carte en pointillé rappelle comment en tracer une autre (au lieu d'un grand vide)

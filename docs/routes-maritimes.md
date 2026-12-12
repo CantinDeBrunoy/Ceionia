@@ -46,6 +46,7 @@ Que du bonus : sans route, tout marche comme avant. Rien ne se perd, aucune carg
 - Traduction : `src/i18n/en/fleet.ts`.
 
 ## À l'écran
+- Onglet Commerce des expéditions (`seaHtml`, `ui.ts`) : une carte par route de commerce (port, île, état et retour du cargo, « Suivre le cargo ») et par route éclairée, sous les lignes de train. Il s'ouvre dès le Médiéval dans l'archipel.
 - Un cargo par route, à l'échelle 2 au grand port. Il remplace le navire de commerce du port (`Transports.update` saute les ports qui ont une route, `routedPorts`).
 - Faisceau de la route : `routeBeam`, le shader des faisceaux du phare (`beamMaterial`, `beacon.ts`), de la lanterne vers la route à `BEAM_REACH` = 22 cases, qui balaie de ±0,07 rad. `FADE` = 0,7 étire l'extinction du faisceau, bien plus long que celui du phare.
 - Bouées tous les `BUOY_STEP` = 7 cases du chenal (InstancedMesh), avec un halo additif dont l'éclat court du phare vers l'île la nuit.
