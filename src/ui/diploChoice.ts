@@ -176,8 +176,8 @@ export class DiploChoice {
           : choice('fleet', 'pcGo', pic('⛵', 34), tr('Armer des navires de guerre'), tr('leur flotte garde la côte : il faut {m} navires au moins (le chantier naval). Nous en avons {n}', { m: MIN_FLEET, n: ships }));
       const learnt = d.intel.map((i) => `<li>${INTEL[i]()}</li>`).join('') + warBoons(d).map((l) => `<li class="dcBoon">${l}</li>`).join('');
       this.el.innerHTML = `<div class="dcCrests">${crest(ally, 64)}<span class="dcVs">⚔</span>${crest(rival, 64)}</div>
-        <h4>${d.saga.sea.includes('strait') ? tr('La mer est à nous') : tr('Les éclaireurs sont de retour')}</h4>
-        <p class="pcSub">${d.saga.sea.includes('strait') ? (pirateTale() ? tr('Notre flotte tient la passe. Nos troupes et les guerriers septi sont prêts à débarquer.') : tr('Notre flotte tient le bras de mer. Nos troupes et celles de nos alliés sont prêtes à débarquer.')) : tr('La côte de {isle} est reconnue. Nos troupes et celles de {ally} sont prêtes à débarquer.', { isle: isleName(rival), ally: peopleName(ally) })}</p>
+        <h4>${d.saga.sea.includes('strait') ? (pirateTale() ? tr('La passe est libre') : tr('La mer est à nous')) : tr('Les éclaireurs sont de retour')}</h4>
+        <p class="pcSub">${d.saga.sea.includes('strait') ? (pirateTale() ? tr('Les pêcheurs septi sont saufs. Nos troupes et les guerriers septi sont prêts à débarquer.') : tr('Notre flotte tient le bras de mer. Nos troupes et celles de nos alliés sont prêtes à débarquer.')) : tr('La côte de {isle} est reconnue. Nos troupes et celles de {ally} sont prêtes à débarquer.', { isle: isleName(rival), ally: peopleName(ally) })}</p>
         ${learnt ? `<ul class="dcIntel">${learnt}</ul>` : ''}
         <div class="pcBtns dcCol">
           ${go}

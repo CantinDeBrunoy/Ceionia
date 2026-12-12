@@ -85,7 +85,6 @@ registerDict('pirates', {
   "Les Écumeurs fondent sur les pirogues. Que faire ?": "The Reavers swoop on the canoes. What do we do?",
   "Le fort et la ville de garnison sont prêts. Il est temps d’aller chercher Coque-Noire dans son repaire. Quel plan ?": "The fort and the garrison town are ready. Time to hunt Blackhull down in his den. Which plan?",
   "Les remparts sont tombés. Reste la Grande Épave, sa garde et le capitaine Coque-Noire.": "The ramparts have fallen. The Great Hulk remains, with its guard and Captain Blackhull.",
-  "Notre flotte tient la passe. Nos troupes et les guerriers septi sont prêts à débarquer.": "Our fleet holds the pass. Our troops and the Septi warriors are ready to land.",
   "Le repaire est tombé et Coque-Noire s’est rendu. Que faire de la crique et du butin ?": "The den has fallen and Blackhull has surrendered. What should we do with the cove and the plunder?",
   "Faire de la crique un port des Septi": "Make the cove a Septi port",
   "leurs pirogues s’y amarrent en quelques jours : un peu d’or chaque jour": "their canoes moor there within a few days: a little gold every day",
@@ -219,4 +218,6 @@ registerDict('pirates', {
   "Les Écumeurs étaient trop nombreux. Les Septi se refont et retenteront dans un jour.": "There were too many Reavers. The Septi are regrouping and will try again in a day.",
   "Les pêcheurs sont à terre": "The fishers are ashore",
   "Ils ont gagné la côte à temps, filets perdus. La passe est libre.": "They reached the shore in time, nets lost. The pass is clear.",
+  "La passe est libre": "The pass is clear",
+  "Les pêcheurs septi sont saufs. Nos troupes et les guerriers septi sont prêts à débarquer.": "The Septi fishers are safe. Our troops and the Septi warriors are ready to land.",
 });
