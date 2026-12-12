@@ -21,7 +21,7 @@ export const OPEN_SEA = -0.5;
 export const archipelagoOn = (w: { isles: unknown }) => !!w.isles;
 
 /**
- * La sorte d'archipel d'une partie qui s'agrandit : l'île des pirates pour les Septi, une fois l'interrupteur ouvert
+ * La sorte d'archipel d'une partie qui s'agrandit : l'île des pirates pour les Mahina, une fois l'interrupteur ouvert
  * (`PIRATE_ISLE`) ; sinon les deux îles rivales. Posée une fois pour toutes (`isles.kind`) : la partie ne change jamais d'îles
  */
 export const isleKindFor = (old: { civ?: unknown }): IsleKind | undefined => (PIRATE_ISLE && old?.civ === 'polynesiens' ? 'pirates' : undefined);

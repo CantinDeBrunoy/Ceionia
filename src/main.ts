@@ -594,7 +594,7 @@ class Game implements UIHost {
   private isleRuins: IsleRuins | null = null;
   /** les villes des deux peuples rivaux de l'archipel (décor ; seulement sur une carte avec archipel) */
   private rivalTowns: RivalTowns | null = null;
-  /** le repaire de Coque-Noire, sur l'île des pirates (partie septi) */
+  /** le repaire de Coque-Noire, sur l'île des pirates (partie mahina) */
   private pirateLair: PirateLair | null = null;
   /** on commande la garnison de l'île (la vue reste en surface) : vrai tant que la vue est près de l'île (`syncIsleView`) */
   isleCmd = false;

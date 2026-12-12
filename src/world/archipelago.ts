@@ -25,8 +25,8 @@ export interface Isle { x: number; z: number; r: number }
 export interface RivalIsle extends Isle { people: People; village: Isle; lobes: Isle[]; cove?: Cove }
 
 /**
- * L'île des pirates (partie septi, `docs/histoire-pirates-mahina.md`) : une seule île à la place des deux îles rivales, haute
- * et ronde, creusée d'une crique fermée de falaises. Ses repères, en cases du monde :
+ * L'île des pirates (partie mahina, `docs/histoire-pirates-mahina.md`) : à la place d'une des deux îles rivales (l'autre place
+ * est celle de l'île des Septi), haute et ronde, creusée d'une crique fermée de falaises. Ses repères, en cases du monde :
  * - `k` : la crique, une eau navigable au cœur de l'île ;
  * - `mouth` : le bout de la passe, la seule entrée de la crique, tournée vers notre île ;
  * - `spurs` : les deux éperons rocheux qui gardent la passe ;
@@ -37,7 +37,7 @@ export interface Cove { k: Isle; mouth: { x: number; z: number }; spurs: Isle[];
 /** La sorte d'archipel : absente, les deux îles rivales ; `pirates`, l'île des pirates */
 export type IsleKind = 'pirates';
 /**
- * L'interrupteur de l'île des pirates : fermé, aucune partie ne la reçoit (une partie septi agrandie garde les deux îles
+ * L'interrupteur de l'île des pirates : fermé, aucune partie ne la reçoit (une partie mahina agrandie garde les deux îles
  * rivales). Il s'ouvre à la dernière vague du chantier
  */
 export const PIRATE_ISLE = false;
@@ -102,10 +102,12 @@ function drawLayout(seed: number, n: number, kind?: IsleKind): ArchLayout {
   for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
   let small = spots.slice(0, 1 + Math.floor(rnd() * 3)).map(([x, z]) => ({ x: (x + R(-6, 6)) * k, z: (z + R(-6, 6)) * k, r: R(16, 22) * k }));
   const o = Math.floor(rnd() * 8);
-  // l'île des pirates : à la place des deux îles rivales, tirée d'un générateur à part (le cadre de l'île principale, les
-  // petites îles et l'orientation restent ceux de la graine) ; les petites îles qui la toucheraient s'effacent
+  // l'île des pirates : à la place de l'île rivale du peuple oriental (au nord ou au sud selon la graine), tirée d'un
+  // générateur à part (le cadre de l'île principale, les petites îles et l'orientation restent ceux de la graine) ; l'autre
+  // place est celle de l'île des Septi ; les petites îles qui la toucheraient s'effacent
   if (kind === 'pirates') {
-    const p = pirateIsle(seed, k);
+    const slot = rivals.find((q) => q.people === 'orient')!;
+    const p = pirateIsle(seed, k, slot.z / k);
     rivals = [p];
     small = small.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) > p.r * 1.3 + q.r * 1.3);
   }
@@ -147,6 +149,20 @@ function drawLayout(seed: number, n: number, kind?: IsleKind): ArchLayout {
         q.village = q.cove.port;
       }
     }
+  // (l'île des pirates, plus grande qu'une île rivale : ramenée à 8 cases au moins du bord de la carte, avec tous ses repères)
+  for (const q of out.rivals) if (q.cove) {
+    const ext = (f: (l: Isle) => number) => Math.min(...q.lobes.map(f));
+    const dx = Math.max(0, 8 * k - ext((l) => l.x - l.r * 1.22)) - Math.max(0, 8 * k - ext((l) => n - l.x - l.r * 1.22));
+    const dz = Math.max(0, 8 * k - ext((l) => l.z - l.r * 1.22)) - Math.max(0, 8 * k - ext((l) => n - l.z - l.r * 1.22));
+    if (dx || dz) {
+      const mv = <T extends { x: number; z: number }>(l: T): T => ({ ...l, x: l.x + dx, z: l.z + dz });
+      const c = q.cove;
+      Object.assign(q, mv({ x: q.x, z: q.z }));
+      q.lobes = q.lobes.map(mv);
+      q.cove = { k: mv(c.k), mouth: mv(c.mouth), spurs: c.spurs.map(mv), port: mv(c.port), beach: mv(c.beach) };
+      q.village = q.cove.port;
+    }
+  }
   for (const q of out.rivals) if (q.cove) placeCove(q, k, s, s2);
   out.tiny = drawTiny(seed, n, out, s, s2);
   return out;
@@ -154,19 +170,21 @@ function drawLayout(seed: number, n: number, kind?: IsleKind): ArchLayout {
 
 /**
  * L'île des pirates, avant l'orientation (notre île à l'ouest) : ronde, quelques lobes pour casser le cercle ; la passe tournée
- * vers l'ouest, à un demi-radian près ; le port sur le bord de la crique, du côté de la plage extérieure, qui est sur un flanc
- * de l'île. Son générateur à elle : rien d'autre ne bouge sur la carte
+ * vers le milieu du bras de mer, face à notre île, à un tiers de radian près ; le port sur le bord de la crique, du côté de la plage extérieure, qui est sur un flanc
+ * de l'île. Son générateur à elle : rien d'autre ne bouge sur la carte. `z0` : la place de l'île rivale qu'elle remplace
+ * (au nord ou au sud), un peu ramenée vers le milieu, car elle est plus grande
  */
-function pirateIsle(seed: number, k: number): RivalIsle {
+function pirateIsle(seed: number, k: number, z0: number): RivalIsle {
   const rnd = mulberry32(seed * 977 + 5), R = (a: number, b: number) => lerp(a, b, rnd());
-  const r = 66 * k * Math.sqrt(1.3), cx = R(294, 300) * k, cz = R(184, 200) * k;
+  const r = 66 * k * Math.sqrt(1.3), cx = R(284, 290) * k, cz = Math.max(100, Math.min(284, z0 + R(-4, 4))) * k;
   const lobes: Isle[] = [{ x: cx, z: cz, r: r * 0.8 }];
   for (let i = 2 + Math.floor(rnd() * 2), a0 = rnd() * 6.28; i > 0; i--) {
     const a = a0 + i * R(1.6, 2.4), d = r * R(0.25, 0.4);
     lobes.push({ x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d, r: r * R(0.4, 0.5) });
   }
   const at = (a: number, t: number, x = cx, z = cz) => ({ x: x + Math.cos(a) * t, z: z + Math.sin(a) * t });
-  const a = Math.PI + R(-0.45, 0.45), side = rnd() < 0.5 ? -1 : 1, ab = a + side * R(1.7, 2.1);
+  // (la passe regarde le milieu du bras de mer, face à la côte de notre île)
+  const a = Math.atan2(192 * k - cz, 212 * k - cx) + R(-0.3, 0.3), side = rnd() < 0.5 ? -1 : 1, ab = a + side * R(1.7, 2.1);
   const kr = r * 0.22, kc = at(a, r * 0.1);
   const k0 = { ...kc, r: kr }, mouth = at(a, r * 1.08);
   // les éperons, de part et d'autre de la passe, à l'entrée

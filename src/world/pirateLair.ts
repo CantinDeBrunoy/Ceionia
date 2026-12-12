@@ -3,7 +3,7 @@ import type { Cove, RivalIsle } from './archipelago';
 import { hash2 } from '../core/rng';
 
 /**
- * Le plan du repaire de Coque-Noire, sur l'île des pirates (partie septi, `docs/histoire-pirates-mahina.md`, vague 3) : où
+ * Le plan du repaire de Coque-Noire, sur l'île des pirates (partie mahina, `docs/histoire-pirates-mahina.md`, vague 3) : où
  * se posent le port-forteresse, la Grande Épave, les maisons sur pilotis, les pontons, les navires amarrés, les passerelles
  * des falaises, les cabanes en nid, les remparts de la baie et leur porte, les tours à canons et le phare des éperons, le
  * vieux fort en ruine. Un calcul pur, de la graine et des hauteurs brutes de la carte (`cellAvg`), comme le plan des villes

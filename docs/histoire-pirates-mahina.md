@@ -3,7 +3,7 @@
 > Fichiers : déjà faits, `src/world/archipelago.ts` (l'île des pirates, `pirateIsle`, `isles.kind`), `src/world/expand.ts` (`isleKindFor`), `src/world/pirateLair.ts`, `src/render/pirateLair.ts`, `src/render/models/pirate.ts` (le repaire). À toucher : `src/world/concession.ts` et `zoneSite` (la concession chez les Septi, la tête de pont), `src/sim/diplomacy.ts`, `src/sim/saga.ts` (les étapes, inchangées dans leurs règles), `src/sim/campaign.ts`, `src/sim/rivalBattle.ts`, `src/sim/navalBattle.ts`, `src/sim/isleMissions.ts`, `src/sim/peoples.ts`, `src/sim/diploRoad.ts`, `src/ui/diploChoice.ts`, `src/ui/peoples.ts`, `src/world/rivalTown.ts`, `src/world/townCampaign.ts`, `src/render/townModels.ts`, `src/render/townRuins.ts`, `src/render/rivalTowns.ts`, `src/render/peopleSoldiers.ts`, `src/render/navalConflict.ts`, `src/render/models/ourShips.ts` (`pirateLook`), `src/voyageStage.ts`, `src/voyageCine.ts`
 > Voir aussi : [civ-polynesiens.md](civ-polynesiens.md) (les Mahina), [diplomatie.md](diplomatie.md) et [iles.md](iles.md) (l'archipel d'aujourd'hui, dont on garde les règles), [grand-choix.md](grand-choix.md), [flotte.md](flotte.md), [trafic.md](trafic.md), [expeditions.md](expeditions.md), skill `nouvelle-civilisation`
 
-**État** (12 déc. 2026) : quatrième version, **à valider par l'auteur** (les questions en section 9). Elle reprend la troisième (validée le 12 déc. : une seule île pirate, la guerre seule) et y remet **un peuple ami, les Septi**, après une correction de l'auteur : « remettre un peuple ami, les Septi, dans l'histoire de l'île pirate. Il leur faut une île à eux, ou un village sur l'île pirate (…) car on va les aider vu qu'ils se font piller et tout ». **Notre peuple reste les Mahina** : le renommage en Septi du 11 déc. était un malentendu, défait par le chef de chantier. Le code garde `polynesiens`.
+**État** (12 déc. 2026) : quatrième version, **validée par l'auteur le 12 déc. 2026** (« 1 a, 2 oui, 3 oui », section 9) : les Septi ont leur île, nos modèles recolorés avec le soleil, la carte des vainqueurs tournée vers eux. Elle reprend la troisième (validée le 12 déc. : une seule île pirate, la guerre seule) et y remet **un peuple ami, les Septi**, après une correction de l'auteur : « remettre un peuple ami, les Septi, dans l'histoire de l'île pirate. Il leur faut une île à eux, ou un village sur l'île pirate (…) car on va les aider vu qu'ils se font piller et tout ». **Notre peuple reste les Mahina** : le renommage en Septi du 11 déc. était un malentendu, défait par le chef de chantier. Le code garde `polynesiens`.
 
 **Déjà fait** (derrière l'interrupteur fermé `PIRATE_ISLE`, rien ne se voit en jeu) : la vague 1 (l'île des pirates et son générateur) et la vague 3 (le repaire de Coque-Noire, par âge, avec ruine et reconstruction). Section 9.
 
@@ -234,10 +234,10 @@ Tout derrière l'interrupteur (`PIRATE_ISLE`, faux) jusqu'à la dernière vague.
 5. **L'équipage et les navires** : les tenues des Écumeurs par âge, Coque-Noire, leurs navires, les guerriers et les pirogues septi à leurs couleurs, le conflit vivant. Critère de fin : planche des soldats avec deux soldats mahina pour l'échelle, la bataille du repaire en jeu, images par seconde égales à celles de la bataille des deux îles.
 6. **L'arrivée et l'ouverture** : le survol, l'interrupteur ouvert. Critère de fin : un essai complet en jeu, son coupé, d'« Explorer le monde » à la chute du repaire, et une partie européenne qui n'a pas bougé.
 
-**Les questions à l'auteur** :
-1. **Où vivent les Septi ?** (a) une île à eux, neuve, à la place de la seconde île, ou (b) un village sur l'île pirate. **Ma recommandation : a** (section 4).
-2. **Leur allure** : les modèles mahina recolorés en ocre rouge et jaune curcuma, avec leur soleil (section 3) ? **Ma recommandation : oui.**
-3. **La carte des vainqueurs** : « Faire de la crique un port des Septi » (reconstruire) ou « Rendre le butin aux Septi » (le tribut), mêmes chiffres qu'aujourd'hui ? **Ma recommandation : oui**, les deux réponses tournées vers nos amis.
+**Les questions à l'auteur** (réponses du 12 déc. 2026 : « 1 a, 2 oui, 3 oui ») :
+1. **Où vivent les Septi ?** (a) une île à eux, neuve, à la place de la seconde île, ou (b) un village sur l'île pirate. **Retenu : a** (section 4).
+2. **Leur allure** : les modèles mahina recolorés en ocre rouge et jaune curcuma, avec leur soleil (section 3) ? **Retenu : oui.**
+3. **La carte des vainqueurs** : « Faire de la crique un port des Septi » (reconstruire) ou « Rendre le butin aux Septi » (le tribut), mêmes chiffres qu'aujourd'hui ? **Retenu : oui.**
 
 ## 10. Les décisions de l'auteur
 
@@ -250,6 +250,7 @@ Toutes du 12 déc. 2026, gardées dans cette version :
 6. **Les noms** : les Écumeurs, le capitaine Coque-Noire, le Repaire de Coque-Noire, la Grande Épave, la passe, la gorge.
 7. **Un peuple ami, les Septi**, qu'on aide parce que les pirates les pillent. **Notre peuple reste les Mahina.**
 8. **Les Septi, c'est le soleil** : leur blason porte l'emblème « Soleil des îles » (`ra`). Les Mahina gardent la lune et composent leur blason eux-mêmes.
+9. **Les Septi vivent sur une île à eux**, neuve, basse, lagon et récif, à la place de la seconde île rivale. Leur village prend nos modèles recolorés, ocre et curcuma. La carte des vainqueurs : « Faire de la crique un port des Septi » ou « Rendre le butin aux Septi », mêmes chiffres.
 
 ## 11. Les retours de l'auteur
 
@@ -260,3 +261,4 @@ Toutes du 12 déc. 2026, gardées dans cette version :
 - 12 déc. 2026, l'escorte : « on la retire ». Une pirogue coulée ne coûte plus 10 or.
 - 12 déc. 2026, la correction du nom : le renommage des Mahina en Septi était un malentendu. **Notre peuple reste les Mahina.** Les Septi sont **un peuple ami** : « remettre un peuple ami, les Septi, dans l'histoire de l'île pirate. Il leur faut une île à eux, ou un village sur l'île pirate (…) car on va les aider vu qu'ils se font piller et tout ». D'où cette quatrième version.
 - 12 déc. 2026, le blason : « les Septi c'est le soleil ». Leur blason porte l'emblème « Soleil des îles » (`ra`), les Mahina gardent la lune et composent leur blason eux-mêmes, comme chez les Européens.
+- 12 déc. 2026, les réponses aux trois questions : « 1 a, 2 oui, 3 oui ». La vague 1 est retouchée (l'île pirate à une seule place), puis la vague 2 (l'île des Septi).

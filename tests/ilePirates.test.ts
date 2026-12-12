@@ -9,8 +9,8 @@ import { townPlans } from '../src/world/rivalTown';
 import { DEEP } from '../src/sim/navalConflict';
 
 /**
- * L'île des pirates (partie septi, `docs/histoire-pirates-mahina.md`, vague 1) : une seule île, neuve, à la place des deux
- * îles rivales ; sa crique navigable reliée au large par la passe ; sa plage extérieure (la tête de pont) et la gorge ; la
+ * L'île des pirates (partie mahina, `docs/histoire-pirates-mahina.md`, vague 1) : une île neuve, à la place de l'île rivale du
+ * peuple oriental (l'autre place est celle des Septi) ; sa crique navigable reliée au large par la passe ; sa plage extérieure (la tête de pont) et la gorge ; la
  * sorte d'archipel gardée dans la sauvegarde ; l'interrupteur fermé
  */
 const SEEDS = [2026, 7, 42, 123, 999];
@@ -26,6 +26,8 @@ function pirates(seed: number) {
   return cache.get(seed)!;
 }
 afterAll(() => setMapSize(MAIN_N));
+/** L'île des pirates d'une carte */
+const pir = (w: World) => w.isles!.rivals.find((q) => q.cove)!;
 
 /** Les cases d'eau profonde (`DEEP`, celle des escadres) reliées au bord de la carte, par un côté */
 function openSea(w: World) {
@@ -44,7 +46,7 @@ function openSea(w: World) {
 }
 
 describe('L’île des pirates', () => {
-  it('l’interrupteur est fermé : une partie septi qui s’agrandit garde les deux îles rivales', () => {
+  it('l’interrupteur est fermé : une partie mahina qui s’agrandit garde les deux îles rivales', () => {
     expect(PIRATE_ISLE).toBe(false);
     expect(isleKindFor({ civ: 'polynesiens' })).toBeUndefined();
     expect(isleKindFor({ civ: 'europe' })).toBeUndefined();
@@ -53,17 +55,21 @@ describe('L’île des pirates', () => {
     expect(readIsleKind('orient')).toBeUndefined();
   });
 
-  it('une seule île, à la place des deux îles rivales ; l’île principale ne bouge pas', () => {
+  it('l’île des pirates prend la place de l’île rivale du peuple oriental ; l’île principale ne bouge pas', () => {
     for (const seed of SEEDS) {
       const a = archLayout(seed, ARCH_N), p = archLayout(seed, ARCH_N, 'pirates');
       expect(a.kind).toBeUndefined();
       expect(a.rivals).toHaveLength(2);
       expect(p.kind).toBe('pirates');
-      expect(p.rivals).toHaveLength(1);
-      expect(p.rivals[0].cove).toBeDefined();
+      const pi = p.rivals.find((q) => q.cove)!;
+      expect(pi).toBeDefined();
+      expect(pi.people).toBe('orient');
       expect(p.main).toEqual(a.main);
+      // (plus près de la place du peuple oriental que de l'autre)
+      const [o, s] = ['orient', 'asie'].map((pe) => a.rivals.find((q) => q.people === pe)!);
+      expect(Math.hypot(pi.x - o.x, pi.z - o.z)).toBeLessThan(Math.hypot(pi.x - s.x, pi.z - s.z));
       // (ni petite île sur elle, ni la passe ou la plage dans le cadre de l'île principale)
-      const q = p.rivals[0];
+      const q = pi;
       for (const s of p.small) expect(Math.hypot(s.x - q.x, s.z - q.z)).toBeGreaterThan(q.r);
       for (const pt of [q.cove!.mouth, q.cove!.beach, q.cove!.k])
         expect(pt.x < p.main.x || pt.z < p.main.z || pt.x > p.main.x + p.main.n || pt.z > p.main.z + p.main.n).toBe(true);
@@ -72,7 +78,7 @@ describe('L’île des pirates', () => {
 
   it('sa terre fait environ 1,3 fois une île rivale (crique non comprise)', () => {
     for (const seed of SEEDS) {
-      const w = pirates(seed), q = w.isles!.rivals[0], c = q.cove!, f = w.isles!.main;
+      const w = pirates(seed), q = pir(w), c = q.cove!, f = w.isles!.main;
       let land = 0;
       for (let z = 0; z < ARCH_N; z++)
         for (let x = 0; x < ARCH_N; x++) {
@@ -81,13 +87,17 @@ describe('L’île des pirates', () => {
           if (w.cellAvg(x, z) >= 0.08) land++;
         }
       expect(land / PIRATE_LAND).toBeGreaterThan(0.88);
+      // (toute sa terre loin du bord de la carte)
+      for (let z = 0; z < ARCH_N; z++)
+        for (let x = 0; x < ARCH_N; x++)
+          if (Math.min(x, z, ARCH_N - 1 - x, ARCH_N - 1 - z) < 6 && Math.hypot(x - q.x, z - q.z) < q.r * 1.6) expect(w.cellAvg(x, z), `graine ${seed}, ${x} ${z}`).toBeLessThan(0.08);
       expect(land / PIRATE_LAND).toBeLessThan(1.12);
     }
   });
 
   it('la crique est une eau profonde, reliée au large par la passe ; le plateau est haut', () => {
     for (const seed of SEEDS) {
-      const w = pirates(seed), c = w.isles!.rivals[0].cove!, sea = openSea(w);
+      const w = pirates(seed), c = pir(w).cove!, sea = openSea(w);
       expect(sea[Math.floor(c.k.z) * ARCH_N + Math.floor(c.k.x)], `graine ${seed}, crique : ${w.cellAvg(Math.floor(c.k.x), Math.floor(c.k.z)).toFixed(2)}`).toBe(1);
       // (le long de la passe, de la crique au large : toujours de l'eau profonde)
       for (let u = 0; u <= 1; u += 0.02) {
@@ -102,7 +112,7 @@ describe('L’île des pirates', () => {
 
   it('le port tient sur son replat au bord de la crique, la gorge descend du port à la plage extérieure', () => {
     for (const seed of SEEDS) {
-      const w = pirates(seed), c = w.isles!.rivals[0].cove!;
+      const w = pirates(seed), c = pir(w).cove!;
       expect(w.cellAvg(Math.floor(c.port.x), Math.floor(c.port.z))).toBeCloseTo(1.3, 0);
       for (let u = 0; u <= 1; u += 0.05) {
         const x = Math.floor(c.port.x + (c.beach.x - c.port.x) * u), z = Math.floor(c.port.z + (c.beach.z - c.port.z) * u);
@@ -115,7 +125,7 @@ describe('L’île des pirates', () => {
 
   it('la tête de pont : la plage extérieure, une zone assez grande, au bord de l’eau', () => {
     for (const seed of SEEDS) {
-      const w = pirates(seed), q = w.isles!.rivals[0], z = concession(w, q);
+      const w = pirates(seed), q = pir(w), z = concession(w, q);
       expect(z).not.toBeNull();
       expect(z!.cells.size).toBeGreaterThanOrEqual(ZONE_MIN);
       expect(z!.shore.size).toBeGreaterThan(0);
@@ -135,7 +145,7 @@ describe('L’île des pirates', () => {
     back.fromJSON(d);
     expect(back.isles!.kind).toBe('pirates');
     expect(back.isles!.rivals).toEqual(w.isles!.rivals);
-    const c = w.isles!.rivals[0].cove!;
+    const c = pir(w).cove!;
     for (const p of [c.k, c.port, c.beach]) expect(back.cellAvg(Math.floor(p.x), Math.floor(p.z))).toBeCloseTo(w.cellAvg(Math.floor(p.x), Math.floor(p.z)), 1);
     // (une partie d'aujourd'hui, déjà dans l'archipel : sa sauvegarde n'a pas de sorte)
     delete d.isles.kind;
@@ -146,7 +156,7 @@ describe('L’île des pirates', () => {
     expect(old.isles!.rivals.map((q) => q.people).sort()).toEqual(['asie', 'orient']);
   });
 
-  it('une partie septi qui s’agrandit : les deux îles rivales tant que l’interrupteur est fermé, l’île des pirates s’il l’ouvre', () => {
+  it('une partie mahina qui s’agrandit : les deux îles rivales tant que l’interrupteur est fermé, l’île des pirates s’il l’ouvre', () => {
     const seed = 4242;
     setMapSize(MAIN_N);
     const w = new World();

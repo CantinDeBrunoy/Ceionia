@@ -13,7 +13,7 @@ import { rivalTownState, type DiploState } from '../sim/diplomacy';
 import { hash2 } from '../core/rng';
 
 /**
- * Le repaire de Coque-Noire, en décor sur l'île des pirates (partie septi, `docs/histoire-pirates-mahina.md`, vague 3) : le
+ * Le repaire de Coque-Noire, en décor sur l'île des pirates (partie mahina, `docs/histoire-pirates-mahina.md`, vague 3) : le
  * plan vient de `world/pirateLair.ts`, les modèles de `models/pirate.ts`. Comme les villes rivales (`rivalTowns.ts`) : un
  * seul lot (`GeoBatch`, matériau `mats.lit`, fenêtres et lanternes allumées la nuit), l'âge du village (au moins le
  * Médiéval), et après la victoire la ruine puis la reconstruction (`rivalTownState`). Au changement d'âge ou d'état, tout se
