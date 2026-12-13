@@ -21,6 +21,8 @@ export interface PlayerRow {
   /** d'où il joue : « itch », « site », « site:<hôte> » (venu d'un autre site) ; null avant la version 0.0.8 */
   source: string | null;
   sessions: number;
+  /** ses parties chez les Mahina (`sessions.civ`) : 0, il n'a joué que l'Europe */
+  mahina: number;
 }
 export interface SessionRow {
   started_at: number;
@@ -112,9 +114,17 @@ export interface Report {
   blocked: { age: number; players: number; keys: { key: string; players: number; alone: number }[] }[];
   /** les noms donnés aux joueurs depuis le back-office (`player_names`), par identifiant ; les autres gardent leur surnom */
   names: Record<string, string>;
+  /**
+   * Le peuple joué, depuis la 0.1.0 (le choix du peuple) : parties, joueurs différents et temps de jeu par peuple
+   * (`europe` : sans `civ`), du plus joué au moins joué. Les parties d'avant n'y sont pas : toutes européennes
+   */
+  civs: { civ: string; sessions: number; players: number; seconds: number }[];
   /** joueurs par tranche de temps de jeu total (`BANDS`), hors ceux sans une minute de jeu (`players.idle`) */
   bands: number[];
 }
+
+/** les parties depuis la 0.1.0 : ni les versions 0.0.x, ni les builds de travail (« 2026-11-… ») */
+export const SINCE_PEOPLES = "version NOT LIKE '0.0.%' AND version NOT LIKE '20%'";
 
 /** les tranches de temps de jeu total, en secondes : la borne haute de chacune (la dernière n'en a pas) */
 export const BANDS = [300, 900, 1800, 3600];
@@ -177,7 +187,7 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
   const today = parisDay(now), midnight = parisMidnight(now);
   // (sept jours de calendrier, aujourd'hui compris ; une heure de jeu en plus ou en moins au changement d'heure : sans effet)
   const week = midnight - 6 * 86400, first = dayBefore(today, 29);
-  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd, src, fun, tk, ts, gd, bl, nm, bd] = await db.batch([
+  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd, src, fun, tk, ts, gd, bl, nm, bd, cv] = await db.batch([
     db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(last_at >= ?1), 0) AS today, COALESCE(SUM(last_at >= ?2), 0) AS week,
       COALESCE(SUM(seconds), 0) AS secs, COALESCE(SUM(seconds = 0), 0) AS idle FROM players`).bind(midnight, week),
     db.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(started_at >= ?1), 0) AS today, COALESCE(SUM(seconds), 0) AS secs FROM sessions').bind(midnight),
@@ -185,11 +195,13 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     db.prepare(medianSql('sessions')),
     db.prepare(`SELECT id AS player, ${REACHED_SQL} AS age FROM players p ORDER BY first_at, id`),
     db.prepare('SELECT day, COUNT(*) AS players, SUM(seconds) AS seconds FROM days WHERE day >= ?1 GROUP BY day').bind(first),
-    db.prepare(`SELECT id, first_at, last_at, seconds, ${REACHED_SQL} AS max_age, lang, version, isle, source, (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id) AS sessions
+    db.prepare(`SELECT id, first_at, last_at, seconds, ${REACHED_SQL} AS max_age, lang, version, isle, source, (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id) AS sessions,
+      (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id AND s.civ = 'polynesiens') AS mahina
       FROM players p ORDER BY last_at DESC LIMIT ?1 OFFSET ?2`).bind(PAGE, page * PAGE),
     db.prepare('SELECT player, age, seconds FROM player_ages WHERE seconds > 0 ORDER BY age, seconds DESC'),
     // (le joueur choisi : rien sans choix, la liste du batch reste la même)
-    db.prepare(`SELECT id, first_at, last_at, seconds, ${REACHED_SQL} AS max_age, lang, version, isle, source, (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id) AS sessions
+    db.prepare(`SELECT id, first_at, last_at, seconds, ${REACHED_SQL} AS max_age, lang, version, isle, source, (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id) AS sessions,
+      (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id AND s.civ = 'polynesiens') AS mahina
       FROM players p WHERE id = ?1`).bind(focus),
     db.prepare(`SELECT started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source, tuto, cond_met, cond_total, guided, cond_missing,
       pop, buildings, wood, stone, pop_start, buildings_start, expeditions, civ FROM sessions WHERE player = ?1
@@ -211,6 +223,8 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     db.prepare('SELECT player, name FROM player_names'),
     db.prepare(`SELECT ${[...BANDS.map((b, i) => `COALESCE(SUM(seconds > ${i ? BANDS[i - 1] : 0} AND seconds <= ${b}), 0) AS b${i}`),
       `COALESCE(SUM(seconds > ${BANDS[BANDS.length - 1]}), 0) AS b${BANDS.length}`].join(', ')} FROM players`),
+    db.prepare(`SELECT COALESCE(civ, 'europe') AS civ, COUNT(*) AS sessions, COUNT(DISTINCT player) AS players, COALESCE(SUM(seconds), 0) AS seconds
+      FROM sessions WHERE ${SINCE_PEOPLES} GROUP BY 1 ORDER BY sessions DESC, civ`),
   ]);
   const one = <T>(r: { results: unknown[] }) => r.results[0] as T;
   const P = one<{ total: number; today: number; week: number; secs: number; idle: number }>(p);
@@ -266,6 +280,7 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     guided: one<Report['guided']>(gd),
     blocked,
     names: Object.fromEntries((nm.results as { player: string; name: string }[]).map((x) => [x.player, x.name])),
+    civs: cv.results as Report['civs'],
     bands: [...BANDS, 0].map((_, i) => one<Record<string, number>>(bd)[`b${i}`]),
   };
 }

@@ -802,6 +802,23 @@ describe('mesure d’audience : le début de partie (visites, tutoriel, conditio
     const h = reportPage(await loadReport(db, NOW + 1000, 0, uid(1)));
     expect(h.match(/>Mahina</g)?.length).toBe(1);
   });
+  it('le peuple joué depuis la 0.1.0 : compté par peuple, et dans la liste des joueurs', async () => {
+    const db = fakeD1();
+    const b = '0.1.0';
+    await recordPing(db, pingOf({ p: uid(1), s: uid(301), k: 'start', t: 0, r: 'new', a: 0, b, v: 'polynesiens' }), NOW, 'itch');
+    await recordPing(db, pingOf({ p: uid(1), s: uid(301), k: 'tick', t: 60, a: 0, b }), NOW + 60, 'itch');
+    await recordPing(db, pingOf({ p: uid(2), s: uid(302), k: 'start', t: 0, r: 'new', a: 0, b, v: 'polynesiens' }), NOW + 70, 'itch');
+    await recordPing(db, pingOf({ p: uid(2), s: uid(303), k: 'start', t: 0, r: 'new', a: 0, b }), NOW + 80, 'itch');
+    // (une partie d'avant le choix du peuple : pas comptée)
+    await recordPing(db, pingOf({ p: uid(3), s: uid(304), k: 'start', t: 0, r: 'new', a: 0, b: '0.0.18' }), NOW + 90, 'itch');
+    const r = await loadReport(db, NOW + 1000);
+    expect(r.civs).toEqual([{ civ: 'polynesiens', sessions: 2, players: 2, seconds: 60 }, { civ: 'europe', sessions: 1, players: 1, seconds: 0 }]);
+    expect(Object.fromEntries(r.list.map((x) => [x.id, x.mahina]))).toEqual({ [uid(1)]: 1, [uid(2)]: 1, [uid(3)]: 0 });
+    const h = reportPage(r);
+    expect(h).toContain('Quel peuple ?');
+    expect(h).toContain('Mahina (Polynésie)');
+    expect(h).toContain('<td>les deux</td>');
+  });
   it('la partie guidée : rangée en base, hors de l’entonnoir, du tutoriel et de l’âge atteint, comptée à part', async () => {
     const db = fakeD1();
     await recordVisit(db, { k: 'visit', p: uid(1), l: 'fr', b: '0.0.9' }, NOW, 'itch');

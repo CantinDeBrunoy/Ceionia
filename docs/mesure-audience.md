@@ -38,7 +38,7 @@ Un signal (`POST /api/ping`, texte JSON de 1 000 octets au plus, `MAX_BODY` ; 60
 | `u` | l'état du tutoriel (`Tutorial.audienceState`) : l'étape en cours de la suite principale (`welcome` … `expeditions`), `done` (fini), `skip:<étape>` (« Passer le tutoriel », ou coupé dans les réglages, à cette étape), `off` (désactivé à l'accueil). Absent au bac à sable et dans une partie reprise sans état. Un chapitre en cours ne change rien. Le Worker ne garde qu'une forme lisible (`cleanTuto`). Facultatif (depuis 0.0.9) |
 | `c`, `q` | les conditions remplies vers l'âge suivant et leur nombre (`Sim.ageProgress`, une condition est remplie quand `have >= need`). Absents au dernier âge et au bac à sable. Gardés seulement si `0 ≤ c ≤ q ≤ 64`. Facultatifs (depuis 0.0.9) |
 | `x` | les conditions de l'âge suivant qui manquent encore, en clés stables séparées par des virgules (`ageKey`, `src/sim/sim.ts` : `house`, `exp:mammoth`, `pop`…, voir [ages.md](ages.md)), vide quand tout est rempli ; envoyé avec `c` et `q`, 16 clés et 300 caractères au plus. Le serveur le lit seulement avec `c` et `q`, garde les clés lisibles (`cleanMissing`, sans doublon), et le range dans `sessions.cond_missing` (migration 0008, en tableau JSON). Facultatif (depuis 0.0.12, demande du 9 déc. 2026 : vérifier que l'allègement de l'Antiquité suffit) |
-| `v` | le peuple joué s'il n'est pas l'Europe : `polynesiens` (les Mahina, `src/civ.ts`, `AudienceState.civ`). Facultatif (depuis 0.0.17) : un peuple inconnu est laissé de côté sans refuser le signal (`PEOPLES` de `worker/ping.ts`). Rangé dans `sessions.civ` (migration 0011, le premier reçu gagne) ; la fiche d'un joueur marque la partie « (Mahina) » |
+| `v` | le peuple joué s'il n'est pas l'Europe : `polynesiens` (les Mahina, `src/civ.ts`, `AudienceState.civ`). Facultatif (depuis 0.0.17) : un peuple inconnu est laissé de côté sans refuser le signal (`PEOPLES` de `worker/ping.ts`). Rangé dans `sessions.civ` (migration 0011, le premier reçu gagne) ; la fiche d'un joueur marque la partie « Mahina », la liste des joueurs a une colonne « Peuple » et « Audience » compte les parties par peuple depuis la 0.1.0 |
 | `hab`, `bat`, `bois`, `pierre` | le village : habitants (`Sim.pop`), bâtiments hors décorations (`cat` autre que `deco`), bois et pierre en réserve, en entiers (`village` de `AudienceState`, bornés côté jeu par `COUNT_MAX` et `STOCK_MAX`). Facultatifs (depuis 0.0.16, demande du 10 déc. 2026 : savoir si un joueur arrêté à une condition bâtit encore ou piétine). Présent mais pas un entier de 0 à 100 000 (habitants, bâtiments) ou à 1 000 000 000 (réserves) : signal refusé (400, `village`) |
 | `exp` | les expéditions par mission, depuis le début du village (`ExpState.tries`, voir [expeditions.md](expeditions.md)) : `mammoth:2.0.1.1,berries:1.1.0.0` (lancées, réussies, ratées, perdues), seulement les missions déjà lancées, celles de l'âge du village d'abord, 300 caractères au plus (`EXP_CHARS`). Le serveur garde les entrées lisibles (`cleanExp` : identifiant court, quatre entiers de 0 à 9 999, 24 missions au plus, sans doublon) et laisse les autres de côté. Facultatif (depuis 0.0.16) |
 
@@ -187,12 +187,15 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
 - **Audience** : joueurs par jour sur 30 jours (une colonne par jour, cliquable, et la moyenne sur 7 jours en courbe), les
   sources en barre découpée avec leurs joueurs et leur temps de jeu, le temps total, moyen et médian par joueur et par partie
   (un tableau), et les joueurs par tranche de temps de jeu total (`BANDS` : moins de 5 min, 5 à 15, 15 à 30, 30 min à 1 h,
-  1 h et plus, hors ceux sans une minute de jeu ; `Report.bands`, une requête de plus dans le batch).
+  1 h et plus, hors ceux sans une minute de jeu ; `Report.bands`, une requête de plus dans le batch), et « Quel peuple ? » : les
+  parties, joueurs différents et temps de jeu par peuple depuis la 0.1.0 (`Report.civs`, `SINCE_PEOPLES` écarte les 0.0.x et
+  les builds de travail, toutes européennes).
 - **Progression** : l'âge le plus haut atteint, un carré par joueur à sa couleur (survol : son nom, clic : sa fiche) et « bac
   à sable seul » ; le temps passé dans chaque âge, une barre par âge, un morceau par joueur à la taille de son temps ; puis
   ce qui manque pour l'âge suivant (plus bas).
-- **Joueurs** : la liste (identifiant court, source, île, dernière et première visite, temps, parties, âge max, langue,
-  version), par pages.
+- **Joueurs** : la liste (identifiant court, source, île, dernière et première visite, temps, parties, âge max, peuple,
+  langue, version), par pages. Le peuple : « Ceioniens », « Mahina » ou « les deux », d'après ses parties chez les Mahina
+  (`PlayerRow.mahina`).
 - **Le début de partie** (`FUNNEL_SQL`, `Report.funnel`) : un entonnoir joueur par joueur, parmi ceux dont une visite est connue
   (depuis 0.0.9 : les joueurs d'avant n'y sont pas) : pages ouvertes → parties lancées hors bac à sable → chaque étape du
   tutoriel atteinte (dans n'importe laquelle de ses parties) → tutoriel fini → Antiquité → Médiéval (l'âge atteint en jouant,

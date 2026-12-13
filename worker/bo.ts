@@ -2,7 +2,7 @@
  * Mesure d'audience : les pages HTML du back-office `/bo` (connexion et rapport), en français, sans script.
  * Voir docs/mesure-audience.md
  */
-import { duration, NAME_MAX, PAGE, type Report, type SessionRow } from './stats';
+import { duration, NAME_MAX, PAGE, type PlayerRow, type Report, type SessionRow } from './stats';
 import { TUTO_STEPS } from './ping';
 import { VERSION } from '../src/version';
 
@@ -342,6 +342,14 @@ ${f.sessions.map(game).join('') || '<div>Aucune partie gardée.</div>'}
   const srcTotal = r.sources.reduce((s, x) => s + x.players, 0);
   const sources = !r.sources.length ? '<div>Personne encore.</div>' : `<div class="seg">${r.sources.map((x) => `<span title="${x.source ? sourceLabel(x.source) : 'Inconnue'} : ${x.players}" style="flex:${x.players};background:${srcColor(x.source)}${x.source ? '' : ';color:var(--ink)'}">${x.players / srcTotal >= 0.12 ? pct(x.players, srcTotal) : ''}</span>`).join('')}</div>
 <div class="lines">${r.sources.map((x) => `<span><i class="sw" style="background:${srcColor(x.source)}"></i>${x.source ? sourceLabel(x.source) : 'Inconnue'} · <b>${n(x.players)}</b> joueur(s) · ${duration(x.seconds)} de jeu</span>`).join('')}</div>`;
+  // (le peuple joué depuis la 0.1.0 : une barre partagée, puis une ligne par peuple)
+  const PEOPLE_NAMES: Record<string, string> = { europe: 'Ceioniens (Europe)', polynesiens: 'Mahina (Polynésie)' };
+  const peopleName = (c: string) => PEOPLE_NAMES[c] ?? esc(c);
+  const civColor = (c: string) => (c === 'polynesiens' ? 'var(--hi)' : c === 'europe' ? 'var(--bar)' : 'var(--hi-l)');
+  const civTotal = r.civs.reduce((s, x) => s + x.sessions, 0);
+  const peoples = !r.civs.length ? '<div>Aucune partie depuis la 0.1.0.</div>' : `<div class="seg">${r.civs.map((x) => `<span title="${peopleName(x.civ)} : ${x.sessions} partie(s)" style="flex:${x.sessions};background:${civColor(x.civ)}">${x.sessions / civTotal >= 0.12 ? pct(x.sessions, civTotal) : ''}</span>`).join('')}</div>
+<div class="lines">${r.civs.map((x) => `<span><i class="sw" style="background:${civColor(x.civ)}"></i>${peopleName(x.civ)} · <b>${n(x.sessions)}</b> partie(s) · ${n(x.players)} joueur(s) · ${duration(x.seconds)} de jeu</span>`).join('')}</div>`;
+  const peopleOf = (p: PlayerRow) => (!p.mahina ? 'Ceioniens' : p.mahina >= p.sessions ? 'Mahina' : 'les deux');
   const BAND_NAMES = ['moins de 5 min', '5 à 15 min', '15 à 30 min', '30 min à 1 h', '1 h et plus'];
   const maxBand = Math.max(1, ...r.bands);
   const bands = `<div class="vbars" style="height:110px">${r.bands.map((v) => `<div>${n(v)}<i style="height:${(v / maxBand) * 82}%"></i></div>`).join('')}</div>
@@ -416,6 +424,7 @@ ${b.keys.length ? `<div class="hbars">${b.keys.slice(0, 4).map((k) => condRow(k,
 <tr><td>par joueur</td><td class="r">${duration(t.perPlayer.mean)}</td><td class="r">${duration(t.perPlayer.median)}</td></tr>
 <tr><td>par partie</td><td class="r">${duration(t.perSession.mean)}</td><td class="r">${duration(t.perSession.median)}</td></tr>
 <tr><td>en tout</td><td class="r">${duration(t.total)}</td><td></td></tr></tbody></table></div></div></div>
+<div class="c"><h3>Quel peuple ? <span class="k">parties lancées depuis la 0.1.0, où l'on choisit son peuple</span></h3>${peoples}<div class="k">Un joueur qui a joué les deux peuples compte dans chacun.</div></div>
 <div class="c"><h3>Combien de temps ils restent <span class="k">joueurs par temps de jeu total, hors les ${n(r.players.idle)} sans une minute de jeu</span></h3>${bands}</div>
 <p class="note">Le temps compte pendant une partie (pas au menu), onglet visible, avec un geste du joueur (souris, clavier) dans les 2 dernières minutes.</p></section>
 
@@ -437,8 +446,8 @@ ${blocked ? `<div class="blocked">${blocked}</div>` : '<div class="c">Aucune par
 <p class="note">Joueur par joueur, d'après sa dernière partie (hors bac à sable et partie guidée) : l'âge où il en est, et les conditions du passage qui lui manquaient à son dernier signal. Un joueur parti tôt reste compté là où il s'est arrêté. Depuis la version 0.0.12.${srcNote}</p></section>
 
 <section id="joueurs"><div class="h2"><h2>Joueurs</h2><span class="k">du dernier venu au plus ancien · page ${r.page + 1} sur ${pages}</span></div>
-<div class="c flat scroll"><table><thead><tr><th>Joueur</th><th>Source</th><th>Île</th><th>Dernière visite</th><th class="r">Temps total</th><th class="r">Parties</th><th>Âge max</th><th>Première visite</th><th>Langue</th><th>Version</th></tr></thead><tbody>
-${list.map((p) => `<tr><td>${playerCell(p.id)}</td><td>${sourceLabel(p.source)}</td><td>${isle(p.isle)}</td><td>${when(p.last_at)}</td><td class="r">${duration(p.seconds)}</td><td class="r">${p.sessions}</td><td>${ageName(p.max_age)}</td><td class="s">${when(p.first_at)}</td><td class="s">${esc(p.lang)}</td><td class="s">${esc(p.version)}</td></tr>`).join('')}
+<div class="c flat scroll"><table><thead><tr><th>Joueur</th><th>Source</th><th>Île</th><th>Dernière visite</th><th class="r">Temps total</th><th class="r">Parties</th><th>Âge max</th><th>Peuple</th><th>Première visite</th><th>Langue</th><th>Version</th></tr></thead><tbody>
+${list.map((p) => `<tr><td>${playerCell(p.id)}</td><td>${sourceLabel(p.source)}</td><td>${isle(p.isle)}</td><td>${when(p.last_at)}</td><td class="r">${duration(p.seconds)}</td><td class="r">${p.sessions}</td><td>${ageName(p.max_age)}</td><td>${peopleOf(p)}</td><td class="s">${when(p.first_at)}</td><td class="s">${esc(p.lang)}</td><td class="s">${esc(p.version)}</td></tr>`).join('')}
 </tbody></table></div>
 <div class="pages">${r.page > 0 ? `<a href="/bo?page=${r.page - 1}">← Page précédente</a>` : ''}${r.page + 1 < pages ? `<a href="/bo?page=${r.page + 1}">Page suivante →</a>` : ''}</div></section>`, '', top);
 }
