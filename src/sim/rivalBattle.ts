@@ -847,6 +847,8 @@ export class RivalBattle {
     if (this.waiting) { if (pick) this.choose(this.waiting === 1 ? TACTICS1[0] : this.waiting === 2 ? TACTICS2[0] : this.autoTactic3()); else return; }
     this.t += dt; this.phaseT += dt;
     const g = this.current;
+    // le joueur a donné un ordre à l'une de nos troupes (l'ordinateur n'en donne qu'à l'allié, et aux nôtres seulement avec `auto`)
+    if (!auto && !this.ordered && this.troops().some((u) => u.order)) this.ordered = true;
     this.moments(dt);
     if (this.kind === 'epic') this.epicMoments(dt);
     // en tenue (bombardement, regroupement, le siège) : on tient la plage ou le port, sans avancer
@@ -892,7 +894,7 @@ export class RivalBattle {
     // l'objectif : ses défenseurs tombés, et l'un des nôtres (ou de l'allié) sur place ; la tour abattue ; la sortie toute venue
     const help = this.kind !== 'port' && this.kind !== 'tour' || this.helped >= OUTPOST_HELP_T.length;
     const ready = help && !(this.kind === 'epic' && this.waiting_.some((w) => w.name !== 'ally')) && (g === 'plage' || g === 'passage' ? this.countered : g === 'tour' ? !!this.tower?.down : g === 'camp' ? this.raidsSent >= RAID_WAVES : true);
-    if (g && ready && !this.defenders(g).length) {
+    if (g && ready && !this.defenders(g).length && (auto || this.ordered || (this.kind !== 'port' && this.kind !== 'tour'))) {
       const [gx, gz] = this.goalAt[g], near = [...this.troops(), ...this.allied()].some((u) => Math.hypot(u.x - gx, u.z - gz) < TAKE_R);
       if (near || g === 'camp' || (g === 'remparts' && this.gate?.down)) this.take(g, auto);
     }
@@ -901,6 +903,8 @@ export class RivalBattle {
     const landing = this.boats.length > 0 || !this.allyLanded || (!this.relief && this.plan.includes('remparts') && this.current !== 'plage');
     if ((!this.troops().length && !this.allied().length && !landing) || this.t >= BATTLE_LIMIT) this.end('lost');
   }
+  /** le joueur a envoyé ses troupes au moins une fois : sans cela, l'avant-poste (le port, la tour) ne tombe pas, l'allié et la sortie rivale ne suffisent pas (retour de l'auteur n° 10) */
+  private ordered = false;
   private gateSaid = false;
   /** l'avant-poste a appelé la ville à l'aide */
   private helped = 0;
