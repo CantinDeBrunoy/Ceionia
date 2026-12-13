@@ -1,6 +1,7 @@
 import { KINDS, KindId } from '../build/catalog';
 import { ic } from './icons';
 import { tr, localize } from '../i18n';
+import { currentCiv } from '../civ';
 import type { UI, UIHost } from './ui';
 import { DEFAULT_DIFFICULTY, type Difficulty } from '../sim/difficulty';
 import { guidedOn, GUIDED_SLOT } from '../save/save';
@@ -143,6 +144,13 @@ export const TUTO_TEXT = {
   localize(TUTO_TEXT.settings, texts(TUTO_TEXT.settings) as never);
   for (const st of Object.values(TUTO_TEXT.steps)) localize(st, texts(st) as never);
 }
+
+/** Les deux étapes du prologue qui parlent d'hiver et de hutte : chez les Mahina, la pirogue et le fare (le reste est commun) */
+const PROLOGUE_MAHINA = {
+  welcome: { title: 'Une terre où s’arrêter', text: 'Nos pirogues ont franchi la passe, et ici le lagon est calme et la plage large : c’est ici que nous restons !' },
+  habitat: { title: 'Un toit et de l’eau', text: 'Posez le fare de palmes, puis le point d’eau, près du feu : les marques dorées montrent où.' },
+};
+for (const o of Object.values(PROLOGUE_MAHINA)) localize(o, ['title', 'text']);
 
 type StepId = keyof typeof TUTO_TEXT.steps;
 type Side = 'below' | 'above' | 'right' | 'left';
@@ -583,7 +591,8 @@ export class Tutorial {
     // le prologue : les quatre premières étapes parlent avec la voix du clan
     this.pro = h.world.guide === 'prologue';
     if (this.pro) for (const st of this.steps) {
-      const t = (TUTO_TEXT.prologue as Record<string, unknown>)[st.id] as StepText | undefined;
+      const mah = currentCiv() === 'polynesiens' ? (PROLOGUE_MAHINA as Record<string, { title: string; text: string }>)[st.id] : undefined;
+      const t = (mah ? { ...mah, tasks: [] as string[] } : (TUTO_TEXT.prologue as Record<string, unknown>)[st.id]) as StepText | undefined;
       if (t) st.t = st.id === 'camera' ? { ...t, text: T.camera.text } : t;
     }
 

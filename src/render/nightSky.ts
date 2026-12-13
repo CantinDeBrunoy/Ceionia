@@ -3,6 +3,7 @@ import { World, N, BIOME_TAIGA, SNOW_LINE } from '../world/world';
 import { GameTime } from '../core/time';
 import { mulberry32, smoothstep } from '../core/rng';
 import { tr } from '../i18n';
+import { currentCiv } from '../civ';
 import { Environment } from './env';
 import { MeteorKind, NightShow, meteorRate, nightOf, nightShow } from '../core/skyNights';
 
@@ -342,6 +343,7 @@ void main() {
 
 /** Le texte d'une annonce ; avec un observatoire, ce sont ses astronomes qui préviennent */
 export function skyNewsText(k: SkyNews, observatory: boolean) {
+  if (k === 'aurora' && currentCiv() === 'polynesiens') return tr('🌌 Un voile de lumière danse dans le ciel ! Cliquez ici pour lever les yeux.');
   if (k === 'aurora') return tr('🌌 Une aurore boréale illumine le ciel ! Cliquez ici pour lever les yeux.');
   return observatory ? tr('🔭 Les astronomes annoncent une nuit d’étoiles filantes ! Cliquez ici pour lever les yeux.') : tr('🌠 Nuit des étoiles filantes ! Cliquez ici pour lever les yeux.');
 }

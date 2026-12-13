@@ -43,7 +43,8 @@ export function buildChapters(h: BuildHost): { school: Chapter; power: Chapter }
     step('schoolOpen', S.open, {
       begin: () => { if (h.holding()) h.drop(); },
       check: () => [h.selected() === 'school'],
-      anchor: () => h.pin(h.target()),
+      // (la fiche ouverte : le marqueur doré tombait sur son bouton « Déplacer », la bulle montre la fiche)
+      anchor: open('school', () => { h.pin(null); return q('#selCard'); }),
     }),
     step('schoolPick', S.pick, {
       check: () => [h.researching()],
@@ -59,7 +60,7 @@ export function buildChapters(h: BuildHost): { school: Chapter; power: Chapter }
     step('powerOpen', P.open, {
       begin: () => { if (h.holding()) h.drop(); lines0 = h.powerLines(); },
       check: () => [h.selected() === 'powerplant' || h.powerEditing() || h.powerLines() > lines0],
-      anchor: () => h.pin(h.target()),
+      anchor: open('powerplant', () => { h.pin(null); return q('#selCard'); }),
     }),
     step('powerLine', P.line, {
       begin: () => { lines0 = h.powerLines(); },

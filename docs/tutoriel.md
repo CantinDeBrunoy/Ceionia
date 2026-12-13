@@ -26,6 +26,7 @@ de l'allié, la première ligne de train. Ils ne se montrent qu'une fois.
 La partie guidée **remplace le tutoriel du début** : un clan nomade s'installe, chaque geste est montré à sa place, le HUD
 réduit à ce qu'il faut. Visée : 3 à 5 minutes, rejouable quand on veut. Le campement **continue** ensuite comme le début
 de la vraie partie (choix de l'auteur). Ce qui est fait :
+- Chez les Mahina, les étapes « Une terre où s'arrêter » et « Un toit et de l'eau » parlent de pirogues et de fare (`PROLOGUE_MAHINA` de `tutorial.ts`). Pendant un chapitre, la carte de la sortie des Écumeurs attend (`Game`, `chapterOn`) et la vue ne part plus d'elle-même juste après un clic (`battleLook`). Chapitre du courant : le tracé d'une ligne place la vue sur la centrale et ses trois voisins ; le marqueur doré se retire quand la fiche est ouverte.
 - **Toujours le prologue** : toute partie neuve hors bac à sable commence par lui, depuis l'accueil comme depuis
   « Recommencer cette carte ». Le joueur qui n'en veut pas fait « Passer le tutoriel ». Une fenêtre « Comment commencer ? »
   (`pickGuide`, prologue ou directement au village) a été essayée, puis retirée le même jour à la demande de l'auteur. Le début

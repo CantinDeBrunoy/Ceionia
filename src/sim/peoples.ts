@@ -258,7 +258,7 @@ function boonLines(w: Pick<World, 'isles' | 'diplo'>, to: 'ally' | 'rival'): str
   const b = w.diplo.boons, out: string[] = [];
   if (to === 'ally') {
     if (b.allies > 0) out.push(tr('+{n} de leurs troupes à vos côtés pour la bataille', { n: b.allies }));
-    if (b.ours > 0) out.push(tr('+{n} de nos soldats armés par leurs forgerons', { n: b.ours }));
+    if (b.ours > 0) out.push(pirateTale() ? tr('+{n} de nos soldats armés grâce à leurs maîtres plongeurs', { n: b.ours }) : tr('+{n} de nos soldats armés par leurs forgerons', { n: b.ours }));
   } else {
     if (b.foes > 0) out.push(tr('−{n} des leurs à la bataille (flotte et garnison affaiblies)', { n: b.foes }));
     if (b.peace) out.push(tr('Pourparlers : {r} % d’échec au lieu de 30 %', { r: Math.round(talkRisk(w.diplo) * 100) }));

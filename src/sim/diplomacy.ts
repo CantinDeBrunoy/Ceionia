@@ -521,7 +521,8 @@ export function kindOffered(w: Pick<World, 'isles' | 'diplo' | 'exp'>, k: KindId
   // l'obélisque de la victoire : seulement la guerre gagnée (il n'a pas d'expédition qui l'ouvre, c'est la bataille)
   if (k === 'triumph') return archipelagoOn(w) && w.diplo.conflict === 'won';
   // l'ambassade : la paix signée (« L'ambassade de la paix » réussie ; une mission ne débloque qu'un bâtiment, le monument)
-  if (k === 'embassy') return archipelagoOn(w) && (w.diplo.conflict === 'peace' || w.exp.done.includes('truce'));
+  // (jamais sur la route des pirates : l'ambassade n'y a pas lieu, retour du 13 déc. 2026)
+  if (k === 'embassy') return archipelagoOn(w) && !pirateTale() && (w.diplo.conflict === 'peace' || w.exp.done.includes('truce'));
   const m = DIPLO_KINDS[k];
   if (!m) return true;
   return archipelagoOn(w) && (w.exp.done.includes(m) || w.diplo.path === 'peace');

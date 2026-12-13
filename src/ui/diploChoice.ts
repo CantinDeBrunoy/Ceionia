@@ -177,7 +177,7 @@ export class DiploChoice {
       const learnt = d.intel.map((i) => `<li>${INTEL[i]()}</li>`).join('') + warBoons(d).map((l) => `<li class="dcBoon">${l}</li>`).join('');
       this.el.innerHTML = `<div class="dcCrests">${crest(ally, 64)}<span class="dcVs">⚔</span>${crest(rival, 64)}</div>
         <h4>${d.saga.sea.includes('strait') ? (pirateTale() ? tr('La passe est libre') : tr('La mer est à nous')) : tr('Les éclaireurs sont de retour')}</h4>
-        <p class="pcSub">${d.saga.sea.includes('strait') ? (pirateTale() ? tr('Les pêcheurs septi sont saufs. Nos troupes et les guerriers septi sont prêts à débarquer.') : tr('Notre flotte tient le bras de mer. Nos troupes et celles de nos alliés sont prêtes à débarquer.')) : tr('La côte de {isle} est reconnue. Nos troupes et celles de {ally} sont prêtes à débarquer.', { isle: isleName(rival), ally: peopleName(ally) })}</p>
+        <p class="pcSub">${d.saga.sea.includes('strait') ? (pirateTale() ? tr('Les pêcheurs septi sont saufs. Nos troupes et les guerriers septi sont prêts à débarquer.') : tr('Notre flotte tient le bras de mer. Nos troupes et celles de nos alliés sont prêtes à débarquer.')) : pirateTale() ? tr('La côte de {isle} est reconnue. Nos troupes et les guerriers septi sont prêts à débarquer.', { isle: isleName(rival) }) : tr('La côte de {isle} est reconnue. Nos troupes et celles de {ally} sont prêtes à débarquer.', { isle: isleName(rival), ally: peopleName(ally) })}</p>
         ${learnt ? `<ul class="dcIntel">${learnt}</ul>` : ''}
         <div class="pcBtns dcCol">
           ${go}
@@ -224,7 +224,7 @@ export function roadHtml(r: Road) {
   const war = r.path === 'war';
   const step = (s: Road['steps'][number], i: number) => {
     const go = s.state === 'now' && s.go !== 'wait', mark = s.state === 'done' ? '✓' : String(i + 1);
-    const body = `<i class="dcNum">${mark}</i><em class="dcIco" aria-hidden="true">${s.icon}</em><span><b>${s.title}</b><small>${s.sub}</small></span>`;
+    const body = `<i class="dcNum">${mark}</i><em class="dcIco" aria-hidden="true">${pic(s.icon, 22)}</em><span><b>${s.title}</b><small>${s.sub}</small></span>`;
     if (!go) return `<div class="dcStep ${s.state}">${body}</div>`;
     if (s.go === 'battle') return `<button data-a="battle" class="dcStep now pcGo">${body}</button>`;
     if (s.go === 'naval') return `<button data-a="naval" class="dcStep now pcGo">${body}</button>`;
@@ -260,7 +260,7 @@ export function roadHtml(r: Road) {
 export function warBoons(d: Pick<DiploState, 'boons'>): string[] {
   const b = d.boons, out: string[] = [];
   if (b.allies > 0) out.push(tr('🛡️ Renforts alliés gagnés sur les îles : +{n} troupes', { n: b.allies }));
-  if (b.ours > 0) out.push(tr('⚔️ Armés chez les forgerons alliés : +{n} de nos soldats', { n: b.ours }));
+  if (b.ours > 0) out.push(pirateTale() ? tr('⚔️ Armés grâce aux maîtres plongeurs septi : +{n} de nos soldats', { n: b.ours }) : tr('⚔️ Armés chez les forgerons alliés : +{n} de nos soldats', { n: b.ours }));
   if (b.foes > 0) out.push(tr('🎯 Flotte et garnison rivales affaiblies : −{n} ennemis', { n: b.foes }));
   return out;
 }
@@ -360,7 +360,7 @@ const NAVAL_TEXT: Record<NavalChoice, (age: number) => [string, string, string]>
   // (l'île des pirates : les pirogues des Septi, les Écumeurs)
   tight: () => [hudPic('securite', 34), pirateTale() ? tr('Serrer les pirogues') : tr('Serrer le convoi'), pirateTale() ? tr('sûr : l’escorte couvre les pirogues') : tr('sûr : l’escorte couvre les marchands')],
   scout: () => [hudPic('longue-vue', 34), tr('Éclairer en avant'), pirateTale() ? tr('on voit venir les Écumeurs : le choix suivant portera plus') : tr('on voit venir les pirates : le choix suivant portera plus')],
-  repel: () => [hudPic('militaire', 34), tr('Repousser'), pirateTale() ? tr('la canonnade contre les Écumeurs') : tr('la canonnade contre les pirates')],
+  repel: () => [hudPic('militaire', 34), tr('Repousser'), pirateTale() ? tr('une volée de frondes contre les Écumeurs') : tr('la canonnade contre les pirates')],
   lure: () => [hudPic('route', 34), tr('Leurrer'), pirateTale() ? tr('un de nos navires attire les Écumeurs loin des pirogues') : tr('un de nos navires attire les pirates loin du convoi')],
   pay: (age) => [pic('💰', 34), tr('Payer le passage'), tr('{n} or, et aucun combat', { n: PAY_GOLD[Math.min(5, Math.max(2, age))] })],
 };

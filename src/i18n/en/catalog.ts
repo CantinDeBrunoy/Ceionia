@@ -940,6 +940,8 @@ registerDict('catalog', {
   'Abri des chevaux': 'Horse shelter', 'Bassin du pā': 'Pā basin',
   'Fale du kava': 'Kava fale', 'Parc aux cochons': 'Pig yard', 'Porcherie de la plantation': 'Plantation piggery',
   'Place des échanges': 'Trading ground', 'Magasin de coprah': 'Copra store', 'Maison des hôtes': 'Guest house',
+  'Abri du coiffeur': 'Hairdresser’s shelter', 'Terrasse du coiffeur': 'Hairdresser’s terrace', 'Boutique du coiffeur': 'Hairdresser’s shop', 'Salon sous voile': 'Salon under sail',
+  'On s’y fait couper et coiffer les cheveux, parfumer d’huile de coco et nouer une couronne de fleurs, et l’on y apprend toutes les nouvelles du village.': 'You come here to have your hair cut and styled, scented with coconut oil and crowned with flowers, and to hear all the village news.',
   'Refuge de la vallée': 'Valley refuge', 'Citerne du village': 'Village cistern',
   // les noms des Mahina, vague 13
   'Grotte aux herminettes': 'Adze cave', 'Cercle de la paix': 'Circle of peace', 'Raffinerie d’algues': 'Algae refinery',

@@ -892,6 +892,7 @@ class Game implements UIHost {
     this.tools = new ToolController({
       world: w, terrain: this.terrain, cam: this.cam, canvas, scene: this.scene, audio,
       wetCell: (k) => this.streams.covers(k),
+      beacon: () => this.harborBeacon.at(),
       getAge: () => this.sim.age,
       toast: (m) => this.ui.toast(m),
       refuse: (m) => this.ui.refuse(m),
@@ -1917,7 +1918,8 @@ class Game implements UIHost {
     // une surprise des Jeux attend son choix : sa carte (une fois)
     else if (d.games.pending && this.surpriseShown !== d.games.pending) { this.surpriseShown = d.games.pending; this.popups.taken(); this.diploChoice.showGames(); }
     // une sortie rivale sur le camp : sa carte, une fois par sortie
-    else if (raidDue(d, w.exp.clock) && this.raidShown !== d.camp.raid) {
+    // (pas pendant un chapitre du tutoriel : la carte s'ouvrait sur le tracé du train. La sortie attend la fin du chapitre, la garnison la règle seule si elle tarde trop)
+    else if (raidDue(d, w.exp.clock) && this.raidShown !== d.camp.raid && !this.tutorial.chapterOn) {
       this.raidShown = d.camp.raid;
       if (quiet) this.ui.toast(tr('⚔️ {rival} font une sortie contre notre camp de la plage. Cliquez ici pour répondre.', { rival: cap(peopleName(rivalOf(d.ally!))) }), () => this.openDiploChoice(), 'danger');
       else { this.popups.taken(); this.diploChoice.showRaid(this.frontName(d.camp.held.at(-1) ?? null)); }
@@ -2207,7 +2209,7 @@ class Game implements UIHost {
         audio.sfxAgeUp();
         // la vue glisse vers l'objectif suivant (elle restait sur la plage pendant qu'on se battait au port, puis aux remparts)
         const [gx, gz] = b.goalAt[n.next];
-        this.cam.goTo(gx + ox, gz + oz, Math.max(this.cam.dist, 22));
+        this.battleLook(gx + ox, gz + oz, Math.max(this.cam.dist, 22));
       }
       else if (n.type === 'choice') { this.rivalPause(true); this.diploChoice.showTactic(n.step, this.epicInfo()); }
       else if (n.type === 'siege') this.ui.banner(tr('Le siège'), tr('La flotte alliée et notre batterie pilonnent le passage et les remparts'));
@@ -2225,7 +2227,7 @@ class Game implements UIHost {
       else if (n.type === 'raid') {
         this.ui.toast(pirateTale() ? tr('🔥 Les Écumeurs fondent sur le camp ({n}/2).', { n: n.n }) : tr('🔥 La sortie rivale fond sur le camp ({n}/2).', { n: n.n }), n.x !== undefined ? () => this.cam.goTo(n.x! + ox, n.z! + oz, Math.max(this.cam.dist, 22)) : undefined);
         // (la première vague : la vue va la voir arriver, on la cherchait)
-        if (n.n === 1 && n.x !== undefined && n.z !== undefined) this.cam.goTo(n.x + ox, n.z + oz, Math.max(this.cam.dist, 24));
+        if (n.n === 1 && n.x !== undefined && n.z !== undefined) this.battleLook(n.x + ox, n.z + oz, Math.max(this.cam.dist, 24));
       }
       else if (n.type === 'campHit') this.ui.toast(tr('🔥 Le camp brûle : défendez-le !'));
       else if (n.type === 'wave') this.ui.toast(tr('🛡️ Des renforts rivaux sortent du palais.'));
@@ -2250,7 +2252,7 @@ class Game implements UIHost {
         this.victoryT = b.kind === 'epic' ? 11 : 7;
         const [px, pz] = b.goalAt.palais;
         this.cam.goTo(px + ox, pz + oz, 22);
-        this.ui.banner(tr('Victoire !'), tr('La ville rivale se rend, nos drapeaux flottent sur le palais'));
+        this.ui.banner(tr('Victoire !'), pirateTale() ? tr('Le repaire se rend, nos drapeaux flottent sur la Grande Épave') : tr('La ville rivale se rend, nos drapeaux flottent sur le palais'));
         audio.sfxAgeUp();
         this.airStrike?.hover(null);
         if (b.kind === 'epic') {
@@ -2274,6 +2276,15 @@ class Game implements UIHost {
     if (this.rivalLayer) { this.rivalLayer.age = this.sim.age; this.rivalLayer.update(dt, this.cam.camera, b.sim.events.splice(0)); }
     this.airStrike?.update(this.time.paused ? 0 : dt);
   }
+  /**
+   * La vue part d'elle-même vers un événement de la bataille, sauf si le joueur vient de cliquer ou de glisser (moins de
+   * `HANDS_MS`) : sa vue ne bouge pas sous ses mains, un ordre donné sur ce qu'il voyait ne tombe plus ailleurs (retour du
+   * 13 déc. 2026). Le message de l'événement reste cliquable pour y aller
+   */
+  private battleLook(x: number, z: number, dist: number) {
+    if (performance.now() - this.cam.lastDown < HANDS_MS) return;
+    this.cam.goTo(x, z, dist);
+  }
   /** le tir des batteries côtières a été dit (une fois par bataille) */
   private batterySaid = false;
   /**
@@ -2293,7 +2304,7 @@ class Game implements UIHost {
     if (!u) return;
     s.shown = n;
     const [ox, oz] = [b.map.ox, b.map.oz];
-    this.cam.goTo(u.x + ox, u.z + oz, Math.max(this.cam.dist, 20));
+    this.battleLook(u.x + ox, u.z + oz, Math.max(this.cam.dist, 20));
     this.ui.toast(n === 1 ? tr('🎯 Le dernier défenseur est là.') : tr('🎯 Les {n} derniers défenseurs sont là.', { n }), () => this.cam.goTo(u.x + ox, u.z + oz, Math.max(this.cam.dist, 20)));
   }
   /** la victoire de la bataille, mise en scène (s réelles restantes) */
@@ -2518,12 +2529,13 @@ class Game implements UIHost {
   private navalStatus() {
     const b = this.navalBattle;
     if (!b) return '';
-    const ours = b.alive('ours').length + b.alive('ally').length, foes = b.alive('foe').length;
+    // (la barre du bas ne montre que nos navires : les alliés se comptent à part, sinon « 8 navires » en annonçaient 3)
+    const ours = b.alive('ours').length, allies = b.alive('ally').length, foes = b.alive('foe').length;
     const septi = b.escort && pirateTale();
     const line = b.outcome === 'won' ? (septi ? tr('Les pirogues sont arrivées !') : b.escort ? tr('Le convoi est arrivé !') : tr('La mer est à nous !')) : b.outcome === 'lost' ? tr('Notre flotte rentre au port')
       : septi ? tr('Les pirogues : {n} % du chemin · {m} pirogues · {p} pillards', { n: Math.round(b.convoy * 100), m: b.alive('merchant').length, p: foes })
       : b.escort ? tr('Le convoi : {n} % du chemin · {m} marchands · {p} pirates', { n: Math.round(b.convoy * 100), m: b.alive('merchant').length, p: foes })
-        : b.phase === 'approach' ? tr('L’approche · {n} de nos navires contre {m}', { n: ours, m: foes }) : b.phase === 'finish' ? tr('L’ennemi fuit · {m} navires rivaux à flot', { m: foes }) : tr('Le combat · {n} de nos navires contre {m}', { n: ours, m: foes });
+        : b.phase === 'approach' ? (allies ? tr('L’approche · {n} de nos navires et {a} alliés contre {m}', { n: ours, a: allies, m: foes }) : tr('L’approche · {n} de nos navires contre {m}', { n: ours, m: foes })) : b.phase === 'finish' ? tr('L’ennemi fuit · {m} navires rivaux à flot', { m: foes }) : allies ? tr('Le combat · {n} de nos navires et {a} alliés contre {m}', { n: ours, a: allies, m: foes }) : tr('Le combat · {n} de nos navires contre {m}', { n: ours, m: foes });
     return `<div class="twave gold wst" role="status"><span class="twm" aria-hidden="true">⚓</span><div class="twc"><span class="twh">${line}</span><span class="twf">· ${nplural(b.foesDown(), 'navire ennemi coulé', 'navires ennemis coulés')}</span></div></div>`;
   }
 
@@ -3878,6 +3890,15 @@ class Game implements UIHost {
     this.tools.pickStop = (b) => this.powerPick(b);
     this.tools.picking = true;
     this.ui.update();
+    // (le chapitre du courant : la vue montre la centrale et les trois bâtiments les plus proches à raccorder, sous le panneau du
+    // tracé, sinon leurs anneaux dorés restaient hors de l'écran ou cachés, retour du 13 déc. 2026)
+    if (this.tutorial.chapterOn === 'power' && from.plant !== undefined) {
+      const p = this.world.buildings.get(from.plant);
+      if (p) {
+        const d = (b: Building) => Math.hypot(b.x - p.x, b.z - p.z);
+        this.railLook([p.id, ...this.powerCands().filter((b) => d(b) < 40).sort((a, c) => d(a) - d(c)).slice(0, 3).map((b) => b.id)]);
+      }
+    }
   }
 
   /** Un clic pendant le tracé : le bâtiment se raccorde à la suite (recliquer le dernier le retire) */

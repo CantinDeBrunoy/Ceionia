@@ -25,6 +25,8 @@ registerDict('army', {
   'Fronde et pierres : il tire de loin, à garder derrière les soldats.': 'Sling and stones: shoots from afar, keep them behind the soldiers.',
   'Long bâton sculpté et cape de plumes (à partir des Grands Voyages) : le plus solide de la garnison.': 'Carved long staff and feather cloak (from the Age of Great Voyages): the sturdiest of the garrison.',
   'Épée et armure (à partir du Moyen Âge) : le plus solide de la garnison.': 'Sword and armor (from the Middle Ages): the sturdiest of the garrison.',
+  'Champion des pā': 'Pā champion', 'Champions des pā': 'Pā champions',
+  'Cuirasse de bois laqué et long bâton sculpté (forgé à l’atelier) : lourd, il fend les grandes créatures.': 'Lacquered wood cuirass and carved long staff (forged at the workshop): heavy, he cuts down big creatures.',
   'Hallebardier': 'Halberdier', 'Hallebardiers': 'Halberdiers',
   'Cuirasse et hallebarde (forgée à l’atelier) : lourd, son arme d’hast fend les grandes créatures.': 'Cuirass and halberd (forged at the workshop): heavy, his polearm cuts down big creatures.',
   'Bazooka': 'Bazooka', 'Bazookas': 'Bazookas',

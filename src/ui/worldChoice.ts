@@ -1,4 +1,5 @@
 import { tr } from '../i18n';
+import { currentCiv } from '../civ';
 import type { Way, WayState } from '../sim/crossroads';
 import { hudPic } from './pics';
 import { pirateWay, worldWayPic } from './ways';
@@ -63,21 +64,21 @@ export class WorldChoice {
 
   /** Les trois réponses : les deux voies en tuiles illustrées, puis « Ni l'un ni l'autre » sur toute la largeur */
   private grand() {
-    const ways = this.host.ways(), lost = this.host.staffLost();
+    const ways = this.host.ways(), lost = this.host.staffLost(), mah = currentCiv() === 'polynesiens';
     const tile = (a: Way, img: string, icon: string, title: string, text: string, none: string) => {
       const off = ways[a] === 'none';
       return `<button data-a="${a}" class="wcWay ${a}"${off ? ' disabled' : ''}><img src="${img}" alt="" draggable="false"><span class="wcT">${hudPic(icon, 26)}<b>${title}</b></span><small>${off ? none : text}</small></button>`;
     };
     return `<button class="x wcX" data-a="close" aria-label="${tr('Fermer')}" title="${tr('Fermer : la carte se rouvre depuis la condition de l’âge suivant')}">✕</button>
       <h4>${tr('Le grand choix')}</h4>
-      <p class="pcSub">${lost ? tr('L’Antiquité s’achève, et le bâton du fondateur a disparu sous terre. Quelle voie pour votre peuple ?') : tr('L’Antiquité s’achève. Quelle voie pour votre peuple ?')}</p>
+      <p class="pcSub">${lost ? (mah ? tr('Le Temps des Chefferies s’achève, et le bâton du fondateur a disparu sous terre. Quelle voie pour votre peuple ?') : tr('L’Antiquité s’achève, et le bâton du fondateur a disparu sous terre. Quelle voie pour votre peuple ?')) : (mah ? tr('Le Temps des Chefferies s’achève. Quelle voie pour votre peuple ?') : tr('L’Antiquité s’achève. Quelle voie pour votre peuple ?'))}</p>
       <div class="wcWays">
         ${lost ? tile('hell', './ui/portail.webp', 'militaire', tr('Reprendre le bâton'), tr('Les démons l’ont emporté aux Enfers. Le portail de l’île au large s’ouvre : une petite troupe part le reprendre.'), tr('Cette carte n’a pas d’île du portail.'))
           : tile('hell', './ui/portail.webp', 'militaire', tr('Les Enfers'), tr('Sous la grande place, la terre gronde. Le portail de l’île au large s’ouvre : une petite troupe passe aussitôt chez les démons.'), tr('Cette carte n’a pas d’île du portail.'))}
         ${pirateWay() ? tile('world', worldWayPic(), 'boussole', tr('Affronter les pirates'), tr('Les Écumeurs de Coque-Noire pillent les Septi. Prenez la mer pour les défendre : la carte s’agrandit.'), tr('Ce monde ne peut plus s’agrandir.'))
           : tile('world', worldWayPic(), 'boussole', tr('Explorer le monde'), tr('La carte s’agrandit : au-delà de l’horizon, deux grandes îles et leurs peuples.'), tr('Ce monde ne peut plus s’agrandir.'))}
       </div>
-      <small class="pcNote">${lost ? tr('Il faut choisir pour passer au Médiéval. Rien n’est définitif : le bâton attendra aux Enfers, et l’autre voie restera ouverte.') : tr('Il faut choisir pour passer au Médiéval. Rien n’est définitif : l’autre voie restera ouverte.')}</small>
+      <small class="pcNote">${lost ? (mah ? tr('Il faut choisir pour passer à l’Âge des Grands Voyages. Rien n’est définitif : le bâton attendra aux Enfers, et l’autre voie restera ouverte.') : tr('Il faut choisir pour passer au Médiéval. Rien n’est définitif : le bâton attendra aux Enfers, et l’autre voie restera ouverte.')) : (mah ? tr('Il faut choisir pour passer à l’Âge des Grands Voyages. Rien n’est définitif : l’autre voie restera ouverte.') : tr('Il faut choisir pour passer au Médiéval. Rien n’est définitif : l’autre voie restera ouverte.'))}</small>
       <div class="pcBtns"><button data-a="neither" class="pcNo">${hudPic('village', 34)}<span><b>${tr('Ni l’un ni l’autre')}</b><small>${tr('rester sur mon île et bâtir en paix')}</small></span></button></div>`;
   }
 

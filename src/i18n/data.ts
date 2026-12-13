@@ -11,7 +11,7 @@ import { EVENTS } from '../sim/events';
 import { civMission, mahina, MAHINA_EVENTS, MAHINA_TOLD } from '../sim/missionsMahina';
 import { currentCiv, MAHINA_AGES, MAHINA_NAMES } from '../civ';
 import { TROOPS, type TroopKind } from '../sim/army';
-import { PIRATE_ISLE_TEXT, PIRATE_GARDENER } from '../sim/isleMissions';
+import { PIRATE_ISLE_TEXT, PIRATE_GARDENER, PIRATE_PATROL } from '../sim/isleMissions';
 import { pirateTale } from '../sim/tale';
 
 for (const d of Object.values(KINDS)) localize(d, ['names', 'desc', 'perk']);
@@ -36,6 +36,10 @@ AGES.forEach((a, i) => {
 for (const k of Object.keys(MAHINA_NAMES) as (keyof typeof MAHINA_NAMES)[]) {
   byCiv(KINDS[k], 'names', (eu) => (currentCiv() === 'polynesiens' ? (eu as string[]).map((n, i) => MAHINA_NAMES[k]![i] || n) : undefined));
 }
+// le coiffeur des Mahina : un abri de nattes, on rase au coquillage, on noue des fleurs (pas de barbier ni de barbe)
+byCiv(KINDS.barber, 'desc', () => (currentCiv() === 'polynesiens'
+  ? tr('On s’y fait couper et coiffer les cheveux, parfumer d’huile de coco et nouer une couronne de fleurs, et l’on y apprend toutes les nouvelles du village.')
+  : undefined));
 // le monument de la victoire des Mahina est un trilithe, pas un obélisque (les modèles de `mahina/vague6.ts`)
 byCiv(KINDS.triumph, 'desc', () => (currentCiv() === 'polynesiens'
   ? tr('Le souvenir de la guerre gagnée aux côtés de notre allié : un trilithe de pierres levées au temps des grands voyages, refait en chaux à l’âge de la vapeur, puis un arc de triomphe sous lequel passe l’avenue.')
@@ -117,6 +121,10 @@ for (const e of EVENTS) {
   for (const f of ['title', 'text'] as const) byCiv(e, f, () => (pirateTale() ? tr(pe[f]) : undefined));
   e.options.forEach((o, i) => { for (const f of ['label', 'text'] as const) byCiv(o, f, () => (pirateTale() && pe.options[i] ? tr(pe.options[i][f]) : undefined)); });
 }
+{
+  const e = EVENTS.find((x) => x.id === 'patrolboat')!;
+  for (const f of ['title', 'text'] as const) byCiv(e, f, () => (pirateTale() ? tr(PIRATE_PATROL[f]) : undefined));
+}
 
 // les troupes des Mahina gardent leurs rôles, seuls leurs premiers noms changent (les dessins sont dans `render/civSoldiers.ts`) :
 // le frondeur à la place de l'archer, le guerrier des pā à la place du chevalier. Les formes des âges suivants (tirailleur,
@@ -127,4 +135,12 @@ const MAHINA_TROOPS: Partial<Record<TroopKind, { name: string; plural: string; d
 };
 for (const [k, m] of Object.entries(MAHINA_TROOPS) as [TroopKind, { name: string; plural: string; desc: string }][]) {
   for (const f of ['name', 'plural', 'desc'] as const) byCiv(TROOPS[k], f, () => (mahina() ? tr(m[f]) : undefined));
+}
+// le champion des pā garde son dessin (long bâton sculpté) à l'Industriel : pas de hallebardier chez les Mahina
+{
+  const form = TROOPS.knight.forms?.find((x) => x.from === 3);
+  if (form) {
+    const alt = { name: 'Champion des pā', plural: 'Champions des pā', desc: 'Cuirasse de bois laqué et long bâton sculpté (forgé à l’atelier) : lourd, il fend les grandes créatures.' };
+    for (const f of ['name', 'plural', 'desc'] as const) byCiv(form, f, () => (mahina() ? tr(alt[f]) : undefined));
+  }
 }
