@@ -3,6 +3,7 @@ import type { World } from '../world/world';
 import type { People } from '../world/archipelago';
 import type { Front } from '../sim/campaign';
 import { RivalBattle } from '../sim/rivalBattle';
+import { currentCiv } from '../civ';
 
 /**
  * Ce qu'on tient sur l'île rivale pendant la campagne (dans la tête de pont, la zone de l'île tournée vers notre île, voir
@@ -35,8 +36,11 @@ export class RivalCamp {
     void loadThumb().then((thumb) => {
       if (this.key !== key) return;
       this.clear();
+      // (une partie mahina : le camp et la caserne de plage restent le pā de leur base, dessinée jusqu'aux Grands Voyages,
+      // `MAHINA_BASE_MAX` de `hellBaseAges.ts`, plutôt que le camp européen des âges suivants)
+      const mahina = currentCiv() === 'polynesiens';
       const put = (id: string, [x, z]: [number, number], rot: number, k = 1) => {
-        const t = thumb(id, age);
+        const t = thumb(id, mahina && (id === 'camp' || id === 'post') ? Math.min(age, 2) : age);
         if (!t) return;
         t.obj.position.set(x, this.world.hAt(x, z), z);
         t.obj.rotation.y += rot;

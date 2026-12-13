@@ -155,7 +155,7 @@ function luggage(F: Fr, u: number, w: number, v = 0) {
 }
 
 /** Conque d'appel sur son support */
-function conch(F: Fr, u: number, v: number, w: number, ry = 0) {
+export function conch(F: Fr, u: number, v: number, w: number, ry = 0) {
   const G = F.sub(u, v, w, ry);
   G.add(new THREE.ConeGeometry(0.02, 0.07, 6).rotateZ(PI / 2), 0, 0.02, 0, P1.nacre);
   G.add(new THREE.ConeGeometry(0.014, 0.03, 5).rotateZ(-PI / 2), -0.044, 0.02, 0, 0xe0b8a0);
@@ -176,7 +176,7 @@ function weaponRack(F: Fr, u: number, w: number, ry: number, n = 5, h = 0.36, cl
 }
 
 /** Un guerrier debout, sa lance plantée à côté de lui */
-function guard(F: Fr, u: number, w: number, ry: number, c: number, h = 0.32, up = 0) {
+export function guard(F: Fr, u: number, w: number, ry: number, c: number, h = 0.32, up = 0) {
   F.fig(u, w, c, ry, false, 'idle', up);
   const G = F.sub(u, up, w, ry);
   G.cyl(0.004, 0.004, h, 3, 0.04, 0, 0, P0.post);
@@ -248,7 +248,7 @@ function waharoa(F: Fr, u: number, w: number, h: number, half: number) {
  * La grande pirogue de guerre (waka taua) le long de x, tirée sur ses rouleaux : la longue coque, la proue sculptée rouge, le
  * très haut étambot sculpté qui se dresse à l'arrière, les pagaies rangées
  */
-function warCanoe(F: Fr, u: number, w: number, ry: number, len = 1.2) {
+export function warCanoe(F: Fr, u: number, w: number, ry: number, len = 1.2) {
   const G = F.sub(u, 0, w, ry);
   for (let k = 0; k < 4; k++) G.add(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 5).rotateX(PI / 2), -len * 0.36 + k * len * 0.24, 0.014, 0, P0.postD);
   G.add(new THREE.CylinderGeometry(0.05, 0.05, len * 0.8, 7).rotateZ(PI / 2).scale(1, 0.7, 1), 0, 0.06, 0, P1.carvedD);

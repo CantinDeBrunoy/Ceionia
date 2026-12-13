@@ -62,6 +62,8 @@ export interface MahinaKit {
   smoke(x: number, y: number, z: number, kind: number): void;
   flame(x: number, y: number, z: number, s?: number): void;
   sway(pivot: [number, number, number], axis: [number, number, number], amp: number, freq: number): Parts;
+  /** une pièce qui tourne sans fin (radar, rotor), `speed` tours par seconde */
+  turn?(pivot: [number, number, number], axis: [number, number, number], speed: number): Parts;
   sink(h: number): void;
   placed(p: Parts, x: number, z: number, ry: number, k: number, draw: () => void): void;
   workGround(p: Parts, seed: number, busy: number[][], o: { half?: number; y?: number; patches?: number; tint?: number; stumps?: number; ferns?: number; chips?: number; chip?: number; flints?: number; pebbles?: number; fagots?: number }): void;

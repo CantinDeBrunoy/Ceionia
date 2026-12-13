@@ -72,6 +72,8 @@ const BASALT_ROCK = new THREE.Color(0x56514b);
 const PIRATE_CLIFF = new THREE.Color(0x4a4d52), PIRATE_ROCK = new THREE.Color(0x5d6066);
 const LAGOON_MOUNTAIN = new THREE.Color(0x56604c);
 const RED_EARTH = new THREE.Color(0xc99466);
+/** L'herbe sèche de l'île des Écumeurs (variante B du 13 déc. 2026) */
+const PIRATE_GRASS = new THREE.Color(0xb0a45a);
 const CLOUD_FOREST = new THREE.Color(0x4c8c4e);
 /** haut des plages du lagon (0,42 sur le continent) */
 const LAGOON_BEACH = 0.68;
@@ -876,6 +878,8 @@ ${BLIGHT_GLSL}
         if (yard > 0) tmp.lerp(YARD, yard * 0.55 * flat);
         // pas de sous-bois vert sous les cactus
         for (let q = 0; q < 4; q++) if (vw[i * 4 + q] > 0) tmp.lerp(this.vegCol[q], vw[i * 4 + q] * (q === 3 ? 1 : flat) * (q === 0 ? 1 - dry : 1));
+        // (l'île des Écumeurs : une herbe sèche et jaunie, sous les arbres comme ailleurs : l'île de Coque-Noire se reconnaît de loin)
+        if (pq && !lg) { const pk = (1 - smoothstep(pqR * 0.82, pqR, Math.hypot(vx - pq.x, vz - pq.z))) * (1 - snow) * (1 - beach * 0.8); if (pk > 0) tmp.lerp(PIRATE_GRASS, pk * 0.55 * (0.75 + 0.25 * flat)); }
         // champs de lave refroidie : basalte noir, que la mousse puis l'herbe regagnent
         const lf = this.lavaW[i];
         if (lf > 0) tmp.lerp(this.cliff.copy(LAVA_MOSS).lerp(LAVA_FIELD, smoothstep(0.1, 0.35, lf)), smoothstep(0, 0.18, lf) * 0.94);

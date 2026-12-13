@@ -22,7 +22,7 @@ import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
 import { rod, shipHull } from './models/orientShips';
 import { frontInfirmary, frontForge, fortModel, coastBattery, garrisonBarracks, milHospital, soldierClub, garrisonHouse, milHeliport, radarStation, type FrontKit } from './models/frontline';
-import { allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, type ConcessionKit } from './models/concession';
+import { allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, setConcessionSepti, type ConcessionKit } from './models/concession';
 import type { People } from '../world/archipelago';
 import { currentCiv, civDone, setCiv } from '../civ';
 import { mahinaLook, setFigureAge, skinSwapOf } from './figCiv';
@@ -14409,10 +14409,12 @@ function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[
   }
   return false;
 }
+/** La concession se bâtit chez les Septi (l'allié de l'île des pirates) : à leur manière, pas à celle des Jadéens */
+const septiZone = () => modelAlly === 'asie' && pirateTale();
 const ZONE_STYLED = new Set<KindId>(['allyBarracks', 'allyShipyard', 'allyHospital', 'merchantPort', 'exchangeHall', 'commonSchool', 'dispensary', 'researchCenter', 'gamesSite']);
 
 /** Les aides dont les modèles des Mahina (models/civ-polynesiens.ts) ont besoin */
-const MAHINA_KIT: MahinaKit = { figure, smoke, flame, sway, sink, placed, workGround, dryingRack, wickerBasket, palmTree, trampled, car, bike, bench, solar, hvac, kidAt, beam: (x, y, z, color, speed) => { beamOut = { pivot: [x, y, z], color, speed }; }, zone: () => ({ ally: modelAlly, kit: CONCESSION_KIT }) };
+const MAHINA_KIT: MahinaKit = { figure, smoke, flame, sway, turn: turning, sink, placed, workGround, dryingRack, wickerBasket, palmTree, trampled, car, bike, bench, solar, hvac, kidAt, beam: (x, y, z, color, speed) => { beamOut = { pivot: [x, y, z], color, speed }; }, zone: () => ({ ally: modelAlly, kit: CONCESSION_KIT }) };
 
 /** Les aides dont les décorations (decor.ts) ont besoin */
 const DECOR_KIT: DecorKit = { flame, waterPool, waterJet, sway };
@@ -14446,7 +14448,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   if (imported) return imported;
   // (le bloc ne compte qu'au Moyen Âge, pour la couleur des toits ; le rang dans la ligne d'horizon, à l'âge futuriste)
   const key = (bell ? 'bell|' : '') + kinTag + (civ === 'europe' ? '' : `${civ}${own ? '+' : '-'}|`) + (kind === 'house' ? `${kind}|${age}|${o.v}|${+o.L}${+o.R}${+o.F}|${age === 2 ? o.row ?? '' : ''}|${age >= 5 ? o.tier ?? '' : ''}`
-    : `${kind}|${age}|${o.v % 3}|${size}${age >= 5 && kind === 'workshop' ? `|${o.tier ?? ''}` : ''}${isRampart(kind) || isLinear(kind) ? `|m${o.mask ?? 0}` : ''}${o.bare ? '|bare' : ''}${ZONE_STYLED.has(kind) ? `|${modelAlly}` : ''}${kind === 'garrisonHouse' ? `|v${o.v % 12}` : ''}`);
+    : `${kind}|${age}|${o.v % 3}|${size}${age >= 5 && kind === 'workshop' ? `|${o.tier ?? ''}` : ''}${isRampart(kind) || isLinear(kind) ? `|m${o.mask ?? 0}` : ''}${o.bare ? '|bare' : ''}${ZONE_STYLED.has(kind) ? `|${modelAlly}${septiZone() ? 's' : ''}` : ''}${kind === 'garrisonHouse' ? `|v${o.v % 12}` : ''}`);
   let m = cache.get(key);
   if (m) return m;
   const p = new Parts();
@@ -14455,6 +14457,8 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   setTint(civ === 'polynesiens' && !own && !bell && !ZONE_STYLED.has(kind) ? civRecolor(age) : null);
   setFigureAge(age, !ZONE_STYLED.has(kind));
   setSkinSwap(skinSwapOf(age, !ZONE_STYLED.has(kind)));
+  // (la concession chez les Septi, sur la carte de l'île des pirates : à leur manière)
+  setConcessionSepti(ZONE_STYLED.has(kind) && septiZone(), age);
   smokeOut = [];
   attachOut = [];
   sinkOut = 0;

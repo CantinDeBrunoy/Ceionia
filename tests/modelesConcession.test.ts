@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Parts } from '../src/render/parts';
 import type { People } from '../src/world/archipelago';
 import {
-  allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, type ConcessionKit,
+  allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, setConcessionSepti, type ConcessionKit,
 } from '../src/render/models/concession';
 
 type V3 = [number, number, number];
@@ -32,9 +32,10 @@ function testKit() {
 }
 
 /** Dessine un modèle : ses géométries (pièces mobiles reposées à leur pivot) */
-function draw(fn: Draw, age: number, people: People) {
+function draw(fn: Draw, age: number, people: People, septi = false) {
   const p = new Parts(), { kit, moving } = testKit();
-  fn(p, age, people, kit);
+  setConcessionSepti(septi, age);
+  try { fn(p, age, people, kit); } finally { setConcessionSepti(false); }
   const geos: THREE.BufferGeometry[] = [];
   const main = p.build();
   geos.push(main.body);
@@ -47,9 +48,10 @@ describe('modèles de la concession', () => {
   const report: string[] = [];
   for (const [name, fn, size, first] of MODELS)
     it(`${name} : sans NaN, sous ${CAP[size]} triangles, sur sa parcelle, sans dalle pleine`, () => {
-      for (const people of ['orient', 'asie'] as People[])
+      // (les Septi de l'île des pirates : la place `asie`, à leur manière)
+      for (const [people, septi] of [['orient', false], ['asie', false], ['asie', true]] as [People, boolean][])
         for (let age = first; age <= 5; age++) {
-          const { geos, body } = draw(fn, age, people);
+          const { geos, body } = draw(fn, age, people, septi);
           let tris = 0, out = 0, nan = false;
           for (const g of geos) {
             const pos = g.attributes.position;
@@ -62,7 +64,7 @@ describe('modèles de la concession', () => {
             const col = g.attributes.color;
             for (let i = 0; i < col.count * 3; i++) if (!Number.isFinite((col.array as Float32Array)[i])) nan = true;
           }
-          const label = `${name}, ${people}, âge ${age}`;
+          const label = `${name}, ${septi ? 'septi' : people}, âge ${age}`;
           expect(nan, label).toBe(false);
           expect(tris, label).toBeLessThan(CAP[size]);
           expect(out, label).toBeLessThan(0.16);
