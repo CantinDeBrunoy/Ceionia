@@ -68,6 +68,13 @@ export function riverish(w: World, x: number, z: number): boolean {
   return water / all < 0.36 && water / all > 0.1;
 }
 
+/** Le large : une case d'eau au milieu d'une grande étendue (au moins 85 % d'eau dans un carré de 9 cases, la rivière en a moins de la moitié) */
+function openWater(w: World, x: number, z: number) {
+  let water = 0;
+  for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) if (!w.inCells(x + dx, z + dz) || wet(w, x + dx, z + dz)) water++;
+  return water >= 69;
+}
+
 /** Bâtiment qui arrête l'eau : un rempart (une digue) */
 const dike = (b: Building | undefined) => !!b && isRampart(b.kind);
 
@@ -150,7 +157,8 @@ export function growFlood(w: World, c: number): FloodSite | null {
     const x = cx + dx, z = cz + dz;
     if (!w.inCells(x, z) || dx * dx + dz * dz > FLOOD_SPAN * FLOOD_SPAN) continue;
     const k = z * N + x;
-    if (lake ? !w.lake[k] : w.lake[k] || w.cellAvg(x, z) >= -0.05) continue;
+    // (le tronçon d'une rivière s'arrête avant le large : à l'embouchure, la nappe boueuse ne couvre pas le lagon, B4 du 13 déc. 2026)
+    if (lake ? !w.lake[k] : w.lake[k] || w.cellAvg(x, z) >= -0.05 || openWater(w, x, z)) continue;
     water.push(k); dist.set(k, 0); q.push(k);
   }
   const cells: number[] = [];

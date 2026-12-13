@@ -68,6 +68,16 @@ describe('catastrophes : la crue', () => {
     expect(floodSite(w, mulberry32(1))).toBeNull();
   });
 
+  it('à l’embouchure, la nappe de la crue s’arrête avant le large (pas d’eau sombre sur le lagon)', () => {
+    const w = riverWorld();
+    // la mer au sud de la rivière : de la ligne 60, tout est sous l'eau
+    for (let z = 60; z <= N; z++) for (let x = 0; x <= N; x++) w.heights[w.vi(x, z)] = -0.9;
+    const s = growFlood(w, 55 * N + 41)!;
+    expect(s).toBeTruthy();
+    expect(s.water.length).toBeGreaterThan(0);
+    for (const k of s.water) expect(Math.floor(k / N), 'case d’eau du large').toBeLessThan(64);
+  });
+
   it('un rempart le long de la berge arrête l’eau (une digue)', () => {
     const w = riverWorld();
     // (la colonne 39 est déjà dans l'eau : la digue est sur la berge, colonne 38)
