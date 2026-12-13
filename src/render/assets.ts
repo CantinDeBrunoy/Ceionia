@@ -477,7 +477,7 @@ export function mergeSkinned(root: THREE.Object3D): boolean {
   const geos: THREE.BufferGeometry[] = [];
   for (const p of parts) {
     const mats = Array.isArray(p.material) ? p.material : [p.material];
-    const g = p.geometry.toNonIndexed();
+    const g = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone();
     const n = g.attributes.position.count, col = new Float32Array(n * 3);
     // la couleur du matériau, sommet par sommet (par groupe quand il y a plusieurs matériaux), multipliée par les couleurs
     // de sommets que le modèle a déjà (les taches de la vache)

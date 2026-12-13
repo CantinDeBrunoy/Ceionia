@@ -640,7 +640,7 @@ export class VegView {
       if (geo.attributes.color) src.setAttribute('color', geo.attributes.color);
       const merged = mergeVertices(src, 1e-3);
       const n = merged.attributes.position.count;
-      const flat = (await mod.modify(merged, Math.floor(n * (1 - keep)))).toNonIndexed();
+      const simp = await mod.modify(merged, Math.floor(n * (1 - keep))), flat = simp.index ? simp.toNonIndexed() : simp;
       flat.computeVertexNormals();
       return flat;
     };
@@ -650,7 +650,7 @@ export class VegView {
       const src = new THREE.BufferGeometry();
       src.setAttribute('position', geo.attributes.position);
       const merged = mergeVertices(src, 1e-3);
-      const flat = (await mod.modify(merged, Math.floor(merged.attributes.position.count * (1 - keep)))).toNonIndexed();
+      const simp = await mod.modify(merged, Math.floor(merged.attributes.position.count * (1 - keep))), flat = simp.index ? simp.toNonIndexed() : simp;
       const col = geo.attributes.color, sp = geo.attributes.position, fp = flat.attributes.position;
       if (col) {
         const out = new Float32Array(fp.count * 3);
@@ -2134,7 +2134,7 @@ function caveMoundGeo(f: { x: number; y: number; z: number; yaw: number }, at: (
     pos.setXYZ(i, wx, wy, wz);
   }
   // facettes de roche : une normale par face
-  const flat = g.toNonIndexed();
+  const flat = g.index ? g.toNonIndexed() : g;
   flat.computeVertexNormals();
   const idx = g.index!.array, fp = flat.attributes.position, nrm = flat.attributes.normal;
   const col = new Float32Array(fp.count * 3), tmp = new THREE.Color();

@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../core/rng';
 
+/** Une forme déjà sans index est copiée telle quelle (three.js avertit sinon : `toNonIndexed` d'une forme sans index) */
+const flat = (g: THREE.BufferGeometry) => (g.index ? g.toNonIndexed() : g.clone());
+
 /**
  * Les essences de l'île de lagon des Mahina (vague 11, `World.carte`), dessinées par le jeu dans le style facetté des autres
  * arbres (`treeShapes.ts`) : pandanus sur ses racines-échasses, arbre à pain au grand dôme sombre et ses fruits verts,
@@ -33,7 +36,7 @@ function stick(a: THREE.Vector3, b: THREE.Vector3, ra: number, rb: number, seg: 
   g.deleteAttribute('uv');
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize());
   g.applyQuaternion(q).translate(a.x, a.y, a.z);
-  const out = g.toNonIndexed();
+  const out = flat(g);
   out.computeVertexNormals();
   const p = out.attributes.position, c = new Float32Array(p.count * 3), base = new THREE.Color(col), tmp = new THREE.Color();
   const y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y) || 1;
@@ -97,7 +100,7 @@ export function pandanusShape(v: number): { green: Geo; wood: Geo; top: number }
     if (r() < 0.6) {
       const f = new THREE.IcosahedronGeometry(0.05, 0).translate(t.x + 0.02, t.y - 0.05, t.z);
       f.deleteAttribute('uv');
-      const g = f.toNonIndexed(); g.computeVertexNormals();
+      const g = flat(f); g.computeVertexNormals();
       const c = new Float32Array(g.attributes.position.count * 3);
       for (let k = 0; k < g.attributes.position.count; k++) FRUIT.toArray(c, k * 3);
       g.setAttribute('color', new THREE.BufferAttribute(c, 3));
@@ -118,7 +121,7 @@ function crown(rx: number, ry: number, x: number, y: number, z: number, col: THR
     const l = Math.hypot(p.getX(i), p.getY(i), p.getZ(i)) || 1, j = 0.9 + 0.2 * r();
     p.setXYZ(i, (p.getX(i) / l) * rx * j, (p.getY(i) / l) * ry * j, (p.getZ(i) / l) * rx * j);
   }
-  const out = g.toNonIndexed().translate(x, y, z);
+  const out = flat(g).translate(x, y, z);
   out.computeVertexNormals();
   const q = out.attributes.position, c = new Float32Array(q.count * 3), tmp = new THREE.Color();
   for (let f = 0; f < q.count / 3; f++) {
@@ -142,7 +145,7 @@ export function breadfruitShape(v: number): { green: Geo; wood: Geo; top: number
     const a = i * 1.26 + r() * 0.5, d = 0.24 + r() * 0.1;
     const f = new THREE.IcosahedronGeometry(0.045, 0).translate(Math.cos(a) * d, 0.56 + r() * 0.08, Math.sin(a) * d);
     f.deleteAttribute('uv');
-    const g = f.toNonIndexed(); g.computeVertexNormals();
+    const g = flat(f); g.computeVertexNormals();
     const c = new Float32Array(g.attributes.position.count * 3);
     for (let k = 0; k < g.attributes.position.count; k++) BREAD_FRUIT.toArray(c, k * 3);
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
