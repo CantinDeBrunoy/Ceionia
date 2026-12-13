@@ -122,6 +122,8 @@ registerDict('fleet', {
   'La mer est à nous !': 'The sea is ours!',
   'Notre flotte rentre au port': 'Our fleet returns to harbour',
   'Le convoi : {n} % du chemin · {m} marchands · {p} pirates': 'The convoy: {n}% of the way · {m} merchants · {p} pirates',
+  'L’approche · {n} de nos navires et {a} alliés contre {m}': 'The approach · {n} of our ships and {a} allies against {m}',
+  'Le combat · {n} de nos navires et {a} alliés contre {m}': 'The fight · {n} of our ships and {a} allies against {m}',
   'L’approche · {n} de nos navires contre {m}': 'The approach · {n} of our ships against {m}',
   'L’ennemi fuit · {m} navires rivaux à flot': 'The enemy flees · {m} rival ships afloat',
   'Le combat · {n} de nos navires contre {m}': 'The fight · {n} of our ships against {m}',

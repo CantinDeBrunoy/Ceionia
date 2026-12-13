@@ -26,6 +26,8 @@ de l'allié, la première ligne de train. Ils ne se montrent qu'une fois.
 La partie guidée **remplace le tutoriel du début** : un clan nomade s'installe, chaque geste est montré à sa place, le HUD
 réduit à ce qu'il faut. Visée : 3 à 5 minutes, rejouable quand on veut. Le campement **continue** ensuite comme le début
 de la vraie partie (choix de l'auteur). Ce qui est fait :
+- Chez les Mahina, les étapes « Une terre où s'arrêter » et « Un toit et de l'eau » parlent de pirogues et de fare (`PROLOGUE_MAHINA` de `tutorial.ts`). Pendant un chapitre, la carte de la sortie des Écumeurs attend (`Game`, `chapterOn`) et la vue ne part plus d'elle-même juste après un clic (`battleLook`). Chapitre du courant : le tracé d'une ligne place la vue sur la centrale et ses trois voisins ; le marqueur doré se retire quand la fiche est ouverte.
+- **Bulle et panneaux, petits écrans (essai des Enfers, 13 déc. 2026)** : `place()` évite aussi `#troopBar .tmenu / .ttool` (« Ma base »), les boutons des fenêtres ouvertes (poids 6) et, fenêtre ouverte, essaie toutes les places de l'écran de 48 px en 48 px. Sous 1100 px de large, le panneau du tracé (`#railEdit`, ligne de train et ligne électrique) se range à droite pour laisser la bulle à sa gauche. Le marqueur doré (`railPin`) se cache sous une fenêtre ouverte. La fin du chapitre de la première ligne rend la vue (`trainCam = null`).
 - **Toujours le prologue** : toute partie neuve hors bac à sable commence par lui, depuis l'accueil comme depuis
   « Recommencer cette carte ». Le joueur qui n'en veut pas fait « Passer le tutoriel ». Une fenêtre « Comment commencer ? »
   (`pickGuide`, prologue ou directement au village) a été essayée, puis retirée le même jour à la demande de l'auteur. Le début

@@ -1503,7 +1503,7 @@ export class UI {
   /** Une vignette 3D vient d'être rendue : elle remplace l'icône au trait des vignettes qui l'attendaient */
   thumbsReady() {
     if (this.press) { this.thumbsLate = true; return; }
-    this.root.querySelectorAll<HTMLElement>('#items [data-th]').forEach((el) => {
+    this.root.querySelectorAll<HTMLElement>('#items [data-th], .newKinds [data-th]').forEach((el) => {
       const [k, a] = el.dataset.th!.split('|'), th = this.host.thumb?.(k as KindId, +a);
       if (!th) return;
       el.innerHTML = `<img src="${th}" alt="" draggable="false">`;
@@ -2705,11 +2705,17 @@ export class UI {
     const shut = KIND_ORDER.filter((k) => KINDS[k].minAge <= age && KINDS[k].reqMission && !this.host.world.missionDone(KINDS[k].reqMission!) && offered(this.host.world, k)
       && !(KINDS[k].maxAge !== undefined && age > KINDS[k].maxAge!));
     if (!fresh.length && !shut.length) return;
+    // (la vignette 3D du bâtiment, celle du peuple joué : les pictos au trait sont européens, un moulin pour la râperie, une chope
+    // pour le fare des conteurs. Le picto tient la place tant qu'elle n'est pas rendue, `thumbsReady` la remplace)
+    const newThumb = (k: KindId) => {
+      const th = this.host.thumb?.(k, age);
+      return th ? `<b class="th"><img src="${th}" alt="" draggable="false"></b>` : `<b class="th" data-th="${k}|${age}">${ic(KIND_ICON[k], 26, 1.6)}</b>`;
+    };
     const lockedTile = (k: KindId) => {
       const m = MISSIONS.find((x) => x.id === KINDS[k].reqMission);
-      return `<button class="newKind shut" data-mission="${KINDS[k].reqMission}" title="${tr('Un clic mène à l’expédition')}"><b>${ic(KIND_ICON[k], 26, 1.6)}</b><span>${KINDS[k].names[age] || KINDS[k].names[KINDS[k].minAge]}</span><small>${tr('Expédition « {title} »', { title: tr(m?.title ?? KINDS[k].reqMission!) })}</small></button>`;
+      return `<button class="newKind shut" data-mission="${KINDS[k].reqMission}" title="${tr('Un clic mène à l’expédition')}">${newThumb(k)}<span>${KINDS[k].names[age] || KINDS[k].names[KINDS[k].minAge]}</span><small>${tr('Expédition « {title} »', { title: tr(m?.title ?? KINDS[k].reqMission!) })}</small></button>`;
     };
-    const tile = (k: KindId) => `<button class="newKind" data-kind="${k}" title="${this.host.sim.whereOf(k)}"><b>${ic(KIND_ICON[k], 26, 1.6)}</b><span>${KINDS[k].names[age]}</span><small>${BUILD_CATS.find((c) => c.id === KINDS[k].cat)!.label}</small></button>`;
+    const tile = (k: KindId) => `<button class="newKind" data-kind="${k}" title="${this.host.sim.whereOf(k)}">${newThumb(k)}<span>${KINDS[k].names[age]}</span><small>${BUILD_CATS.find((c) => c.id === KINDS[k].cat)!.label}</small></button>`;
     const { ov, close } = modal(this.root, 'newAge', `${ic('up', 22)} ${AGES[age].name}`, `
       <p class="hint">${tr('{tagline}. Nouveaux bâtiments à votre disposition :', { tagline: AGES[age].tagline })}</p>
       ${fresh.length ? `<div class="newKinds">${fresh.map(tile).join('')}</div>` : ''}
@@ -2838,7 +2844,7 @@ export class UI {
     if (day !== this.popDay) { if (this.popDay >= 0) this.popDelta = cs.p - this.popPrev; this.popDay = day; this.popPrev = cs.p; }
     const dl = this.popDelta, trend = dl === null ? `<small>${tr('habitants')}</small>` : `<small class="trend ${dl > 0 ? 'up' : dl < 0 ? 'down' : ''}" title="${tr('Depuis hier')}">${dl > 0 ? `▲ +${dl}` : dl < 0 ? `▼ −${-dl}` : `= ${tr('stable')}`}</small>`;
     const popHtml = `${pic('👥', 26)}<span class="pn"><b>${cs.p}</b>${alert ? `<small class="alert">${alert}</small>` : trend}</span>`;
-    if ($('#pop').dataset.v !== popHtml) { $('#pop').innerHTML = popHtml; $('#pop').dataset.v = popHtml; }
+    if ($('#pop').dataset.v !== popHtml) { $('#pop').innerHTML = popHtml; $('#pop').dataset.v = popHtml; this.fitHud(); }  // (le compteur a changé de largeur : « 52 ont faim » ne se coupe plus au bord du bloc)
     if (!$('#census').hidden) this.renderCensus();
     if (this.needOpen) this.renderNeed();
     if (this.resOpen) this.renderRes();
@@ -4473,7 +4479,7 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
     if (!save) return;
     // sous les boutons, le résumé de la partie : mode, âge, habitants, « il y a… »
     const when = savedAgo(save.savedAt), pop = Math.floor(save.pop);
-    status.textContent = `${tr('Votre monde vous attend…')} ${[DIFF_TEXT.name[d], AGES[save.age]?.name ?? '', `${pop} ${plural(pop, 'habitant', 'habitants')}`, when].filter(Boolean).join(' · ')}`;
+    status.textContent = `${tr('Votre monde vous attend…')} ${[DIFF_TEXT.name[d], AGES[save.age] ? ageNameOf(save.age, (save.world as { civ?: unknown }).civ === 'polynesiens' ? 'polynesiens' : 'europe') : '', `${pop} ${plural(pop, 'habitant', 'habitants')}`, when].filter(Boolean).join(' · ')}`;
   };
   draw();
   resume.onclick = () => host.start(map, 'continue');

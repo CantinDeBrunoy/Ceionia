@@ -225,6 +225,7 @@ export interface IsleText { title: string; intro: string; icon?: string; choices
  * effets, seuls les textes changent (`i18n/data.ts` les pose à l'affichage, comme les textes des Mahina)
  */
 /** Le savoir-faire des plants volés, sur la carte pirate (même effet que les semences des jardins rivaux) */
+export const PIRATE_SMITHS_PERK = 'les outils de nacre des maîtres plongeurs : l’équipement se fabrique 30 % plus vite';
 export const PIRATE_SEEDS_PERK = 'les plants de taro repris aux Écumeurs : champs +15 %';
 /**
  * L'incident de la visite des plants volés, sur la carte pirate : la cale d'un navire du repaire, pas le jardin d'un palais
@@ -237,6 +238,11 @@ export const PIRATE_GARDENER = {
     { label: 'Lui glisser une pièce', text: 'Une petite bourse a changé de main : le pillard a regardé ailleurs.' },
     { label: 'Se cacher derrière les tonneaux', text: 'Cachés derrière les tonneaux, on a attendu que le pillard remonte.' },
   ],
+};
+/** L'imprévu des éclaireurs sur la carte pirate : un brigantin des Écumeurs plutôt qu'une galère rivale (`EVENTS`, id `patrolboat`) */
+export const PIRATE_PATROL = {
+  title: 'Une patrouille des Écumeurs',
+  text: 'Un brigantin des Écumeurs passe au ras de l’eau, lanternes masquées. Il vient droit sur la barque des éclaireurs.',
 };
 export const PIRATE_ISLE_TEXT: Record<string, IsleText> = {
   isleFair: {

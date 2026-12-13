@@ -384,6 +384,9 @@ button.round small { background: linear-gradient(180deg, #4fae4a, #2c8436); bord
 #railEdit .acts button.primary { background: linear-gradient(180deg, #FFE7A6, #F2BE55); border-color: #D9A646; color: #4A3010; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 3px 8px rgba(120, 80, 20, 0.25); }
 #railEdit .acts button.primary:disabled { background: rgba(240, 200, 110, 0.35); color: rgba(74, 48, 16, 0.5); }
 #railEdit kbd { padding: 1px 6px; border-radius: 6px; border: 1px solid rgba(200, 160, 95, 0.7); background: #FFFDF6; font: 600 11px/1.5 var(--fL, inherit); color: var(--hInk2); }
+/* petit écran d'ordinateur : le panneau se range à droite (et plus au centre), la bulle du tutoriel tient à sa gauche au lieu de le couvrir
+   (essai des Enfers, B15 : en 1024 × 768 elle cachait la consigne et « Retirer le dernier ») */
+@media (max-width: 1100px) and (min-width: 601px) { #railEdit { left: auto; right: 12px; transform: none; width: 520px; } #railEdit .acts { flex-wrap: wrap; } #railEdit .acts button { padding: 0 10px; white-space: nowrap; } }
 @media (max-width: 600px) { #railEdit .acts { flex-wrap: wrap; } #railEdit::before { width: 70%; } #railEdit kbd { display: none; } }
 
 /* ---------- Expéditions › Chemin de fer, d'après la maquette de l'auteur : train peint et titre en Fraunces ; une carte par

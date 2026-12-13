@@ -19,6 +19,7 @@ export const NAMES: Partial<Record<KindId, string[]>> = {
   fountain: ['', 'Source captée', 'Bassin du pā', '', '', ''],
   tradepost: ['', '', 'Place des échanges', 'Magasin de coprah', '', ''],
   embassy: ['', '', 'Maison des hôtes', '', '', ''],
+  barber: ['', 'Abri du coiffeur', 'Terrasse du coiffeur', 'Boutique du coiffeur', '', 'Salon sous voile'],
   alpine: ['', '', '', 'Refuge de la vallée', '', ''],
   watertower: ['', '', '', 'Citerne du village', '', ''],
 };

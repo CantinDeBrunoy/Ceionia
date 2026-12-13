@@ -1,6 +1,7 @@
 import { KINDS, KindId } from '../build/catalog';
 import { ic } from './icons';
 import { tr, localize } from '../i18n';
+import { currentCiv } from '../civ';
 import type { UI, UIHost } from './ui';
 import { DEFAULT_DIFFICULTY, type Difficulty } from '../sim/difficulty';
 import { guidedOn, GUIDED_SLOT } from '../save/save';
@@ -143,6 +144,13 @@ export const TUTO_TEXT = {
   localize(TUTO_TEXT.settings, texts(TUTO_TEXT.settings) as never);
   for (const st of Object.values(TUTO_TEXT.steps)) localize(st, texts(st) as never);
 }
+
+/** Les deux étapes du prologue qui parlent d'hiver et de hutte : chez les Mahina, la pirogue et le fare (le reste est commun) */
+const PROLOGUE_MAHINA = {
+  welcome: { title: 'Une terre où s’arrêter', text: 'Nos pirogues ont franchi la passe, et ici le lagon est calme et la plage large : c’est ici que nous restons !' },
+  habitat: { title: 'Un toit et de l’eau', text: 'Posez le fare de palmes, puis le point d’eau, près du feu : les marques dorées montrent où.' },
+};
+for (const o of Object.values(PROLOGUE_MAHINA)) localize(o, ['title', 'text']);
 
 type StepId = keyof typeof TUTO_TEXT.steps;
 type Side = 'below' | 'above' | 'right' | 'left';
@@ -583,7 +591,8 @@ export class Tutorial {
     // le prologue : les quatre premières étapes parlent avec la voix du clan
     this.pro = h.world.guide === 'prologue';
     if (this.pro) for (const st of this.steps) {
-      const t = (TUTO_TEXT.prologue as Record<string, unknown>)[st.id] as StepText | undefined;
+      const mah = currentCiv() === 'polynesiens' ? (PROLOGUE_MAHINA as Record<string, { title: string; text: string }>)[st.id] : undefined;
+      const t = (mah ? { ...mah, tasks: [] as string[] } : (TUTO_TEXT.prologue as Record<string, unknown>)[st.id]) as StepText | undefined;
       if (t) st.t = st.id === 'camera' ? { ...t, text: T.camera.text } : t;
     }
 
@@ -1010,7 +1019,10 @@ export class Tutorial {
     const blocks: Block[] = [
       // (la frise du front des Enfers aussi : la bulle de « Où attaquer » couvrait le portail et la première zone, testeur du
       // 26 nov. 2026)
-      ...rects('#needInfo, #census, #selCard, #info, .expCard, #agePanel.open #ageReq, .overlay > .modal, #agePanel, #resPanel, #needsBox, #goalBox, #hudR, #msg, #railEdit.show, .tfrise, ' + DOCK).map((b) => ({ r: b, k: 1 })),
+      ...rects('#needInfo, #census, #selCard, #info, .expCard, #agePanel.open #ageReq, .overlay > .modal, #agePanel, #resPanel, #needsBox, #goalBox, #hudR, #msg, #railEdit.show, .tfrise, #troopBar .tmenu, #troopBar .ttool, ' + DOCK).map((b) => ({ r: b, k: 1 })),
+      // les boutons d'une fenêtre ouverte (les cartes d'expédition, les façons de partir) : la bulle ne les couvre pas, quitte à
+      // couvrir un texte (en 1024 × 768 elle cachait « Envoyer une équipe » et la façon la plus risquée, essai des Enfers B3)
+      ...rects('.overlay button, .overlay .choice, .overlay [data-send]').map((b) => ({ r: b, k: 6 })),
     ];
     // la marque dorée du prologue au sol, que le joueur doit voir pour y poser son bâtiment, et le feu de camp déjà posé, le
     // cœur du campement (en 1024 × 768, la bulle le couvrait à moitié, essai du 9 déc. 2026)
@@ -1031,6 +1043,9 @@ export class Tutorial {
       { x: W - w - 12, y: hudB, side: '' }, { x: 12, y: hudB, side: '' },
       { x: 12, y: dockT - h, side: '' }, { x: W - w - 12, y: dockT - h, side: '' },
     ];
+    // fenêtre ouverte : toutes les places de l'écran, de 48 px en 48 px (les côtés de l'élément et les coins ne suffisent plus
+    // quand la fenêtre couvre presque tout)
+    if (this.ui.root.querySelector('.overlay')) for (let y = 8; y <= H - h - 8; y += 48) for (let x = 8; x <= W - w - 8; x += 48) fixed.push({ x, y, side: '' });
     if (!seen) {
       const p = bestSpot(W, H, w, h, null, blocks, fixed);
       box.style.left = `${p.x}px`; box.style.top = `${p.y}px`;

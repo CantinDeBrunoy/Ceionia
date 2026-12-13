@@ -45,6 +45,17 @@ describe('la bataille sans ordre', () => {
     expect(avec.outcome).toBe('won');
   }, 120000);
 
+  it('la tour et le mouillage extérieur ne tombent pas sans un seul ordre, même avec un gros corps (retour n° 10)', () => {
+    setTale({ isles: { kind: 'pirates' } } as any);
+    const w = carte(2026, true);
+    for (const kind of ['port', 'tour'] as BattleKind[]) {
+      const b = new RivalBattle(w, REAVERS, 3, false, corpsTroops(newDiplo(), 3, 40), [], undefined, { kind, held: ['plage'], raid: 0 });
+      joue(b, 300, false);
+      expect(b.outcome, kind).not.toBe('won');
+      expect(b.current, kind).toBe(kind);
+    }
+  }, 120000);
+
   it('le camp attaqué se défend de lui-même', () => {
     setTale(null);
     const b = bataille(carte(11, false), false, 'defend');

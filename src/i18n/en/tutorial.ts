@@ -20,6 +20,8 @@ registerDict('tutorial', {
   'Le prologue guidé, dans une partie à part. Votre village est gardé tel quel, vous y revenez quand vous voulez. « Recommencer » reprend plutôt le tutoriel dans ce village.': 'The guided prologue, in a separate game. Your village is kept as it is, and you can go back to it whenever you like. “Restart” replays the tutorial in this village instead.',
   'Le prologue guidé, dans une partie à part, au mode conseillé. Votre village est gardé tel quel, vous y revenez quand vous voulez.': 'The guided prologue, in a separate game, in the recommended mode. Your village is kept as it is, and you can go back to it whenever you like.',
   'Une terre où s’arrêter': 'A land to settle',
+  'Nos pirogues ont franchi la passe, et ici le lagon est calme et la plage large : c’est ici que nous restons !': 'Our canoes have crossed the pass, and here the lagoon is calm and the beach wide: this is where we stay!',
+  'Posez le fare de palmes, puis le point d’eau, près du feu : les marques dorées montrent où.': 'Place the palm fare, then the water hole, near the fire: the golden marks show where.',
   'Le clan a marché tout l’hiver, mais ici l’eau est proche : c’est ici que nous restons !': 'The clan has walked all winter, but water is close here: this is where we stay!',
   'Notre nouvelle terre': 'Our new land',
   'Le premier feu': 'The first fire',

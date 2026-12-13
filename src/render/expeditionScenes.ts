@@ -4543,10 +4543,10 @@ export class ExpeditionScene {
     };
   }
 
-  /** Les cerfs descendent boire à la source ; on les regarde, ou ils détalent (une lance lancée, si l'on chasse) */
+  /** Les cerfs (des cochons sauvages chez les Mahina) descendent boire à la source ; on les regarde, ou ils détalent (une lance lancée, si l'on chasse) */
   private stageDeer(s: Staging, a: ActiveExpedition) {
     const [px, pz] = this.focus, a0 = Math.random() * Math.PI * 2;
-    const herd = [0, 1, 2].map((i) => this.sBeast(s, 'deer', px + Math.sin(a0 + i * 0.4) * 1.6, pz + Math.cos(a0 + i * 0.4) * 1.6, i ? 0.9 : 1.15));
+    const herd = [0, 1, 2].map((i) => this.sBeast(s, mahina() ? 'boar' : 'deer', px + Math.sin(a0 + i * 0.4) * 1.6, pz + Math.cos(a0 + i * 0.4) * 1.6, i ? 0.9 : 1.15));
     let thrown = false, fetched = false;
     return (dt: number) => {
       const flee = s.pick === 1 || s.pick === 2 || (s.pick === 0 && s.after > 10), start = s.pick === 0 ? 10 : 0;

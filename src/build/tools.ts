@@ -73,6 +73,8 @@ export interface ToolHost {
   pickCitizen?(x: number, y: number): number | null;
   /** l'habitant choisi change (null : aucun) */
   onCitizen?(id: number | null): void;
+  /** la balise ⚓ visible (le port chez l'allié) : son pied au sol, et la hauteur de son icône (un clic sur l'icône vaut un clic à son pied) */
+  beacon?(): { x: number; y: number; z: number; pinY: number } | null;
 }
 
 /** Bâtiments de zone dont la surbrillance verte reste visible pendant la pose et à la sélection */
@@ -475,6 +477,12 @@ export class ToolController implements ToolInput {
     const c = this.h.canvas;
     const ray = this.h.cam.ray(e.x, e.y, c.clientWidth, c.clientHeight);
     this.hit = this.h.terrain.pick(ray);
+    // la balise ⚓ : l'icône flotte au-dessus de la rive, le clic qui la vise tombait sur la terre derrière elle (B5, 13 déc. 2026)
+    const bc = this.tool === 'build' && this.kind === 'harbor' ? this.h.beacon?.() : null;
+    if (bc) {
+      const p = new THREE.Vector3(bc.x, bc.pinY, bc.z), t = Math.max(0, p.clone().sub(ray.origin).dot(ray.direction));
+      if (ray.origin.clone().addScaledVector(ray.direction, t).distanceTo(p) < 1.4) this.hit = new THREE.Vector3(bc.x, bc.y, bc.z);
+    }
     this.hitBuilding = this.hit ? this.buildingOnRay(ray, this.hit) : undefined;
   }
 
