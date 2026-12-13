@@ -74,20 +74,20 @@ export const MAHINA_MISSIONS: Record<SwappedId, CivMission> = {
     ],
   },
   stag: {
-    icon: '🐋', title: 'La raie géante du lagon', dest: 'river', sea: true,
-    intro: 'Une raie immense, large comme une pirogue, glisse dans le lagon. Les anciens disent qu’elle porte chance au village qui la prend. La conque sonne.',
+    icon: '🐋', title: 'Nager avec la raie géante', dest: 'river', sea: true,
+    intro: 'Une raie immense, large comme une pirogue, glisse dans le lagon. Les anciens disent qu’elle porte chance au village qu’elle laisse nager près d’elle. La conque sonne.',
     choices: [
       {
-        label: 'La poursuivre en pirogue', text: 'Audacieux : on la rabat vers le récif, puis on plonge l’affronter, harpon au poing.',
-        doing: 'plonge autour de la raie géante, harpons au poing',
-        winText: 'Les chasseurs l’ont encerclée à la nage contre le récif : la raie géante est prise ! On la remorque jusqu’à la pirogue. Sa grande peau séchera à l’entrée de la place.',
-        loseText: 'D’un coup d’aile, la raie géante a filé sous le récif. On a repêché un chasseur blessé, la main entaillée sur le corail.',
+        label: 'L’accompagner en pirogue', text: 'Audacieux : on la suit jusqu’au récif, puis on plonge nager à ses côtés.',
+        doing: 'nage autour de la raie géante, les mains nues',
+        winText: 'Les nageurs ont glissé à ses côtés le long du récif : la raie géante les a laissés l’accompagner, aile contre épaule. Au retour, les anciens peignent son image sur un grand tapa, qu’on tendra à l’entrée de la place.',
+        loseText: 'D’un coup d’aile, la raie géante a filé sous le récif. On a repêché un nageur blessé, la main entaillée sur le corail.',
       },
       {
-        label: 'La guetter au-dessus du corail', text: 'Prudent : on l’attend sans bruit, prêts à plonger.',
-        doing: 'guette la raie géante sans bruit, prêt à plonger',
-        winText: 'Au petit matin, la raie géante est venue glisser sous la pirogue : tous ont plongé d’un coup et l’ont prise. Sa grande peau séchera à l’entrée de la place.',
-        loseText: 'La raie géante a senti la pirogue et s’est éloignée sans hâte. On l’a vue, au moins.',
+        label: 'L’attendre au-dessus du corail', text: 'Prudent : on l’attend sans bruit, prêts à plonger.',
+        doing: 'attend la raie géante sans bruit, prêt à plonger',
+        winText: 'Au petit matin, la raie géante est venue glisser sous la pirogue : tous ont plongé et nagé avec elle jusqu’à la passe. Les anciens peindront son image sur un grand tapa, qu’on tendra à l’entrée de la place.',
+        loseText: 'La raie géante s’est éloignée sans hâte, sans se laisser approcher. On l’a vue, au moins.',
       },
     ],
   },
@@ -440,10 +440,20 @@ export const MAHINA_EVENTS: Record<string, CivEventText> = {
   },
   gaze: {
     title: 'Le regard de la raie géante',
-    text: 'La raie géante remonte au milieu des chasseurs et les fixe. Une lumière pâle l’entoure. Personne n’ose bouger.',
+    text: 'La raie géante remonte au milieu des nageurs et les regarde. Une lumière pâle l’entoure. Personne n’ose bouger.',
     options: [
-      { label: 'Lever le harpon sans bruit', text: 'On a levé le harpon sans un bruit, couchés au fond de la pirogue.' },
-      { label: 'Baisser les harpons et la saluer', text: 'On a baissé les harpons et salué la raie géante. Le village ne parle que de ce moment.' },
+      { label: 'Tendre la main sans bruit', text: 'On a tendu la main sans un bruit, immobiles dans l’eau.' },
+      { label: 'Baisser la tête et la saluer', text: 'On a baissé la tête et salué la raie géante. Le village ne parle que de ce moment.' },
+    ],
+  },
+  // les sources chaudes (mission commune) : des cochons sauvages à la place des cerfs
+  deer: {
+    title: 'Des cochons sauvages à la source',
+    text: 'Une petite bande de cochons sauvages descend se vautrer dans l’eau chaude, sans se soucier de l’équipe.',
+    options: [
+      { label: 'Les regarder en silence', text: 'On a regardé les cochons se vautrer sans faire un bruit : un moment drôle et paisible.' },
+      { label: 'Les chasser pour la viande', text: 'Une chasse rapide : de la viande pour le retour.' },
+      { label: 'Les faire fuir', text: 'Un grand cri, et les cochons ont détalé dans la fougère.' },
     ],
   },
   // dans l'aire du Pouākai et les grottes des îles : des oiseaux de mer qui nichent dans les rochers, pas des chauves-souris
@@ -535,7 +545,7 @@ export function installCivEvents(events: { id: string; options: { bonus?: Effect
 export const MAHINA_PERKS: Record<string, string> = {
   furs: 'plumes de moa : des capes de plumes pour tout le camp',
   dragon: 'le trésor du Pouākai : sa légende court sur toutes les îles',
-  stag: 'la peau et le dard de la raie géante : un trophée à l’entrée de la place',
+  stag: 'le grand tapa de la raie géante : un trophée à l’entrée de la place',
   caravel: 'la pirogue double a tenu la mer : le chantier naval est ouvert',
   seeds: 'boutures de taro : champs +30 %',
   spices: 'les plumes rouges de l’île lointaine parent les fêtes : chaque taverne +2 bien-être',
