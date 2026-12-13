@@ -1733,9 +1733,11 @@ export class UI {
     // (testeur débutant, 26 nov. 2026). Le bouton y mène, au plus près de ce qu'on regarde
     const go = box.querySelector<HTMLButtonElement>('.zoneGo');
     if (go) go.onclick = () => {
-      const c = this.host.cam, at = tl.zoneSpot(c.target.x, c.target.z);
+      // (déjà au centre de la vue : le bouton mène au suivant, pour qu'il ne semble pas sans effet)
+      const c = this.host.cam, near = tl.zoneSpot(c.target.x, c.target.z);
+      const at = near && Math.hypot(near[0] - c.target.x, near[1] - c.target.z) < 1.5 ? tl.zoneSpot(c.target.x, c.target.z, 3) ?? near : near;
       if (!at) { this.toast(tr('Les endroits possibles se cherchent encore, réessayez dans un instant.')); return; }
-      c.goTo(at[0] + 0.5, at[1] + 0.5, Math.max(c.dist, 14));
+      c.goTo(at[0], at[1], Math.max(c.dist, 14));
       this.host.audio.sfxClick();
     };
   }
