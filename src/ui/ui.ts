@@ -1661,7 +1661,9 @@ export class UI {
     const row = $('#dockRow'), menu = $('#dockMain').getBoundingClientRect().width ? $('#dockMain') : row;
     const corner = $('#dockRight').getBoundingClientRect().width ? $('#dockRight') : row;
     placeCard($('#info'), menu, corner, top);
-    placeCard($('#selCard'), menu, corner, top);
+    // (la fiche choisie, souvent longue : elle monte jusqu'aux panneaux du haut qui sont au-dessus d'elle)
+    const above = ['#agePanel', '#resPanel', '#needsBox', '#goalBox', '#hudR', '#ageGo:not([hidden])', '#hudNotes'].map((q) => this.root.querySelector(q));
+    placeCard($('#selCard'), menu, corner, top, [], above);
   }
 
   /** la raison du refus montrée par la fiche (elle se redessine quand le curseur passe sur un endroit refusé pour une autre raison) */
@@ -1854,6 +1856,9 @@ export class UI {
       <div class="acts xacts"><button data-act="move">${hudPic('deplacer', 18)} ${tr('Déplacer')}</button><button data-act="rot">${ic('rotate', 16, 2)} ${tr('Tourner')} <kbd>R</kbd></button><button data-act="del" class="danger xdel" title="${tr('Démolir')}" aria-label="${tr('Démolir')}">${ic('demolish', 17, 2)}</button></div>`;
     box.querySelectorAll<HTMLDetailsElement>('details[data-k]').forEach((x) => { if (opened.includes(x.dataset.k)) x.open = true; });
     box.scrollTop = scroll;
+    // (le choix des recherches vient de s'ouvrir : la fiche défile jusqu'à lui, ses trois choix en vue. Essai des Enfers, 13 déc.
+    // 2026 : en 1024 × 768, seule la première se lisait)
+    if (this.researchShow) { this.researchShow = false; const rp = box.querySelector<HTMLElement>('.research .rpick'); if (rp) box.scrollTop = Math.max(0, box.scrollTop + rp.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + 56); }
     const rl = box.querySelector('.rlist');
     if (rl) rl.scrollTop = listScroll;
     box.classList.add('show');
@@ -1877,7 +1882,7 @@ export class UI {
       else if (act === 'arm') { const why = h.armShip?.() ?? null; if (why !== null) { h.audio.sfxDeny(); if (why) this.toast(why); } this.selKey = ''; }
       else if (act === 'show') { if (h.shows.run?.b.id === b.id) h.shows.goSee(); else { const why = h.shows.launch(b); if (why) { h.audio.sfxDeny(); this.toast(why); } } this.selKey = ''; }
       else if (act?.startsWith('pass:')) { this.choosePassive(act.slice(5) as TradeRes); this.selKey = ''; }
-      else if (act === 'rpick') { h.audio.sfxClick(); this.researchPick = this.researchPick ? null : lineOfKind(b.kind); this.selKey = ''; }
+      else if (act === 'rpick') { h.audio.sfxClick(); this.researchPick = this.researchPick ? null : lineOfKind(b.kind); this.researchShow = !!this.researchPick; this.selKey = ''; }
       else if (act?.startsWith('rgo:')) { if (startResearch(h.world.research, act.slice(4) as ResearchId, h.sim.age)) { h.audio.sfxPlace(); this.researchPick = null; } else h.audio.sfxDeny(); this.selKey = ''; }
       else if (act?.startsWith('route:')) { const why = h.openRoute?.(b.id, act.slice(6) as RouteDest) ?? null; if (why) { h.audio.sfxDeny(); this.toast(why); } this.selKey = ''; }
       else if (act === 'unroute') { h.closeRoute?.(b.id); this.selKey = ''; }
@@ -1927,6 +1932,8 @@ export class UI {
    */
   /** la carte des recherches est ouverte sur la fiche (la lignée de l'école ou du laboratoire) */
   private researchPick: ResearchLine | null = null;
+  /** le choix des recherches vient de s'ouvrir : la fiche défile jusqu'à lui */
+  private researchShow = false;
   /**
    * Les recherches de l'école et du laboratoire sur leur fiche (`sim/research.ts`) : le bouton en or « Choisir une
    * recherche », la petite carte des trois proposées, la barre de celle en cours et les jours qui restent, puis les bonus
