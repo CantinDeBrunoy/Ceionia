@@ -1342,7 +1342,7 @@ export class CommandUI implements ToolInput {
       for (const [z, n] of att) alerts.push({ zone: z, rank: -1, text: tr('Les démons attaquent votre base {zone} : {n}', { zone: zoneOf(z), n: nplural(n, 'démon', 'démons') }) });
       for (let z = 0; z < HELL_ZONES.length; z++) {
         const at = base.next[z];
-        if (at >= 0 && !att.has(z) && f.time >= at - COUNTER_WARN) { const s = Math.max(0, Math.ceil(at - f.time)); alerts.push({ zone: z, rank: s, text: tr('Les démons marchent sur votre base {zone} dans {s} s', { zone: zoneOf(z), s }) }); }
+        if (at >= 0 && !att.has(z) && f.time >= at - COUNTER_WARN && !base.counterHeld(z)) { const s = Math.max(0, Math.ceil(at - f.time)); alerts.push({ zone: z, rank: s, text: tr('Les démons marchent sur votre base {zone} dans {s} s', { zone: zoneOf(z), s }) }); }
       }
       const r = base.reclaim;
       if (r && r.warned) { const s = Math.max(0, Math.ceil(r.at - f.time)); alerts.push({ zone: r.zone, rank: s, text: tr('Les démons vont reprendre {zone} dans {s} s', { zone: zoneThe(r.zone), s }) }); }

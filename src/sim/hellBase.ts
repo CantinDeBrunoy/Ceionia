@@ -183,6 +183,11 @@ export class HellBase {
   ahead(zone: number) { return this.hell.alive('player').some((u) => zoneOfZ(Math.floor(u.z)) > zone); }
   /** Une zone conquise est tenue par nos troupes : sur place, ou plus loin devant (une zone derrière l'armée reste un appui) */
   holds(zone: number) { return this.troopsIn(zone) || this.ahead(zone); }
+  /**
+   * La contre-attaque sur cette base attend : nos troupes se battent plus loin, ou sont toutes à terre. Son heure recule à chaque
+   * pas, et l'alerte se tait (essai des Enfers, 13 déc. 2026 : « dans 45 s » restait figé de longues minutes)
+   */
+  counterHeld(zone: number) { return this.ahead(zone) || this.hell.alive('player').length === 0; }
   /** La base la plus avancée (son camp) */
   front(): HellBuilding | null {
     let best: HellBuilding | null = null;
