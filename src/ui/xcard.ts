@@ -9,9 +9,10 @@ const WANT = 320, MIN_SIDE = 280;
  * - dans la place libre entre le menu et le coin de droite (aide, mini-carte…), son bas sur celui du menu, quand elle y tient ;
  * - sinon au-dessus du coin de droite, calée sur son bord droit ;
  * - au téléphone (≤ 600 px), sur toute la largeur, au-dessus de la barre du bas.
- * `top` est la limite haute (le bas des panneaux du haut) : la carte défile plutôt que de passer dessous
+ * `top` est la limite haute (le bas des panneaux du haut) : la carte défile plutôt que de passer dessous. Avec `above`, elle se
+ * mesure sur ceux de ces panneaux qui sont au-dessus de la carte
  */
-export function placeCard(card: HTMLElement, menu: Element | null, corner: Element | null, top: number, over: (Element | null)[] = []) {
+export function placeCard(card: HTMLElement, menu: Element | null, corner: Element | null, top: number, over: (Element | null)[] = [], above?: (Element | null)[]) {
   if (!menu || !corner) return;
   const m = menu.getBoundingClientRect(), c = corner.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
   if (!m.width || !c.width) return;
@@ -32,6 +33,12 @@ export function placeCard(card: HTMLElement, menu: Element | null, corner: Eleme
     const r = o?.getBoundingClientRect();
     if (!r || !r.width || r.right <= left || r.left >= left + width || r.top >= vh - bottom || r.bottom <= vh - bottom - card.offsetHeight) continue;
     bottom = Math.max(bottom, vh - r.top + 8);
+  }
+  // `above` : les panneaux du haut ; la limite haute n'est que le bas de ceux qui sont au-dessus de la carte (essai des Enfers, 13 déc.
+  // 2026 : en 1024 × 768, la pastille d'objectif, au milieu, bornait la fiche de l'école à droite, et ses recherches ne se lisaient pas)
+  if (above) {
+    top = 8;
+    for (const o of above) { const r = o?.getBoundingClientRect(); if (r && r.height && r.right > left && r.left < left + width) top = Math.max(top, r.bottom + 8); }
   }
   const maxH = Math.max(120, vh - bottom - top - 10);
   const st = card.style, px = (n: number) => `${Math.round(n)}px`;

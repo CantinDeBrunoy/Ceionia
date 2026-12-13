@@ -254,6 +254,8 @@ const DOCK_MIN_KEY = 'ceionia.basReplie';
  * la carte de l'équipe la suit toujours ; Paramètres › Partie rend le suivi d'office
  */
 const FOLLOW_KEY = 'ceionia.suiviEquipe';
+/** La fiche d'un stock ou d'un besoin s'ouvre au survol quand la souris s'arrête ce temps (ms) dessus */
+const PEEK_DELAY = 220;
 export function followOnLaunch() { try { return localStorage.getItem(FOLLOW_KEY) === '1'; } catch { return false; } }
 function setFollowOnLaunch(on: boolean) { try { localStorage.setItem(FOLLOW_KEY, on ? '1' : '0'); } catch { /* sans stockage */ } }
 /** Texte sûr dans un attribut (info-bulle) */
@@ -1661,7 +1663,9 @@ export class UI {
     const row = $('#dockRow'), menu = $('#dockMain').getBoundingClientRect().width ? $('#dockMain') : row;
     const corner = $('#dockRight').getBoundingClientRect().width ? $('#dockRight') : row;
     placeCard($('#info'), menu, corner, top);
-    placeCard($('#selCard'), menu, corner, top);
+    // (la fiche choisie, souvent longue : elle monte jusqu'aux panneaux du haut qui sont au-dessus d'elle)
+    const above = ['#agePanel', '#resPanel', '#needsBox', '#goalBox', '#hudR', '#ageGo:not([hidden])', '#hudNotes'].map((q) => this.root.querySelector(q));
+    placeCard($('#selCard'), menu, corner, top, [], above);
   }
 
   /** la raison du refus montrée par la fiche (elle se redessine quand le curseur passe sur un endroit refusé pour une autre raison) */
@@ -1729,9 +1733,11 @@ export class UI {
     // (testeur débutant, 26 nov. 2026). Le bouton y mène, au plus près de ce qu'on regarde
     const go = box.querySelector<HTMLButtonElement>('.zoneGo');
     if (go) go.onclick = () => {
-      const c = this.host.cam, at = tl.zoneSpot(c.target.x, c.target.z);
+      // (déjà au centre de la vue : le bouton mène au suivant, pour qu'il ne semble pas sans effet)
+      const c = this.host.cam, near = tl.zoneSpot(c.target.x, c.target.z);
+      const at = near && Math.hypot(near[0] - c.target.x, near[1] - c.target.z) < 1.5 ? tl.zoneSpot(c.target.x, c.target.z, 3) ?? near : near;
       if (!at) { this.toast(tr('Les endroits possibles se cherchent encore, réessayez dans un instant.')); return; }
-      c.goTo(at[0] + 0.5, at[1] + 0.5, Math.max(c.dist, 14));
+      c.goTo(at[0], at[1], Math.max(c.dist, 14));
       this.host.audio.sfxClick();
     };
   }
@@ -1854,6 +1860,9 @@ export class UI {
       <div class="acts xacts"><button data-act="move">${hudPic('deplacer', 18)} ${tr('Déplacer')}</button><button data-act="rot">${ic('rotate', 16, 2)} ${tr('Tourner')} <kbd>R</kbd></button><button data-act="del" class="danger xdel" title="${tr('Démolir')}" aria-label="${tr('Démolir')}">${ic('demolish', 17, 2)}</button></div>`;
     box.querySelectorAll<HTMLDetailsElement>('details[data-k]').forEach((x) => { if (opened.includes(x.dataset.k)) x.open = true; });
     box.scrollTop = scroll;
+    // (le choix des recherches vient de s'ouvrir : la fiche défile jusqu'à lui, ses trois choix en vue. Essai des Enfers, 13 déc.
+    // 2026 : en 1024 × 768, seule la première se lisait)
+    if (this.researchShow) { this.researchShow = false; const rp = box.querySelector<HTMLElement>('.research .rpick'); if (rp) box.scrollTop = Math.max(0, box.scrollTop + rp.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + 56); }
     const rl = box.querySelector('.rlist');
     if (rl) rl.scrollTop = listScroll;
     box.classList.add('show');
@@ -1877,7 +1886,7 @@ export class UI {
       else if (act === 'arm') { const why = h.armShip?.() ?? null; if (why !== null) { h.audio.sfxDeny(); if (why) this.toast(why); } this.selKey = ''; }
       else if (act === 'show') { if (h.shows.run?.b.id === b.id) h.shows.goSee(); else { const why = h.shows.launch(b); if (why) { h.audio.sfxDeny(); this.toast(why); } } this.selKey = ''; }
       else if (act?.startsWith('pass:')) { this.choosePassive(act.slice(5) as TradeRes); this.selKey = ''; }
-      else if (act === 'rpick') { h.audio.sfxClick(); this.researchPick = this.researchPick ? null : lineOfKind(b.kind); this.selKey = ''; }
+      else if (act === 'rpick') { h.audio.sfxClick(); this.researchPick = this.researchPick ? null : lineOfKind(b.kind); this.researchShow = !!this.researchPick; this.selKey = ''; }
       else if (act?.startsWith('rgo:')) { if (startResearch(h.world.research, act.slice(4) as ResearchId, h.sim.age)) { h.audio.sfxPlace(); this.researchPick = null; } else h.audio.sfxDeny(); this.selKey = ''; }
       else if (act?.startsWith('route:')) { const why = h.openRoute?.(b.id, act.slice(6) as RouteDest) ?? null; if (why) { h.audio.sfxDeny(); this.toast(why); } this.selKey = ''; }
       else if (act === 'unroute') { h.closeRoute?.(b.id); this.selKey = ''; }
@@ -1927,6 +1936,8 @@ export class UI {
    */
   /** la carte des recherches est ouverte sur la fiche (la lignée de l'école ou du laboratoire) */
   private researchPick: ResearchLine | null = null;
+  /** le choix des recherches vient de s'ouvrir : la fiche défile jusqu'à lui */
+  private researchShow = false;
   /**
    * Les recherches de l'école et du laboratoire sur leur fiche (`sim/research.ts`) : le bouton en or « Choisir une
    * recherche », la petite carte des trois proposées, la barre de celle en cours et les jours qui restent, puis les bonus
@@ -2914,12 +2925,15 @@ export class UI {
   private peekAt(open: () => unknown) {
     clearTimeout(this.peekT);
     if ((this.needOpen || this.resOpen) && !this.peek) return;
-    this.peek = true;
-    open();
-    $('#needInfo').classList.add('hover');
+    // (un outil en main, route ou bâtiment : la souris qui passe sur la barre en visant le terrain juste dessous n'ouvre rien.
+    // Essai des Enfers, 13 déc. 2026 : la fiche « Eau » s'ouvrait sous la souris et avalait le clic du point B de la route.
+    // Sinon, la fiche attend que la souris s'arrête un instant, si aucune n'est déjà ouverte)
+    if (this.host.tools.tool !== 'none') return;
+    const show = () => { this.peek = true; open(); $('#needInfo').classList.add('hover'); };
+    if (this.peek) show(); else this.peekT = window.setTimeout(show, PEEK_DELAY);
   }
   private peekLeave() {
-    if (!this.peek) return;
+    if (!this.peek) { clearTimeout(this.peekT); return; }
     clearTimeout(this.peekT);
     // (un court délai : la souris passe du stock à sa fiche, juste dessous)
     this.peekT = window.setTimeout(() => { if (this.peek) this.closeNeed(); }, 250);
@@ -3191,7 +3205,11 @@ export class UI {
     const notes = $('#hudNotes').getBoundingClientRect(), lr = list.getBoundingClientRect();
     const dm = $('#dockRow').getBoundingClientRect(), sc = $('#selCard').getBoundingClientRect();
     const under = notes.height > 0 && notes.left < lr.right && notes.right > lr.left ? notes.bottom - 2 : 0;
-    list.style.top = `${Math.round(Math.max(hudB, req, under)) + 8}px`;
+    // (dans les Enfers, la frise des zones descend sous la barre du haut : les cartes passent dessous. Essai des Enfers, 13 déc.
+    // 2026 : la première carte, ou celle d'une crue au village, était à moitié cachée. Mesurée à part : `--hudB` place la frise)
+    const fr = this.root.querySelector('#troopBar .tstate.tfcol')?.getBoundingClientRect();
+    const frise = fr && fr.height > 0 && fr.left < lr.right && fr.right > lr.left ? fr.bottom : 0;
+    list.style.top = `${Math.round(Math.max(hudB, req, under, frise)) + 8}px`;
     // le bas du bandeau du haut (une ou deux lignes selon la largeur) : les fiches et les messages se posent dessous
     if (this.root.style.getPropertyValue('--hudB') !== `${hudB}px`) this.root.style.setProperty('--hudB', `${hudB}px`);
     // dans les Enfers, la frise du haut monte au niveau des boutons de droite quand elle tient (les ressources et les besoins y

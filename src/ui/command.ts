@@ -711,8 +711,12 @@ export class CommandUI implements ToolInput {
   private goalHit(x: number, y: number): number | null {
     const g = this.goal, el = this.goalEl, t = this.theater;
     if (!t || t.kind !== 'hell' || !g || g.x === undefined || g.z === undefined || !el.classList.contains('show')) return null;
-    const r = el.querySelector('.hgPin')!.getBoundingClientRect(), c = this.host.canvas.getBoundingClientRect(), px = x + c.left, py = y + c.top;
-    if (px < r.left - 10 || px > r.right + 10 || py < r.top - 10 || py > r.bottom + 14) return null;
+    const c = this.host.canvas.getBoundingClientRect(), px = x + c.left, py = y + c.top;
+    // toute la pastille répond : le 🎯 et sa distance, et au bord de l'écran la flèche dorée au-dessus (essai des Enfers, 13 déc.
+    // 2026 : seul l'encart « NN cases » donnait l'ordre)
+    const hit = (r: DOMRect, pad: number, below: number) => r.width > 0 && px >= r.left - pad && px <= r.right + pad && py >= r.top - pad && py <= r.bottom + below;
+    const arrow = el.classList.contains('edge') ? el.querySelector('.hgArrow')!.getBoundingClientRect() : null;
+    if (!hit(el.querySelector('.hgPin')!.getBoundingClientRect(), 10, 14) && !(arrow && hit(arrow, 8, 8))) return null;
     let best: number | null = null, bd = 4;
     for (const b of t.sim.buildings.values()) {
       if (b.side !== 'hell' || b.down || b.hp <= 0) continue;
@@ -1342,7 +1346,7 @@ export class CommandUI implements ToolInput {
       for (const [z, n] of att) alerts.push({ zone: z, rank: -1, text: tr('Les démons attaquent votre base {zone} : {n}', { zone: zoneOf(z), n: nplural(n, 'démon', 'démons') }) });
       for (let z = 0; z < HELL_ZONES.length; z++) {
         const at = base.next[z];
-        if (at >= 0 && !att.has(z) && f.time >= at - COUNTER_WARN) { const s = Math.max(0, Math.ceil(at - f.time)); alerts.push({ zone: z, rank: s, text: tr('Les démons marchent sur votre base {zone} dans {s} s', { zone: zoneOf(z), s }) }); }
+        if (at >= 0 && !att.has(z) && f.time >= at - COUNTER_WARN && !base.counterHeld(z)) { const s = Math.max(0, Math.ceil(at - f.time)); alerts.push({ zone: z, rank: s, text: tr('Les démons marchent sur votre base {zone} dans {s} s', { zone: zoneOf(z), s }) }); }
       }
       const r = base.reclaim;
       if (r && r.warned) { const s = Math.max(0, Math.ceil(r.at - f.time)); alerts.push({ zone: r.zone, rank: s, text: tr('Les démons vont reprendre {zone} dans {s} s', { zone: zoneThe(r.zone), s }) }); }

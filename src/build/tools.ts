@@ -268,7 +268,8 @@ export class ToolController implements ToolInput {
   /** Un bâtiment en main : à poser, ou ramassé pour le déplacer */
   holding() { return this.tool === 'build' || (this.tool === 'move' && !!this.moveOrigin); }
   /** L'emplacement possible le plus proche de (x, z) pour le bâtiment en main à contrainte de terrain (voir `ZoneHighlight`) */
-  zoneSpot(x: number, z: number) { return this.zones.nearest(x, z); }
+  /** Le centre de l'emplacement possible le plus proche (à `away` cases au moins), et le voile qui s'éclaire */
+  zoneSpot(x: number, z: number, away = 0) { const at = this.zones.nearest(x, z, away); if (at) this.zones.flash(); return at; }
 
   /** Quart de tour du bâtiment en main, à partir de l'orientation affichée ; sinon, du bâtiment sélectionné */
   rotate() {
