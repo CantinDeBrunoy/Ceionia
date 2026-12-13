@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { World, N, GIANT_R } from '../world/world';
-import { giantCenter, giantUphill } from '../world/giantTree';
+import { giantCenter, giantUphill, fallsFrame } from '../world/giantTree';
 import { Simplex } from '../world/noise';
 import { hash2, smoothstep, clamp, lerp } from '../core/rng';
 import { SeasonState } from './season';
 import { addSnow } from './snow';
 import { fernShape } from './treeShapes';
 import { paint, flat, clump, limb, knob } from './giantShapes';
-import { giantFallsGeo, fallsWaterMat, rainbowGeo, SPLASH_U, POOL_U, FALLS_LAP_R, FALLS_LAP_ARC } from './giantFalls';
+import { giantFallsGeo, CLIFF_H, fallsWaterMat, rainbowGeo, SPLASH_U, POOL_U, FALLS_LAP_R, FALLS_LAP_ARC } from './giantFalls';
 import { makeFolk, folkStep, disposeFolk, folkTraits, Folk, FolkPose } from './folk';
 import { makeBeast } from './beasts';
 import { type Civ, currentCiv } from '../civ';
@@ -416,7 +416,7 @@ export class GiantTreeView {
   /** Refait l'arbre si sa place a changé (nouvelle partie, partie chargée) */
   private sync() {
     // (dans une partie mahina, la chute d'eau à la place du camphrier : la clé suit le peuple)
-    const w = this.world, c = giantCenter(w), falls = currentCiv() === 'polynesiens', key = c ? `${w.giant}|${N}|${falls ? 'chute' : 'arbre'}` : '';
+    const w = this.world, c = giantCenter(w), falls = currentCiv() === 'polynesiens', key = c ? `${w.giant}|${N}|${falls ? 'chute' : 'arbre'}|${w.giantFall}` : '';
     if (key === this.key) return;
     this.key = key;
     this.clear();
@@ -429,7 +429,9 @@ export class GiantTreeView {
     this.by = Math.min(lo, w.hAt(this.cx, this.cz));
     // la trouée : du côté le plus dégagé (le plus de cases libres où lancer), toujours la même pour une même place
     // (la chute d'eau : la falaise dos à la montée, s'il y en a une, et la trouée vers l'aval)
-    const up = falls ? giantUphill(w, this.cx, this.cz) : null, down = up && up.rise > 0.4 ? up.a + Math.PI : null;
+    // (la chute née du relief : face à l'aval de sa vallée, `fallsFrame`)
+    const fr = falls ? fallsFrame(w) : null;
+    const up = falls && !fr ? giantUphill(w, this.cx, this.cz) : null, down = fr ? fr.a + Math.PI : up && up.rise > 0.4 ? up.a + Math.PI : null;
     let bestA = 0, bestN = -Infinity;
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * TAU + 0.2;
@@ -439,7 +441,7 @@ export class GiantTreeView {
       if (down !== null) n += 20 * Math.cos(a - down);
       if (n > bestN) { bestN = n; bestA = a; }
     }
-    this.gap = bestA;
+    this.gap = fr ? fr.a + Math.PI : bestA;
     const ground = (x: number, z: number) => w.hAt(this.cx + x, this.cz + z) - this.by;
     const add = (g: THREE.BufferGeometry, m: THREE.Material, pick = false) => {
       const mesh = new THREE.Mesh(g, m);
@@ -449,7 +451,9 @@ export class GiantTreeView {
       return mesh;
     };
     this.tree.position.set(this.cx, this.by, this.cz);
-    if (this.falls) this.buildFalls(ground, add);
+    // (la falaise de la chute née du relief : la hauteur de la marche, du bassin à l'encoche)
+    const born = fr ? { k: clamp((ground(fr.notch[0] - this.cx, fr.notch[1] - this.cz) + 0.05) / CLIFF_H, 0.25, 0.75), side: fr.side, out: fr.out } : null;
+    if (this.falls) this.buildFalls(ground, add, born);
     else this.buildTree(ground, add);
     // Damaris attend dans la trouée ; Captain à ses pieds
     this.dx = this.cx + Math.cos(this.gap) * SPOT_R; this.dz = this.cz + Math.sin(this.gap) * SPOT_R; this.dh = this.yaw(Math.cos(this.gap), Math.sin(this.gap));
@@ -485,8 +489,8 @@ export class GiantTreeView {
    * La chute d'eau des Mahina (`giantFalls.ts`) : falaise et rochers, feuillage (la palette du camphrier), fougères, l'eau
    * animée, l'écume et la bruine au pied, l'arc-en-ciel, les lucioles du soir
    */
-  private buildFalls(ground: (x: number, z: number) => number, add: (g: THREE.BufferGeometry, m: THREE.Material, pick?: boolean) => THREE.Mesh) {
-    const geo = giantFallsGeo(ground, this.gap, this.world.giant % 97);
+  private buildFalls(ground: (x: number, z: number) => number, add: (g: THREE.BufferGeometry, m: THREE.Material, pick?: boolean) => THREE.Mesh, born: { k: number; side: number; out: number } | null) {
+    const geo = giantFallsGeo(ground, this.gap, this.world.giant % 97, false, born);
     this.seatR = geo.seatR;
     const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0 });
     addSnow(rockMat, 0.8);

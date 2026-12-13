@@ -120,6 +120,7 @@ export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PL
   world.highIsle = high;
   world.decorDone = false;
   world.giant = -1;
+  world.giantFall = null;
   world.computeBiomes();
   shapeBiomes(world, seed, plan ? plan.wind : null, v3);
   const canyonFloor = v3 ? carveCanyon(world, seed, mulberry32(seed + 61)) : [];
@@ -189,7 +190,7 @@ export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PL
   if (world.isles?.kind === 'pirates') { deepenCove(world.heights, N, seed, world.isles); world.computeBiomes(); world.markTerrainAll(); septiShore(world, seed, world.isles); world.vegDirty = true; }
   // le grand arbre, une fois tout le reste posé : un coin de prairie dégagé, loin de la place du village (`giantTree.ts`).
   // Pas dans les générateurs d'avant la version 3, continents de référence des tests : le chargement l'y pose.
-  if (v3) placeGiantTree(world);
+  if (v3) placeGiantTree(world, true);
 }
 
 /**

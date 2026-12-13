@@ -308,6 +308,12 @@ export class World {
    */
   giant = -1;
   /**
+   * La chute d'eau des Mahina née du relief (nouvelle partie mahina, 13 déc. 2026) : le cap de l'amont (la vallée d'où vient
+   * la rivière, la falaise lui tourne le dos), en radians. Null : une partie d'avant, la chute garde sa place et son dessin
+   * d'alors, ou le camphrier. Sauvegardé (`giantFall`, en centièmes de radian)
+   */
+  giantFall: number | null = null;
+  /**
    * Cap de l'ouverture des grottes que le joueur a tournées à la pose (case → angle, en radians, voir `caveFrame`) ; une grotte
    * absente d'ici s'ouvre vers le bas de la pente, comme celles de la carte. Sauvegardé (`caveYaw`, absent des anciennes parties)
    */
@@ -2130,6 +2136,8 @@ export class World {
       ...(this.decorDone ? { decor: 1 } : {}),
       // le grand arbre : sa case (absent : pas encore de place, il en cherche une au chargement)
       ...(this.giant >= 0 ? { giant: this.giant } : {}),
+      // la chute d'eau née du relief : le cap de l'amont (absent : une partie d'avant)
+      ...(this.giant >= 0 && this.giantFall !== null ? { giantFall: Math.round(this.giantFall * 100) } : {}),
       // le cap des grottes tournées à la pose (case, angle en centièmes de radian), seulement celles qui existent encore
       ...(this.caveYaw.size ? { caveYaw: [...this.caveYaw].filter(([k]) => this.veg[k] === VEG_CAVE).flatMap(([k, a]) => [k, Math.round(a * 100)]) } : {}),
       // (7e case, pour un pan de rempart : 1 tour forcée, 2 simple pan forcé)
@@ -2310,6 +2318,7 @@ export class World {
     this.decorDone = !!d.decor;
     // (avant `restore`, qui refait les emprises ; absent ou abîmé : il cherche sa place au chargement, `placeGiantTree`)
     this.giant = Number.isInteger(d.giant) && d.giant >= 0 && d.giant < N * N ? d.giant : -1;
+    this.giantFall = this.giant >= 0 && Number.isFinite(d.giantFall) ? d.giantFall / 100 : null;
     // (avant `restore`, qui refait les emprises des grottes d'après leur cap)
     this.caveYaw.clear();
     const cy = Array.isArray(d.caveYaw) ? d.caveYaw : [];

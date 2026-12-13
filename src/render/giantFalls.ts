@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash2, smoothstep, lerp } from '../core/rng';
 import { GIANT_R } from '../world/world';
+import { NOTCH_R } from '../world/giantTree';
 import { fernShape } from './treeShapes';
 import { paint, flat, clump, limb, knob } from './giantShapes';
 
@@ -92,14 +93,17 @@ function ribbon(pts: THREE.Vector3[], widths: number[], side: THREE.Vector3, acr
 /**
  * La chute d'eau, centrée en (0, 0, 0) comme le camphrier ; `ground(x, z)` donne le sol relatif au pied, `gap` l'angle de
  * la trouée (Damaris y joue, la falaise lui tourne le dos). `lake` : elle tombe dans un lac dont l'eau est au niveau du pied
- * (l'île des Septi) : ni bassin de sable, ni trop-plein, ni pierre où s'asseoir ; `pool` n'est plus que l'écume
+ * (l'île des Septi) : ni bassin de sable, ni trop-plein, ni pierre où s'asseoir ; `pool` n'est plus que l'écume.
+ * `born` : la chute née du relief d'une nouvelle partie mahina (`fallsFrame`) : la falaise a la hauteur de la marche de la
+ * vallée (`k`, part de `CLIFF_H`), la rivière d'amont arrive toujours par le bord de l'emprise, le ruisseau part du côté
+ * `side`, à `out` radians de la trouée, et file jusqu'au bord, où le torrent du relief le prend
  */
-export function giantFallsGeo(ground: (x: number, z: number) => number, gap: number, seed = 7, lake = false): FallsGeo {
+export function giantFallsGeo(ground: (x: number, z: number) => number, gap: number, seed = 7, lake = false, born: { k: number; side: number; out: number } | null = null): FallsGeo {
   const rock: THREE.BufferGeometry[] = [], ferns: THREE.BufferGeometry[] = [], falls: THREE.BufferGeometry[] = [];
   const greens: THREE.BufferGeometry[][] = [[], [], [], []];
-  const fx = Math.cos(gap), fz = Math.sin(gap), sx = -fz, sz = fx;
-  /** le point (u en avant vers la trouée, w de côté), à la hauteur y */
-  const at = (u: number, w: number, y = 0) => new THREE.Vector3(u * fx + w * sx, y, u * fz + w * sz);
+  const fx = Math.cos(gap), fz = Math.sin(gap), sx = -fz, sz = fx, mw = born?.side ?? 1;
+  /** le point (u en avant vers la trouée, w de côté, du côté du ruisseau), à la hauteur y */
+  const at = (u: number, w: number, y = 0) => new THREE.Vector3(u * fx + w * mw * sx, y, u * fz + w * mw * sz);
   const gAt = (u: number, w: number, dy = 0) => { const p = at(u, w); p.y = ground(p.x, p.z) + dy; return p; };
   const back = gap + Math.PI;
   const side = new THREE.Vector3(sx, 0, sz);
@@ -115,7 +119,7 @@ export function giantFallsGeo(ground: (x: number, z: number) => number, gap: num
     { r: CLIFF_R + 1.26, k: 0.72 },
     { r: CLIFF_R + 1.52, k: 0.4 },
   ];
-  const hk = lake ? 1 : HILL_K;
+  const hk = lake ? 1 : born ? born.k : HILL_K;
   const topAt = (d: number) => hk * CLIFF_H * (1 - 0.6 * smoothstep(0.45, ARC, Math.abs(d))) - 0.24 * (1 - smoothstep(0.06, 0.2, Math.abs(d)));
   ROWS.forEach((row, ri) => {
     const n = Math.round((2 * ARC * row.r) / 0.34);
@@ -151,10 +155,11 @@ export function giantFallsGeo(ground: (x: number, z: number) => number, gap: num
   const hillPalms: [THREE.Vector3, number, number, number][] = [];
   /** le haut de la rivière, dans l'encoche de la falaise */
   const riverY = topAt(0) - 0.02;
-  if (!lake) {
+  // (la chute née du relief : pas de colline, c'est l'épaulement du vrai relief qui porte la falaise, `carveFalls`)
+  if (!lake && !born) {
     // la colline : un dôme moussu derrière les orgues, qui redescend jusqu'au sol (et s'enfonce dans une vraie pente de l'île),
     // creusé d'une rigole où coule la rivière ; de la jungle et des cocotiers dessus
-    const UC = -2.45, RU = 1.42, RW = 2.5, H = topAt(0) * 1.02, g0 = ground(at(UC, 0).x, at(UC, 0).z);
+    const UC = -2.45, RU = 1.42, RW = 2.5, H = topAt(0) * 1.02, g0 = born ? 0 : ground(at(UC, 0).x, at(UC, 0).z);
     /** la hauteur de la colline à la distance r (0 au sommet, 1 au pied) : un haut arrondi, un pied qui s'étale en pente douce */
     const prof = (r: number) => H * (1 - smoothstep(0.3, 1, r));
     const dome = new THREE.SphereGeometry(1, 28, 7, 0, TAU, 0, Math.PI / 2), pa = dome.attributes.position;
@@ -195,7 +200,7 @@ export function giantFallsGeo(ground: (x: number, z: number) => number, gap: num
     // (adossée à une vraie pente de l'île, elle la descend d'abord : elle suit le sol tant qu'il est plus haut que l'encoche)
     const over = (u: number, w: number, dy: number) => { const p = at(u, w); p.y = lake ? topY + dy : Math.max(topY + dy, ground(p.x, p.z) + 0.05); return p; };
     const pts = [over(-3.2, 0.05, 0.04), over(-2.6, -0.04, 0.02), over(-2.1, 0.02, 0.01), at(lipU - 0.04, 0, topY)], ws = [0.26, 0.32, 0.36, 0.42];
-    if (!lake && ground(at(-3.75, 0).x, at(-3.75, 0).z) + 0.05 > topY + 0.1) { pts.unshift(over(-3.75, -0.06, 0.06)); ws.unshift(0.22); }
+    if (!lake && (born || ground(at(-3.75, 0).x, at(-3.75, 0).z) + 0.05 > topY + 0.1)) { pts.unshift(over(-NOTCH_R, born ? 0 : -0.06, 0.06)); ws.unshift(0.22); }
     falls.push(ribbon(pts, ws, side, 2));
   }
   // le grand voile : il passe la lèvre, s'écarte un peu de la paroi, s'élargit en tombant
@@ -219,8 +224,10 @@ export function giantFallsGeo(ground: (x: number, z: number) => number, gap: num
   }
   // le trop-plein : un ruisseau qui part du bassin vers un côté et se perd entre les pierres
   const brook: THREE.Vector3[] = [], bw: number[] = [];
+  // (la chute née du relief : le ruisseau file jusqu'au bord de l'emprise, où le torrent du relief le prend)
+  const bu = born ? NOTCH_R * Math.cos(born.out) : 0.45, bwEnd = born ? NOTCH_R * Math.sin(born.out) : 2.75;
   for (let k = 0; k <= 7; k++) {
-    const t = k / 7, u = lerp(POOL_U + 0.5, 0.45, t) + 0.12 * Math.sin(t * 7.5), w = lerp(POOL_R - 0.2, 2.75, t);
+    const t = k / 7, u = lerp(POOL_U + 0.5, bu, t) + 0.12 * Math.sin(t * 7.5) * (born ? 1 - t : 1), w = lerp(POOL_R - 0.2, bwEnd, t);
     brook.push(gAt(u, w, 0.035 - 0.01 * t));
     bw.push(lerp(0.28, 0.1, t));
   }
@@ -274,7 +281,7 @@ export function giantFallsGeo(ground: (x: number, z: number) => number, gap: num
     rock.push(paint(flat(new THREE.CylinderGeometry(0.2, 0.24, 0.05, 7).scale(1.2, 1, 0.9).rotateY(gap).translate(p.x, p.y + 0.01, p.z)), (_x, _y, _z, ny) => (ny > 0.5 ? STONE.clone().multiplyScalar(1.15) : STONE)));
   }
   // des galets au bout du ruisseau, où il se perd
-  for (let i = 0; i < (lake ? 0 : 6); i++) {
+  for (let i = 0; i < (lake || born ? 0 : 6); i++) {
     const p = gAt(0.42 + 0.18 * (hash2(i, seed, 141) - 0.5), 2.8 + 0.25 * (hash2(i, seed, 143) - 0.3)), s = 0.06 + 0.06 * hash2(i, seed, 145);
     rock.push(paint(flat(new THREE.IcosahedronGeometry(s, 0).scale(1.3, 0.7, 1).rotateY(i * 2).translate(p.x, p.y + s * 0.25, p.z)), (_x, _y, _z, ny, f) => (ny > 0.5 && hash2(f, i, 147) < 0.6 ? MOSS : STONE)));
   }
@@ -334,25 +341,30 @@ export function giantFallsGeo(ground: (x: number, z: number) => number, gap: num
   for (const [q, h, t, k] of hillPalms) palm(q, h, t, k);
   // fougères arborescentes : de part et d'autre du bassin, et sur la falaise
   const fernSpots: [number, number, number][] = [[-0.6, -2.05, 1.55], [-0.2, 2.15, 1.9], [0.45, -1.75, 1.25], [-1.3, 2.0, 1.4], [-1.25, -2.15, 1.7]];
-  fernSpots.forEach(([u, w, h], i) => treeFern(gAt(u, w, -0.02), h, i));
+  // (la chute née du relief : deux fougères seulement, plus petites, la falaise se voit)
+  fernSpots.forEach(([u, w, h], i) => { if (!born || i === 1 || i === 4) treeFern(gAt(u, w, -0.02), born ? h * 0.75 : h, i); });
   // sur le haut de la falaise : fougères, cocotiers, touffes de feuillage
-  const onTop = (d: number, r: number) => { const a = back + d; return new THREE.Vector3(Math.cos(a) * r, topAt(d) * 0.97, Math.sin(a) * r); };
-  treeFern(onTop(-0.55, CLIFF_R + 0.7), 1.1, 7);
-  treeFern(onTop(0.75, CLIFF_R + 0.8), 0.95, 8);
-  palm(onTop(-0.25, CLIFF_R + 1.1), 1.5, gap - 0.4, 2);
+  const onTop = (d: number, r: number) => { const a = back + d, x = Math.cos(a) * r, z = Math.sin(a) * r; return new THREE.Vector3(x, Math.max(topAt(d) * 0.97, born ? ground(x, z) : -Infinity), z); };
+  if (!born) {
+    treeFern(onTop(-0.55, CLIFF_R + 0.7), 1.1, 7);
+    treeFern(onTop(0.75, CLIFF_R + 0.8), 0.95, 8);
+  }
+  // (la chute née du relief : un bouquet d'arbres sur la falaise la ferait paraître posée là ; la forêt est autour)
+  if (!born) palm(onTop(-0.25, CLIFF_R + 1.1), 1.5, gap - 0.4, 2);
   palm(onTop(0.32, CLIFF_R + 1.2), 1.85, gap + 0.3, 5);
   palm(gAt(-1.0, -2.7, -0.02), 1.7, gap - 1.2, 9);
   for (let i = 0; i < 11; i++) {
     const d = -1.2 + (2.4 * i) / 10 + 0.1 * (hash2(i, seed, 171) - 0.5);
-    if (Math.abs(d) < 0.16) continue;
-    const r = CLIFF_R + 0.75 + 0.6 * hash2(i, seed, 173), p = onTop(d, r), s = 0.42 + 0.25 * hash2(i, seed, 175);
+    if (Math.abs(d) < 0.16 || (born && i % 2)) continue;
+    const r = CLIFF_R + 0.75 + 0.6 * hash2(i, seed, 173), p = onTop(d, r), s = (0.42 + 0.25 * hash2(i, seed, 175)) * (born ? 0.6 : 1);
     const h = hash2(i, seed, 177), slot = h < 0.4 ? 0 : h < 0.7 ? 1 : h < 0.9 ? 2 : 3;
     greens[slot].push(clump(s * 1.15, s * 0.75, p.x, p.y + s * 0.3, p.z, i * 1.7 + seed));
   }
   // des buissons au pied de la falaise, aux bouts de l'arc
   for (const [d, r, s] of [[-1.3, 2.2, 0.45], [1.32, 2.25, 0.5], [-1.05, 3.0, 0.55], [1.1, 3.05, 0.5], [1.5, 1.9, 0.32]] as [number, number, number][]) {
     const a = back + d, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    greens[(Math.round(r * 10) % 4)].push(clump(s * 1.2, s * 0.8, x, ground(x, z) + s * 0.25, z, d * 13 + seed));
+    const k = born ? 0.6 : 1;
+    greens[(Math.round(r * 10) % 4)].push(clump(s * 1.2 * k, s * 0.8 * k, x, ground(x, z) + s * 0.25 * k, z, d * 13 + seed));
   }
 
   // les lianes qui pendent de la falaise, quelques-unes fleuries

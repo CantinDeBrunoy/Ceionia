@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { World, N, VR, VS, SEA, VEG_VOLCANO, VEG_FOREST, VEG_FIELD, VEG_GARDEN } from '../world/world';
+import { World, N, VR, VS, SEA, VEG_VOLCANO, VEG_FOREST, VEG_FIELD, VEG_GARDEN, GIANT_R } from '../world/world';
+import { fallsFrame, fallsFeed, FallsFrame } from '../world/giantTree';
 import { hash2, smoothstep } from '../core/rng';
 import { Puffs } from './particles';
 import { SeasonState } from './season';
@@ -67,6 +68,9 @@ export class Streams {
   lakes: Lake[] = [];
   /** cases que traverse un torrent, et leur version (la voie ferrée les enjambe sur un ponceau) */
   private streamCells = new Set<number>();
+  /** la chute d'eau née du relief, et les sous-sommets de sa rivière d'amont (confluence) */
+  private falls: FallsFrame | null = null;
+  private feedAt = new Set<number>();
   version = 0;
   covers(k: number) { return this.streamCells.has(k); }
 
@@ -231,6 +235,15 @@ export class Streams {
     const volcanoes: [number, number, number][] = [];
     for (let k = 0; k < N * N; k++) if (w.veg[k] === VEG_VOLCANO) { const f = w.volcanoFrame(k % N, Math.floor(k / N)); volcanoes.push([f.x, f.z, f.r]); }
     const starts: number[] = this.lakes.map((l) => l.outlet).filter((o) => o >= 0);
+    // la chute d'eau née du relief (`world/giantTree.ts`) : sa rivière d'amont descend la vallée jusqu'à l'encoche, les autres
+    // torrents s'arrêtent à la chute ou se jettent dans cette rivière, et un torrent part du bout du ruisseau de son bassin
+    const fr = fallsFrame(w), feed = fr ? fallsFeed(w, fr) : [];
+    this.falls = fr;
+    this.feedAt = new Set();
+    const sub = ([x, z]: [number, number]) => Math.round(z * VR) * VS + Math.round(x * VR);
+    for (const p of feed) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) this.feedAt.add(sub(p) + dz * VS + dx);
+    if (fr) starts.unshift(sub(fr.outlet));
+    if (feed.length) starts.push(sub(feed[0]));
     /** lac d'où part chaque torrent (déversoir), -1 pour une source de montagne */
     const from = new Map(this.lakes.map((l, li) => [l.outlet, li]));
     const cand: number[] = [];
@@ -251,7 +264,7 @@ export class Streams {
     yield;
     const geos: THREE.BufferGeometry[] = [], sprays: Spray[] = [], samples: number[] = [], paths: [number, number][][] = [];
     for (const [si, s] of starts.entries()) {
-      const path = this.trace(s, inLake, from.get(s) ?? -1);
+      const path = feed.length && s === sub(feed[0]) ? smoothPath(feed) : this.trace(s, inLake, fr && s === sub(fr.outlet) ? OUTLET : from.get(s) ?? -1);
       if (path) { geos.push(this.ribbon(path, sprays, samples)); paths.push(path); }
       if (si % 3 === 2) yield;
     }
@@ -328,12 +341,16 @@ export class Streams {
   private trace(start: number, inLake: Int32Array, own: number): [number, number][] | null {
     const w = this.world, vis = w.vis, pts: [number, number][] = [];
     let i = start, steps = 0;
+    const fr = this.falls;
     while (steps++ < VS) {
       const x = i % VS, z = (i / VS) | 0;
       pts.push([x / VR, z / VR]);
       if (vis[i] <= SEA + 0.02 || (inLake[i] >= 0 && inLake[i] !== own) || w.ravine[i] > 0.3) break;
       const k = Math.min(N - 1, Math.floor(z / VR)) * N + Math.min(N - 1, Math.floor(x / VR));
       if (w.occ[k]) { pts.pop(); break; }
+      // (la chute d'eau : un torrent s'y arrête, sauf celui qui part de son bassin ; il se jette dans sa rivière d'amont)
+      if (fr && own !== OUTLET && pts.length > 1 && Math.hypot(x / VR - fr.cx, z / VR - fr.cz) < GIANT_R + 0.3) { pts.pop(); break; }
+      if (pts.length > 4 && this.feedAt.has(i)) break;
       // plus grande pente du relief rempli ; sur un replat (petite cuvette sans lac), on le traverse jusqu'à sa sortie
       const f = this.filled;
       let best = -1, bd = 1e-5;
@@ -342,6 +359,8 @@ export class Streams {
           const nx = x + dx, nz = z + dz;
           if ((!dx && !dz) || nx < 0 || nz < 0 || nx >= VS || nz >= VS) continue;
           const j = nz * VS + nx, drop = (f[i] - f[j]) / Math.hypot(dx, dz);
+          // (le torrent qui sort du bassin de la chute ne revient pas sur elle)
+          if (own === OUTLET && fr && Math.hypot(nx / VR - fr.cx, nz / VR - fr.cz) < GIANT_R + 0.3) continue;
           // le torrent qui sort d'un lac n'y retombe pas
           if (drop > bd && (own < 0 || inLake[j] !== own)) { bd = drop; best = j; }
         }
@@ -356,31 +375,7 @@ export class Streams {
     // trop court, ou perdu dans un creux sans eau
     const end = pts[pts.length - 1];
     if (pts.length < 10 || (w.hAt(end[0], end[1]) > SEA + 0.05 && inLake[i] < 0 && pts.length < 24)) return null;
-    // marches de la grille effacées, segments longs recoupés (un virage s'arrondit sur une case environ),
-    // puis lissage (Chaikin) et rééchantillonnage régulier
-    let p: [number, number][] = [];
-    const s = simplify(pts, 0.3);
-    for (let a = 0; a < s.length - 1; a++) {
-      const [x0, z0] = s[a], [x1, z1] = s[a + 1], cut = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 3);
-      for (let t = 0; t < cut; t++) p.push([x0 + ((x1 - x0) * t) / cut, z0 + ((z1 - z0) * t) / cut]);
-    }
-    p.push(s[s.length - 1]);
-    for (let it = 0; it < 4; it++) {
-      const q: [number, number][] = [p[0]];
-      for (let a = 0; a < p.length - 1; a++) {
-        const [x0, z0] = p[a], [x1, z1] = p[a + 1];
-        q.push([x0 * 0.75 + x1 * 0.25, z0 * 0.75 + z1 * 0.25], [x0 * 0.25 + x1 * 0.75, z0 * 0.25 + z1 * 0.75]);
-      }
-      q.push(p[p.length - 1]);
-      p = q;
-    }
-    const out: [number, number][] = [p[0]];
-    let acc = 0;
-    for (let a = 1; a < p.length; a++) {
-      acc += Math.hypot(p[a][0] - p[a - 1][0], p[a][1] - p[a - 1][1]);
-      if (acc >= 0.25) { out.push(p[a]); acc = 0; }
-    }
-    return out;
+    return smoothPath(pts);
   }
 
   /** Ruban drapé sur le relief, qui s'élargit vers l'aval ; écume et embruns là où il plonge */
@@ -419,6 +414,39 @@ export class Streams {
 }
 
 /** Assemble les rubans (mêmes attributs) en une seule géométrie */
+/**
+ * Tracé d'un torrent lissé : marches de la grille effacées, segments longs recoupés (un virage s'arrondit sur une case
+ * environ), puis lissage (Chaikin) et rééchantillonnage régulier
+ */
+/** `trace` : le torrent qui part du bassin de la chute d'eau (pas un lac) */
+const OUTLET = -3;
+
+function smoothPath(pts: [number, number][]): [number, number][] {
+  let p: [number, number][] = [];
+  const s = simplify(pts, 0.3);
+  for (let a = 0; a < s.length - 1; a++) {
+    const [x0, z0] = s[a], [x1, z1] = s[a + 1], cut = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 3);
+    for (let t = 0; t < cut; t++) p.push([x0 + ((x1 - x0) * t) / cut, z0 + ((z1 - z0) * t) / cut]);
+  }
+  p.push(s[s.length - 1]);
+  for (let it = 0; it < 4; it++) {
+    const q: [number, number][] = [p[0]];
+    for (let a = 0; a < p.length - 1; a++) {
+      const [x0, z0] = p[a], [x1, z1] = p[a + 1];
+      q.push([x0 * 0.75 + x1 * 0.25, z0 * 0.75 + z1 * 0.25], [x0 * 0.25 + x1 * 0.75, z0 * 0.25 + z1 * 0.75]);
+    }
+    q.push(p[p.length - 1]);
+    p = q;
+  }
+  const out: [number, number][] = [p[0]];
+  let acc = 0;
+  for (let a = 1; a < p.length; a++) {
+    acc += Math.hypot(p[a][0] - p[a - 1][0], p[a][1] - p[a - 1][1]);
+    if (acc >= 0.25) { out.push(p[a]); acc = 0; }
+  }
+  return out;
+}
+
 function mergeRibbons(list: THREE.BufferGeometry[]) {
   const names = ['position', 'normal', 'aAlong', 'aSide', 'aSteep'];
   let nv = 0, ni = 0;

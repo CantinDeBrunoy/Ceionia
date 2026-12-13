@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { World, N, setMapSize, VEG_FOREST, VEG_GIANT, GIANT_R, BIOME_TEMPERATE, BIOME_TAIGA } from '../src/world/world';
 import { newWorld } from '../src/world/mapgen';
 import { GEN } from '../src/world/continent';
-import { placeGiantTree, villageHome, giantCenter, giantUphill, GIANT_FAR } from '../src/world/giantTree';
+import { placeGiantTree, villageHome, giantCenter, GIANT_FAR, fallsFrame, fallsFeed, NOTCH_R } from '../src/world/giantTree';
+import { Streams } from '../src/render/streams';
 import { HIGH_ISLE } from '../src/world/highIsland';
 import { sculpt } from '../src/world/terraform';
 import { KINDS } from '../src/build/catalog';
@@ -185,14 +186,57 @@ describe('la chute d’eau des Mahina, à la place du grand camphrier', () => {
     } finally { setCiv('europe'); }
   });
 
-  it('sur l’île de lagon, elle s’adosse à une pente de l’île (retour n° 12)', () => {
-    setMapSize(192);
-    for (const seed of [7, 555]) {
+  it('dans une nouvelle partie mahina, elle naît d’une vallée : une marche, la rivière d’amont, le torrent du bassin (retour n° 22)', () => {
+    // (le document que réclament les nuages d'embruns des torrents)
+    (globalThis as { document?: unknown }).document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, fillStyle: '' }) }) };
+    expect(NOTCH_R).toBeCloseTo(GIANT_R + 0.45);
+    for (const seed of [555, 123]) {
+      setMapSize(192);
       const w = new World();
       newWorld(w, 3, seed, GEN, 'lagon', false, HIGH_ISLE);
-      const [cx, cz] = giantCenter(w)!;
-      expect(giantUphill(w, cx, cz).rise).toBeGreaterThan(0.4);
+      w.updateVis();
+      const f = fallsFrame(w)!;
+      expect(f).not.toBeNull();
+      // la marche : l'encoche plus haute que le bassin
+      expect(w.hAt(...f.notch) - w.hAt(f.cx, f.cz)).toBeGreaterThan(0.8);
+      // la rivière d'amont descend jusqu'à l'encoche
+      const feed = fallsFeed(w, f);
+      expect(feed.length).toBeGreaterThan(8);
+      expect(feed[feed.length - 1]).toEqual(f.notch);
+      expect(w.hAt(...feed[0])).toBeGreaterThan(w.hAt(...f.notch));
+      // le torrent qui part du bout du ruisseau, et aucun torrent sur la chute
+      const st = new Streams(w, null) as unknown as { steps(): Generator<void>; covers(k: number): boolean };
+      for (const _ of st.steps()) { /* d'un coup */ }
+      let out = 0, over = 0;
+      for (let z = -6; z <= 6; z++)
+        for (let x = -6; x <= 6; x++) {
+          const cx = Math.floor(f.outlet[0]) + x, cz = Math.floor(f.outlet[1]) + z, d = Math.hypot(cx + 0.5 - f.cx, cz + 0.5 - f.cz);
+          if (!st.covers(cz * N + cx)) continue;
+          if (d > NOTCH_R + 1.5) out++;
+          if (d < GIANT_R - 1) over++;
+        }
+      expect(out).toBeGreaterThan(2);
+      expect(over).toBe(0);
+      // la sauvegarde garde le cap de l'amont ; une partie d'avant n'en a pas
+      const d = JSON.parse(JSON.stringify(w.toJSON()));
+      const w2 = new World();
+      w2.fromJSON(d);
+      expect(w2.giantFall).toBeCloseTo(w.giantFall!, 2);
+      delete d.giantFall;
+      w2.fromJSON(d);
+      expect(w2.giantFall).toBeNull();
+      expect(fallsFrame(w2)).toBeNull();
     }
+  }, 60000);
+
+  it('la chute née du relief tient dans l’emprise, sans colline, son ruisseau jusqu’au bord', () => {
+    const f = giantFallsGeo(() => 0, 0.4, 7, false, { k: 0.5, side: -1, out: 0.8 });
+    for (const g of [f.rock, f.falls, f.ferns, ...f.greens]) {
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) expect(Math.hypot(p.getX(i), p.getZ(i))).toBeLessThanOrEqual(GIANT_R + 0.6);
+    }
+    f.falls.computeBoundingBox();
+    expect(f.falls.boundingBox!.max.y).toBeLessThan(CLIFF_H * 0.5 + 0.2);
   });
 
   it('elle tient dans l’emprise, plus légère que le camphrier, et le bassin laisse la place de Damaris', () => {
