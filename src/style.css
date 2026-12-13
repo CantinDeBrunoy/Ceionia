@@ -1922,6 +1922,10 @@ body.hell #bossBar { top: calc(var(--hudB, 82px) + 70px); }
 .kwRewards li { display: flex; gap: 8px; align-items: flex-start; padding: 7px 9px; border-radius: 10px; background: var(--accent-soft); font-size: 12.5px; line-height: 1.35; color: var(--ink); }
 .kwRewards b { font-size: 16px; line-height: 1.1; }
 @media (max-width: 560px) { .kwRewards { grid-template-columns: 1fr; } }
+/* (essai des Enfers, 13 déc. 2026 : en 1280 × 720, « Retour au village » et « Continuer » passaient sous le bord. Sur un écran bas,
+   l'image se resserre, et les deux boutons restent collés au bas de la fenêtre) */
+@media (max-height: 760px) { .kingdomWin .victoryCard canvas { max-height: 21vh; object-fit: cover; } .kingdomWin .victoryCard h2 { margin-top: 10px; } }
+.kingdomWin .victoryCard > .row { position: sticky; bottom: -20px; margin: 0 -22px -20px; padding: 10px 22px 16px; background: inherit; }
 /* les aides du volet militaire : une petite bulle, deux lignes au plus, cliquable */
 #warTip { position: absolute; top: calc(var(--hudB, 82px) + 12px); right: 12px; z-index: 9; width: min(400px, calc(100vw - 24px)); padding: 10px 32px 8px 14px; cursor: pointer; border: 2px solid #fff7e8; border-radius: 20px; background: linear-gradient(180deg, #fcf6ee 0%, #f8ecdf 55%, #f4e3d2 100%); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 0 0 1.5px rgba(238, 190, 112, 0.75), 0 0 22px rgba(255, 196, 110, 0.4), 0 12px 28px rgba(40, 30, 70, 0.24); animation: rise 0.2s ease-out; }
 #warTip[hidden] { display: none; }

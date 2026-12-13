@@ -4657,6 +4657,9 @@ class Game implements UIHost {
     // la surface ne s'anime que lorsqu'on la regarde
     if (hv) {
       // la vue suit les troupes envoyées ; le marqueur d'objectif
+      // (un bâtiment de la base en main : la vue cesse de suivre, sinon le sol glissait sous la souris et la pose tombait dans
+      // la zone d'après. Essai des Enfers, 13 déc. 2026)
+      if (this.hellFollow && this.command.placing) this.hellFollow = false;
       const fp = this.hellFollow ? this.command.followPoint() : null;
       if (fp && Math.hypot(fp[0] - this.cam.target.x, fp[1] - this.cam.target.z) > 2.5) this.cam.glide(fp[0], fp[1]);
       this.command.frame();

@@ -3191,7 +3191,11 @@ export class UI {
     const notes = $('#hudNotes').getBoundingClientRect(), lr = list.getBoundingClientRect();
     const dm = $('#dockRow').getBoundingClientRect(), sc = $('#selCard').getBoundingClientRect();
     const under = notes.height > 0 && notes.left < lr.right && notes.right > lr.left ? notes.bottom - 2 : 0;
-    list.style.top = `${Math.round(Math.max(hudB, req, under)) + 8}px`;
+    // (dans les Enfers, la frise des zones descend sous la barre du haut : les cartes passent dessous. Essai des Enfers, 13 déc.
+    // 2026 : la première carte, ou celle d'une crue au village, était à moitié cachée. Mesurée à part : `--hudB` place la frise)
+    const fr = this.root.querySelector('#troopBar .tstate.tfcol')?.getBoundingClientRect();
+    const frise = fr && fr.height > 0 && fr.left < lr.right && fr.right > lr.left ? fr.bottom : 0;
+    list.style.top = `${Math.round(Math.max(hudB, req, under, frise)) + 8}px`;
     // le bas du bandeau du haut (une ou deux lignes selon la largeur) : les fiches et les messages se posent dessous
     if (this.root.style.getPropertyValue('--hudB') !== `${hudB}px`) this.root.style.setProperty('--hudB', `${hudB}px`);
     // dans les Enfers, la frise du haut monte au niveau des boutons de droite quand elle tient (les ressources et les besoins y
