@@ -1177,7 +1177,7 @@ class Game implements UIHost {
       away: () => this.mode !== 'surface' || !!this.isleCmd,
     }) });
     // un chapitre fini dit déjà ce que disaient les aides militaires du même moment : elles ne se répètent pas
-    this.tutorial.onChapterEnd = (id, done) => { if (id === 'rail' || id === 'school' || id === 'power') this.railPin = null; if (done) for (const t of (id === 'pve' ? ['isle', 'orders'] : ['hell']) as WarTipId[]) this.warTips.markSeen(t); };
+    this.tutorial.onChapterEnd = (id, done) => { if (id === 'rail' || id === 'school' || id === 'power') this.railPin = null; if (id === 'rail') this.trainCam = null; if (done) for (const t of (id === 'pve' ? ['isle', 'orders'] : ['hell']) as WarTipId[]) this.warTips.markSeen(t); };
     // les aides du volet militaire (bulles facultatives, au moment utile)
     this.warTips = new WarTips({
       root: this.ui.root, state: () => this.warTipState(), click: () => audio.sfxClick(), hideHelp: () => this.ui.setHelp(false),
@@ -4050,7 +4050,9 @@ class Game implements UIHost {
   private placeRailPin() {
     let el = this.railPinEl;
     const b = this.railPin === null ? undefined : this.world.buildings.get(this.railPin);
-    const on = !!b && (this.tutorial.chapterOn === 'rail' || this.tutorial.chapterOn === 'school' || this.tutorial.chapterOn === 'power') && this.tutorial.active && this.mode === 'surface' && !this.isleCmd;
+    const on = !!b && (this.tutorial.chapterOn === 'rail' || this.tutorial.chapterOn === 'school' || this.tutorial.chapterOn === 'power') && this.tutorial.active && this.mode === 'surface' && !this.isleCmd
+      // (caché sous une fenêtre ouverte, comme la bulle : il flottait sur le récit du mammouth, essai des Enfers B1)
+      && !this.ui.root.querySelector('.overlay');
     if (!on && !el) return;
     if (!el) {
       el = this.railPinEl = document.createElement('div');

@@ -1019,7 +1019,10 @@ export class Tutorial {
     const blocks: Block[] = [
       // (la frise du front des Enfers aussi : la bulle de « Où attaquer » couvrait le portail et la première zone, testeur du
       // 26 nov. 2026)
-      ...rects('#needInfo, #census, #selCard, #info, .expCard, #agePanel.open #ageReq, .overlay > .modal, #agePanel, #resPanel, #needsBox, #goalBox, #hudR, #msg, #railEdit.show, .tfrise, ' + DOCK).map((b) => ({ r: b, k: 1 })),
+      ...rects('#needInfo, #census, #selCard, #info, .expCard, #agePanel.open #ageReq, .overlay > .modal, #agePanel, #resPanel, #needsBox, #goalBox, #hudR, #msg, #railEdit.show, .tfrise, #troopBar .tmenu, #troopBar .ttool, ' + DOCK).map((b) => ({ r: b, k: 1 })),
+      // les boutons d'une fenêtre ouverte (les cartes d'expédition, les façons de partir) : la bulle ne les couvre pas, quitte à
+      // couvrir un texte (en 1024 × 768 elle cachait « Envoyer une équipe » et la façon la plus risquée, essai des Enfers B3)
+      ...rects('.overlay button, .overlay .choice, .overlay [data-send]').map((b) => ({ r: b, k: 6 })),
     ];
     // la marque dorée du prologue au sol, que le joueur doit voir pour y poser son bâtiment, et le feu de camp déjà posé, le
     // cœur du campement (en 1024 × 768, la bulle le couvrait à moitié, essai du 9 déc. 2026)
@@ -1040,6 +1043,9 @@ export class Tutorial {
       { x: W - w - 12, y: hudB, side: '' }, { x: 12, y: hudB, side: '' },
       { x: 12, y: dockT - h, side: '' }, { x: W - w - 12, y: dockT - h, side: '' },
     ];
+    // fenêtre ouverte : toutes les places de l'écran, de 48 px en 48 px (les côtés de l'élément et les coins ne suffisent plus
+    // quand la fenêtre couvre presque tout)
+    if (this.ui.root.querySelector('.overlay')) for (let y = 8; y <= H - h - 8; y += 48) for (let x = 8; x <= W - w - 8; x += 48) fixed.push({ x, y, side: '' });
     if (!seen) {
       const p = bestSpot(W, H, w, h, null, blocks, fixed);
       box.style.left = `${p.x}px`; box.style.top = `${p.y}px`;
