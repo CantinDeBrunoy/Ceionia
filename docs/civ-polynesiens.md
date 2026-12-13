@@ -242,7 +242,8 @@ Pour que les derniers âges ne redeviennent pas européens :
 | lab | — | — | — | P | C | P | vague 10 |
 | alpine, watertower | — | — | — | P | P | P | 3 : vague 10, 4 et 5 : vague 13 |
 | apiary, oilwell, refinery, carworks, observatory, airport, heliport, powerplant, racetrack, aerodrome, stadium, football, basket, tennis, waterpark, funfair, circus, zoo, vfarm, fusion, concord, hedge, flowerbed, coralpool | C | C | C | C | C | C | aux âges où ils existent (tri de la vague 10 en section 10) ; carworks 3 à 5, refinery 3 à 5, concord 2 à 5 : vague 13 |
-| spaceport, frontTower, frontInfirmary, fort, battery, frontForge, garrison, milHospital, soldierClub, garrisonHouse, milHeliport, radar, allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, dispensary, researchCenter, gamesSite | Z | | | | | | chez l'allié ou le rival : inchangés (les bâtiments militaires de la tête de pont prennent la palette) |
+| frontTower, frontInfirmary, fort, battery, frontForge, garrison, milHospital, soldierClub, garrisonHouse, milHeliport, radar | — | — | P | P | P | P | vague 16 (13 déc. 2026, bug B8 de l'essai pirates) : la tête de pont « comme le village », aux âges où chacun existe. La tour reprend la tour de guet du village (2, 3, 5), la sienne de béton au Moderne. Le fort ancien resté en 3 × 3 garde le modèle européen recoloré |
+| spaceport, allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, dispensary, researchCenter, gamesSite | Z | | | | | | chez l'allié : son style. Sur l'île des pirates, la concession se bâtit à la septi (`setConcessionSepti`, voir [histoire-pirates-mahina.md](histoire-pirates-mahina.md)) |
 
 Bilan : environ **123 modèles propres** et **9 repris** sur 393 paires avant la vague 10, qui en ajoute 50 propres et 6 repris. Le reste est recoloré ou garde le style de sa zone. À 15 à 20 modèles par vague, **8 vagues**.
 
@@ -407,6 +408,9 @@ Vague 13, le commun encore recoloré, **faite le 11 déc. 2026** (22 modèles, `
 | 11. La carte des Mahina | une île de lagon pour les parties mahina | faite (11 déc. 2026) |
 | 12. Les expéditions des Mahina | les cinq expéditions remplacées (section 10, « Expéditions ») | faite (11 déc. 2026) |
 | 13. Le commun encore recoloré | carworks 3-5, refinery 3-5, concord 2-5, mine 2, harbor 4, lighthouse 4, wall 4, gate 4, embassy 4, barracks 5, alpine 4-5, watertower 4-5, statue 4 | 22 |
+
+### Vague 16 : la tête de pont (13 déc. 2026)
+Bug B8 de l'essai pirates : sur l'île des Écumeurs, la tête de pont restait européenne (fort en étoile, tour de pierre). Variante A de la planche, choisie par l'auteur : **comme le village**. Le camp prend les matières du village à chaque âge : le pā (maison à pignon, palissade de pieux, guerriers en pagne rouge) aux Grands Voyages, la chaux de corail et la tôle peinte à la Vapeur, le béton en coque, le bois lamellé et les sacs de sable aux Lagons, la nacre sur pilotis et le néon violet aux Cités-Récifs. Murs bas arrondis, tours rondes, jamais de pointes en étoile. Soldats en vareuse bleu de nuit, comme à la caserne du village. Paires : `src/civ-mahina/vague16.ts`, dessins : `render/models/mahina/vague16.ts` (pièces communes : `hall`, `ward`, `gun`, `soldier`, `drill`, `careSign`, `stores`). Le radar et le rotor de l'hélicoptère tournent : `MahinaKit.turn` (facultatif). La tour du front reprend la tour de guet du village aux âges 2, 3 et 5. Le fort n'est dessiné qu'en 6 × 6. Le camp de plage de la campagne (`render/rivalCamp.ts`) reste le pā de la base mahina après les Grands Voyages (`MAHINA_BASE_MAX`), au lieu du camp européen.
 
 ## 10. Ce qui n'est pas un bâtiment (et sa vague)
 

@@ -77,7 +77,7 @@ function fins(F: Fr, u: number, v: number, w: number, len: number, h: number, n:
 }
 
 /** Bande de vitres bleu de nuit qui luit et sa traverse d'acier (le long de x, face +z) */
-function glassBand(F: Fr, u: number, v: number, w: number, len: number, h: number, ry = 0, mull = true) {
+export function glassBand(F: Fr, u: number, v: number, w: number, len: number, h: number, ry = 0, mull = true) {
   const G = F.sub(u, v, w, ry);
   G.box(len, h, 0.008, 0, 0, 0, P4.glass, 0, true);
   G.box(len + 0.01, 0.01, 0.014, 0, h, 0, P4.steel);
@@ -88,7 +88,7 @@ function glassBand(F: Fr, u: number, v: number, w: number, len: number, h: numbe
 function solarAt(F: Fr, u: number, v: number, w: number, n: number, wd = 0.14, d = 0.1) { const [x, z] = F.at(u, w); K.solar(F.p, x, F.y + v, z, n, wd, d); }
 
 /** Corps de béton blanc du Moderne sur son socle de basalte : bandeau du pied, bandes de vitres, frise de tapa sous l'acrotère. Rend le repère du dessus */
-function concreteBlock(F: Fr, u: number, w: number, wd: number, d: number, h: number, o: { floors?: number; frieze?: boolean; door?: number; side?: boolean } = {}) {
+export function concreteBlock(F: Fr, u: number, w: number, wd: number, d: number, h: number, o: { floors?: number; frieze?: boolean; door?: number; side?: boolean } = {}) {
   const G = F.sub(u, 0, w), fl = o.floors ?? 1, fh = h / fl;
   G.box(wd + 0.04, 0.04, d + 0.04, 0, 0, 0, P0.basalt);
   G.box(wd, h, d, 0, 0.04, 0, P4.concrete);
@@ -118,12 +118,12 @@ function oilStains(F: Fr, seed: number, n: number, half: number, y = 0.019) {
 }
 
 /** Pile de pneus */
-function tires(F: Fr, u: number, w: number, n = 3) {
+export function tires(F: Fr, u: number, w: number, n = 3) {
   for (let k = 0; k < n; k++) F.add(new THREE.TorusGeometry(0.026, 0.011, 4, 8).rotateX(PI / 2), u, 0.012 + k * 0.022, w, TIRE);
 }
 
 /** Conteneur de tôle à nervures (le long de x), ses portes au bout */
-function container(F: Fr, u: number, v: number, w: number, c: number, ry = 0, len = 0.26) {
+export function container(F: Fr, u: number, v: number, w: number, c: number, ry = 0, len = 0.26) {
   const G = F.sub(u, v, w, ry);
   G.box(len, 0.1, 0.1, 0, 0, 0, c);
   G.box(len + 0.004, 0.012, 0.104, 0, 0.07, 0, dark(c, 0.8));

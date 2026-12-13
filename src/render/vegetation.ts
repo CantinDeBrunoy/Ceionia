@@ -362,6 +362,11 @@ export class VegView {
    * Sur la carte de l'archipel, seulement dans le cadre de l'île principale
    */
   private lagon = false;
+  /**
+   * L'île des Écumeurs (carte de l'île des pirates) : son centre et son rayon, où pousse une végétation à elle, sèche et
+   * clairsemée (cocotiers, pandanus, arbres morts gris), choisie par l'auteur le 13 déc. 2026 (variante B)
+   */
+  private pirate: { x: number; z: number; r: number } | null = null;
   private basaltCol = new THREE.Color();
   private pandanus: Species[] = [];
   private breadfruit: Species[] = [];
@@ -522,7 +527,9 @@ export class VegView {
     this.palms = keep([species('palm', 1.3, /^$/, palmMat, palmMat), species('palm2', 1.6, /^$/, palmMat, palmMat), species('palm3', 1.25, /^$/, palmMat, palmMat)]);
     // les essences du lagon, seulement sur sa carte (rien de plus à préparer pour une partie européenne)
     this.lagon = world.carte === 'lagon';
-    if (this.lagon) {
+    const pq = world.isles?.rivals.find((q) => q.cove);
+    this.pirate = pq ? { x: pq.x, z: pq.z, r: pq.r * 1.25 } : null;
+    if (this.lagon || this.pirate) {
       const tropMat = soft(true);
       addWind(tropMat, this.uTime, 0.035);
       const sp = (t: { green: THREE.BufferGeometry; wood: THREE.BufferGeometry; top: number }): Species => ({ layer: layer([{ geo: t.green, mat: tropMat }, { geo: t.wood, mat: wood }], { lod: true }), height: t.top });
@@ -1009,6 +1016,21 @@ export class VegView {
   /** La case est-elle sur l'île de lagon des Mahina (sur la carte de l'archipel : dans le cadre de l'île principale) */
   private lagonAt(cx: number, cz: number) { return this.lagon && this.world.inMain(cx, cz); }
 
+  /** La case est-elle sur l'île des Écumeurs (hors de l'île principale) */
+  private pirateAt(cx: number, cz: number) { const q = this.pirate; return !!q && Math.hypot(cx + 0.5 - q.x, cz + 0.5 - q.z) < q.r && !this.world.inMain(cx, cz); }
+
+  /**
+   * L'essence d'un arbre de l'île des Écumeurs, et son échelle (null : pas d'arbre ici, l'île est clairsemée) : arbres morts
+   * gris, cocotiers, pandanus. `h`, `hv` : deux tirages de la place
+   */
+  private pirateTree(h: number, hv: number): [Species, number, number] | null {
+    const pick = (list: Species[]) => list[Math.floor(hv * list.length) % list.length];
+    if (h < 0.24 && this.deadTrees.length) return [this.deadTrees[0], 0.85 + hv * 0.3, 0xa8a49c];
+    if (h < 0.6 && this.palms.length) return [pick(this.palms), 0.9, 0];
+    if (this.pandanus.length) return [pick(this.pandanus), 0.85, 0];
+    return null;
+  }
+
   /**
    * L'essence d'un arbre du lagon, et son échelle : cocotiers sur le rivage, pandanus au bord de l'eau et sur les terres
    * sèches, arbres à pain dans les plaines, fougères arborescentes en altitude et en forêt de nuages (taïga du continent).
@@ -1042,8 +1064,8 @@ export class VegView {
     const edgeDist = this.edge(cx, cz);
     const pick = <T,>(list: T[], h: number) => list[Math.floor(h * list.length)];
     // grands arbres importés : moins d'instances par case (une seule pour les palmiers et les cactus)
-    const lg = this.lagonAt(cx, cz);
-    const big = lg || b === BIOME_TROPICAL || b === BIOME_DESERT;
+    const lg = this.lagonAt(cx, cz), pir = !lg && this.pirateAt(cx, cz);
+    const big = lg || pir || b === BIOME_TROPICAL || b === BIOME_DESERT;
     // au cœur d'un massif (les quatre voisines boisées), la futaie se serre : un arbre de plus, des cimes plus larges
     const inner = [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dz]) => w.inCells(cx + dx, cz + dz) && w.veg[w.ci(cx + dx, cz + dz)] === VEG_FOREST);
     const cnt = (big ? (hash2(cx, cz, 1) > 0.7 ? 2 : 1) : this.imported ? (hash2(cx, cz, 1) > 0.55 ? 2 : 1) : hash2(cx, cz, 1) > 0.45 ? 3 : 2) + (inner && b !== BIOME_DESERT ? 1 : 0);
@@ -1055,6 +1077,8 @@ export class VegView {
       const rot = hash2(cx, cz, 50 + k) * 6.28, h = hash2(cx, cz, 40 + k), hv = hash2(cx, cz, 90 + k);
       col.setScalar(0.85 + hash2(cx, cz, 60 + k) * 0.25);
       if (lg) { const [sp, k] = this.tropicTree(cx, cz, b, y, h, hv); this.tree(sp, px, y, pz, rot, sc * k, col); continue; }
+      // (l'île des Écumeurs : un arbre sur deux manque, la forêt y est clairsemée)
+      if (pir) { const t = k > 0 || hash2(cx, cz, 97) < 0.45 ? null : this.pirateTree(h, hv); if (t) this.tree(t[0], px, y, pz, rot, sc * t[1], t[2] ? col.setHex(t[2]) : col); continue; }
       if (b === BIOME_TROPICAL && this.palms.length) { this.tree(pick(this.palms, hv), px, y, pz, rot, sc * 0.95, col); continue; }
       if (b === BIOME_DESERT && this.cacti.length) {
         if (h < 0.12 && this.deadTrees.length) this.tree(this.deadTrees[0], px, y, pz, rot, sc * 0.8, col.setHex(0xb8a48c));
@@ -1692,6 +1716,7 @@ export class VegView {
       // arbre isolé de l'essence du biome
       const pick = <T,>(list: T[]) => list[Math.floor(hash2(cx, cz, 826) * list.length)];
       if (this.lagonAt(cx, cz)) { const [sp, k] = this.tropicTree(cx, cz, b, qy, hash2(cx, cz, 827), hash2(cx, cz, 826)); this.tree(sp, qx, qy, qz, rot, sc * k, col); }
+      else if (this.pirateAt(cx, cz)) { const t = this.pirateTree(hash2(cx, cz, 827), hash2(cx, cz, 826)); if (t) this.tree(t[0], qx, qy, qz, rot, sc * t[1], t[2] ? col.setHex(t[2]) : col); }
       else if (b === BIOME_TROPICAL && this.palms.length) this.tree(pick(this.palms), qx, qy, qz, rot, sc, col);
       else if (b === BIOME_MARSH && this.willows.length) this.tree(this.willows[0], qx, qy, qz, rot, sc * 0.9, col);
       else if ((b === BIOME_TAIGA || hash2(cx, cz, 827) < SPECIES.lonePine) && this.pineVars.length) this.tree(pick(this.pineVars), qx, qy, qz, rot, sc, col);
