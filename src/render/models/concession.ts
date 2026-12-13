@@ -5,7 +5,7 @@ import { TEAM_A, TEAM_FLAG } from '../teamPaint';
 import { Fr, person, tubeW, type ModelKit } from '../frame';
 import { O, Face, bay, door, mosaic, merlons, mashrabiya, dome, finial, cypress, jar, dark } from './oriental';
 import { A, hipRoof as asianRoof, lantern as asianLantern, rail as asianRail, type RoofO } from './asian';
-import { Fr as MFr, P0, P1, shell, hullRoof, nacreShell } from './mahina/kit';
+import { Fr as MFr, P0, P1, P3, P4, shell, hullRoof, nacreShell } from './mahina/kit';
 
 /**
  * Les bâtiments de la concession, la zone que le joueur bâtit chez le peuple allié de l'archipel (voir `docs/iles.md` et
@@ -135,10 +135,10 @@ function septiPal(age: number): Pal {
 /** Nos couleurs à un âge (celles de nos bâtiments, `C` de models.ts) */
 interface Ours { wall: number; trim: number; roof: number; win: number; door: number; accent: number; neon: number }
 function ours(age: number): Ours {
-  // (sur l'île des pirates, notre moitié est mahina : chaux de corail, tôle peinte turquoise, coques claires, nacre)
+  // (sur l'île des pirates, notre moitié est mahina : chaux de corail, tôle peinte en vert, bois lamellé, nacre. Jamais de turquoise, la couleur des Sablais)
   if (septi) {
-    if (age <= 3) return { wall: 0xece0c4, trim: P1.carved, roof: 0x3f8f8a, win: 0x9db4c6, door: P0.postD, accent: 0xc8553d, neon: 0xffe2a0 };
-    if (age === 4) return { wall: 0xe8e0cc, trim: 0xc8bea8, roof: 0x5aa6a0, win: 0x86b8cc, door: 0x3a4a5a, accent: 0xc8553d, neon: 0xffe2a0 };
+    if (age <= 3) return { wall: 0xece0c4, trim: P1.carved, roof: P3.paintGreen, win: 0x9db4c6, door: P0.postD, accent: 0xc8553d, neon: 0xffe2a0 };
+    if (age === 4) return { wall: 0xe8e0cc, trim: 0xc8bea8, roof: P4.glulam, win: 0x86b8cc, door: 0x3a4a5a, accent: 0xc8553d, neon: 0xffe2a0 };
     return { wall: 0xf4efe6, trim: 0xdcd6ca, roof: 0xd8e8e4, win: 0x9fd8e6, door: 0x5a6a7a, accent: 0x86c4b8, neon: 0x6ae4ff };
   }
   if (age <= 2) return { wall: 0xf4e8d0, trim: 0xcfcac2, roof: 0xe39a86, win: 0x9db4c6, door: 0x7a5a48, accent: 0x7a6355, neon: 0xffb15c };
