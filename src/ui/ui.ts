@@ -254,6 +254,8 @@ const DOCK_MIN_KEY = 'ceionia.basReplie';
  * la carte de l'équipe la suit toujours ; Paramètres › Partie rend le suivi d'office
  */
 const FOLLOW_KEY = 'ceionia.suiviEquipe';
+/** La fiche d'un stock ou d'un besoin s'ouvre au survol quand la souris s'arrête ce temps (ms) dessus */
+const PEEK_DELAY = 220;
 export function followOnLaunch() { try { return localStorage.getItem(FOLLOW_KEY) === '1'; } catch { return false; } }
 function setFollowOnLaunch(on: boolean) { try { localStorage.setItem(FOLLOW_KEY, on ? '1' : '0'); } catch { /* sans stockage */ } }
 /** Texte sûr dans un attribut (info-bulle) */
@@ -2921,12 +2923,15 @@ export class UI {
   private peekAt(open: () => unknown) {
     clearTimeout(this.peekT);
     if ((this.needOpen || this.resOpen) && !this.peek) return;
-    this.peek = true;
-    open();
-    $('#needInfo').classList.add('hover');
+    // (un outil en main, route ou bâtiment : la souris qui passe sur la barre en visant le terrain juste dessous n'ouvre rien.
+    // Essai des Enfers, 13 déc. 2026 : la fiche « Eau » s'ouvrait sous la souris et avalait le clic du point B de la route.
+    // Sinon, la fiche attend que la souris s'arrête un instant, si aucune n'est déjà ouverte)
+    if (this.host.tools.tool !== 'none') return;
+    const show = () => { this.peek = true; open(); $('#needInfo').classList.add('hover'); };
+    if (this.peek) show(); else this.peekT = window.setTimeout(show, PEEK_DELAY);
   }
   private peekLeave() {
-    if (!this.peek) return;
+    if (!this.peek) { clearTimeout(this.peekT); return; }
     clearTimeout(this.peekT);
     // (un court délai : la souris passe du stock à sa fiche, juste dessous)
     this.peekT = window.setTimeout(() => { if (this.peek) this.closeNeed(); }, 250);
