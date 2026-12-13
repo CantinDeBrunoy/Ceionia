@@ -147,3 +147,15 @@ describe('la flotte de guerre (chantier B)', () => {
     expect(ourShipModel('destroyer').funnels.length).toBe(2);
   });
 });
+
+describe('le nom de nos navires de guerre', () => {
+  it('chez les Mahina, ceux qu’on voit : la grande pirogue, le vapeur à balancier, le catamaran ; traduits en anglais', async () => {
+    const { shipLabel } = await import('../src/sim/fleet');
+    await import('../src/i18n/en');
+    const { tr, setLang } = await import('../src/i18n');
+    expect([2, 3, 4].map((a) => shipLabel(a, false))).toEqual(['galion de guerre', 'frégate cuirassée', 'destroyer']);
+    expect([2, 3, 4].map((a) => shipLabel(a, true))).toEqual(['grande pirogue de guerre', 'vapeur à balancier armé', 'catamaran armé']);
+    setLang('en', false);
+    try { expect(tr(shipLabel(2, true))).toBe('great war canoe'); } finally { setLang('fr', false); }
+  });
+});

@@ -125,6 +125,7 @@ registerDict('events', {
   'Sous les os, du bon métal à refondre.': 'Under the bones, good metal to melt down.',
   'Serrer les rangs, boucliers levés': 'Close ranks, shields up',
   'Boucliers levés, rangs serrés : la troupe est entrée sans trembler.': 'Shields up, ranks closed: the troop walked in without trembling.',
+  'Boucliers levés, rangs serrés : la troupe a avancé sans trembler.': 'Shields up, ranks closed: the troop moved forward without trembling.',
   'Avancer sans un regard': 'Walk on without a glance',
   'On a enjambé les os sans un mot.': 'We stepped over the bones without a word.',
   'Le dragon crache le feu': 'The dragon breathes fire',

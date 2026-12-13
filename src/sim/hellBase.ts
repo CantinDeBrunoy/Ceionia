@@ -20,7 +20,7 @@ export interface BaseDef {
 }
 
 export const BASE_DEFS: Record<BaseKind, BaseDef> = {
-  camp: { kind: 'camp', name: 'Camp de base', icon: '⛺', r: 1.2, max: 1, cost: { wood: 30, stone: 10, ore: 0 }, desc: 'Le cœur de la base : point de ralliement et de repli, les troupes y réapparaissent et y pansent leurs blessures. À poser en premier.' },
+  camp: { kind: 'camp', name: 'Camp de base', icon: '⛺', r: 1.2, max: 1, cost: { wood: 30, stone: 10, ore: 0 }, desc: 'Le cœur de la base : point de ralliement et de repli, les troupes y réapparaissent et y pansent leurs blessures. Il se dresse de lui-même : à l’arrivée au Seuil, et sur les ruines de chaque forteresse abattue.' },
   post: { kind: 'post', name: 'Caserne avancée', icon: '⚔️', r: 1, max: 1, cost: { wood: 40, stone: 30, ore: 0 }, desc: 'Recrute sur place : les recrues arrivent directement au camp, sans passer par l’île.' },
   smithy: { kind: 'smithy', name: 'Forge', icon: '⚒️', r: 1, max: 1, cost: { wood: 20, stone: 30, ore: 10 }, desc: 'Répare et affûte l’équipement des troupes de la base (+20 % de dégâts, coups reçus adoucis). Elle forge aussi, contre du minerai, les lances, arcs et armures qui manquent à la réserve du village pour recruter sur place.' },
   infirmary: { kind: 'infirmary', name: 'Infirmerie', icon: '🩹', r: 1, max: 1, cost: { wood: 30, stone: 20, ore: 0 }, desc: 'Soigne vite les troupes de la base. Un soldat tombé dans les Enfers y est soigné (deux fois plus vite) au lieu de rentrer sur l’île.' },
@@ -145,6 +145,7 @@ export class HellBase {
   private abandoned = 0;
   private hadFront = false;
   private reach = { v: -1, n: 0 };
+  private untrap = 0;
   /** événements de la faction déjà lus (elle en garde plusieurs pas, jusqu'à ce que la guerre les relève) */
   private seen = new WeakSet<HellEvent>();
 
@@ -182,6 +183,11 @@ export class HellBase {
   ahead(zone: number) { return this.hell.alive('player').some((u) => zoneOfZ(Math.floor(u.z)) > zone); }
   /** Une zone conquise est tenue par nos troupes : sur place, ou plus loin devant (une zone derrière l'armée reste un appui) */
   holds(zone: number) { return this.troopsIn(zone) || this.ahead(zone); }
+  /**
+   * La contre-attaque sur cette base attend : nos troupes se battent plus loin, ou sont toutes à terre. Son heure recule à chaque
+   * pas, et l'alerte se tait (essai des Enfers, 13 déc. 2026 : « dans 45 s » restait figé de longues minutes)
+   */
+  counterHeld(zone: number) { return this.ahead(zone) || this.hell.alive('player').length === 0; }
   /** La base la plus avancée (son camp) */
   front(): HellBuilding | null {
     let best: HellBuilding | null = null;
@@ -370,11 +376,58 @@ export class HellBase {
     const m = this.map, start = m.nearestWalkable(m.arrival[0], m.arrival[1]);
     const count = () => { const d = m.distances(start); let n = 0; for (let k = 0; k < d.length; k++) if (d[k] >= 0) n++; return n; };
     if (this.reach.v !== m.version) this.reach = { v: m.version, n: count() };
+    // (nos troupes debout sur une case libre : aucune ne doit rester enfermée, même dans un petit recoin. Essai des Enfers,
+    // 13 déc. 2026 : 10 troupes sur 18 bouclées pour de bon autour du camp par l'infirmerie, la palissade et la porte)
+    const mine = this.hell.alive('player').map((u) => m.cell(u.x, u.z)).filter((k) => m.walkable(k % m.W, Math.floor(k / m.W)) && !cells.includes(k));
     const saved = cells.map((k) => m.block[k]);
     for (const k of cells) m.block[k] = 1;
-    const n = count();
+    const d = m.distances(start);
+    let n = 0;
+    for (let k = 0; k < d.length; k++) if (d[k] >= 0) n++;
     cells.forEach((k, i) => (m.block[k] = saved[i]));
-    return n >= this.reach.n - cells.length - POCKET;
+    return n >= this.reach.n - cells.length - POCKET && mine.every((k) => d[k] >= 0);
+  }
+
+  /**
+   * Nos troupes enfermées (dans un recoin fermé par la base, ou prises dans l'emprise d'un bâtiment) se dégagent d'elles-mêmes :
+   * elles passent à la case libre la plus proche qui rejoint le portail. Une sauvegarde d'avant le contrôle de la pose s'en remet
+   * aussi. Rend le nombre de troupes dégagées
+   */
+  freeTrapped(): number {
+    const m = this.map, start = m.nearestWalkable(m.arrival[0], m.arrival[1]);
+    if (start < 0) return 0;
+    let d: Int32Array | null = null, freed = 0;
+    for (const u of this.hell.alive('player')) {
+      const k = m.cell(u.x, u.z);
+      if (k < 0 || k >= m.W * m.L) continue;
+      d ??= m.distances(start);
+      if (d[k] >= 0) continue;
+      const to = this.nearestReached(d, u.x, u.z);
+      if (to < 0) continue;
+      u.x = (to % m.W) + 0.5; u.z = Math.floor(to / m.W) + 0.5;
+      // (leur ordre tient : le chemin se refait d'ici)
+      u.path = null;
+      freed++;
+    }
+    return freed;
+  }
+  /** La case atteinte depuis le portail (`d`) la plus proche d'un point, en élargissant la recherche */
+  private nearestReached(d: Int32Array, x: number, z: number) {
+    const m = this.map, cx = Math.floor(x), cz = Math.floor(z);
+    for (let r = 1; r <= 24; r++) {
+      let best = -1, bd = Infinity;
+      for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+        const nx = cx + dx, nz = cz + dz;
+        if (!m.inside(nx, nz)) continue;
+        const k = nz * m.W + nx;
+        if (d[k] < 0) continue;
+        const dist = Math.hypot(nx + 0.5 - x, nz + 0.5 - z);
+        if (dist < bd) { bd = dist; best = k; }
+      }
+      if (best >= 0) return best;
+    }
+    return -1;
   }
 
   /** Bâtit (payé par `purse`) : renvoie le bâtiment, ou la raison du refus */
@@ -477,6 +530,8 @@ export class HellBase {
       }
     }
     this.stepSiege(live, deepest, now, dt);
+    // une fois par seconde : les troupes enfermées se dégagent
+    if ((this.untrap -= dt) <= 0) { this.untrap = 1; this.freeTrapped(); }
     this.stepReclaim(now);
     this.stepRuins();
     // les effets sur les troupes : forge, soins
@@ -663,7 +718,12 @@ export class HellBase {
       // au Seuil : les démons occupent les ruines du camp ; les en chasser le relève
       const ruin = this.buildings(true).find((b) => b.kind === 'camp' && b.zone === 0 && b.down);
       if (ruin) { this.occupied = { x: ruin.site.x, z: ruin.site.z }; this.events.push({ type: 'occupied', zone }); }
-      else this.events.push({ type: 'campLost', zone });
+      else {
+        // (sans ruines, le camp se relèvera près de l'arrivée : le joueur ne bâtit plus de camp, retour 19 de l'auteur)
+        const [ax, az] = h.map.arrival;
+        this.occupied = { x: ax, z: az + 3 };
+        this.events.push({ type: 'campLost', zone });
+      }
     } else this.events.push({ type: 'campLost', zone });
   }
 

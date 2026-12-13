@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { Parts, Glow } from './parts';
 import { mats, mergeLit } from './materials';
 import { HUMAN_K } from './assets';
+import { currentCiv } from '../civ';
+import { MAHINA_FOLK_SKINS, MAHINA_HAIRS, mahinaDrummer, mahinaFisher, mahinaFarm, mahinaFarmHat, mahinaHat, mahinaWear } from './civFolk';
 
 /**
  * Les habitants, dessinés comme les soldats, les gendarmes et les pompiers : buste et tête, jambes qui pivotent à la hanche,
@@ -10,7 +12,8 @@ import { HUMAN_K } from './assets';
  * moderne, combinaison à liserés lumineux à l'âge futuriste), avec leurs accessoires (colliers, fibules, aumônière, chaîne de
  * montre, sac à dos, lunettes, bracelet-écran…), visage, cheveux, barbe, coiffe et couleurs propres à chacun ; quelques
  * figures à part (moine, jongleur, sage, nomade, savant, pêcheur, tambour, astronaute). Posés à y = 0, tournés vers +z, à la
- * taille des soldats. Toujours cinq maillages (buste et tête, deux jambes, deux bras) : ils sont nombreux à l'écran
+ * taille des soldats. Toujours cinq maillages (buste et tête, deux jambes, deux bras) : ils sont nombreux à l'écran. Dans une
+ * partie mahina, les habitants ont leur teint, leurs coiffures et leurs tenues (`civFolk.ts`) ; les figures à part restent
  */
 
 /** Qui est-ce : un habitant de l'époque, ou l'une des figures qu'on croise en expédition */
@@ -43,8 +46,11 @@ export function disposeFolk(f: Folk) {
   f.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry.userData.folk) m.geometry.dispose(); });
 }
 
-/** `farmer` : un habitant qui travaille aux champs (chapeau de paille ou casquette, salopette à l'âge industriel et après) */
-export interface FolkLook { age: number; v: number; child?: boolean; woman?: boolean; role?: FolkRole; size?: number; farmer?: boolean }
+/**
+ * `farmer` : un habitant qui travaille aux champs (chapeau de paille ou casquette, salopette à l'âge industriel et après) ;
+ * `festive` : un jour de fête (chez les Mahina, plus de couronnes de fleurs)
+ */
+export interface FolkLook { age: number; v: number; child?: boolean; woman?: boolean; role?: FolkRole; size?: number; farmer?: boolean; festive?: boolean }
 
 const dark = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k).getHex();
 const mix = (a: number, b: number, k: number) => new THREE.Color(a).lerp(new THREE.Color(b), k).getHex();
@@ -114,22 +120,25 @@ function slab(p: Parts, w: number, h: number, d: number, x: number, y: number, z
   p.body.push(unitBox(w, h, d, x, y, z, c, top, topD));
 }
 
-/** Chaussures : bottes et souliers (bout rapporté), sandales lacées, baskets à semelle claire, bottes de fourrure liées, poulaines */
-type Shoe = 'boot' | 'sandal' | 'sneaker' | 'wrap' | 'pointed';
+/**
+ * Chaussures : bottes et souliers (bout rapporté), sandales lacées, baskets à semelle claire, bottes de fourrure liées,
+ * poulaines ; pieds nus, tongs (chez les Mahina)
+ */
+type Shoe = 'boot' | 'sandal' | 'sneaker' | 'wrap' | 'pointed' | 'bare' | 'flip';
 
 /**
  * Ce qu'on dessine hors du buste : cuisses (`leg`) et bas des jambes (`shin` : chaussettes, jambières, bottes hautes, jambes
  * nues sous un short), chaussures, haut du bras (`arm`) et avant-bras (`fore` : nu sous une manche courte, retroussé), poignet
  * (`cuff`), brassard, montre, genouillères, mains (gants)
  */
-interface Wear {
+export interface Wear {
   leg: number | [number, number]; shin?: number | [number, number]; boot: number; shoe: Shoe; sole?: number; strap?: number;
   arm: number | [number, number]; fore?: number | [number, number]; cuff?: number; band?: number; watch?: number; knee?: number;
   hand: number; skin: number; hair: boolean;
 }
 
 /** Ce qui se dessine sur la tête en plus des cheveux : peintures de guerre, boucles d'oreilles, lunettes, casque à musique */
-interface Face { paint?: number; ears?: number; glasses?: number; phones?: number; bald?: boolean; fringe?: boolean; blush?: boolean }
+export interface Face { paint?: number; ears?: number; glasses?: number; phones?: number; bald?: boolean; fringe?: boolean; blush?: boolean }
 
 /**
  * La tête : cou, visage au menton resserré, yeux, sourcils, nez, bouche, oreilles ; cheveux (courts, longs, chignon, queue de
@@ -199,6 +208,12 @@ function backpack(p: Parts, c: number) {
   p.box(0.046, 0.024, 0.006, 0, 0.11, -0.054, dark(c, 0.8));
   for (const s of [-1, 1]) { p.box(0.008, 0.066, 0.004, s * 0.02, 0.124, 0.0275, dark(c, 0.7)); p.box(0.008, 0.004, 0.058, s * 0.02, 0.198, 0, dark(c, 0.7)); }
 }
+
+/** Les outils de dessin que `folk.ts` prête aux tenues des peuples (`civFolk.ts`) */
+export interface FolkKit {
+  slab: typeof slab; backpack: typeof backpack; hv: typeof hv; of: typeof of; one: typeof one; dark: typeof dark; mix: typeof mix;
+}
+const KIT: FolkKit = { slab, backpack, hv, of, one, dark, mix };
 
 /** Buste à la mode de l'époque, et ce qu'il porte autour ; renvoie les couleurs du reste */
 function wear(p: Parts, era: number, v: number, woman: boolean, child: boolean, skin: number, face: Face): Wear {
@@ -615,16 +630,19 @@ function figure(p: Parts, role: FolkRole, era: number, v: number, skin: number):
   return w;
 }
 
-/** La peau, les cheveux (gris pour les vieux ; bruns ou noirs pour les peaux foncées) d'un habitant, tirés de son numéro */
-function looks(v: number, child: boolean) {
-  const old = !child && hv(v, 4) % 6 === 0, si = hv(v, 2) % SKINS.length;
-  const hair = old ? (hv(v, 8) % 3 ? GREY : 0xe4e0d8) : si >= 6 ? DARK_HAIRS[hv(v, 3) % DARK_HAIRS.length] : HAIRS[hv(v, 3) % HAIRS.length];
-  return { skin: SKINS[si], hair, old };
+/**
+ * La peau, les cheveux (gris pour les vieux ; bruns ou noirs pour les peaux foncées) d'un habitant, tirés de son numéro ;
+ * `mahina` : le teint et les cheveux noirs des Mahina
+ */
+function looks(v: number, child: boolean, mahina = false) {
+  const old = !child && hv(v, 4) % 6 === 0, skins = mahina ? MAHINA_FOLK_SKINS : SKINS, si = hv(v, 2) % skins.length;
+  const hair = old ? (hv(v, 8) % 3 ? GREY : 0xe4e0d8) : mahina ? of(MAHINA_HAIRS, v, 3) : si >= 6 ? DARK_HAIRS[hv(v, 3) % DARK_HAIRS.length] : HAIRS[hv(v, 3) % HAIRS.length];
+  return { skin: skins[si], hair, old };
 }
 
-/** Les traits d'un habitant (le portrait de sa fiche, le genre de son prénom), tirés comme dans `makeFolk` */
+/** Les traits d'un habitant (le portrait de sa fiche, le genre de son prénom), tirés comme dans `makeFolk`, selon le peuple joué */
 export function folkTraits(v: number, child: boolean) {
-  return { woman: hv(v, 1) % 2 === 1, ...looks(v, child) };
+  return { woman: hv(v, 1) % 2 === 1, ...looks(v, child, currentCiv() === 'polynesiens') };
 }
 
 /** Une jambe : cuisse, bas de la jambe, chaussure ; pivot à la hanche, `s` le côté (-1 : droite) */
@@ -648,6 +666,15 @@ function legGeo(w: Wear, i: number, s: number) {
     slab(lp, 0.036, 0.032, 0.048, 0, -0.1, 0.004, b, 0.9, 0.8);
     lp.box(0.034, 0.004, 0.04, 0, -0.08, 0.002, w.strap ?? ROPE);
     lp.box(0.031, 0.004, 0.035, 0, -0.058, 0, w.strap ?? ROPE);
+  } else if (w.shoe === 'bare') {
+    // pied nu : le cou-de-pied et les orteils
+    slab(lp, 0.027, 0.012, 0.044, 0, -0.1, 0.006, w.skin, 0.85, 0.75);
+    lp.box(0.026, 0.006, 0.008, 0, -0.1, 0.026, dark(w.skin, 0.9));
+  } else if (w.shoe === 'flip') {
+    // tong : semelle, pied nu, bride en V
+    lp.box(0.03, 0.006, 0.05, 0, -0.1, 0.006, b);
+    slab(lp, 0.026, 0.011, 0.042, 0, -0.094, 0.006, w.skin, 0.85, 0.75);
+    for (const sx of [-1, 1]) lp.add(new THREE.BoxGeometry(0.003, 0.004, 0.024), sx * 0.007, -0.086, 0.012, w.strap ?? b, sx * 0.5);
   } else if (w.shoe === 'pointed') {
     lp.box(0.03, 0.024, 0.04, 0, -0.1, 0.002, b);
     slab(lp, 0.02, 0.012, 0.03, 0, -0.1, 0.03, b, 0.5, 0.4);
@@ -676,17 +703,25 @@ function armGeo(w: Wear, i: number, s: number) {
 export function makeFolk(look: FolkLook): Folk {
   const era = Math.min(5, Math.max(0, look.age)), v = look.v, role = look.role ?? 'villager', child = !!look.child;
   const woman = look.woman ?? (role === 'villager' && hv(v, 1) % 2 === 1);
-  const { skin, hair, old } = looks(v, child);
+  // (une partie mahina : leurs habitants, leur tambour des fêtes et le pêcheur des barques, voir civFolk.ts ; les figures
+  // qu'on croise en expédition restent celles du monde)
+  const mahina = currentCiv() === 'polynesiens' && (role === 'villager' || role === 'drummer' || role === 'fisher');
+  const { skin, hair, old } = looks(v, child, mahina);
   const p = new FolkParts(), face: Face = {};
-  const w = role === 'villager' ? wear(p, era, v, woman, child, skin, face) : figure(p, role, era, v, skin);
+  const w = role === 'villager' ? (mahina ? mahinaWear(KIT, p, era, v, woman, child, skin, face, old) : wear(p, era, v, woman, child, skin, face))
+    : mahina ? (role === 'fisher' ? mahinaFisher(KIT, p, era, v, skin) : mahinaDrummer(KIT, p, v, skin)) : figure(p, role, era, v, skin);
   const farmer = !!look.farmer && role === 'villager' && !child;
-  if (farmer) farmWear(p, era, v, woman, w);
+  if (farmer) (mahina ? mahinaFarm(KIT, p, era, v, woman, w) : farmWear(p, era, v, woman, w));
   // la tête à part : celle des enfants est un peu plus grosse
   const hp = new FolkParts();
-  const covered = role === 'villager' ? (farmer ? farmHat(hp, era, v, woman) : hat(hp, era, v, woman)) : !w.hair;
+  const covered = role === 'villager'
+    ? (mahina ? (farmer ? mahinaFarmHat(KIT, hp, era, v, woman) : mahinaHat(KIT, hp, era, v, woman, !!look.festive)) : farmer ? farmHat(hp, era, v, woman) : hat(hp, era, v, woman))
+    : !w.hair;
   // coiffure : longue, chignon, queue de cheval (nattes jusqu'au Moyen Âge) pour les femmes ; courte pour les hommes, en
-  // bataille ou en épis pour certains, dégarnie pour des vieux
+  // bataille ou en épis pour certains, dégarnie pour des vieux. Chez les Mahina, cheveux longs ou en chignon, et le chignon
+  // noué des hommes jusqu'aux grands voyages
   const style = covered ? (role === 'villager' && woman ? 3 : -1)
+    : mahina ? (woman ? [1, 1, 2, 3][hv(v, 5) % 4] : era <= 2 ? [2, 2, 1, 0][hv(v, 5) % 4] : [0, 0, 2, era === 4 ? 5 : 0][hv(v, 5) % 4])
     : woman ? [1, 2, 3, era <= 2 ? 4 : 1][hv(v, 5) % 4]
     : era === 0 && hv(v, 5) % 2 ? 1 : (era === 0 || era === 4) && one(v, 9, 3) ? 5 : 0;
   face.bald = !woman && old && one(v, 10, 2) && style === 0;

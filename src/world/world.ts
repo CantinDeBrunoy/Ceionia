@@ -1,3 +1,4 @@
+import { readHigh } from './highIsland';
 import { Building, KINDS, KindId, DEFENSES, hasDoor, sizeOf, smallSize, isRampart, isDecor } from '../build/catalog';
 import { readPortal } from './portal';
 import { readStaff, type StaffState } from '../sim/staff';
@@ -8,17 +9,18 @@ import { START_WOOD, START_STONE } from '../sim/economy';
 import { patrolsOf } from '../sim/coverage';
 import { Difficulty, DIFF_VERSION, readDifficulty, rulesOf } from '../sim/difficulty';
 import { GEN, GEN_FIXED, GEN_VAR, GEN_ARCH, fillClimate, fillRiverBed, mainFrame } from './continent';
-import { archLayout, ARCH_N, type ArchLayout } from './archipelago';
+import { archLayout, ARCH_N, readIsleKind, isleSize, type ArchLayout } from './archipelago';
 import { ExpState, newExpState, readExpState } from '../sim/missions';
 import { GoalState, newGoalState, readGoalState } from '../sim/goals';
 import { TradeState, newTradeState, readTradeState, saveTradeState } from '../sim/trade';
-import { allyLand, awayWhy, tradepostWhy } from '../sim/allyLand';
+import { allyLand, awayWhy, harborAwayWhy, tradepostWhy } from '../sim/allyLand';
 import { zoneWhy } from '../sim/concession';
 import { DiploState, newDiplo, readDiplo, saveDiplo, spaceportWhy, archipelagoOn } from '../sim/diplomacy';
 import { FleetState, newFleet, readFleet, saveFleet } from '../sim/fleet';
 import { type SeaRoute, type LitRoute, readRoutes, saveRoutes } from '../sim/seaRoutes';
 import { RoadCurve, cutCurve, rasterize, roundPts, sampleCurve } from './curves';
 import { Blason, DEFAULT_BLASON, DEFAULT_ISLE, readBlason, readIsleName } from '../sim/blason';
+import { type Civ, readCiv } from '../civ';
 import { readGuide, type Guide } from '../build/prologue';
 import { readIlls, readDeaths, readUnburied } from '../sim/mishaps';
 import { ShowState, newShowState, readShowState, showStateEmpty } from '../sim/shows';
@@ -49,6 +51,10 @@ const FORT6 = 1;
 /** Côté de la carte en cases : propre à chaque carte, fixé (setMapSize) avant de créer le monde et ses vues */
 export let N = 96;
 export const SEA = 0;
+/** La carte d'une partie : le continent, ou l'île de lagon des Mahina (`World.carte`) */
+export type Carte = 'continent' | 'lagon';
+/** Relit la carte d'une sauvegarde (absente ou inconnue : le continent) */
+export const readCarte = (v: unknown): Carte => (v === 'lagon' ? 'lagon' : 'continent');
 export const MAX_H = 16;
 export const MIN_H = -2.4;
 /** Étages de montagne : plus d'arbres au-dessus de TREE_LINE ; neiges éternelles entre les deux altitudes de SNOW_LINE */
@@ -302,6 +308,12 @@ export class World {
    */
   giant = -1;
   /**
+   * La chute d'eau des Mahina née du relief (nouvelle partie mahina, 13 déc. 2026) : le cap de l'amont (la vallée d'où vient
+   * la rivière, la falaise lui tourne le dos), en radians. Null : une partie d'avant, la chute garde sa place et son dessin
+   * d'alors, ou le camphrier. Sauvegardé (`giantFall`, en centièmes de radian)
+   */
+  giantFall: number | null = null;
+  /**
    * Cap de l'ouverture des grottes que le joueur a tournées à la pose (case → angle, en radians, voir `caveFrame`) ; une grotte
    * absente d'ici s'ouvre vers le bas de la pente, comme celles de la carte. Sauvegardé (`caveYaw`, absent des anciennes parties)
    */
@@ -485,6 +497,32 @@ export class World {
   modernSteps: boolean | null = true;
   /** le nom de l'île du joueur, choisi avec le blason (`sim/blason.ts`) ; une ancienne partie : `DEFAULT_ISLE` */
   isleName = DEFAULT_ISLE;
+  /**
+   * Le peuple joué, choisi au lancement et qui ne change plus (`src/civ.ts`, `docs/civ-polynesiens.md`). Sauvé s'il n'est
+   * pas l'Europe ; absent (toutes les parties d'avant) : l'Europe
+   */
+  civ: Civ = 'europe';
+  /**
+   * La carte de la partie (vague 11 des Mahina) : le continent de toujours, ou l'île de lagon d'une partie mahina neuve
+   * (`shapeLagoon` de `mapgen.ts` : lagon, récif, motu ; décor tropical, sans neige). Choisie à la génération, sauvée si
+   * c'est le lagon ; absente (toutes les parties d'avant, mahina comprises) : le continent, qui garde son décor
+   */
+  carte: Carte = 'continent';
+  /**
+   * Pas de tropiques sur l'île principale (12 déc. 2026, demande de l'auteur) : le pendant de l'île mahina, qui n'a pas de
+   * tempéré. Une case que son climat mettrait sous les tropiques y devient tempérée (marais au bord de l'eau), et le tropical
+   * ne vient que du pinceau des biomes. Vrai pour une nouvelle partie européenne, sauvé (`noTropic: 1`) ; absent (toutes
+   * les parties d'avant, et celles des Mahina) : l'ancienne règle, et le terrain d'une partie en cours ne bouge pas
+   */
+  noTropic = false;
+  /**
+   * L'île haute des Mahina (12 déc. 2026) : une île de lagon au relief à elle (pic volcanique, crêtes et vallées, baies et
+   * caps, `world/highIsland.ts`) et non plus le continent de la graine. Sans désert ni lit de rivière (ceux du plan du
+   * continent tombaient au hasard de ses pentes). Sa version (`HIGH_ISLE` pour une nouvelle partie mahina, 1 : l'île du
+   * 12 déc. avant son agrandissement), sauvée (`highIsle`) ; 0 ou absent (les parties d'avant) : l'île de lagon d'avant, dont
+   * le relief est sauvé et ne bouge pas
+   */
+  highIsle = 0;
   /** malades restés sans soins : soins en moins jusqu'à l'horloge des expéditions (`until`), voir `sim/mishaps.ts` */
   ills: { n: number; until: number }[] = [];
   /** deuils d'un village sans cimetière : bien-être en moins jusqu'à l'horloge des expéditions (`until`), voir `sim/mishaps.ts` */
@@ -494,6 +532,8 @@ export class World {
   deaths: { at: number; rest: boolean }[] = [];
   /** la côte de l'île principale est sûre (agrandie après le 21 nov. 2026, ou réparée par `repairCoast`, voir `expand.ts`) */
   coast = 0;
+  /** la mer du cadre de l'île principale est au fond du large de l'archipel (agrandie après le 12 déc. 2026, ou réparée par `repairSea`, voir `expand.ts`) */
+  seaLevel = 0;
   /** le monde vient de s'agrandir : la cinématique de découverte des îles est à jouer (sauvegardé jusqu'à ce qu'elle passe) */
   reveal = false;
   /** la diplomatie de l'archipel : peuples rencontrés, allié, conflit des deux îles (sauvegardée, voir `sim/diplomacy.ts`) */
@@ -1192,11 +1232,12 @@ export class World {
    * (sur un grand village, tout refaire à chaque bâtiment posé coûtait un à-coup)
    */
   computeBiomes(rect: [number, number, number, number] | null = null) {
-    const key = `${this.mapId}|${this.seed}|${this.gen}|${this.mainGen}`;
+    const key = `${this.mapId}|${this.seed}|${this.gen}|${this.mainGen}|${this.isles?.kind ?? ''}|${this.highIsle ? 1 : 0}`;
     if (key !== this.climateKey) {
       this.climateKey = key;
-      fillClimate(this.gen, this.seed, N, this.temp, this.wet, this.mainGen);
+      fillClimate(this.gen, this.seed, N, this.temp, this.wet, this.mainGen, this.isles);
       fillRiverBed(this.gen, this.seed, N, this.bed, this.mainGen);
+      if (this.highIsle) this.bed.fill(0);
       rect = null;
     }
     const dist = this.waterDist;
@@ -1233,6 +1274,8 @@ export class World {
       if (t < -0.36) b = BIOME_TAIGA;
       else if (t > 0.3) b = m < 0.08 ? BIOME_DESERT : BIOME_TROPICAL;
       else if (m > 0.32 && h < 1.4 && d <= 4) b = BIOME_MARSH;
+      if (b === BIOME_TROPICAL && this.noTropic && this.inMain(cx, cz)) b = m > 0.32 && h < 1.4 && d <= 4 ? BIOME_MARSH : BIOME_TEMPERATE;
+      if (b === BIOME_DESERT && this.highIsle && this.inMain(cx, cz)) b = BIOME_TEMPERATE;
       if (rect && this.islet[k] && (b === BIOME_DESERT || b === BIOME_TROPICAL)) b = this.islet[k] - 1;
       const f = this.biomePaint[k];
       this.biome[k] = f ? f - 1 : b;
@@ -1447,7 +1490,7 @@ export class World {
         // la case devant la porte d'un bâtiment reste libre pour son chemin (sauf un rempart devant une tour de garde : le mur
         // vient se souder à la tour de tous côtés, on y monte par le chemin de ronde)
         if (!this.road[k]) { const d = this.doorOf(cx, cz); if (d && !(isRampart(kind) && d.kind === 'watchtower')) return tr('Devant la porte d’un bâtiment : son chemin passe ici'); }
-        if (this.decor[k] === VEG_GIANT) return tr('Le grand arbre est ici');
+        if (this.decor[k] === VEG_GIANT) return this.civ === 'polynesiens' ? tr('La chute d’eau est ici') : tr('Le grand arbre est ici');
         if (this.decor[k]) return tr('Une grotte ou une faille est ici');
         // (le fond du cratère est plat : un bâtiment y effaçait la marque du volcan)
         if (this.veg[k] === VEG_VOLCANO) return tr('Le cratère d’un volcan est ici');
@@ -1463,7 +1506,7 @@ export class World {
     const zw = zoneWhy(this, kind, x, z, s);
     if (zw) return zw;
     // archipel : son île, et celle de l'allié hors de sa ville (les autres îles sont aux autres peuples)
-    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const why = this.playWhy(x + i, z + j); if (why) return why; }
+    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const why = this.playWhy(x + i, z + j); if (why) return (kind === 'harbor' ? harborAwayWhy(this, x, z, s) : null) ?? why; }
     // l'île du portail : des défenses seulement (et les défenses au village aussi)
     const isle = this.portalRule(kind, x, z, s);
     if (isle) return isle;
@@ -1636,7 +1679,7 @@ export class World {
     if (!this.inCells(x, z)) return tr('Hors de la carte');
     const k = this.ci(x, z);
     if (this.paving[k]) return tr('Déjà pavé');
-    if (this.decor[k] === VEG_GIANT) return tr('Le grand arbre est ici');
+    if (this.decor[k] === VEG_GIANT) return this.civ === 'polynesiens' ? tr('La chute d’eau est ici') : tr('Le grand arbre est ici');
     if (this.decor[k]) return tr('Une grotte ou une faille est ici');
     if (this.veg[k] === VEG_VOLCANO) return tr('Le cratère d’un volcan est ici');
     if (this.lake[k]) return tr('Un lac est ici');
@@ -2068,8 +2111,13 @@ export class World {
       ...(this.blasonSeen ? { blasonSeen: 1 } : {}),
       ...(this.guide ? { guide: this.guide } : {}),
       ...(this.isleName !== DEFAULT_ISLE ? { isleName: this.isleName } : {}),
+      ...(this.civ !== 'europe' ? { civ: this.civ } : {}),
+      ...(this.carte !== 'continent' ? { carte: this.carte } : {}),
+      ...(this.noTropic ? { noTropic: 1 } : {}),
+      ...(this.highIsle ? { highIsle: this.highIsle } : {}),
       ...(this.exploredAt !== null ? { exploredAt: this.exploredAt } : {}),
       ...(this.coast ? { coast: 1 } : {}),
+      ...(this.seaLevel ? { seaLevel: 1 } : {}),
       ...(this.zoneGen && this.isles ? { zoneGen: 1 } : {}),
       ...(this.modernSteps !== null ? { modern: this.modernSteps ? 1 : 0 } : {}),
       ...(this.ills.length ? { ills: this.ills.filter((i) => i.until > this.exp.clock) } : {}),
@@ -2088,6 +2136,8 @@ export class World {
       ...(this.decorDone ? { decor: 1 } : {}),
       // le grand arbre : sa case (absent : pas encore de place, il en cherche une au chargement)
       ...(this.giant >= 0 ? { giant: this.giant } : {}),
+      // la chute d'eau née du relief : le cap de l'amont (absent : une partie d'avant)
+      ...(this.giant >= 0 && this.giantFall !== null ? { giantFall: Math.round(this.giantFall * 100) } : {}),
       // le cap des grottes tournées à la pose (case, angle en centièmes de radian), seulement celles qui existent encore
       ...(this.caveYaw.size ? { caveYaw: [...this.caveYaw].filter(([k]) => this.veg[k] === VEG_CAVE).flatMap(([k, a]) => [k, Math.round(a * 100)]) } : {}),
       // (7e case, pour un pan de rempart : 1 tour forcée, 2 simple pan forcé)
@@ -2228,18 +2278,24 @@ export class World {
     this.growLarge(buildings, heights, road, veg, d.plaza3 === PLAZA3, d.fort6 === FORT6);
     // les sauvegardes d'avant le plan du continent n'ont pas de version : leur climat reste celui de la version 1
     this.gen = Number.isInteger(d.gen) && d.gen > GEN_FIXED ? d.gen : GEN_FIXED;
-    // (la place des îles se tire de la graine : celle de la sauvegarde n'est là que pour qui la lit au dehors)
-    this.isles = this.gen === GEN_ARCH ? archLayout(this.seed, N) : null;
+    // (la place des îles se tire de la graine et de la sorte d'archipel, `isles.kind` : le reste de celle de la sauvegarde
+    // n'est là que pour qui la lit au dehors. Sans sorte, les deux îles rivales, comme toutes les parties d'avant l'île des pirates)
+    this.isles = this.gen === GEN_ARCH ? archLayout(this.seed, N, readIsleKind(d.isles?.kind), isleSize(d.isles)) : null;
     this.explore = d.explore === 'no' ? 'no' : 'ask';
     this.crossroads = d.crossroads === true;
     this.staff = readStaff(d.staff);
-    this.blason = readBlason(d.blason);
+    this.civ = readCiv(d.civ);
+    this.carte = readCarte(d.carte);
+    this.noTropic = d.noTropic === 1;
+    this.highIsle = this.carte === 'lagon' ? readHigh(d.highIsle) : 0;
+    this.blason = readBlason(d.blason, this.civ);
     this.isleName = readIsleName(d.isleName);
     // une ancienne partie (sans blason) ne voit pas la fenêtre s'ouvrir d'elle-même : le blason se change dans les paramètres
     this.blasonSeen = d.blasonSeen === 1 || d.blason === undefined;
     this.guide = readGuide(d.guide);
     this.exploredAt = Number.isInteger(d.exploredAt) && this.isles ? d.exploredAt : null;
     this.coast = d.coast === 1 ? 1 : 0;
+    this.seaLevel = d.seaLevel === 1 && this.isles ? 1 : 0;
     this.zoneGen = d.zoneGen === 1 && this.isles ? 1 : 0;
     this.modernSteps = d.modern === 1 ? true : d.modern === 0 ? false : null;
     this.ills = readIlls(d.ills);
@@ -2262,6 +2318,7 @@ export class World {
     this.decorDone = !!d.decor;
     // (avant `restore`, qui refait les emprises ; absent ou abîmé : il cherche sa place au chargement, `placeGiantTree`)
     this.giant = Number.isInteger(d.giant) && d.giant >= 0 && d.giant < N * N ? d.giant : -1;
+    this.giantFall = this.giant >= 0 && Number.isFinite(d.giantFall) ? d.giantFall / 100 : null;
     // (avant `restore`, qui refait les emprises des grottes d'après leur cap)
     this.caveYaw.clear();
     const cy = Array.isArray(d.caveYaw) ? d.caveYaw : [];

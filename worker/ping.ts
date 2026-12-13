@@ -36,6 +36,8 @@ export interface Ping {
   g?: 1;
   /** le nom de l'île, choisi par le joueur avec son blason (absent des premiers builds) */
   n?: string;
+  /** le peuple joué s'il n'est pas l'Europe (`src/civ.ts`) ; absent : l'Europe, et toutes les parties d'avant la 0.0.17 */
+  v?: (typeof PEOPLES)[number];
   /** au lancement : l'hôte du site d'où vient le joueur (`document.referrer`), s'il en vient d'un autre (« youtube.com ») */
   f?: string;
   /**
@@ -138,6 +140,8 @@ export function cleanExp(v: unknown): Record<string, number[]> | null {
   return n ? out : null;
 }
 const count = (v: unknown, max: number) => v === undefined || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max);
+/** Les peuples jouables autres que l'Europe (`src/civ.ts` › `CIVS`) */
+export const PEOPLES = ['polynesiens'] as const;
 const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => typeof v === 'string' && (list as readonly string[]).includes(v);
 
 /** Le signal lu d'un texte JSON (une visite, ou un signal de partie), ou la raison du refus */
@@ -171,6 +175,8 @@ export function parsePing(text: string): Ping | Visit | string {
   const ping: Ping = { p: o.p, s: o.s, k: o.k, t: o.t, a: o.a, m: o.m, d: o.d, l: o.l, b: o.b };
   if (o.r) ping.r = o.r;
   if (o.g === 1) ping.g = 1;
+  // (un peuple inconnu ne fait pas refuser le signal : la partie compte pour l'Europe)
+  if (oneOf(PEOPLES, o.v)) ping.v = o.v;
   // (un nom illisible ne fait pas refuser le signal : il est seulement laissé de côté)
   const n = cleanIsle(o.n);
   if (n) ping.n = n;

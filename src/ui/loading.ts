@@ -1,6 +1,9 @@
 import { tr } from '../i18n';
 import { VoyageFilm } from './voyage';
 import { OpeningFilm } from './opening';
+import type { Civ } from '../civ';
+import { openFilmsFor } from '../openingCine';
+import { voyFilmsFor } from '../voyageCine';
 
 /** les sommets au-dessus du titre (vectoriels, nets à toute taille) : une ombre décalée, puis le crème */
 const PEAK_SHAPES = [
@@ -24,9 +27,12 @@ export const MENU_VIDEO = 'fond';
 
 /**
  * Le fond de l'accueil et du chargement, classe `cls` : la vidéo en boucle, sans le son, sur l'image fixe en attendant
- * qu'elle démarre ; l'image seule si `video` est faux (le chargement) ou si le système demande moins d'animations
+ * qu'elle démarre ; l'image seule si `video` est faux (le chargement) ou si le système demande moins d'animations.
+ * Le chargement d'une partie mahina (`civ`) a son image, peinte dans la même manière : le lagon et le village de
+ * l'île, `fond-mahina.webp` (l'accueil et sa vidéo restent ceux de tous)
  */
-export function menuBg(cls: string, video = true): string {
+export function menuBg(cls: string, video = true, civ: Civ = 'europe'): string {
+  if (!video && civ === 'polynesiens') return `<img class="${cls}" src="./menu/fond-mahina.webp" alt="" decoding="async">`;
   const still = !video || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   return MENU_VIDEO && !still
     ? `<video class="${cls}" poster="./menu/fond.webp" muted loop autoplay playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="./menu/${MENU_VIDEO}.webm" type="video/webm"><source src="./menu/${MENU_VIDEO}.mp4" type="video/mp4"></video>`
@@ -70,15 +76,16 @@ export class LoadingScreen {
 
   /**
    * `voyage` : la traversée (`true`) ou l'ouverture d'une partie neuve (`'opening'`) ; `hold` (la traversée, avant le
-   * rechargement) : la brume seule, le film attend la page d'après
+   * rechargement) : la brume seule, le film attend la page d'après ; `civ` : le peuple de la partie, dont le film joue (le
+   * film européen tant que le sien manque)
    */
-  constructor(root: HTMLElement, voyage: boolean | 'opening' = false, hold = false) {
+  constructor(root: HTMLElement, voyage: boolean | 'opening' = false, hold = false, civ: Civ = 'europe') {
     const el = (this.el = document.createElement('div'));
     el.id = 'loadScreen';
     el.setAttribute('role', 'status');
     if (voyage === 'opening') {
       el.className = 'opening';
-      this.film = new OpeningFilm(el, `${LOGO_PEAKS}<h1>Ceionia</h1>`);
+      this.film = new OpeningFilm(el, `${LOGO_PEAKS}<h1>Ceionia</h1>`, openFilmsFor(civ));
       this.label = el.querySelector('.ldStep')!;
       this.bar = el.querySelector('.ldBar i')!;
       root.appendChild(el);
@@ -86,14 +93,14 @@ export class LoadingScreen {
     }
     if (voyage) {
       el.className = 'voyage';
-      const film = (this.film = new VoyageFilm(el, hold));
+      const film = (this.film = new VoyageFilm(el, hold, voyFilmsFor(civ)));
       film.onProgress = () => this.draw();
       this.label = el.querySelector('.ldStep')!;
       this.bar = el.querySelector('.ldBar i')!;
       root.appendChild(el);
       return;
     }
-    el.innerHTML = `${menuBg('ldBg', false)}<div class="ldBox">${LOGO_PEAKS}<h1>Ceionia</h1><p class="ldStep"></p><div class="ldBar"><i></i></div><p class="ldTip">${BULB}<span></span></p></div>`;
+    el.innerHTML = `${menuBg('ldBg', false, civ)}<div class="ldBox">${LOGO_PEAKS}<h1>Ceionia</h1><p class="ldStep"></p><div class="ldBar"><i></i></div><p class="ldTip">${BULB}<span></span></p></div>`;
     this.label = el.querySelector('.ldStep')!;
     this.bar = el.querySelector('.ldBar i')!;
     // un conseil au hasard, puis le suivant toutes les quelques secondes

@@ -104,9 +104,21 @@ describe('tutoriel : les chapitres', () => {
     expect(A.gold.text).toMatch(/\{a\}.*\{b\}.*\{c\}/);
   });
 
+  it('« Le comptoir » attend le Médiéval, cachée, pour les deux peuples : elle ne tient pas la main avant (retour de l’auteur, 12 déc. 2026)', () => {
+    let age = 1;
+    const h = new Proxy({ age: () => age, root: { querySelector: () => null } }, { get: (t, k) => (k in t ? (t as Record<string | symbol, unknown>)[k] : () => 0) });
+    const ui = new Proxy({}, { get: () => () => ({ el: null, hidden: null }) });
+    const post = chapters({} as never, ui as never, h as never).arch.steps.find((s) => s.id === 'archPost')!;
+    expect(post.wait?.()).toBe(true);
+    age = 2;
+    expect(post.wait?.()).toBe(false);
+    // (plus de ligne « passez d'abord à l'âge suivant » : l'étape revient d'elle-même)
+    expect(JSON.stringify(CHAPTER_TEXT.arch.post)).not.toMatch(/passez d’abord/);
+  });
+
   it('chaque étape tient en une phrase courte', () => {
     const all = chapterTexts();
-    expect(all.length).toBe(21); // (aux Enfers : « Se déplacer », « Revenir au camp », « Le camp de base » et « Des renforts » s'ajoutent ; la première ligne de train : 6 étapes)
+    expect(all.length).toBe(27); // (aux Enfers : « Se déplacer », « Revenir au camp », « Le camp de base » et « Des renforts » s'ajoutent ; la première ligne de train : 6 étapes ; l'école et la centrale : 3 chacune)
     for (const st of all) {
       expect(st.text.length, st.title).toBeLessThan(120);
       expect(st.text.replace(/«[^»]*»/g, '').slice(0, -1).includes('. '), st.title).toBe(false);

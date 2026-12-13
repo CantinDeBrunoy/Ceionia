@@ -1,15 +1,15 @@
 import { tr } from '../i18n';
-import { VOY_FILM, VOY_WAIT, voyFilmCaptionAt } from '../voyageCine';
+import { type VoyFilm, VOY_FILM, VOY_WAIT, voyFilmCaptionAt } from '../voyageCine';
 import { KINGDOM_TEXT } from './kingdom';
-import { FILM_WAIT, fetchFilm, filmOrder, firstFrames } from './filmLoad';
+import { FILM_WAIT, fetchFirstFilm, firstFrames } from './filmLoad';
 import { skipAsk } from './skipAsk';
 
-/** Les fichiers du film (`public/voyage/`) : la WebM, puis le MP4 de secours */
-export const VOY_FILES = { webm: './voyage/traversee.webm', mp4: './voyage/traversee.mp4' };
+/** Les fichiers du film européen (`public/voyage/`) : la WebM, puis le MP4 de secours. Ceux des Mahina : `VOY_FILM_MAHINA` */
+export const VOY_FILES = { webm: VOY_FILM.webm, mp4: VOY_FILM.mp4 };
 
 /**
- * Le film de la traversée (« Explorer le monde ») : une vidéo enregistrée, la même pour tous (une caravelle en pleine mer, puis
- * la brume ; `public/voyage/`, voir docs/grand-choix.md). Elle tient lieu d'écran de chargement : elle joue pendant la
+ * Le film de la traversée (« Explorer le monde ») : une vidéo enregistrée, celle du peuple joué (une caravelle en pleine mer,
+ * puis la brume ; des pirogues chez les Mahina, et le film européen tant que le leur manque ; `public/voyage/`, voir docs/grand-choix.md). Elle tient lieu d'écran de chargement : elle joue pendant la
  * sauvegarde, l'agrandissement du monde et le rechargement de la page, puis pendant la préparation de la partie agrandie. Le
  * rechargement la coupe : elle reprend après, là où elle s'était arrêtée (`VOY_KEY` dans `sessionStorage`). Finie avant que la partie ne
  * soit prête, elle laisse la brume peinte (des nappes qui passent) jusqu'au bout. Une vidéo joue même quand le
@@ -42,9 +42,9 @@ export const clearFilmMark = () => { try { sessionStorage.removeItem(VOY_KEY); }
  * n'est pas compté : en ligne, modèles et code se téléchargent, et le film sautait à sa fin avant d'avoir repris (le joueur
  * ne voyait que la brume). Rien d'autre ne suit le film : l'image continue simplement où elle en était
  */
-export function resumeAt(m: FilmMark | null): number {
+export function resumeAt(m: FilmMark | null, dur = VOY_FILM.dur): number {
   if (!m) return 0;
-  return Math.max(0, Math.min(VOY_FILM.dur, m.t));
+  return Math.max(0, Math.min(dur, m.t));
 }
 
 /**
@@ -75,13 +75,16 @@ export class VoyageFilm {
   fileK = 0;
   rolled = false;
   onProgress = () => {};
+  /** le film qui joue (celui du peuple, ou le film européen quand le sien manque) : sa durée et ses bandeaux */
+  film: VoyFilm;
 
   /**
    * `hold` : avant le rechargement, rien que la brume (le film ne commence qu'après). Avant (retour de l'auteur, 17 nov. 2026 :
    * « tu play plusieurs fois la même scène sans musique »), le film jouait deux secondes, se figeait le temps du
    * rechargement, puis reprenait muet : on croyait le voir recommencer
    */
-  constructor(private el: HTMLElement, hold = false) {
+  constructor(private el: HTMLElement, hold = false, films: readonly VoyFilm[] = [VOY_FILM]) {
+    this.film = films[0] ?? VOY_FILM;
     const m = readFilmMark();
     this.skipped = !!m?.skip;
     el.innerHTML = `${VOYAGE_PLATE}<video class="vyFilm gone" muted playsinline preload="none" disablepictureinpicture aria-hidden="true">
@@ -92,9 +95,9 @@ export class VoyageFilm {
     this.cap = el.querySelector('.kc-cap b')!;
     this.sub = el.querySelector('.kc-cap small')!;
     const v = this.video;
-    this.start = resumeAt(m);
+    this.start = resumeAt(m, this.film.dur);
     // (déjà passé, ou repris au-delà de la fin : la brume seule)
-    if (this.skipped || this.start >= VOY_FILM.dur - 0.05) { this.file = Promise.resolve(null); this.finish(); }
+    if (this.skipped || this.start >= this.film.dur - 0.05) { this.file = Promise.resolve(null); this.finish(); }
     // (avant le rechargement : la brume, le film attend la page d'après)
     else if (hold) { this.held = true; this.file = Promise.resolve(null); v.classList.add('gone'); this.paint(); }
     else {
@@ -104,8 +107,11 @@ export class VoyageFilm {
       // voyait le navire en ombre immobile dans la brume (« un navire immobile sur une mer plate », notes de joueurs du
       // 19 nov. 2026), puis la vidéo sautait de 8 s. Trop lent à venir : la brume seule
       const late = window.setTimeout(() => this.abort.abort(), FILM_WAIT);
-      this.file = fetchFilm(filmOrder(VOY_FILES, (t) => v.canPlayType(t)), (k) => { this.fileK = k; this.onProgress(); }, this.abort.signal)
-        .then((url) => {
+      // (le film du peuple, puis le film européen : un fichier qui manque passe au suivant, les bandeaux suivent le film)
+      this.file = fetchFirstFilm(films, (t) => v.canPlayType(t), (k) => { this.fileK = k; this.onProgress(); }, this.abort.signal)
+        .then((got) => {
+          const url = got?.url ?? null;
+          if (got) this.film = got.film;
           clearTimeout(late);
           if (url && this.ended) { URL.revokeObjectURL(url); return null; }
           this.url = url;
@@ -151,7 +157,7 @@ export class VoyageFilm {
     v.classList.remove('gone');
     // (les bandeaux en animations CSS, réglés sur la vidéo : ils passent même quand le jeu calcule)
     const at = v.currentTime || 0;
-    for (const c of VOY_FILM.captions) {
+    for (const c of this.film.captions) {
       if (c.at + c.dur <= at) continue;
       const d = document.createElement('div');
       d.className = 'kc-cap vyCapAnim';
@@ -166,7 +172,7 @@ export class VoyageFilm {
   }
 
   /** Note où en est le film, pour le reprendre après le rechargement */
-  mark() { writeFilmMark({ t: this.ended ? VOY_FILM.dur : this.video.currentTime, at: Date.now(), skip: this.skipped }); }
+  mark() { writeFilmMark({ t: this.ended ? this.film.dur : this.video.currentTime, at: Date.now(), skip: this.skipped }); }
 
   /** « Passer » : le film s'arrête sur la brume ; le survol des îles sera passé lui aussi */
   skip() {
@@ -189,7 +195,7 @@ export class VoyageFilm {
 
   /** Le bandeau tenu par le temps de la vidéo : aucun quand les bandeaux animés sont posés ; le film fini, celui de l'attente */
   private paint() {
-    const c = !this.ended && this.el.querySelector('.vyCapAnim') ? null : voyFilmCaptionAt(this.video.currentTime || 0, this.ended);
+    const c = !this.ended && this.el.querySelector('.vyCapAnim') ? null : voyFilmCaptionAt(this.video.currentTime || 0, this.ended, this.film);
     const text = c ? tr(c.text) : '', sub = c?.sub ? tr(c.sub) : '';
     if (this.cap.textContent !== text) this.cap.textContent = text;
     if (this.sub.textContent !== sub) this.sub.textContent = sub;

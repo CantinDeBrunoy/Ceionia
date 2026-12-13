@@ -340,7 +340,7 @@ button.pop:hover { background: rgba(255, 255, 255, 0.7); }
 #expList { position: absolute; top: 92px; left: var(--gap); width: min(300px, 46vw); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .expCard { display: flex; gap: 10px; align-items: center; padding: 8px 8px 8px 0; overflow: hidden; pointer-events: auto; animation: slideIn 0.3s ease-out; }
 .expCard .team { align-self: stretch; width: 5px; }
-.expCard .mi { font-size: 20px; }
+.expCard .mi { font-size: 20px; display: grid; place-items: center; }
 .expCard .t { font-weight: 800; font-size: 13px; line-height: 1.25; }
 /* l'étape en cours s'affiche en entier, sur deux lignes s'il le faut */
 .expCard small { display: block; font-size: 11.5px; line-height: 1.3; color: var(--ink2); margin: 1px 0 5px; }
@@ -736,6 +736,23 @@ body.under #selCard, body.photo #selCard { display: none; }
 .agePick .ageBtn .popIc { width: auto; height: 24px; }
 /* l'icône de l'âge choisi passe en brun foncé sur l'or */
 .agePick .ageBtn[aria-pressed="true"] .popIc { filter: brightness(0) opacity(0.78); }
+/* « Votre peuple » : deux grandes cartes illustrées (l'habitant en pied, ciel libre en haut pour le nom et sa phrase), à la
+   hauteur de l'écran pour tenir en 1280 × 720 ; survol : la carte se lève et s'éclaire, choix : cadre d'or et coche, clavier :
+   anneau bleu (pickPeople dans ui.ts) */
+#ui > .overlay > .cePop.civPick { width: min(760px, 100%); max-width: none; padding-bottom: 76px; text-align: center; }
+.civPick .civCards { display: flex; justify-content: center; gap: 24px; margin: 16px 0 18px; }
+#ui > .overlay > .cePop .civCard { position: relative; display: block; flex: none; height: min(440px, calc(100vh - 372px)); min-height: 250px; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; border-radius: 26px; border: 3px solid rgba(255, 255, 255, 0.95); background: #e8dcc8; box-shadow: 0 8px 22px rgba(80, 55, 30, 0.22); transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s, filter 0.18s; filter: saturate(0.82) brightness(0.97); }
+.civCard img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.civCard .civTxt { position: absolute; inset: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 16px 30px; background: linear-gradient(180deg, rgba(255, 250, 240, 0.72), rgba(255, 250, 240, 0.4) 70%, rgba(255, 250, 240, 0)); }
+.civCard .civTxt b { font-family: 'Fraunces', Georgia, serif; font-variation-settings: 'SOFT' 100, 'WONK' 0; font-size: clamp(24px, 3.6vh, 31px); font-weight: 700; line-height: 1.05; color: var(--pInk); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 10px rgba(255, 248, 232, 0.95); }
+.civCard .civTxt em { max-width: 260px; font-style: normal; font-size: 13.5px; font-weight: 700; line-height: 1.3; color: var(--pInk2); text-shadow: 0 1px 6px rgba(255, 250, 240, 0.95); white-space: normal; }
+.civCard .newTag { position: absolute; top: 12px; right: 12px; margin: 0; }
+.civCard .civTick { position: absolute; left: 50%; bottom: 14px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 2px solid #fff7e8; background: linear-gradient(180deg, #f6c35a, #e39a2f); color: #3a2a14; box-shadow: 0 4px 10px rgba(120, 70, 20, 0.35); transform: translateX(-50%) scale(0.4); opacity: 0; transition: transform 0.18s, opacity 0.18s; }
+#ui > .overlay > .cePop .civCard:hover { transform: translateY(-5px); border-color: rgba(240, 180, 69, 0.85); background: #e8dcc8; box-shadow: 0 14px 30px rgba(80, 55, 30, 0.3); filter: none; }
+#ui > .overlay > .cePop .civCard[aria-checked="true"] { border-color: #f0b445; background: #e8dcc8; box-shadow: 0 0 0 4px rgba(240, 180, 69, 0.45), 0 14px 30px rgba(120, 70, 20, 0.32); filter: none; }
+#ui > .overlay > .cePop .civCard[aria-checked="true"]:hover { background: #e8dcc8; }
+.civCard[aria-checked="true"] .civTick { transform: translateX(-50%) scale(1); opacity: 1; }
+#ui > .overlay > .cePop .civCard:focus-visible { outline: 3px solid #2a63dc; outline-offset: 4px; }
 /* la confirmation : l'avertissement, le message, deux pilules */
 #ui > .overlay > .cePop.menuConfirm { width: min(450px, 100%); max-width: none; padding-bottom: 78px; text-align: center; }
 #ui > .overlay > .menuConfirm .mtitle { margin: 0; padding: 0; }
@@ -1086,6 +1103,7 @@ ul.dpoints { margin: 4px 0; padding-left: 18px; }
 .newKinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; margin: 8px 0 12px; }
 .newKind { flex-direction: column; gap: 3px; min-height: 86px; padding: 8px 4px; text-align: center; }
 .newKind b { line-height: 0; }
+.newKind b.th img { width: 46px; height: 46px; object-fit: contain; }
 .newKind span { font-size: 12.5px; font-weight: 700; line-height: 1.15; }
 .newKind.shut { opacity: .55; filter: grayscale(1); }
 .newKind.shut:hover { opacity: .8; }
@@ -1204,6 +1222,7 @@ body.photo #hud, body.photo #dock, body.photo #expList { display: none; }
 .rlTop h4 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.01em; text-transform: none; color: #1b2540; }
 .rlTop p { margin: 2px 0 0; font-size: 15px; font-weight: 500; line-height: 1.4; color: #4a5876; }
 .rlNone { margin: 0 4px; }
+.rlTop.rlSeaTop { margin-top: 28px; }
 .rlList { display: flex; flex-direction: column; gap: 10px; }
 .rlCard { display: flex; align-items: center; gap: 22px; padding: 8px 18px 8px 8px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.95); background: rgba(255, 255, 255, 0.55); box-shadow: 0 2px 10px rgba(20, 35, 70, 0.06); }
 .rlArt { flex: none; width: 266px; height: 100px; border-radius: 14px; object-fit: cover; box-shadow: 0 2px 6px rgba(20, 35, 70, 0.15); }
@@ -1904,6 +1923,10 @@ body.hell #bossBar { top: calc(var(--hudB, 82px) + 70px); }
 .kwRewards li { display: flex; gap: 8px; align-items: flex-start; padding: 7px 9px; border-radius: 10px; background: var(--accent-soft); font-size: 12.5px; line-height: 1.35; color: var(--ink); }
 .kwRewards b { font-size: 16px; line-height: 1.1; }
 @media (max-width: 560px) { .kwRewards { grid-template-columns: 1fr; } }
+/* (essai des Enfers, 13 déc. 2026 : en 1280 × 720, « Retour au village » et « Continuer » passaient sous le bord. Sur un écran bas,
+   l'image se resserre, et les deux boutons restent collés au bas de la fenêtre) */
+@media (max-height: 760px) { .kingdomWin .victoryCard canvas { max-height: 21vh; object-fit: cover; } .kingdomWin .victoryCard h2 { margin-top: 10px; } }
+.kingdomWin .victoryCard > .row { position: sticky; bottom: -20px; margin: 0 -22px -20px; padding: 10px 22px 16px; background: inherit; }
 /* les aides du volet militaire : une petite bulle, deux lignes au plus, cliquable */
 #warTip { position: absolute; top: calc(var(--hudB, 82px) + 12px); right: 12px; z-index: 9; width: min(400px, calc(100vw - 24px)); padding: 10px 32px 8px 14px; cursor: pointer; border: 2px solid #fff7e8; border-radius: 20px; background: linear-gradient(180deg, #fcf6ee 0%, #f8ecdf 55%, #f4e3d2 100%); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 0 0 1.5px rgba(238, 190, 112, 0.75), 0 0 22px rgba(255, 196, 110, 0.4), 0 12px 28px rgba(40, 30, 70, 0.24); animation: rise 0.2s ease-out; }
 #warTip[hidden] { display: none; }
@@ -2168,6 +2191,22 @@ body.cinematic #foeMarks { display: none !important; }
 .ageBtns { display: flex; flex-wrap: wrap; gap: 6px; }
 .ageBtn { min-height: 34px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 700; border: 2px solid transparent; }
 .ageBtn[aria-pressed="true"] { border-color: var(--good); background: rgba(18, 163, 126, 0.14); color: var(--good); }
+/* le choix du peuple d'une nouvelle partie, au-dessus des âges du bac à sable ou seul (`CIV_OPEN`) */
+.civRow { margin: 0 0 10px; }
+.civRow > span { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 800; color: var(--ink2); }
+.civBtns { display: flex; flex-wrap: wrap; gap: 6px; }
+.civBtn { min-height: 34px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 700; border: 2px solid transparent; }
+/* la pastille « Nouveau » d'un peuple pas encore joué (bouton du peuple, « Nouvelle partie » de l'accueil) */
+.newTag { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: linear-gradient(180deg, #f6c35a, #e39a2f); color: #3a2a14; font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 16px; vertical-align: middle; box-shadow: 0 1px 3px rgba(120, 85, 50, 0.25); }
+/* (sur « Nouvelle partie », en coin du bouton : dans le texte, elle le faisait passer sur deux lignes) */
+.mGo { position: relative; }
+.mGo .newTag { position: absolute; top: -10px; right: 26px; margin: 0; font-size: 12px; line-height: 18px; padding: 2px 10px; }
+.civBtn .civOr { font-size: 11.5px; font-weight: 600; opacity: 0.75; }
+.civBtn[aria-pressed="true"] { border-color: var(--good); background: rgba(18, 163, 126, 0.14); color: var(--good); }
+/* (dans « Nouvelle partie » en jeu, la règle des boutons des fenêtres, bien plus précise, effaçait le choix) */
+.diffpick .civBtn[aria-pressed="true"], .diffpick .ageBtn[aria-pressed="true"] { border-color: var(--good) !important; background: rgba(18, 163, 126, 0.14) !important; color: var(--good) !important; }
+.agePick .civRow { margin-top: 14px; text-align: center; }
+.agePick .civBtns { justify-content: center; }
 #agePanel.sandbox .ageGauge > i { background: linear-gradient(90deg, #4cc39f, var(--good)); }
 #ageReq .ageSet { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-height: 36px; padding: 4px 10px; margin-top: 4px; text-align: left; font-size: 13px; font-weight: 800; border-radius: 9px; }
 #ageReq .ageSet small { font-size: 11px; font-weight: 600; }
@@ -2346,6 +2385,7 @@ img.pic { display: inline-block; flex: none; vertical-align: -0.22em; object-fit
 .sFoot { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; margin-top: 16px; }
 .sWarn { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0; padding: 12px 16px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.95); background: rgba(255, 255, 255, 0.5); font-size: 13.5px; line-height: 1.35; color: #4a5876; text-align: left; }
 .sWarn.block { background: rgba(240, 100, 90, 0.12); border-color: rgba(240, 100, 90, 0.3); color: #a8323a; font-weight: 700; }
+.sWarn .sPort { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 30px; padding: 3px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: #fff; background: linear-gradient(180deg, #4a87f3, #2a63dc); border: 0; cursor: pointer; }
 .sendModal button.sGo { flex-direction: row; align-items: center; justify-content: center; align-self: center; min-height: 58px; padding: 0 34px; gap: 10px; border-radius: 18px; border: 0; background: linear-gradient(180deg, #4a87f3, #2a63dc); color: #fff; font-size: 17px; font-weight: 800; box-shadow: 0 8px 20px rgba(42, 99, 220, 0.35); }
 .sendModal button.sGo:hover:not(:disabled) { background: linear-gradient(180deg, #3f7ef0, #1f58cf); }
 .sendModal button.sGo:disabled { background: rgba(15, 27, 45, 0.15); color: #5a6b8c; box-shadow: none; }

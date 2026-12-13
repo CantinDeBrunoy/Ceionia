@@ -1,5 +1,6 @@
 import type { World } from '../world/world';
 import type { People, RivalIsle } from '../world/archipelago';
+import { setTale, pirateTale, SEPTI, REAVERS } from './tale';
 import type { KindId } from '../build/catalog';
 import { tr } from '../i18n';
 import { archipelagoOn } from '../world/expand';
@@ -8,6 +9,7 @@ import { newGames, readGames, BID_MISSION, type GamesState } from './islandGames
 import { RETIRED_ISLE } from './isleMissions';
 import { newSaga, readSaga, conflictAge, FIRST_CHAPTER, type SagaState } from './saga';
 import { isZoneKind, zoneKindOffered } from './concession';
+import { hiddenKind, hiddenMission } from './missionsMahina';
 
 /**
  * La diplomatie de l'archipel (voir `docs/diplomatie.md`) : les deux peuples des îles rivales, l'allié qu'on choisit parmi eux
@@ -68,6 +70,11 @@ export interface DiploState {
   wonAt: number;
   /** paix : les Jeux des îles (chantier D, `sim/islandGames.ts`) */
   games: GamesState;
+  /**
+   * l'heure de la rencontre (`exp.clock` quand l'allié est choisi ; -1 : inconnue, une partie d'avant le 12 déc. 2026).
+   * Dans une partie de l'île des pirates, le compte des pillages des Écumeurs part de là (`plunder`)
+   */
+  metAt: number;
 }
 export type Victors = 'rebuild' | 'tribute';
 
@@ -106,13 +113,16 @@ export function boonsMatter(w: Pick<World, 'isles' | 'diplo'>) { return archipel
  * Quand une expédition des îles est proposée (`Mission.isle`) : `ally`, dès l'allié choisi ; `open`, tant que le conflit dure
  * (et réussie, elle reste dans la liste) ; `war`, sur la voie de la guerre, avant la victoire
  */
+/** Le conflit est réglé : ce qu'on en dit (la guerre gagnée sur la carte pirate) */
+const settledWhy = () => (pirateTale() ? tr('La guerre contre les Écumeurs est déjà gagnée.') : tr('Le conflit des deux îles est déjà réglé.'));
+
 export type IsleWhen = 'ally' | 'open' | 'war';
 export function isleWhy(w: Pick<World, 'isles' | 'diplo' | 'exp'>, id: string, when: IsleWhen): string | null {
   if (!archipelagoOn(w)) return tr('Il faut d’abord explorer le monde.');
   const d = w.diplo;
   if (!d.ally) return tr('Il faut d’abord choisir votre allié.');
   if (when === 'ally') return null;
-  if (d.conflict !== 'open') return tr('Le conflit des deux îles est déjà réglé.');
+  if (d.conflict !== 'open') return settledWhy();
   if (when === 'war' && d.path !== 'war') return tr('Seulement sur la voie de la guerre.');
   void id;
   return null;
@@ -124,7 +134,7 @@ export function isleOffered(w: Pick<World, 'isles' | 'diplo' | 'exp'>, id: strin
   return when === 'ally' || w.diplo.conflict === 'open';
 }
 
-export const newDiplo = (): DiploState => ({ met: [], ally: null, path: null, conflict: 'open', asked: false, post: false, feast: false, battle: 'none', retry: 0, cine: false, intel: [], boons: noBoons(), camp: newCamp(), saga: newSaga(), victors: null, wonAt: -1, games: newGames() });
+export const newDiplo = (): DiploState => ({ met: [], ally: null, path: null, conflict: 'open', asked: false, post: false, feast: false, battle: 'none', retry: 0, cine: false, intel: [], boons: noBoons(), camp: newCamp(), saga: newSaga(), victors: null, wonAt: -1, games: newGames(), metAt: -1 });
 
 const PEOPLES: People[] = ['orient', 'asie'];
 const PATHS: Path[] = ['peace', 'war'];
@@ -159,6 +169,7 @@ export function readDiplo(d: any): DiploState {
   s.victors = d.victors === 'rebuild' || d.victors === 'tribute' ? d.victors : null;
   s.wonAt = Number.isFinite(+d.wonAt) && d.wonAt !== null ? Math.max(-1, +d.wonAt) : -1;
   s.games = readGames(d.games);
+  s.metAt = Number.isFinite(+d.metAt) && d.metAt !== null ? Math.max(-1, +d.metAt) : -1;
   return s;
 }
 
@@ -180,10 +191,36 @@ export const rivalOf = (p: People): People => (p === 'orient' ? 'asie' : 'orient
 /** Le peuple rival de l'allié (null tant qu'on n'a pas d'allié) : celui chez qui la paix ouvre un comptoir */
 export function rivalPeople(d: DiploState): People | null { return d.ally ? rivalOf(d.ally) : null; }
 
+// ---------------- L'île des pirates (docs/histoire-pirates-mahina.md) ----------------
+
+export { setTale, pirateTale, SEPTI, REAVERS };
+
 /** Nom d'un peuple, en clair (pour les textes) */
-export function peopleName(p: People) { return p === 'orient' ? tr('les Sablais') : tr('les Jadéens'); }
+export function peopleName(p: People) {
+  if (pirateTale()) return p === REAVERS ? tr('les Écumeurs') : tr('les Septi');
+  return p === 'orient' ? tr('les Sablais') : tr('les Jadéens');
+}
 /** Nom de son île */
-export function isleName(p: People) { return p === 'orient' ? tr('l’île des Sables') : tr('l’île de Jade'); }
+export function isleName(p: People) {
+  if (pirateTale()) return p === REAVERS ? tr('l’île des Écumeurs') : tr('l’île des Septi');
+  return p === 'orient' ? tr('l’île des Sables') : tr('l’île de Jade');
+}
+
+/** Les Écumeurs pillent les Septi tous les `PLUNDER_DAYS` jours de jeu, de la rencontre à la chute du repaire (du décor) */
+/** L'or d'un navire des Écumeurs coulé par nos patrouilles et les pirogues des Septi, dans une escarmouche en mer (carte pirate) */
+export const RAIDER_GOLD = 6;
+export const PLUNDER_DAYS = 2;
+/**
+ * Le compte des pillages des Écumeurs : un dès la rencontre, puis un tous les `PLUNDER_DAYS` jours, arrêté à la victoire.
+ * Rien ne quitte nos stocks (décision de l'auteur, 12 déc. 2026) : c'est le butin qu'on rend aux Septi à la fin
+ */
+export function plunder(d: Pick<DiploState, 'ally' | 'metAt' | 'conflict' | 'wonAt'>, clock: number, dayLen: number) {
+  if (!d.ally) return 0;
+  const from = Math.max(0, d.metAt), to = d.conflict === 'won' && d.wonAt >= 0 ? d.wonAt : clock;
+  return 1 + Math.max(0, Math.floor((to - from) / (dayLen * PLUNDER_DAYS)));
+}
+/** Ce que `n` pillages ont pris aux Septi : des filets, des pirogues, des perles */
+export const plunderGoods = (n: number) => ({ nets: 3 * n, canoes: n, pearls: 12 * n });
 
 /** L'île d'un peuple (null sans archipel) */
 export function isleOf(w: Pick<World, 'isles'>, p: People): RivalIsle | null {
@@ -219,14 +256,23 @@ export const ENDGAME_AGE = FIRST_CHAPTER;
  * démarrage (`allyLand.ts` lit ce module : l'importer ici ferait une boucle). Non branché (tests), il répond oui
  */
 let postReady: (w: World) => boolean = () => true;
-export function bindPostReady(f: (w: World) => boolean) { postReady = f; }
+/** Ce qui manque chez l'allié, dit exactement (`allyPostWhy` de `sim/allyLand.ts`) ; non branché, le message général */
+let postWhy: (w: World, age: number, short?: boolean) => string | null = () => null;
+export function bindPostReady(f: (w: World) => boolean, why?: (w: World, age: number, short?: boolean) => string | null) { postReady = f; postWhy = why ?? (() => null); }
+/** Ce qui manque chez l'allié (null : rien, ou le bac à sable) */
+export const allyPostWhyNow = (w: World, age: number, short = false) => (allyPostReadyNow(w) ? null : postWhy(w, age, short));
 /** Le port et le comptoir sont-ils installés chez l'allié ? Toujours au bac à sable : pas de bâtiment préalable (voir `docs/bac-a-sable.md`) */
 export const allyPostReadyNow = (w: World) => w.sandbox || postReady(w);
 
 /** Une mission de la diplomatie est-elle proposée dans cette partie ? (les autres le sont toujours) */
 export function missionOffered(w: Pick<World, 'isles' | 'diplo' | 'exp'>, id: string): boolean {
+  // (les jongleurs du carrefour : seulement chez les Européens, `EUROPE_ONLY_MISSIONS`)
+  if (hiddenMission(id)) return false;
   if (!DIPLO_MISSIONS.has(id)) return true;
   if (!archipelagoOn(w)) return false;
+  // (l'île des pirates : pas de paix avec les Écumeurs, ni émissaires, ni ambassade, ni candidature des Jeux, même réussis.
+  // Une seule voie, la guerre, depuis le premier jour de cette carte : aucune sauvegarde ne les a en cours)
+  if (pirateTale() && ((PEACE_CHAIN as readonly string[]).includes(id) || id === BID_MISSION)) return false;
   // (une étape déjà réussie reste dans la liste, en petit : ce qu'on a fait)
   if (w.exp.done.includes(id)) return true;
   const d = w.diplo;
@@ -243,7 +289,7 @@ export function missionWhy(w: Pick<World, 'isles' | 'diplo' | 'exp'>, id: string
   if (w.exp.done.includes(id)) return tr('C’est fait : cette étape ne se refait pas.');
   const d = w.diplo;
   if (!d.ally) return tr('Il faut d’abord choisir votre allié.');
-  if (d.conflict !== 'open') return tr('Le conflit des deux îles est déjà réglé.');
+  if (d.conflict !== 'open') return settledWhy();
   if (id === WAR_MISSION) {
     if (d.path !== 'war') return tr('Il faut d’abord choisir d’aider notre allié.');
     if (d.battle !== 'none') return tr('Les troupes ont déjà débarqué : la bataille les attend.');
@@ -288,11 +334,15 @@ export function allyPending(w: Pick<World, 'isles' | 'diplo'>) {
   return archipelagoOn(w) && !w.diplo.ally;
 }
 
-/** Choisir son allié (une seule fois) : les deux peuples sont alors rencontrés */
-export function chooseAlly(d: DiploState, p: People) {
-  if (d.ally || !PEOPLES.includes(p)) return false;
+/**
+ * Choisir son allié (une seule fois) : les deux peuples sont alors rencontrés. Dans une partie de l'île des pirates, on aide
+ * les Septi, jamais les Écumeurs. `clock` : l'heure de la rencontre (`exp.clock`)
+ */
+export function chooseAlly(d: DiploState, p: People, clock?: number) {
+  if (d.ally || !PEOPLES.includes(p) || (pirateTale() && p !== SEPTI)) return false;
   d.ally = p;
   d.met = [...PEOPLES];
+  if (clock !== undefined) d.metAt = clock;
   return true;
 }
 
@@ -321,10 +371,11 @@ export function pathDue(w: World, age: number, othersDone: boolean, shown = fals
 export function endgameWhy(w: World, age: number): string | null {
   if (!archipelagoOn(w)) return null;
   if (!w.diplo.ally) return tr('Il faut d’abord choisir votre allié.');
-  if (w.diplo.conflict !== 'open') return tr('Le conflit des deux îles est déjà réglé.');
+  if (w.diplo.conflict !== 'open') return settledWhy();
   // (au bac à sable, l'âge se change d'un clic : on le dit)
+  if (age < FIRST_CHAPTER && pirateTale()) return w.sandbox ? tr('La guerre contre les Écumeurs s’ouvre au Médiéval : changez d’âge dans le panneau de l’âge, en haut à gauche.') : tr('La guerre contre les Écumeurs s’ouvre au Médiéval.');
   if (age < FIRST_CHAPTER) return w.sandbox ? tr('Le conflit des deux îles s’ouvre au Médiéval : changez d’âge dans le panneau de l’âge, en haut à gauche.') : tr('Le conflit des deux îles s’ouvre au Médiéval.');
-  if (!allyPostReadyNow(w)) return tr('Installez d’abord un port et un comptoir sur l’île de votre allié.');
+  if (!allyPostReadyNow(w)) return postWhy(w, age) ?? tr('Installez d’abord un port et un comptoir sur l’île de votre allié.');
   return null;
 }
 
@@ -333,8 +384,10 @@ export function endgameWhy(w: World, age: number): string | null {
  * la paix ouvre les pourparlers, la guerre les éclaireurs
  */
 // (ni une fois la première bataille navale ou le premier convoi passés : chantier B)
-export const canChangePath = (d: DiploState) => d.battle === 'none' && !d.saga.truce && !d.saga.sea.length;
+// (l'île des pirates : une seule voie, la guerre, et l'on n'en change pas)
+export const canChangePath = (d: DiploState) => d.battle === 'none' && !d.saga.truce && !d.saga.sea.length && !pirateTale();
 export function choosePath(d: DiploState, p: Path) {
+  if (pirateTale() && p === 'war' && !d.path && d.ally && d.conflict === 'open') { d.path = 'war'; return true; }
   if (!d.ally || d.conflict !== 'open' || !PATHS.includes(p) || !canChangePath(d)) return false;
   d.path = p;
   return true;
@@ -459,14 +512,17 @@ export function rivalPost(w: Pick<World, 'isles' | 'diplo'>): People | null {
 /** Les bâtiments de la diplomatie, et la mission qui les ouvre */
 export const DIPLO_KINDS: Partial<Record<KindId, string>> = { concord: 'truce' };
 
-/** Le bâtiment est-il proposé dans cette partie ? (le monument de la concorde : seulement sur la voie de la paix) */
+/** Le bâtiment est-il proposé dans cette partie ? (le monument de la concorde : seulement sur la voie de la paix, le cirque : pas chez les Mahina) */
 export function kindOffered(w: Pick<World, 'isles' | 'diplo' | 'exp'>, k: KindId) {
+  // le cirque : seulement chez les Européens (`EUROPE_ONLY_KINDS`)
+  if (hiddenKind(k)) return false;
   // les bâtiments des zones des îles (chantier C) : seulement sur leur voie (`sim/concession.ts`)
   if (isZoneKind(k)) return zoneKindOffered(w, k);
   // l'obélisque de la victoire : seulement la guerre gagnée (il n'a pas d'expédition qui l'ouvre, c'est la bataille)
   if (k === 'triumph') return archipelagoOn(w) && w.diplo.conflict === 'won';
   // l'ambassade : la paix signée (« L'ambassade de la paix » réussie ; une mission ne débloque qu'un bâtiment, le monument)
-  if (k === 'embassy') return archipelagoOn(w) && (w.diplo.conflict === 'peace' || w.exp.done.includes('truce'));
+  // (jamais sur la route des pirates : l'ambassade n'y a pas lieu, retour du 13 déc. 2026)
+  if (k === 'embassy') return archipelagoOn(w) && !pirateTale() && (w.diplo.conflict === 'peace' || w.exp.done.includes('truce'));
   const m = DIPLO_KINDS[k];
   if (!m) return true;
   return archipelagoOn(w) && (w.exp.done.includes(m) || w.diplo.path === 'peace');

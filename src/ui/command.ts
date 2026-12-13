@@ -2,7 +2,7 @@ import type { Hell, HellUnit } from '../sim/hell';
 import { Command, unitAt, foeAt, inRect } from '../sim/command';
 import type { BattleLayer } from '../render/battleUnits';
 import type { PointerInfo, ToolInput } from '../core/camera';
-import { TROOPS, TROOP_KINDS, TroopKind, armySize, armyCap, recruitWhy, onlyGearMissing, gearToCraft, troopForm, troopName, troopLabel, gearName, andJoin } from '../sim/army';
+import { TROOPS, TROOP_KINDS, TroopKind, armySize, armyCap, recruitWhy, onlyGearMissing, gearToCraft, troopForm, troopName, troopLabel, SLING, gearName, andJoin } from '../sim/army';
 import type { GearId } from '../sim/gear';
 import { tr, plural, nplural } from '../i18n';
 import { clockText, waveForce, type War } from '../sim/war';
@@ -151,7 +151,7 @@ const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** Le rôle d'une troupe à cet âge, en deux ou trois mots et un picto (la pilule des cartes de recrues) */
 export function troopRole(kind: TroopKind, age: number): { icon: string; text: string } {
   if (kind === 'soldier') return age >= 3 ? { icon: '🔫', text: 'Tir en rafales' } : { icon: '🛡', text: 'Corps à corps' };
-  if (kind === 'archer') return age >= 5 ? { icon: '🤖', text: 'Tir rapide' } : age >= 3 ? { icon: '🎯', text: 'Tir lointain' } : { icon: '🏹', text: 'Tir à distance' };
+  if (kind === 'archer') return age >= 5 ? { icon: '🤖', text: 'Tir rapide' } : age >= 3 ? { icon: '🎯', text: 'Tir lointain' } : { icon: troopForm('archer', age).icon === SLING ? SLING : '🏹', text: 'Tir à distance' };
   if (kind === 'knight') return age >= 4 ? { icon: '🚀', text: 'Tir lourd + armure' } : { icon: '⚔', text: 'Corps à corps + armure' };
   return age >= 4 ? { icon: '🚜', text: 'Blindé' } : { icon: '🐎', text: 'Charge rapide' };
 }
@@ -195,6 +195,11 @@ export class CommandUI implements ToolInput {
   private lastClick = { t: 0, kind: '' };
   private lastGroup = { n: -1, t: 0 };
   private barKey = '';
+  /** dans les Enfers, la frise du haut en place et son HTML : `patchHell` la garde quand seul le reste change */
+  private friseEl: Element | null = null;
+  private friseKey = '';
+  /** la distance de l'objectif telle qu'écrite dans la frise (« (à 15 cases) »), remise aussitôt si la frise est refaite */
+  private goalTxt = '';
   /** le bâtiment de la base avancée qu'on pose (clic au sol ; Échap ou clic droit : on arrête) */
   placing: BaseKind | null = null;
   /** la pose des murs (palissade glissée, porte) */
@@ -706,8 +711,12 @@ export class CommandUI implements ToolInput {
   private goalHit(x: number, y: number): number | null {
     const g = this.goal, el = this.goalEl, t = this.theater;
     if (!t || t.kind !== 'hell' || !g || g.x === undefined || g.z === undefined || !el.classList.contains('show')) return null;
-    const r = el.querySelector('.hgPin')!.getBoundingClientRect(), c = this.host.canvas.getBoundingClientRect(), px = x + c.left, py = y + c.top;
-    if (px < r.left - 10 || px > r.right + 10 || py < r.top - 10 || py > r.bottom + 14) return null;
+    const c = this.host.canvas.getBoundingClientRect(), px = x + c.left, py = y + c.top;
+    // toute la pastille répond : le 🎯 et sa distance, et au bord de l'écran la flèche dorée au-dessus (essai des Enfers, 13 déc.
+    // 2026 : seul l'encart « NN cases » donnait l'ordre)
+    const hit = (r: DOMRect, pad: number, below: number) => r.width > 0 && px >= r.left - pad && px <= r.right + pad && py >= r.top - pad && py <= r.bottom + below;
+    const arrow = el.classList.contains('edge') ? el.querySelector('.hgArrow')!.getBoundingClientRect() : null;
+    if (!hit(el.querySelector('.hgPin')!.getBoundingClientRect(), 10, 14) && !(arrow && hit(arrow, 8, 8))) return null;
     let best: number | null = null, bd = 4;
     for (const b of t.sim.buildings.values()) {
       if (b.side !== 'hell' || b.down || b.hp <= 0) continue;
@@ -997,7 +1006,7 @@ export class CommandUI implements ToolInput {
       const html = `<div class="tstate twtop">${t.status?.() ?? ''}</div>
       <div class="tfoot tisle">
         ${field}
-        <div class="tbub" role="status"><span class="tbi" aria-hidden="true">i</span><p class="thint">${this.cmd.selected.size ? this.hint() : tr('Choisissez des troupes (clic, ou « Tous »), puis un clic droit pour les envoyer. Sans ordre, elles marchent sur l’objectif.')}</p></div>
+        <div class="tbub" role="status"><span class="tbi" aria-hidden="true">i</span><p class="thint">${this.cmd.selected.size ? this.hint() : tr('Choisissez des troupes (clic, ou « Tous »), puis un clic droit pour les envoyer. Sans ordre, elles tiennent leur place et se défendent.')}</p></div>
         <div class="tcorner panel">${corner}</div>
       </div>${this.helpOpen ? `<ul class="thelp panel">${CONTROLS_HELP.map(([k, tx]) => `<li><b>${tr(k)}</b><span>${tr(tx)}</span></li>`).join('')}</ul>` : ''}`;
       if (html !== this.barKey) { this.barKey = html; this.bar.innerHTML = html; }
@@ -1032,7 +1041,8 @@ export class CommandUI implements ToolInput {
     // et les outils ; au milieu le contenu du mode en cartes ; à droite l'aide et les passages (Enfers, renforts, village)
     const open = !isle;
     const corner = `<button data-a="help" class="thb${this.helpOpen ? ' on' : ''}" title="${tr('Rappel des contrôles')}"><span class="tq">?</span><span class="tl">${tr('Aide')}</span></button>${isle ? this.passDock(isle, step) : this.hellLinks(false)}<button data-a="leave" class="tx go" title="${isle ? tr('Retourner au village (Échap)') : tr('Quitter les Enfers (un clic sur le portail aussi)')}"><span class="oi">${pic('🏠', 24)}</span><span class="tl">${tr('Retourner au village')}</span></button>`;
-    const html = `${isle ? `<div class="tstate twtop">${ribbon}</div>` : this.frontBar()}
+    const front = isle ? null : this.frontBar();
+    const foot = `
       <div class="tfoot ${isle ? 'tisle' : `thell${open ? '' : ' tshut'}`}">
         ${field}
         ${bubble ? `<div class="tbub" role="status"><span class="tbi" aria-hidden="true">i</span><p class="thint">${tip}</p></div>` : ''}
@@ -1040,7 +1050,17 @@ export class CommandUI implements ToolInput {
         ${rec}
         <div class="tcorner panel">${corner}</div>
       </div>${this.helpOpen ? `<ul class="thelp panel">${CONTROLS_HELP.map(([k, t]) => `<li><b>${tr(k)}</b><span>${tr(t)}</span></li>`).join('')}</ul>` : ''}`;
-    if (html !== this.barKey) { this.barKey = html; this.bar.innerHTML = html; }
+    const html = `${front ? `<div class="tstate tfcol">${front.frise}${front.row}</div>` : `<div class="tstate twtop">${ribbon}</div>`}${foot}`;
+    if (html !== this.barKey) {
+      this.barKey = html;
+      if (!front || !this.patchHell(front.frise, front.row, foot)) {
+        this.bar.innerHTML = html;
+        this.friseEl = front ? this.bar.querySelector('.tfrise') : null;
+        this.friseKey = front ? front.frise : '';
+        const d = this.bar.querySelector('.tgd');
+        if (d) d.textContent = this.goalTxt;
+      }
+    }
     this.showHeld();
   }
 
@@ -1268,15 +1288,16 @@ export class CommandUI implements ToolInput {
     const hasCamp = b.buildings().some((x) => x.kind === 'camp');
     const miss = (c: BaseCost) => costText({ wood: Math.max(0, c.wood - world.wood), stone: Math.max(0, c.stone - world.stone), ore: Math.max(0, c.ore - world.ore) });
     const btn = (k: BaseKind, legend: string, extra = '') => {
-      const d = BASE_DEFS[k], afford = canAfford(world, d.cost), locked = k !== 'camp' && !hasCamp;
-      const why = locked ? tr('d’abord le Camp') : afford ? '' : tr('manque {x}', { x: miss(d.cost) });
+      const d = BASE_DEFS[k], afford = canAfford(world, d.cost), locked = !hasCamp;
+      // (le camp ne se bâtit plus : il se dresse de lui-même, à l'arrivée au Seuil et sur les ruines de chaque forteresse abattue)
+      const why = locked ? tr('le camp se relève quand vos troupes y reviennent') : afford ? '' : tr('manque {x}', { x: miss(d.cost) });
       return `<button data-a="build:${k}" class="trb tb tbv${this.placing === k ? ' on' : ''}${why ? ' off' : ''}${extra}" ${cardData(d.name, tr(legend), d.desc, tr('Coût : {cost}', { cost: costText(d.cost) }), why)}>${this.preview(`b:${k}:${age}`, () => this.host.baseThumb?.(k, age), d.icon)}<b>${tr(CommandUI.BSHORT[k])}</b><small class="co">${CommandUI.costIcons(d.cost)}</small></button>`;
     };
     // (les familles — tenir, défendre, éclairer — se lisent au filet qui les sépare ; leur nom est dans l'infobulle)
     const fam = (cls: string, title: string, tip: string, inner: string) => `<div class="tfam ${cls}" title="${tr(title)} : ${tr(tip)}"><div class="tbuilds">${inner}</div></div>`;
     const tab = this.menuTab;
     const inner = tab === 'build'
-      ? `${fam('hold', 'Tenir', 'Tenir la zone', btn('camp', hasCamp ? 'point de repli' : 'à poser d’abord', hasCamp ? '' : ' first') + btn('post', 'recrues sur place') + btn('smithy', '+20 % de force') + btn('infirmary', 'soins rapides'))}${
+      ? `${fam('hold', 'Tenir', 'Tenir la zone', btn('post', 'recrues sur place') + btn('smithy', '+20 % de force') + btn('infirmary', 'soins rapides'))}${
         fam('def', 'Défendre', 'Se défendre', btn('tower', 'archers') + btn('palisade', 'glisser pour tracer') + btn('gate', 'sur un mur'))}${
         fam('lit', 'Éclairer', 'Éclairer : repousse la brume', btn('brazier', 'repousse la brume'))}${
         w.direct ? '' : fam('far', 'Sur l’île', 'Les défenses de l’île', this.farTiles('isle', age))}`
@@ -1325,7 +1346,7 @@ export class CommandUI implements ToolInput {
       for (const [z, n] of att) alerts.push({ zone: z, rank: -1, text: tr('Les démons attaquent votre base {zone} : {n}', { zone: zoneOf(z), n: nplural(n, 'démon', 'démons') }) });
       for (let z = 0; z < HELL_ZONES.length; z++) {
         const at = base.next[z];
-        if (at >= 0 && !att.has(z) && f.time >= at - COUNTER_WARN) { const s = Math.max(0, Math.ceil(at - f.time)); alerts.push({ zone: z, rank: s, text: tr('Les démons marchent sur votre base {zone} dans {s} s', { zone: zoneOf(z), s }) }); }
+        if (at >= 0 && !att.has(z) && f.time >= at - COUNTER_WARN && !base.counterHeld(z)) { const s = Math.max(0, Math.ceil(at - f.time)); alerts.push({ zone: z, rank: s, text: tr('Les démons marchent sur votre base {zone} dans {s} s', { zone: zoneOf(z), s }) }); }
       }
       const r = base.reclaim;
       if (r && r.warned) { const s = Math.max(0, Math.ceil(r.at - f.time)); alerts.push({ zone: r.zone, rank: s, text: tr('Les démons vont reprendre {zone} dans {s} s', { zone: zoneThe(r.zone), s }) }); }
@@ -1354,7 +1375,25 @@ export class CommandUI implements ToolInput {
     const g = this.goal, goal = g ? (g.x !== undefined ? `<button data-a="goal" class="tfg" title="${lost ? tr('Centrer la vue sur l’objectif. Le but : reprendre le bâton du fondateur, au fond des Enfers') : tr('Centrer la vue sur l’objectif')}">${hudPic('militaire', 18)}<span class="tgo">${goalLine(g, null, lost)}<b class="tgd"></b></span></button>` : `<button data-a="locked" class="tfg" title="${tr('Pourquoi la zone est fermée')}">${pic('🔒', 18)}<span class="tgo">${goalLine(g, null)}</span></button>`) : '';
     // dessous, seulement quand les démons menacent la base
     const row = al ? `<div class="tgoal"><span class="tfa" title="${al.text.replace(/"/g, '&quot;')}">${pic('⚠️', 16)} ${al.text}</span></div>` : '';
-    return `<div class="tstate tfcol"><div class="tfrise hellf">${zn ? `<span class="tfn" title="${tr('La zone où se trouve la vue. Un clic sur le portail ramène au village')}"><img class="tfb" src="./icons/hell/banniere.webp" alt="" draggable="false" decoding="async"><span class="tft"><b>${tr('Les Enfers')}</b><small>${zn}</small></span></span>` : ''}<div class="tfz">${nodes}</div>${goal}</div>${row}</div>`;
+    // (deux morceaux : la frise, qui change rarement, et l'alerte, dont le compte à rebours change chaque seconde : voir `patchHell`)
+    const frise = `<div class="tfrise hellf">${zn ? `<span class="tfn" title="${tr('La zone où se trouve la vue. Un clic sur le portail ramène au village')}"><img class="tfb" src="./icons/hell/banniere.webp" alt="" draggable="false" decoding="async"><span class="tft"><b>${tr('Les Enfers')}</b><small>${zn}</small></span></span>` : ''}<div class="tfz">${nodes}</div>${goal}</div>`;
+    return { frise, row };
+  }
+
+  /**
+   * Dans les Enfers, ne refait que ce qui a changé : la frise du haut reste en place tant que son HTML est le même, seuls l'alerte
+   * et le bas sont refaits. Refaite à chaque seconde des recrues en route ou à chaque coup reçu par une troupe, la frise
+   * clignotait : ses emblèmes en images se rechargeaient et la distance de l'objectif s'effaçait (retour de l'auteur, 12 déc. 2026).
+   * Faux si la frise a changé ou n'est plus là : il faut tout refaire
+   */
+  private patchHell(frise: string, row: string, foot: string) {
+    const fr = this.friseEl, col = fr?.parentElement;
+    if (!fr || frise !== this.friseKey || !col || col.parentElement !== this.bar || !col.classList.contains('tfcol')) return false;
+    while (fr.nextSibling) fr.nextSibling.remove();
+    if (row) fr.insertAdjacentHTML('afterend', row);
+    while (col.nextSibling) col.nextSibling.remove();
+    col.insertAdjacentHTML('afterend', foot);
+    return true;
   }
 
   /** Les recrues en route vers le camp (équipement en fabrication comprises) */
@@ -1399,6 +1438,7 @@ export class CommandUI implements ToolInput {
     if (b.textContent !== label) b.textContent = label;
     const d = this.bar.querySelector('.tgd');
     const txt = ` (${tr('à {n}', { n: label })})`;
+    this.goalTxt = txt;
     if (d && d.textContent !== txt) d.textContent = txt;
   }
 

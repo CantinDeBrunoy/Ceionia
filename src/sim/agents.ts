@@ -8,6 +8,7 @@ import { Wish, Sites, sitesOf, wishFor, wishMet } from './wishes';
 import { makeSoldier, soldierStep, Soldier } from '../render/soldiers';
 import { Parts } from '../render/parts';
 import { mats } from '../render/materials';
+import { currentCiv } from '../civ';
 import { findPlots, fieldHands, shareHands, fieldSeason, fieldTask, longestRun, rigAt, runCells, Plot, Run, FieldTask, TRACTOR_AGE, TRACTOR_CELLS, MACHINE_AGE, DRONE_AGE, MAX_DRONES, RigKind, machineOf, isAutoRig, isMotorRig, rigShown, RIG_SPEED } from './fields';
 import { rigGeo, droneGeo, propellerGeo, PROP_SPOTS, seatOf } from '../render/farmRigs';
 
@@ -174,10 +175,21 @@ export function saddle(m: Actor) {
   m.root.updateMatrixWorld(true);
   const at = back.getWorldPosition(new THREE.Vector3()).sub(m.root.position);
   const p = new Parts();
-  p.box(0.07, 0.006, 0.07, 0, at.y + SADDLE_UP - 0.008, at.z, 0x7a2f2a);
-  p.box(0.05, 0.012, 0.05, 0, at.y + SADDLE_UP - 0.002, at.z, 0x4a3426);
-  p.box(0.04, 0.014, 0.01, 0, at.y + SADDLE_UP + 0.004, at.z + 0.024, 0x4a3426);
-  for (const s of [-1, 1]) p.box(0.006, 0.05, 0.012, s * 0.036, at.y + SADDLE_UP - 0.03, at.z, 0x4a3426);
+  if (currentCiv() === 'polynesiens') {
+    // (Mahina) le tapis de tapa crème bordé de brun, ses losanges, la sangle de bourre de coco : ni selle de cuir ni étriers
+    p.box(0.074, 0.008, 0.08, 0, at.y + SADDLE_UP - 0.008, at.z, 0xe8dcc0);
+    p.box(0.076, 0.003, 0.082, 0, at.y + SADDLE_UP - 0.009, at.z, 0x7a4a2e);
+    for (const s of [-1, 1]) {
+      p.box(0.004, 0.036, 0.08, s * 0.037, at.y + SADDLE_UP - 0.04, at.z, 0xe8dcc0);
+      for (const dz of [-0.022, 0.022]) p.add(new THREE.BoxGeometry(0.005, 0.012, 0.012), s * 0.038, at.y + SADDLE_UP - 0.024, at.z + dz, 0x7a4a2e, 0, false, 0, Math.PI / 4);
+      p.box(0.005, 0.05, 0.01, s * 0.036, at.y + SADDLE_UP - 0.05, at.z + 0.012, 0xb8955a);
+    }
+  } else {
+    p.box(0.07, 0.006, 0.07, 0, at.y + SADDLE_UP - 0.008, at.z, 0x7a2f2a);
+    p.box(0.05, 0.012, 0.05, 0, at.y + SADDLE_UP - 0.002, at.z, 0x4a3426);
+    p.box(0.04, 0.014, 0.01, 0, at.y + SADDLE_UP + 0.004, at.z + 0.024, 0x4a3426);
+    for (const s of [-1, 1]) p.box(0.006, 0.05, 0.012, s * 0.036, at.y + SADDLE_UP - 0.03, at.z, 0x4a3426);
+  }
   const mesh = new THREE.Mesh(p.build(false).body, mats.body);
   mesh.castShadow = true;
   const seat = new THREE.Object3D();
@@ -254,7 +266,17 @@ const BODY_COLS = [
   [0xf09ab0, 0x7fc4e8, 0xf5d36a, 0x9fd49a, 0xffffff],
   [0xf4f6f8, 0x9fe8f0, 0xd8c8f4, 0xf2f2f2, 0xa8f0d0],
 ];
+/** Les mêmes chez les Mahina (tapa, lin, robes mission, chemises à fleurs, nacre ; voir render/civFolk.ts), et leur teint */
+const MAHINA_BODY_COLS = [
+  [0xe9dcc0, 0xdcc8a0, 0xb8583a],
+  [0xe9dcc0, 0xc89a68, 0x3a2a22],
+  [0xc8aa70, 0xb89a60, 0xb8583a, 0x3a2a22],
+  [0xe8dcc8, 0x9ab8d8, 0xe8b8b0, 0x24466e],
+  [0xc83a4a, 0x24466e, 0x2a7a5a, 0xd8803a, 0xece4d4],
+  [0xf4f0ee, 0xe2d6c6, 0xc8d2e0, 0x2c3a52, 0xd8d0d4],
+];
 const SKIN = [0xf2cfb3, 0xe3b894, 0xc99973, 0x8d6445];
+const MAHINA_SKIN = [0xcc966e, 0xb47e58, 0xa8744e, 0x8a5a3a];
 const TOOL_SCALE = [1.5, 0.9, 0.9, 0.5, 0, 0];
 
 type State = 'inside' | 'walking' | 'doing';
@@ -1727,7 +1749,7 @@ export class Agents {
 
   private render(age: number, dt: number) {
     const d = this.d;
-    const palette = BODY_COLS[Math.min(age, 5)];
+    const mahina = currentCiv() === 'polynesiens', palette = (mahina ? MAHINA_BODY_COLS : BODY_COLS)[Math.min(age, 5)], skins = mahina ? MAHINA_SKIN : SKIN;
     const cam = this.camera?.position, farSq = (FOLK_FAR * this.detail) ** 2;
     let n = 0;
     for (const a of this.agents) {
@@ -1746,7 +1768,7 @@ export class Agents {
       this.head.setMatrixAt(n, d.matrix);
       this.col.setHex(palette[a.col % palette.length]);
       this.body.setColorAt(n, this.col);
-      this.col.setHex(SKIN[a.skin]);
+      this.col.setHex(skins[a.skin]);
       this.head.setColorAt(n, this.col);
       // outil porté sur le côté
       const ts = a.child ? 0 : TOOL_SCALE[Math.min(age, 5)];

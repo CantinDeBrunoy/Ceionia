@@ -31,6 +31,8 @@ export interface AudienceState {
   guided?(): boolean;
   /** le nom de l'île, choisi avec le blason */
   isle(): string;
+  /** le peuple joué (`src/civ.ts`) : envoyé s'il n'est pas l'Europe (champ `v`) */
+  civ?(): string;
   /** l'état du tutoriel (`Tutorial.audienceState`) : étape, `done`, `skip:<étape>`, `off` ; rien au bac à sable ou sans état */
   tuto?(): string | undefined;
   /**
@@ -114,6 +116,8 @@ export function payload(player: string, session: string, kind: 'start' | 'tick' 
   };
   if (launch) o.r = launch;
   if (st.guided?.()) o.g = 1;
+  const people = st.civ?.();
+  if (people && people !== 'europe') o.v = people;
   if (launch && from) o.f = from;
   const u = st.tuto?.(), c = st.progress?.();
   if (u) o.u = u;

@@ -2,7 +2,8 @@
 import { World, N, setMapSize, MOUNTAIN_H } from '../src/world/world';
 import { newWorld } from '../src/world/mapgen';
 import { KINDS, KindId } from '../src/build/catalog';
-import { ZONED, ZoneScan, zoneOrigins, isZoned, nearestCell } from '../src/build/zones';
+import { ZONED, ZoneScan, zoneOrigins, isZoned, nearestCell, nearestSpot } from '../src/build/zones';
+import { footprintOrigin } from '../src/build/placement';
 
 /** Le continent des tests, toujours la même graine */
 function continent() {
@@ -64,5 +65,21 @@ describe('emplacements des bâtiments à terrain précis', () => {
     const d = Math.hypot(at[0] - N / 2, at[1] - N / 2);
     for (let k = 0; k < sc.cells.length; k++) if (sc.cells[k]) expect(Math.hypot((k % N) - N / 2, Math.floor(k / N) - N / 2)).toBeGreaterThanOrEqual(d - 1e-9);
     expect(nearestCell(new Uint8Array(N * N), 3, 3)).toBeNull();
+  });
+  it('« Montrer un endroit possible » : la vue arrive sur le centre d’une emprise où le fantôme se pose (essai des Enfers, 13 déc. 2026)', () => {
+    for (const kind of ['mine', 'shipyard', 'harbor', 'lumber'] as KindId[]) {
+      const sc = new ZoneScan(w, kind);
+      while (!sc.step(5000));
+      if (!sc.origins) continue;
+      const s = KINDS[kind].size;
+      for (const [x, z] of [[N / 2, N / 2], [10, 10], [N - 20, 30]]) {
+        const at = nearestSpot(sc.list, s, x, z)!;
+        const o = footprintOrigin(kind, at[0], at[1]);
+        expect(w.canPlace(kind, o.x, o.z), kind).toBeNull();
+        // un autre, plus loin : jamais le même
+        const next = nearestSpot(sc.list, s, at[0], at[1], 3);
+        if (next) expect(Math.hypot(next[0] - at[0], next[1] - at[1])).toBeGreaterThanOrEqual(3);
+      }
+    }
   });
 });

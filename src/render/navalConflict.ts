@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { pirateTale, REAVERS } from '../sim/tale';
 import { World, SEA } from '../world/world';
 import type { People } from '../world/archipelago';
 import {
-  ConflictState, NavalSites, WarshipKind, conflictShown, seaLife, warshipKind, WEAPON, WAR_SPEED, WAR_RANGE, navalSites, battleSpot,
+  ConflictState, NavalSites, WarshipKind, conflictShown, seaLife, warshipKind, shipWeapon, WAR_SPEED, WAR_RANGE, navalSites, battleSpot,
   waterPath, landingSite, nextDelay, pickSkirmish, nearestWater, foe, DEEP, SHALLOW,
 } from '../sim/navalConflict';
 import { warshipModel, debrisGeo, WarshipModel } from './warships';
@@ -11,7 +12,7 @@ import { makeSoldier, soldierStep, Soldier, SoldierMode } from './soldiers';
 import { peopleRole } from './peopleSoldiers';
 import { CombatFx } from './combatFx';
 import { Puffs } from './particles';
-import { mats } from './materials';
+import { mats, crowdMat } from './materials';
 import { archipelagoOn } from '../world/expand';
 
 /**
@@ -119,6 +120,8 @@ export class NavalConflict {
   state: ConflictState = { kind: 'war' };
   /** la première bataille navale de la partie, vue de loin : (x, z) de l'action (une notification, une seule fois) */
   onFirst: ((x: number, z: number, seen: boolean) => void) | null = null;
+  /** Un navire coule dans une escarmouche en mer : son peuple, où, et si la caméra le voyait (l'or d'un pillard coulé) */
+  onSunk: ((people: People, x: number, z: number, seen: boolean) => void) | null = null;
   /** un bruit de combat proche (choc de lames, coup de feu) */
   onClash: ((k: 'blade' | 'shot' | 'bite') => void) | null = null;
   readonly fx = new CombatFx();
@@ -231,12 +234,15 @@ export class NavalConflict {
 
   // ---------- Navires ----------
 
-  private ship(kind: WarshipKind | null, people: People, path: P[], merchant?: ReturnType<typeof vesselModel>): Ship {
-    const root = new THREE.Group(), model: WarshipModel = kind ? warshipModel(kind, people) : { body: merchant!.geo, glow: null, oars: null, oarAt: [0, 0, 0], muzzles: [], funnel: merchant!.funnel, drone: null };
+  private ship(kind: WarshipKind | null, people: People, path: P[], merchant?: ReturnType<typeof vesselModel>, lead = false): Ship {
+    // (les Écumeurs sur la carte pirate : navires 1,5 fois plus grands, le premier est le vaisseau amiral de Coque-Noire)
+    const reav = !!kind && pirateTale() && people === REAVERS;
+    const root = new THREE.Group(), model: WarshipModel = kind ? warshipModel(kind, people, reav && lead) : { body: merchant!.geo, glow: null, oars: null, oarAt: [0, 0, 0], muzzles: [], funnel: merchant!.funnel, drone: null, crowd: null };
     const hullM = new THREE.Mesh(model.body, mats.body);
     hullM.castShadow = true;
     root.add(hullM);
     if (model.glow) root.add(new THREE.Mesh(model.glow, mats.glow));
+    if (model.crowd) root.add(new THREE.Mesh(model.crowd, crowdMat));
     const oars: THREE.Group[] = [];
     if (model.oars) for (const s of [1, -1]) {
       const g = new THREE.Group();
@@ -250,7 +256,7 @@ export class NavalConflict {
     root.visible = false;
     root.scale.setScalar(0.001);
     this.group.add(root);
-    const size = kind ? SIZE[kind] : MERCHANT_SIZE;
+    const size = kind ? SIZE[kind] * (reav ? (lead ? 1.75 : 1.5) : 1) : MERCHANT_SIZE;
     const [x, z] = path[0], [x2, z2] = path[Math.min(path.length - 1, 2)];
     return {
       root, model, kind, people, oars, drones, path, s: 0, dir: 1, speed: kind ? WAR_SPEED[kind] : 1.4, size, heading: Math.atan2(x2 - x, z2 - z),
@@ -311,12 +317,12 @@ export class NavalConflict {
       const side = people === 'orient' ? -1 : 1, kind0 = warshipKind(people, this.age, 0), gap = Math.max(3.5, WAR_RANGE[kind0] * 0.75);
       for (let i = 0; i < n; i++) {
         // (les navires à canons se mettent en ligne de file, flanc à l'ennemi : plus d'écart entre eux)
-        const kind = warshipKind(people, this.age, i), space = WEAPON[kind0] === 'cannon' ? 3.6 : 2.8, off = (i - (n - 1) / 2) * space + (rnd() - 0.5) * 0.6;
+        const kind = warshipKind(people, this.age, i), space = shipWeapon(kind0, people) === 'cannon' ? 3.6 : 2.8, off = (i - (n - 1) / 2) * space + (rnd() - 0.5) * 0.6;
         let post: P | null = [at[0] + ux * side * gap / 2 - uz * off, at[1] + uz * side * gap / 2 + ux * off];
         post = nearestWater(w, post[0], post[1], DEEP, 1, 6, s.deep);
         const path = post && waterPath(w, s.ports[people], post);
         if (!path || path.length < FADE + 2) continue;
-        const sh = this.ship(kind, people, path);
+        const sh = this.ship(kind, people, path, undefined, i === 0);
         sh.t = -i * (2 + rnd() * 3);
         ships.push(sh);
       }
@@ -354,7 +360,7 @@ export class NavalConflict {
       if (sc.t > dur) {
         sc.phase = 'after'; sc.t = 0;
         for (const sh of sc.ships) {
-          if (sh === sc.victim) { sh.state = 'sink'; sh.t = 0; if (near) this.spill(sc, sh); }
+          if (sh === sc.victim) { sh.state = 'sink'; sh.t = 0; if (near) this.spill(sc, sh); this.onSunk?.(sh.people, sc.center[0], sc.center[1], near); }
           else { sh.state = 'go'; sh.dir = -1; sh.t = -rnd() * 4; }
         }
       }
@@ -380,7 +386,7 @@ export class NavalConflict {
     const f = this.nearestFoe(sc, sh);
     if (!f) return null;
     const a = Math.atan2(f.root.position.x - sh.root.position.x, f.root.position.z - sh.root.position.z);
-    if (sh.kind && WEAPON[sh.kind] === 'cannon') { const b = a + Math.PI / 2, c = a - Math.PI / 2; return Math.abs(wrap(b - sh.heading)) < Math.abs(wrap(c - sh.heading)) ? b : c; }
+    if (sh.kind && shipWeapon(sh.kind, sh.people) === 'cannon') { const b = a + Math.PI / 2, c = a - Math.PI / 2; return Math.abs(wrap(b - sh.heading)) < Math.abs(wrap(c - sh.heading)) ? b : c; }
     return a;
   }
   private nearestFoe(sc: Scene, sh: Ship) {
@@ -400,7 +406,7 @@ export class NavalConflict {
     sh.reload -= dt;
     this.flyDrones(sh, target, dt);
     if (!target || sh.reload > 0) return;
-    const weapon = WEAPON[sh.kind], tp = target.root.position, from = new THREE.Vector3();
+    const weapon = shipWeapon(sh.kind, sh.people), tp = target.root.position, from = new THREE.Vector3();
     const aim = (spread: number) => {
       const hit = rnd() < 0.55 || target === sc.victim;
       const a = rnd() * Math.PI * 2, r = hit ? rnd() * 0.25 * target.size : (0.6 + rnd() * 1.2);
@@ -552,9 +558,11 @@ export class NavalConflict {
 
   private raid(): Scene | null {
     const s = this.places()!, w = this.world;
-    let att: People = rnd() < 0.5 ? 'orient' : 'asie', land = landingSite(w, s, foe(att), rnd);
+    // (l'île des pirates : ce sont toujours les Écumeurs qui débarquent chez les Septi, pour les piller)
+    const pirates = pirateTale();
+    let att: People = pirates ? REAVERS : rnd() < 0.5 ? 'orient' : 'asie', land = landingSite(w, s, foe(att), rnd);
     // (une île sans plage abordable : c'est l'autre peuple qui débarque)
-    if (!land) { att = foe(att); land = landingSite(w, s, foe(att), rnd); }
+    if (!land && !pirates) { att = foe(att); land = landingSite(w, s, foe(att), rnd); }
     if (!land) return null;
     const def = foe(att);
     const path = waterPath(w, s.ports[att], land.boat, SHALLOW);

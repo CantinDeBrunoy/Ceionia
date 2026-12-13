@@ -33,6 +33,8 @@ const GENERIC = new Set(['Hors de la carte', 'Emplacement occupé', 'Une route e
 export class ZoneScan {
   readonly cells: Uint8Array;
   origins = 0;
+  /** les cases d'origine (coin) des emprises valides */
+  readonly list: number[] = [];
   done = false;
   private next = 0;
   private readonly size: number;
@@ -54,6 +56,7 @@ export class ZoneScan {
       const r = w.canPlace(this.kind, x, z);
       if (r === null) {
         this.origins++;
+        this.list.push(z * N + x);
         for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) this.cells[(z + j) * N + x + i] = 1;
       } else if (!GENERIC.has(r)) this.why.set(r, (this.why.get(r) ?? 0) + 1);
     }
@@ -78,6 +81,20 @@ export function nearestCell(cells: Uint8Array, x: number, z: number): [number, n
     if (e < d) { d = e; best = i; }
   }
   return best < 0 ? null : [best % N, Math.floor(best / N)];
+}
+
+/**
+ * Le centre de l'emprise valide la plus proche de (x, z), à `away` cases au moins (null : aucune). C'est là que le fantôme se
+ * pose vert (`footprintOrigin` y retombe sur cette origine). Essai des Enfers, 13 déc. 2026 : la vue allait à une case du voile,
+ * souvent le bord d'une emprise, où la mine était refusée alors que la case voisine était bonne
+ */
+export function nearestSpot(list: number[], size: number, x: number, z: number, away = 0): [number, number] | null {
+  let best: [number, number] | null = null, d = Infinity;
+  for (const k of list) {
+    const cx = (k % N) + size / 2, cz = Math.floor(k / N) + size / 2, e = Math.hypot(cx - x, cz - z);
+    if (e >= away && e < d) { d = e; best = [cx, cz]; }
+  }
+  return best;
 }
 
 /** Toutes les emprises valides (cases d'origine) d'un bâtiment, d'un seul tenant (tests, outils) */
@@ -152,8 +169,10 @@ export class ZoneHighlight {
     }
     this.t += dt;
     const p = 0.5 + 0.5 * Math.sin(this.t * 2.6);
-    this.mat.opacity = 0.2 + 0.14 * p;
-    this.edgeMat.opacity = 0.55 + 0.4 * p;
+    this.flashT = Math.max(0, this.flashT - dt);
+    const f = this.flashT > 0 ? Math.sin((this.flashT / 1.4) * Math.PI) : 0;
+    this.mat.opacity = 0.2 + 0.14 * p + 0.36 * f;
+    this.edgeMat.opacity = Math.min(1, 0.55 + 0.4 * p + 0.45 * f);
   }
 
   /**
@@ -161,11 +180,14 @@ export class ZoneHighlight {
    * pouvait être loin de la vue : un débutant cherchait la côte à la mini-carte et ne trouvait jamais de montagne pour la mine
    * (testeur débutant, 26 nov. 2026)
    */
-  nearest(x: number, z: number): [number, number] | null {
+  nearest(x: number, z: number, away = 0): [number, number] | null {
     const sc = this.scan;
     if (!sc?.done || !sc.origins) return null;
-    return nearestCell(sc.cells, x, z);
+    return nearestSpot(sc.list, KINDS[sc.kind].size, x, z, away);
   }
+  /** Le voile s'éclaire un instant : le bouton a agi (sous la neige, le voile doré se voyait mal) */
+  flash() { this.flashT = 1.4; }
+  private flashT = 0;
   /** La recherche est finie et a trouvé au moins un emplacement */
   get found() { return !!this.scan?.done && this.scan.origins > 0; }
 

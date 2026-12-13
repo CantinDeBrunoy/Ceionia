@@ -38,7 +38,8 @@ export class RuinSmoke {
   group = new THREE.Group();
   private plumes = new Map<number, { puffs: THREE.Sprite[]; x: number; y: number; z: number; r: number; t: number; fade: number }>();
 
-  constructor(private color = 0x4a4644) {}
+  /** `size` : l'échelle des bouffées (1 : le panache d'une ruine ; moins : le filet d'un four) */
+  constructor(private color = 0x4a4644, private size = 1) {}
 
   /** Un panache (clé `id`) au-dessus d'une ruine de rayon `r` */
   start(id: number, x: number, y: number, z: number, r = 1) {
@@ -66,8 +67,8 @@ export class RuinSmoke {
       p.puffs.forEach((s, i) => {
         const u = ((p.t / LIFE + i / PUFFS) % 1), sw = Math.sin(p.t * 0.7 + i * 1.9) * 0.25 * p.r;
         s.position.set(p.x + sw + u * 0.5 * p.r, p.y + 0.2 + u * RISE * (0.6 + p.r * 0.4), p.z + Math.cos(p.t * 0.6 + i) * 0.2 * p.r);
-        s.scale.setScalar((0.5 + u * 1.5) * (0.6 + p.r * 0.4));
-        s.material.opacity = Math.min(1, u * 5) * Math.pow(1 - u, 0.7) * 0.95 * Math.min(1, p.fade);
+        s.scale.setScalar((0.5 + u * 1.5) * (0.6 + p.r * 0.4) * this.size);
+        s.material.opacity = Math.min(1, u * 5) * Math.pow(1 - u, 0.7) * 0.95 * Math.min(1, p.fade) * Math.min(1, 0.4 + this.size);
       });
     }
   }

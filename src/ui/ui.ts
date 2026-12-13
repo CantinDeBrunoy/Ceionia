@@ -3,6 +3,8 @@ import { isTyping } from '../core/typing';
 import { armWhy, costText, fleetCap, harbored, shipCost, PER_PORT } from '../sim/fleet';
 import { tr, plural, nplural, getLang, setLang, colon, pct as pctText, LANGS, type Lang, bothOf, bothLangs, isEnglish } from '../i18n';
 import { ToolController, ToolId, SCULPT_TOOLS, VEG_TOOLS, SINGLE_TOOLS, RoadMode } from '../build/tools';
+import { expBanner } from './expBanner';
+import { type Civ, CIVS, CIV_NAME, CIV_OPEN, CIV_ORIGIN, MAHINA_AGES, currentCiv, mahinaIsNew } from '../civ';
 import { KINDS, KIND_ORDER, AGES, KindId, KindDef, SEASONS, BUILD_CATS, BUILD_SUBS, KIND_SUB, KIND_ALSO, BuildCat, sizeOf, hasDoor, UPGRADES, Building, lineOf } from '../build/catalog';
 import { rampartTower } from '../build/rampart';
 import { isZoned } from '../build/zones';
@@ -30,7 +32,9 @@ import { ExpEvent, RoadNeed, eventsOfChoice, optionOpen, roadNeeds } from '../si
 import { Railway, Train, isStation } from '../sim/railway';
 import type { RailEditState } from '../build/trackEdit';
 import { zoneLock, peacePerks } from '../sim/concession';
-import { isleName, kindOffered, allyPostReadyNow, boonsMatter, talkRisk, TALK_RISK } from '../sim/diplomacy';
+import { hiddenKind, mahina, MAHINA_LEGACY } from '../sim/missionsMahina';
+import { isleName, kindOffered, allyPostReadyNow, allyPostWhyNow, boonsMatter, talkRisk, TALK_RISK } from '../sim/diplomacy';
+import { chapterShown } from '../sim/saga';
 import { peoplesView } from '../sim/peoples';
 import { peoplesHtml } from './peoples';
 import { legacyOf } from '../sim/legacy';
@@ -46,8 +50,7 @@ import { archipelagoOn } from '../world/expand';
 import { waysTabShown, type Way, type WayState } from '../sim/crossroads';
 import { waysHtml, type ConflictWay } from './ways';
 import { replayFilm } from './filmReplay';
-import { VOY_FILES } from './voyage';
-import { VOY_FILM } from '../voyageCine';
+import { voyFilmsFor } from '../voyageCine';
 import { PORTAL_FILM } from '../portalCine';
 import { cargoOf, destName, destPeople, destWhy, isLit, litOf, litPath, returnIn, routeDests, routeOf, routePath, routeWhy, tripSeconds, LIT_RISK, LIT_SPEED, type Cargo, type RouteDest } from '../sim/seaRoutes';
 import { buy, buyQuote, sell, sellQuote, SAT_MAX, SAT_RECOVER, TRADE_RES, TradeRes, HALL_STEP, SAT_STEP, passivePost, passiveChoices, passiveOf } from '../sim/trade';
@@ -68,7 +71,8 @@ import { firstName, familyName } from '../sim/citizens';
 import { folkTraits } from '../render/folk';
 import { pic, hudPic, leadPic, withPic } from './pics';
 import { activeGoals, progressOf, type GoalCtx, type GoalDef, type GoalReward } from '../sim/goals';
-import { POPUP_PICS, preloadPics } from './preload';
+import { popupPics, preloadPics } from './preload';
+import { MISSION_DIO, dioSrc, dioFallback } from './dio';
 import { menuBg, LOGO_PEAKS } from './loading';
 import { MiniMap } from './minimap';
 import { placeCard } from './xcard';
@@ -90,7 +94,7 @@ export interface UIHost {
   saveNow(): void;
   exportSave(): void;
   importFile(f: File): void;
-  newGame(difficulty: Difficulty, age?: number, guide?: Guide | null): void;
+  newGame(difficulty: Difficulty, age?: number, guide?: Guide | null, civ?: Civ): void;
   /** la partie guidée, à part du vrai village (voir `save.ts` › `guidedOn`), et le retour au vrai village (l'accueil sans lui) */
   guidedGame(difficulty: Difficulty): void;
   backHome(): void;
@@ -250,6 +254,8 @@ const DOCK_MIN_KEY = 'ceionia.basReplie';
  * la carte de l'équipe la suit toujours ; Paramètres › Partie rend le suivi d'office
  */
 const FOLLOW_KEY = 'ceionia.suiviEquipe';
+/** La fiche d'un stock ou d'un besoin s'ouvre au survol quand la souris s'arrête ce temps (ms) dessus */
+const PEEK_DELAY = 220;
 export function followOnLaunch() { try { return localStorage.getItem(FOLLOW_KEY) === '1'; } catch { return false; } }
 function setFollowOnLaunch(on: boolean) { try { localStorage.setItem(FOLLOW_KEY, on ? '1' : '0'); } catch { /* sans stockage */ } }
 /** Texte sûr dans un attribut (info-bulle) */
@@ -491,7 +497,7 @@ const RES_META: Record<Exclude<Resource, 'gold'>, { label: string; icon: string;
  * monuments de la diplomatie (arc de triomphe, ambassade, concorde) s'ouvrent à leur âge sans guerre ni paix, comme le reste
  * (retour de l'auteur, 20 nov. 2026) ; le comptoir reste à l'archipel, il ne se pose que chez l'allié
  */
-const offered = (w: World, k: KindId) => (w.sandbox ? k !== 'tradepost' || archipelagoOn(w) : kindOffered(w, k) && (k !== 'tradepost' || archipelagoOn(w)));
+const offered = (w: World, k: KindId) => (w.sandbox ? !hiddenKind(k) && (k !== 'tradepost' || archipelagoOn(w)) : kindOffered(w, k) && (k !== 'tradepost' || archipelagoOn(w)));
 
 /** « +1 emploi », « +3 emplois » */
 /** La consommation du village, par besoin, dans la carte d'un équipement survolé (`needUse`) */
@@ -602,29 +608,48 @@ export function confirmBox(root: HTMLElement, message: string, ok = 'Confirmer')
   });
 }
 
-/** Les boutons de choix de l'âge de départ (bac à sable) : `data-a` porte l'âge, `aria-pressed` celui qui est choisi */
-const ageButtons = (cls: string, pick: number) => AGES.map((a, i) => `<button type="button" class="${cls}" data-a="${i}" aria-pressed="${i === pick}">${a.name}</button>`).join('');
+/** Les boutons de choix de l'âge de départ (bac à sable) : `data-a` porte l'âge, `aria-pressed` celui qui est choisi, les noms du peuple `civ` */
+const ageButtons = (cls: string, pick: number, civ: Civ) => AGES.map((_, i) => `<button type="button" class="${cls}" data-a="${i}" aria-pressed="${i === pick}"><span class="ageNm">${ageNameOf(i, civ)}</span></button>`).join('');
+/**
+ * Le choix du peuple d'une nouvelle partie (`src/civ.ts`) : une rangée de boutons (`data-c`), sous le titre « Peuple ». Au bac
+ * à sable seulement, tant que `CIV_OPEN` est faux. Le nom des âges des boutons voisins (`[data-a]`) suit le peuple choisi
+ */
+const civRow = (pick: Civ) => `<div class="civRow"><span>${tr('Peuple')}</span><div class="civBtns">${CIVS.map((c) => `<button type="button" class="civBtn" data-c="${c}" aria-pressed="${c === pick}">${tr(CIV_NAME[c])} <small class="civOr">(${tr(CIV_ORIGIN[c])})</small>${c === 'polynesiens' && mahinaIsNew() ? newTag() : ''}</button>`).join('')}</div></div>`;
+/** La petite étiquette dorée « Nouveau » d'un peuple pas encore joué (`mahinaIsNew`) */
+const newTag = () => `<span class="newTag">${tr('Nouveau')}</span>`;
+/** Le nom d'un âge chez un peuple (les Mahina ont les leurs) */
+const ageNameOf = (i: number, civ: Civ) => (civ === 'polynesiens' ? MAHINA_AGES[i].name : AGES[i].name);
+/** Branche la rangée des peuples de `box` : `on` reçoit le peuple choisi ; les boutons des âges prennent ses noms */
+function bindCivRow(box: HTMLElement, on: (c: Civ) => void) {
+  box.querySelectorAll<HTMLButtonElement>('.civBtn').forEach((b) => (b.onclick = () => {
+    const c = b.dataset.c as Civ;
+    box.querySelectorAll('.civBtn').forEach((x) => x.setAttribute('aria-pressed', `${x === b}`));
+    box.querySelectorAll<HTMLElement>('[data-a] .ageNm').forEach((x) => { x.textContent = ageNameOf(+x.closest<HTMLElement>('[data-a]')!.dataset.a!, c); });
+    on(c);
+  }));
+}
 
 /**
  * Choix de la difficulté d'une nouvelle partie : trois cartes (celle de `current` choisie d'avance), puis « Commencer » ;
  * `note` prévient de ce qui sera écrasé. Au bac à sable, on choisit aussi l'âge de départ (`age` d'avance).
  * Rend la difficulté et l'âge choisis, ou null si le joueur renonce
  */
-export function chooseDifficulty(root: HTMLElement, opts: { current?: Difficulty; age?: number; note?: string; ok?: string } = {}): Promise<{ d: Difficulty; age: number } | null> {
+export function chooseDifficulty(root: HTMLElement, opts: { current?: Difficulty; age?: number; civ?: Civ; note?: string; ok?: string } = {}): Promise<{ d: Difficulty; age: number; civ: Civ } | null> {
   const T = DIFF_TEXT;
-  let pick: Difficulty = opts.current ?? DEFAULT_DIFFICULTY, age = opts.age ?? 0;
+  let pick: Difficulty = opts.current ?? DEFAULT_DIFFICULTY, age = opts.age ?? 0, civ: Civ = opts.civ ?? 'europe';
   return new Promise((resolve) => {
     const ov = document.createElement('div');
     ov.className = 'overlay';
     ov.style.zIndex = '40';
     ov.innerHTML = `<div class="modal panel diffpick"><div class="mtitle"><h3>${ic('target', 22)} ${T.choose}</h3></div><p class="hint">${T.chooseSub}</p>
       <div class="diffs">${DIFFICULTIES.map((d) => `<button class="diff ${d}" data-d="${d}" aria-pressed="${d === pick}"><b>${ic(T.icon[d], 30, 1.6)}</b><strong>${T.name[d]}</strong><em>${T.tagline[d]}</em><ul>${T.points[d].map((x) => `<li>${x}</li>`).join('')}</ul></button>`).join('')}</div>
-      <div class="pickAges" ${pick === 'sandbox' ? '' : 'hidden'}><span>${T.startAge}</span><div class="ageBtns">${ageButtons('ageBtn', age)}</div></div>
+      ${CIV_OPEN ? civRow(civ) : ''}<div class="pickAges" ${pick === 'sandbox' ? '' : 'hidden'}>${CIV_OPEN ? '' : civRow(civ)}<span>${T.startAge}</span><div class="ageBtns">${ageButtons('ageBtn', age, civ)}</div></div>
       ${opts.note ? `<p class="hint warn">${ic('alert', 14, 2)}${opts.note}</p>` : ''}
       <div class="row foot"><span class="grow"></span><button data-r="0">${T.cancel}</button><button data-r="1" class="active">${opts.ok ?? T.start}</button></div></div>`;
-    const done = (r: { d: Difficulty; age: number } | null) => { ov.remove(); resolve(r); };
-    // l'âge de départ ne compte qu'au bac à sable
-    const res = (d: Difficulty) => ({ d, age: d === 'sandbox' ? age : 0 });
+    const done = (r: { d: Difficulty; age: number; civ: Civ } | null) => { ov.remove(); resolve(r); };
+    // l'âge de départ et le peuple ne comptent qu'au bac à sable
+    const res = (d: Difficulty) => ({ d, age: d === 'sandbox' ? age : 0, civ: d === 'sandbox' || CIV_OPEN ? civ : 'europe' as Civ });
+    bindCivRow(ov, (c) => { civ = c; });
     const sel = () => { ov.querySelectorAll<HTMLElement>('[data-d]').forEach((x) => x.setAttribute('aria-pressed', `${x.dataset.d === pick}`)); $('.pickAges', ov).hidden = pick !== 'sandbox'; };
     ov.querySelectorAll<HTMLButtonElement>('[data-d]').forEach((b) => {
       b.onclick = () => { pick = b.dataset.d as Difficulty; sel(); };
@@ -678,18 +703,6 @@ const MISSION_ART = new Set([
   'stars', 'games', 'trawl', 'seafarm', 'rocket', 'moon', 'colony',
 ]);
 const DEST_ART = new Set(['plain', 'forest', 'sea', 'far', 'mountain', 'river', 'cave', 'spaceport']);
-/**
- * Missions dessinées en diorama (`public/expeditions/dio-{id}.webp`, îlot isométrique sur fond transparent) : l'îlot est posé
- * à cheval sur le bord gauche de la carte. Toutes les missions en ont un ; une mission ajoutée sans diorama garde l'image
- * dans son cadre
- */
-const MISSION_DIO = new Set([
-  'herd', 'berries', 'flint', 'honey', 'mammoth', 'seeds', 'horses', 'fishing', 'springs', 'pugilat', 'kraken', 'portal',
-  'megalodon', 'mine', 'wolf', 'fair', 'brewer', 'dragon', 'caravel', 'spice', 'railway', 'coal', 'motorcar', 'flight', 'oil',
-  'galleon', 'summit', 'reef', 'stars', 'games', 'trawl', 'seafarm', 'rocket', 'moon', 'colony', 'allywar', 'envoys', 'truce',
-  'obsidian', 'ascent', 'eruption', 'stag', 'isleFair', 'isleRebuild', 'isleSmiths', 'isleRegatta', 'isleSpy', 'isleDefector',
-  'isleSabotage', 'isleSeeds',
-]);
 /** Équipements illustrés (`public/icons/gear/`) : `{id}.webp` sans décor (cases, file), `{id}-bg.webp` avec décor (cartes) */
 const GEAR_ART = new Set<GearId>([
   'spear', 'rope', 'torch', 'bow', 'boat', 'sword', 'crossbow', 'armor', 'kit', 'rifle', 'lamp', 'assault', 'grenade',
@@ -715,6 +728,8 @@ const UNLOCK_NOTE: Partial<Record<KindId, string>> = {
   carworks: ' Les automobiles remplacent désormais les charrettes sur les routes. Les écuries gardent leurs chevaux pour la cavalerie.',
   aerodrome: ' Montgolfières et dirigeable prendront l’air depuis son terrain.',
 };
+/** La note d'un bâtiment débloqué, selon le peuple joué (le fare des ailes des Mahina : des deltaplanes) */
+const unlockNote = (k: KindId) => (k === 'aerodrome' && mahina() ? ' Les deltaplanes prendront l’air depuis sa grève.' : UNLOCK_NOTE[k]);
 
 /** Le bâtiment se montre-t-il dans le rayon `cat` (le sien, ou un second rayon de `KIND_ALSO`) ? */
 const inCat = (k: KindId, cat: BuildCat) => KINDS[k].cat === cat || KIND_ALSO[k]?.cat === cat;
@@ -1488,7 +1503,7 @@ export class UI {
   /** Une vignette 3D vient d'être rendue : elle remplace l'icône au trait des vignettes qui l'attendaient */
   thumbsReady() {
     if (this.press) { this.thumbsLate = true; return; }
-    this.root.querySelectorAll<HTMLElement>('#items [data-th]').forEach((el) => {
+    this.root.querySelectorAll<HTMLElement>('#items [data-th], .newKinds [data-th]').forEach((el) => {
       const [k, a] = el.dataset.th!.split('|'), th = this.host.thumb?.(k as KindId, +a);
       if (!th) return;
       el.innerHTML = `<img src="${th}" alt="" draggable="false">`;
@@ -1512,7 +1527,7 @@ export class UI {
     for (const id of m.requires?.missions ?? []) {
       if (h.expeditions.state.done.includes(id)) continue;
       const r = MISSIONS.find((x) => x.id === id);
-      out.push(`<button class="go" data-goto="${id}">${r?.icon ?? '🧭'} ${tr('Réussir « {title} »', { title: r?.title ?? id })}</button>`);
+      out.push(`<button class="go" data-goto="${id}">${pic(r?.icon ?? '🧭', 18)} ${tr('Réussir « {title} »', { title: r?.title ?? id })}</button>`);
     }
     for (const k of m.requires?.kinds ?? []) {
       if (h.expeditions.hasFor(k, m.requires!.kinds!)) continue;
@@ -1570,7 +1585,7 @@ export class UI {
     this.root.querySelector('.peoplesModal')?.closest<HTMLElement & { close?: () => void }>('.overlay')?.close?.();
     const h = this.host, w = h.world;
     const ways = h.ways?.(), canExplore = ways?.world !== 'none';
-    const view = peoplesView(w, { age: h.sim.age, sandbox: w.sandbox, tradeOpen: h.sim.tradeOpen, postReady: allyPostReadyNow(w), canExplore, waysTab: !!ways && waysTabShown(w, ways.hell, ways.world) });
+    const view = peoplesView(w, { age: h.sim.age, sandbox: w.sandbox, tradeOpen: h.sim.tradeOpen, postReady: allyPostReadyNow(w), postWhy: allyPostWhyNow(w, h.sim.age, true), canExplore, waysTab: !!ways && waysTabShown(w, ways.hell, ways.world) });
     const { ov, close } = modal(this.root, 'peoplesModal', `${ic('flag', 22)} ${tr('Les peuples de l’archipel')}`, peoplesHtml(view));
     ov.querySelectorAll<HTMLButtonElement>('[data-g]').forEach((b) => (b.onclick = () => {
       const [i, k] = b.dataset.g!.split(':').map(Number), g = view.cards[i]?.gestures[k];
@@ -1648,7 +1663,9 @@ export class UI {
     const row = $('#dockRow'), menu = $('#dockMain').getBoundingClientRect().width ? $('#dockMain') : row;
     const corner = $('#dockRight').getBoundingClientRect().width ? $('#dockRight') : row;
     placeCard($('#info'), menu, corner, top);
-    placeCard($('#selCard'), menu, corner, top);
+    // (la fiche choisie, souvent longue : elle monte jusqu'aux panneaux du haut qui sont au-dessus d'elle)
+    const above = ['#agePanel', '#resPanel', '#needsBox', '#goalBox', '#hudR', '#ageGo:not([hidden])', '#hudNotes'].map((q) => this.root.querySelector(q));
+    placeCard($('#selCard'), menu, corner, top, [], above);
   }
 
   /** la raison du refus montrée par la fiche (elle se redessine quand le curseur passe sur un endroit refusé pour une autre raison) */
@@ -1716,9 +1733,11 @@ export class UI {
     // (testeur débutant, 26 nov. 2026). Le bouton y mène, au plus près de ce qu'on regarde
     const go = box.querySelector<HTMLButtonElement>('.zoneGo');
     if (go) go.onclick = () => {
-      const c = this.host.cam, at = tl.zoneSpot(c.target.x, c.target.z);
+      // (déjà au centre de la vue : le bouton mène au suivant, pour qu'il ne semble pas sans effet)
+      const c = this.host.cam, near = tl.zoneSpot(c.target.x, c.target.z);
+      const at = near && Math.hypot(near[0] - c.target.x, near[1] - c.target.z) < 1.5 ? tl.zoneSpot(c.target.x, c.target.z, 3) ?? near : near;
       if (!at) { this.toast(tr('Les endroits possibles se cherchent encore, réessayez dans un instant.')); return; }
-      c.goTo(at[0] + 0.5, at[1] + 0.5, Math.max(c.dist, 14));
+      c.goTo(at[0], at[1], Math.max(c.dist, 14));
       this.host.audio.sfxClick();
     };
   }
@@ -1841,6 +1860,9 @@ export class UI {
       <div class="acts xacts"><button data-act="move">${hudPic('deplacer', 18)} ${tr('Déplacer')}</button><button data-act="rot">${ic('rotate', 16, 2)} ${tr('Tourner')} <kbd>R</kbd></button><button data-act="del" class="danger xdel" title="${tr('Démolir')}" aria-label="${tr('Démolir')}">${ic('demolish', 17, 2)}</button></div>`;
     box.querySelectorAll<HTMLDetailsElement>('details[data-k]').forEach((x) => { if (opened.includes(x.dataset.k)) x.open = true; });
     box.scrollTop = scroll;
+    // (le choix des recherches vient de s'ouvrir : la fiche défile jusqu'à lui, ses trois choix en vue. Essai des Enfers, 13 déc.
+    // 2026 : en 1024 × 768, seule la première se lisait)
+    if (this.researchShow) { this.researchShow = false; const rp = box.querySelector<HTMLElement>('.research .rpick'); if (rp) box.scrollTop = Math.max(0, box.scrollTop + rp.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + 56); }
     const rl = box.querySelector('.rlist');
     if (rl) rl.scrollTop = listScroll;
     box.classList.add('show');
@@ -1864,7 +1886,7 @@ export class UI {
       else if (act === 'arm') { const why = h.armShip?.() ?? null; if (why !== null) { h.audio.sfxDeny(); if (why) this.toast(why); } this.selKey = ''; }
       else if (act === 'show') { if (h.shows.run?.b.id === b.id) h.shows.goSee(); else { const why = h.shows.launch(b); if (why) { h.audio.sfxDeny(); this.toast(why); } } this.selKey = ''; }
       else if (act?.startsWith('pass:')) { this.choosePassive(act.slice(5) as TradeRes); this.selKey = ''; }
-      else if (act === 'rpick') { h.audio.sfxClick(); this.researchPick = this.researchPick ? null : lineOfKind(b.kind); this.selKey = ''; }
+      else if (act === 'rpick') { h.audio.sfxClick(); this.researchPick = this.researchPick ? null : lineOfKind(b.kind); this.researchShow = !!this.researchPick; this.selKey = ''; }
       else if (act?.startsWith('rgo:')) { if (startResearch(h.world.research, act.slice(4) as ResearchId, h.sim.age)) { h.audio.sfxPlace(); this.researchPick = null; } else h.audio.sfxDeny(); this.selKey = ''; }
       else if (act?.startsWith('route:')) { const why = h.openRoute?.(b.id, act.slice(6) as RouteDest) ?? null; if (why) { h.audio.sfxDeny(); this.toast(why); } this.selKey = ''; }
       else if (act === 'unroute') { h.closeRoute?.(b.id); this.selKey = ''; }
@@ -1914,6 +1936,8 @@ export class UI {
    */
   /** la carte des recherches est ouverte sur la fiche (la lignée de l'école ou du laboratoire) */
   private researchPick: ResearchLine | null = null;
+  /** le choix des recherches vient de s'ouvrir : la fiche défile jusqu'à lui */
+  private researchShow = false;
   /**
    * Les recherches de l'école et du laboratoire sur leur fiche (`sim/research.ts`) : le bouton en or « Choisir une
    * recherche », la petite carte des trois proposées, la barre de celle en cours et les jours qui restent, puis les bonus
@@ -2144,7 +2168,7 @@ export class UI {
       ${trouble ? `<small class="rbad">${ic('alert', 13, 2)} ${trouble}</small>` : ''}
       <div class="acts"><button data-r="undo" ${e.stops.length ? '' : 'disabled'}>${ic('undo', 15, 2)} ${tr('Retirer le dernier')}</button><button data-r="auto" ${points ? '' : 'disabled'} title="${tr('Retirer tous les points de passage : la voie se pose d’elle-même')}">${ic('restart', 15, 2)} ${tr('Tracé auto')}</button><button data-r="cancel">${ic('close', 15, 2)} ${tr('Annuler')} <kbd>${tr('Échap')}</kbd></button><button data-r="ok" class="primary" ${e.stops.length >= 2 && !trouble ? '' : 'disabled'}>${ic('check', 15, 2)} ${tr('Valider')} <kbd>${tr('Entrée')}</kbd></button></div>`;
     // le paysage de l'âge du village derrière le titre, comme les fenêtres des expéditions
-    box.style.setProperty('--exp-banner', `url(./expeditions/banniere-${Math.max(0, Math.min(5, h.sim.age))}.webp)`);
+    box.style.setProperty('--exp-banner', `url(${expBanner(h.sim.age, currentCiv())})`);
     box.querySelectorAll<HTMLButtonElement>('[data-r]').forEach((b) => (b.onclick = () => {
       const r = b.dataset.r;
       if (r === 'undo') h.railUndo(); else if (r === 'auto') h.railAuto(); else if (r === 'ok') h.railFinish(); else h.railCancel();
@@ -2165,7 +2189,7 @@ export class UI {
       <small>${tr(e.stops.length < 2 ? 'Cliquez un producteur, un atelier ou une maison à {r} cases au plus de la centrale.' : 'Cliquez d’autres bâtiments pour prolonger la ligne ({r} cases au plus entre deux), ou validez.', { r: POWER_SPAN })} ${tr('Recliquer le dernier le retire.')}</small>
       <small class="rtip">${ic('bulb', 13, 2)} ${tr('Bâtiments alimentés : {n} sur {max}. Raccordés, les producteurs font +{p} %, les ateliers +{c} %, les maisons gagnent un peu de bien-être.', { n: load, max: cap, p: Math.round(POWER_BONUS * 100), c: Math.round(POWER_CRAFT * 100) })}</small>
       <div class="acts"><button data-r="undo" ${e.stops.length > 1 ? '' : 'disabled'}>${ic('undo', 15, 2)} ${tr('Retirer le dernier')}</button><button data-r="cancel">${ic('close', 15, 2)} ${tr('Annuler')} <kbd>${tr('Échap')}</kbd></button><button data-r="ok" class="primary" ${e.stops.length >= 2 ? '' : 'disabled'}>${ic('check', 15, 2)} ${tr('Valider')} <kbd>${tr('Entrée')}</kbd></button></div>`;
-    box.style.setProperty('--exp-banner', `url(./expeditions/banniere-${Math.max(0, Math.min(5, h.sim.age))}.webp)`);
+    box.style.setProperty('--exp-banner', `url(${expBanner(h.sim.age, currentCiv())})`);
     box.querySelectorAll<HTMLButtonElement>('[data-r]').forEach((b) => (b.onclick = () => {
       const r = b.dataset.r;
       if (r === 'undo') h.powerUndo(); else if (r === 'ok') h.powerFinish(); else h.powerCancel();
@@ -2681,11 +2705,17 @@ export class UI {
     const shut = KIND_ORDER.filter((k) => KINDS[k].minAge <= age && KINDS[k].reqMission && !this.host.world.missionDone(KINDS[k].reqMission!) && offered(this.host.world, k)
       && !(KINDS[k].maxAge !== undefined && age > KINDS[k].maxAge!));
     if (!fresh.length && !shut.length) return;
+    // (la vignette 3D du bâtiment, celle du peuple joué : les pictos au trait sont européens, un moulin pour la râperie, une chope
+    // pour le fare des conteurs. Le picto tient la place tant qu'elle n'est pas rendue, `thumbsReady` la remplace)
+    const newThumb = (k: KindId) => {
+      const th = this.host.thumb?.(k, age);
+      return th ? `<b class="th"><img src="${th}" alt="" draggable="false"></b>` : `<b class="th" data-th="${k}|${age}">${ic(KIND_ICON[k], 26, 1.6)}</b>`;
+    };
     const lockedTile = (k: KindId) => {
       const m = MISSIONS.find((x) => x.id === KINDS[k].reqMission);
-      return `<button class="newKind shut" data-mission="${KINDS[k].reqMission}" title="${tr('Un clic mène à l’expédition')}"><b>${ic(KIND_ICON[k], 26, 1.6)}</b><span>${KINDS[k].names[age] || KINDS[k].names[KINDS[k].minAge]}</span><small>${tr('Expédition « {title} »', { title: tr(m?.title ?? KINDS[k].reqMission!) })}</small></button>`;
+      return `<button class="newKind shut" data-mission="${KINDS[k].reqMission}" title="${tr('Un clic mène à l’expédition')}">${newThumb(k)}<span>${KINDS[k].names[age] || KINDS[k].names[KINDS[k].minAge]}</span><small>${tr('Expédition « {title} »', { title: tr(m?.title ?? KINDS[k].reqMission!) })}</small></button>`;
     };
-    const tile = (k: KindId) => `<button class="newKind" data-kind="${k}" title="${this.host.sim.whereOf(k)}"><b>${ic(KIND_ICON[k], 26, 1.6)}</b><span>${KINDS[k].names[age]}</span><small>${BUILD_CATS.find((c) => c.id === KINDS[k].cat)!.label}</small></button>`;
+    const tile = (k: KindId) => `<button class="newKind" data-kind="${k}" title="${this.host.sim.whereOf(k)}">${newThumb(k)}<span>${KINDS[k].names[age]}</span><small>${BUILD_CATS.find((c) => c.id === KINDS[k].cat)!.label}</small></button>`;
     const { ov, close } = modal(this.root, 'newAge', `${ic('up', 22)} ${AGES[age].name}`, `
       <p class="hint">${tr('{tagline}. Nouveaux bâtiments à votre disposition :', { tagline: AGES[age].tagline })}</p>
       ${fresh.length ? `<div class="newKinds">${fresh.map(tile).join('')}</div>` : ''}
@@ -2772,7 +2802,7 @@ export class UI {
     const isle = esc(this.host.world.isleName);
     const reqHead = `<div class="rqHead"><b>${isle}</b><em>${ap ? `${pctText(pct)} · ${tr('{met}/{n} conditions', { met, n: ap.items.length })}` : ''}</em></div>`;
     const reqHtml = sbReq ?? (ap
-      ? `${reqHead}<b>${tr('Vers : {age}', { age: AGES[ap.next].name })}</b>` + ap.items.map((i) => `<span class="${i.have >= i.need ? 'ok' : ''} kind"${goAttr(i)}>${i.have >= i.need ? '✓' : '•'} ${i.mission ? tr('expédition « {title} »', { title: tr(i.mission) }) : tr(i.label)}${i.kind ? ` <small>${sim.whereOf(i.kind).replace(/^[^›]*› /, '')}</small>` : ''} <em>${Math.min(i.have, 999)}/${i.need}</em></span>`).join('')
+      ? `${reqHead}<b>${tr('Vers : {age}', { age: AGES[ap.next].name })}</b>` + ap.items.map((i) => `<span class="${i.have >= i.need ? 'ok' : ''} kind"${goAttr(i)}>${i.have >= i.need ? '✓' : '•'} ${i.mission ? tr('expédition « {title} »', { title: tr(i.mission) }) : tr(chapterShown(i.label))}${i.kind ? ` <small>${sim.whereOf(i.kind).replace(/^[^›]*› /, '')}</small>` : ''} <em>${Math.min(i.have, 999)}/${i.need}</em></span>`).join('')
       : reqHead + this.endRoad());
     // réécrite seulement si elle change, et pas sous le doigt : la liste refaite quatre fois par seconde entre l'appui et le
     // relâchement perdait le clic (le nœud appuyé n'existait plus), qui repliait alors la liste sans rien ouvrir
@@ -2814,7 +2844,7 @@ export class UI {
     if (day !== this.popDay) { if (this.popDay >= 0) this.popDelta = cs.p - this.popPrev; this.popDay = day; this.popPrev = cs.p; }
     const dl = this.popDelta, trend = dl === null ? `<small>${tr('habitants')}</small>` : `<small class="trend ${dl > 0 ? 'up' : dl < 0 ? 'down' : ''}" title="${tr('Depuis hier')}">${dl > 0 ? `▲ +${dl}` : dl < 0 ? `▼ −${-dl}` : `= ${tr('stable')}`}</small>`;
     const popHtml = `${pic('👥', 26)}<span class="pn"><b>${cs.p}</b>${alert ? `<small class="alert">${alert}</small>` : trend}</span>`;
-    if ($('#pop').dataset.v !== popHtml) { $('#pop').innerHTML = popHtml; $('#pop').dataset.v = popHtml; }
+    if ($('#pop').dataset.v !== popHtml) { $('#pop').innerHTML = popHtml; $('#pop').dataset.v = popHtml; this.fitHud(); }  // (le compteur a changé de largeur : « 52 ont faim » ne se coupe plus au bord du bloc)
     if (!$('#census').hidden) this.renderCensus();
     if (this.needOpen) this.renderNeed();
     if (this.resOpen) this.renderRes();
@@ -2901,12 +2931,15 @@ export class UI {
   private peekAt(open: () => unknown) {
     clearTimeout(this.peekT);
     if ((this.needOpen || this.resOpen) && !this.peek) return;
-    this.peek = true;
-    open();
-    $('#needInfo').classList.add('hover');
+    // (un outil en main, route ou bâtiment : la souris qui passe sur la barre en visant le terrain juste dessous n'ouvre rien.
+    // Essai des Enfers, 13 déc. 2026 : la fiche « Eau » s'ouvrait sous la souris et avalait le clic du point B de la route.
+    // Sinon, la fiche attend que la souris s'arrête un instant, si aucune n'est déjà ouverte)
+    if (this.host.tools.tool !== 'none') return;
+    const show = () => { this.peek = true; open(); $('#needInfo').classList.add('hover'); };
+    if (this.peek) show(); else this.peekT = window.setTimeout(show, PEEK_DELAY);
   }
   private peekLeave() {
-    if (!this.peek) return;
+    if (!this.peek) { clearTimeout(this.peekT); return; }
     clearTimeout(this.peekT);
     // (un court délai : la souris passe du stock à sa fiche, juste dessous)
     this.peekT = window.setTimeout(() => { if (this.peek) this.closeNeed(); }, 250);
@@ -3178,7 +3211,11 @@ export class UI {
     const notes = $('#hudNotes').getBoundingClientRect(), lr = list.getBoundingClientRect();
     const dm = $('#dockRow').getBoundingClientRect(), sc = $('#selCard').getBoundingClientRect();
     const under = notes.height > 0 && notes.left < lr.right && notes.right > lr.left ? notes.bottom - 2 : 0;
-    list.style.top = `${Math.round(Math.max(hudB, req, under)) + 8}px`;
+    // (dans les Enfers, la frise des zones descend sous la barre du haut : les cartes passent dessous. Essai des Enfers, 13 déc.
+    // 2026 : la première carte, ou celle d'une crue au village, était à moitié cachée. Mesurée à part : `--hudB` place la frise)
+    const fr = this.root.querySelector('#troopBar .tstate.tfcol')?.getBoundingClientRect();
+    const frise = fr && fr.height > 0 && fr.left < lr.right && fr.right > lr.left ? fr.bottom : 0;
+    list.style.top = `${Math.round(Math.max(hudB, req, under, frise)) + 8}px`;
     // le bas du bandeau du haut (une ou deux lignes selon la largeur) : les fiches et les messages se posent dessous
     if (this.root.style.getPropertyValue('--hudB') !== `${hudB}px`) this.root.style.setProperty('--hudB', `${hudB}px`);
     // dans les Enfers, la frise du haut monte au niveau des boutons de droite quand elle tient (les ressources et les besoins y
@@ -3208,7 +3245,8 @@ export class UI {
         card.className = 'expCard panel';
         card.innerHTML = `<i class="team"></i><b class="mi"></b><div class="grow"><div class="t"></div><small></small><div class="bar"><i></i></div></div><button class="dec" hidden title="${tr('Une décision vous attend')}" aria-label="${tr('Prendre la décision')}">${ic('alert', 18)}</button><button class="cam" title="${tr('La caméra suit l\'équipe')}" aria-label="${tr('Suivre l\'équipe à la caméra')}">${ic('eye', 18)}</button>`;
         ($('.team', card) as HTMLElement).style.background = hex(TEAM_COLORS[(a.id - 1) % TEAM_COLORS.length]);
-        $('.mi', card).textContent = a.m.icon;
+        // (le picto peint de la mission, comme ailleurs : l'émoji seul ne reste que sans picto)
+        $('.mi', card).innerHTML = pic(a.m.icon, 22);
         $('.t', card).textContent = a.m.title;
         const id = a.id;
         // l'œil suit l'équipe ; sur l'équipe suivie, il la lâche et ramène la vue au village
@@ -3243,7 +3281,7 @@ export class UI {
         list.insertBefore(card, $('#toasts'));
         this.incCards.set(i.key, card);
       }
-      $('.mi', card).textContent = i.icon;
+      $('.mi', card).innerHTML = pic(i.icon, 22);
       $('.t', card).textContent = i.title;
       $('small', card).textContent = i.status;
       ($('.bar i', card) as HTMLElement).style.width = `${Math.round(i.progress * 100)}%`;
@@ -3280,14 +3318,14 @@ export class UI {
   preloadArt() {
     const age = Math.max(0, Math.min(5, this.host.sim.age));
     const ms = this.host.expeditions.list(age).filter((m) => m.age === age);
-    preloadPics([...POPUP_PICS, `./expeditions/banniere-${age}.webp`,
-      ...ms.map((m) => (MISSION_DIO.has(m.id) ? `./expeditions/dio-${m.id}.webp` : missionArt(m).src)).filter((s): s is string => !!s)]);
+    preloadPics([...popupPics(), expBanner(age, currentCiv()),
+      ...ms.map((m) => (MISSION_DIO.has(m.id) ? dioSrc(m.id) : missionArt(m).src)).filter((s): s is string => !!s)]);
   }
 
   openExpeditions(tab: 'missions' | 'gear' | 'rail' | 'ways' | 'blason' = 'missions') {
     const h = this.host, ex = h.expeditions, age = h.sim.age, max = ex.slots(), pop = Math.floor(h.sim.pop);
-    // le chemin de fer ne vient qu'à l'âge industriel : avant, pas d'onglet
-    const railOn = age >= 3;
+    // l'onglet Commerce : le chemin de fer à l'âge industriel, les routes de mer dès le Médiéval, dans l'archipel ouvert
+    const railOn = age >= 3 || (age >= 2 && !!h.world.isles);
     if (tab === 'rail' && !railOn) tab = 'missions';
     // les voies du grand choix (les Enfers, explorer le monde) : une fois le grand choix fait (au bac à sable, tout de suite)
     const ways = h.ways?.() ?? { hell: 'none' as WayState, world: 'none' as WayState };
@@ -3312,7 +3350,7 @@ export class UI {
       // une mission réussie passe en carte compacte, dans la grille du bas : « ✓ réussie », vignette, titre, âge et « Refaire »,
       // à hauteur fixe (les grandes cartes réduites débordaient de leur rangée et se chevauchaient : retour de l'auteur, nov. 2026)
       if (redo && !run) {
-        const thumb = MISSION_DIO.has(m.id) ? `<img src="./expeditions/dio-${m.id}.webp" alt="" loading="lazy" decoding="async">` : art.src ? `<img class="cover" src="${art.src}" alt="" loading="lazy" decoding="async">` : pic(m.icon, 44);
+        const thumb = MISSION_DIO.has(m.id) ? `<img src="${dioSrc(m.id)}"${dioFallback(m.id)} alt="" loading="lazy" decoding="async">` : art.src ? `<img class="cover" src="${art.src}" alt="" loading="lazy" decoding="async">` : pic(m.icon, 44);
         const build = m.unlocks && this.canBuildNow(m.unlocks, done) ? `<button class="go bgo" data-kind="${m.unlocks}" title="${tr('Bâtir')} : ${KINDS[m.unlocks].names[Math.max(age, KINDS[m.unlocks].minAge)]}" aria-label="${tr('Bâtir')}">${ic('hammer', 15, 2)}</button>` : '';
         return `<div class="mission done small ${leg ? 'leg' : ''} ${m.mandatory ? 'must' : ''}" data-id="${m.id}" data-leg="${+leg}">
           <div class="cthumb ${art.dest}">${thumb}</div>
@@ -3320,7 +3358,7 @@ export class UI {
           ${build}<button class="sendBtn redo" data-send="${m.id}" title="${tr('Refaire l’expédition')}">${ic('restart', 15, 2)} ${tr('Refaire')}</button></div>`;
       }
       return `<div class="mission ${done ? 'done' : ''} ${leg ? 'leg' : ''} ${m.mandatory ? 'must' : ''}" data-id="${m.id}" data-leg="${+leg}">
-        <div class="mart ${art.dest}${MISSION_DIO.has(m.id) ? ' dio' : ''}">${MISSION_DIO.has(m.id) ? `<img class="dioImg" src="./expeditions/dio-${m.id}.webp" alt="" loading="lazy" decoding="async">` : art.src ? `<img src="${art.src}" alt="" loading="lazy" decoding="async">` : `<b>${pic(m.icon, 96)}</b>`}${done ? `<span class="mstate ok">✓ ${tr('réussie')}</span>` : run ? `<span class="mstate run">${tr('en route…')}</span>` : ''}</div>
+        <div class="mart ${art.dest}${MISSION_DIO.has(m.id) ? ' dio' : ''}">${MISSION_DIO.has(m.id) ? `<img class="dioImg" src="${dioSrc(m.id)}"${dioFallback(m.id)} alt="" loading="lazy" decoding="async">` : art.src ? `<img src="${art.src}" alt="" loading="lazy" decoding="async">` : `<b>${pic(m.icon, 96)}</b>`}${done ? `<span class="mstate ok">✓ ${tr('réussie')}</span>` : run ? `<span class="mstate run">${tr('en route…')}</span>` : ''}</div>
         <div class="mbody">
           <div class="mhead"><b class="mbadge">${pic(m.icon, 30)}</b><div class="grow"><h4>${m.title}</h4><small>${AGES[m.age].name}</small></div></div>
           ${tags ? `<div class="mtags">${tags}</div>` : ''}
@@ -3349,7 +3387,7 @@ export class UI {
         <label class="expFind" ${tab === 'missions' ? '' : 'hidden'}>${ic('search', 15, 2.2)}<input type="search" autocomplete="off" spellcheck="false" placeholder="${tr('Rechercher…')}" aria-label="${tr('Rechercher une expédition')}"></label>
         <span class="grow"></span>
         <button data-tab="gear" class="${tab === 'gear' ? 'on' : ''}">${ic('ex-gear', 19, 1.8)}${tr('Équipement')}</button>
-        ${railOn ? `<button data-tab="rail" class="${tab === 'rail' ? 'on' : ''}">${ic('ex-rail', 19, 1.8)}${tr('Chemin de fer')}</button>` : ''}
+        ${railOn ? `<button data-tab="rail" class="${tab === 'rail' ? 'on' : ''}">${ic('ex-rail', 19, 1.8)}${tr('Commerce')}</button>` : ''}
         ${waysOn ? `<button data-tab="ways" class="${tab === 'ways' ? 'on' : ''}">${ic('compass', 19, 1.8)}${tr('Grands choix')}</button>` : ''}
         <button data-tab="blason" title="${tr('Blason')}" class="${tab === 'blason' ? 'on' : ''}">${ic('flag', 19, 1.8)}${tr('Blason')}</button>
       </nav>
@@ -3364,10 +3402,10 @@ export class UI {
       <section data-sec="blason" class="blTab" ${tab === 'blason' ? '' : 'hidden'}>
         <div class="blHead"><div><b>${tr('Le blason du village')}</b><small>${tr('Il flotte sur vos tours, vos navires et vos bannières, et vos troupes en portent les couleurs.')}</small></div><button type="button" data-rand>${ic('dice', 16, 2)}${tr('Au hasard')}</button></div>
         ${blasonPickerHtml()}
-      </section>`);    // le paysage de l'en-tête suit l'âge du village (public/expeditions/banniere-{âge}.webp)
+      </section>`);    // le paysage de l'en-tête suit l'âge du village (`expBanner` : celui des Mahina dans leur partie)
     // l'onglet Blason : chaque clic change le blason du village (sauvé, tout le jeu se teint aussitôt)
     bindBlasonPicker($('[data-sec="blason"]', ov), h.world.blason, (b) => h.setBlason(b), { name: h.world.isleName, change: (n) => h.setIsleName(n) });
-    $('.expModal', ov).style.setProperty('--exp-banner', `url(./expeditions/banniere-${Math.max(0, Math.min(5, age))}.webp)`);
+    $('.expModal', ov).style.setProperty('--exp-banner', `url(${expBanner(age, currentCiv())})`);
 
     // la barre : un filtre montre les missions (toutes, légendaires), l'équipement et le chemin de fer leur section
     // le filtre en cours et la recherche (le titre de la mission, en français comme en anglais, sans accents)
@@ -3417,6 +3455,8 @@ export class UI {
     ov.addEventListener('click', (e) => {
       // « Me guider pas à pas » : la fenêtre se ferme, la bulle reprend la première ligne du début
       if ((e.target as HTMLElement).closest('[data-guide]')) { close(); h.audio.sfxClick(); h.railGuide?.(); return; }
+      const cg = (e.target as HTMLElement).closest<HTMLElement>('[data-cargo]');
+      if (cg) { close(); h.audio.sfxClick(); h.followCargo?.(+cg.dataset.cargo!); return; }
       const el = (e.target as HTMLElement).closest<HTMLElement>('[data-train]');
       if (!el) return;
       close();
@@ -3451,7 +3491,7 @@ export class UI {
       close();
       // (avec la musique de sa cinématique : le portail ou la traversée ; les Enfers en deux parties, le vol du bâton puis le
       // film du portail)
-      if (b.dataset.replay !== 'hell') { replayFilm({ ...VOY_FILES, ...VOY_FILM }, undefined, 'voyage'); return; }
+      if (b.dataset.replay !== 'hell') { replayFilm(voyFilmsFor(currentCiv()), undefined, 'voyage'); return; }
       const portal = () => { replayFilm(PORTAL_FILM, undefined, 'portal'); };
       if (h.replayTheft) h.replayTheft(portal); else portal();
     });
@@ -3487,7 +3527,7 @@ export class UI {
     const head = `${EXP_EMBLEM}<span class="exTitle"><span>${tr('Lancer une expédition')}</span><small>${tr('Envoyez votre équipe explorer de nouveaux territoires.')}</small></span>`;
     const { ov, close } = modal(this.root, 'sendModal', head, `<div class="sendBody">${body()}</div>`, () => clearInterval(iv));
     // le paysage de l'âge du village dans l'en-tête, comme la fenêtre des expéditions
-    $('.sendModal', ov).style.setProperty('--exp-banner', `url(./expeditions/banniere-${Math.max(0, Math.min(5, h.sim.age))}.webp)`);
+    $('.sendModal', ov).style.setProperty('--exp-banner', `url(${expBanner(h.sim.age, currentCiv())})`);
     const root = $('.sendBody', ov);
     // une pièce fabriquée, une équipe partie ou de retour, la réserve qui bouge : les choix se redessinent ; la barre de
     // fabrication avance en continu
@@ -3675,9 +3715,11 @@ export class UI {
     const lose = parts.length ? parts.join(' · ') : effectSummary(c.lose);
     const warn = why ?? (this.needsHtml(m) ? '' : lose ? tr('En cas d’échec : {what}', { what: lose }) : tr('Une expédition peut échouer : l’équipement la rend plus sûre.'));
     const needs = ex.missing(m).length ? `<div class="sNeeds req">${this.needsHtml(m)}</div>` : '';
+    // une visite par mer sans port qui gagne l'île : un bouton prend le port en main (retour de l'auteur, 12 déc. 2026)
+    const portGo = !run && why && why === ex.portWhy(m, c) ? `<button type="button" class="go sPort" data-kind="harbor">${ic('hammer', 14, 2)} ${tr('Voir où bâtir')}</button>` : '';
     const L = './expeditions/depart/';
     return `<div class="sScroll">
-      <div class="sTop mart ${art.dest}${MISSION_DIO.has(m.id) ? ' dio' : ''}">${MISSION_DIO.has(m.id) ? `<img class="dioImg" src="./expeditions/dio-${m.id}.webp" alt="" decoding="async">` : art.src ? `<img src="${art.src}" alt="" decoding="async">` : `<b>${pic(m.icon, 120)}</b>`}</div>
+      <div class="sTop mart ${art.dest}${MISSION_DIO.has(m.id) ? ' dio' : ''}">${MISSION_DIO.has(m.id) ? `<img class="dioImg" src="${dioSrc(m.id)}"${dioFallback(m.id)} alt="" decoding="async">` : art.src ? `<img src="${art.src}" alt="" decoding="async">` : `<b>${pic(m.icon, 120)}</b>`}</div>
       <div class="sCap"><h3>${MISSION_DIO.has(m.id) ? '' : pic(m.icon, 28) + ' '}${m.title}</h3><span class="sEraRow"><img class="sLaur" src="${L}laurier-g.webp" alt="" decoding="async"><span class="sEra">${hudPic(AGE_PIC[m.age] ?? AGE_PIC[0], 16)} ${AGES[m.age].name}</span><img class="sLaur" src="${L}laurier-d.webp" alt="" decoding="async"></span><p>${si.head}</p>${this.boonHtml(m)}${redo ? `<small>${ic('restart', 13, 2)} ${tr('Déjà réussie : bonus de {n} jours seulement.', { n: REDO_DAYS })}</small>` : ''}</div>
       ${cards}
       ${gearBox}
@@ -3685,16 +3727,42 @@ export class UI {
     ${needs}
     <div class="sFoot">
       <button type="button" class="sBack">${ic('back', 18, 2.2)} ${tr('Retour')}</button>
-      <p class="sWarn ${why ? 'block' : ''}">${pic(why ? '⛔' : '🔥', 22)}<span>${warn}</span></p>
+      <p class="sWarn ${why ? 'block' : ''}">${pic(why ? '⛔' : '🔥', 22)}<span>${warn}</span>${portGo}</p>
       <button class="choice depart sGo" data-m="${m.id}" data-c="${i}" ${why ? 'disabled' : ''}>${SEND_ICON} ${tr('Lancer l’expédition')}</button>
     </div>`;
   }
 
   /**
-   * Chemin de fer : l'en-tête (le train, une phrase), puis une carte par ligne : son paysage (public/expeditions/rail/,
+   * Commerce (ex-onglet Chemin de fer) : le chemin de fer, puis les routes de mer. Chemin de fer : l'en-tête (le train, une phrase), puis une carte par ligne : son paysage (public/expeditions/rail/,
    * cinq illustrations qui tournent selon le numéro de la ligne), sa couleur, son trajet, où en est son train, « Suivre le train »
    */
   private railHtml() {
+    const age = this.host.sim.age, sea = this.seaHtml();
+    if (age < 3) return sea || `<div class="rlTop">${hudPic('train', 58)}<div><h4>${tr('Commerce')}</h4><p>${tr('Le chemin de fer viendra avec les gares, à l’âge industriel.')}</p></div></div>`;
+    return this.trainHtml() + sea;
+  }
+
+  /**
+   * Les routes de mer, sous les lignes de train : une carte par route de commerce (port, île, où en est le cargo, « Suivre le
+   * cargo ») et par route éclairée (phare, île). Rien d'ouvert : une phrase dit où les ouvrir
+   */
+  private seaHtml() {
+    const h = this.host, w = h.world, age = h.sim.age;
+    if (age < 2 || !w.isles) return '';
+    const cards = w.routes.map((r) => {
+      const b = w.buildings.get(r.port);
+      if (!b || b.kind !== 'harbor') return '';
+      const p = routePath(w, b, r.dest), c = p ? cargoOf(r.dest, w.diplo.ally, Math.max(age, b.age), p.len) : null, back = returnIn(w, r, age);
+      const where = r.leg === 'load' ? tr('charge au quai') : r.leg === 'out' ? tr('en route vers l’île') : r.leg === 'stay' ? tr('décharge sur l’île') : tr('rentre chargé');
+      return `<div class="rlCard rlSea"><div class="rlBody"><b>${pic('⚓', 16)} ${tr('Port → {isle}', { isle: destName(r.dest) })}${isLit(w, r.dest) ? ` <small>· ${tr('route éclairée')}</small>` : ''}</b><span>${tr('Cargo : {where}', { where })}${back === null ? '' : ` · ${tr('retour dans {t}', { t: this.gameSpan(back) })}`}${c ? ` · ${this.cargoChips(c)}` : ''}</span></div><button class="trainBtn" data-cargo="${r.port}">${ic('eye', 18, 2)}${tr('Suivre le cargo')}</button></div>`;
+    }).join('');
+    const lit = w.lit.map((l) => w.buildings.get(l.tower)?.kind === 'lighthouse'
+      ? `<div class="rlCard rlSea"><div class="rlBody"><b>${pic('🗼', 16)} ${tr('Phare → {isle}', { isle: destName(l.dest) })}</b><span>${tr('Route éclairée : cargos et expéditions plus rapides, expéditions plus sûres.')}</span></div></div>` : '').join('');
+    const none = !cards && !lit ? `<p class="hint rlNone">${tr('Aucune route de mer. Ouvrez une route de commerce depuis la fiche d’un port, ou éclairez-en une depuis un phare.')}</p>` : '';
+    return `<div class="rlTop rlSeaTop">${hudPic('boussole', 58)}<div><h4>${tr('Routes de mer')}</h4><p>${tr('Un cargo fait l’aller-retour du port à une île et rapporte sa cargaison. Un phare éclaire une route pour l’accélérer.')}</p></div></div>${none}<div class="rlList">${cards}${lit}</div>`;
+  }
+
+  private trainHtml() {
     const h = this.host, r = h.railway, age = h.sim.age, R = './expeditions/rail/';
     const head = (sub: string) => `<div class="rlTop">${hudPic('train', 58)}<div><h4>${tr('Chemin de fer')}</h4><p>${sub}</p></div></div>`;
     // sous les lignes, une carte en pointillé rappelle comment en tracer une autre (au lieu d'un grand vide)
@@ -3895,7 +3963,7 @@ export class UI {
   private legacyHtml(m: Mission, done: boolean) {
     const l = m.unlocks ? null : legacyOf(m.id);
     if (!l) return '';
-    return `<p class="unlock" title="${attr(effectSummary([{ t: 'perk', id: l.perk }]))}">${pic(l.icon, 15)} ${tr(done ? 'A débloqué :' : 'Débloque :')} <b>${tr(l.label)}</b></p>`;
+    return `<p class="unlock" title="${attr(effectSummary([{ t: 'perk', id: l.perk }]))}">${pic(l.icon, 15)} ${tr(done ? 'A débloqué :' : 'Débloque :')} <b>${tr((mahina() && MAHINA_LEGACY[l.perk]) || l.label)}</b></p>`;
   }
 
   /** Récit du retour d'une expédition */
@@ -3906,7 +3974,7 @@ export class UI {
       <p class="story"></p>
       <p class="sum">${r.summary === tr('rien') ? tr('Rien gagné, rien perdu.') : r.summary}</p>
       ${r.notes.length ? `<details class="mstory"><summary>${tr('Le détail')}</summary><ul class="notes">${r.notes.map((n) => `<li>${n}</li>`).join('')}</ul></details>` : ''}
-      ${r.ok && r.m.unlocks && !r.redo ? `<p class="unlock">${ic(KIND_ICON[r.m.unlocks], 18, 2)} ${tr('Nouveau : {name} à bâtir', { name: `<b>${KINDS[r.m.unlocks].names[this.host.sim.age].toLowerCase()}</b>` })}${UNLOCK_NOTE[r.m.unlocks] ? `<span class="unote" title="${tr('Rayon {cat}.', { cat: BUILD_CATS.find((c) => c.id === KINDS[r.m.unlocks!].cat)!.label })} ${tr(UNLOCK_NOTE[r.m.unlocks]!.trim())}"> ⓘ</span>` : ''}</p>` : ''}
+      ${r.ok && r.m.unlocks && !r.redo ? `<p class="unlock">${ic(KIND_ICON[r.m.unlocks], 18, 2)} ${tr('Nouveau : {name} à bâtir', { name: `<b>${KINDS[r.m.unlocks].names[this.host.sim.age].toLowerCase()}</b>` })}${unlockNote(r.m.unlocks) ? `<span class="unote" title="${tr('Rayon {cat}.', { cat: BUILD_CATS.find((c) => c.id === KINDS[r.m.unlocks!].cat)!.label })} ${tr(unlockNote(r.m.unlocks)!.trim())}"> ⓘ</span>` : ''}</p>` : ''}
       ${r.ok && r.m.mandatory && !r.redo && r.m.age === this.host.sim.age ? `<p class="hint">${tr('Obligatoire réussie : l’âge suivant approche.')}</p>` : !r.ok && r.m.mandatory && !r.redo ? `<p class="hint">${tr('On peut retenter, avec le même choix ou un autre.')}</p>` : ''}
       <div class="row"><span class="grow"></span>${build ? `<button class="build bgo">${ic(KIND_ICON[build], 16, 2)} ${tr('Bâtir {name}', { name: KINDS[build].names[this.host.sim.age].toLowerCase() })}</button>` : ''}<button class="active ok">${tr('Fermer')}</button></div>`);
     // une ou deux phrases ; le reste du récit est sous « Lire la suite »
@@ -4238,10 +4306,10 @@ export class UI {
     q('#gImport').onclick = () => fi.click();
     fi.onchange = () => { if (fi.files?.[0]) h.importFile(fi.files[0]); };
     q('#gNew').onclick = async () => {
-      const r = await chooseDifficulty(this.root, { current: h.world.difficulty, age: h.world.sandbox ? h.sim.age : 0, note: DIFF_TEXT.restartNote, ok: DIFF_TEXT.restart });
+      const r = await chooseDifficulty(this.root, { current: h.world.difficulty, age: h.world.sandbox ? h.sim.age : 0, civ: h.world.civ, note: DIFF_TEXT.restartNote, ok: DIFF_TEXT.restart });
       if (!r) return;
       // hors bac à sable, une partie neuve commence par le prologue (« Passer le tutoriel » le met de côté)
-      h.newGame(r.d, r.age, r.d === 'sandbox' ? null : 'prologue');
+      h.newGame(r.d, r.age, r.d === 'sandbox' ? null : 'prologue', r.civ);
     };
     q('#gMenu').onclick = () => h.toMenu();
     this.tutorial?.bindSettings(ov, close);
@@ -4251,7 +4319,7 @@ export class UI {
 // ---------------- Menu principal ----------------
 export interface MenuHost {
   /** `seed` : graine d'une nouvelle partie (celle du continent montré en aperçu) ; `difficulty` : celle qu'a choisie le joueur */
-  start(map: number, mode: 'continue' | 'new', seed?: number, difficulty?: Difficulty, age?: number, guide?: Guide | null): void;
+  start(map: number, mode: 'continue' | 'new', seed?: number, difficulty?: Difficulty, age?: number, guide?: Guide | null, civ?: Civ): void;
   importFile(f: File): void;
   /** le volume de la musique (0 à 1) et sa coupure, réglés depuis les options de l'accueil (même réglage qu'en jeu) */
   music: { vol: number; muted: boolean; setVol(v: number): void; setMuted(on: boolean): void };
@@ -4292,7 +4360,7 @@ export function drawPreview(canvas: HTMLCanvasElement, heights: ArrayLike<number
  */
 const privacyCard = (home = false) => `<section class="credCard">
       <h4>${ic('heart', 18, 2)}${tr('Statistiques anonymes')}</h4>
-      <p>${tr('Pour savoir combien de personnes jouent, combien de temps et jusqu’à quel âge elles vont, le jeu envoie à son serveur un signal à l’ouverture de la page, puis, pendant une partie, un petit signal par minute de jeu : un numéro tiré au hasard, l’âge du village, le mode, la difficulté, la langue, la version du jeu, le nom de votre île, l’étape du tutoriel, les conditions de l’âge suivant déjà remplies et celles qui manquent encore, la taille du village (habitants, bâtiments, bois et pierre en réserve) et le compte de vos expéditions (lancées, réussies, ratées ou perdues). Jamais votre nom, ni d’empreinte du navigateur. Votre adresse IP sert un instant à bloquer les abus, elle n’est jamais enregistrée. Le numéro change au bout de 13 mois, et les chiffres de plus de 13 mois sont effacés. Ils servent seulement à améliorer le jeu. Les polices viennent aussi du serveur du jeu.')}</p>
+      <p>${tr('Pour savoir combien de personnes jouent, combien de temps et jusqu’à quel âge elles vont, le jeu envoie à son serveur un signal à l’ouverture de la page, puis, pendant une partie, un petit signal par minute de jeu : un numéro tiré au hasard, l’âge du village, le mode, la difficulté, la langue, la version du jeu, le nom de votre île, le peuple joué, l’étape du tutoriel, les conditions de l’âge suivant déjà remplies et celles qui manquent encore, la taille du village (habitants, bâtiments, bois et pierre en réserve) et le compte de vos expéditions (lancées, réussies, ratées ou perdues). Jamais votre nom, ni d’empreinte du navigateur. Votre adresse IP sert un instant à bloquer les abus, elle n’est jamais enregistrée. Le numéro change au bout de 13 mois, et les chiffres de plus de 13 mois sont effacés. Ils servent seulement à améliorer le jeu. Les polices viennent aussi du serveur du jeu.')}</p>
       ${home ? `<div class="row"><label>${tr('Mesure d’audience')}</label><button id="pAudience" class="${audienceOff() ? '' : 'active'}">${tr(audienceOff() ? 'Désactivée' : 'Activée')}</button></div>
       <p class="hint">${tr('Un clic la coupe ou la rallume. En partie, le même bouton est dans Paramètres › Divers.')}</p>` : `<p>${tr('Vous pouvez refuser dans Paramètres › Divers.')}</p>`}
     </section>`;
@@ -4325,7 +4393,7 @@ export function showCredits(root: HTMLElement) {
     <section class="credCard">
       <h4>${ic('heart', 18, 2)}${tr('Musiques, en attendant celles composées pour le jeu')}</h4>
       <ul class="credits">
-        <li>${tr('{author}, licence {lic} : {titles}.', { author: a('https://incompetech.com', 'Kevin MacLeod (incompetech.com)'), lic: a(tr('https://creativecommons.org/licenses/by/4.0/deed.fr'), 'CC BY 4.0'), titles: q('The Sky of our Ancestors', 'Thunderbird', 'Temple of the Manes', 'Enchanted Journey', 'Suonatore di Liuto', 'Peaceful Desolation', 'Teller of the Tales') + `, ${q('Toccata and Fugue in D Minor')} (Jean-Sébastien Bach), ${q('Gymnopedie No 1', 'Gymnopedie No 3')} (Erik Satie), ${q('Danse Morialta', 'Frost Waltz', 'The Parting')}, ${q('Thaxted')} (Gustav Holst), ${q('Oppressive Gloom', 'Crusade', 'Ritual')}, ${q('Adding the Sun')}, ${q('Egmont Overture Finale')} (Ludwig van Beethoven), ${q('Master of the Feast', 'Discovery Hit')}` })}</li>
+        <li>${tr('{author}, licence {lic} : {titles}.', { author: a('https://incompetech.com', 'Kevin MacLeod (incompetech.com)'), lic: a(tr('https://creativecommons.org/licenses/by/4.0/deed.fr'), 'CC BY 4.0'), titles: q('The Sky of our Ancestors', 'Thunderbird', 'Temple of the Manes', 'Enchanted Journey', 'Suonatore di Liuto', 'Peaceful Desolation', 'Teller of the Tales') + `, ${q('Toccata and Fugue in D Minor')} (Jean-Sébastien Bach), ${q('Gymnopedie No 1', 'Gymnopedie No 3')} (Erik Satie), ${q('Danse Morialta', 'Frost Waltz', 'The Parting')}, ${q('Thaxted')} (Gustav Holst), ${q('Oppressive Gloom', 'Crusade', 'Ritual')}, ${q('Adding the Sun')}, ${q('Egmont Overture Finale')} (Ludwig van Beethoven), ${q('Master of the Feast', 'Discovery Hit')}, ${q('Carefree', 'Moonlight Beach', 'Island Meet and Greet', 'Dreamy Flashback', 'Floating Cities', 'Healing', 'Meditation Impromptu 01', 'Meditation Impromptu 02')}` })}</li>
         <li>${tr('{author}, licence {lic} : {titles}.', { author: a('https://opengameart.org/users/matthew-pablo', 'Matthew Pablo'), lic: a(tr('https://creativecommons.org/licenses/by/3.0/deed.fr'), 'CC BY 3.0'), titles: q('Beyond The Clouds', 'Theme of Com-Mecha') })}</li>
         <li>${tr('Via {src}, en CC0 : {list}.', { src: a('https://opengameart.org', 'OpenGameArt'), list: [[q('Tribal'), 'Of Far Different Nature'], [q('Medieval: Exploration', 'Medieval: The Old Tower Inn'), 'RandomMind'], [q('A cup of tea', 'Florist', 'Bartender', 'Cat caffe'), 'TAD'], [q('Calm Ambient 1 (Synthwave 4k)', 'Another August', 'Calm Ambient 3 (Lifewave 2k)'), 'The Cynic Project']].map(([t, by]) => tr('{titles} par {author}', { titles: t, author: by })).join('. ') })}</li>
       </ul>
@@ -4384,7 +4452,7 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
         <span class="mArt"><img src="./menu/mode-${d}.webp" alt="" decoding="async"></span>
         <span class="mRec${d === 'normal' && d !== DEFAULT_DIFFICULTY ? ' alt' : ''}">${d === DEFAULT_DIFFICULTY ? DIFF_TEXT.recommended : d === 'normal' ? DIFF_TEXT.challenge : ''}</span>
         <h2>${DIFF_TEXT.mode(d)}</h2><em>${DIFF_TEXT.blurb[d]}</em>${CHEVRON}</button>`).join('')}</div>
-      <div class="mPlay"><button class="mResume" hidden>${playIcon()}<span>${tr('Continuer')}</span></button><button class="mGo">${playIcon()}<span>${tr('Nouvelle partie')}</span></button></div>
+      <div class="mPlay"><button class="mResume" hidden>${playIcon()}<span>${tr('Continuer')}</span></button><button class="mGo">${playIcon()}<span>${tr('Nouvelle partie')}</span>${CIV_OPEN && mahinaIsNew() ? newTag() : ''}</button></div>
       <p class="mSave" hidden></p>
     </div>
     <button class="mPrivacy" type="button">${tr('Confidentialité')}</button>
@@ -4411,21 +4479,24 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
     if (!save) return;
     // sous les boutons, le résumé de la partie : mode, âge, habitants, « il y a… »
     const when = savedAgo(save.savedAt), pop = Math.floor(save.pop);
-    status.textContent = `${tr('Votre monde vous attend…')} ${[DIFF_TEXT.name[d], AGES[save.age]?.name ?? '', `${pop} ${plural(pop, 'habitant', 'habitants')}`, when].filter(Boolean).join(' · ')}`;
+    status.textContent = `${tr('Votre monde vous attend…')} ${[DIFF_TEXT.name[d], AGES[save.age] ? ageNameOf(save.age, (save.world as { civ?: unknown }).civ === 'polynesiens' ? 'polynesiens' : 'europe') : '', `${pop} ${plural(pop, 'habitant', 'habitants')}`, when].filter(Boolean).join(' · ')}`;
   };
   draw();
   resume.onclick = () => host.start(map, 'continue');
   const play = async () => {
     const d = pick;
-    // bac à sable : l'âge où la partie commence, d'abord
-    const age = d === 'sandbox' ? await pickAge(root) : 0;
-    if (age === null) return;
+    // le peuple d'abord, quand son choix est ouvert à tous (`CIV_OPEN`), dans la même grande fenêtre pour tous les modes.
+    // En bac à sable, ensuite, l'âge où la partie commence
+    const people = CIV_OPEN ? await pickPeople(root, d === 'sandbox') : { age: 0, civ: 'europe' as Civ };
+    const got = people && d === 'sandbox' ? await pickAge(root, people.civ) : people;
+    if (got === null) return;
+    const { age, civ } = got;
     // hors bac à sable, toujours le prologue guidé : le joueur qui n'en veut pas fait « Passer le tutoriel » (demande de
     // l'auteur, 9 déc. 2026 : plus de fenêtre « Comment commencer ? »)
     const guide: Guide | null = d === 'sandbox' ? null : 'prologue';
     // seule une sauvegarde de la carte que la nouvelle partie écraserait demande confirmation
     if (save && !(await menuConfirm(root, DIFF_TEXT.overwrite, DIFF_TEXT.play(d)))) return;
-    host.start(map, 'new', seed, d, age, guide);
+    host.start(map, 'new', seed, d, age, guide, civ);
   };
   $('.mGo', ov).onclick = play;
   $('.mPrivacy', ov).onclick = () => showPrivacy(root);
@@ -4547,14 +4618,56 @@ export function chooseControls(root: HTMLElement, cur: Controls, first = false):
   });
 }
 
-/** Bac à sable : l'âge où commence la partie ; null si le joueur renonce */
-function pickAge(root: HTMLElement): Promise<number | null> {
+/** Bac à sable : l'âge où commence la partie du peuple déjà choisi (`civ`) ; null si le joueur renonce */
+function pickAge(root: HTMLElement, civ: Civ): Promise<{ age: number; civ: Civ } | null> {
   return new Promise((resolve) => {
-    let age: number | null = null;
-    const btns = AGES.map((a, i) => `<button type="button" class="ageBtn" data-a="${i}" aria-pressed="${i === 0}">${AGE_ICON[i] ? popIc(`epoque_${AGE_ICON[i]}`) : ''}${a.name}</button>`).join('');
+    let got: { age: number; civ: Civ } | null = null;
+    const btns = AGES.map((a, i) => `<button type="button" class="ageBtn" data-a="${i}" aria-pressed="${i === 0}">${AGE_ICON[i] ? popIc(`epoque_${AGE_ICON[i]}`) : ''}<span class="ageNm">${a.name}</span></button>`).join('');
     const { ov, close } = menuPop(root, 'agePick', 'age_calendrier', DIFF_TEXT.startAge,
-      `<p class="hint">${DIFF_TEXT.points.sandbox[0]}</p><div class="ageBtns">${btns}</div>`, () => resolve(age));
-    ov.querySelectorAll<HTMLButtonElement>('.ageBtn').forEach((b) => (b.onclick = () => { age = +b.dataset.a!; close(); }));
+      `<p class="hint">${DIFF_TEXT.points.sandbox[0]}</p><div class="ageBtns">${btns}</div>`, () => resolve(got));
+    ov.querySelectorAll<HTMLButtonElement>('.ageBtn').forEach((b) => (b.onclick = () => { got = { age: +b.dataset.a!, civ }; close(); }));
+  });
+}
+/** La phrase de chaque peuple, sous son nom, sur sa carte de « Votre peuple » */
+const CIV_LINE: Record<Civ, string> = {
+  europe: 'Bâtisseurs de pierre, des huttes aux châteaux forts, puis aux villes de verre.',
+  polynesiens: 'Navigateurs des îles, de la pirogue à balancier aux cités-récifs de nacre.',
+};
+/**
+ * Quand le choix est ouvert à tous : le peuple de la nouvelle partie ; null si le joueur renonce. En bac à sable (`next`),
+ * le bouton dit « Continuer » : le choix de l'âge suit. Deux
+ * grandes cartes (le schéma de l'auteur, 12 déc. 2026) : l'habitant en pied (`public/menu/peuple-*.webp`, 600 × 800, ciel
+ * libre en haut), le nom et sa phrase par-dessus. Un clic choisit, un double clic lance. Au clavier : les flèches passent
+ * d'une carte à l'autre, Entrée lance la partie
+ */
+function pickPeople(root: HTMLElement, next = false): Promise<{ age: number; civ: Civ } | null> {
+  return new Promise((resolve) => {
+    let got: { age: number; civ: Civ } | null = null, civ: Civ = 'europe';
+    const cards = CIVS.map((c) => `<button type="button" class="civCard" data-c="${c}" role="radio" aria-checked="${c === civ}" tabindex="${c === civ ? 0 : -1}">`
+      + `<img src="./menu/peuple-${c === 'polynesiens' ? 'mahina' : 'europe'}.webp" alt="" draggable="false">`
+      + `<span class="civTxt"><b>${tr(CIV_NAME[c])}</b><em>${tr(CIV_LINE[c])}</em></span>`
+      + `${c === 'polynesiens' && mahinaIsNew() ? newTag() : ''}<i class="civTick" aria-hidden="true">${ic('check', 18, 3)}</i></button>`).join('');
+    const { ov, close } = menuPop(root, 'civPick', 'tutoriel', tr('Votre peuple'),
+      `<p class="hint">${tr('Chaque peuple bâtit à sa façon. Le choix vaut pour toute la partie.')}</p><div class="civCards" role="radiogroup" aria-label="${tr('Votre peuple')}">${cards}</div>`
+      + `<div class="popFoot"><button type="button" class="active" data-ok>${ic('play', 15, 2)}${tr(next ? 'Continuer' : 'Jouer')}</button></div>`, () => resolve(got));
+    const btns = [...ov.querySelectorAll<HTMLButtonElement>('.civCard')];
+    const go = () => { got = { age: 0, civ }; close(); };
+    const pick = (b: HTMLButtonElement, focus = false) => {
+      civ = b.dataset.c as Civ;
+      for (const x of btns) { x.setAttribute('aria-checked', `${x === b}`); x.tabIndex = x === b ? 0 : -1; }
+      if (focus) b.focus();
+    };
+    btns.forEach((b, i) => {
+      b.onclick = () => pick(b);
+      b.ondblclick = go;
+      b.onkeydown = (e) => {
+        const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        if (d) { e.preventDefault(); pick(btns[(i + d + btns.length) % btns.length], true); }
+        else if (e.key === 'Enter') { e.preventDefault(); pick(b); go(); }
+      };
+    });
+    $('[data-ok]', ov).onclick = go;
+    requestAnimationFrame(() => btns[0]?.focus());
   });
 }
 export type { SaveData };

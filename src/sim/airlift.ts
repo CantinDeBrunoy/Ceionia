@@ -5,6 +5,8 @@
  * module ne connaît ni le monde ni les habitants : il dit où est l'appareil à chaque instant du vol et où chacun s'assoit
  */
 
+import { mahina } from './missionsMahina';
+
 /** `drone` : le drone de passagers du droneport, à l'âge futuriste (l'héliport y devient droneport ; demande de l'auteur, 17 nov. 2026) */
 export type AirKind = 'heli' | 'balloon' | 'drone';
 
@@ -73,8 +75,17 @@ export function airSeats(kind: AirKind, n: number): AirSeat[] {
     const spots: [number, number][] = [[-0.075, -0.1], [0.075, -0.1], [0, -0.1], [-0.07, 0.01], [0.07, 0.01]];
     return Array.from({ length: n }, (_, i) => ({ x: spots[i % 5][0], z: spots[i % 5][1], y: HELI_SEAT, face: 0, sit: true }));
   }
+  // (chez les Mahina, un deltaplane par membre, en V derrière celui de tête : chacun pendu sous son aile, voir `gliderSlots`)
+  if (mahina()) return gliderSlots(n).map(([x, z]) => ({ x, z, y: 0, face: 0, sit: false }));
   const S = BALLOON_SCALE, r = 0.045 * S;
   return Array.from({ length: n }, (_, i) => { const a = (i / Math.max(2, n)) * Math.PI * 2 + 0.5; return { x: Math.sin(a) * r, z: Math.cos(a) * r, y: 0.03 * S, face: a, sit: false }; });
+}
+/**
+ * La formation des deltaplanes d'une équipe mahina (repère de l'appareil, avant = +z) : celui de tête, puis les autres deux par
+ * deux de part et d'autre, chaque rang un peu plus en arrière. Pour la vue seulement (`airFleet.ts` y pose les ailes)
+ */
+export function gliderSlots(n: number): [number, number][] {
+  return Array.from({ length: n }, (_, i) => { const r = Math.ceil(i / 2), s = i % 2 ? 1 : -1; return [s * 0.62 * r, -0.5 * r]; });
 }
 /** Hauteur de l'assise des bancs de l'hélicoptère au-dessus de ses patins, échelle de la nacelle de la montgolfière */
 export const HELI_SEAT = 0.114, BALLOON_SCALE = 2;

@@ -56,13 +56,49 @@ export const CHAPTER_TEXT = {
       title: 'Le comptoir',
       text: 'Pour finir, {post} sur {isle}, près du port : c’est là qu’on échangera avec vos alliés.',
       tasks: ['{post} sur l’île alliée'],
-      age: 'Le comptoir s’ouvre au Médiéval : passez d’abord à l’âge suivant, il sera là.',
     },
     gold: {
       title: 'L’or',
       text: 'L’or fait passer les âges : {a} pour l’Industriel, {b} pour le Moderne, {c} pour le Futuriste.',
       tasks: [] as string[],
       how: 'Un clic sur l’or ouvre le comptoir : vendez-y du bois, de la pierre ou du minerai pour en gagner.',
+    },
+  },
+  // les deux petits chapitres de la pose d'un bâtiment (voir `tutorialBuild.ts`) : l'école et ses recherches, la centrale et ses lignes
+  school: {
+    title: 'Les recherches',
+    open: {
+      title: 'La fiche de l’école',
+      text: 'Cliquez sur l’école : sa fiche propose des recherches, des bonus pour tout le village.',
+      tasks: ['Ouvrir la fiche de l’école'],
+    },
+    pick: {
+      title: 'Choisir une recherche',
+      text: 'Dans la fiche, « Choisir une recherche », puis l’une des trois : elle avance avec le temps.',
+      tasks: ['Lancer une recherche'],
+    },
+    done: {
+      title: 'Un bonus pour toujours',
+      text: 'Une fois finie, la recherche donne son bonus pour toujours, et l’école peut en lancer une autre.',
+      tasks: [] as string[],
+    },
+  },
+  power: {
+    title: 'Le courant',
+    open: {
+      title: 'La fiche de la centrale',
+      text: 'Cliquez sur la centrale : depuis sa fiche, on tire des lignes électriques vers vos bâtiments.',
+      tasks: ['Ouvrir la fiche de la centrale'],
+    },
+    line: {
+      title: 'Une ligne électrique',
+      text: '« Nouvelle ligne », puis cliquez les bâtiments à raccorder (anneau doré), et « Valider ».',
+      tasks: ['Cliquer « Nouvelle ligne »', 'Raccorder des bâtiments et valider'],
+    },
+    done: {
+      title: 'Du courant partout',
+      text: 'Les producteurs raccordés produisent {p} % de plus, et les ateliers et les maisons en profitent aussi.',
+      tasks: [] as string[],
     },
   },
   // la première ligne de train (voir `tutorialRail.ts`) : {terminal}, {station}, {kiln}, {n} remplis selon la partie
@@ -207,7 +243,7 @@ export interface ChapterHost {
 const step = (id: string, t: StepText, s: Omit<Step, 'id' | 't'>): Step => ({ id, t, ...s });
 
 /** Les deux chapitres */
-export function chapters(tuto: Tutorial, ui: UI, h: ChapterHost): Record<Exclude<ChapterId, 'rail'>, Chapter> {
+export function chapters(tuto: Tutorial, ui: UI, h: ChapterHost): Record<Exclude<ChapterId, 'rail' | 'school' | 'power'>, Chapter> {
   const P = CHAPTER_TEXT.pve, E = CHAPTER_TEXT.hell, q = (s: string) => h.root.querySelector(s);
   const name = (k: 'watchtower' | 'barracks') => tr('« {name} »', { name: KINDS[k].names[Math.max(h.age(), KINDS[k].minAge)] });
   const names = (s: string) => fmt(s, { barracks: name('barracks') });
@@ -282,9 +318,11 @@ export function chapters(tuto: Tutorial, ui: UI, h: ChapterHost): Record<Exclude
     step('archPost', A.post, {
       text: () => arch(A.post.text), tasks: () => A.post.tasks.map(arch),
       check: () => [h.posts() > 0],
-      anchor: () => (h.age() >= KINDS.tradepost.minAge && h.atAlly() && !h.posts() ? tile('tradepost') : null),
-      // (le port se pose dès l'Antiquité, le comptoir seulement au Médiéval : choix de l'auteur, 20 nov. 2026)
-      note: () => (h.age() < KINDS.tradepost.minAge ? A.post.age : h.atAlly() && !h.posts() ? arrow('tradepost') : ''),
+      // (le port se pose dès l'Antiquité, le comptoir seulement au Médiéval : choix de l'auteur, 20 nov. 2026. Avant, l'étape
+      // attend cachée, pour les deux peuples, et revient d'elle-même au Médiéval, retour de l'auteur du 12 déc. 2026)
+      wait: () => h.age() < KINDS.tradepost.minAge,
+      anchor: () => (h.atAlly() && !h.posts() ? tile('tradepost') : null),
+      note: () => (h.atAlly() && !h.posts() ? arrow('tradepost') : ''),
       act: goAlly,
     }),
     step('archGold', A.gold, {

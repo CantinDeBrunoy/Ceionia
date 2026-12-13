@@ -1,7 +1,7 @@
 import { tr } from '../i18n';
-import { OPEN_FALLBACK, OPEN_FILM, openFallbackPlan, openFilmCaptionAt } from '../openingCine';
+import { type CineFilm, OPEN_FALLBACK, OPEN_FILM, openFallbackPlan, openFilmCaptionAt } from '../openingCine';
 import { KINGDOM_TEXT } from './kingdom';
-import { FILM_WAIT, PLAY_AHEAD, WHOLE_WAIT, bufferedFrom0, filmOrder, firstFrames } from './filmLoad';
+import { FILM_WAIT, PLAY_AHEAD, WHOLE_WAIT, bufferedFrom0, filmChain, firstFrames } from './filmLoad';
 import { skipAsk } from './skipAsk';
 
 /**
@@ -17,8 +17,11 @@ import { skipAsk } from './skipAsk';
 
 /** La nuée sous le film : ce qui reste quand il est fini (styles « La cinématique d'ouverture » de `style.css`) */
 const CLOUDS = '<div class="opSky" aria-hidden="true"><i class="opPuff p0"></i><i class="opPuff p1"></i><i class="opPuff p2"></i></div>';
-/** Le fondu de remplacement : l'image de l'accueil retouchée sans village ni maison (une vallée sauvage), qui s'approche */
-const STILL = '<div class="opStill" aria-hidden="true"><img src="./ouverture/vallee.webp" alt="" decoding="async"></div>';
+/**
+ * Le fondu de remplacement : l'image du film, qui s'approche (l'image de l'accueil retouchée sans village ni maison, une
+ * vallée sauvage ; le lagon chez les Mahina). Son image manque : la vallée
+ */
+const STILL = '<div class="opStill" aria-hidden="true"><img alt="" decoding="async"></div>';
 
 type Caption = { text: string; sub?: string; delay: number; dur: number };
 
@@ -46,12 +49,18 @@ export class OpeningFilm {
   private fileK = 0;
   private loadStep: HTMLElement;
   private loadBar: HTMLElement;
+  /** le film dont le fichier est essayé, puis celui qui joue : ses bandeaux et l'image de son fondu de remplacement */
+  film: CineFilm;
+  private still: HTMLImageElement;
+  private stillBad = false;
 
   /**
    * `box` : l'emblème et le nom du jeu (ceux de l'écran de chargement), posés au-dessus de l'avancée du vrai chargement. Le
-   * film se télécharge tout de suite, mais ne part qu'à l'appel de `roll`
+   * film se télécharge tout de suite, mais ne part qu'à l'appel de `roll`. `films` : celui du peuple joué, puis le film
+   * européen de repli (`openFilmsFor`) : un fichier qui manque passe au suivant, et les bandeaux suivent le film qui joue
    */
-  constructor(private el: HTMLElement, box = '') {
+  constructor(private el: HTMLElement, box = '', films: readonly CineFilm[] = [OPEN_FILM]) {
+    this.film = films[0] ?? OPEN_FILM;
     el.classList.add('wait');
     el.innerHTML = `${CLOUDS}${STILL}<video class="opFilm gone" muted playsinline preload="none" disablepictureinpicture aria-hidden="true"></video>
       <div class="kc-bar t"></div><div class="kc-bar b"></div><div class="kc-cap"><b></b><small></small></div>
@@ -62,17 +71,24 @@ export class OpeningFilm {
     this.sub = el.querySelector('.kc-cap small')!;
     this.loadStep = el.querySelector('.opLoadStep')!;
     this.loadBar = el.querySelector('.opLoadBar i')!;
+    this.still = el.querySelector('.opStill img')!;
+    // (l'image du peuple manque : la vallée, et le fondu de remplacement prendra les bandeaux européens qui vont avec)
+    this.still.onerror = () => { if (this.still.getAttribute('src') !== OPEN_FILM.still) { this.stillBad = true; this.still.src = OPEN_FILM.still!; } };
+    this.still.src = this.film.still ?? OPEN_FILM.still!;
     const v = this.video;
     v.addEventListener('ended', () => this.finish());
     v.addEventListener('timeupdate', () => this.paint());
     // (le film en flux : la WebM, puis le MP4 de secours ; trop lent à venir, le fondu de remplacement)
     this.file = new Promise((ok) => { this.fileOk = ok; });
     this.whole = new Promise((ok) => { this.wholeOk = ok; });
-    const urls = filmOrder(OPEN_FILM, (t) => v.canPlayType(t));
+    // (le fichier d'un film manque : le site rend la page du jeu, que la vidéo ne sait pas lire, et l'erreur passe au suivant)
+    const urls = filmChain(films, (t) => v.canPlayType(t));
     let next = 0;
     const load = () => {
       if (next >= urls.length) { this.give(false); return; }
-      v.src = urls[next++];
+      const u = urls[next++];
+      this.film = u.film;
+      v.src = u.url;
       v.load();
     };
     v.preload = 'auto';
@@ -163,7 +179,7 @@ export class OpeningFilm {
     v.classList.remove('gone');
     // (les bandeaux en animations CSS, réglés sur la vidéo : ils passent même quand le jeu calcule)
     const at = v.currentTime || 0;
-    this.animCaptions(OPEN_FILM.captions.map((c) => ({ text: c.text, sub: c.sub, delay: c.at - at, dur: c.dur })));
+    this.animCaptions(this.film.captions.map((c) => ({ text: c.text, sub: c.sub, delay: c.at - at, dur: c.dur })));
     await firstFrames(v);
   }
 
@@ -207,7 +223,10 @@ export class OpeningFilm {
     this.stopLoad();
     this.video.classList.add('gone');
     this.el.classList.remove('wait');
-    const p = openFallbackPlan(), el = this.el;
+    if (this.stillBad) this.film = OPEN_FILM;
+    const still = this.film.still ?? OPEN_FILM.still!;
+    if (this.still.getAttribute('src') !== still) this.still.src = still;
+    const p = openFallbackPlan(this.film), el = this.el;
     this.animCaptions(p.captions);
     el.style.setProperty('--opCloudAt', `${p.cloudAt}s`);
     el.style.setProperty('--opCloudDur', `${p.cloudDur}s`);
@@ -234,7 +253,7 @@ export class OpeningFilm {
    * remplacement), ni une fois fini
    */
   private paint() {
-    const c = this.ended || this.el.querySelector('.opCapAnim') ? null : openFilmCaptionAt(this.video.currentTime || 0);
+    const c = this.ended || this.el.querySelector('.opCapAnim') ? null : openFilmCaptionAt(this.video.currentTime || 0, this.film);
     const text = c ? tr(c.text) : '', sub = c?.sub ? tr(c.sub) : '';
     if (this.cap.textContent !== text) this.cap.textContent = text;
     if (this.sub.textContent !== sub) this.sub.textContent = sub;

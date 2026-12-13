@@ -165,9 +165,12 @@ describe('une zone conquise reste un appui (testeur des Enfers, 27 nov. 2026 ; 1
     let seen = run(h, b, COUNTER_FIRST + 300);
     expect(seen).not.toContain(`counter:${Z_EMBER}`);
     expect(b.attackers.size).toBe(0);
+    // l'heure recule à chaque pas : l'alerte de la frise se tait (elle restait figée à 45 s)
+    expect(b.counterHeld(Z_EMBER)).toBe(true);
     // l'armée revient au camp : un préavis, puis la contre-attaque
     const camp = b.camp(Z_EMBER)!;
     u.x = camp.site.x; u.z = camp.site.z - 2;
+    expect(b.counterHeld(Z_EMBER)).toBe(false);
     seen = run(h, b, COUNTER_WARN + 5);
     expect(seen).toContain(`counterWarn:${Z_EMBER}`);
     expect(seen).toContain(`counter:${Z_EMBER}`);

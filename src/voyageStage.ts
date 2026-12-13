@@ -7,7 +7,8 @@ import { DEEP, SHALLOW, nearestWater, navalSites, openSea, warshipKind, waterPat
 import { warshipModel } from './render/warships';
 import { vesselModel } from './render/seaTraffic';
 import { mats } from './render/materials';
-import { VOY_ACT2, actTotal, voyCaptionAt, voyShotAt, voyVeilAt, type VoyShot } from './voyageCine';
+import { voyAct, VOY_ACT2_PIRATES, actTotal, voyCaptionAt, voyShotAt, voyVeilAt, type VoyShot } from './voyageCine';
+import { lairPlan, type LairPlan } from './world/pirateLair';
 import { tr } from './i18n';
 import { KINGDOM_TEXT } from './ui/kingdom';
 import { skipAsk } from './ui/skipAsk';
@@ -134,6 +135,8 @@ export function horizonPath(w: World, mid: P): P[] {
 
 /** Les plans que le survol prépare sous la brume, une image chacun, avant de se lever (maillages, ombres, impostures) */
 const PRIME: { shot: VoyShot; k: number }[] = [{ shot: 'asie', k: 0.5 }, { shot: 'fleets', k: 0.5 }, { shot: 'orient', k: 0 }];
+/** (sur la carte pirate : le repaire, la crique et l'île des Septi, préparés de même) */
+const PRIME_PIRATES: { shot: VoyShot; k: number }[] = [{ shot: 'asie', k: 0.5 }, { shot: 'cove', k: 0.5 }, { shot: 'lair', k: 0 }];
 
 /**
  * La mise en scène du survol en direct de la cinématique « Explorer le monde » (partition dans `voyageCine.ts`, le film dans
@@ -159,6 +162,10 @@ export class VoyageStage {
   private clock = 0;
   /** plans déjà préparés sous la brume (voir `PRIME`) */
   private primed = 0;
+  /** le repaire de l'île des pirates, pour ses deux plans (calculé au premier) */
+  private lair: LairPlan | null = null;
+  /** les plans du survol : ceux de l'île des pirates, ou ceux des deux îles rivales */
+  private get act() { return voyAct(); }
 
   constructor(private host: VoyageHost) {}
 
@@ -197,9 +204,10 @@ export class VoyageStage {
       // sous la brume : une fois la partie prête, chaque plan est montré une image (les îles et les flottes se préparent
       // pendant le film, pas en plein survol), puis la vue revient au départ
       // (les navires des ports, cachés jusqu'à leur départ, sont montrés aussi : leurs modèles partent au GPU d'avance)
-      if (this.host.ready() && this.primed < PRIME.length) {
-        const p = PRIME[this.primed++];
-        for (const b of this.boats) if (b.root.userData.port) b.show(this.primed < PRIME.length);
+      const prime = this.act === VOY_ACT2_PIRATES ? PRIME_PIRATES : PRIME;
+      if (this.host.ready() && this.primed < prime.length) {
+        const p = prime[this.primed++];
+        for (const b of this.boats) if (b.root.userData.port) b.show(this.primed < prime.length);
         this.place(0, p.shot, p.k);
       } else this.place(0);
       this.paint(true);
@@ -209,7 +217,7 @@ export class VoyageStage {
     if (this.host.skipped()) { this.finish(); return; }
     this.t += dt;
     this.paint(false);
-    if (this.t >= actTotal(VOY_ACT2)) { this.finish(); return; }
+    if (this.t >= actTotal(this.act)) { this.finish(); return; }
     this.place(dt);
   }
 
@@ -217,7 +225,7 @@ export class VoyageStage {
 
   /** La caméra et les navires du plan en cours (ou d'un plan imposé, à l'avancée `fk`, pour le préparer sous la brume) */
   private place(dt: number, force?: VoyShot, fk = 0) {
-    const h = this.host, cam = h.cam, cur = force ? { shot: force, k: fk, local: 0 } : voyShotAt(VOY_ACT2, this.t);
+    const h = this.host, cam = h.cam, cur = force ? { shot: force, k: fk, local: 0 } : voyShotAt(this.act, this.t);
     if (!cur) return;
     const first = !force && cur.shot !== this.shot;
     if (!force) this.shot = cur.shot;
@@ -240,6 +248,20 @@ export class VoyageStage {
       const [tx, tz] = plan.points.temple, [qx, qz] = plan.points.port, yaw0 = Math.atan2(Math.cos(plan.seaAng), Math.sin(plan.seaAng));
       const x = lerp(tx, (tx + qx) / 2, e), z = lerp(tz, (tz + qz) / 2, e);
       cam.jump({ x, z, yaw: yaw0 - 0.35 + e * 0.6, pitch: lerp(0.72, 0.52, e), dist: lerp(52, 34, e) }, h.world.hAt(tx, tz));
+      return;
+    }
+    if (cur.shot === 'lair' || cur.shot === 'cove') {
+      // l'île des pirates : le repaire de haut, en tournant autour de la Grande Épave ; puis la crique au ras de l'eau, depuis
+      // la passe, la vue qui glisse vers le fond où dort l'épave
+      const lp = this.lair ?? (this.lair = lairPlan(h.world));
+      if (!lp) return;
+      const c = lp.cove, hulk = lp.lots.find((l) => l.kind === 'hulk'), [kx, kz] = hulk ? [hulk.x, hulk.z] : [c.k.x, c.k.z];
+      const mx = c.mouth.x, mz = c.mouth.z, inAng = Math.atan2(kx - mx, kz - mz);
+      if (cur.shot === 'lair') {
+        cam.jump({ x: lerp(c.k.x, kx, 0.5), z: lerp(c.k.z, kz, 0.5), yaw: inAng + Math.PI - 0.5 + e * 0.8, pitch: lerp(0.8, 0.6, e), dist: lerp(58, 40, e) }, h.world.hAt(kx, kz));
+        return;
+      }
+      cam.jump({ x: lerp(mx, kx, 0.15 + e * 0.45), z: lerp(mz, kz, 0.15 + e * 0.45), yaw: inAng + Math.PI + 0.25 - e * 0.35, pitch: lerp(0.3, 0.38, e), dist: lerp(26, 20, e) }, SEA);
       return;
     }
     if (cur.shot === 'fleets') {
@@ -328,10 +350,10 @@ export class VoyageStage {
   private paint(holding: boolean) {
     const el = this.el;
     if (!el) return;
-    const veil = holding ? { mist: 1, black: 0 } : voyVeilAt(this.t, this.fromMist);
+    const veil = holding ? { mist: 1, black: 0 } : voyVeilAt(this.t, this.fromMist, this.act);
     (el.querySelector('.vc-mist') as HTMLElement).style.opacity = String(veil.mist);
     (el.querySelector('.vc-black') as HTMLElement).style.opacity = String(veil.black);
-    const cap = holding ? null : voyCaptionAt(VOY_ACT2, this.t);
+    const cap = holding ? null : voyCaptionAt(this.act, this.t);
     const box = el.querySelector('.kc-cap') as HTMLElement;
     const text = cap ? tr(cap.text) : '', sub = cap?.sub ? tr(cap.sub) : '';
     const b = box.querySelector('b')!, s = box.querySelector('small')!;

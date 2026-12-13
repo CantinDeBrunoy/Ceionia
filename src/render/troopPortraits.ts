@@ -6,6 +6,7 @@ import { troopLook } from './battleUnits';
 import { mats } from './materials';
 import { addTeamPaint, teamVersion } from './teamPaint';
 import { TROOPS, type TroopKind } from '../sim/army';
+import { currentCiv } from '../civ';
 
 /**
  * Les portraits des troupes pour la barre du bas : le modèle 3D du soldat de l'époque (celui de la bataille), en pied, de
@@ -46,11 +47,12 @@ export function troopPortrait(kind: TroopKind, age: number): string | null {
   if (TROOP_ART.has(key)) return `./troops/${key}.webp`;
   // un nouveau blason : les portraits rendus ici se refont à ses couleurs
   if (doneFor !== teamVersion) { done.clear(); queued.clear(); doneFor = teamVersion; }
-  const url = done.get(key);
+  // (le peuple joué : les Mahina ont leurs guerriers, voir civSoldiers.ts)
+  const ck = `${currentCiv()}|${key}`, url = done.get(ck);
   if (url || broken) return url ?? null;
-  if (!queued.has(key) && typeof document !== 'undefined') {
-    queued.add(key);
-    queue.push({ key, kind, age: +key.split('-')[1] });
+  if (!queued.has(ck) && typeof document !== 'undefined') {
+    queued.add(ck);
+    queue.push({ key: ck, kind, age: +key.split('-')[1] });
     clearTimeout(idleTimer);
     pump();
   }

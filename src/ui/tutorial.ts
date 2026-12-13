@@ -1,6 +1,7 @@
 import { KINDS, KindId } from '../build/catalog';
 import { ic } from './icons';
 import { tr, localize } from '../i18n';
+import { currentCiv } from '../civ';
 import type { UI, UIHost } from './ui';
 import { DEFAULT_DIFFICULTY, type Difficulty } from '../sim/difficulty';
 import { guidedOn, GUIDED_SLOT } from '../save/save';
@@ -144,6 +145,13 @@ export const TUTO_TEXT = {
   for (const st of Object.values(TUTO_TEXT.steps)) localize(st, texts(st) as never);
 }
 
+/** Les deux étapes du prologue qui parlent d'hiver et de hutte : chez les Mahina, la pirogue et le fare (le reste est commun) */
+const PROLOGUE_MAHINA = {
+  welcome: { title: 'Une terre où s’arrêter', text: 'Nos pirogues ont franchi la passe, et ici le lagon est calme et la plage large : c’est ici que nous restons !' },
+  habitat: { title: 'Un toit et de l’eau', text: 'Posez le fare de palmes, puis le point d’eau, près du feu : les marques dorées montrent où.' },
+};
+for (const o of Object.values(PROLOGUE_MAHINA)) localize(o, ['title', 'text']);
+
 type StepId = keyof typeof TUTO_TEXT.steps;
 type Side = 'below' | 'above' | 'right' | 'left';
 
@@ -203,14 +211,16 @@ export interface Step {
   read?: boolean;
   /** tâches à faire pour passer (toutes par défaut) */
   need?: number;
+  /** l'étape n'a pas encore lieu (le comptoir avant le Médiéval) : la bulle attend, cachée, et le guide ne tient pas la main */
+  wait?(): boolean;
 }
 
 /**
  * Les chapitres : l'île du portail quand le joueur choisit d'affronter les démons, la première entrée dans les Enfers,
  * l'archipel (ports, comptoir et or) quand il choisit son allié, et la première ligne de train (voir `tutorialRail.ts`)
  */
-export type ChapterId = 'pve' | 'hell' | 'arch' | 'rail';
-export const CHAPTERS: readonly ChapterId[] = ['pve', 'hell', 'arch', 'rail'];
+export type ChapterId = 'pve' | 'hell' | 'arch' | 'rail' | 'school' | 'power';
+export const CHAPTERS: readonly ChapterId[] = ['pve', 'hell', 'arch', 'rail', 'school', 'power'];
 /**
  * Les chapitres qui se lancent même si le joueur a passé la suite principale : un mécanisme neuf, qu'il ne connaît pas
  * (l'or et le comptoir ; l'auteur, en partie, n'avait pas compris l'or ; le tracé des lignes de train, trop compliqué la
@@ -581,7 +591,8 @@ export class Tutorial {
     // le prologue : les quatre premières étapes parlent avec la voix du clan
     this.pro = h.world.guide === 'prologue';
     if (this.pro) for (const st of this.steps) {
-      const t = (TUTO_TEXT.prologue as Record<string, unknown>)[st.id] as StepText | undefined;
+      const mah = currentCiv() === 'polynesiens' ? (PROLOGUE_MAHINA as Record<string, { title: string; text: string }>)[st.id] : undefined;
+      const t = (mah ? { ...mah, tasks: [] as string[] } : (TUTO_TEXT.prologue as Record<string, unknown>)[st.id]) as StepText | undefined;
       if (t) st.t = st.id === 'camera' ? { ...t, text: T.camera.text } : t;
     }
 
@@ -668,7 +679,7 @@ export class Tutorial {
   /** les deux premières étapes (accueil, regarder autour de soi) : rien en main, le feu de camp attend son étape */
   get looking() { return this.on && this.guiding && !this.ch && ['welcome', 'camera'].includes(this.steps[this.i]?.id); }
   get holdsPause() { return this.on && this.guiding && !this.ch && ['welcome', 'camera', 'fire'].includes(this.steps[this.i]?.id); }
-  get active() { return this.on && !(this.ch && this.chapters[this.ch]!.away?.()); }
+  get active() { return this.on && !(this.ch && this.chapters[this.ch]!.away?.()) && !this.cur?.wait?.(); }
 
   /** Le chapitre en cours (null : aucun) */
   get chapterOn() { return this.ch; }
@@ -897,6 +908,8 @@ export class Tutorial {
     // un chapitre devenu sans objet (les Enfers quittés, le portail refermé) s'achève
     if (chap?.live && !chap.live()) { this.endChapter(true); return; }
     const s = this.cur;
+    // une étape qui n'a pas encore lieu : la bulle attend, cachée, sans rien cocher (le comptoir avant le Médiéval)
+    if (s.wait?.()) { this.box.hidden = true; this.ring.hidden = true; this.light(null); return; }
     s.check().forEach((v, j) => { if (v) this.ticks[j] = true; });
     const all = this.ticks.filter(Boolean).length >= (s.need ?? this.ticks.length);
     if (all && !s.read) {
@@ -1006,7 +1019,10 @@ export class Tutorial {
     const blocks: Block[] = [
       // (la frise du front des Enfers aussi : la bulle de « Où attaquer » couvrait le portail et la première zone, testeur du
       // 26 nov. 2026)
-      ...rects('#needInfo, #census, #selCard, #info, .expCard, #agePanel.open #ageReq, .overlay > .modal, #agePanel, #resPanel, #needsBox, #goalBox, #hudR, #msg, #railEdit.show, .tfrise, ' + DOCK).map((b) => ({ r: b, k: 1 })),
+      ...rects('#needInfo, #census, #selCard, #info, .expCard, #agePanel.open #ageReq, .overlay > .modal, #agePanel, #resPanel, #needsBox, #goalBox, #hudR, #msg, #railEdit.show, .tfrise, #troopBar .tmenu, #troopBar .ttool, ' + DOCK).map((b) => ({ r: b, k: 1 })),
+      // les boutons d'une fenêtre ouverte (les cartes d'expédition, les façons de partir) : la bulle ne les couvre pas, quitte à
+      // couvrir un texte (en 1024 × 768 elle cachait « Envoyer une équipe » et la façon la plus risquée, essai des Enfers B3)
+      ...rects('.overlay button, .overlay .choice, .overlay [data-send]').map((b) => ({ r: b, k: 6 })),
     ];
     // la marque dorée du prologue au sol, que le joueur doit voir pour y poser son bâtiment, et le feu de camp déjà posé, le
     // cœur du campement (en 1024 × 768, la bulle le couvrait à moitié, essai du 9 déc. 2026)
@@ -1027,6 +1043,9 @@ export class Tutorial {
       { x: W - w - 12, y: hudB, side: '' }, { x: 12, y: hudB, side: '' },
       { x: 12, y: dockT - h, side: '' }, { x: W - w - 12, y: dockT - h, side: '' },
     ];
+    // fenêtre ouverte : toutes les places de l'écran, de 48 px en 48 px (les côtés de l'élément et les coins ne suffisent plus
+    // quand la fenêtre couvre presque tout)
+    if (this.ui.root.querySelector('.overlay')) for (let y = 8; y <= H - h - 8; y += 48) for (let x = 8; x <= W - w - 8; x += 48) fixed.push({ x, y, side: '' });
     if (!seen) {
       const p = bestSpot(W, H, w, h, null, blocks, fixed);
       box.style.left = `${p.x}px`; box.style.top = `${p.y}px`;

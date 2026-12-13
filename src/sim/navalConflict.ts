@@ -1,5 +1,6 @@
 import { World, N, VEG_FOREST } from '../world/world';
 import type { People, RivalIsle, Isle } from '../world/archipelago';
+import { pirateTale, REAVERS } from './tale';
 
 /**
  * Le conflit vivant entre les deux îles rivales : ce qui se voit (escarmouches, commerce, patrouilles) selon l'état du conflit.
@@ -39,6 +40,13 @@ export function warshipKind(people: People, age: number, i = 0): WarshipKind {
 /** Arme d'un navire : flèches enflammées, canons, mitrailleuse et roquettes, drones et plasma */
 export type ShipWeapon = 'arrows' | 'cannon' | 'guns' | 'plasma';
 export const WEAPON: Record<WarshipKind, ShipWeapon> = { galley: 'arrows', dhow: 'arrows', junk: 'arrows', frigate: 'cannon', ironclad: 'cannon', launch: 'guns', hover: 'plasma' };
+/**
+ * L'arme d'un navire de ce peuple : celle de son genre, sauf les pirates de Coque-Noire, qui tirent au canon dès le Médiéval
+ * (retour de l'auteur, 12 déc. 2026 : leurs navires tiraient des flèches). Fonction pure (`pirate` : la carte pirate)
+ */
+export function shipWeapon(kind: WarshipKind, people: People, pirate = pirateTale()): ShipWeapon {
+  return pirate && people === REAVERS && WEAPON[kind] === 'arrows' ? 'cannon' : WEAPON[kind];
+}
 /** Vitesse (cases par seconde de jeu) : la rame et la voile vont doucement, la vapeur un peu plus vite, les vedettes filent */
 export const WAR_SPEED: Record<WarshipKind, number> = { galley: 1.2, dhow: 1.1, junk: 1, frigate: 1.1, ironclad: 1.4, launch: 2.6, hover: 3.2 };
 /** Portée de tir (cases) : les flèches portent près, le canon loin */

@@ -2,6 +2,7 @@ import type { World } from './world';
 import type { People, RivalIsle } from './archipelago';
 import { zoneSite, type ZoneSite } from './archipelago';
 import { townCells, townPlan } from './rivalTown';
+import { lairCells, lairPlan } from './pirateLair';
 
 /**
  * La zone de chaque île rivale (chantier C du nouveau monde) : la **concession** chez l'allié (on y bâtit, et seulement là
@@ -71,7 +72,10 @@ export function inZone(w: World, people: People, x: number, z: number) {
 function findZone(w: World, q: RivalIsle): Concession | null {
   if (!w.isles) return null;
   const site = zoneSite(w.seed, q, w.isles.main), v = q.village;
-  const town = townCells(w, townPlan(w, q));
+  // (l'île des pirates n'a pas de ville : la zone évite le repaire, ses lots et le replat du port. Le plan d'une ville autour
+  // du port, jamais bâtie, couvrait la plage de la tête de pont une fois l'île réduite, retour de l'auteur du 12 déc. 2026)
+  const lp = q.cove ? lairPlan(w) : null;
+  const town = lp ? new Set(lairCells(w, lp)) : townCells(w, townPlan(w, q));
   const relief = w.zoneGen === 1;
   const along = (x: number, z: number) => (x - v.x) * site.ux + (z - v.z) * site.uz;
   // (carte neuve : la zone commence au-delà de la limite et de son pied)

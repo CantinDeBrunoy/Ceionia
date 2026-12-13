@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { isDecor } from '../build/catalog';
+import { LAGOON_OUT } from '../world/lagoon';
 import { World, N, SEA, MIN_H, MAX_H, VR, VS, seaMargin, SEA_FLOOR, SEA_SLOPE, marginFloor, marginDeep, VEG_CAVE, VEG_FIELD, VEG_FISSURE, VEG_VOLCANO, BIOME_DESERT, BIOME_MARSH, BIOME_TROPICAL, BIOME_SNOW, CAVE_TUNNEL, SNOW_LINE, VolcanoFrame } from '../world/world';
 import { hash2, clamp, smoothstep } from '../core/rng';
 import { computeFlow } from '../world/flow';
@@ -58,6 +59,24 @@ const ICE = new THREE.Color(0xcfe6f4);
 /** Sol contaminé de l'île du portail : noirci, veiné de rouge braise, cendre violacée en lisière ; herbe drue des halos */
 const BLIGHT_CHAR = new THREE.Color(0x2c2128), BLIGHT_EMBER = new THREE.Color(0x86342a), BLIGHT_ASH = new THREE.Color(0x6e5a66);
 const PURE_GRASS = new THREE.Color(0x6fcf5a);
+// l'île de lagon des Mahina (`World.carte`) : sable de corail plus clair et plages plus larges, fond du lagon de sable blanc
+// (l'eau y paraît turquoise), falaises et montagnes de basalte sombre moussu, terre rouge au lieu du désert, forêt de
+// nuages au lieu de la taïga
+const CORAL_SAND = new THREE.Color(0xf4ead0);
+const LAGOON_BED = new THREE.Color(0xeee4c6);
+/** fond du lagon sous un peu d'eau : le sable blanc y paraît turquoise */
+const LAGOON_TURQ = new THREE.Color(0x58cfc0);
+const BASALT_CLIFF = new THREE.Color(0x45403c);
+const BASALT_ROCK = new THREE.Color(0x56514b);
+/** Les falaises de l'île des Écumeurs : une roche grise sombre, froide (pas la craie des autres îles, pas le basalte brun des Mahina) */
+const PIRATE_CLIFF = new THREE.Color(0x4a4d52), PIRATE_ROCK = new THREE.Color(0x5d6066);
+const LAGOON_MOUNTAIN = new THREE.Color(0x56604c);
+const RED_EARTH = new THREE.Color(0xc99466);
+/** L'herbe sèche de l'île des Écumeurs (variante B du 13 déc. 2026) */
+const PIRATE_GRASS = new THREE.Color(0xb0a45a);
+const CLOUD_FOREST = new THREE.Color(0x4c8c4e);
+/** haut des plages du lagon (0,42 sur le continent) */
+const LAGOON_BEACH = 0.68;
 /** Halos de purification au plus, pour la lueur de nuit */
 const MAX_HALOS = 8;
 const MAX_CAVES = 24;
@@ -204,6 +223,8 @@ export class TerrainView {
   private sweepLeft = 0;
   private sweepPal: GroundPalette | null = null;
   private biomeCol = Array.from({ length: NB }, () => new THREE.Color());
+  /** teintes des biomes sur l'île de lagon des Mahina */
+  private biomeColL = Array.from({ length: NB }, () => new THREE.Color());
   /** Par sous-sommet : parts des biomes (interpolées entre les centres de cases) */
   private vbw = new Float32Array(VS * VS * NB);
   private zone = [0, 0, 0, 0];
@@ -768,6 +789,12 @@ ${BLIGHT_GLSL}
     bc[2].copy(DESERT);
     bc[3].copy(pal.grass).lerp(TROPIC, 0.75);
     bc[4].copy(pal.grass).lerp(MARSH, 0.6);
+    const bcl = this.biomeColL, lagon = w.carte === 'lagon', mf = w.isles?.main;
+    bcl[0].copy(pal.grass).lerp(TROPIC, 0.3);
+    bcl[1].copy(pal.grass).lerp(CLOUD_FOREST, 0.7);
+    bcl[2].copy(DESERT).lerp(RED_EARTH, 0.6).lerp(pal.grass, 0.15);
+    bcl[3].copy(pal.grass).lerp(TROPIC, 0.75);
+    bcl[4].copy(pal.grass).lerp(MARSH, 0.45).lerp(TROPIC, 0.2);
     const [cForest, cField, cGarden, cRocks] = this.vegCol;
     // sous-bois : mousse et ombre, tapis de feuilles mortes à l'automne, un voile de pétales au printemps
     cForest.copy(pal.grass).lerp(UNDERGROWTH, 0.55).lerp(pal.terrain.litter, pal.terrain.litterK).lerp(pal.foliage, 0.1);
@@ -776,23 +803,35 @@ ${BLIGHT_GLSL}
     cGarden.copy(pal.grass).lerp(LAWN, 0.55);
     cRocks.copy(GRAVEL).lerp(pal.grass, 0.15);
 
+    // (l'île des Septi : ses pentes raides sont de basalte sombre, comme au lagon des Mahina, pas de craie blanche)
+    const sq = w.isles?.rivals.find((q) => q.lagoon), sqR = sq ? sq.r * 1.3 : 0;
+    // (l'île des Écumeurs : la couronne de falaises de la crique, les éperons, en roche grise sombre)
+    const pq = w.isles?.rivals.find((q) => q.cove), pqR = pq ? pq.r * 1.25 : 0;
     // couleur et motif par sous-sommet : dégradés continus fond marin → sable → herbe → roche → neiges éternelles
     for (let zz = z0; zz <= z1; zz++) for (let i = zz * VS + x0; i <= zz * VS + x1; i++) {
       const h = vis[i];
       let grass = 0, sand = 0, rock = 0, cover = 0, gorge = 0;
+      // (sur la carte de l'archipel, l'île principale et le lagon prolongé autour d'elle, `extendLagoon` : `lgK` s'éteint de
+      // 10 à `LAGOON_OUT` cases hors du cadre)
+      const lgK = !lagon ? 0 : !mf ? 1 : 1 - smoothstep(10, LAGOON_OUT, Math.max(0, mf.x - (i % VS) / VR, (i % VS) / VR - mf.x - mf.n, mf.z - ((i / VS) | 0) / VR, ((i / VS) | 0) / VR - mf.z - mf.n));
+      const lg = lgK > 0.5;
       if (h < 0.02) {
-        // fond vaseux des mares du marais
+        // fond vaseux des mares du marais ; au lagon, un fond de sable blanc
         tmp.copy(WET_SAND).lerp(SEABED, clamp(-h / 1.6, 0, 1)).lerp(MUD, this.vbw[i * NB + BIOME_MARSH] * 0.8);
+        // (le fond du lagon rejoint celui du large en eau profonde : la même teinte que la mer de l'archipel autour, sans carré)
+        if (lgK > 0) tmp.lerp(this.cliff.copy(LAGOON_BED).lerp(LAGOON_TURQ, smoothstep(0.04, 0.45, -h)).lerp(SEABED, smoothstep(0.5, 1.2, -h)).lerp(MUD, this.vbw[i * NB + BIOME_MARSH] * 0.5), lgK * (1 - smoothstep(0.75, 0.98, -h)));
         sand = 0.6;
       } else {
         // (le talus du terre-plein d'un port reste en herbe : pas de paroi de roche ni de grève autour du quai)
         const quay = this.quayW[i], steep = (1 - smoothstep(0.6, 0.8, vnor[i * 3 + 1])) * (1 - quay * 0.9), flat = 1 - steep;
-        const alt = smoothstep(3.8, 5.4, h), cap = smoothstep(SNOW_LINE[0], SNOW_LINE[1], h);
+        // (pas de neiges éternelles sous les tropiques du lagon)
+        const alt = smoothstep(3.8, 5.4, h), cap = lg ? 0 : smoothstep(SNOW_LINE[0], SNOW_LINE[1], h);
         // sol du biome (mélange des biomes voisins), neige plus ou moins tenace
         const bw = this.vbw, bo = i * NB;
         tmp.setRGB(0, 0, 0);
         let snow = 0;
-        for (let b = 0; b < NB; b++) { const k = bw[bo + b]; if (k > 0) { tmp.r += bc[b].r * k; tmp.g += bc[b].g * k; tmp.b += bc[b].b * k; snow += SNOWY[b] * k; } }
+        const bcv = lg ? bcl : bc;
+        for (let b = 0; b < NB; b++) { const k = bw[bo + b]; if (k > 0) { tmp.r += bcv[b].r * k; tmp.g += bcv[b].g * k; tmp.b += bcv[b].b * k; snow += SNOWY[b] * k; } }
         snow = Math.min(1, pal.snow * snow);
         const dry = bw[bo + BIOME_DESERT], wet = bw[bo + BIOME_MARSH];
         tmp.lerp(HIGH, clamp((h - 2.5) / 4, 0, 0.6) * (1 - snow) * (1 - dry));
@@ -808,17 +847,20 @@ ${BLIGHT_GLSL}
         // marais : flaques de vase sombre
         if (wet > 0 && pv < 0) tmp.lerp(MUD, -pv * 0.7 * wet);
         // rivages : sable, sauf au marais (berges de vase)
-        const beach = (1 - smoothstep(0.12, 0.42, h)) * (1 - quay);
+        const beach = (1 - smoothstep(0.12, lg ? LAGOON_BEACH : 0.42, h)) * (1 - quay);
         // haut des berges : herbe fraîche et mousse, feuilles mortes ou givre selon la saison, entre le sable et l'herbe
         const bank = (0.45 + 0.55 * smoothstep(0.15, 0.3, h)) * pal.terrain.bankK * (1 - wet);
-        tmp.lerp(SAND, beach * (1 - wet) * (1 - bank)).lerp(pal.terrain.bank, beach * bank).lerp(MUD, beach * wet * 0.6);
+        tmp.lerp(lg ? CORAL_SAND : SAND, beach * (1 - wet) * (1 - bank) * (lg ? 1.15 : 1)).lerp(pal.terrain.bank, beach * bank).lerp(MUD, beach * wet * 0.6);
         // parois : craie blanche près de la mer, roche plus haut, grise en montagne
         // (au bord du désert, la paroi est déjà de grès : pas de craie au pied d'un canyon qui touche une prairie)
         const redK = smoothstep(0.05, 0.45, dry);
-        if (steep > 0) tmp.lerp(this.cliff.copy(CHALK).lerp(ROCK, smoothstep(1.5, 3.5, h)).lerp(RED_ROCK, redK).lerp(MOUNTAIN, alt), steep);
+        const vx = (i % VS) / VR, vz = ((i / VS) | 0) / VR;
+        const bas = lg || (!!sq && Math.hypot(vx - sq.x, vz - sq.z) < sqR);
+        const grey = !bas && !!pq && Math.hypot(vx - pq.x, vz - pq.z) < pqR && !w.inMain(vx | 0, vz | 0);
+        if (steep > 0) tmp.lerp(this.cliff.copy(bas ? BASALT_CLIFF : grey ? PIRATE_CLIFF : CHALK).lerp(bas ? BASALT_ROCK : grey ? PIRATE_ROCK : ROCK, smoothstep(1.5, 3.5, h)).lerp(RED_ROCK, redK).lerp(lg ? LAGOON_MOUNTAIN : MOUNTAIN, alt), steep);
         // (les strates du désert : voir le shader)
         gorge = steep * redK * (1 - alt);
-        if (alt > 0) tmp.lerp(MOUNTAIN, alt * 0.85);
+        if (alt > 0) tmp.lerp(lg ? LAGOON_MOUNTAIN : MOUNTAIN, alt * (lg ? 0.7 : 0.85));
         // volcan : vert au pied, il vire au brun en montant, plus sombre près du cratère
         let lava = 0, top = 0;
         if (volcanoes.length) {
@@ -836,6 +878,8 @@ ${BLIGHT_GLSL}
         if (yard > 0) tmp.lerp(YARD, yard * 0.55 * flat);
         // pas de sous-bois vert sous les cactus
         for (let q = 0; q < 4; q++) if (vw[i * 4 + q] > 0) tmp.lerp(this.vegCol[q], vw[i * 4 + q] * (q === 3 ? 1 : flat) * (q === 0 ? 1 - dry : 1));
+        // (l'île des Écumeurs : une herbe sèche et jaunie, sous les arbres comme ailleurs : l'île de Coque-Noire se reconnaît de loin)
+        if (pq && !lg) { const pk = (1 - smoothstep(pqR * 0.82, pqR, Math.hypot(vx - pq.x, vz - pq.z))) * (1 - snow) * (1 - beach * 0.8); if (pk > 0) tmp.lerp(PIRATE_GRASS, pk * 0.55 * (0.75 + 0.25 * flat)); }
         // champs de lave refroidie : basalte noir, que la mousse puis l'herbe regagnent
         const lf = this.lavaW[i];
         if (lf > 0) tmp.lerp(this.cliff.copy(LAVA_MOSS).lerp(LAVA_FIELD, smoothstep(0.1, 0.35, lf)), smoothstep(0, 0.18, lf) * 0.94);

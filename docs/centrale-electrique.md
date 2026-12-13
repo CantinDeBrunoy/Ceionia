@@ -7,6 +7,8 @@
 ## En bref
 Demande de l'auteur (10 déc. 2026) : des bâtiments qui changent la partie, comme la gare. Depuis la fiche d'une centrale (`powerplant`, époque moderne), « Nouvelle ligne » en or : on clique dans l'ordre les bâtiments à raccorder, la ligne se pose (pylônes ou poteaux, câbles qui pendent). Raccordés, les producteurs produisent 25 % de plus, les ateliers fabriquent l'équipement 25 % plus vite, les maisons gagnent un peu de bien-être. **Que du bonus** (règle de l'auteur) : sans ligne, tout marche comme avant. Pas de panne, pas de surcharge, pas d'entretien, rien ne se paie.
 
+Un petit chapitre du tutoriel (`power`, voir [tutoriel.md](tutoriel.md)) guide la pose de la première centrale : fiche, « Nouvelle ligne », ce que donne une ligne.
+
 ## Règles du jeu
 - **Ce qui se raccorde** (`powerUse`) :
   - producteurs `POWER_PROD` = `FREIGHT_KINDS` (briqueterie, mine, carrière, bûcheron, puits, raffinerie) : `POWER_BONUS` = +25 % de production (la raffinerie : +25 % de capacité) ;

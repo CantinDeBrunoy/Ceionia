@@ -73,6 +73,8 @@ export interface ToolHost {
   pickCitizen?(x: number, y: number): number | null;
   /** l'habitant choisi change (null : aucun) */
   onCitizen?(id: number | null): void;
+  /** la balise ⚓ visible (le port chez l'allié) : son pied au sol, et la hauteur de son icône (un clic sur l'icône vaut un clic à son pied) */
+  beacon?(): { x: number; y: number; z: number; pinY: number } | null;
 }
 
 /** Bâtiments de zone dont la surbrillance verte reste visible pendant la pose et à la sélection */
@@ -268,7 +270,8 @@ export class ToolController implements ToolInput {
   /** Un bâtiment en main : à poser, ou ramassé pour le déplacer */
   holding() { return this.tool === 'build' || (this.tool === 'move' && !!this.moveOrigin); }
   /** L'emplacement possible le plus proche de (x, z) pour le bâtiment en main à contrainte de terrain (voir `ZoneHighlight`) */
-  zoneSpot(x: number, z: number) { return this.zones.nearest(x, z); }
+  /** Le centre de l'emplacement possible le plus proche (à `away` cases au moins), et le voile qui s'éclaire */
+  zoneSpot(x: number, z: number, away = 0) { const at = this.zones.nearest(x, z, away); if (at) this.zones.flash(); return at; }
 
   /** Quart de tour du bâtiment en main, à partir de l'orientation affichée ; sinon, du bâtiment sélectionné */
   rotate() {
@@ -474,6 +477,12 @@ export class ToolController implements ToolInput {
     const c = this.h.canvas;
     const ray = this.h.cam.ray(e.x, e.y, c.clientWidth, c.clientHeight);
     this.hit = this.h.terrain.pick(ray);
+    // la balise ⚓ : l'icône flotte au-dessus de la rive, le clic qui la vise tombait sur la terre derrière elle (B5, 13 déc. 2026)
+    const bc = this.tool === 'build' && this.kind === 'harbor' ? this.h.beacon?.() : null;
+    if (bc) {
+      const p = new THREE.Vector3(bc.x, bc.pinY, bc.z), t = Math.max(0, p.clone().sub(ray.origin).dot(ray.direction));
+      if (ray.origin.clone().addScaledVector(ray.direction, t).distanceTo(p) < 1.4) this.hit = new THREE.Vector3(bc.x, bc.y, bc.z);
+    }
     this.hitBuilding = this.hit ? this.buildingOnRay(ray, this.hit) : undefined;
   }
 
@@ -555,7 +564,7 @@ export class ToolController implements ToolInput {
       this.ctx.dig = !!e.shift;
       if (this.reliefBlocked()) {
         const h = this.hit!, r = this.tool === 'volcano' ? volcanoRadius(this.radius) + 1 : this.radius;
-        this.deny(brushOnGiant(this.h.world, h.x, h.z, r) ? tr('Le pinceau touche le grand arbre : le relief n’y change pas. Éloignez-le, ou réduisez sa taille ([ et ]).')
+        this.deny(brushOnGiant(this.h.world, h.x, h.z, r) ? (this.h.world.civ === 'polynesiens' ? tr('Le pinceau touche la chute d’eau : le relief n’y change pas. Éloignez-le, ou réduisez sa taille ([ et ]).') : tr('Le pinceau touche le grand arbre : le relief n’y change pas. Éloignez-le, ou réduisez sa taille ([ et ]).'))
           : tr('Le pinceau touche un bâtiment : le relief n’y change pas. Éloignez-le, ou réduisez sa taille ([ et ]).'));
       }
     }

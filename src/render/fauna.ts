@@ -1,4 +1,5 @@
 import { penHerds, HerdKind } from '../sim/missions';
+import { currentCiv } from '../civ';
 import { claimArrival } from './pens';
 import * as THREE from 'three';
 import { still, refresh } from './still';
@@ -769,6 +770,16 @@ export const SEEN_MIN = 6, SEEN_R = 10;
 /** Groupes de visiteurs au plus (les plus anciens repartent quand d'autres arrivent) */
 export const VISITORS = 5;
 
+/**
+ * Les bêtes venues d'ailleurs, absentes de l'île d'une partie mahina (`docs/civ-polynesiens.md`) : les gibiers et les
+ * prédateurs des forêts d'Europe et des savanes, le bétail européen, le lapin. Restent les bêtes que les Polynésiens ont
+ * portées dans leurs pirogues (la poule, le cochon, le chien), les oiseaux, les lézards, les crabes, les tortues, les
+ * grenouilles, les insectes et les bêtes de la mer. Les bêtes ramenées par les expéditions du joueur restent les siennes
+ */
+const FOREIGN = new Set<Kind>(['deer', 'fox', 'wolf', 'bear', 'moose', 'sheep', 'horse', 'llama', 'camel', 'elephant', 'giraffe', 'ibex', 'cow', 'goose', 'rabbit', 'croc']);
+/** Cette bête est-elle étrangère à l'île du peuple joué ? */
+export const foreignHere = (k: Kind) => currentCiv() === 'polynesiens' && FOREIGN.has(k);
+
 /** Centre du village : la place (le feu de camp, le forum), sinon le milieu de ses bâtiments ; null sans bâtiment */
 export function villageCenter(w: World): [number, number] | null {
   let sx = 0, sz = 0, n = 0;
@@ -1185,6 +1196,8 @@ export class Fauna {
     }
     const woods = edge[BIOME_TEMPERATE].concat(edge[BIOME_TAIGA]);
     group('deer', 'deer', woods, Math.min(18, Math.floor(forest.length / 26)), (i) => 2 + (i % 2), 2.5, 80);
+    // (sur l'île des Mahina, à la place des cerfs, des cochons sauvages, les sangliers que chassent leurs expéditions)
+    if (currentCiv() === 'polynesiens') group('boar', 'pig', woods, hasModel('pig') ? Math.min(12, Math.floor(forest.length / 40)) : 0, (i) => 2 + (i % 2), 2.5, 85);
     group('fox', 'fox', woods.concat(edge[BIOME_MARSH]), hasModel('fox') ? Math.min(12, Math.floor(woods.length / 22)) : 0, () => 1, 3.2, 90);
     // ours : à l'entrée des grottes et au bout des failles, seuls ou avec leur ourson ; ils rôdent aux alentours de jour
     for (const d of bearDens(w)) src.push({ key: d.key, kind: 'bear', hx: d.x, hz: d.z, n: d.cub ? 2 : 1, radius: 2.4 });
@@ -1310,13 +1323,15 @@ export class Fauna {
 
     yield;
     // réconciliation : on garde les bêtes existantes, on ajoute ou retire l'écart
-    const want = new Map(src.map((s) => [s.key, s]));
+    // (sur l'île des Mahina, pas de bête venue d'ailleurs, sauf celles que le joueur a ramenées de ses expéditions)
+    const keep = src.filter((s) => !foreignHere(s.kind) || s.key.startsWith('herd-') || s.key.startsWith('field-'));
+    const want = new Map(keep.map((s) => [s.key, s]));
     for (const c of this.critters) if ((!want.has(c.key) || want.get(c.key)!.kind !== baseKind(c.kind)) && c.actor) { releaseActor(c.actor); this.group.remove(c.actor.root); }
     this.critters = this.critters.filter((c) => want.has(c.key) && want.get(c.key)!.kind === baseKind(c.kind));
     const have = new Map<string, Critter[]>();
     for (const c of this.critters) { const l = have.get(c.key) ?? []; l.push(c); have.set(c.key, l); }
     for (const c of this.critters) if (c.prey && !want.has(c.prey.key)) c.prey = null;
-    for (const s of src) {
+    for (const s of keep) {
       const list = have.get(s.key) ?? [];
       for (const c of list) { c.hx = s.hx; c.hz = s.hz; c.radius = s.radius; }
       for (let i = list.length; i < s.n; i++) {
@@ -1369,7 +1384,7 @@ export class Fauna {
   /** L'espèce a de quoi s'afficher : forme instanciée, bête articulée ou modèle chargé */
   private shows(k: Kind) {
     const md = MODELS[k];
-    return !!SPECS[k].geo || BEAST_KINDS.has(k as BeastKind) || (!!md && hasModel(md.name));
+    return !foreignHere(k) && (!!SPECS[k].geo || BEAST_KINDS.has(k as BeastKind) || (!!md && hasModel(md.name)));
   }
 
   /**

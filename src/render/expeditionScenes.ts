@@ -3,24 +3,32 @@ import { TEAM_A, TEAM_B, TEAM_EMBLEM, TEAM_FLAG } from './teamPaint';
 import { World, N, SEA, VEG_FOREST, VEG_CAVE, VEG_FISSURE } from '../world/world';
 import { Agents, type Act, type Ride } from '../sim/agents';
 import { ActiveExpedition, seaClearance, SEA_CLEAR, openWater, seaRoomMap, huntSpot, LAIR_SEARCH, PEACE_TRIPS, TRIP_OUT, TRIP_MEET, TRIP_LEAVE, TRIP_BOARD, TRIP_HOME } from '../sim/expeditions';
+import { routePath } from '../sim/seaRoutes';
+import { lairTown } from '../world/lairTown';
 import { HerdKind, Scene, BoatKind, boatKindFor, VOLCANIC } from '../sim/missions';
 import { nearestVolcano, volcanoGate, volcanoIsle } from '../sim/volcano';
 import { VolcanoSite } from './volcanoSite';
 import { makeActor, releaseActor, play, hasModel, Actor, ModelName } from './assets';
 import { makeFolk, disposeFolk, folkStep, Folk, FolkPose, FolkRole } from './folk';
 import { balloonBasketGeo, balloonEnvelopeGeo } from './balloon';
+import { gliderGeo } from './glider';
 import { locoGeo } from './railway';
 import { Parts } from './parts';
+import { mulberry32 } from '../core/rng';
 import { mats } from './materials';
 import type { CombatFx } from './combatFx';
 import { rocketGeo, ROCKET_H, ROCKET_R, RocketKind } from './rocket';
 import { SPACEPAD, sharkGeometry, sharkSwim, crocodile, tentacle, krakenHead, harpoon } from './models';
 import { makeBeast } from './beasts';
+import { mahina } from '../sim/missionsMahina';
+import { doubleHull, warCanoe } from './models/civShips';
+import { Fr } from './models/mahina/kit';
 import { Building, sizeOf } from '../build/catalog';
 import { FloatIsles, FLOAT_LAND, FLOAT_BACK } from './floatIsles';
 import { Salvage } from './galleon';
 import { rod, sail3, shipHull, type V3 } from './models/orientShips';
 import { townPlans } from '../world/rivalTown';
+import { wrapAngle } from '../core/rng';
 
 /** Modèle et taille (longueur du corps) des bêtes des expéditions */
 export const ANIMAL: Record<HerdKind | 'wolf', [ModelName, number]> = { sheep: ['sheep', 0.2], cow: ['cow', 0.3], pig: ['pig', 0.17], horse: ['horse', 0.34], wolf: ['wolf', 0.3] };
@@ -80,8 +88,13 @@ const WOLF_LEN = 0.34;
  * Le loup des expéditions : la bête articulée de la faune (trot, galop, hurlement, morsure), longue de `len` ; ses gestes
  * répondent aussi aux noms de ceux des modèles importés (course, coup de tête, sursaut) qu'emploient les scènes
  */
-function wolfActor(len: number, seed: number): Actor {
-  const a = makeBeast('wolf', Math.floor(Math.abs(seed * 7)) % 3, len / WOLF_LEN, 0.92 + (Math.abs(seed * 13) % 1) * 0.14);
+function wolfActor(len: number, seed: number): Actor { return huntActor('wolf', len / WOLF_LEN, seed); }
+/** Longueur du sanglier articulé à l'échelle 1 (du groin à la queue) */
+const BOAR_LEN = 0.2;
+/** Le sanglier des Mahina (`beasts.ts`), qui remplace le loup de la chasse : les mêmes gestes, sous les mêmes noms */
+function boarActor(len: number, seed: number): Actor { return huntActor('boar', len / BOAR_LEN, seed); }
+function huntActor(kind: 'wolf' | 'boar', size: number, seed: number): Actor {
+  const a = makeBeast(kind, Math.floor(Math.abs(seed * 7)) % 3, size, 0.92 + (Math.abs(seed * 13) % 1) * 0.14);
   for (const [alias, clip] of [['Run', 'Gallop'], ['Headbutt', 'Attack'], ['Jump_Start', 'Hit'], ['Idle_Eating', 'Eating'], ['WalkSlow', 'Walk']]) {
     const c = a.actions.get(clip);
     if (c && !a.actions.has(alias)) a.actions.set(alias, c);
@@ -109,6 +122,33 @@ const tentGeo = () => geo('tent', (p) => {
   p.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0.181, 0, 0.07, 0.181, 0, -0.07, 0.181, 0.17, 0], 3)), 0, 0, 0, 0x3a2a22);
   p.box(0.014, 0.34, 0.014, 0.18, 0, 0, 0x7a6355);
   p.box(0.014, 0.34, 0.014, -0.18, 0, 0, 0x7a6355);
+});
+/**
+ * L'abri du camp de chasse des Mahina, à la place de la tente : un toit de palmes à deux pans sur quatre poteaux, ouvert
+ * aux deux bouts (le faîte le long de x, comme la tente), les palmes vertes qui pendent au bord du toit, une natte de tapa
+ * à motifs au sol, une natte roulée, des gourdes et deux lances appuyées au poteau
+ */
+const shelterGeo = () => geo('shelter', (p) => {
+  const POST = 0x7a5a3a, THATCH = 0xc9ab62, ROWS = [0x6f9444, 0x88a24c, 0x5f8a3e];
+  for (const x of [-0.16, 0.16]) for (const z of [-0.15, 0.15]) p.box(0.018, 0.15, 0.018, x, 0, z, POST);
+  p.gable(0.42, 0.17, 0.42, 0, 0.13, 0, THATCH);
+  p.box(0.46, 0.018, 0.018, 0, 0.295, 0, POST);
+  // les rangs de palmes, posés sur les deux pans, et les franges qui pendent au bord
+  const ang = Math.atan2(0.17, 0.21);
+  for (const sg of [-1, 1]) {
+    // (des palmes vertes couchées en travers du pan, chacune en folioles, pas des lattes : vu d'en haut, un toit de palmes)
+    for (let i = 0; i < 9; i++) for (const f of [0.3, 0.68])
+      p.add(new THREE.BoxGeometry(0.045, 0.008, 0.13).rotateY(((i % 3) - 1) * 0.25).rotateX(sg * ang), -0.19 + i * 0.0475, 0.13 + 0.17 * f + 0.01, sg * 0.21 * (1 - f), ROWS[(i + (f > 0.5 ? 1 : 0)) % 3]);
+    for (let i = 0; i < 9; i++) p.add(new THREE.BoxGeometry(0.045, 0.075, 0.006), -0.19 + i * 0.0475, 0.075, sg * 0.214, ROWS[i % 3], 0, false, (i % 3 - 1) * 0.15);
+  }
+  // la natte de tapa : fond crème, bandes brunes et rangée de losanges
+  p.box(0.3, 0.006, 0.24, 0, 0, 0, 0xe4d2aa);
+  for (const z of [-0.09, 0.09]) p.box(0.3, 0.007, 0.016, 0, 0, z, 0x7a4a2a);
+  for (let i = 0; i < 5; i++) p.box(0.03, 0.008, 0.03, -0.12 + i * 0.06, 0, 0, 0x5a3420, Math.PI / 4);
+  p.add(new THREE.CylinderGeometry(0.024, 0.024, 0.2, 7).rotateZ(Math.PI / 2), 0, 0.024, 0.1, 0xc8b07a);
+  // les gourdes et les lances
+  for (const [x, z, r] of [[0.11, -0.07, 0.03], [0.15, -0.03, 0.024]]) { p.sphere(r, x, r, z, 0xb08a3a, 1); p.cyl(0.008, 0.01, 0.03, 5, x, r * 1.8, z, 0x8a6a2a); }
+  for (const dz of [-0.02, 0.02]) p.box(0.008, 0.38, 0.008, 0.2, 0, 0.13 + dz, 0x6a4a2a, 0, false, 0.28 + dz * 3);
 });
 const fireGeo = () => geo('fire', (p) => {
   for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; p.sphere(0.025, Math.cos(a) * 0.075, 0.012, Math.sin(a) * 0.075, 0x8a857c); }
@@ -240,9 +280,21 @@ const BOAT_MAKE: Record<BoatKind, (p: Parts) => void> = {
     for (let k = 0; k < 3; k++) p.box(0.21, 0.05, 0.006, 0, 0.18 + k * 0.05, 0.04, k % 2 ? TEAM_A : 0xf4ecdc);
   },
 };
-export const boatGeo = (kind: BoatKind = 'rowboat') => geo(`boat:${kind}`, BOAT_MAKE[kind]);
-/** La galère de guerre (partagée avec la traversée vers l'île du portail, voir `isleFerry`) */
-export const galleyGeo = () => boatGeo('galley');
+/**
+ * La pirogue double des Mahina (`doubleHull` de `civShips.ts`, sans son équipage dessiné : l'équipe y monte), à la place de la
+ * caravelle dans une partie mahina (le grand voyage aux étoiles, et tout bateau à voile de l'âge des grands voyages)
+ */
+const pahiGeo = () => geo('boat:pahi', (p) => { doubleHull(new Fr(p), 'ride'); });
+const isPahi = (kind: BoatKind) => kind === 'sail' && mahina();
+/**
+ * La pirogue double de guerre des Mahina (`warCanoe` de `civShips.ts`), à la place de la galère : dans le repère et à la taille
+ * de la galère (mêmes sièges, même échelle). `big` : celle du Médiéval, à deux voiles et à case de pont
+ */
+const wakaGeo = (big: boolean) => geo(`boat:waka${+big}`, (p) => { warCanoe(new Fr(p), big); });
+/** Le bateau d'une sorte ; `big` : l'âge de la troupe a atteint le Médiéval (seule la pirogue de guerre mahina en change) */
+export const boatGeo = (kind: BoatKind = 'rowboat', big = false) => (isPahi(kind) ? pahiGeo() : kind === 'galley' && mahina() ? wakaGeo(big) : geo(`boat:${kind}`, BOAT_MAKE[kind]));
+/** La galère de guerre (partagée avec la traversée vers l'île du portail, voir `isleFerry`) ; `big` : dès le Médiéval */
+export const galleyGeo = (big = false) => boatGeo('galley', big);
 /** Hauteur du siège des passagers au-dessus de l'eau selon l'embarcation, et haut de la cheminée du vapeur (pour sa fumée) */
 const BOAT_SEAT: Record<BoatKind, number> = { canoe: 0.0, rowboat: 0.03, sail: 0.05, steam: 0.06, launch: 0.06, hover: 0.07, galley: 0.05 };
 /**
@@ -252,6 +304,9 @@ const BOAT_SEAT: Record<BoatKind, number> = { canoe: 0.0, rowboat: 0.03, sail: 0
  * des imprévus (`boatGeo` posé tel quel) gardent leur taille de modèle
  */
 export const BOAT_SCALE: Record<BoatKind, number> = { canoe: 1.25, rowboat: 1.4, sail: 1.8, steam: 2.2, launch: 1.8, hover: 2.2, galley: 1.6 };
+/** Hauteur du pont de la pirogue double (`doubleHull`) et sa taille : une case et quart de long, comme la caravelle */
+const PAHI_SEAT = 0.076, PAHI_SCALE = 1.25;
+const boatSeat = (kind: BoatKind) => (isPahi(kind) ? PAHI_SEAT : BOAT_SEAT[kind]);
 const STEAM_FUNNEL: [number, number, number] = [0, 0.26, -0.02];
 /** La faune marine : à défaut du modèle de Quaternius, un dauphin, une baleine, une raie dessinés (longueur 1, nez vers +z) */
 type SwimKind = 'dolphin' | 'whale' | 'manta' | 'school';
@@ -270,7 +325,8 @@ interface Swimmer {
  * le prochain harpon, la mort (secondes)
  */
 interface Monster {
-  kind: 'megalodon' | 'kraken'; obj: THREE.Group; cx: number; cz: number; level: number; r: number; ang: number;
+  /** (`ray` : la raie géante du lagon des Mahina, à la place du cerf blanc, voir `makeRay`) */
+  kind: 'megalodon' | 'kraken' | 'ray'; obj: THREE.Group; cx: number; cz: number; level: number; r: number; ang: number;
   breach: number; bs: number; done: number; hits: number; flinch: number; dart: number; death: number;
   /** tentacules du kraken : leur base (angle, rayon), leur élan (0 … 1), le temps qu'elles repoussent après un coup de harpon */
   tents: { obj: THREE.Mesh; ang: number; r: number; up: number; cut: number; ph: number }[];
@@ -278,6 +334,8 @@ interface Monster {
   arms: THREE.Object3D[];
   /** l'issue est tombée (voir `ActiveExpedition.fate`) : la dernière volée de harpons est partie */
   ended: boolean;
+  /** la raie géante articulée (`beasts.ts`) */
+  ray?: Actor;
 }
 /** Écart entre le point de combat et chacune des deux galères qui encadrent le monstre des mers */
 const DUEL_GAP = 1.6;
@@ -603,6 +661,323 @@ const fightBenchGeo = () => geo('fbench', (p) => {
   p.box(0.26, 0.016, 0.06, 0, 0.045, 0, 0x9a7452); for (const s of [-1, 1]) p.box(0.02, 0.045, 0.05, s * 0.11, 0, 0, 0x6f5640);
   p.cyl(0.018, 0.024, 0.07, 7, 0.17, 0, 0.01, 0xb8673e); p.cyl(0.008, 0.018, 0.02, 7, 0.17, 0.07, 0.01, 0xb8673e);
 });
+// ---------------- Les accessoires des Mahina (les missions racontées autrement, lot 1 du 12 déc. 2026) ----------------
+const THATCH = 0xc9a96a, THATCH_DARK = 0xa8884e, MH_WOOD = 0x7a5236, MH_WOOD_DARK = 0x5a3a26, TAPA_CREAM = 0xeadcc0, TAPA_BROWN = 0x7a4a2a;
+const MH_BASALT = 0x3e3f46, MH_BASALT_MID = 0x4e4f57, MH_BASALT_LIGHT = 0x63646c, MOSS_TOP = 0x5f8a34;
+const KAVA_ROOT = 0xb89a78, GOURD = 0xb0a052, GOURD_DARK = 0x8a7a3a, COCO_GREEN = 0x6a7a2e, PALM_TRUNK = 0x8c7a60, FROND = 0x5c9a3a, FROND_DARK = 0x4a8030;
+/** Un fare : plancher sur pierres, quatre poteaux, toit de pandanus à quatre pans, paroi tressée au fond ; entrée vers +z */
+const fareGeo = () => geo('mh:fare', (p) => {
+  p.box(0.34, 0.03, 0.28, 0, 0, 0, 0x8d877c);
+  p.box(0.32, 0.012, 0.26, 0, 0.03, 0, 0xc8a878);
+  for (const [x, z] of [[-0.15, -0.12], [0.15, -0.12], [-0.15, 0.12], [0.15, 0.12]]) p.box(0.022, 0.15, 0.022, x, 0.04, z, MH_WOOD);
+  p.box(0.3, 0.13, 0.014, 0, 0.04, -0.12, THATCH_DARK);
+  for (let i = 0; i < 5; i++) p.box(0.3, 0.006, 0.016, 0, 0.06 + i * 0.024, -0.118, i % 2 ? THATCH : 0x9a7a44);
+  p.pyramid(0.44, 0.2, 0.38, 0, 0.19, 0, THATCH);
+  p.cone(0.012, 0.06, 4, 0, 0.38, 0, MH_WOOD_DARK);
+});
+/** Le fare du kava : une grande maison de réunion ouverte sur sa terrasse de pierre, poteaux sculptés, toit de pandanus, nattes */
+const kavaFareGeo = () => geo('mh:kavafare', (p) => {
+  p.box(0.5, 0.045, 0.38, 0, 0, 0, 0x8d877c);
+  for (let i = 0; i < 8; i++) p.sphere(0.03, -0.24 + i * 0.068, 0.02, 0.19, i % 2 ? 0x7d7a74 : 0x9a958c, 0, 0.7);
+  p.box(0.46, 0.008, 0.34, 0, 0.045, 0, 0xc8a878);
+  for (let i = 0; i < 3; i++) p.box(0.12, 0.004, 0.2, -0.13 + i * 0.13, 0.053, 0, i % 2 ? TAPA_CREAM : 0xd8c49a);
+  for (let i = 0; i < 3; i++) p.box(0.1, 0.005, 0.01, -0.13 + i * 0.13, 0.055, 0.06, TAPA_BROWN);
+  for (const [x, z] of [[-0.22, -0.16], [0, -0.16], [0.22, -0.16], [-0.22, 0.16], [0, 0.16], [0.22, 0.16]]) {
+    p.box(0.026, 0.2, 0.026, x, 0.05, z, MH_WOOD);
+    p.box(0.03, 0.02, 0.03, x, 0.12, z, 0xa83a2a);
+  }
+  p.pyramid(0.62, 0.26, 0.5, 0, 0.25, 0, THATCH);
+  p.pyramid(0.56, 0.02, 0.44, 0, 0.245, 0, THATCH_DARK);
+  p.cone(0.016, 0.08, 4, 0, 0.49, 0, MH_WOOD_DARK); p.sphere(0.014, 0, 0.575, 0, 0xc8443a);
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + Math.PI / 4; p.box(0.022, 0.03, 0.022, Math.cos(a) * 0.3, 0.23, Math.sin(a) * 0.24, MH_WOOD_DARK); }
+});
+/** Le tanoa : le grand bol à kava sur ses pieds, le kava couleur de boue, la coupe de coco, la corde de bourre à cauris */
+const tanoaGeo = () => geo('mh:tanoa', (p) => {
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; p.box(0.016, 0.04, 0.016, Math.cos(a) * 0.06, 0, Math.sin(a) * 0.06, MH_WOOD_DARK); }
+  p.cyl(0.1, 0.05, 0.05, 12, 0, 0.035, 0, MH_WOOD);
+  p.add(new THREE.TorusGeometry(0.098, 0.008, 4, 14).rotateX(Math.PI / 2), 0, 0.085, 0, MH_WOOD_DARK);
+  p.cyl(0.088, 0.088, 0.004, 12, 0, 0.085, 0, 0xc2ad86);
+  p.box(0.008, 0.008, 0.1, 0.1, 0.06, 0.04, 0xa08058, 0.3);
+  for (let i = 0; i < 3; i++) p.sphere(0.009, 0.11 + i * 0.012, 0.055, 0.08 + i * 0.016, 0xf4efe2, 0, 0.7);
+  p.add(new THREE.SphereGeometry(0.03, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), -0.14, 0.03, 0.05, 0x5a4026);
+  p.cyl(0.028, 0.028, 0.003, 8, -0.14, 0.028, 0.05, 0x9a8466);
+});
+/** Les racines de kava en tas, le pilon et son mortier de pierre */
+const kavaRootsGeo = () => geo('mh:kavaroots', (p) => {
+  // (des souches noueuses : un gros nœud et ses racines tordues)
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.25, x = Math.cos(a) * 0.04, z = Math.sin(a) * 0.04;
+    p.add(new THREE.IcosahedronGeometry(0.03, 0).scale(1, 0.75, 1), x, 0.022 + (i % 2) * 0.02, z, i % 2 ? KAVA_ROOT : 0x8a6a4a);
+    for (let k = 0; k < 3; k++) p.add(new THREE.CylinderGeometry(0.005, 0.01, 0.07, 4).rotateZ(Math.PI / 2 - 0.5), x + Math.cos(a + k * 2) * 0.03, 0.02, z + Math.sin(a + k * 2) * 0.03, 0x9a7a58, a + k * 2);
+  }
+  for (let i = 0; i < 5; i++) p.sphere(0.012, 0.05 - i * 0.025, 0.07, 0.06, 0xd8c8a8, 0, 0.6);
+  p.cyl(0.04, 0.045, 0.04, 8, 0.13, 0, 0.02, MH_BASALT_MID);
+  p.cyl(0.03, 0.03, 0.004, 8, 0.13, 0.04, 0.02, 0x9a8466);
+  p.add(new THREE.CylinderGeometry(0.01, 0.014, 0.1, 6), 0.13, 0.08, 0.02, MH_BASALT_LIGHT, 0, false, 0.3);
+});
+/** Un plant de kava : tiges noueuses en touffe, grandes feuilles en cœur */
+const kavaPlantGeo = () => geo('mh:kavaplant', (p) => {
+  for (let k = 0; k < 4; k++) {
+    const a = k * 1.6, lean = 0.18, h = 0.3 + (k % 2) * 0.08;
+    p.add(new THREE.CylinderGeometry(0.008, 0.012, h, 5).translate(0, h / 2, 0), Math.cos(a) * 0.02, 0, Math.sin(a) * 0.02, 0x4a7a34, 0, false, Math.cos(a) * lean, -Math.sin(a) * lean);
+    for (let j = 1; j < 4; j++) {
+      const y = (h * j) / 4, x = Math.cos(a) * (0.02 + lean * y), z = Math.sin(a) * (0.02 + lean * y);
+      p.box(0.016, 0.008, 0.016, x, y, z, 0x2e5a26);
+      p.add(new THREE.ConeGeometry(0.034, 0.06, 4).scale(1, 1, 0.2).rotateX(-1.1).translate(0, 0, 0.03), x, y, z, j % 2 ? 0x4f8a3e : 0x5c9a46, a + j * 2.1);
+    }
+  }
+});
+/** Le cocotier qu'on saigne : tronc penché à anneaux, couronne de palmes, régime de cocos, calebasse pendue sous la couronne */
+const tappedPalmGeo = () => geo('mh:tappedpalm', (p) => {
+  let x = 0, y = 0;
+  for (let k = 0; k < 8; k++) {
+    const h = 0.1, r = 0.04 - k * 0.002;
+    p.cyl(r, r + 0.004, h, 7, x, y, 0, k % 2 ? PALM_TRUNK : 0x7a6a52);
+    x += 0.012 + k * 0.002; y += h;
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2, droop = 0.35 + (i % 3) * 0.15;
+    p.add(new THREE.BoxGeometry(0.3, 0.008, 0.06).translate(0.15, 0, 0).rotateZ(-droop), x, y + 0.02, 0, i % 2 ? FROND : FROND_DARK, -a);
+  }
+  for (let i = 0; i < 5; i++) p.sphere(0.028, x + Math.cos(i * 1.3) * 0.05, y - 0.03 - (i % 2) * 0.02, Math.sin(i * 1.3) * 0.05, COCO_GREEN);
+  p.box(0.004, 0.06, 0.004, x + 0.05, y - 0.09, 0.03, 0x8a7a5a);
+  p.sphere(0.03, x + 0.05, y - 0.12, 0.03, GOURD, 0, 1.2);
+  p.cyl(0.008, 0.012, 0.03, 5, x + 0.05, y - 0.095, 0.03, GOURD_DARK);
+  for (const yy of [0.18, 0.38, 0.58]) p.add(new THREE.TorusGeometry(0.05, 0.004, 3, 10).rotateX(Math.PI / 2), yy * 0.09 + 0.01, yy, 0, 0x6a5a3a);
+});
+/** Un jeune cocotier (l'arbre de la sève, côté plaine) */
+const youngPalmGeo = () => geo('mh:youngpalm', (p) => {
+  for (let k = 0; k < 4; k++) p.cyl(0.03, 0.034, 0.09, 6, k * 0.01, k * 0.09, 0, k % 2 ? PALM_TRUNK : 0x7a6a52);
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; p.add(new THREE.BoxGeometry(0.22, 0.008, 0.05).translate(0.11, 0, 0).rotateZ(-0.4), 0.04, 0.37, 0, i % 2 ? FROND : FROND_DARK, -a); }
+  for (let i = 0; i < 4; i++) p.sphere(0.024, 0.04 + Math.cos(i * 1.6) * 0.04, 0.34, Math.sin(i * 1.6) * 0.04, COCO_GREEN);
+});
+/** Les calebasses où coule la sève */
+const gourdsGeo = () => geo('mh:gourds', (p) => {
+  for (const [x, z, s] of [[0, 0, 1], [0.08, 0.04, 0.8], [-0.06, 0.06, 0.75]] as number[][]) {
+    p.sphere(0.05 * s, x, 0.045 * s, z, s < 0.9 ? GOURD_DARK : GOURD, 0, 1.1);
+    p.cyl(0.015 * s, 0.022 * s, 0.05 * s, 6, x, 0.09 * s, z, GOURD_DARK);
+  }
+  p.box(0.12, 0.006, 0.12, 0.01, 0, 0.03, 0xb89a5a);
+});
+/** La carrière de basalte : un front d'orgues de basalte dressées, quelques colonnes tombées et taillées, les éclats ; vers +z */
+const quarryGeo = () => geo('mh:quarry', (p) => {
+  for (let i = 0; i < 11; i++) {
+    const x = -0.25 + i * 0.05, row = i % 2, h = 0.22 + 0.16 * Math.sin(i * 1.7 + 0.5) ** 2 - row * 0.05, z = -0.12 + row * 0.05;
+    p.cyl(0.03, 0.03, h, 6, x, 0, z, [MH_BASALT, MH_BASALT_MID, MH_BASALT_LIGHT][i % 3]);
+    p.cyl(0.031, 0.031, 0.01, 6, x, h, z, i % 3 ? MOSS_TOP : MH_BASALT_LIGHT);
+  }
+  for (let i = 0; i < 6; i++) p.cyl(0.032, 0.032, 0.32 - i * 0.03, 6, -0.22 + i * 0.09, 0, -0.2, MH_BASALT);
+  for (const [x, z, a] of [[-0.12, 0.1, 0.4], [0.06, 0.13, -0.3], [0.2, 0.06, 1.2]] as number[][]) p.add(new THREE.CylinderGeometry(0.028, 0.028, 0.16, 6).rotateZ(Math.PI / 2), x, 0.028, z, MH_BASALT_MID, a);
+  for (let i = 0; i < 8; i++) p.add(new THREE.IcosahedronGeometry(0.018 + (i % 3) * 0.008, 0).scale(1, 0.6, 1), -0.24 + i * 0.065, 0.008, 0.05 + (i % 2) * 0.08, i % 2 ? MH_BASALT_LIGHT : MH_BASALT_MID);
+  for (const s of [-1, 1]) p.sphere(0.06, s * 0.3, 0.02, -0.14, 0x4f8a3e, 0, 0.8);
+});
+/** Le traîneau de bois : deux patins relevés devant, plateau de lattes, corde de bourre, deux rondins pour le faire rouler */
+const sledgeGeo = () => geo('mh:sledge', (p) => {
+  for (const s of [-1, 1]) { p.box(0.016, 0.016, 0.22, s * 0.055, 0.01, 0, MH_WOOD_DARK); p.add(new THREE.BoxGeometry(0.016, 0.016, 0.05), s * 0.055, 0.03, 0.12, MH_WOOD_DARK, 0, false, 0, -0.7); }
+  for (let k = 0; k < 6; k++) p.box(0.14, 0.01, 0.026, 0, 0.026, -0.09 + k * 0.035, k % 2 ? MH_WOOD : 0x8a6244);
+  p.box(0.006, 0.006, 0.2, 0, 0.034, 0.12, 0xa08058, 0, false, 0);
+  for (const z of [-0.06, 0.08]) p.add(new THREE.CylinderGeometry(0.014, 0.014, 0.18, 6).rotateZ(Math.PI / 2), 0, 0.007, z + 0.0, 0x9a7452);
+});
+/** Le tiki du vieux champion : grosse tête, grands yeux de nacre, bouche ouverte, les mains sur le ventre ; un collier de fleurs */
+const tikiGeo = () => geo('mh:tiki', (p) => {
+  p.box(0.07, 0.02, 0.07, 0, 0, 0, 0x8d877c);
+  p.box(0.05, 0.1, 0.045, 0, 0.02, 0, MH_WOOD);
+  for (const s of [-1, 1]) p.box(0.018, 0.018, 0.012, s * 0.015, 0.07, 0.024, MH_WOOD_DARK);
+  p.box(0.07, 0.08, 0.055, 0, 0.12, 0, MH_WOOD);
+  for (const s of [-1, 1]) { p.sphere(0.01, s * 0.017, 0.17, 0.024, 0xf2ece0, 0, 0.7); p.sphere(0.005, s * 0.017, 0.17, 0.031, 0x1e1a18); }
+  p.box(0.04, 0.012, 0.01, 0, 0.135, 0.028, 0x3a2418);
+  p.box(0.075, 0.012, 0.06, 0, 0.2, 0, MH_WOOD_DARK);
+  for (let i = 0; i < 7; i++) { const a = -0.9 + i * 0.3; p.sphere(0.009, Math.sin(a) * 0.035, 0.115, Math.cos(a) * 0.03, i % 2 ? 0xe0453c : 0xf2c640); }
+});
+/** Au bord du cercle de lutte : une natte de pandanus, des cocos verts ouverts et une calebasse d'eau */
+const lutteMatGeo = () => geo('mh:luttemat', (p) => {
+  for (let i = 0; i < 5; i++) p.box(0.06, 0.005, 0.12, -0.12 + i * 0.06, 0, 0, i % 2 ? 0xc8a868 : 0xd8bc80);
+  for (let i = 0; i < 3; i++) { p.sphere(0.022, 0.18 + i * 0.03, 0.02, 0.02 - i * 0.02, COCO_GREEN); p.cyl(0.012, 0.012, 0.003, 6, 0.18 + i * 0.03, 0.04, 0.02 - i * 0.02, 0xf2ece0); }
+  p.sphere(0.03, -0.19, 0.03, 0.02, GOURD, 0, 1.1); p.cyl(0.01, 0.014, 0.03, 6, -0.19, 0.055, 0.02, GOURD_DARK);
+});
+/** Le cercle de lutte des Mahina : sable ratissé, cerclé de blocs de corail blanc et de quelques torches de bambou */
+const luttePitGeo = () => geo('mh:luttepit', (p) => {
+  p.cyl(PIT_R + 0.04, PIT_R + 0.05, 0.012, 22, 0, 0, 0, 0xe6d6ac);
+  for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; p.add(new THREE.IcosahedronGeometry(0.022, 0).scale(1, 0.6, 1), Math.cos(a) * (PIT_R + 0.03), 0.012, Math.sin(a) * (PIT_R + 0.03), i % 2 ? 0xf2ede2 : 0xd8d0c0); }
+  for (const a of [0.8, 2.4, 3.9, 5.5]) { p.cyl(0.008, 0.01, 0.2, 5, Math.cos(a) * (PIT_R + 0.08), 0, Math.sin(a) * (PIT_R + 0.08), 0x9a8a4a); p.cyl(0.014, 0.01, 0.03, 5, Math.cos(a) * (PIT_R + 0.08), 0.2, Math.sin(a) * (PIT_R + 0.08), 0x4a3a2e); }
+});
+/** Les boutures de taro : des tiges coupées liées en bottes, leurs grandes feuilles en cœur, quelques bulbes */
+const taroGeo = () => geo('mh:taro', (p) => {
+  for (const [x, z, s] of [[0, 0, 1], [0.09, 0.03, 0.8], [-0.08, 0.05, 0.75], [0.02, -0.08, 0.7]] as number[][]) {
+    for (let k = 0; k < 3; k++) p.add(new THREE.CylinderGeometry(0.006, 0.008, 0.12 * s, 4).translate(0, 0.06 * s, 0), x + (k - 1) * 0.008, 0, z, 0x7aa04a, 0, false, (k - 1) * 0.25);
+    p.cyl(0.016 * s, 0.016 * s, 0.01, 6, x, 0.04 * s, z, 0xa08058);
+    // (la feuille en cœur, presque à plat, qui retombe au bout de sa tige)
+    for (let k = 0; k < 3; k++) p.add(new THREE.ConeGeometry(0.035 * s, 0.075 * s, 3).scale(1, 1, 0.15).translate(0, 0.0375 * s, 0).rotateX(Math.PI / 2 + 0.35), x, 0.12 * s, z, k % 2 ? 0x4f8a3e : 0x5c9a46, k * 2.1 + x * 9);
+    p.sphere(0.02 * s, x + 0.02, 0.012, z + 0.03, 0x8a6a5a, 0, 0.8);
+  }
+});
+/** Les paniers tressés pleins de bulbes de taro */
+const taroBasketsGeo = () => geo('mh:tarobaskets', (p) => {
+  for (const [x, z, s] of [[0, 0, 1], [0.1, 0.04, 0.85], [-0.08, 0.07, 0.9]] as number[][]) {
+    p.cyl(0.05 * s, 0.04 * s, 0.06 * s, 8, x, 0, z, 0xb89a5a);
+    p.add(new THREE.TorusGeometry(0.05 * s, 0.006, 3, 10).rotateX(Math.PI / 2), x, 0.06 * s, z, 0x9a7a44);
+    for (let i = 0; i < 4; i++) p.sphere(0.018 * s, x + Math.cos(i * 1.6) * 0.022 * s, 0.065 * s, z + Math.sin(i * 1.6) * 0.022 * s, 0x8a6a5a, 0, 0.85);
+  }
+});
+/** La natte de tapa où l'on échange : bandes crème et brunes, frise de losanges */
+const tapaMatGeo = () => geo('mh:tapamat', (p) => {
+  for (let i = 0; i < 6; i++) p.box(0.07, 0.006, 0.4, -0.175 + i * 0.07, 0.002, 0, i % 2 ? 0xd8c49a : TAPA_CREAM);
+  for (let i = 0; i < 6; i++) p.add(new THREE.BoxGeometry(0.03, 0.004, 0.03).rotateY(Math.PI / 4), -0.175 + i * 0.07, 0.008, 0.12, TAPA_BROWN);
+  for (const s of [-1, 1]) p.box(0.42, 0.005, 0.012, 0, 0.006, s * 0.18, TAPA_BROWN);
+});
+// ---------------- Les accessoires des Mahina, lot 2 (le basalte, la canne, le volcan, la course, le lagon) ----------------
+const SCORIA = 0x5a3a32, SCORIA_RED = 0x7a4434, CANE = 0x9ab04a, CANE_DARK = 0x6e8a34, CANE_LEAF = 0x7aa83e, FERN = 0x3f7a36, FERN_LIGHT = 0x58923e;
+/** La coulée de basalte : un pan noir fendu en lames verticales, mousse au sommet, scories rouges au pied ; face vers +z */
+const basaltFlowGeo = () => geo('mh:basaltflow', (p) => {
+  for (let i = 0; i < 9; i++) {
+    const x = -0.26 + i * 0.065, h = 0.3 + 0.24 * Math.sin(i * 1.3 + 0.4) ** 2;
+    p.add(new THREE.BoxGeometry(0.06, h, 0.09).translate(0, h / 2, 0), x, 0, -0.06 - (i % 2) * 0.03, [MH_BASALT, MH_BASALT_MID, MH_BASALT_LIGHT][i % 3], 0, false, (i % 3 - 1) * 0.05);
+    p.add(new THREE.BoxGeometry(0.064, 0.016, 0.094), x, h - 0.004, -0.06 - (i % 2) * 0.03, i % 3 ? MOSS_TOP : 0x4f7a2e);
+  }
+  // les lames déjà détachées, appuyées au pied du front, et le reflet vitreux d'une veine
+  for (const [x, a] of [[-0.14, 0.35], [0.1, -0.3]]) p.add(new THREE.BoxGeometry(0.05, 0.2, 0.016).translate(0, 0.1, 0), x, 0, 0.04, MH_BASALT_LIGHT, 0, false, 0, a);
+  p.box(0.012, 0.16, 0.006, 0.03, 0.12, 0.0, 0x1a1c24);
+  for (let i = 0; i < 7; i++) p.add(new THREE.IcosahedronGeometry(0.022 + (i % 3) * 0.008, 0).scale(1, 0.6, 1), -0.24 + i * 0.08, 0.01, 0.1 + (i % 2) * 0.05, i % 2 ? SCORIA_RED : SCORIA);
+  for (const s of [-1, 1]) p.sphere(0.05, s * 0.3, 0.02, 0.0, 0x4f8a3e, 0, 0.8);
+});
+/** Le tas de lames de basalte : dalles noires, deux ébauches d'herminette, le percuteur rond posé sur une natte */
+const adzeBladesGeo = () => geo('mh:adzeblades', (p) => {
+  p.box(0.3, 0.005, 0.22, 0, 0, 0, 0xb89a5a);
+  for (const [x, z, a, h] of [[-0.06, -0.03, 0.3, 0], [0.04, -0.05, -0.4, 0.018], [-0.01, 0.04, 1.2, 0.036], [0.08, 0.05, 0.8, 0], [-0.1, 0.06, -0.9, 0.018]] as number[][])
+    p.box(0.1, 0.018, 0.05, x, 0.005 + h, z, [MH_BASALT, MH_BASALT_MID, MH_BASALT_LIGHT][Math.round(a * 10 + 20) % 3], a);
+  for (const [x, z, a] of [[0.1, -0.07, 0.5], [-0.11, -0.06, -0.3]] as number[][]) { p.box(0.07, 0.016, 0.03, x, 0.005, z, 0x2e3038, a); p.box(0.02, 0.012, 0.032, x + Math.cos(a) * 0.035, 0.008, z - Math.sin(a) * 0.035, 0x1a1c24, a); }
+  p.sphere(0.024, 0.12, 0.02, 0.07, 0x8d877c, 0, 0.8);
+});
+/** Les galets de basalte de la rivière : ronds, noirs et gris-bleu, luisants d'eau */
+const basaltPebblesGeo = () => geo('mh:basaltpebbles', (p) => { for (let i = 0; i < 9; i++) p.sphere(0.022 + (i % 3) * 0.008, Math.cos(i * 2.3) * 0.09, 0.008, Math.sin(i * 2.3) * 0.09, [MH_BASALT, 0x4a5058, MH_BASALT_LIGHT][i % 3], 0, 0.55); });
+/** Les galets triés, dans le panier : les plus allongés, ceux qui feront une herminette */
+const adzeBlanksGeo = () => geo('mh:adzeblanks', (p) => { for (let i = 0; i < 7; i++) p.add(new THREE.IcosahedronGeometry(0.017, 0).scale(0.8, 0.6, 1.6), Math.cos(i * 2.1) * 0.028, (i % 3) * 0.012, Math.sin(i * 2.1) * 0.028, i % 2 ? MH_BASALT : MH_BASALT_LIGHT, i * 0.7); });
+/** Une botte de cannes à sucre, couchée le long de z, liée de deux liens de fibre */
+const caneBundle = (p: Parts, x: number, y0: number, z: number, len = 0.3) => {
+  for (let k = 0; k < 5; k++) p.add(new THREE.CylinderGeometry(0.01, 0.01, len, 5).rotateX(Math.PI / 2), x + (k < 3 ? (k - 1) * 0.02 : (k - 3.5) * 0.02), y0 + 0.01 + (k < 3 ? 0 : 0.017), z, k % 2 ? CANE : CANE_DARK);
+  for (const t of [-0.3, 0.3]) p.add(new THREE.TorusGeometry(0.026, 0.004, 3, 8).scale(1.3, 0.9, 1), x, y0 + 0.017, z + t * len, 0xa08058);
+};
+/** Au départ de la voie : les rails en réserve, et les bottes de canne qui attendent le train */
+const caneStockGeo = () => geo('mh:canestock', (p) => {
+  for (let k = 0; k < 4; k++) p.box(0.012, 0.012, 0.36, -0.03 + (k % 2) * 0.03, 0.012 * Math.floor(k / 2), 0, 0x8a8f96);
+  for (let k = 0; k < 5; k++) caneBundle(p, 0.16 + (k % 3) * 0.065 + (k > 2 ? 0.032 : 0), k > 2 ? 0.032 : 0, 0);
+  p.cyl(0.03, 0.04, 0.06, 7, -0.16, 0, 0.12, 0xb08a5a);
+  for (let i = 0; i < 3; i++) p.box(0.006, 0.08, 0.006, -0.16 + (i - 1) * 0.012, 0.05, 0.12, CANE_DARK, 0, false, (i - 1) * 0.3);
+});
+/** Le wagon de la canne (avant = +z) : châssis, roues, ridelles de bambou, chargé de bottes de canne */
+const caneCarGeo = () => geo('mh:canecar', (p) => {
+  p.box(0.15, 0.03, 0.26, 0, 0.045, 0, 0x4a4a4e);
+  for (const z of [-0.08, 0.08]) for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.026, 0.026, 0.014, 8).rotateZ(Math.PI / 2), s * 0.05, 0.026, z, 0x2a2a2e);
+  for (const s of [-1, 1]) for (const z of [-0.11, 0, 0.11]) p.box(0.008, 0.07, 0.008, s * 0.07, 0.075, z, 0xb8a050);
+  for (const s of [-1, 1]) p.box(0.006, 0.008, 0.25, s * 0.07, 0.13, 0, 0xb8a050);
+  for (let k = 0; k < 3; k++) caneBundle(p, k < 2 ? (k - 0.5) * 0.065 : 0, 0.06 + (k < 2 ? 0 : 0.032), 0, 0.24);
+});
+/** Un carré de canne à sucre sur pied : tiges à nœuds, feuilles longues qui retombent */
+const caneFieldGeo = () => geo('mh:canefield', (p) => {
+  for (let i = 0; i < 9; i++) {
+    const x = (i % 3 - 1) * 0.09 + Math.sin(i * 3.1) * 0.015, z = (Math.floor(i / 3) - 1) * 0.09 + Math.cos(i * 2.3) * 0.015, h = 0.26 + (i % 4) * 0.03;
+    p.cyl(0.008, 0.01, h, 5, x, 0, z, i % 2 ? CANE : CANE_DARK);
+    for (let k = 1; k < 4; k++) p.cyl(0.011, 0.011, 0.006, 5, x, h * k / 4, z, 0x8a7a3a);
+    for (let k = 0; k < 3; k++) p.add(new THREE.BoxGeometry(0.13, 0.004, 0.016).translate(0.065, 0, 0).rotateZ(-0.5), x, h - 0.04 - k * 0.03, z, k % 2 ? CANE_LEAF : FERN_LIGHT, i * 1.9 + k * 2.2);
+  }
+});
+/** La bouche du tunnel sous le volcan : pente de scories et de basalte, arc de blocs noirs taillés, fougères ; vers +z */
+const lavaTunnelGeo = () => geo('mh:lavatunnel', (p) => {
+  for (const [x, yy, z, r, c] of [[0, 0.12, -0.12, 0.2, MH_BASALT], [-0.18, 0.06, -0.08, 0.13, SCORIA], [0.19, 0.07, -0.09, 0.14, MH_BASALT_MID], [0.06, 0.26, -0.16, 0.12, SCORIA_RED]] as number[][]) p.add(new THREE.IcosahedronGeometry(r, 0).scale(1, 0.85, 0.8), x, yy, z, c);
+  p.box(0.2, 0.22, 0.05, 0, 0, 0.02, 0x120e0c);
+  for (let i = 0; i < 9; i++) { const a = (i / 8) * Math.PI; p.add(new THREE.BoxGeometry(0.05, 0.045, 0.06), Math.cos(a) * 0.13, 0.12 + Math.sin(a) * 0.13, 0.04, i % 2 ? MH_BASALT_LIGHT : MH_BASALT_MID, 0, false, a - Math.PI / 2); }
+  for (const s of [-1, 1]) p.box(0.05, 0.12, 0.06, s * 0.13, 0, 0.04, MH_BASALT_MID);
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) p.add(new THREE.BoxGeometry(0.11, 0.006, 0.03).translate(0.055, 0, 0).rotateZ(0.5 - k * 0.25), s * 0.22, 0.03, 0.06, k % 2 ? FERN : FERN_LIGHT, s > 0 ? k * 0.7 : Math.PI - k * 0.7);
+  for (let i = 0; i < 6; i++) p.add(new THREE.IcosahedronGeometry(0.03 + (i % 3) * 0.01, 0).scale(1, 0.6, 1), -0.2 + i * 0.08, 0.01, 0.1 + (i % 2) * 0.05, i % 2 ? SCORIA : MH_BASALT_MID);
+});
+/** Deux fougères arborescentes du flanc du volcan : stipe brun velu, couronne de grandes frondes */
+const treeFernsGeo = () => geo('mh:treeferns', (p) => {
+  for (const [x, z, h] of [[0, 0, 0.32], [0.16, 0.08, 0.24]] as number[][]) {
+    p.cyl(0.018, 0.026, h, 6, x, 0, z, 0x5a3a26);
+    for (let k = 0; k < 4; k++) p.cyl(0.024, 0.024, 0.008, 6, x, h * (0.2 + k * 0.2), z, 0x4a3020);
+    for (let i = 0; i < 11; i++) p.add(new THREE.BoxGeometry(0.17, 0.005, 0.04).translate(0.085, 0, 0).rotateZ(i % 2 ? -0.55 : -0.85), x, h, z, i % 2 ? FERN : FERN_LIGHT, (i / 11) * Math.PI * 2 + x * 7);
+    p.add(new THREE.TorusGeometry(0.014, 0.005, 3, 6, Math.PI * 1.5), x, h + 0.02, z, FERN_LIGHT);
+  }
+  for (let i = 0; i < 5; i++) p.add(new THREE.IcosahedronGeometry(0.025, 0).scale(1, 0.5, 1), -0.12 + i * 0.07, 0.006, 0.12 - (i % 2) * 0.24, i % 2 ? SCORIA : SCORIA_RED);
+});
+/** L'entrée du tunnel de lave : une voûte basse et ronde de lave noire, la lèvre en cordes de lave, des racines qui pendent */
+const lavaTubeGeo = () => geo('mh:lavatube', (p) => {
+  for (const [x, y, z, r, sx, sy, c] of [[0, 0.2, -0.3, 0.4, 1, 0.8, MH_BASALT], [-0.36, 0.14, 0, 0.24, 1, 0.9, MH_BASALT_MID], [0.37, 0.15, 0, 0.25, 1, 0.9, SCORIA],
+    [0.06, 0.5, -0.16, 0.24, 1, 0.8, MH_BASALT_MID], [-0.24, 0.34, -0.12, 0.2, 1, 0.9, SCORIA_RED]] as number[][])
+    p.add(new THREE.DodecahedronGeometry(r, 0).scale(sx, sy, 0.9), x, y, z, c);
+  p.add(new THREE.TorusGeometry(0.2, 0.06, 5, 10, Math.PI).scale(1, 0.85, 1), 0, 0.02, 0.1, MH_BASALT_LIGHT);
+  for (let i = 0; i < 4; i++) p.add(new THREE.TorusGeometry(0.21 + i * 0.012, 0.012, 3, 10, Math.PI).scale(1, 0.85, 1), 0, 0.02, 0.15 + i * 0.02, i % 2 ? MH_BASALT : MH_BASALT_MID);
+  p.add(new THREE.CircleGeometry(0.17, 10, 0, Math.PI).scale(1, 0.85, 1), 0, 0.02, 0.12, 0x120e0c);
+  p.box(0.34, 0.15, 0.12, 0, 0, 0.06, 0x1a1512);
+  for (const [x, h] of [[-0.1, 0.08], [-0.02, 0.11], [0.07, 0.07], [0.12, 0.09]]) p.box(0.005, h, 0.005, x, 0.18 - h, 0.17, 0x6a4a30);
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) p.add(new THREE.BoxGeometry(0.12, 0.006, 0.035).translate(0.06, 0, 0).rotateZ(0.4 - k * 0.2), s * 0.3, 0.04, 0.18, k % 2 ? FERN : FERN_LIGHT, s > 0 ? k * 0.8 : Math.PI - k * 0.8);
+  for (const [x, z, r] of [[-0.2, 0.3, 0.05], [0.18, 0.28, 0.04], [0.05, 0.38, 0.035], [-0.08, 0.42, 0.03]]) p.add(new THREE.IcosahedronGeometry(r, 0).scale(1, 0.7, 1), x, r * 0.5, z, SCORIA);
+});
+/** L'arche de la course : deux bambous, une bande de tapa en damier brun et crème, des guirlandes de fleurs, deux fanions */
+const bambooArchGeo = () => geo('mh:bambooarch', (p) => {
+  for (const s of [-1, 1]) { p.cyl(0.014, 0.016, 0.46, 6, s * 0.3, 0, 0, 0xb8a050); for (let k = 1; k < 5; k++) p.cyl(0.017, 0.017, 0.008, 6, s * 0.3, k * 0.09, 0, 0x8a7a3a); }
+  p.add(new THREE.CylinderGeometry(0.012, 0.012, 0.64, 6).rotateZ(Math.PI / 2), 0, 0.44, 0, 0xb8a050);
+  for (let k = 0; k < 12; k++) for (let j = 0; j < 2; j++) p.box(0.05, 0.04, 0.006, -0.275 + k * 0.05, 0.36 + j * 0.04, 0, (k + j) % 2 ? TAPA_BROWN : TAPA_CREAM);
+  for (let i = 0; i < 13; i++) { const t = -0.27 + i * 0.045; p.sphere(0.012, t, 0.345 - 0.03 * Math.cos((t / 0.27) * Math.PI / 2), 0.012, [0xe0453c, 0xf2c640, 0xf4f0e8][i % 3]); }
+  for (const s of [-1, 1]) p.add(new THREE.ConeGeometry(0.03, 0.07, 3).rotateZ(-Math.PI / 2), s * 0.3 + 0.035, 0.49, 0, s > 0 ? 0xe0453c : 0xf2c640);
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) p.add(new THREE.BoxGeometry(0.08, 0.005, 0.02).translate(0.04, 0, 0).rotateZ(-0.6), s * 0.3, 0.03, 0.02, FROND, k * 2.1 + (s > 0 ? 0 : 1));
+});
+/** Le suintement noir de la grève : flaque de brut à reflet irisé, rochers noircis, galets ; un tonnelet de calebasse pour l'échantillon */
+const oilSeepGeo = () => geo('mh:oilseep', (p) => {
+  p.cyl(0.2, 0.22, 0.006, 10, 0, 0, 0, 0xd8c8a0);
+  p.cyl(0.13, 0.14, 0.008, 10, 0.02, 0.003, 0.0, 0x141216);
+  p.cyl(0.05, 0.06, 0.009, 7, -0.03, 0.004, 0.03, 0x3a4a6a);
+  p.cyl(0.03, 0.03, 0.01, 6, 0.06, 0.004, -0.04, 0x5a3a6a);
+  for (const [x, z, r] of [[-0.16, -0.1, 0.06], [0.17, -0.06, 0.05], [0.1, 0.15, 0.04], [-0.12, 0.14, 0.035]]) p.add(new THREE.IcosahedronGeometry(r, 0).scale(1, 0.7, 1), x, r * 0.4, z, r > 0.045 ? 0x2a2830 : MH_BASALT_MID);
+  p.sphere(0.035, -0.2, 0.03, 0.04, GOURD, 0, 1.1);
+  p.cyl(0.01, 0.014, 0.03, 6, -0.2, 0.065, 0.04, GOURD_DARK);
+});
+// ---------------- Les bêtes (lot 3 du 13 déc. 2026, planche validée par l'auteur) ----------------
+const BAMBOO = 0xb8a050, BAMBOO_GREEN = 0x8aa048, BOURRE = 0xa08058;
+/** Des noix de coco tombées dans l'herbe, des palmes sèches : là où fouillent les cochons */
+const fallenCocosGeo = () => geo('mh:fallencocos', (p) => {
+  for (let i = 0; i < 7; i++) p.sphere(0.026, Math.cos(i * 2.2) * (0.05 + (i % 3) * 0.04), 0.022, Math.sin(i * 2.2) * (0.05 + (i % 3) * 0.04), i % 3 ? 0x8a6a3a : COCO_GREEN, 0, 0.9);
+  for (const a of [0.4, 2.6]) { p.add(new THREE.BoxGeometry(0.3, 0.005, 0.016).translate(0.15, 0, 0), 0, 0.004, 0, 0xb89a5a, a); for (let k = 0; k < 6; k++) p.add(new THREE.BoxGeometry(0.06, 0.004, 0.008), Math.cos(a) * (0.04 + k * 0.045), 0.004, -Math.sin(a) * (0.04 + k * 0.045), 0xc8aa6a, a + (k % 2 ? 0.9 : -0.9)); }
+});
+/** Une touffe de fougères basses et de tī rouge, pour se cacher (à la place du buisson de baies) */
+const fernClumpGeo = () => geo('mh:fernclump', (p) => {
+  for (let i = 0; i < 12; i++) p.add(new THREE.BoxGeometry(0.15, 0.005, 0.04).translate(0.075, 0, 0).rotateZ(i % 2 ? 0.55 : 0.85), 0, 0.01, 0, i % 2 ? 0x4e8a3e : 0x3e7a34, (i / 12) * Math.PI * 2);
+  for (let k = 0; k < 3; k++) { p.cyl(0.006, 0.008, 0.16, 4, 0.06 + k * 0.02, 0, 0.04 - k * 0.03, 0x6a3a2a); for (let j = 0; j < 4; j++) p.add(new THREE.BoxGeometry(0.07, 0.004, 0.018).translate(0.035, 0, 0).rotateZ(0.5), 0.06 + k * 0.02, 0.15, 0.04 - k * 0.03, j % 2 ? 0x9a2a3a : 0x7a1e30, j * 1.6 + k); }
+});
+/** L'enclos : un pan de palissade de bambou jointif, long de 1 vers -z (étiré à la longueur), deux liens de bourre */
+const bambooPalisadeGeo = () => geo('mh:palisade', (p) => {
+  for (let k = 0; k < 10; k++) p.box(0.026, 0.15 + (k % 3) * 0.015, 0.09, 0, 0, -0.05 - k * 0.1, k % 2 ? BAMBOO : BAMBOO_GREEN);
+  for (const y of [0.05, 0.11]) p.box(0.034, 0.008, 1, 0, y, -0.5, BOURRE);
+});
+/** L'appât : des noix de coco fendues, leur chair blanche, les coques vides, sur une feuille de bananier */
+const cocoBaitGeo = () => geo('mh:cocobait', (p) => {
+  p.add(new THREE.BoxGeometry(0.24, 0.004, 0.1).translate(0, 0.002, 0), 0, 0, 0, 0x5c9a3a, 0.3);
+  p.box(0.004, 0.006, 0.24, 0, 0, 0, 0x8ab048, 0.3 + Math.PI / 2);
+  for (const [x, z, a] of [[-0.06, 0.0, 0], [0.04, 0.03, 1.4], [0.09, -0.04, 2.8], [-0.02, -0.05, 4]] as number[][]) {
+    p.add(new THREE.SphereGeometry(0.03, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), x, 0.03, z, 0x7a5a32, a);
+    p.cyl(0.028, 0.028, 0.004, 8, x, 0.028, z, 0xf4f0e4);
+  }
+  for (const [x, z] of [[0.15, 0.05], [-0.13, 0.07]]) p.sphere(0.028, x, 0.025, z, 0x8a6a3a, 0, 0.9);
+});
+/** Les accessoires des Mahina, par nom (pour la planche et le test de leurs triangles) */
+export const MAHINA_SCENE_PROPS: Record<string, () => THREE.BufferGeometry> = {
+  fare: fareGeo, kavaFare: kavaFareGeo, tanoa: tanoaGeo, kavaRoots: kavaRootsGeo, kavaPlant: kavaPlantGeo, tappedPalm: tappedPalmGeo,
+  youngPalm: youngPalmGeo, gourds: gourdsGeo, quarry: quarryGeo, sledge: sledgeGeo, tiki: tikiGeo, lutteMat: lutteMatGeo, luttePit: luttePitGeo,
+  taro: taroGeo, taroBaskets: taroBasketsGeo, tapaMat: tapaMatGeo,
+  basaltFlow: basaltFlowGeo, adzeBlades: adzeBladesGeo, basaltPebbles: basaltPebblesGeo, adzeBlanks: adzeBlanksGeo, caneStock: caneStockGeo,
+  caneCar: caneCarGeo, caneField: caneFieldGeo, lavaTunnel: lavaTunnelGeo, treeFerns: treeFernsGeo, lavaTube: lavaTubeGeo, bambooArch: bambooArchGeo,
+  oilSeep: oilSeepGeo, fallenCocos: fallenCocosGeo, fernClump: fernClumpGeo, palisade: bambooPalisadeGeo, cocoBait: cocoBaitGeo,
+};
+/** Leurs pendants européens, au même nom (pour la planche) */
+export const EUROPE_SCENE_PROPS: Record<string, () => THREE.BufferGeometry> = {
+  fare: hutGeo, kavaFare: chapelGeo, tanoa: kettleGeo, kavaRoots: barrelsGeo, kavaPlant: hopGeo, tappedPalm: oakGeo, youngPalm: sproutTreeGeo,
+  gourds: logHiveGeo, quarry: () => galleryGeo(false), sledge: cartGeo, tiki: hermGeo, lutteMat: fightBenchGeo, luttePit: () => fightPitGeo(false),
+  taro: potsGeo, taroBaskets: sacksGeo, tapaMat: blanketGeo,
+  basaltFlow: cliffGeo, adzeBlades: rocksGeo, basaltPebbles: pebblesGeo, adzeBlanks: flintsGeo, caneStock: railStockGeo, caneCar: flatcarGeo,
+  caneField: bushGeo, lavaTunnel: () => galleryGeo(true), treeFerns: boilerGeo, lavaTube: () => caveMouthGeo(), bambooArch: raceArchGeo, oilSeep: derrickGeo,
+  fallenCocos: berriesGeo, fernClump: bushGeo, palisade: postGeo, cocoBait: saltGeo,
+};
+
 const steamGeo = () => geo('steam', (p) => p.sphere(0.035, 0, 0, 0, 0xf4f4f2, 1));
 const smokeGeo = () => geo('smoke', (p) => p.sphere(0.04, 0, 0, 0, 0x8a8680, 1));
 const cloudGeo = () => geo('cloud', (p) => p.sphere(0.05, 0, 0, 0, 0xf2f0ec, 1));
@@ -697,7 +1072,13 @@ const chestGeo = () => geo('chest', (p) => { p.box(0.09, 0.05, 0.06, 0, 0, 0, 0x
 /** Une ancre de fer */
 const anchorGeo = () => geo('anchor', (p) => { p.box(0.012, 0.11, 0.012, 0, 0, 0, 0x4a4e58); p.box(0.05, 0.01, 0.012, 0, 0.085, 0, 0x4a4e58); p.box(0.08, 0.012, 0.012, 0, 0.004, 0, 0x4a4e58); for (const x of [-0.04, 0.04]) p.cone(0.012, 0.03, 4, x, 0.01, 0, 0x4a4e58); });
 /** Un bouclier rond (les boucliers levés) */
-const roundShieldGeo = () => geo('rshield', (p) => { p.add(new THREE.CylinderGeometry(0.04, 0.04, 0.008, 10).rotateX(Math.PI / 2), 0, 0.04, 0, TEAM_EMBLEM); });
+const roundShieldGeo = () => (mahina() ? matShieldGeo() : geo('rshield', (p) => { p.add(new THREE.CylinderGeometry(0.04, 0.04, 0.008, 10).rotateX(Math.PI / 2), 0, 0.04, 0, TEAM_EMBLEM); }));
+/** Chez les Mahina, le bouclier est un pavois de pandanus tressé, haut et étroit, bordé de rouge, la bande du blason au milieu */
+const matShieldGeo = () => geo('rshieldM', (p) => {
+  p.box(0.05, 0.09, 0.006, 0, 0, 0, 0xcdb27a);
+  for (const y of [0.002, 0.084]) p.box(0.054, 0.008, 0.008, 0, y, 0, 0x9a3b26);
+  p.box(0.052, 0.018, 0.008, 0, 0.036, 0, TEAM_EMBLEM);
+});
 /** Une table basse et ronde, ou longue (les pourparlers) */
 const tableGeo = (round: boolean) => geo(`table${+round}`, (p) => { if (round) p.cyl(0.14, 0.14, 0.012, 14, 0, 0.07, 0, 0xb08458); else p.box(0.32, 0.012, 0.11, 0, 0.07, 0, 0xb08458); for (const [x, z] of round ? [[0.08, 0], [-0.08, 0], [0, 0.08], [0, -0.08]] : [[0.13, 0.04], [-0.13, 0.04], [0.13, -0.04], [-0.13, -0.04]]) p.box(0.012, 0.07, 0.012, x, 0, z, 0x6a4a34); });
 /** Un gâteau à trois étages */
@@ -749,6 +1130,84 @@ const hoardGeo = () => geo('hoard', (p) => {
   p.sphere(0.03, -0.14, 0.02, -0.06, 0xe8e0cc, 0, 0.9);
   for (const s of [-1, 1]) p.box(0.008, 0.008, 0.004, -0.14 + s * 0.011, 0.025, -0.034, 0x2a2420);
 });
+/**
+ * Le nid du Pouākai, à l'entrée de son aire : une couronne de branches entrecroisées, et dedans son trésor (nacre, herminettes
+ * de basalte, dents de cachalot), des os et des plumes
+ */
+const nestGeo = () => geo('nest', (p) => {
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * Math.PI * 2, r = 0.13 + (i % 3) * 0.012;
+    p.box(0.012, 0.012, 0.12, Math.cos(a) * r, 0.01 + (i % 2) * 0.016, Math.sin(a) * r, i % 3 ? 0x6a5236 : 0x4e3c28, -a + 0.4 * ((i % 2) * 2 - 1), false, 0.2 * Math.sin(i));
+  }
+  p.add(new THREE.IcosahedronGeometry(0.12, 1).scale(1, 0.22, 1), 0, 0, 0, 0x5a4630);
+  // la nacre : des coquilles irisées
+  for (let i = 0; i < 9; i++) { const a = i * 2.3, r = 0.02 + (i % 4) * 0.02; p.add(new THREE.SphereGeometry(0.022, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.35, 1), Math.cos(a) * r, 0.03, Math.sin(a) * r, i % 3 ? 0xe8dcd4 : 0xbcd8d8, a, false, 0.3 * Math.sin(i)); }
+  // les herminettes de basalte, emmanchées et liées
+  for (const [x, z, ry] of [[0.05, -0.04, 0.6], [-0.06, 0.03, -0.9]]) { p.box(0.016, 0.014, 0.05, x, 0.03, z, 0x34363a, ry); p.box(0.008, 0.008, 0.07, x + 0.02, 0.04, z, 0x8a6a44, ry + 1.2); }
+  // les dents de cachalot, un os, des plumes
+  for (const [x, z] of [[0.0, 0.06], [-0.03, -0.06]]) p.add(new THREE.ConeGeometry(0.009, 0.04, 5).rotateZ(Math.PI / 2), x, 0.035, z, 0xf4ecd8, x * 20);
+  p.box(0.09, 0.012, 0.012, -0.16, 0.012, 0.08, 0xe0d6c0, 0.5);
+  for (let i = 0; i < 4; i++) p.add(new THREE.IcosahedronGeometry(0.02, 0).scale(0.4, 0.1, 1.4), 0.17 * Math.cos(i * 1.7), 0.03, 0.17 * Math.sin(i * 1.7), i % 2 ? 0x3a2a1e : 0xe0d2b4, i);
+  // les os de moa : deux grands fémurs aux têtes rondes, et le crâne au bec court, sur le bord du nid
+  for (const [x, z, ry] of [[0.1, 0.1, 0.4], [-0.12, -0.1, -1.1]]) {
+    p.box(0.13, 0.014, 0.014, x, 0.035, z, 0xe8dec8, ry);
+    for (const sd of [-1, 1]) p.sphere(0.013, x + Math.cos(ry) * sd * 0.065, 0.037, z - Math.sin(ry) * sd * 0.065, 0xefe6d2);
+  }
+  p.add(new THREE.IcosahedronGeometry(0.03, 0).scale(0.9, 0.7, 1.2), 0.14, 0.04, -0.07, 0xe8dec8);
+  p.add(new THREE.ConeGeometry(0.012, 0.035, 4).rotateX(Math.PI / 2), 0.15, 0.035, -0.035, 0xd8c8a0);
+  // les grandes plumes brunes barrées de clair, tombées autour
+  for (let i = 0; i < 5; i++) { const a = i * 1.25 + 0.4; p.box(0.016, 0.003, 0.09, Math.cos(a) * 0.21, 0.012, Math.sin(a) * 0.21, i % 2 ? 0x4a3424 : 0x6a4c30, -a); p.box(0.017, 0.004, 0.01, Math.cos(a) * 0.21, 0.014, Math.sin(a) * 0.21, 0xe0d2b4, -a); }
+});
+/** Hauteur de la corniche de l'aire du Pouākai, au-dessus du sol (`aerieGeo`, avant sa mise à l'échelle `AERIE`) */
+const LEDGE = 0.72;
+/** L'aire est posée à cette échelle : un vrai piton à côté de l'oiseau (`POUAKAI_SCALE`) */
+const AERIE = 1.8, LEDGE_Y = LEDGE * AERIE;
+/**
+ * L'aire du Pouākai : un piton d'orgues de basalte, des colonnes à six pans serrées qui montent en gradins jusqu'à la corniche
+ * plate où est son nid (`LEDGE`), mousses et fougères dans les fentes, éboulis au pied. Les
+ * colonnes basses regardent la troupe (+z)
+ */
+const aerieGeo = () => geo('pouakaiCliff', (p) => {
+  const ROCK = [0x8a857c, 0x98928a, 0x7e7972, 0xa29c92], MOSS = 0x6e8e44, rnd = mulberry32(71), R = 0.075;
+  // les colonnes, sur une grille hexagonale : hautes au milieu et derrière, en marches vers l'avant
+  for (let q = -4; q <= 4; q++) for (let r = -4; r <= 4; r++) {
+    const x = (q + r / 2) * R * 1.75, z = r * R * 1.52, d = Math.hypot(x, z * 1.15);
+    if (d > 0.42) continue;
+    const front = Math.max(0, z) / 0.42, top = d < 0.2 ? LEDGE - 0.04 : LEDGE * (1 - (d - 0.2) * 1.3) - front * 0.25 - rnd() * 0.08;
+    const h = Math.max(0.08, top);
+    p.add(new THREE.CylinderGeometry(R * 0.98, R * 1.02, h, 6), x, h / 2, z, ROCK[Math.floor(rnd() * 4)]);
+    // le dessus des colonnes un peu plus clair, comme poli par la pluie
+    p.add(new THREE.CylinderGeometry(R * 0.9, R * 0.98, 0.012, 6), x, h + 0.006, z, 0xaea89e);
+    if (rnd() < 0.3 && h < LEDGE - 0.1) p.add(new THREE.IcosahedronGeometry(0.03, 0).scale(1.4, 0.5, 1.4), x, h + 0.015, z, rnd() < 0.5 ? MOSS : 0x5e7e3a, rnd() * 3);
+  }
+  // fougères dans les fentes
+  for (let i = 0; i < 6; i++) { const a = i * 1.1 - 0.6, rr = 0.36; p.add(new THREE.ConeGeometry(0.025, 0.14, 3).rotateZ(0.8), Math.sin(a) * rr, 0.25 + (i % 3) * 0.12, Math.cos(a) * rr, 0x4f7a30, a); }
+  // des éboulis au pied : des tronçons de colonnes tombés
+  for (let i = 0; i < 9; i++) { const a = i * 0.75 + 0.2; p.add(new THREE.CylinderGeometry(0.03, 0.03, 0.09, 6).rotateZ(Math.PI / 2), Math.cos(a) * 0.52, 0.03, Math.sin(a) * 0.52, ROCK[i % 4], a); }
+});
+/** Le treillis du piège de Hau-o-Tawera : 0,95 de long, 0,6 de large, à `LATTICE_H` du sol */
+const LATTICE_H = 0.16;
+/** Le treillis est posé à cette échelle, de quoi cacher la troupe */
+const NET = 1.4, NET_Y = LATTICE_H * NET;
+/**
+ * Le piège au Pouākai, comme dans la légende de Hau-o-Tawera : un treillis de perches liées de lianes, posé sur des poteaux
+ * fourchus, couvert de fougères par endroits ; les guerriers se cachent dessous (le côté +z regarde l'appât)
+ */
+const latticeGeo = () => geo('pouakaiLattice', (p) => {
+  const POLE = 0x8a6c44, POLE_D = 0x6e5434, VINE = 0x4e6a2a, FERN = 0x4f7e34, H = LATTICE_H;
+  for (const x of [-0.42, 0, 0.42]) for (const z of [-0.26, 0.26]) {
+    p.cyl(0.012, 0.014, H, 5, x, 0, z, POLE_D);
+    for (const sd of [-1, 1]) p.add(new THREE.CylinderGeometry(0.006, 0.008, 0.05, 4).rotateZ(sd * 0.5), x + sd * 0.012, H + 0.012, z, POLE_D);
+  }
+  for (let i = 0; i < 6; i++) { const z = -0.28 + i * 0.112; p.add(new THREE.CylinderGeometry(0.009, 0.01, 0.98, 5).rotateZ(Math.PI / 2), 0, H + 0.006, z, i % 2 ? POLE : POLE_D); }
+  for (let i = 0; i < 7; i++) { const x = -0.45 + i * 0.15; p.add(new THREE.CylinderGeometry(0.008, 0.009, 0.62, 5).rotateX(Math.PI / 2), x, H + 0.018, 0, i % 2 ? POLE_D : POLE); }
+  // les liens de liane aux croisements
+  for (let i = 0; i < 6; i += 2) for (let j = 0; j < 7; j += 2) p.box(0.022, 0.012, 0.022, -0.45 + j * 0.15, H + 0.012, -0.28 + i * 0.112, VINE, 0.7);
+  // des fougères jetées dessus : le Pouākai n'y voit que des broussailles
+  for (let i = 0; i < 8; i++) { const a = i * 2.3; p.add(new THREE.IcosahedronGeometry(0.05, 0).scale(1.6, 0.25, 0.8), Math.cos(a) * 0.34, H + 0.03, Math.sin(a) * 0.2, i % 2 ? FERN : 0x5e8c3c, a); }
+});
+/** L'ombre du Pouākai au sol, qui grandit quand il pique */
+const SHADOW = new THREE.MeshBasicMaterial({ color: 0x141008, transparent: true, opacity: 0.42, depthWrite: false });
 /** Couleurs des étincelles des feux d'artifice, et celles du souffle du dragon */
 const SPARK = [0xffe08a, 0xff6a6a, 0x8ad0ff, 0xb0ff8a, 0xffffff].map((c) => new THREE.MeshBasicMaterial({ color: c }));
 const EMBER = [0xffa040, 0xffe08a, 0xff6a2a].map((c) => new THREE.MeshBasicMaterial({ color: c }));
@@ -761,6 +1220,12 @@ const FUR = 0x7a4a2a, FUR_DARK = 0x5a3620;
 const MAMMOTH_SCALE = 1.5;
 /** Le cerf blanc : bien plus grand qu'un cerf de la forêt (ses bois dépassent la tête des chasseurs) */
 const STAG_SCALE = 1.9;
+/** Le moa des Mahina (`beasts.ts`) : 0,23 de haut à l'échelle 1, trois mètres sur la carte (presque deux habitants) */
+const MOA_SCALE = 1.5;
+/** Le Pouākai, l'aigle géant (`beasts.ts`) : 0,27 de haut à l'échelle 1, plus d'une case et demie d'envergure */
+const POUAKAI_SCALE = 1.7;
+/** La raie géante du lagon (`beasts.ts`) : 0,95 d'envergure à l'échelle 1, large comme la pirogue double */
+const RAY_SCALE = 1.5;
 /** Le halo pâle du cerf blanc, posé au sol sous lui */
 const STAG_HALO = new THREE.MeshBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending });
 /** Un tronçon de cylindre de a à b, du rayon r0 au rayon r1 (pattes, trompe, queue, perches) */
@@ -872,6 +1337,8 @@ const ROPE = new THREE.LineBasicMaterial({ color: 0x6a5a48 });
  * montent (B_IN), elle décolle (B_LIFT), revient se poser (B_LAND), ils en descendent (B_OUT)
  */
 const B_FULL = 0.3, B_BOARD = 0.3, B_IN = 0.35, B_LIFT = 0.4, B_LAND = 0.86, B_OUT = 0.92;
+/** Où l'équipe tient le deltaplane mahina (repère de l'aile) : les deux bouts d'aile, le nez, la queue */
+const GLIDER_HOLD: [number, number, number][] = [[0.45, 0.28, -0.1], [-0.45, 0.28, -0.1], [0, 0.31, 0.27], [0, 0.3, -0.2]];
 /** La course : le pilote va à la portière (R_DOOR), s'installe (R_SEAT), la voiture part (R_GO), revient sur la ligne (R_END) */
 const R_DOOR = 0.22, R_SEAT = 0.27, R_GO = 0.3, R_END = 0.92, R_OUT = 0.95;
 const RING = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false });
@@ -946,7 +1413,7 @@ interface Beast { obj: THREE.Object3D; actor: Actor | null; x: number; z: number
  * Un mammouth de la scène : la bête (son groupe tourne et avance), ses pattes et sa trompe, sa taille, la cadence de son pas,
  * sa vitesse lissée, et ce qu'il fait : il barrit (trompe levée, 0 … 1), se couche (0 … 1), s'enfonce dans la fosse
  */
-interface Mammoth { b: Beast; actor: Actor; size: number; ph: number; px: number; pz: number; v: number; trumpet: number; lie: number; sink: number }
+interface Mammoth { b: Beast; actor: Actor; size: number; ph: number; px: number; pz: number; v: number; trumpet: number; lie: number; sink: number; bird?: boolean }
 /**
  * Le dragon de la grotte : la bête articulée, où elle se tient (devant la bouche de la grotte) et son cap, sa hauteur en vol,
  * ce qu'elle fait (dort, rugit, crache le feu, marche, vole, est touchée, meurt, s'enfuit) et depuis quand, le roulis de sa
@@ -955,6 +1422,12 @@ interface Mammoth { b: Beast; actor: Actor; size: number; ph: number; px: number
 interface DragonLair {
   actor: Actor; x: number; z: number; heading: number; lift: number; act: 'sleep' | 'roar' | 'breath' | 'prowl' | 'fly' | 'hit' | 'dead' | 'flee'; actT: number;
   roll: number; mouth: [number, number]; face: number; home: [number, number]; hoard: THREE.Object3D; smoke: boolean; hits: number; ended: boolean; next: number;
+  /** (le Pouākai : il tourne au-dessus, pique, reste pris dans le treillis, l'arrache, rentre à son nid) */
+  eagleAct?: 'perch' | 'circle' | 'dive' | 'snared' | 'tear' | 'home' | 'dead';
+  /** le Pouākai des Mahina, l'aigle géant (son aire, son nid, et des coups d'ailes au lieu du souffle de feu) */
+  eagle: boolean;
+  /** le Pouākai : sa corniche, le treillis du piège, son milieu, la place de l'appât, son ombre, la lance qu'il emporte */
+  nest?: { ledge: [number, number]; lattice: THREE.Object3D; at: [number, number]; bait: [number, number]; shadow: THREE.Mesh; spear: THREE.Object3D; torn: number; fate?: boolean };
 }
 /** Le décor s'efface en ce temps-là (secondes), une fois l'équipe repartie */
 const FADE = 1.2;
@@ -1031,8 +1504,23 @@ export class ExpeditionScene {
   private volley = 0;
   /** l'embarcation de l'âge (pirogue, barque, voilier, vapeur, vedette, hydroglisseur, galère de guerre) */
   private boatKind: BoatKind = 'rowboat';
+  /** la troupe a atteint le Médiéval : la pirogue de guerre mahina a deux voiles et sa case de pont */
+  private bigBoat = false;
   /** l'expédition prend la mer : sa barque file bien plus loin que la rive, sur l'eau profonde, et revient au bout du travail */
   private offshore = false;
+  /**
+   * La chasse à la raie géante du lagon (une partie mahina, la mission du cerf blanc) : une chasse en mer, sur le modèle de
+   * celle du mégalodon (la pirogue, la bête qui tourne autour, les harpons, l'issue sous les yeux de l'équipe)
+   */
+  private ray = false;
+  /**
+   * La raie géante : les chasseurs à l'eau (leur place, à chaque image, au lieu de leur banc dans la pirogue), l'instant où
+   * chacun a plongé, ceux dont la gerbe d'entrée est faite ; `rayCheer` : prise, toute l'équipe remontée à bord lève les bras
+   */
+  private divers = new Map<number, Ride>();
+  private diveAt = new Map<number, number>();
+  private dived = new Set<number>();
+  private rayCheer = false;
   /** avancement du travail (0 … 1) à la dernière image : la barque du large part, reste et revient avec lui */
   private workK = 0;
   /**
@@ -1098,6 +1586,8 @@ export class ExpeditionScene {
   private balloon: {
     obj: THREE.Group; env: THREE.Object3D; burner: THREE.Object3D; home: [number, number]; y0: number; riders: number[];
     stakes: [number, number][]; ropes: THREE.Line[]; drift: number; high: number; far: number;
+    /** le deltaplane d'une partie mahina : son cap (il suit sa route), la place qu'il avait à l'image d'avant */
+    glider: { heading: number; last: [number, number] } | null;
   } | null = null;
   /** la voiture de course, sa ligne de départ, l'arche, son circuit (côté s, demi-axes rx, rz), ses tours, son pilote */
   private race: { obj: THREE.Object3D; x: number; z: number; ax: number; s: number; rx: number; rz: number; laps: number; driver: number | null; puff: number } | null = null;
@@ -1166,9 +1656,11 @@ export class ExpeditionScene {
     this.ammo = a.age >= 5 ? 'plasma' : a.age >= 3 ? 'bullet' : 'spear';
     const [cx, cz] = a.dest;
     this.story = a.c.scene;
+    this.ray = this.story === 'stag' && mahina();
     this.offshore = !!a.sea;
     this.boatKind = boatKindFor(a.age, this.story === 'megalodon' || this.story === 'kraken' || this.story === 'portal');
-    let kind = BEHAVIOR[this.story] ?? 'camp';
+    this.bigBoat = a.age >= 2;
+    let kind = this.ray ? 'boat' : BEHAVIOR[this.story] ?? 'camp';
     // le volcan gagné à pied : pas de barque, l'équipe monte depuis le pied du cône
     if (VOLCANIC.has(this.story) && !a.sea) { kind = 'volcano'; this.volcanoSite(a, [cx, cz]); }
     if (kind === 'boat' || kind === 'fish' || this.story === 'bridge') { this.water = this.findWater(cx, cz); if (!this.water && kind !== 'build') kind = 'camp'; }
@@ -1199,10 +1691,12 @@ export class ExpeditionScene {
     else if (kind === 'fish') this.spots = this.bankSpots(a.party.length);
     else if (kind === 'mine') {
       const [ux, uz] = this.uphill(cx, cz), [rx, rz] = this.near(cx + ux * 0.56, cz + uz * 0.56, cx, cz);
-      this.put(this.story === 'pass' ? copperGeo() : this.story === 'crater' ? meteorGeo() : rocksGeo(), rx, rz, 0);
+      // (les boutures de taro des Mahina, au col : les bottes de boutures au lieu du minerai)
+      // (la pierre à herminette des Mahina : les lames de basalte détachées de la coulée, au lieu du tas de pierres)
+      this.put(this.story === 'pass' ? (mahina() && a.m.id === 'seeds' ? taroGeo() : copperGeo()) : this.story === 'crater' ? meteorGeo() : mahina() && a.m.id === 'flint' ? adzeBladesGeo() : rocksGeo(), rx, rz, 0);
       if (this.story === 'pass') { const [qx, qz] = this.near(cx - 0.5, cz - 0.45, cx, cz); this.put(cairnGeo(), qx, qz, 0); }
       // le silex : un pan de falaise derrière le tas, face à l'équipe, même là où la pente est douce
-      if (a.m.id === 'flint') { const [fx, fz] = this.near(cx + ux * 0.95, cz + uz * 0.95, cx, cz); this.put(cliffGeo(), fx, fz, Math.atan2(-ux, -uz)); }
+      if (a.m.id === 'flint') { const [fx, fz] = this.near(cx + ux * 0.95, cz + uz * 0.95, cx, cz); this.put(mahina() ? basaltFlowGeo() : cliffGeo(), fx, fz, Math.atan2(-ux, -uz)); }
       if (this.story === 'crater') {
         // le cratère encore fumant, la pierre tombée du ciel qui rougeoie
         this.put(craterGeo(), rx, rz, 0);
@@ -1212,7 +1706,7 @@ export class ExpeditionScene {
         this.emits.push({ x: rx, y: this.world.surfaceAt(rx, rz) + 0.12, z: rz, kind: 'smoke', every: 0.5, t: 0 });
       }
       const [kx, kz] = this.near(cx - ux * 0.3 - uz * 0.45, cz - uz * 0.3 + ux * 0.45, cx, cz);
-      this.put(cartGeo(), kx, kz, 0.6);
+      this.put(mahina() ? sledgeGeo() : cartGeo(), kx, kz, 0.6);
       for (let i = 0; i < 4; i++) { const ang = i * 1.57 + 0.6; this.spots.push([rx + Math.cos(ang) * 0.26, rz + Math.sin(ang) * 0.26]); }
     } else if (kind === 'gather') {
       // les buissons de baies poussent en lisière : dans la clairière la plus proche, où l'on voit les cueilleurs
@@ -1224,16 +1718,17 @@ export class ExpeditionScene {
         const ang = i * 1.256 + 0.3, r = 0.55 + (i % 2) * 0.3;
         const [bx, bz] = this.near(gx + Math.cos(ang) * r, gz + Math.sin(ang) * r, gx, gz);
         if (!this.free(bx, bz)) continue;
-        this.put(this.story === 'hops' ? hopGeo() : this.story === 'pebbles' ? pebblesGeo() : bushGeo(), bx, bz, ang);
+        this.put(this.story === 'hops' ? (mahina() ? kavaPlantGeo() : hopGeo()) : this.story === 'pebbles' ? (mahina() ? basaltPebblesGeo() : pebblesGeo()) : bushGeo(), bx, bz, ang);
         this.spots.push([bx - Math.cos(ang) * 0.2, bz - Math.sin(ang) * 0.2]);
       }
       this.put(basketGeo(), gx, gz, 0);
-      this.basket = this.put(this.story === 'hops' ? hopConesGeo() : this.story === 'pebbles' ? flintsGeo() : berriesGeo(), gx, gz, 0);
+      this.basket = this.put(this.story === 'hops' ? (mahina() ? kavaRootsGeo() : hopConesGeo()) : this.story === 'pebbles' ? (mahina() ? adzeBlanksGeo() : flintsGeo()) : berriesGeo(), gx, gz, 0);
       this.basket.scale.setScalar(0.001);
     }
     if (this.story === 'build' || this.story === 'corral') {
       // enclos : des piquets en cercle (pierres sèches à partir du Moyen Âge ; branchages où l'on rabat les bêtes), plantés au fil du travail
-      const stone = this.story === 'build' && a.m.age >= 2, n = 12;
+      // (chez les Mahina, l'enclos de bambou : des pans de palissade jointive liés de bourre, au lieu des piquets et des planches)
+      const stone = this.story === 'build' && a.m.age >= 2, n = 12, bamboo = this.story === 'corral' && mahina();
       // dans la clairière la plus proche, pas sous les arbres : là où l'on voit l'enclos sortir de terre
       const [ox, oz] = this.clearing(cx, cz, 0.95);
       this.focus = [ox, oz];
@@ -1243,11 +1738,23 @@ export class ExpeditionScene {
         // un piquet et les deux traverses qui le relient au précédent
         const o = new THREE.Group();
         o.position.set(x, this.world.surfaceAt(x, z), z);
-        const post = new THREE.Mesh(stone ? stoneGeo() : postGeo(), mats.body);
-        post.rotation.y = -ang;
-        post.castShadow = true;
-        o.add(post);
-        if (!stone && i > 0) {
+        if (bamboo) {
+          if (i > 0) {
+            // (le pan suit la pente jusqu'au piquet d'avant : penché d'autant, étiré à sa vraie longueur)
+            const pa = ((i - 1) / n) * Math.PI * 2, px = ox + Math.cos(pa) * 0.95, pz = oz + Math.sin(pa) * 0.95, pan = new THREE.Mesh(bambooPalisadeGeo(), mats.body);
+            const flat = Math.hypot(px - x, pz - z), dy = this.world.surfaceAt(px, pz) - o.position.y;
+            pan.scale.z = Math.hypot(flat, dy);
+            pan.rotation.set(Math.atan2(dy, flat), Math.atan2(x - px, z - pz), 0, 'YXZ');
+            pan.castShadow = true;
+            o.add(pan);
+          }
+        } else {
+          const post = new THREE.Mesh(stone ? stoneGeo() : postGeo(), mats.body);
+          post.rotation.y = -ang;
+          post.castShadow = true;
+          o.add(post);
+        }
+        if (!stone && !bamboo && i > 0) {
           const pa = ((i - 1) / n) * Math.PI * 2, px = ox + Math.cos(pa) * 0.95, pz = oz + Math.sin(pa) * 0.95;
           for (const y of [0.06, 0.12]) {
             const r = new THREE.Mesh(railGeo(), mats.body);
@@ -1286,9 +1793,16 @@ export class ExpeditionScene {
       }
       const [ex, ez] = this.near(cx + sx * 0.3 * n + px * 0.25, cz + sz * 0.3 * n + pz * 0.25, cx, cz);
       this.put(telescopeGeo(), ex, ez, best + Math.PI);
-      this.npc('scholar', a.m.age, ex + px * 0.12, ez + pz * 0.12, best + Math.PI, 'talk');
-      this.put(railStockGeo(), cx - sx * 0.3 - px * 0.3, cz - sz * 0.3 - pz * 0.3, best);
-      const train = new THREE.Group(), loco = new THREE.Mesh(geoOnce(`loco${a.m.age}`, () => locoGeo(a.m.age, 0x3a6ab8).body), mats.body), car = new THREE.Mesh(flatcarGeo(), mats.body);
+      // (chez les Mahina, l'arpenteur est un habitant du village, pas un monsieur en redingote)
+      this.npc(mahina() ? 'villager' : 'scholar', a.m.age, ex + px * 0.12, ez + pz * 0.12, best + Math.PI, 'talk');
+      // (le petit train de la canne des Mahina : les bottes de canne en réserve et sur le wagon, des carrés de canne le long de la voie)
+      const cane = mahina();
+      this.put(cane ? caneStockGeo() : railStockGeo(), cx - sx * 0.3 - px * 0.3, cz - sz * 0.3 - pz * 0.3, best);
+      if (cane) for (let i = 1; i < n; i += 2) for (const s of [-1, 1]) {
+        const fx = cx + sx * 0.3 * i + px * s * 0.42, fz = cz + sz * 0.3 * i + pz * s * 0.42;
+        if (this.free(fx, fz)) this.put(caneFieldGeo(), fx, fz, i * 1.3 + s);
+      }
+      const train = new THREE.Group(), loco = new THREE.Mesh(geoOnce(`loco${a.m.age}`, () => locoGeo(a.m.age, 0x3a6ab8).body), mats.body), car = new THREE.Mesh(cane ? caneCarGeo() : flatcarGeo(), mats.body);
       loco.castShadow = car.castShadow = true;
       car.position.z = 0.36;
       train.add(loco, car);
@@ -1305,18 +1819,39 @@ export class ExpeditionScene {
     const w = this.world, age = a.m.age, st = this.story, y = (x: number, z: number) => w.surfaceAt(x, z);
     if (st === 'launch' || st === 'moon' || st === 'colony') this.launchpad(a, cx, cz);
     else if (st === 'mammoth') this.mammothHunt(a, cx, cz);
-    else if (st === 'stag') this.stagHunt(a, cx, cz);
+    else if (st === 'stag' && !this.ray) this.stagHunt(a, cx, cz);
     else if (st === 'games') this.gamesStage(a, cx, cz);
     else if (st === 'dragon') this.dragonLair(a, cx, cz);
     else if (st === 'salt') {
       // pierres à sel au bord de l'eau ; l'équipe guette, cachée derrière les buissons
-      for (let i = 0; i < 3; i++) { const [x, z] = this.near(cx + Math.cos(i * 2.1) * 0.35, cz + Math.sin(i * 2.1) * 0.35, cx, cz); this.put(saltGeo(), x, z, i); this.salts.push([x, z]); }
-      for (const s of [-1, 1]) { const [x, z] = this.near(cx - 0.85, cz + s * 0.35, cx, cz); this.put(bushGeo(), x, z, s); this.spots.push([x - 0.18, z]); }
+      // (chez les Mahina : des noix de coco fendues sur des feuilles de bananier, et l'on se cache dans les fougères et le tī)
+      const mh = mahina();
+      for (let i = 0; i < 3; i++) { const [x, z] = this.near(cx + Math.cos(i * 2.1) * 0.35, cz + Math.sin(i * 2.1) * 0.35, cx, cz); this.put(mh ? cocoBaitGeo() : saltGeo(), x, z, i); this.salts.push([x, z]); }
+      for (const s of [-1, 1]) { const [x, z] = this.near(cx - 0.85, cz + s * 0.35, cx, cz); this.put(mh ? fernClumpGeo() : bushGeo(), x, z, s); this.spots.push([x - 0.18, z]); }
+    } else if (st === 'herd' && a.m.id === 'herd' && mahina()) {
+      // (la bande de cochons des Mahina : deux jeunes cocotiers, les noix tombées où ils fouillent, et les poules derrière eux)
+      for (const [dx, dz, s] of [[-0.55, -0.45, 1.3], [0.6, -0.55, 1.1]]) { const [x, z] = this.near(cx + dx, cz + dz, cx, cz); this.put(youngPalmGeo(), x, z, dx * 4).scale.setScalar(s); }
+      const [fx, fz] = this.near(cx, cz - 0.2, cx, cz);
+      this.put(fallenCocosGeo(), fx, fz, 0.3);
+      for (let i = 0; i < 3; i++) this.addHen(cx + 0.45 + i * 0.12, cz + 0.4 - (i % 2) * 0.12, i * 2.1);
     } else if (st === 'roundup') {
       const [x, z] = this.near(cx + 0.9, cz - 0.2, cx, cz);
       this.put(corralGeo(), x, z, 0);
       this.corral = [x, z];
       for (const b of this.beasts) b.speed = 0.34;
+    } else if ((st === 'smoke' || st === 'swarm') && mahina()) {
+      // (chez les Mahina, la sève du cocotier : pas d'abeilles. Le grand cocotier qu'on saigne, un grimpeur accroché au tronc,
+      // les calebasses de sève au pied ; dans la plaine, un jeune cocotier et ses calebasses)
+      const [ox, oz] = this.clearing(cx, cz, 0.6), [tx, tz] = this.near(ox + 0.35, oz - 0.3, ox, oz);
+      this.put(st === 'smoke' ? tappedPalmGeo() : youngPalmGeo(), tx, tz, 0);
+      if (st === 'smoke') {
+        const climber = this.npc('villager', age, tx + 0.07, tz + 0.05, Math.PI * 0.75, 'work');
+        climber.folk.root.position.y += 0.38;
+      }
+      const [hx, hz] = this.near(ox - 0.35, oz + 0.3, ox, oz);
+      this.grows.push({ obj: this.put(gourdsGeo(), hx, hz, 0), from: 0.001, to: 1 });
+      for (let i = 0; i < 4; i++) { const ang = i * 1.57 + 0.4; this.spots.push(this.near(tx + Math.cos(ang) * 0.32, tz + Math.sin(ang) * 0.32, ox, oz)); }
+      this.focus = [tx, tz];
     } else if (st === 'smoke' || st === 'swarm') {
       // le vieux chêne enfumé ou l'arbre où l'essaim s'est posé, en lisière (pas caché sous la forêt) ; les abeilles tournent autour
       const [ox, oz] = this.clearing(cx, cz, 0.6), [tx, tz] = this.near(ox + 0.35, oz - 0.3, ox, oz), ty = y(tx, tz);
@@ -1340,14 +1875,15 @@ export class ExpeditionScene {
       this.focus = [tx, tz];
     } else if (st === 'trade') {
       // chez les voisins (ou les mineurs nomades) : une natte, nos marchandises qui partent, les leurs qui arrivent au chariot
-      const nomads = a.m.id === 'mine';
-      this.put(blanketGeo(), cx, cz, 0);
-      this.grows.push({ obj: this.put(nomads ? foodGeo() : potsGeo(), cx - 0.08, cz, 0), from: 1, to: 0.15 });
+      // (chez les Mahina : la natte de tapa, les bottes de taro, les paniers de bulbes, le traîneau, les fare ; pas de nomades)
+      const nomads = a.m.id === 'mine', mh = mahina();
+      this.put(mh ? tapaMatGeo() : blanketGeo(), cx, cz, 0);
+      this.grows.push({ obj: this.put(nomads ? foodGeo() : mh ? taroGeo() : potsGeo(), cx - 0.08, cz, 0), from: 1, to: 0.15 });
       const [kx, kz] = this.near(cx - 0.6, cz - 0.15, cx, cz);
-      this.put(cartGeo(), kx, kz, 0.4);
-      this.grows.push({ obj: this.put(nomads ? rocksGeo() : sacksGeo(), kx + 0.05, kz + 0.25, 0), from: 0.001, to: 1 });
-      for (const [dx, dz] of [[0.78, -0.4], [0.72, 0.42]]) { const [hx, hz] = this.near(cx + dx, cz + dz, cx, cz); this.put(nomads ? yurtGeo() : hutGeo(), hx, hz, Math.atan2(cx - hx, cz - hz)); }
-      const people: FolkRole[] = nomads ? ['nomad', 'drummer'] : ['villager', 'villager'];
+      this.put(mh ? sledgeGeo() : cartGeo(), kx, kz, 0.4);
+      this.grows.push({ obj: this.put(nomads ? rocksGeo() : mh ? taroBasketsGeo() : sacksGeo(), kx + 0.05, kz + 0.25, 0), from: 0.001, to: 1 });
+      for (const [dx, dz] of [[0.78, -0.4], [0.72, 0.42]]) { const [hx, hz] = this.near(cx + dx, cz + dz, cx, cz); this.put(mh ? fareGeo() : nomads ? yurtGeo() : hutGeo(), hx, hz, Math.atan2(cx - hx, cz - hz)); }
+      const people: FolkRole[] = nomads && !mh ? ['nomad', 'drummer'] : nomads ? ['villager', 'drummer'] : ['villager', 'villager'];
       people.forEach((m, i) => this.npc(m, age, cx + 0.28, cz + (i ? 0.14 : -0.12), -Math.PI / 2, 'talk'));
       this.spots.push([cx - 0.24, cz - 0.08], [cx - 0.24, cz + 0.1], [kx + 0.15, kz + 0.12]);
       this.focus = [cx + 0.28, cz];
@@ -1355,13 +1891,15 @@ export class ExpeditionScene {
       // le cercle de sable (un ring dès l'âge industriel), sur le replat le plus plat ; deux par deux, ils y boxent à tour de rôle
       // sous l'œil du vieux champion, les autres crient autour ; la stèle, le banc et l'amphore au bord
       const ring = a.age >= 3, [px, pz] = this.flatSpot(cx, cz, PIT_R + 0.08), [, hi] = this.relief(px, pz, PIT_R + 0.05), py = hi + 0.002;
-      this.put(fightPitGeo(ring), px, pz, 0).position.y = py;
+      // (chez les Mahina, avant le ring : le cercle de sable bordé de corail, le tiki du vieux champion, la natte au bord)
+      const mh = mahina();
+      this.put(mh && !ring ? luttePitGeo() : fightPitGeo(ring), px, pz, 0).position.y = py;
       this.pit = { x: px, z: pz, y: py + (ring ? 0.058 : 0.012), in: new Set() };
       const [hx, hz] = this.near(px - PIT_R - 0.2, pz - 0.18, cx, cz);
-      this.put(hermGeo(), hx, hz, Math.PI / 2);
+      this.put(mh ? tikiGeo() : hermGeo(), hx, hz, Math.PI / 2);
       const [bx, bz] = this.near(px + 0.05, pz - PIT_R - 0.22, cx, cz);
-      this.put(fightBenchGeo(), bx, bz, 0);
-      this.npc('sage', age, px - PIT_R - 0.12, pz + 0.05, Math.PI / 2, 'talk');
+      this.put(mh ? lutteMatGeo() : fightBenchGeo(), bx, bz, 0);
+      this.npc(mh ? 'villager' : 'sage', age, px - PIT_R - 0.12, pz + 0.05, Math.PI / 2, 'talk');
       // quelques curieux venus voir
       for (const [ang, r] of [[0.5, 0.62], [2.4, 0.66], [3.9, 0.6]]) {
         const [x, z] = this.near(px + Math.cos(ang) * r, pz + Math.sin(ang) * r, cx, cz);
@@ -1406,15 +1944,19 @@ export class ExpeditionScene {
       if (st !== 'gallery' && !real) { const [qx, qz] = this.clearing(mx, mz, 0.8); if (Math.hypot(qx - cx, qz - cz) > 0.5) [mx, mz] = [qx, qz]; }
       // (l'entrée bâtie : la bouche s'ouvre à 0,22 devant la butte ; les torches se plantent devant ses rochers)
       const face = Math.atan2(cx - mx, cz - mz), built = st !== 'gallery' && !real, lip = built ? 0.22 : 0.12, ahead = built ? 0.42 : 0.07, side = built ? 0.36 : 0.2;
-      if (st === 'gallery') this.put(galleryGeo(a.m.id === 'railway'), mx, mz, face);
-      else if (built) this.put(caveMouthGeo(), mx, mz, face).scale.setScalar(1.6);
+      // (la carrière de basalte des Mahina : un front d'orgues à ciel ouvert, sans galerie ni voie ; le traîneau fait la navette)
+      const quarry = st === 'gallery' && mahina() && a.m.id === 'mine';
+      if (quarry) this.put(quarryGeo(), mx, mz, face);
+      // (chez les Mahina, le tunnel sous le volcan et l'entrée du tunnel de lave)
+      else if (st === 'gallery') this.put(mahina() && a.m.id === 'railway' ? lavaTunnelGeo() : galleryGeo(a.m.id === 'railway'), mx, mz, face);
+      else if (built) this.put(mahina() ? lavaTubeGeo() : caveMouthGeo(), mx, mz, face).scale.setScalar(1.6);
       if (st !== 'gallery') for (const s of [-1, 1]) { const tx = mx + Math.sin(face) * ahead + Math.cos(face) * s * side, tz = mz + Math.cos(face) * ahead - Math.sin(face) * s * side; this.put(stakeTorchGeo(), tx, tz, 0); this.flameAt(tx, y(tx, tz) + 0.26, tz, 0.6); }
       const found = st !== 'gallery';
       const hx = cx - Math.sin(face) * 0.3, hz = cz - Math.cos(face) * 0.3;
       this.grows.push({ obj: this.put(rocksGeo(), hx, hz, 0), from: 0.25, to: 1.1 });
       if (!found) {
-        for (let i = 0; i < 3; i++) { const t = 0.15 + i * 0.3, x = mx + (cx - mx) * t, z = mz + (cz - mz) * t; this.put(trackGeo(), x, z, face + Math.PI); }
-        this.cartRun = { obj: this.put(cartGeo(), mx, mz, face), a: [mx + Math.sin(face) * 0.12, mz + Math.cos(face) * 0.12], b: [hx + Math.sin(face) * 0.1, hz + Math.cos(face) * 0.1] };
+        if (!quarry) for (let i = 0; i < 3; i++) { const t = 0.15 + i * 0.3, x = mx + (cx - mx) * t, z = mz + (cz - mz) * t; this.put(trackGeo(), x, z, face + Math.PI); }
+        this.cartRun = { obj: this.put(quarry ? sledgeGeo() : cartGeo(), mx, mz, face), a: [mx + Math.sin(face) * 0.12, mz + Math.cos(face) * 0.12], b: [hx + Math.sin(face) * 0.1, hz + Math.cos(face) * 0.1] };
       }
       this.emits.push({ x: hx, y: y(hx, hz) + 0.1, z: hz, kind: 'puff', every: 0.7, t: 0 });
       this.mouth = { at: [mx + Math.sin(face) * lip, mz + Math.cos(face) * lip], heap: [hx, hz] };
@@ -1426,7 +1968,7 @@ export class ExpeditionScene {
       // prépare tout autour, l'ingénieur donne ses consignes ; puis le pilote s'installe au volant et la voiture file faire ses
       // tours de circuit (un de plus si l'on pousse la machine à fond), repasse sous l'arche et revient sur la ligne
       const [ax, az] = this.near(cx + 0.55, cz, cx, cz);
-      this.put(raceArchGeo(), ax, az, Math.PI / 2);
+      this.put(mahina() ? bambooArchGeo() : raceArchGeo(), ax, az, Math.PI / 2);
       const [vx, vz] = this.near(cx + 0.12, cz, cx, cz);
       const car = this.put(oldCarGeo(), vx, vz, Math.PI / 2);
       // le circuit : une boucle qui part de la ligne vers l'arche, du côté le plus dégagé, aussi grande que le terrain le permet
@@ -1439,19 +1981,37 @@ export class ExpeditionScene {
       this.race = { obj: car, x: vx, z: vz, ax, s: best.s, rx: best.rx, rz: best.rz, laps: a.c.risk > 0.3 ? 3 : 2, driver: a.party[0] ?? null, puff: 0 };
       this.put(fuelCanGeo(), vx - 0.04, vz - best.s * 0.2, 0.3);
       for (const [dx, dz] of [[-0.04, -0.2], [-0.24, 0.04], [0.02, 0.22], [0.2, -0.18]]) this.spots.push([vx + dx, vz + dz]);
-      this.npc('scholar', age, vx - 0.32, vz - best.s * 0.2, 0.6, 'talk');
+      // (chez les Mahina, l'ingénieur est un habitant du village)
+      this.npc(mahina() ? 'villager' : 'scholar', age, vx - 0.32, vz - best.s * 0.2, 0.6, 'talk');
       this.focus = [vx, vz];
     } else if (st === 'balloon') {
       // la montgolfière : on la gonfle au sol (le brûleur rugit, l'enveloppe s'arrondit, l'équipe tient les cordes), deux
       // aéronautes montent dans la nacelle, elle s'élève, dérive au-dessus de la campagne (plus haut et plus loin dans les
       // vents de la montagne) et revient se poser près de l'équipe, qui l'a suivie des yeux
-      const [bx, bz] = this.near(cx + 0.6, cz - 0.2, cx, cz), S = 1.6;
-      const obj = new THREE.Group(), basket = new THREE.Mesh(BALLOON_BASKET(), mats.body), env = new THREE.Mesh(BALLOON_ENV(), mats.body), burner = new THREE.Group();
-      basket.castShadow = env.castShadow = true;
-      env.position.y = 0.18; burner.position.y = 0.19;
-      const f = this.flameAt(0, 0, 0, 0.5);
-      this.group.remove(f); burner.add(f);
-      obj.add(basket, env, burner);
+      // (chez les Mahina, un deltaplane qu'on déplie au sol, les haubans tenus par l'équipe, lancé du point le plus haut des
+      // environs, falaise ou promontoire ; un seul pilote, pendu sous son aile)
+      const glide = mahina();
+      let [bx, bz] = this.near(cx + 0.6, cz - 0.2, cx, cz);
+      if (glide) {
+        let top = -1e9;
+        for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
+          const x = cx + i * 0.3, z = cz + j * 0.3, h = this.world.surfaceAt(x, z);
+          if (this.free(x, z) && h > top + 0.02) { top = h; bx = x; bz = z; }
+        }
+      }
+      const S = glide ? 1 : 1.6;
+      const obj = new THREE.Group(), env = new THREE.Mesh(glide ? gliderGeo() : BALLOON_ENV(), mats.body), burner = new THREE.Group();
+      env.castShadow = true;
+      if (glide) obj.add(env, burner);
+      else {
+        const basket = new THREE.Mesh(BALLOON_BASKET(), mats.body);
+        basket.castShadow = true;
+        env.position.y = 0.18; burner.position.y = 0.19;
+        const f = this.flameAt(0, 0, 0, 0.5);
+        this.group.remove(f); burner.add(f);
+        obj.add(basket, env, burner);
+      }
+      obj.rotation.order = 'YXZ';
       obj.position.set(bx, y(bx, bz), bz); obj.scale.setScalar(S);
       this.group.add(obj); this.props.push(obj);
       const stakes: [number, number][] = [], ropes: THREE.Line[] = [];
@@ -1464,8 +2024,9 @@ export class ExpeditionScene {
       }
       const windy = a.c.dest === 'mountain';
       this.balloon = {
-        obj, env, burner, home: [bx, bz], y0: y(bx, bz), riders: a.party.slice(0, Math.min(2, a.party.length - 1)), stakes, ropes,
+        obj, env, burner, home: [bx, bz], y0: y(bx, bz), riders: a.party.slice(0, Math.min(glide ? 1 : 2, a.party.length - 1)), stakes, ropes,
         drift: ((cx * 7.3 + cz * 3.1) % 6.283), high: windy ? 2 : 1.7, far: windy ? 2.4 : 1.6,
+        glider: glide ? { heading: (cx * 7.3 + cz * 3.1) % 6.283, last: [bx, bz] } : null,
       };
       this.focus = [bx, bz];
     } else if (st === 'troupe') {
@@ -1484,14 +2045,18 @@ export class ExpeditionScene {
       this.focus = [cx + 0.22, cz];
     } else if (st === 'abbey') {
       // la chapelle de l'abbaye, le frère qui touille sa cuve fumante, les tonneaux ; l'équipe écoute et goûte
-      const [ax, az] = this.near(cx + 0.75, cz, cx, cz);
-      this.put(chapelGeo(), ax, az, Math.PI);
+      // (chez les Mahina, le maître du kava : le fare de réunion, le grand bol sur ses pieds, les racines et le pilon ; un ancien
+      // à la place du moine, ni feu ni vapeur)
+      const mh = mahina(), [ax, az] = this.near(cx + 0.75, cz, cx, cz);
+      this.put(mh ? kavaFareGeo() : chapelGeo(), ax, az, Math.PI);
       const kx = cx + 0.25, kz = cz;
-      this.put(kettleGeo(), kx, kz, Math.PI / 2);
-      this.emits.push({ x: kx, y: y(kx, kz) + 0.14, z: kz, kind: 'steam', every: 0.3, t: 0 });
-      this.flameAt(kx, y(kx, kz) + 0.01, kz, 0.6);
-      this.monk = this.npc('monk', age, kx + 0.13, kz + 0.02, -Math.PI / 2, 'talk');
-      this.put(barrelsGeo(), cx + 0.42, cz + 0.32, 0);
+      this.put(mh ? tanoaGeo() : kettleGeo(), kx, kz, Math.PI / 2);
+      if (!mh) {
+        this.emits.push({ x: kx, y: y(kx, kz) + 0.14, z: kz, kind: 'steam', every: 0.3, t: 0 });
+        this.flameAt(kx, y(kx, kz) + 0.01, kz, 0.6);
+      }
+      this.monk = this.npc(mh ? 'villager' : 'monk', age, kx + 0.13, kz + 0.02, -Math.PI / 2, 'talk');
+      this.put(mh ? kavaRootsGeo() : barrelsGeo(), cx + 0.42, cz + 0.32, 0);
       this.focus = [kx, kz];
     } else if (st === 'stars') {
       // lunettes braquées vers le ciel, l'astronome ; des étoiles filantes passent au-dessus
@@ -1522,6 +2087,12 @@ export class ExpeditionScene {
       for (let i = 0; i < 7; i++) {
         const [x, z] = this.near(cx + 0.3 + (i % 2) * 0.04, cz - 0.36 + i * 0.1, cx, cz), o = this.put(coreGeo(), x, z, 0);
         o.visible = false; this.built.push(o); this.spots.push([x - 0.14, z]);
+      }
+      // (chez les Mahina : les fougères arborescentes du flanc du volcan pour le charbon, le suintement noir de la grève pour le pétrole)
+      if (mahina()) {
+        const [dx, dz] = this.near(cx - 0.15, cz - 0.42, cx, cz);
+        this.put(a.m.id === 'oil' ? oilSeepGeo() : treeFernsGeo(), dx, dz, 0.6);
+        if (a.m.id === 'oil') { const [qx, qz] = this.near(cx + 0.5, cz + 0.4, cx, cz); this.put(youngPalmGeo(), qx, qz, 1.1); }
       }
     } else if (st === 'summit' || st === 'basecamp') {
       // le drapeau planté, la station météo montée pièce à pièce, son anémomètre qui tourne ; le camp de base au pied
@@ -1792,14 +2363,15 @@ export class ExpeditionScene {
    * (robe tirée de sa taille). Ses gestes sont menés par `stepMammoths`, pas par `sMove` (sa bête n'a pas d'`actor`)
    */
   private addMammoth(x: number, z: number, size: number, heading: number): Mammoth {
-    const actor = makeBeast('mammoth', Math.floor(size * 7), MAMMOTH_SCALE * size, 0.94 + (size % 0.1));
+    // (dans une partie mahina, le moa : le même pas, les mêmes gestes ; il siffle au lieu de barrir)
+    const bird = mahina(), actor = makeBeast(bird ? 'moa' : 'mammoth', Math.floor(size * 7), (bird ? MOA_SCALE : MAMMOTH_SCALE) * size, 0.94 + (size % 0.1));
     const o = actor.root;
     o.position.set(x, this.world.surfaceAt(x, z), z);
     o.rotation.y = heading;
     this.group.add(o);
     const b: Beast = { obj: o, actor: null, x, z, tx: x, tz: z, heading, wait: 1 + size * 2, speed: 0.1 };
     this.beasts.push(b);
-    const m: Mammoth = { b, actor, size, ph: size * 3, px: x, pz: z, v: 0, trumpet: 0, lie: 0, sink: 0 };
+    const m: Mammoth = { b, actor, size, ph: size * 3, px: x, pz: z, v: 0, trumpet: 0, lie: 0, sink: 0, bird };
     this.mammoths.push(m);
     play(actor, ['Idle']);
     return m;
@@ -1860,8 +2432,8 @@ export class ExpeditionScene {
       ledge: () => this.stageRocks(s, a, 'ledge'), scree: () => this.stageRocks(s, a, 'scree'), rockfall: () => this.stageRocks(s, a, 'rockfall'),
       traveler: () => this.stageTraveler(s, a), hosts: () => this.stageHosts(s, a), storm: () => this.stageStorm(s, a, fail), fog: () => this.stageFog(s, a, fail),
       wolves: () => this.stageWolves(s, a), pack: () => this.stagePack(s, a),
-      stallion: () => leader('horse', ['calm', 'lead', 'flee']), ram: () => leader('sheep', ['calm', 'lead', 'flee']),
-      tusker: () => leader('pig', ['calm', 'flee', 'flee']), bull: () => leader('cow', ['calm', 'lead', 'flee']), lamb: () => this.stageLamb(s, a),
+      stallion: () => leader('horse', ['calm', 'lead', 'flee']), ram: () => leader(mahina() ? 'pig' : 'sheep', ['calm', 'lead', 'flee']),
+      tusker: () => leader('pig', ['calm', 'flee', 'flee']), bull: () => leader(mahina() ? 'pig' : 'cow', ['calm', 'lead', 'flee']), lamb: () => this.stageLamb(s, a),
       shoal: () => this.stageShoal(s, a), rapids: () => this.stageRapids(s), deer: () => this.stageDeer(s, a), vein: () => this.stageVein(s, a),
       dark: () => this.stageDark(s, a), bats: () => this.stageBats(s), firedamp: () => this.stageFiredamp(s), seep: () => this.stageSeep(s, a),
       birds: () => this.stageBirds(s, a, fail), swarm: () => this.stageSwarm(s, a, fail), wheel: () => this.stageWheel(s, a), tasting: () => this.stageTasting(s, a),
@@ -1973,9 +2545,9 @@ export class ExpeditionScene {
   }
 
   /** Une bête de l'imprévu (loup, meneur du troupeau, laie, cerf…), à la taille voulue */
-  private sBeast(s: Staging, k: HerdKind | 'wolf' | 'deer', x: number, z: number, size = 1): Beast {
-    const [name, len]: [ModelName, number] = k === 'deer' ? ['deer', 0.3] : ANIMAL[k];
-    const actor = k === 'wolf' ? wolfActor(len * size, x + z) : hasModel(name) ? makeActor(name, len * size) : null;
+  private sBeast(s: Staging, k: HerdKind | 'wolf' | 'deer' | 'boar' | 'dog', x: number, z: number, size = 1): Beast {
+    const [name, len]: [ModelName, number] = k === 'deer' ? ['deer', 0.3] : k === 'boar' ? ['pig', 0.24] : k === 'dog' ? ['dog', 0.22] : ANIMAL[k];
+    const actor = k === 'boar' ? boarActor(len * size, x + z) : k === 'wolf' ? wolfActor(len * size, x + z) : hasModel(name) ? makeActor(name, len * size) : null;
     const obj: THREE.Object3D = actor ? actor.root : new THREE.Mesh(new THREE.IcosahedronGeometry(len * size * 0.5, 0), mats.body);
     if (actor) { actor.mixer.setTime(x * 3); s.own.push({ dispose: () => releaseActor(actor) }); } else s.own.push((obj as THREE.Mesh).geometry);
     obj.position.set(x, this.world.surfaceAt(x, z), z);
@@ -2042,18 +2614,20 @@ export class ExpeditionScene {
   }
 
   /** La pluie qui tombe sur un disque de rayon r autour de (cx, cz) ; de quoi l'animer (k : sa force, 0 … 1) */
-  private sRain(s: Staging, cx: number, cz: number, r: number, top: number, y0?: number) {
-    const n = 160, pos = new Float32Array(n * 6), drop: number[] = [];
+  private sRain(s: Staging, cx: number, cz: number, r: number, top: number, y0?: number, vivid = false) {
+    // (`vivid` : l'averse du moa, plus drue, aux traits plus longs et plus clairs, que ni le brouillard de la nuit ni le
+    // voile sombre de l'orage n'éteignent : sans cela, de nuit, on ne la voyait presque plus)
+    const n = vivid ? 300 : 160, len = vivid ? 0.2 : 0.14, pos = new Float32Array(n * 6), drop: number[] = [];
     // (en mer, elle tombe jusqu'à l'eau : `y0`, pas jusqu'au fond)
     for (let i = 0; i < n; i++) { const ang = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * r, x = cx + Math.cos(ang) * d, z = cz + Math.sin(ang) * d; drop.push(x, z, y0 ?? this.world.surfaceAt(x, z), Math.random()); }
     const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const mat = new THREE.LineBasicMaterial({ color: 0xc4d8ee, transparent: true, opacity: 0.8, depthWrite: false });
-    const l = new THREE.LineSegments(g, mat);
-    // (après l'eau, transparente elle aussi, pour qu'elle ne passe pas par-dessus)
-    l.frustumCulled = false; l.userData.flat = true; l.renderOrder = 3;
+    const mat = new THREE.LineBasicMaterial({ color: vivid ? 0xe4eefa : 0xc4d8ee, transparent: true, opacity: 0.8, depthWrite: false, fog: !vivid });
+    const l = new THREE.LineSegments(g, mat), op = vivid ? 0.6 : 0.8;
+    // (après l'eau, transparente elle aussi, pour qu'elle ne passe pas par-dessus ; l'averse vive, après le voile sombre)
+    l.frustumCulled = false; l.userData.flat = true; l.renderOrder = vivid ? 4 : 3;
     this.sAdd(s, l); s.own.push(g, mat);
     return (dt: number, k: number) => {
-      mat.opacity = 0.8 * k;
+      mat.opacity = op * k;
       l.visible = k > 0.02;
       if (!l.visible) return;
       for (let i = 0; i < n; i++) {
@@ -2061,7 +2635,7 @@ export class ExpeditionScene {
         if (f < 0) f += 1;
         drop[i * 4 + 3] = f;
         const x = drop[i * 4], z = drop[i * 4 + 1], y = drop[i * 4 + 2] + f * top;
-        pos[i * 6] = x; pos[i * 6 + 1] = y; pos[i * 6 + 2] = z; pos[i * 6 + 3] = x - 0.012; pos[i * 6 + 4] = y + 0.14; pos[i * 6 + 5] = z;
+        pos[i * 6] = x; pos[i * 6 + 1] = y; pos[i * 6 + 2] = z; pos[i * 6 + 3] = x - 0.012; pos[i * 6 + 4] = y + len; pos[i * 6 + 5] = z;
       }
       g.attributes.position.needsUpdate = true;
     };
@@ -2192,7 +2766,9 @@ export class ExpeditionScene {
 
   /** Des loups tournent autour de l'équipe ; le grand feu (ou la garde) les tient à distance, puis ils filent */
   private stageWolves(s: Staging, a: ActiveExpedition) {
-    const [cx, cz] = this.teamAt(a), pack = [0, 1, 2].map((i) => { const ang = i * 2.1, b = this.sBeast(s, 'wolf', cx + Math.cos(ang) * 1.7, cz + Math.sin(ang) * 1.7); b.wait = ang; return b; });
+    // (chez les Mahina, pas de loups : des chiens à demi sauvages)
+    const kind = mahina() ? 'dog' : 'wolf';
+    const [cx, cz] = this.teamAt(a), pack = [0, 1, 2].map((i) => { const ang = i * 2.1, b = this.sBeast(s, kind, cx + Math.cos(ang) * 1.7, cz + Math.sin(ang) * 1.7); b.wait = ang; return b; });
     let fire = false;
     return (dt: number) => {
       const p = s.pick, stay = p === 1 ? 10 : p === 0 ? 8 : 6, leave = p >= 0 && s.after > stay;
@@ -2224,7 +2800,8 @@ export class ExpeditionScene {
   /** La meute du loup : deux autres loups tournent autour de lui, leurs traces au sol ; les pièges de corde posés autour */
   private stagePack(s: Staging, a: ActiveExpedition) {
     const w0 = this.beasts[0], [wx, wz] = w0 ? [w0.x, w0.z] : this.focus, [tx, tz] = this.teamAt(a);
-    const extra = [0, 1].map((i) => this.sBeast(s, 'wolf', wx + (i ? 0.5 : -0.5), wz + 0.4));
+    // (dans une partie mahina, la harde du vieux sanglier)
+    const extra = [0, 1].map((i) => this.sBeast(s, mahina() ? 'boar' : 'wolf', wx + (i ? 0.5 : -0.5), wz + 0.4));
     for (let i = 0; i < 8; i++) { const k = (i + 1) / 9, x = tx + (wx - tx) * k + (i % 2 ? 0.05 : -0.05), z = tz + (wz - tz) * k; this.sPut(s, pawGeo(), x, z, Math.atan2(wx - tx, wz - tz), 0.004); }
     let snares = false;
     return (dt: number) => {
@@ -2273,8 +2850,9 @@ export class ExpeditionScene {
   /** L'agneau pris dans les ronces, sa mère qui tourne autour du buisson ; libéré, il rejoint le troupeau */
   private stageLamb(s: Staging, a: ActiveExpedition) {
     const [hx, hz] = this.herdAt(), [bx, bz] = this.near(hx + 0.75, hz - 0.5, hx, hz);
-    this.sPut(s, bushGeo(), bx, bz, 0.5);
-    const lamb = this.sBeast(s, 'sheep', bx + 0.04, bz, 0.55), ewe = this.sBeast(s, 'sheep', bx + 0.32, bz, 1);
+    // (chez les Mahina, un porcelet et sa mère, dans un fourré de fougères et d'épines)
+    this.sPut(s, mahina() ? fernClumpGeo() : bushGeo(), bx, bz, 0.5);
+    const k = mahina() ? 'pig' : 'sheep', lamb = this.sBeast(s, k, bx + 0.04, bz, 0.55), ewe = this.sBeast(s, k, bx + 0.32, bz, 1);
     let ang = 0, sent = false;
     return (dt: number) => {
       ang += dt * 0.9;
@@ -2305,7 +2883,8 @@ export class ExpeditionScene {
   /** La laie et ses marcassins sur le sentier : elle gronde, charge un instant si l'on passe sous son nez, puis s'en va */
   private stageBoar(s: Staging, a: ActiveExpedition) {
     const [tx, tz] = this.teamAt(a), [bx, bz] = this.near(tx + 0.9, tz + 0.5, tx, tz);
-    const sow = this.sBeast(s, 'pig', bx, bz, 1.3), young = [0, 1, 2].map((i) => this.sBeast(s, 'pig', bx + Math.cos(i * 2.1) * 0.24, bz + Math.sin(i * 2.1) * 0.24, 0.5));
+    // (sur l'île des Mahina, une laie sauvage au poil sombre, la harde des sangliers)
+    const pig = mahina() ? 'boar' : 'pig', sow = this.sBeast(s, pig, bx, bz, 1.3), young = [0, 1, 2].map((i) => this.sBeast(s, pig, bx + Math.cos(i * 2.1) * 0.24, bz + Math.sin(i * 2.1) * 0.24, 0.5));
     this.sFace(sow, tx, tz);
     let around = false;
     return (dt: number) => {
@@ -2770,7 +3349,7 @@ export class ExpeditionScene {
       hull.rotation.set(Math.sin(this.t * 1.2) * 0.03, hd, Math.sin(this.t) * 0.04);
       folks.forEach((f, i) => {
         const lz = (n > 1 ? 0.08 - i * (0.16 / (n - 1)) : 0) * hull.scale.x;
-        f.folk.root.position.set(x + fx * lz, bt.y + BOAT_SEAT[kind] + 0.01, z + fz * lz);
+        f.folk.root.position.set(x + fx * lz, bt.y + boatSeat(kind) + 0.01, z + fz * lz);
         f.folk.root.rotation.y = Math.atan2(o.x - x, o.z - z);
       });
       return [x, z] as [number, number];
@@ -3310,7 +3889,8 @@ export class ExpeditionScene {
     const [rx, rz] = this.near(tx - uz / l * 0.5, tz + ux / l * 0.5, tx, tz);
     const rocks = this.sPut(s, rocksGeo(), rx, rz, 0.3);
     rocks.scale.setScalar(1.6); rocks.visible = false;
-    const jets = Array.from({ length: 6 }, () => { const f = this.sFlame(s, mx, mz, 0.9); f.visible = false; return f; });
+    // (le Pouākai ne crache pas le feu : il fond sur la troupe, et la poussière vole sur son passage)
+    const eagle = !!d?.eagle, jets = eagle ? [] : Array.from({ length: 6 }, () => { const f = this.sFlame(s, mx, mz, 0.9); f.visible = false; return f; });
     const shields: THREE.Object3D[] = [];
     let sent = false;
     return () => {
@@ -3323,6 +3903,7 @@ export class ExpeditionScene {
         f.position.set(x, this.world.surfaceAt(x, z) + (p === 1 ? 0.3 : 0.06) + Math.sin(this.t * 9 + i) * 0.02, z);
         f.scale.setScalar(0.8 + 0.4 * Math.sin(this.t * 13 + i));
       });
+      if (eagle && on && Math.random() < 0.35) { const k = Math.random() * reach, x = mx + ux * k, z = mz + uz * k; this.puffAt(x, this.world.surfaceAt(x, z) + (p === 1 ? 0.25 : 0.04), z, 'puff', ux / l * 0.3, uz / l * 0.3); }
       if (p < 0) return true;
       if (!sent) {
         sent = true;
@@ -3404,6 +3985,8 @@ export class ExpeditionScene {
    * du cerf
    */
   private stageGaze(s: Staging, a: ActiveExpedition) {
+    // (la raie géante des Mahina : la colonne de lumière monte de l'eau, au-dessus d'elle, et l'équipe se tapit dans la pirogue)
+    const ray = this.ray && this.monster ? this.monster : null;
     const h = this.stagH, [tx, tz] = this.teamAt(a), b = h?.m.b;
     const [bx, bz] = b ? [b.x, b.z] : [tx + 1, tz];
     const beam = this.sAdd(s, new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.4, 12, 1, true), STAG_HALO));
@@ -3411,7 +3994,8 @@ export class ExpeditionScene {
     const motes = [0, 1, 2, 3, 4].map(() => { const m2 = this.sAdd(s, new THREE.Mesh(new THREE.OctahedronGeometry(0.02, 0), STAG_HALO)); s.own.push(m2.geometry); m2.visible = false; return m2; });
     let acted = false;
     return (dt: number) => {
-      const p = s.pick, t = s.after, x = b?.x ?? bx, z = b?.z ?? bz, y = this.world.surfaceAt(x, z);
+      const p = s.pick, t = s.after, x = ray?.obj.position.x ?? b?.x ?? bx, z = ray?.obj.position.z ?? b?.z ?? bz, y = ray ? ray.level : this.world.surfaceAt(x, z);
+      if (ray && p >= 0 && t < 8) { this.crewAct = p === 0 ? 'sit' : 'cheer'; this.crewFace = Math.atan2(x - tx, z - tz); }
       if (b) { b.heading = Math.atan2(tx - b.x, tz - b.z); b.obj.rotation.y = b.heading; }
       beam.position.set(x, y + 0.7, z);
       beam.scale.setScalar(p === 0 ? Math.max(0.3, 1 - t * 0.15) : 1);
@@ -3770,7 +4354,7 @@ export class ExpeditionScene {
         l.o.visible = Math.abs(l.u) < r * 0.85;
       }
       // en barque : elle traverse l'eau haute
-      if (s.pick === 1 && !boat && wat) boat = this.sPut(s, boatGeo(this.boatKind), wx, wz, Math.atan2(ux, uz));
+      if (s.pick === 1 && !boat && wat) boat = this.sPut(s, boatGeo(this.boatKind, this.bigBoat), wx, wz, Math.atan2(ux, uz));
       if (boat) { const k = Math.min(1, s.after / 6); boat.position.set(wx + ux * (k - 0.5) * 1.6, sheet.position.y + 0.01, wz + uz * (k - 0.5) * 1.6); }
       return high || rise > 0.002;
     };
@@ -3861,7 +4445,9 @@ export class ExpeditionScene {
   /** La nuée de chauves-souris : elles jaillissent de la grotte, tourbillonnent devant l'entrée, puis s'égaillent vers le ciel */
   private stageBats(s: Staging) {
     const [mx, mz] = this.mouth?.at ?? this.focus, y0 = this.world.surfaceAt(mx, mz) + 0.15, dir = this.mouth ? Math.atan2(this.mouth.heap[0] - mx, this.mouth.heap[1] - mz) : 0;
-    const bats = Array.from({ length: 24 }, (_, i) => ({ m: this.sAdd(s, new THREE.Mesh(wingGeo(0x2a2228), mats.body)), a: i * 0.9, r: 0.18 + (i % 5) * 0.12, h: 0.1 + (i % 4) * 0.12, sp: 2.2 + (i % 3) * 0.6 }));
+    // (en partie mahina, des oiseaux de mer blancs et gris, plus grands, à la place des chauves-souris)
+    const sea = mahina(), wide = sea ? 1.5 : 1;
+    const bats = Array.from({ length: 24 }, (_, i) => ({ m: this.sAdd(s, new THREE.Mesh(wingGeo(sea ? (i % 3 ? 0xf2f2ee : 0x5a6068) : 0x2a2228), mats.body)), a: i * 0.9, r: 0.18 + (i % 5) * 0.12, h: 0.1 + (i % 4) * 0.12, sp: (2.2 + (i % 3) * 0.6) * (sea ? 0.7 : 1) }));
     return (dt: number) => {
       const away = s.pick >= 0 ? s.after * (s.pick === 1 ? 1.4 : 0.9) : Math.max(0, 1 - s.t) * -0.4;
       const cx = mx + Math.sin(dir) * (0.5 + away * 0.6), cz = mz + Math.cos(dir) * (0.5 + away * 0.6);
@@ -3870,7 +4456,7 @@ export class ExpeditionScene {
         const r = b.r * (1 + Math.max(0, away) * 0.8), x = cx + Math.cos(b.a) * r, z = cz + Math.sin(b.a) * r;
         b.m.position.set(x, y0 + b.h + Math.max(0, away) * 0.7 + Math.sin(b.a * 2) * 0.05, z);
         b.m.rotation.y = Math.atan2(-Math.sin(b.a), Math.cos(b.a));
-        b.m.scale.set(1, 0.4 + Math.abs(Math.sin(this.t * 22 + b.a)) * 1.2, 1);
+        b.m.scale.set(wide, (0.4 + Math.abs(Math.sin(this.t * (sea ? 12 : 22) + b.a)) * 1.2) * wide, wide);
       }
       return s.pick < 0 || s.after < 4;
     };
@@ -3957,10 +4543,10 @@ export class ExpeditionScene {
     };
   }
 
-  /** Les cerfs descendent boire à la source ; on les regarde, ou ils détalent (une lance lancée, si l'on chasse) */
+  /** Les cerfs (des cochons sauvages chez les Mahina) descendent boire à la source ; on les regarde, ou ils détalent (une lance lancée, si l'on chasse) */
   private stageDeer(s: Staging, a: ActiveExpedition) {
     const [px, pz] = this.focus, a0 = Math.random() * Math.PI * 2;
-    const herd = [0, 1, 2].map((i) => this.sBeast(s, 'deer', px + Math.sin(a0 + i * 0.4) * 1.6, pz + Math.cos(a0 + i * 0.4) * 1.6, i ? 0.9 : 1.15));
+    const herd = [0, 1, 2].map((i) => this.sBeast(s, mahina() ? 'boar' : 'deer', px + Math.sin(a0 + i * 0.4) * 1.6, pz + Math.cos(a0 + i * 0.4) * 1.6, i ? 0.9 : 1.15));
     let thrown = false, fetched = false;
     return (dt: number) => {
       const flee = s.pick === 1 || s.pick === 2 || (s.pick === 0 && s.after > 10), start = s.pick === 0 ? 10 : 0;
@@ -4068,7 +4654,9 @@ export class ExpeditionScene {
     const wk = this.works;
     if (!wk) return () => false;
     const laid = this.built.filter((o) => o.visible).length, head = laid * 0.3 + 0.6, sx = Math.sin(wk.dir), sz = Math.cos(wk.dir), px = Math.cos(wk.dir), pz = -Math.sin(wk.dir);
-    const cows = [0, 1, 2].map((i) => this.sBeast(s, 'cow', wk.x + sx * (head + i * 0.35) + px * (i - 1) * 0.14, wk.z + sz * (head + i * 0.35) + pz * (i - 1) * 0.14));
+    // (chez les Mahina, des cochons qui fouillent sur le tracé)
+    const herd = mahina() ? 'pig' : 'cow';
+    const cows = [0, 1, 2].map((i) => this.sBeast(s, herd, wk.x + sx * (head + i * 0.35) + px * (i - 1) * 0.14, wk.z + sz * (head + i * 0.35) + pz * (i - 1) * 0.14));
     let sent = false, blew = false;
     return (dt: number) => {
       const go = s.pick === 0 ? s.after > 6 : s.pick >= 0;
@@ -4162,7 +4750,8 @@ export class ExpeditionScene {
    */
   private stageBlizzard(s: Staging, a: ActiveExpedition, fail: boolean) {
     const [tx, tz] = this.teamAt(a), cx = (tx + this.focus[0]) / 2, cz = (tz + this.focus[1]) / 2, [fx, fz] = a.dest;
-    const snow = this.sSnow(s, cx, cz, 3, 2.4), fog = this.sFog(s, cx, cz, 2.6), gloom = this.sGloom(s, cx, cz, 3.4);
+    // (sur l'île des Mahina, une averse tropicale : de la pluie au lieu de la neige)
+    const snow = mahina() ? this.sRain(s, cx, cz, 3, 2.4, undefined, true) : this.sSnow(s, cx, cz, 3, 2.4), fog = this.sFog(s, cx, cz, 2.6), gloom = this.sGloom(s, cx, cz, 3.4);
     if (fail) for (const m of this.mammoths) m.b.flee ??= Math.atan2(m.b.x - tx, m.b.z - tz);
     let k = 0.8, sent = false;
     return (dt: number) => {
@@ -4381,7 +4970,8 @@ export class ExpeditionScene {
   /** Tente et feu de camp ; l'équipe s'assied autour */
   private camp(cx: number, cz: number) {
     const [tx, tz] = this.near(cx + 0.7, cz - 0.35, cx, cz);
-    this.put(tentGeo(), tx, tz, Math.atan2(cx - tx, cz - tz) + Math.PI / 2);
+    // (sur l'île des Mahina, un abri de palmes et sa natte de tapa au lieu de la tente rayée)
+    this.put(mahina() ? shelterGeo() : tentGeo(), tx, tz, Math.atan2(cx - tx, cz - tz) + Math.PI / 2);
     const fire = this.put(fireGeo(), cx, cz, 0);
     this.flame = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.13, 5).translate(0, 0.065, 0), FLAME);
     const inner = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.08, 5).translate(0, 0.04, 0), FLAME_IN);
@@ -4390,14 +4980,32 @@ export class ExpeditionScene {
     fire.add(this.flame);
   }
 
+  /** Une poule qui picore dans la harde (des Mahina) : elle erre comme les bêtes, mais ne fait pas partie des bêtes ramenées */
+  private addHen(x: number, z: number, ang: number) {
+    const actor = hasModel('chicken') ? makeActor('chicken', 0.08) : null;
+    if (!actor) return;
+    actor.mixer.setTime(ang);
+    const [hx, hz] = this.near(x, z, x, z);
+    this.group.add(actor.root);
+    this.beasts.push({ obj: actor.root, actor, x: hx, z: hz, tx: hx, tz: hz, heading: ang, wait: 1 + ang, speed: 0.12 });
+  }
+
   private addBeast(k: HerdKind | 'wolf', cx: number, cz: number, r: number, ang: number) {
     const [name, len] = ANIMAL[k];
-    const actor = k === 'wolf' ? wolfActor(len, cx + cz) : hasModel(name) ? makeActor(name, len) : null;
+    // (dans une partie mahina, le loup de la chasse est un vieux sanglier, et deux autres de sa harde le suivent : `stepHunt`)
+    const boars = k === 'wolf' && mahina();
+    const actor = boars ? boarActor(len * 0.6, cx + cz) : k === 'wolf' ? wolfActor(len, cx + cz) : hasModel(name) ? makeActor(name, len) : null;
     const obj: THREE.Object3D = actor ? actor.root : new THREE.Mesh(new THREE.IcosahedronGeometry(len * 0.5, 0), mats.body);
     if (actor) actor.mixer.setTime(ang);
     const [x, z] = this.near(cx + Math.cos(ang) * r, cz + Math.sin(ang) * r, cx, cz);
     this.group.add(obj);
     this.beasts.push({ obj, actor, x, z, tx: x, tz: z, heading: ang, wait: 1 + ang, speed: k === 'wolf' ? 0.55 : 0.16, kind: k });
+    if (boars) for (let i = 0; i < 2; i++) {
+      const mate = boarActor(len * (0.48 - i * 0.05), cx + cz + i + 1), [mx, mz] = this.near(x + (i ? 0.3 : -0.3), z - 0.3, cx, cz);
+      mate.mixer.setTime(ang + i);
+      this.group.add(mate.root);
+      this.beasts.push({ obj: mate.root, actor: mate, x: mx, z: mz, tx: mx, tz: mz, heading: ang, wait: 0, speed: 0.55, kind: k });
+    }
   }
 
   /** L'eau la plus proche : un point assez profond pour une barque, et le dernier point sec avant lui */
@@ -4419,7 +5027,7 @@ export class ExpeditionScene {
    * Taille du bateau de l'équipe (`BOAT_SCALE`) ; au galion englouti, la gabare de relevage (`Salvage`) s'accroche au bateau
    * et y place l'équipe : il garde la taille de son modèle
    */
-  private boatScale() { return this.story === 'wreck' && this.offshore ? 1 : BOAT_SCALE[this.boatKind]; }
+  private boatScale() { return this.story === 'wreck' && this.offshore ? 1 : isPahi(this.boatKind) ? PAHI_SCALE : BOAT_SCALE[this.boatKind]; }
 
   /** Niveau de l'eau en (x, z) s'il y a assez de fond pour une barque, sinon null */
   private depth(x: number, z: number) {
@@ -4449,7 +5057,7 @@ export class ExpeditionScene {
     const dx = wx - bx, dz = wz - bz, d = Math.max(0.01, Math.hypot(dx, dz));
     // le bateau, plus long que son modèle (`BOAT_SCALE`), mouille d'autant plus loin du bord, en eau assez profonde : sa poupe
     // ne monte pas sur la grève
-    const g0 = boatGeo(this.boatKind);
+    const g0 = boatGeo(this.boatKind, this.bigBoat);
     if (!g0.boundingBox) g0.computeBoundingBox();
     const extra = ((g0.boundingBox!.max.z - g0.boundingBox!.min.z) / 2) * (this.boatScale() - 1);
     for (let k = 0.1; k <= extra + 0.01; k += 0.1) { const x = wx + (dx / d) * 0.1, z = wz + (dz / d) * 0.1; if (this.depth(x, z) === null) break; wx = x; wz = z; }
@@ -4502,7 +5110,7 @@ export class ExpeditionScene {
       }
     }
     const hullOf = () => {
-      const obj = new THREE.Group(), hull = new THREE.Mesh(boatGeo(this.boatKind), mats.body);
+      const obj = new THREE.Group(), hull = new THREE.Mesh(boatGeo(this.boatKind, this.bigBoat), mats.body);
       hull.castShadow = true;
       obj.add(hull);
       // la chasse armée : des galères plus grandes
@@ -4515,7 +5123,7 @@ export class ExpeditionScene {
     // la chasse armée : toute la troupe embarque, sur deux galères (`riders` : tout l'équipage ; la seconde a sa moitié) ;
     // l'équipe du portail aussi, sur une seule
     // (au galion englouti, tout l'équipage est à bord de la gabare de relevage)
-    const riders = a.party.slice(0, war || this.isle || this.scout || this.story === 'isles' || (this.story === 'wreck' && this.offshore) ? a.party.length : Math.min(2, a.party.length));
+    const riders = a.party.slice(0, war || this.ray || this.isle || this.scout || this.story === 'isles' || (this.story === 'wreck' && this.offshore) ? a.party.length : Math.min(2, a.party.length));
     this.boat = { obj, home: [wx, wz], out, y: wat.level, riders };
     if (war && this.offshore) {
       // les deux galères encadrent le monstre, de part et d'autre du point de combat, chacune bord à bord face à lui
@@ -4589,6 +5197,7 @@ export class ExpeditionScene {
     const war = this.story === 'megalodon' || this.story === 'kraken', [cx, cz] = this.arena ?? bt.out, room =this.seaRoom(cx, cz, war ? SEA_CLEAR : 2.4), level = bt.y;
     const reef = this.story === 'dive', fishing = this.story === 'boat' || this.story === 'trawl' || this.story === 'voyage' || this.story === 'wreck';
     if (this.story === 'megalodon' || this.story === 'kraken') { this.makeMonster(cx, cz, level, room); return; }
+    if (this.ray) { this.makeRay(cx, cz, level, room); return; }
     if (!this.offshore || (!reef && !fishing)) return;
     // (au galion englouti, ni dauphins ni baleine dans les câbles de la grue : les bancs de l'épave suffisent)
     const plan: [SwimKind, number][] = reef ? [['whale', 1], ['dolphin', 3], ['manta', 2], ['school', 3]] : this.story === 'wreck' ? [['school', 2]] : [['dolphin', 2], ['school', 2]];
@@ -4723,6 +5332,125 @@ export class ExpeditionScene {
   }
 
   /**
+   * La raie géante du lagon (une partie mahina) : elle glisse sous la surface autour de la pirogue, le dos sombre affleurant,
+   * cachée d'abord ; un banc de poissons tourne autour
+   */
+  private makeRay(cx: number, cz: number, level: number, room: number) {
+    const r = Math.max(0.6, Math.min(1.2, room * 0.7)), obj = new THREE.Group(), actor = makeBeast('giantray', Math.floor(Math.abs(cx * 5 + cz * 3)) % 3, RAY_SCALE);
+    obj.visible = false;
+    obj.add(actor.root);
+    this.group.add(obj);
+    this.props.push(obj);
+    play(actor, ['Swim'], 0);
+    this.monster = { kind: 'ray', obj, cx, cz, level, r, ang: 0.6, breach: -1, bs: 0, done: 0, hits: 0, flinch: 0, dart: 1, death: 0, tents: [], arms: [], ended: false, ray: actor };
+    for (let j = 0; j < 2; j++) this.addSwimmer('school', cx, cz, level, room, j, j);
+  }
+
+  /**
+   * La raie géante, à chaque image. À la poursuite (`chase`), rabattue par la pirogue, elle tourne vite en grands cercles et
+   * bondit deux fois hors de l'eau ; à l'affût (`stalk`), elle tourne lentement en cercles qui se resserrent sous la pirogue,
+   * et les harpons ne partent qu'à la fin. L'issue : prise, elle remonte ailes retombées et dérive contre la pirogue ; manquée,
+   * elle plonge et s'éloigne
+   */
+  private stepRay(dt: number, a: ActiveExpedition, k: number, m: Monster, fate: boolean | undefined, over: boolean) {
+    const act = m.ray!, bt = this.boat!, stalk = a.c.variant === 'stalk', won = fate === true, lost = fate === false;
+    m.obj.visible = (k > 0.08 || over) && (!lost || m.death < 4);
+    let x: number, z: number, y = m.level - 0.025 + Math.sin(this.t * 1.3) * 0.004, pitch = 0, roll = 0, heading = m.obj.rotation.y;
+    if (won) {
+      // prise : elle remonte à la surface, ailes retombées, et dérive contre la pirogue
+      const o = m.obj.position, bp = bt.obj.position, yaw = bt.obj.rotation.y, tx = bp.x + Math.cos(yaw) * 0.6, tz = bp.z - Math.sin(yaw) * 0.6;
+      x = o.x + (tx - o.x) * Math.min(1, dt * 0.6); z = o.z + (tz - o.z) * Math.min(1, dt * 0.6);
+      if (this.depth(x, z) === null) { x = o.x; z = o.z; }
+      y = m.level - 0.02 + 0.016 * smooth(Math.min(1, m.death / 2));
+      play(act, ['Death']);
+    } else {
+      // (au corps à corps, chasseurs à l'eau, elle se débat sur place, en petits cercles près de la pirogue)
+      const fight = this.divers.size > 0 && !lost;
+      const speed = lost ? 0.9 : fight ? 0.32 : stalk ? 0.28 : k > 0.3 ? 0.7 : 0.4;
+      m.ang += dt * speed;
+      const near = fight ? 1.05 : stalk ? 1.2 - 0.75 * smooth(Math.min(1, Math.max(0, (k - 0.2) / 0.5))) : 1 + 0.25 * Math.sin(this.t * 0.3);
+      const rr = m.r * near * (lost ? 1 + m.death * 0.6 : 1);
+      x = m.cx + Math.cos(m.ang) * rr * 1.1; z = m.cz + Math.sin(m.ang) * rr;
+      heading = Math.atan2(-Math.sin(m.ang) * 1.1, Math.cos(m.ang));
+      // manquée : elle plonge en s'éloignant
+      if (lost) y -= m.death * 0.06;
+      // le bond, hors de l'eau, à plat, comme les mantas (deux à la poursuite, un seul à l'affût)
+      const leaps = stalk ? [0.66] : [0.36, 0.58];
+      if (m.breach < 0 && fate === undefined && m.done < leaps.length && k >= leaps[m.done] && this.depth(x, z) !== null) { m.breach = 0; m.done++; this.splash(x, z, m.level, true); }
+      if (m.breach >= 0) {
+        m.breach += dt / 1.5;
+        const u = Math.min(1, m.breach);
+        y = m.level - 0.02 + Math.sin(u * Math.PI) * 0.42;
+        pitch = -Math.cos(u * Math.PI) * 0.45;
+        roll = Math.sin(u * Math.PI) * 0.35;
+        if (u >= 1) { m.breach = -1; this.splash(x, z, m.level, true); }
+      }
+      play(act, [m.breach >= 0 || lost || (!stalk && k > 0.3) ? 'Gallop' : 'Swim']);
+    }
+    // (au-dessus du récif ou de la terre, elle ne se montre pas)
+    if (this.depth(x, z) === null && !won) m.obj.visible = false;
+    m.flinch = Math.max(0, m.flinch - dt * 2.5);
+    m.obj.position.set(x, y, z);
+    m.obj.rotation.set(pitch, heading + Math.sin(this.t * 38) * 0.12 * m.flinch, roll, 'YXZ');
+    act.mixer.update(dt);
+    const back = new THREE.Vector3(x, m.level + 0.04, z);
+    if (fate !== undefined && !m.ended && m.obj.visible) this.finalVolley(m, back);
+    // son sillage d'écume, quand elle file près de la surface
+    if (m.obj.visible && !won && m.breach < 0 && Math.random() < dt * 3) this.puffAt(x - Math.sin(heading) * 0.45, m.level + 0.01, z - Math.cos(heading) * 0.45);
+    this.rough = m.breach >= 0 && m.breach < 0.6 ? 0.45 : Math.max(0, this.rough - dt * 0.5);
+    // les harpons : à la poursuite dès qu'elle est en vue, à l'affût seulement quand elle passe sous la pirogue
+    if (fate === undefined && !over && m.obj.visible && (stalk ? k > 0.6 : k > 0.22) && !this.divers.size) this.throwDarts(dt, m, back, -1);
+    this.rayDivers(dt, k, m, x, z, fate, stalk);
+  }
+
+  /**
+   * Le combat dans l'eau (l'auteur, 12 déc. 2026 : la raie géante se prend à la nage, comme le racontent les îles) : passé
+   * le premier tiers de la poursuite (les deux tiers à l'affût), les chasseurs plongent l'un après l'autre en arc depuis la
+   * pirogue, chacun dans sa gerbe, et l'entourent à la nage, la tête hors de l'eau, harpon au poing ; l'écume ne retombe pas.
+   * À chaque bond de la raie, le premier est projeté en l'air. Prise : ils la ramènent en nageant contre la pirogue, remontent
+   * à bord et lèvent les bras. Manquée : elle file d'un coup d'aile, ils regagnent la pirogue, le blessé repêché le dernier
+   */
+  private rayDivers(dt: number, k: number, m: Monster, x: number, z: number, fate: boolean | undefined, stalk: boolean) {
+    const bt = this.boat!, riders = bt.riders, n = riders.length, bp = bt.obj.position, lv = m.level;
+    const kDive = stalk ? 0.62 : 0.3, won = fate === true, lost = fate === false;
+    this.rayCheer = won && m.death > 3;
+    riders.forEach((id, i) => {
+      // (l'issue tombée : on regagne la pirogue, le blessé d'une chasse manquée le dernier)
+      const home = won ? 3 : lost ? (i === 0 ? 4.5 : 2.5) : Infinity;
+      if (m.death > home || (fate === undefined && k < kDive + i * 0.025)) { this.divers.delete(id); return; }
+      if (!this.diveAt.has(id)) this.diveAt.set(id, this.t);
+      const ang = (i / Math.max(1, n)) * Math.PI * 2 + this.t * 0.35;
+      let tx = x + Math.cos(ang) * 0.62, tz = z + Math.sin(ang) * 0.62;
+      if (fate !== undefined) {
+        // ils nagent vers la pirogue (prise : la raie qu'on remorque est déjà contre elle)
+        const r = Math.min(1, m.death / (home - 0.4)), sx = Math.cos(ang) * 0.22, sz = Math.sin(ang) * 0.22;
+        const o = this.divers.get(id);
+        const fx = o ? o.x : tx, fz = o ? o.z : tz;
+        tx = fx + (bp.x + sx - fx) * Math.min(1, dt * (0.6 + r * 2)); tz = fz + (bp.z + sz - fz) * Math.min(1, dt * (0.6 + r * 2));
+      }
+      if (this.depth(tx, tz) === null) { tx = bp.x + Math.cos(ang) * 0.25; tz = bp.z + Math.sin(ang) * 0.25; }
+      const u = Math.min(1, (this.t - this.diveAt.get(id)!) / 0.9);
+      // le plongeon : un arc depuis la pirogue jusqu'à sa place, et sa gerbe à l'entrée dans l'eau
+      let px = bp.x + (tx - bp.x) * u, pz = bp.z + (tz - bp.z) * u;
+      let py = bp.y + 0.1 + (lv - 0.21 - bp.y - 0.1) * u + Math.sin(u * Math.PI) * 0.28 + Math.sin(this.t * 2.3 + i) * 0.008;
+      if (u >= 1 && !this.dived.has(id)) { this.dived.add(id); this.splash(px, pz, lv); }
+      if (u >= 1) { px = tx; pz = tz; }
+      let act: Act = 'work';
+      // le bond de la raie projette le premier chasseur en l'air, et il retombe dans une gerbe
+      if (i === 0 && m.breach >= 0 && u >= 1) { py += Math.sin(Math.min(1, m.breach) * Math.PI) * 0.38; act = 'cheer'; }
+      if (lost && i === 0) { py -= 0.03; act = 'sit'; }
+      this.divers.set(id, { x: px, z: pz, y: py, heading: Math.atan2(x - px, z - pz), act });
+    });
+    // l'écume du corps à corps, qui ne retombe pas
+    if (this.divers.size && fate === undefined && Math.random() < dt * 8) {
+      const a = Math.random() * Math.PI * 2, r = 0.2 + Math.random() * 0.5, o = new THREE.Mesh(foamGeo(), mats.body);
+      this.group.add(o);
+      this.fx.push({ obj: o, t: 0, life: 0.8, kind: 'spray', x: x + Math.cos(a) * r, y: lv + 0.005, z: z + Math.sin(a) * r, vx: Math.cos(a) * 0.05, vz: Math.sin(a) * 0.05, vy: 0.2 + Math.random() * 0.2 });
+    }
+    if (this.divers.size && fate === undefined && Math.random() < dt * 0.5) this.splash(x + (Math.random() - 0.5) * 0.6, z + (Math.random() - 0.5) * 0.6, lv);
+  }
+
+  /**
    * L'issue du combat tombe (voir `ActiveExpedition.fate`) : toute la troupe lance ses harpons d'un coup sur le monstre, dans une
    * grande gerbe d'écume ; vaincu, il meurt sous ses yeux, sinon il s'échappe
    */
@@ -4743,6 +5471,7 @@ export class ExpeditionScene {
     // l'issue du combat, tombée pendant le travail (ou, pour une ancienne équipe, au départ) : vaincu, ou échappé
     const fate = a.fate ?? (over ? a.ok : undefined), won = fate === true, lost = fate === false;
     if (fate !== undefined) m.death += dt;
+    if (m.kind === 'ray') { this.stepRay(dt, a, k, m, fate, over); this.stepDarts(dt); return; }
     if (m.kind === 'megalodon') {
       const show = k > 0.1 || over, rad = m.r * (1 + (1 - smooth(Math.min(1, Math.max(0, (k - 0.1) / 0.2)))) * 1.6);
       m.obj.visible = show && (!lost || m.death < 2.6);
@@ -4900,7 +5629,8 @@ export class ExpeditionScene {
     if (this.works) this.stepWorks(dt, a);
     if (this.race) this.stepRace(k, dt, onSite);
     if (this.games) this.stepGames(dt, a, k);
-    if (this.dragon) this.stepDragon(dt, a, k);
+    if (this.dragon?.nest) this.stepPouakai(dt, a, k);
+    else if (this.dragon) this.stepDragon(dt, a, k);
     if (this.rocket) this.stepRocket(k, dt, onSite);
     // ouvrages qui avancent avec le travail, panier qui se remplit
     this.built.forEach((o, i) => (o.visible = k * this.built.length > i));
@@ -5054,6 +5784,16 @@ export class ExpeditionScene {
     b.obj.position.set(b.x, g(b.x, b.z), b.z);
     b.obj.rotation.y = b.heading;
     if (b.actor) { play(b.actor, anim); b.actor.mixer.update(dt); }
+    // les sangliers des Mahina : deux autres de la harde suivent le vieux mâle, un peu en arrière, de part et d'autre
+    for (let i = 1; i < this.beasts.length; i++) {
+      const f = this.beasts[i], back = b.heading + Math.PI + (i === 1 ? 0.7 : -0.7), gx = b.x + Math.sin(back) * 0.32, gz = b.z + Math.cos(back) * 0.32;
+      const fx = gx - f.x, fz = gz - f.z, fd = Math.hypot(fx, fz);
+      if (fd > 0.03) { const st = Math.min(fd, Math.max(speed, 0.5) * 1.2 * dt); f.x += (fx / fd) * st; f.z += (fz / fd) * st; f.heading = Math.atan2(fx, fz); }
+      f.obj.visible = b.obj.visible;
+      f.obj.position.set(f.x, g(f.x, f.z), f.z);
+      f.obj.rotation.y = f.heading;
+      if (f.actor) { play(f.actor, fd > 0.06 ? ['Run'] : h.mode === 'bite' || h.mode === 'stand' ? ['Headbutt', 'Idle'] : ['Idle_Eating', 'Idle']); f.actor.mixer.update(dt); }
+    }
     // les lances des chasseurs, lancées en avant du loup qui court
     if (a.phase === 'work' && h.mode !== 'bite')
       a.party.forEach((id, i) => {
@@ -5215,7 +5955,7 @@ export class ExpeditionScene {
       a.actions.get('Gallop')!.timeScale = Math.min(1.6, Math.max(0.7, m.v / (0.43 * m.size)));
       a.mixer.update(dt);
       o.position.set(b.x, this.world.surfaceAt(b.x, b.z) - m.sink * m.size, b.z);
-      if (up > 0.8 && o.visible && Math.random() < dt * 5) {
+      if (!m.bird && up > 0.8 && o.visible && Math.random() < dt * 5) {
         const f = 0.5 * m.size;
         this.puffAt(b.x + Math.sin(b.heading) * f, o.position.y + 0.62 * m.size, b.z + Math.cos(b.heading) * f, 'puff', Math.sin(b.heading) * 0.1, Math.cos(b.heading) * 0.1);
       }
@@ -5247,7 +5987,8 @@ export class ExpeditionScene {
       u = (ph < 0.3 ? smooth(ph / 0.3) : ph < 0.75 ? 1 : 1 - smooth((ph - 0.75) / 0.25)) * Math.min(1, Math.max(0, (0.95 - this.workK) / 0.07));
       back = ph >= 0.75 || this.workK > 0.88;
     }
-    const war = this.story === 'megalodon' || this.story === 'kraken', es = this.escort;
+    // (la raie géante se chasse comme le monstre : toute l'équipe debout dans la pirogue, harpons en main)
+    const war = this.story === 'megalodon' || this.story === 'kraken' || this.ray, es = this.escort;
     // la seconde galère de la chasse part avec la première, avec sa part de l'équipage, et prend le monstre de l'autre côté
     // (l'équipe du portail débarque sur l'île le temps du travail : la galère l'attend, vide, au bord de la plage)
     const ashore = !!this.isle && this.offshore && this.boatK >= ISLE_LAND && this.boatK < ISLE_BACK;
@@ -5391,6 +6132,20 @@ export class ExpeditionScene {
    *   et d'autre d'un radeau où l'on signe, puis repartent.
    * Faux s'il n'y a pas de route (la scène reste alors un simple voyage)
    */
+  /**
+   * La route sur l'eau d'une visite ou de pourparlers : le trajet du cargo de son port jusqu'au mouillage de l'île (`routePath`,
+   * le même que la route de commerce), puis la fin vers le lieu, en eau ouverte près de l'île. Sans port (une ancienne équipe),
+   * ou si cette fin ne se trouve pas : depuis la côte de départ, comme avant
+   */
+  private seaWay(a: ActiveExpedition, wx: number, wz: number, tx: number, tz: number, reach: number, sea?: Uint8Array): [number, number][] | null {
+    const b = a.port !== undefined ? this.world.buildings.get(a.port) : undefined, lane = b && a.isle ? routePath(this.world, b, a.isle) : null;
+    if (lane && lane.pts.length > 1) {
+      const end = lane.pts[lane.pts.length - 1], rest = this.waterRoute(end[0], end[1], tx, tz, reach, sea);
+      if (rest) return [...lane.pts.map(([x, z]) => [x, z] as [number, number]), ...rest.slice(1)];
+    }
+    return this.waterRoute(wx, wz, tx, tz, reach, sea);
+  }
+
   private tripSetup(a: ActiveExpedition, wx: number, wz: number) {
     if (a.c.visit) return this.visitSetup(a, wx, wz);
     const w = this.world, ally = w.diplo.ally;
@@ -5402,7 +6157,7 @@ export class ExpeditionScene {
     if (a.m.id === 'envoys') {
       const [px, pz] = rival.points.plage;
       // (par l'île alliée : on longe sa plage d'abord)
-      const first = v === 'ally' ? this.waterRoute(wx, wz, friend.points.plage[0], friend.points.plage[1], SCOUT_REACH) : null;
+      const first = v === 'ally' ? this.seaWay(a, wx, wz, friend.points.plage[0], friend.points.plage[1], SCOUT_REACH) : null;
       const from = first ? first[first.length - 1] : ([wx, wz] as [number, number]);
       const second = this.waterRoute(from[0], from[1], px, pz, SCOUT_REACH);
       if (!second) return false;
@@ -5415,7 +6170,7 @@ export class ExpeditionScene {
       const mid: [number, number] = [(rival.x + friend.x) / 2, (rival.z + friend.z) / 2];
       const isle = [...w.isles.small].sort((p, q) => Math.hypot(p.x - mid[0], p.z - mid[1]) - Math.hypot(q.x - mid[0], q.z - mid[1]))[0];
       if (!isle) return false;
-      route = this.waterRoute(wx, wz, isle.x, isle.z, Math.ceil(isle.r) + 8);
+      route = this.seaWay(a, wx, wz, isle.x, isle.z, Math.ceil(isle.r) + 8);
       if (!route) return false;
       const end = route[route.length - 1], shore = this.dockOf(end);
       face = [isle.x, isle.z];
@@ -5423,7 +6178,7 @@ export class ExpeditionScene {
     } else {
       kind = 'ship';
       const mid: [number, number] = [(rival.x + friend.x) / 2, (rival.z + friend.z) / 2];
-      route = this.waterRoute(wx, wz, mid[0], mid[1], 40);
+      route = this.seaWay(a, wx, wz, mid[0], mid[1], 40);
       if (!route) return false;
       meet = route[route.length - 1];
       face = mid;
@@ -5494,7 +6249,9 @@ export class ExpeditionScene {
   private visitSetup(a: ActiveExpedition, wx: number, wz: number) {
     const w = this.world, v = a.c.visit!, ally = w.diplo.ally;
     if (!ally || !w.isles) return false;
-    const town = townPlans(w).find((p) => (v.to === 'ally' ? p.people === ally : p.people !== ally));
+    // (l'île des pirates n'a pas de ville : son repaire en tient lieu, `lairTown`. Retour de l'auteur, 12 déc. 2026 : sans lui,
+    // « Espionner la crique » et « Les plants volés » ne trouvaient jamais de route et l'équipe rentrait sans rien tenter)
+    const town = townPlans(w).find((p) => (v.to === 'ally' ? p.people === ally : p.people !== ally)) ?? (v.to === 'rival' ? lairTown(w) : null);
     if (!town) return false;
     const P = town.points, gate: [number, number] = P.portes[0] ?? [town.x, town.z], level = this.water!.level;
     // (toute la visite se joue sur la mer ouverte, reliée au large : ni lac, ni rivière, ni marais, ni mare. Retour de l'auteur,
@@ -5507,7 +6264,7 @@ export class ExpeditionScene {
       kind = 'ship';
       const isle = [...w.isles.small].sort((p, q) => Math.hypot(p.x - town.x, p.z - town.z) - Math.hypot(q.x - town.x, q.z - town.z))[0];
       if (!isle) return false;
-      route = this.waterRoute(wx, wz, isle.x, isle.z, Math.ceil(isle.r) + 8, sea);
+      route = this.seaWay(a, wx, wz, isle.x, isle.z, Math.ceil(isle.r) + 8, sea);
       if (!route) return false;
       const end = route[route.length - 1], a0 = Math.atan2(end[1] - isle.z, end[0] - isle.x);
       for (let r = Math.max(isle.r + 1.5, Math.hypot(end[0] - isle.x, end[1] - isle.z)); r <= isle.r + 7 && !loop; r += 1) {
@@ -5521,7 +6278,7 @@ export class ExpeditionScene {
       // au large du port : on s'arrête à quelques cases, sans accoster
       kind = 'ship';
       const moor = offing(w, sea, P.port);
-      route = moor && this.waterRoute(wx, wz, moor[0], moor[1], 2, sea);
+      route = moor && this.seaWay(a, wx, wz, moor[0], moor[1], 2, sea);
       if (!route) return false;
       meet = route[route.length - 1]; face = P.port; walk = [meet, meet];
     } else {
@@ -5530,7 +6287,7 @@ export class ExpeditionScene {
       // (la mer ouverte jusqu'au plus près, puis, si le port donne sur une lagune ou un bras d'eau peu profond, la fin du chemin
       // par cette eau-là, `LAGOON_REACH` cases au plus : sans elle, un port en lagune, comme celui des Jadéens chez Bernard,
       // n'avait plus de route et la visite retombait en simple voyage au large)
-      const far = this.waterRoute(wx, wz, land[0], land[1], LAGOON_REACH, sea), last = far?.[far.length - 1];
+      const far = this.seaWay(a, wx, wz, land[0], land[1], LAGOON_REACH, sea), last = far?.[far.length - 1];
       const near = last && Math.hypot(last[0] - land[0], last[1] - land[1]) > 2.5 ? this.waterRoute(last[0], last[1], land[0], land[1], SCOUT_REACH) : null;
       route = far && near && near.length > 1 ? [...far, ...near.slice(1)] : far;
       if (!route) return false;
@@ -5920,7 +6677,7 @@ export class ExpeditionScene {
     const rough = this.rough, heading = yaw + Math.sin(t * 0.4) * 0.15 * calm + Math.sin(t * 3.1) * 0.2 * rough + (main ? nd.yaw : 0);
     // (plus long que son modèle, voir `BOAT_SCALE` : si sa proue ou sa poupe touche le fond, au quai surtout, il recule d'autant
     // le long de son axe, d'une demi-longueur au plus)
-    const g0 = boatGeo(this.boatKind);
+    const g0 = boatGeo(this.boatKind, this.bigBoat);
     if (!g0.boundingBox) g0.computeBoundingBox();
     const hl = Math.max(g0.boundingBox!.max.z, -g0.boundingBox!.min.z) * obj.scale.x * 0.9, hx = Math.sin(heading), hz = Math.cos(heading);
     const ground = (x: number, z: number) => { const cx = Math.floor(x), cz = Math.floor(z); return !this.world.inCells(cx, cz) || this.world.hAt(x, z) > level - 0.02; };
@@ -5940,8 +6697,11 @@ export class ExpeditionScene {
     obj.rotation.set(Math.sin(t * 1.3) * (0.03 * calm + 0.12 * rough), heading, Math.sin(t * 1.1 + rough * 2) * (0.04 * calm + 0.18 * rough));
     // le bateau à vapeur fume par sa cheminée
     if (this.boatKind === 'steam' && Math.random() < dt * 4) this.puffAt(px - Math.sin(heading) * 0.02, y + STEAM_FUNNEL[1] * obj.scale.x + 0.01, pz - Math.cos(heading) * 0.02, 'smoke', -Math.sin(heading) * 0.04, -Math.cos(heading) * 0.04);
-    const sc = obj.scale.x, seat = BOAT_SEAT[this.boatKind] * sc, m = this.monster, mon = m && m.obj.visible ? m.obj.position : null;
+    const sc = obj.scale.x, seat = boatSeat(this.boatKind) * sc, m = this.monster, mon = m && m.obj.visible ? m.obj.position : null;
     riders.forEach((id, i) => {
+      // (la raie géante : les chasseurs à l'eau nagent à leur place, voir `rayDivers`)
+      const dv = main && this.ray ? this.divers.get(id) : undefined;
+      if (dv) { this.seat(id, dv); return; }
       // les hommes d'armes de la galère, répartis le long du bordage, face au monstre dès qu'il paraît ; sinon deux à bord :
       // le pêcheur à l'arrière
       // (sur la galère, deux par deux, un à chaque bord, les rangs serrés pour que tous tiennent dans la coque)
@@ -5957,6 +6717,7 @@ export class ExpeditionScene {
       // acclamations) passe avant le reste
       if (main && this.rowing) { this.seat(id, { x: rx, z: rz, y: y + seat, heading: heading + Math.PI, act: 'work' }, move); return; }
       const face = war ? (mon && !back ? Math.atan2(mon.x - rx, mon.z - rz) : heading + (i % 2 ? -1 : 1) * Math.PI / 2) : heading + (i ? Math.PI / 2 : 0);
+      if (main && this.rayCheer) { this.seat(id, { x: rx, z: rz, y: y + seat * WAR_STAND, heading: heading + (i % 2 ? -1 : 1) * Math.PI / 2, act: 'cheer' }, move); return; }
       if (main && this.crewAct) { this.seat(id, { x: rx, z: rz, y: y + seat * (this.crewAct === 'sit' ? 1 : WAR_STAND), heading: this.crewFace ?? face, act: this.crewAct }, move); return; }
       // (au combat, les hommes d'armes se dressent, harpon au poing, et frappent)
       this.seat(id, war && mon && !back ? { x: rx, z: rz, y: y + seat * WAR_STAND, heading: face, act: 'work' } : { x: rx, z: rz, y: y + seat, heading: face }, move);
@@ -5982,6 +6743,7 @@ export class ExpeditionScene {
       if (this.balloon && this.stepAeronaut(id, i, k, dt)) return;
       if (this.race && this.stepRacer(id, i, k)) return;
       if (this.games && this.stepAthlete(id, i, k, dt)) return;
+      if (this.dragon?.nest && this.stepTrapper(id, i, a, k, dt)) return;
       if (this.dragon && this.stepKnight(id, i, a, k, dt)) return;
       if (this.stagH && this.stepStagHunter(id, i, a, k, dt)) return;
       if (this.kind === 'spring' && this.stepBather(id, i, a, dt)) return;
@@ -6029,7 +6791,9 @@ export class ExpeditionScene {
   private stepBalloon(k: number, onSite: boolean) {
     const b = this.balloon!, w = this.world, o = b.obj, S = o.scale.x;
     const fill = k < B_FULL ? smooth(k / B_FULL) : k < B_OUT ? 1 : 1 - smooth(Math.min(1, (k - B_OUT) / (1 - B_OUT))) * 0.6;
-    b.env.scale.setScalar(Math.max(0.001, 0.12 + 0.88 * fill));
+    // (le deltaplane : on déplie l'aile au sol, puis elle reste ouverte)
+    if (b.glider) b.env.scale.set(Math.max(0.2, Math.min(1, fill * 1.5)), 1, 1);
+    else b.env.scale.setScalar(Math.max(0.001, 0.12 + 0.88 * fill));
     // u : le vol, du décollage (0) à l'atterrissage (1) ; elle monte, croise au loin en faisant un crochet, redescend
     const u = k <= B_LIFT ? 0 : k >= B_LAND ? 1 : (k - B_LIFT) / (B_LAND - B_LIFT);
     const up = u < 0.2 ? smooth(u / 0.2) : u > 0.8 ? 1 - smooth((u - 0.8) / 0.2) : 1;
@@ -6038,7 +6802,14 @@ export class ExpeditionScene {
     const out = Math.sin(u * Math.PI) * b.far, side = Math.sin(u * Math.PI * 2) * b.far * 0.35 + gust, dx = Math.sin(b.drift), dz = Math.cos(b.drift);
     const x = b.home[0] + dx * out + dz * side, z = b.home[1] + dz * out - dx * side;
     o.position.set(x, Math.max(w.surfaceAt(x, z), b.y0) + up * b.high + Math.sin(this.t * 0.7) * 0.05 * up, z);
-    o.rotation.set(Math.sin(this.t * 1.9) * 0.12 * g, b.drift + u * 2.2, Math.sin(this.t * 0.9) * 0.035 * up + Math.sin(this.t * 3.1) * 0.22 * g);
+    if (b.glider) {
+      // le deltaplane suit sa route : le nez dans le sens du vol, penché dans les virages, il pique un peu en descendant
+      const gl = b.glider, mx = x - gl.last[0], mz = z - gl.last[1];
+      let turn = 0;
+      if (Math.hypot(mx, mz) > 1e-4) { const h = Math.atan2(mx, mz); turn = wrapAngle(h - gl.heading); gl.heading += turn * 0.5; }
+      gl.last = [x, z];
+      o.rotation.set(u > 0.8 ? 0.1 : 0, gl.heading, Math.max(-0.5, Math.min(0.5, -turn * 25)) * up + Math.sin(this.t * 3.1) * 0.15 * g);
+    } else o.rotation.set(Math.sin(this.t * 1.9) * 0.12 * g, b.drift + u * 2.2, Math.sin(this.t * 0.9) * 0.035 * up + Math.sin(this.t * 3.1) * 0.22 * g);
     // le brûleur : il chauffe fort pour gonfler et monter, par bouffées en croisière, se tait pour redescendre
     const heat = !onSite ? 0.3 : k < B_LIFT ? 1.5 : u < 0.22 ? 1.8 : u < 0.75 ? (Math.sin(this.t * 1.7) > 0.2 ? 1.5 : 0.4) : k < B_LAND ? 0.3 : 0.001;
     b.burner.scale.setScalar(heat);
@@ -6049,9 +6820,11 @@ export class ExpeditionScene {
     b.ropes.forEach((l, i) => {
       l.visible = onSite && k < B_LIFT;
       if (!l.visible) return;
-      const ang = i * 1.57 + 0.6, lx = Math.cos(ang) * 0.06 * S, lz = Math.sin(ang) * 0.06 * S, [sx, sz] = b.stakes[i];
+      const ang = i * 1.57 + 0.6, [sx, sz] = b.stakes[i];
+      // (au deltaplane, les haubans partent des bouts d'aile, du nez et de la queue)
+      const [lx, ly, lz] = b.glider ? GLIDER_HOLD[i % 4] : [Math.cos(ang) * 0.06 * S, 0.085 * S, Math.sin(ang) * 0.06 * S];
       const pa = l.geometry.attributes.position as THREE.BufferAttribute;
-      pa.setXYZ(0, x + lx * cs + lz * sn, o.position.y + 0.085 * S, z - lx * sn + lz * cs);
+      pa.setXYZ(0, x + lx * cs + lz * sn, o.position.y + ly, z - lx * sn + lz * cs);
       pa.setXYZ(1, sx, w.surfaceAt(sx, sz) + 0.12, sz);
       pa.needsUpdate = true;
       l.geometry.computeBoundingSphere();
@@ -6059,6 +6832,7 @@ export class ExpeditionScene {
     // les aéronautes, debout de part et d'autre du brûleur ; ils saluent ceux d'en bas
     if (onSite) b.riders.forEach((id, r) => {
       if (k < B_IN || k >= B_OUT) return;
+      if (b.glider) { this.agents.ride(id, { x, z, y: o.position.y, heading: ry, act: null }); return; }
       const lx = (r ? -0.032 : 0.032) * S, lz = (r ? -0.022 : 0.022) * S;
       this.agents.ride(id, { x: x + lx * cs + lz * sn, z: z - lx * sn + lz * cs, y: o.position.y + 0.012 * S, heading: ry + (r ? Math.PI : 0) + 0.6, act: u > 0.05 && u < 0.95 && Math.floor(this.t / 2.5 + r) % 2 ? 'cheer' : null });
     });
@@ -6361,7 +7135,7 @@ export class ExpeditionScene {
     // le dragon juché sur une crête, la grotte au fond du ravin, la troupe sur le plateau)
     const hT = w.hAt(cx, cz), gap = (x: number, z: number, fx: number, fz: number) => Math.max(Math.abs(w.hAt(x, z) - hT), Math.abs(w.hAt(x + fx * 1.05, z + fz * 1.05) - hT));
     const e = w.outpostEntrance(Math.floor(cx), Math.floor(cz), 1);
-    if (e >= 0 && w.veg[e] === VEG_CAVE) {
+    if (e >= 0 && w.veg[e] === VEG_CAVE && !mahina()) {
       const x = e % N, z = Math.floor(e / N), ang = Math.atan2(cx - x - 0.5, cz - z - 0.5);
       mx = x + 0.5 + Math.sin(ang) * 0.6; mz = z + 0.5 + Math.cos(ang) * 0.6;
       const f = Math.atan2(cx - mx, cz - mz);
@@ -6389,15 +7163,17 @@ export class ExpeditionScene {
       if (best === Infinity) [mx, mz] = this.near(cx + ux * 0.9, cz + uz * 0.9, cx, cz);
     }
     const face = Math.atan2(cx - mx, cz - mz), fx = Math.sin(face), fz = Math.cos(face);
+    if (mahina()) { this.pouakaiAerie(a, cx, cz, mx, mz, face); return; }
     if (!real) this.put(caveMouthGeo(), mx, mz, face).scale.setScalar(1.7);
     // le trésor, à l'entrée de l'antre ; des os devant
-    const hoard = this.put(hoardGeo(), mx + fx * 0.7 - fz * 0.5, mz + fz * 0.7 + fx * 0.5, face);
+    const eagle = mahina(), hoard = this.put(eagle ? nestGeo() : hoardGeo(), mx + fx * 0.7 - fz * 0.5, mz + fz * 0.7 + fx * 0.5, face);
     hoard.scale.setScalar(1.6);
     for (let i = 0; i < 4; i++) { const [bx, bz] = this.near(mx + fx * (1.5 + i * 0.15) + fz * (i - 1.5) * 0.2, mz + fz * (0.6 + i * 0.15) - fx * (i - 1.5) * 0.2, cx, cz); this.put(pebbleGeo(), bx, bz, i).scale.set(1.4, 0.4, 0.4); }
     const smoke = a.c.variant === 'smoke';
     if (smoke) { const [sx, sz] = this.near(mx + fx * 0.85, mz + fz * 0.85, cx, cz); this.fireAt(sx, sz); this.emits.push({ x: sx, y: y(sx, sz) + 0.08, z: sz, kind: 'smoke', every: 0.15, t: 0 }); }
     // le dragon, couché en travers de l'entrée, tête vers l'équipe (enfumé : encore dans le noir de la grotte)
-    const actor = makeBeast('dragon', Math.floor(Math.abs(cx * 7 + cz * 3)) % 3, 1.5);
+    // (dans une partie mahina, le Pouākai : il dort dans son aire, rugit en criant ailes ouvertes, fond sur la troupe, s'envole)
+    const actor = makeBeast(eagle ? 'pouakai' : 'dragon', Math.floor(Math.abs(cx * 7 + cz * 3)) % 3, eagle ? POUAKAI_SCALE : 1.5);
     const hx = mx + fx * (smoke ? 0.3 : 1.05), hz = mz + fz * (smoke ? 0.3 : 1.05);
     actor.root.position.set(hx, y(hx, hz), hz);
     actor.root.rotation.order = 'YXZ';
@@ -6407,7 +7183,179 @@ export class ExpeditionScene {
     play(actor, ['Sleep'], 0);
     this.lit = true;
     this.focus = [(cx + mx) / 2, (cz + mz) / 2];
-    this.dragon = { actor, x: hx, z: hz, heading: face, lift: 0, act: 'sleep', actT: 0, roll: 0, mouth: [mx, mz], face, home: [mx + fx * 1.05, mz + fz * 1.05], hoard, smoke, hits: 0, ended: false, next: 0 };
+    this.dragon = { actor, x: hx, z: hz, heading: face, lift: 0, act: 'sleep', actT: 0, roll: 0, mouth: [mx, mz], face, home: [mx + fx * 1.05, mz + fz * 1.05], hoard, smoke, hits: 0, ended: false, next: 0, eagle };
+  }
+
+  /**
+   * L'aire du Pouākai (12 déc. 2026, à la place de la grotte du dragon) : un piton de basalte, son nid de branches, d'os de moa
+   * et de plumes sur la corniche, l'oiseau qui y dort. Devant, entre l'aire et la troupe, le treillis du piège de la légende de
+   * Hau-o-Tawera, et la place de l'appât, à découvert
+   */
+  private pouakaiAerie(a: ActiveExpedition, cx: number, cz: number, mx: number, mz: number, face: number) {
+    const w = this.world, fx = Math.sin(face), fz = Math.cos(face), gy = w.surfaceAt(mx, mz);
+    this.put(aerieGeo(), mx, mz, face).scale.setScalar(AERIE);
+    const ledge: [number, number] = [mx + fx * 0.07, mz + fz * 0.07];
+    const hoard = this.put(nestGeo(), ledge[0], ledge[1], face);
+    hoard.position.y = gy + LEDGE_Y;
+    hoard.scale.setScalar(2.1);
+    const [lx, lz] = this.near(mx + fx * 1.75, mz + fz * 1.75, cx, cz), lattice = this.put(latticeGeo(), lx, lz, face);
+    lattice.scale.setScalar(NET);
+    const [bx, bz] = this.near(lx + fx * 0.75, lz + fz * 0.75, cx, cz);
+    // l'enfumer : un feu d'herbes humides au pied de la falaise, dont la fumée monte vers le nid
+    if (a.c.variant === 'smoke') { const [sx, sz] = this.near(mx + fx * 1.05, mz + fz * 1.05, cx, cz); this.fireAt(sx, sz); this.emits.push({ x: sx, y: w.surfaceAt(sx, sz) + 0.08, z: sz, kind: 'smoke', every: 0.15, t: 0 }); }
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.22, 10).rotateX(-Math.PI / 2), SHADOW);
+    shadow.visible = false; shadow.renderOrder = 2;
+    this.group.add(shadow); this.props.push(shadow);
+    const actor = makeBeast('pouakai', Math.floor(Math.abs(cx * 7 + cz * 3)) % 3, POUAKAI_SCALE);
+    // la lance qu'il emporte s'il s'échappe, dans ses serres
+    const spear = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.34, 4).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x7a5a3a, flatShading: true }));
+    spear.position.set(0, 0.03, 0.02); spear.visible = false;
+    actor.root.add(spear);
+    actor.root.position.set(ledge[0], gy + LEDGE_Y, ledge[1]);
+    actor.root.rotation.order = 'YXZ';
+    actor.root.rotation.y = face;
+    this.group.add(actor.root); this.props.push(actor.root);
+    play(actor, ['Sleep'], 0);
+    this.lit = true;
+    this.focus = [(cx + mx) / 2, (cz + mz) / 2];
+    this.dragon = { actor, x: ledge[0], z: ledge[1], heading: face, lift: LEDGE_Y, act: 'sleep', actT: 0, roll: 0, mouth: [mx, mz], face, home: [lx, lz], hoard, smoke: a.c.variant === 'smoke', hits: 0, ended: false, next: 0, eagle: true, eagleAct: 'perch', nest: { ledge, lattice, at: [lx, lz], bait: [bx, bz], shadow, spear, torn: 0 } };
+  }
+
+  /** Le Pouākai change de geste */
+  private eagleDo(d: DragonLair, act: NonNullable<DragonLair['eagleAct']>, clip: string[]) { d.eagleAct = act; d.actT = 0; play(d.actor, clip, 0.25); }
+
+  /**
+   * Le Pouākai, selon l'avancement du combat : il dort sur son nid ; l'équipe approche, il se dresse en criant, ailes ouvertes ;
+   * puis il tourne haut au-dessus du piège, voit l'appât et pique sur lui, son ombre grandissant au sol ; ses serres se prennent
+   * dans le treillis, il s'y débat sous les lances des guerriers cachés dessous, s'en arrache et remonte. L'issue tombée : pris,
+   * il s'effondre sur le treillis ; manqué, il l'arrache, qui part de travers, et rentre à son nid, une lance dans les serres
+   */
+  private stepPouakai(dt: number, a: ActiveExpedition, k: number) {
+    const d = this.dragon!, n = d.nest!, w = this.world, over = a.phase === 'back' || a.phase === 'home';
+    const fate = a.fate ?? (over ? a.ok : undefined), gy = (x: number, z: number) => w.surfaceAt(x, z);
+    const [lx, lz] = n.at, [bx, bz] = n.bait, team = this.teamAt(a);
+    d.actT += dt;
+    const turn = (to: number, rate: number) => { d.heading += Math.max(-dt * rate, Math.min(dt * rate, ((to - d.heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI)); };
+    if (fate !== undefined && !d.ended) {
+      d.ended = true;
+      // la dernière volée : toutes les lances d'un coup
+      const at = new THREE.Vector3(d.x, gy(d.x, d.z) + d.lift + 0.15, d.z);
+      for (const p of this.agents.partyPositions(a.party)) this.fire(new THREE.Vector3(p[0], gy(p[0], p[1]) + 0.12, p[1]), at, () => this.combat?.puff(at.x, at.y, at.z, 6));
+      // l'issue tombe quand elle tombe : pas encore pris, il pique d'abord dans le treillis, et c'est là qu'il meurt ou l'arrache
+      n.fate = fate;
+      if (d.eagleAct === 'snared') this.eagleDo(d, fate ? 'dead' : 'tear', [fate ? 'Death' : 'Attack']);
+      else if (d.eagleAct !== 'dive') { d.act = 'fly'; this.eagleDo(d, 'dive', ['Attack']); }
+    }
+    const act = d.eagleAct;
+    if (act === 'perch') {
+      d.x = n.ledge[0]; d.z = n.ledge[1]; d.lift = LEDGE_Y;
+      if (d.act === 'sleep' && k >= (d.smoke ? 0.2 : 0.12) && a.phase === 'work') { d.act = 'roar'; d.actT = 0; play(d.actor, ['Idle_2', 'Idle'], 0.25); }
+      if (d.act === 'roar') { turn(Math.atan2(team[0] - d.x, team[1] - d.z), 2); if (d.actT > 3) { d.act = 'fly'; this.eagleDo(d, 'circle', ['Fly']); } }
+    } else if (act === 'circle') {
+      // il tourne haut au-dessus du piège, en cercles larges
+      const u = Math.min(1, d.actT / 1.5), ang = this.t * 0.6, r = 1.05;
+      const tx = lx + Math.sin(ang) * r, tz = lz + Math.cos(ang) * r;
+      d.x += (tx - d.x) * Math.min(1, dt * (1 + u * 2)); d.z += (tz - d.z) * Math.min(1, dt * (1 + u * 2));
+      d.lift += (1.15 - d.lift) * Math.min(1, dt * 1.5);
+      d.heading = ang + Math.PI / 2;
+      if (d.actT > 5 + (d.next % 1) * 2) this.eagleDo(d, 'dive', ['Attack']);
+    } else if (act === 'dive') {
+      // le piqué sur l'appât : il fond en biais, ailes à demi repliées, et finit sur le treillis
+      const u = Math.min(1, d.actT / 1.3), e = u * u, tx = lx + (bx - lx) * 0.35, tz = lz + (bz - lz) * 0.35;
+      d.x += (tx - d.x) * Math.min(1, dt * (2 + e * 6)); d.z += (tz - d.z) * Math.min(1, dt * (2 + e * 6));
+      d.lift = 1.15 + (NET_Y + 0.04 - 1.15) * e;
+      turn(Math.atan2(bx - d.x, bz - d.z), 4);
+      d.actor.root.rotation.x = 0.5 * Math.sin(u * Math.PI);
+      if (u >= 1) {
+        if (n.fate === undefined) this.eagleDo(d, 'snared', ['Hit']);
+        else this.eagleDo(d, n.fate ? 'dead' : 'tear', [n.fate ? 'Death' : 'Attack']);
+        for (let i = 0; i < 6; i++) this.puffAt(lx + (Math.random() - 0.5) * 0.7, gy(lx, lz) + NET_Y + 0.05, lz + (Math.random() - 0.5) * 0.4, 'puff');
+      }
+    } else if (act === 'snared') {
+      // les serres prises dans le treillis : il se débat, ailes battantes, les fougères volent
+      d.lift = NET_Y + 0.04 + Math.abs(Math.sin(this.t * 6)) * 0.04;
+      if (Math.floor(d.actT / 0.7) !== Math.floor((d.actT - dt) / 0.7)) play(d.actor, [Math.floor(d.actT / 0.7) % 2 ? 'Attack' : 'Hit'], 0.15);
+      if (Math.random() < dt * 6) this.puffAt(d.x + (Math.random() - 0.5) * 0.5, gy(d.x, d.z) + NET_Y + 0.04, d.z + (Math.random() - 0.5) * 0.4, 'puff', (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3);
+      n.lattice.rotation.z = Math.sin(this.t * 9) * 0.02;
+      if (d.actT > 4) { d.next += 0.37; n.lattice.rotation.z = 0; this.eagleDo(d, 'circle', ['Fly']); }
+    } else if (act === 'tear') {
+      // manqué : il arrache le treillis, qui part de travers ; puis il remonte, une lance dans les serres
+      d.lift = NET_Y + 0.06 + Math.abs(Math.sin(this.t * 7)) * 0.05;
+      n.torn = Math.min(1, n.torn + dt * 0.8);
+      n.lattice.rotation.z = 0.32 * n.torn; n.lattice.rotation.x = -0.12 * n.torn;
+      if (Math.random() < dt * 8) this.puffAt(d.x + (Math.random() - 0.5) * 0.6, gy(d.x, d.z) + NET_Y, d.z + (Math.random() - 0.5) * 0.5, 'puff', (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4);
+      if (d.actT > 1.8) { n.spear.visible = true; this.eagleDo(d, 'home', ['Fly']); }
+    } else if (act === 'home') {
+      // il rentre à son nid par le haut, et s'y pose en criant
+      const u = Math.min(1, d.actT / 3.5), [hx, hz] = n.ledge;
+      d.x += (hx - d.x) * Math.min(1, dt * 1.2); d.z += (hz - d.z) * Math.min(1, dt * 1.2);
+      d.lift = NET_Y + (LEDGE_Y - NET_Y) * u + Math.sin(u * Math.PI) * 0.6;
+      d.heading = Math.atan2(hx - d.x, hz - d.z) || d.heading;
+      if (u >= 1) { d.x = hx; d.z = hz; d.lift = LEDGE_Y; d.heading = d.face; d.act = 'flee'; this.eagleDo(d, 'perch', ['Idle_2', 'Idle']); }
+    } else if (act === 'dead') {
+      // pris : il s'effondre sur le treillis qui ploie (son animation de mort le couche sur le flanc)
+      d.lift = Math.max(NET_Y, d.lift - dt * 1.5);
+      n.lattice.position.y = gy(lx, lz) - 0.04 * smooth(Math.min(1, d.actT / 1.5));
+      if (d.actT > 1.2 && d.actT - dt <= 1.2) for (let i = 0; i < 5; i++) this.puffAt(d.x + (Math.random() - 0.5) * 0.6, gy(d.x, d.z) + 0.05, d.z + (Math.random() - 0.5) * 0.6);
+    }
+    if (act !== 'dive') d.actor.root.rotation.x = 0;
+    // son ombre au sol quand il vole : petite tout là-haut, large quand il fond sur la troupe
+    const flying = act === 'circle' || act === 'dive' || act === 'home';
+    n.shadow.visible = flying;
+    if (flying) { const h = Math.min(1, d.lift / 1.2); n.shadow.position.set(d.x, gy(d.x, d.z) + 0.03, d.z); n.shadow.scale.setScalar(1.4 - h * 0.7); }
+    const o = d.actor.root;
+    o.position.set(d.x, gy(d.x, d.z) + d.lift, d.z);
+    o.rotation.y = d.heading; o.rotation.z = d.roll;
+    d.actor.mixer.update(dt);
+    this.focus = [(team[0] + lx) / 2, (team[1] + lz) / 2];
+  }
+
+  /**
+   * Un guerrier au piège du Pouākai : on approche ; le combat venu, l'appât (le premier) se tient à découvert devant le treillis
+   * et agite les bras, les autres se glissent dessous, accroupis. L'oiseau pris dans le treillis, ils le frappent de leurs lances
+   * par en dessous. Pris : tous autour de lui, bras levés ; manqué : on recule
+   */
+  private stepTrapper(id: number, i: number, a: ActiveExpedition, k: number, dt: number) {
+    const d = this.dragon!, n = d.nest!, w = this.world, cnt = a.party.length, [lx, lz] = n.at, f = d.face;
+    const fate = a.fate, phase = fate === true ? 'loot' : fate === false ? 'back' : k < 0.12 ? 'near' : 'fight';
+    if (this.stage.get(id) !== phase) {
+      this.stage.set(id, phase);
+      let tx: number, tz: number, look: number | null;
+      if (phase === 'near') { const ang = f + (i - (cnt - 1) / 2) * 0.35; [tx, tz] = this.near(lx + Math.sin(ang) * 1.6, lz + Math.cos(ang) * 1.6, a.dest[0], a.dest[1]); look = Math.atan2(lx - tx, lz - tz); }
+      else if (phase === 'fight' && i === 0) { [tx, tz] = n.bait; look = f + Math.PI; }
+      else if (phase === 'fight') {
+        // sous le treillis, en deux rangs
+        const j = i - 1, cols = Math.max(1, Math.ceil((cnt - 1) / 2)), u = cols > 1 ? (j % cols) / (cols - 1) - 0.5 : 0, v = Math.floor(j / cols) ? 0.17 : -0.17;
+        tx = lx + Math.cos(f) * u * 0.95 + Math.sin(f) * v; tz = lz - Math.sin(f) * u * 0.95 + Math.cos(f) * v; look = f;
+      } else if (phase === 'loot') {
+        // autour du treillis, où il est tombé
+        const ang = f + i * 1.3, [ox, oz] = [lx + (n.bait[0] - lx) * 0.35, lz + (n.bait[1] - lz) * 0.35];
+        [tx, tz] = this.near(ox + Math.sin(ang) * 0.75, oz + Math.cos(ang) * 0.75, a.dest[0], a.dest[1]); look = Math.atan2(ox - tx, oz - tz);
+      }
+      else { const ang = f + (i - (cnt - 1) / 2) * 0.4; [tx, tz] = this.near(lx + Math.sin(ang) * 2, lz + Math.cos(ang) * 2, a.dest[0], a.dest[1]); look = null; }
+      this.agents.memberGo(id, tx, tz, look);
+      this.goal.set(id, 1);
+    }
+    if (this.goal.get(id) && this.agents.memberDone(id)) {
+      this.goal.delete(id);
+      this.agents.partyAct([id], phase === 'loot' ? 'cheer' : phase === 'back' ? 'stroll' : phase === 'near' ? null : i === 0 ? 'cheer' : 'sit');
+    }
+    // l'oiseau pris dans le treillis : ceux d'en dessous frappent, chacun à son tour
+    if (phase === 'fight' && i > 0 && !this.goal.get(id)) {
+      const snared = d.eagleAct === 'snared';
+      this.agents.partyAct([id], snared ? 'work' : 'sit');
+      let t = (this.spearT.get(id) ?? 0.4 + i * 0.5) - dt;
+      if (snared && t <= 0) {
+        t = 1.4 + Math.random();
+        const p = this.agents.partyPositions([id])[0];
+        if (p) {
+          const to = new THREE.Vector3(d.x + (Math.random() - 0.5) * 0.2, w.surfaceAt(d.x, d.z) + d.lift + 0.12, d.z + (Math.random() - 0.5) * 0.2);
+          this.fire(new THREE.Vector3(p[0], w.surfaceAt(p[0], p[1]) + 0.12, p[1]), to, () => { this.combat?.puff(to.x, to.y, to.z, 4); d.hits++; });
+        }
+      }
+      this.spearT.set(id, t);
+    }
+    return true;
   }
 
   /** Où est la gueule du dragon, dans le monde (pour son souffle de feu) */
@@ -6458,7 +7406,10 @@ export class ExpeditionScene {
     } else if (d.act === 'breath') {
       // le souffle : des braises et de la fumée jaillissent de la gueule vers la troupe
       d.heading += Math.max(-dt, Math.min(dt, ((toTeam - d.heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI));
-      if (d.actT > 0.4 && d.actT < 2.4) {
+      if (d.eagle && d.actT > 0.2 && d.actT < 2.4) {
+        // le Pouākai bat des ailes face à la troupe : la poussière vole devant lui, quelques plumes s'envolent
+        if (Math.random() < dt * 10) { const r = 0.25 + Math.random() * 0.7, h = d.heading + (Math.random() - 0.5) * 0.9; this.puffAt(d.x + Math.sin(h) * r, w.surfaceAt(d.x, d.z) + 0.03, d.z + Math.cos(h) * r, 'puff', Math.sin(h) * 0.25, Math.cos(h) * 0.25); }
+      } else if (d.actT > 0.4 && d.actT < 2.4) {
         const m = this.dragonMouth(d);
         for (let i = 0; i < 2; i++) {
           if (Math.random() > dt * 30) continue;

@@ -14,6 +14,7 @@ import { goldNeed, goldSince, tradeOpen } from './trade';
 import { archipelagoOn, canExpand } from '../world/expand';
 import { CHOICE_LABEL, CROSSROADS_AGE, crossroadsMet, hellWay, worldWay } from './crossroads';
 import { chapterItem, isChapterLabel, stepNow } from './saga';
+import { pirateTale } from './tale';
 import { stepTitle as sagaStepTitle } from './diploRoad';
 import { SEEDS_PERK, SEEDS_FIELDS } from './isleMissions';
 import { guardReach, perkFood, perkJoy } from './legacy';
@@ -504,6 +505,7 @@ export class Sim {
         this.messageConflict = true;
         if (!w.diplo.path) return tr('Pour l’âge suivant : choisissez la paix ou la guerre dans le conflit des deux îles (cliquez ici).');
         const now = stepNow(w, this.age, { count: (k) => this.counts[k] ?? 0 });
+        if (pirateTale()) return now ? tr('Pour l’âge suivant : le chapitre de la guerre contre les Écumeurs, étape « {step} » (cliquez ici).', { step: sagaStepTitle(now.id, w.diplo) }) : tr('Pour l’âge suivant : le chapitre de la guerre contre les Écumeurs (cliquez ici).');
         return now ? tr('Pour l’âge suivant : le chapitre du conflit des deux îles, étape « {step} » (cliquez ici).', { step: sagaStepTitle(now.id, w.diplo) }) : tr('Pour l’âge suivant : le chapitre du conflit des deux îles (cliquez ici).');
       }
       if (miss?.mission) {

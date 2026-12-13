@@ -2,6 +2,7 @@ import type { World } from '../world/world';
 import type { HellZoneInfo } from '../world/hell';
 import type { People } from '../world/archipelago';
 import { townPlans, TownPlan, casemateSpots } from '../world/rivalTown';
+import { lairTown } from '../world/lairTown';
 import { CombatMap, Hell, HellUnit, HellBuilding, DemonKind, UnitStats } from './hell';
 import { BALANCE_EASY, BALANCE_NORMAL, powerOf } from './hellBalance';
 import { troopStats, TroopKind } from './army';
@@ -18,7 +19,8 @@ import { FORGE_DMG } from './concession';
  * au moment de bascule le gros de l'allié débarque en renfort. Enfin l'assaut du palais et de son chef : quand il tombe, la
  * ville se rend. Entre les phases, deux choix tactiques. Même moteur de combat que l'île du portail et les Enfers (`Hell`),
  * sur une carte taillée autour de la ville rivale (`RivalMap`). Simulation pure : la vue (`BattleLayer`) la montre, le joueur
- * commande ses troupes ; l'allié est piloté par l'ordinateur ; sans ordre, nos troupes marchent sur l'objectif en cours
+ * commande ses troupes ; l'allié est piloté par l'ordinateur ; sans ordre, nos troupes tiennent leur place (elles ne
+ * marchent d'elles-mêmes que sur les assaillants du camp)
  */
 
 /**
@@ -129,7 +131,7 @@ export class RivalMap implements CombatMap {
   block: Uint8Array;
 
   constructor(world: World, readonly plan: TownPlan) {
-    const p = plan.points, pts: [number, number][] = [p.plage, p.port, p.palais, ...p.remparts];
+    const p = plan.points, pts: [number, number][] = [p.plage, p.port, p.palais, ...p.remparts, ...(p.tour ? [p.tour] : [])];
     const x0 = Math.floor(Math.min(...pts.map((q) => q[0])) - MARGIN), z0 = Math.floor(Math.min(...pts.map((q) => q[1])) - MARGIN);
     const x1 = Math.ceil(Math.max(...pts.map((q) => q[0])) + MARGIN), z1 = Math.ceil(Math.max(...pts.map((q) => q[1])) + MARGIN);
     this.ox = Math.max(0, x0); this.oz = Math.max(0, z0);
@@ -376,6 +378,20 @@ export function foeOf(kind: 'soldier' | 'archer', age: number): UnitStats {
   return { ...base, hp, dmg };
 }
 
+/**
+ * Les chars de l'armée moderne (retour de l'auteur du 12 déc. 2026 : rien que des tireurs d'élite et des bazookas contre la
+ * ville pirate). Dès `TANK_AGE`, des chars s'ajoutent à l'armée : un pour `TANK_SHARE` fantassins (nos cavaliers de l'âge :
+ * le char, puis le char antigrav). En plus des hommes et non à leur place : un char pèse moins qu'un bazooka (vie plus haute,
+ * coups plus faibles), un échange affaiblissait l'armée (la bataille des deux îles se perdait). Les chars passent en tête : ils
+ * débarquent avec la première barque
+ */
+export const TANK_AGE = 4, TANK_SHARE = 8;
+export function withTanks(troops: TroopKind[], age: number): TroopKind[] {
+  if (age < TANK_AGE || troops.includes('cavalry')) return troops;
+  const n = Math.round(troops.filter((k) => k === 'knight' || k === 'soldier').length / TANK_SHARE);
+  return n ? [...Array(n).fill('cavalry' as TroopKind), ...troops] : troops;
+}
+
 /** L'armée débarquée : ses sortes, selon l'âge (le chevalier remplace le soldat dès qu'il existe) */
 export function armyOf(age: number): TroopKind[] {
   const melee: TroopKind = age >= 2 ? 'knight' : 'soldier';
@@ -508,7 +524,9 @@ export class RivalBattle {
     troops = [...troops, ...Array(Math.max(0, Math.floor(boons.ours))).fill(age >= 2 ? 'knight' : 'soldier')];
     // (le coup de main : une part de nos hommes seulement, par le col, de nuit)
     if (epic && this.scheme === 'raid') troops = troops.filter((_, i) => Math.floor((i + 1) * RAID_SHARE) > Math.floor(i * RAID_SHARE) || i === 0);
-    const town = townPlans(world).find((p) => p.people === rival);
+    troops = withTanks(troops, age);
+    // (l'île des pirates : le repaire de Coque-Noire tient lieu de ville, `world/lairTown.ts`)
+    const town = townPlans(world).find((p) => p.people === rival) ?? lairTown(world, rival);
     if (!town) throw new Error('pas de ville rivale');
     // (le débarquement se fait sur la plage de la tête de pont, la zone de l'île tournée vers notre île, et le camp s'y pose :
     // décision de l'auteur, 24 nov. 2026 ; la carte de bataille l'englobe)
@@ -533,11 +551,13 @@ export class RivalBattle {
     // (la tour du rempart : le sommet des remparts le plus proche de la plage, hors de la porte ; on la prend du dehors)
     // (la plage de la ville, celle d'avant la tête de pont : la tour reste la même, face à la mer)
     const old = this.map.local(town.points.plage);
-    const corner = pts.remparts.map((q) => this.map.local(q)).filter((q) => Math.hypot(q[0] - gate[0], q[1] - gate[1]) > 5)
+    const corner = pts.tour ? this.map.local(pts.tour) : pts.remparts.map((q) => this.map.local(q)).filter((q) => Math.hypot(q[0] - gate[0], q[1] - gate[1]) > 5)
       .sort((a, b) => Math.hypot(a[0] - old[0], a[1] - old[1]) - Math.hypot(b[0] - old[0], b[1] - old[1]))[0] ?? gate;
     // (le passage de la tête de pont vers la ville : le col, la langue de terre ; sans zone, à mi-chemin de la plage et de la porte)
     const pass = zone ? this.map.local([zone.gate[0], zone.gate[1]]) : [(beach[0] + gate[0]) / 2, (beach[1] + gate[1]) / 2] as [number, number];
-    this.goalAt = { plage: plageAt, port: snapOut(this.map.local(pts.port)), tour: snapOut(this.toward(corner, old, 2.4)), remparts: inside, palais: snap(this.map.local(pts.palais)), camp: plageAt, passage: snapOut(this.toward(pass, gate, 2)) };
+    // (le port : la terre atteignable la plus proche de ses pilotis, même loin, sinon ses défenseurs restaient hors d'atteinte sur
+    // l'île des pirates réduite, retour de l'auteur du 12 déc. 2026)
+    this.goalAt = { plage: plageAt, port: this.map.snap(this.map.local(pts.port), out, 40), tour: snapOut(this.toward(corner, old, 2.4)), remparts: inside, palais: snap(this.map.local(pts.palais)), camp: plageAt, passage: snapOut(this.toward(pass, gate, 2)) };
     this.outside = snapOut(this.toward(gate, beach, 2.5));
     this.sea = this.toward(this.map.local(pts.port), this.map.local([plan.x, plan.z]), -6);
     // (la seconde plage : la terre qu'on atteint du dehors la plus proche de la plage de la ville ; trop loin, l'allié débarque avec nous)
@@ -752,11 +772,14 @@ export class RivalBattle {
   get queued() { return this.waiting_.length; }
 
   /** Un groupe ennemi qui charge (contre-attaque, vague de renfort) : il fond sur nos troupes, d'où qu'il parte */
-  private charge(name: string, [s, a]: readonly [number, number], at: [number, number]) {
+  private charge(name: string, [s, a]: readonly [number, number], at: [number, number], to?: [number, number]) {
     const ids = this.foes.get(name) ?? [];
     this.foeStats(s, a).forEach((d, i) => {
       const [x, z] = this.spot(at[0] + (i % 3) * 0.6, at[1] + Math.floor(i / 3) * 0.6, name === 'contre');
-      ids.push(this.sim.addRaider(d.kind as unknown as DemonKind, d.stats, x, z).id);
+      const u = this.sim.addRaider(d.kind as unknown as DemonKind, d.stats, x, z);
+      // (`to` : ils marchent sur ce point en combattant, au lieu d'attendre qu'on passe à leur portée)
+      if (to) u.order = { kind: 'attack', x: to[0], z: to[1] };
+      ids.push(u.id);
     });
     this.foes.set(name, ids);
   }
@@ -814,7 +837,9 @@ export class RivalBattle {
 
   /**
    * Un pas de bataille. Les choix en attente suspendent tout (`pick` : les tests prennent le premier choix ; le jeu attend
-   * celui du joueur). Puis : les ordres de l'ordinateur (l'allié marche toujours sur l'objectif ; nos troupes sans ordre aussi), les
+   * celui du joueur). Puis : les ordres de l'ordinateur (l'allié marche toujours sur l'objectif ; nos troupes sans ordre aussi
+   * avec `auto`, le joueur qu'on simule dans les tests ; en jeu, `auto` est faux : sans ordre, elles tiennent leur place et ne
+   * marchent que sur les assaillants du camp), les
    * moments de la bataille (contre-attaque, vagues, renfort allié, bombardement, cri du chef), le combat, les objectifs, l'issue
    */
   step(dt: number, auto = true, pick = auto) {
@@ -822,6 +847,8 @@ export class RivalBattle {
     if (this.waiting) { if (pick) this.choose(this.waiting === 1 ? TACTICS1[0] : this.waiting === 2 ? TACTICS2[0] : this.autoTactic3()); else return; }
     this.t += dt; this.phaseT += dt;
     const g = this.current;
+    // le joueur a donné un ordre à l'une de nos troupes (l'ordinateur n'en donne qu'à l'allié, et aux nôtres seulement avec `auto`)
+    if (!auto && !this.ordered && this.troops().some((u) => u.order)) this.ordered = true;
     this.moments(dt);
     if (this.kind === 'epic') this.epicMoments(dt);
     // en tenue (bombardement, regroupement, le siège) : on tient la plage ou le port, sans avancer
@@ -829,7 +856,13 @@ export class RivalBattle {
       const wall = g === 'remparts' && this.gate && !this.gate.down && this.tactic1 !== 'climb' ? this.gate : g === 'tour' && this.tower && !this.tower.down ? this.tower : null;
       // (la défense du camp : on marche sur l'assaillant le plus proche du camp ; sans cela, des tireurs abattaient le camp de loin)
       const raider = g === 'camp' ? this.enemies('raid').sort((p, q) => this.fromCamp(p) - this.fromCamp(q))[0] : undefined;
-      const target = wall ? null : raider ? [raider.x, raider.z] as [number, number] : this.goalAt[g];
+      let target = wall ? null : raider ? [raider.x, raider.z] as [number, number] : this.goalAt[g];
+      // (l'avant-poste : déjà sur place, des défenseurs encore debout hors de vue, on va chercher le plus proche, sinon on attendait
+      // là jusqu'à la fin, sur l'île des pirates réduite, retour de l'auteur du 12 déc. 2026)
+      if (target && !raider && (this.kind === 'port' || this.kind === 'tour') && g === this.kind && [...this.troops(), ...this.allied()].some((u) => Math.hypot(u.x - target![0], u.z - target![1]) < TAKE_R)) {
+        const s = this.straggler();
+        if (s && Math.hypot(s.x - target[0], s.z - target[1]) > TAKE_R * 2) target = [s.x, s.z];
+      }
       const [gx, gz] = target ?? [wall!.site.x, wall!.site.z];
       const go = (us: HellUnit[]) => {
         const idle = us.filter((u) => !u.order && u.target === null);
@@ -848,7 +881,9 @@ export class RivalBattle {
         } else this.sim.order(idle.map((u) => u.id), { kind: 'attack', x: gx, z: gz });
       };
       go(this.allied());
-      if (auto && this.allyFirst <= 0) go(this.troops());
+      // (en jeu, sans ordre, nos troupes tiennent leur place et se défendent : elles gagnaient l'assaut du port sans un clic,
+      // retour de l'auteur du 12 déc. 2026. Le camp attaqué reste à défendre de soi-même)
+      if ((auto || raider) && this.allyFirst <= 0) go(this.troops());
     }
     this.sim.step(dt);
     if (this.gate && this.gate.down && !this.gateSaid) { this.gateSaid = true; this.news.push({ type: 'gate' }); }
@@ -859,7 +894,7 @@ export class RivalBattle {
     // l'objectif : ses défenseurs tombés, et l'un des nôtres (ou de l'allié) sur place ; la tour abattue ; la sortie toute venue
     const help = this.kind !== 'port' && this.kind !== 'tour' || this.helped >= OUTPOST_HELP_T.length;
     const ready = help && !(this.kind === 'epic' && this.waiting_.some((w) => w.name !== 'ally')) && (g === 'plage' || g === 'passage' ? this.countered : g === 'tour' ? !!this.tower?.down : g === 'camp' ? this.raidsSent >= RAID_WAVES : true);
-    if (g && ready && !this.defenders(g).length) {
+    if (g && ready && !this.defenders(g).length && (auto || this.ordered || (this.kind !== 'port' && this.kind !== 'tour'))) {
       const [gx, gz] = this.goalAt[g], near = [...this.troops(), ...this.allied()].some((u) => Math.hypot(u.x - gx, u.z - gz) < TAKE_R);
       if (near || g === 'camp' || (g === 'remparts' && this.gate?.down)) this.take(g, auto);
     }
@@ -868,6 +903,8 @@ export class RivalBattle {
     const landing = this.boats.length > 0 || !this.allyLanded || (!this.relief && this.plan.includes('remparts') && this.current !== 'plage');
     if ((!this.troops().length && !this.allied().length && !landing) || this.t >= BATTLE_LIMIT) this.end('lost');
   }
+  /** le joueur a envoyé ses troupes au moins une fois : sans cela, l'avant-poste (le port, la tour) ne tombe pas, l'allié et la sortie rivale ne suffisent pas (retour de l'auteur n° 10) */
+  private ordered = false;
   private gateSaid = false;
   /** l'avant-poste a appelé la ville à l'aide */
   private helped = 0;
@@ -918,7 +955,8 @@ export class RivalBattle {
     }
     if ((this.kind === 'port' || this.kind === 'tour') && g === this.kind && this.near >= 0 && this.helped < OUTPOST_HELP_T.length && this.t >= this.near + OUTPOST_HELP_T[this.helped]) {
       this.helped++;
-      this.charge(g, OUTPOST_HELP, this.outside);
+      // (vers l'avant-poste : sur l'île des pirates réduite, la porte est hors de vue du port, le renfort y restait planté)
+      this.charge(g, OUTPOST_HELP, this.outside, this.goalAt[g]);
       this.news.push({ type: 'counter', x: this.outside[0], z: this.outside[1] });
     }
     // la sortie rivale contre le camp : des vagues qui sortent de la porte (plus fortes à chaque sortie, à chaque avant-poste tenu)

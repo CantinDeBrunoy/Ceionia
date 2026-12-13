@@ -9,6 +9,10 @@ L'école (`school`) et le laboratoire (`lab`, et l'institut de recherche `resear
 
 Demande de l'auteur (10 déc. 2026) : des bâtiments qui changent la partie, comme la gare. Sa règle : **que du bonus**. Sans recherche, le village joue exactement comme avant : chaque bonus vaut ×1 ou +0 tant qu'on ne l'a pas, et ne fait que multiplier vers le mieux ce qui existe déjà. Liste et durées validées par l'auteur le même jour.
 
+**Signe de l'école** (`src/render/models/schoolSign.ts`, ajouté par `getModel` à tout modèle `school`) : un clocheton de l'âge d'un bleu sourd avec un petit pennon au livre, au coin du fond (préhistoire : un poteau peint, Mahina : un poteau sculpté). Il distingue l'école des autres bâtiments sans crier : l'auteur a trouvé une première version, plus haute et plus vive, « trop voyante ». Une retouche d'un modèle d'école garde ce signe.
+
+Un petit chapitre du tutoriel (`school`, voir [tutoriel.md](tutoriel.md)) guide la pose de la première école : fiche, « Choisir une recherche », ce que donne une recherche.
+
 ## Règles du jeu
 **Les recherches** (`RESEARCHES`) :
 

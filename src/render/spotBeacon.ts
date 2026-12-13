@@ -47,6 +47,13 @@ export class SpotBeacon {
 
   hide() { this.group.visible = false; }
 
+  /** Le pied de la balise et la hauteur de son icône, ou null si elle est cachée (un clic sur l'icône vaut un clic à son pied) */
+  at() {
+    if (!this.group.visible) return null;
+    const p = this.group.position;
+    return { x: p.x, y: p.y, z: p.z, pinY: p.y + this.pin.position.y };
+  }
+
   update(dt: number) {
     if (!this.group.visible) return;
     this.t += dt;

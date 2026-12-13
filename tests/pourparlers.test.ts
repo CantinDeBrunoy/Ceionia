@@ -15,6 +15,7 @@ import { Expeditions } from '../src/sim/expeditions';
 import { Agents } from '../src/sim/agents';
 import { ExpeditionView } from '../src/render/expeditionView';
 import { townPlans } from '../src/world/rivalTown';
+import { portAuLarge } from './portAuLarge';
 
 function stubCanvas() {
   const ctx = { createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, fillStyle: '' };
@@ -42,6 +43,8 @@ function setup() {
     w.veg[k] = 0; w.decor[k] = 0;
     if (w.canPlace('house', at![0] + dx, at![1] + dz) === null) w.place('house', at![0] + dx, at![1] + dz, 0, true, 2, false);
   }
+  // (les visites par mer et les pourparlers partent d'un port qui donne sur le large)
+  portAuLarge(w, at!);
   const agents = new Agents(w);
   for (let i = 0; i < 20; i++) agents.update(0.1, 10, 2, false, 40, 0);
   const ex = new Expeditions(w, agents, () => 100, mulberry32(7));

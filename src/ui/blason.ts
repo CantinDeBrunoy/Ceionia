@@ -1,6 +1,7 @@
+import { currentCiv } from '../civ';
 import { tr } from '../i18n';
 import {
-  Blason, BlasonColor, BLASON_COLORS, COLOR_KEYS, COLOR_NAME, EMBLEMS, EMBLEM_NAME, EMBLEM_PATH, EMBLEM_HOLE, SHAPES, SHAPE_NAME,
+  Blason, BlasonColor, BLASON_COLORS, COLOR_KEYS, COLOR_NAME, CIV_EMBLEMS, EMBLEM_NAME, EMBLEM_PATH, EMBLEM_HOLE, CIV_SHAPES, SHAPE_NAME,
   emblemSvg, flagSvg, hex, randomBlason, ISLE_MAX, randomIsleName, readIsleName,
 } from '../sim/blason';
 import { ic } from './icons';
@@ -11,6 +12,7 @@ import { menuPop } from './ui';
  * principale à l'emblème, bouclier, panache et ceinture de la couleur de l'emblème
  */
 export function soldierSvg(bl: Blason, h = 170) {
+  if (currentCiv() === 'polynesiens') return warriorSvg(bl, h);
   const A = hex(BLASON_COLORS[bl.a]), B = hex(BLASON_COLORS[bl.b]);
   const steel = '#9aa3ad', steelD = '#6b737c', skin = '#e7b98f', boot = '#4a3626';
   const hole = (fill: string) => (EMBLEM_HOLE[bl.e] ? `<path d="${EMBLEM_HOLE[bl.e]}" fill="${fill}"/>` : '');
@@ -35,6 +37,44 @@ export function soldierSvg(bl: Blason, h = 170) {
   </svg>`;
 }
 
+/**
+ * Un guerrier des Mahina de face, aux couleurs du blason (pas de chevalier ni d'écu chez eux) : chignon et crête de plumes
+ * noires, poncho de tapa (tiputa) de la couleur principale à l'emblème et sa bordure de dents, pagne, bras nus, long bâton
+ * sculpté (taiaha) à la ligature de la couleur de l'emblème, bouclier ovale de pandanus tressé à l'emblème
+ */
+function warriorSvg(bl: Blason, h: number) {
+  const A = hex(BLASON_COLORS[bl.a]), B = hex(BLASON_COLORS[bl.b]);
+  const skin = '#a8724c', skinD = '#8e5e40', hair = '#1e1a18', wood = '#6b4a32', mat = '#cdb27a', matD = '#a88e58';
+  const hole = (fill: string) => (EMBLEM_HOLE[bl.e] ? `<path d="${EMBLEM_HOLE[bl.e]}" fill="${fill}"/>` : '');
+  const teeth = Array.from({ length: 7 }, (_, i) => `<path d="M${31 + i * 5.6} 92 l2.8 5 l2.8 -5 z" fill="${B}"/>`).join('');
+  return `<svg viewBox="0 0 100 150" width="${(h * 100) / 150}" height="${h}" aria-hidden="true">
+    <ellipse cx="50" cy="145" rx="30" ry="4" fill="rgba(60,40,20,.18)"/>
+    <path d="M38 108 h10 v32 h-11 z M52 108 h10 l1 32 h-11 z" fill="${skin}"/>
+    <path d="M36 138 h12 v4 h-13 z M52 138 h12 l1 4 h-13 z" fill="${skinD}"/>
+    <path d="M34 92 H66 L68 116 H32 Z" fill="#7a3f22"/>
+    <path d="M34 112 H66 V116 H34 Z" fill="${B}"/>
+    <path d="M24 56 L32 52 L30 88 L22 86 Z M76 56 L68 52 L70 88 L78 86 Z" fill="${skin}"/>
+    <circle cx="22" cy="90" r="4" fill="${skin}"/><circle cx="78" cy="90" r="4" fill="${skin}"/>
+    <path d="M30 52 Q50 46 70 52 L70 96 H30 Z" fill="${A}"/>
+    ${teeth}
+    <path d="M44 48 h12 v6 h-12 z" fill="#2a2624"/>
+    <g transform="translate(37 60) scale(0.26)"><path d="${EMBLEM_PATH[bl.e]}" fill="${B}"/>${hole(A)}</g>
+    <path d="M44 36 h12 v12 h-12 z" fill="${skin}"/>
+    <path d="M37 32 Q37 16 50 16 Q63 16 63 32 V36 H37 Z" fill="${skin}"/>
+    <path d="M37 26 Q37 14 50 14 Q63 14 63 26 V24 Q50 20 37 24 Z" fill="${hair}"/>
+    <circle cx="50" cy="12" r="5" fill="${hair}"/>
+    <path d="M46 10 L42 -2 L49 8 Z M50 8 L50 -4 L53 8 Z M54 10 L60 -1 L55 9 Z" fill="${hair}"/>
+    <path d="M44 28 h4 v2 h-4 z M52 28 h4 v2 h-4 z" fill="${hair}"/>
+    <path d="M47 34 h6 v1.5 h-6 z" fill="${skinD}"/>
+    <path d="M85 18 V140" stroke="${wood}" stroke-width="3.2"/>
+    <path d="M82 40 h6 v6 h-6 z M82 50 h6 v3 h-6 z" fill="${B}"/>
+    <path d="M85 8 l3 4 l-3 8 l-3 -8 z" fill="${wood}"/><circle cx="85" cy="12" r="1.2" fill="#ece6e2"/>
+    <ellipse cx="17" cy="92" rx="13" ry="21" fill="${mat}" stroke="${B}" stroke-width="2.5"/>
+    <path d="M7 80 L27 104 M7 92 L22 110 M10 72 L27 92 M27 80 L7 104 M27 92 L12 110 M24 72 L7 92" stroke="${matD}" stroke-width="1.2" fill="none"/>
+    <g transform="translate(8 83) scale(0.18)"><path d="${EMBLEM_PATH[bl.e]}" fill="${B}"/>${hole(mat)}</g>
+  </svg>`;
+}
+
 const swatch = (slot: 'a' | 'b', k: BlasonColor) =>
   `<button type="button" class="blSw" data-${slot}="${k}" title="${tr(COLOR_NAME[k])}" aria-label="${tr(COLOR_NAME[k])}" style="--c:${hex(BLASON_COLORS[k])}"><i></i></button>`;
 
@@ -46,8 +86,8 @@ export function blasonPickerHtml() {
           <h4><label for="blIsleIn">${tr('Nom de l’île')}</label></h4><div class="blRow blIsle"><input id="blIsleIn" type="text" data-isle maxlength="${ISLE_MAX}" spellcheck="false" autocomplete="off"><small class="blCount" aria-hidden="true"></small></div>
           <h4>${tr('Couleur du champ')}</h4><div class="blRow">${COLOR_KEYS.map((k) => swatch('a', k)).join('')}</div>
           <h4>${tr('Couleur de l’emblème')}</h4><div class="blRow">${COLOR_KEYS.map((k) => swatch('b', k)).join('')}</div>
-          <h4>${tr('Emblème')}</h4><div class="blRow blEmb">${EMBLEMS.map((e) => `<button type="button" data-e="${e}" title="${tr(EMBLEM_NAME[e])}" aria-label="${tr(EMBLEM_NAME[e])}">${emblemSvg(e, 'currentColor', 30, 'transparent')}</button>`).join('')}</div>
-          <h4>${tr('Forme du drapeau')}</h4><div class="blRow blShape">${SHAPES.map((s) => `<button type="button" data-s="${s}">${tr(SHAPE_NAME[s])}</button>`).join('')}</div>
+          <h4>${tr('Emblème')}</h4><div class="blRow blEmb">${CIV_EMBLEMS[currentCiv()].map((e) => `<button type="button" data-e="${e}" title="${tr(EMBLEM_NAME[e])}" aria-label="${tr(EMBLEM_NAME[e])}">${emblemSvg(e, 'currentColor', 30, 'transparent')}</button>`).join('')}</div>
+          <h4>${tr('Forme du drapeau')}</h4><div class="blRow blShape">${CIV_SHAPES[currentCiv()].map((s) => `<button type="button" data-s="${s}">${tr(SHAPE_NAME[s])}</button>`).join('')}</div>
         </div>
       </div>`;
 }
@@ -98,7 +138,7 @@ export function bindBlasonPicker(el: HTMLElement, cur: Blason, change: (b: Blaso
   el.querySelectorAll<HTMLButtonElement>('[data-s]').forEach((b) => (b.onclick = () => { bl.s = b.dataset.s as Blason['s']; draw(); }));
   const rand = el.querySelector<HTMLButtonElement>('[data-rand]');
   if (rand) rand.onclick = () => {
-    Object.assign(bl, randomBlason());
+    Object.assign(bl, randomBlason(Math.random, currentCiv()));
     if (field) { name = randomIsleName(Math.random, name); field.value = name; isle?.change(name); field.dispatchEvent(new Event('blur')); }
     draw();
   };

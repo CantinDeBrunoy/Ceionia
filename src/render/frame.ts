@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Parts, type Glow } from './parts';
 import { hash2 } from '../core/rng';
+import { mahinaLook, mahinaHatOf, PAPALE, PAPALE_BAND, FEATHER_R, FEATHER_Y } from './figCiv';
 
 /**
  * Outils communs des modèles dessinés hors de models.ts (maison des explorateurs, circuit automobile, centrale électrique) :
@@ -85,19 +86,33 @@ export interface PersonO {
 }
 /** Petit personnage figé, de la taille des habitants (≈ 0,19) : jambes, buste, tête, cheveux, bras, chapeau, sac à dos */
 export function person(f: Fr, x: number, z: number, ry: number, body: number, o: PersonO = {}) {
-  const g = f.sub(x, z, ry), y = o.y ?? 0, skin = o.skin ?? SKIN[Math.floor(H(Math.round(x * 50), Math.round(z * 50)) * 4)], legs = o.legs ?? 0x3c3c48;
+  // dans une partie mahina : teint, cheveux et tenue des Mahina de l'âge (figCiv.ts)
+  const m = mahinaLook(f.X(x, z), f.Z(x, z), body, o.hair, o.legs);
+  const g = f.sub(x, z, ry), y = o.y ?? 0, skin = m?.skin ?? o.skin ?? SKIN[Math.floor(H(Math.round(x * 50), Math.round(z * 50)) * 4)], legs = m?.legs ?? o.legs ?? 0x3c3c48;
+  const torso = m?.torso ?? body, arm = m?.arm ?? body, hair = m?.hair ?? o.hair ?? HAIR[Math.floor(H(Math.round(z * 40), Math.round(x * 40)) * 4)];
   g.box(0.02, 0.07, 0.022, -0.014, y, 0, legs); g.box(0.02, 0.07, 0.022, 0.014, y, 0, legs);
-  g.box(0.055, 0.07, 0.035, 0, y + 0.07, 0, body);
+  if (m?.wrap != null) g.box(0.058, m.long ? 0.05 : 0.032, 0.038, 0, y + (m.long ? 0.022 : 0.042), 0, m.wrap);
+  g.box(0.055, 0.07, 0.035, 0, y + 0.07, 0, torso);
   g.box(0.032, 0.032, 0.032, 0, y + 0.145, 0, skin);
-  g.box(0.034, 0.012, 0.034, 0, y + 0.172, 0, o.hair ?? HAIR[Math.floor(H(Math.round(z * 40), Math.round(x * 40)) * 4)]);
+  g.box(0.034, 0.012, 0.034, 0, y + 0.172, 0, hair);
   const arms = o.arms ?? 'down';
   for (const s of [-1, 1]) {
-    if (arms === 'up' || (arms === 'one' && s > 0)) { g.box(0.016, 0.06, 0.018, s * 0.037, y + 0.135, 0, body); g.box(0.018, 0.018, 0.02, s * 0.037, y + 0.193, 0, skin); }
-    else if (arms === 'out') { g.box(0.07, 0.016, 0.018, s * 0.075, y + 0.12, 0, body); g.box(0.018, 0.018, 0.02, s * 0.116, y + 0.119, 0, skin); }
-    else if (arms === 'front') { g.box(0.016, 0.016, 0.05, s * 0.034, y + 0.115, 0.03, body); g.box(0.018, 0.018, 0.018, s * 0.03, y + 0.115, 0.06, skin); }
-    else { g.box(0.016, 0.055, 0.018, s * 0.037, y + 0.075, 0, body); g.box(0.018, 0.018, 0.02, s * 0.037, y + 0.06, 0, skin); }
+    if (arms === 'up' || (arms === 'one' && s > 0)) { g.box(0.016, 0.06, 0.018, s * 0.037, y + 0.135, 0, arm); g.box(0.018, 0.018, 0.02, s * 0.037, y + 0.193, 0, skin); }
+    else if (arms === 'out') { g.box(0.07, 0.016, 0.018, s * 0.075, y + 0.12, 0, arm); g.box(0.018, 0.018, 0.02, s * 0.116, y + 0.119, 0, skin); }
+    else if (arms === 'front') { g.box(0.016, 0.016, 0.05, s * 0.034, y + 0.115, 0.03, arm); g.box(0.018, 0.018, 0.018, s * 0.03, y + 0.115, 0.06, skin); }
+    else { g.box(0.016, 0.055, 0.018, s * 0.037, y + 0.075, 0, arm); g.box(0.018, 0.018, 0.02, s * 0.037, y + 0.06, 0, skin); }
   }
   const hc = o.hatColor ?? 0x2a2a30;
+  if (m) {
+    const mh = mahinaHatOf(o.hat);
+    if (mh === 'papale') { g.cyl(0.038, 0.038, 0.005, 9, 0, y + 0.176, 0, PAPALE); g.cyl(0.017, 0.02, 0.022, 7, 0, y + 0.18, 0, PAPALE); g.cyl(0.0205, 0.0205, 0.006, 7, 0, y + 0.183, 0, PAPALE_BAND); return; }
+    if (mh === 'plumes') { g.box(0.036, 0.012, 0.036, 0, y + 0.176, 0, FEATHER_Y); for (let k = -2; k <= 2; k++) g.box(0.007, 0.045 - Math.abs(k) * 0.008, 0.006, k * 0.008, y + 0.186, -0.008, k % 2 ? FEATHER_Y : FEATHER_R); return; }
+    if (mh === 'mahiole') { g.ball(0.022, 0, y + 0.172, 0, FEATHER_R, false, 1, 0.75, 1); g.box(0.008, 0.026, 0.044, 0, y + 0.182, 0, FEATHER_Y); return; }
+    if (!o.hat || o.hat === 'none') {
+      if (m.bun) g.box(0.018, 0.016, 0.016, 0, y + 0.176, -0.014, hair);
+      if (m.flower !== null) g.box(0.01, 0.01, 0.01, 0.019, y + 0.164, 0.004, m.flower);
+    }
+  }
   if (o.hat === 'top') { g.cyl(0.02, 0.02, 0.045, 7, 0, y + 0.18, 0, hc); g.cyl(0.032, 0.032, 0.006, 8, 0, y + 0.18, 0, hc); }
   else if (o.hat === 'cone') g.cone(0.022, 0.06, 6, 0, y + 0.18, 0, hc);
   else if (o.hat === 'cap') { g.box(0.038, 0.018, 0.038, 0, y + 0.18, 0, hc); g.box(0.03, 0.006, 0.03, 0, y + 0.186, 0.03, hc); }

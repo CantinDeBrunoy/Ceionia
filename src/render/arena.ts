@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Parts, type Glow } from './parts';
 import { TEAM_B, TEAM_BANNER, TEAM_EMBLEM, TEAM_FLAG } from './teamPaint';
 import { hash2 } from '../core/rng';
+import { currentCiv } from '../civ';
 
 /**
  * L'arène (3 × 3), le grand bâtiment des loisirs, à chaque âge. Même plan à tous les âges : l'enceinte au milieu de la parcelle,
@@ -188,6 +189,27 @@ function fighter(f: Fr, kit: ArenaKit, x: number, y: number, z: number, ry: numb
     sw.box(0.018, 0.018, 0.06, fx * 0.03, -0.018, fz * 0.03, o.skin, r);
     sw.box(0.026, 0.026, 0.028, fx * 0.066, -0.022, fz * 0.066, o.glove, r);
   }
+}
+
+/**
+ * Un champion des Mahina (le tournoi d'une partie mahina) : lutteur torse nu au pagne de tapa ou de rouge sourd et au chignon,
+ * les mains nues, aux premiers âges ; dès l'Industriel, boxeur au sulu à liseré, aux couleurs de bleu de nuit ou de rouille.
+ * Jamais de chevalier ni de ceste : les Mahina luttent
+ */
+function mahinaChampion(f: Fr, kit: ArenaKit, a: number, side: 0 | 1) {
+  const skin = side ? 0x8e5e40 : 0xa8724c, hair = 0x1e1a18;
+  if (a <= 2) {
+    const pagne = side ? (a === 2 ? 0x8e3a24 : 0x7a3f22) : (a === 2 ? 0x24466e : 0xe9dcc0);
+    fighter(f, kit, 0, 0, 0, 0, { skin, shorts: pagne, glove: skin, hair }, side);
+    // le chignon, la ceinture de sennit, le collier de dents
+    f.box(0.018, 0.016, 0.018, 0, 0.184, -0.004, hair);
+    f.box(0.06, 0.008, 0.038, 0, 0.088, 0, 0xc8a878);
+    f.box(0.04, 0.006, 0.006, 0, 0.135, 0.022, 0xf2ead8);
+    return;
+  }
+  const sulu = side ? 0x9a4a32 : 0x24466e;
+  fighter(f, kit, 0, 0, 0, 0, { skin, shorts: sulu, glove: a === 3 ? 0x5a3a28 : sulu, hair, boots: a === 4 ? 0xf4f0e8 : undefined }, side);
+  f.box(0.06, 0.008, 0.038, 0, 0.088, 0, 0xf4f0e8);
 }
 
 /** Fanion accroché en (x, y, z) (le mât n'est pas dessiné) : il flotte au vent */
@@ -852,6 +874,8 @@ export type BoutKind = 'fist' | 'joust' | 'robot';
  */
 export function arenaBout(age: number): { kind: BoutKind; cz: number; y: number; half: number; lanes: [number, number]; colors: [number, number] } {
   const a = Math.min(5, Math.max(1, age));
+  // chez les Mahina, pas de joute à cheval : les champions luttent au centre de l'arène des champions (`mahina/vague6.ts`)
+  if (a === 2 && currentCiv() === 'polynesiens') return { kind: 'fist', cz: -0.08, y: 0.004, half: 0.4, lanes: [0, 0], colors: [0x24466e, 0x8e3a24] };
   if (a === 1) return { kind: 'fist', cz: -0.06, y: 0.004, half: 0.42, lanes: [0, 0], colors: [0x3a6ab8, 0xb8402e] };
   if (a === 2) return { kind: 'joust', cz: -0.08, y: 0, half: 0.72, lanes: [0.06, -0.22], colors: [0x2a4a9a, 0xb8302a] };
   if (a === 3) return { kind: 'fist', cz: -0.22, y: 0.076, half: 0.2, lanes: [0, 0], colors: [0x3a8a4a, 0xc8302a] };
@@ -866,6 +890,7 @@ export function arenaBout(age: number): { kind: BoutKind; cz: number; y: number;
  */
 export function drawChampion(p: Parts, age: number, kit: ArenaKit, side: 0 | 1) {
   const f = new Fr(p, 0, 0, 0, 1, 0), a = Math.min(5, Math.max(1, age));
+  if (a <= 4 && currentCiv() === 'polynesiens') { mahinaChampion(f, kit, a, side); return; }
   if (a === 1) {
     const pug: FighterO = { skin: 0xc89870, shorts: 0xf2eee2, glove: 0x6a4228, hair: 0x2a2018 };
     fighter(f, kit, 0, 0, 0, 0, side ? { ...pug, skin: 0xe0b08a, shorts: 0xb8402e, hair: 0x6a4a30 } : { ...pug, shorts: 0x3a6ab8 }, side);

@@ -384,6 +384,9 @@ button.round small { background: linear-gradient(180deg, #4fae4a, #2c8436); bord
 #railEdit .acts button.primary { background: linear-gradient(180deg, #FFE7A6, #F2BE55); border-color: #D9A646; color: #4A3010; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 3px 8px rgba(120, 80, 20, 0.25); }
 #railEdit .acts button.primary:disabled { background: rgba(240, 200, 110, 0.35); color: rgba(74, 48, 16, 0.5); }
 #railEdit kbd { padding: 1px 6px; border-radius: 6px; border: 1px solid rgba(200, 160, 95, 0.7); background: #FFFDF6; font: 600 11px/1.5 var(--fL, inherit); color: var(--hInk2); }
+/* petit écran d'ordinateur : le panneau se range à droite (et plus au centre), la bulle du tutoriel tient à sa gauche au lieu de le couvrir
+   (essai des Enfers, B15 : en 1024 × 768 elle cachait la consigne et « Retirer le dernier ») */
+@media (max-width: 1100px) and (min-width: 601px) { #railEdit { left: auto; right: 12px; transform: none; width: 520px; } #railEdit .acts { flex-wrap: wrap; } #railEdit .acts button { padding: 0 10px; white-space: nowrap; } }
 @media (max-width: 600px) { #railEdit .acts { flex-wrap: wrap; } #railEdit::before { width: 70%; } #railEdit kbd { display: none; } }
 
 /* ---------- Expéditions › Chemin de fer, d'après la maquette de l'auteur : train peint et titre en Fraunces ; une carte par
@@ -556,6 +559,10 @@ body.hell #resPanel { display: none !important; }
 #troopBar .hellf .tfg .pic { width: 26px; height: 26px; }
 #troopBar .hellf .tfg .tgo { color: #2E1E14; }
 #troopBar .hellf .tfg .tgo b { color: #A8452A; font-weight: 800; }
+/* (essai des Enfers, 13 déc. 2026 : en 1024 × 768, « Objectif : abattre la citadelle et reprendre le bâton (à 1… » était rogné des
+   deux côtés : l'objectif passe sur deux lignes plutôt que de déborder, la distance reste d'un bloc) */
+#troopBar .hellf .tfg { flex: 0 1 auto; min-width: 0; white-space: normal; text-align: left; line-height: 1.15; }
+#troopBar .hellf .tfg .tgo b { white-space: nowrap; }
 #troopBar .tgoal { background: var(--hGlass); border: 2px solid var(--hEdge); box-shadow: var(--hShadow); }
 #troopBar .tfa { display: inline-flex; align-items: center; gap: 5px; }
 @media (max-width: 900px) {
@@ -1779,3 +1786,26 @@ button.round.off:hover { opacity: 0.85; }
 #selCard .research .rdone summary { cursor: pointer; font-weight: 700; color: var(--ink2); }
 #selCard .research .rdone ul { margin: 4px 0 0; padding: 0; list-style: none; }
 #selCard .research .rdone li { display: flex; align-items: center; gap: 4px; padding: 2px 0; }
+
+/* ---------- Les Enfers sur un petit écran d'ordinateur (essai des Enfers, 13 déc. 2026) : en 1024 × 768, la rangée « Ma base »
+   faisait 706 px pour 602 visibles, le Brasero restait caché à droite. Les cartes se resserrent pour tenir (jamais sous 70 px) ;
+   la ligne du rôle d’une recrue passe à la ligne (trois au plus) au lieu d'être coupée ---------- */
+@media (min-width: 901px) {
+  #troopBar .tbase .tmrow > .tfam { flex: 0 1 auto; min-width: 0; }
+  #troopBar .tbase .tbuilds { min-width: 0; }
+  #troopBar .tbase .tbuilds > .trb.tbv { flex: 0 1 auto; min-width: 70px; }
+  #troopBar .tbase .trc .trole { white-space: normal; border-radius: 8px; align-items: flex-start; }
+  #troopBar .tbase .trc .trole > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; white-space: normal; overflow: hidden; line-height: 1.1; }
+}
+/* (les trois coûts de la forge tiennent sur une ligne : ils passaient à la ligne, sur son nom) */
+@media (min-width: 901px) {
+  #troopBar .tbase .tbuilds > .trb.tbv { padding-left: 2px; padding-right: 2px; }
+  #troopBar .tbase .tbuilds > .trb.tbv small.co { flex-wrap: nowrap; gap: 2px; letter-spacing: -0.2px; }
+  #troopBar .tbase .tbuilds > .trb.tbv small.co > span { white-space: nowrap; }
+  #troopBar .tbase .tbuilds > .trb.tbv small.co .pic { width: 10px; height: 10px; }
+}
+/* (essai des Enfers, 13 déc. 2026 : au Futuriste, en 1024 × 768, la quatrième sorte de troupes, « Char antigrav », passait sous
+   « Tous » avec une barre de défilement. Les cartes se resserrent, leur nom passe sur deux lignes) */
+#troopBar .thell .tcards > .tcard { flex: 0 1 auto; min-width: 96px; }
+#troopBar .thell .tcard .ttx { min-width: 0; }
+#troopBar .thell .tcard .tn { display: block; white-space: normal; line-height: 1.1; }

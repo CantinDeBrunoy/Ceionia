@@ -38,7 +38,7 @@ registerDict('war', {
 
   // ---- bâtiments de la base avancée ----
   'Camp de base': 'Base camp',
-  'Le cœur de la base : point de ralliement et de repli, les troupes y réapparaissent et y pansent leurs blessures. À poser en premier.': 'The heart of the base: rally and fallback point, troops reappear here and tend their wounds. Build it first.',
+  'Le cœur de la base : point de ralliement et de repli, les troupes y réapparaissent et y pansent leurs blessures. Il se dresse de lui-même : à l’arrivée au Seuil, et sur les ruines de chaque forteresse abattue.': 'The heart of the base: rally and fallback point, troops reappear here and tend their wounds. It rises by itself: on arrival at the Threshold, and on the ruins of every fallen fortress.',
   'Caserne avancée': 'Forward barracks',
   'Recrute sur place : les recrues arrivent directement au camp, sans passer par l’île.': 'Recruits on the spot: recruits arrive straight at camp, without going through the island.',
   'Forge': 'Forge',
@@ -203,6 +203,7 @@ registerDict('war', {
 
   // ---- menu « Ma base » ----
   'd’abord le Camp': 'Camp first',
+  'le camp se relève quand vos troupes y reviennent': 'the camp rises again when your troops return',
   'La base avancée : bâtissez dans le seuil du portail ou dans une zone conquise, et la brume s’ouvre jusqu’{zone}': 'The forward base: build at the portal threshold or in a conquered zone, and the mist opens up to {zone}',
   'Ma base': 'My base',
   'Bâtir': 'Build',

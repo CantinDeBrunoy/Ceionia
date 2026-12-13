@@ -3,6 +3,8 @@ import { Parts } from './parts';
 import { TEAM_A, TEAM_B, TEAM_EMBLEM, team, isTeam, teamShade } from './teamPaint';
 import { mats } from './materials';
 import { HUMAN_K } from './assets';
+import { currentCiv } from '../civ';
+import { MAHINA_SKINS, mahinaKit } from './civSoldiers';
 
 /**
  * Fantassins de l'époque, dans le style des cavaliers et des jouteurs des jardins : légionnaire romain à l'Antiquité
@@ -1048,7 +1050,7 @@ const FIREMEN = [fireman, fireman, fireman, fireman, firemanNow, firemanNow];
 /** Qui est-ce : un soldat de l'époque, un gendarme, un mineur */
 export type SoldierRole = 'soldier' | 'gendarme' | 'miner' | 'fireman' | 'vigil' | 'medic' | 'police' | 'spearman' | 'archer' | 'knight' | 'gunner' | 'rifleman' | PeopleRole;
 /** Les soldats des deux peuples des îles rivales, fantassin et archer (tenues dans `peopleSoldiers.ts`, inscrites par `registerKits`) */
-export type PeopleRole = 'orient' | 'orientArcher' | 'asie' | 'asieArcher';
+export type PeopleRole = 'orient' | 'orientArcher' | 'asie' | 'asieArcher' | 'reaver' | 'reaverArcher' | 'septi' | 'septiArcher';
 /** Les troupes de la garnison (leurs géométries sont partagées d'un soldat à l'autre : `makeSoldier` les garde en cache) */
 const TROOP_ROLES: Partial<Record<SoldierRole, Kit[]>> = { spearman: SPEARMEN, archer: ARCHERS, knight: KNIGHTS, gunner: GUNNERS, rifleman: RIFLEMEN };
 /** Inscrit les tenues (une par époque, de la Préhistoire au Futuriste) d'un rôle de troupe défini ailleurs */
@@ -1072,11 +1074,16 @@ function torch(): Parts {
 
 /** Fantassin de l'époque `age` ; `v` varie son teint ; `withTorch` : une torche dans la main gauche à la place de l'écu */
 export function makeSoldier(age: number, v = 0, withTorch = false, role: SoldierRole = 'soldier'): Soldier {
-  const era = Math.min(5, Math.max(0, age)), kit = (TROOP_ROLES[role] ?? (role === 'gendarme' ? GENDARMES : role === 'miner' ? MINERS : role === 'fireman' ? FIREMEN : role === 'vigil' ? VIGILS : role === 'medic' ? MEDICS : role === 'police' ? POLICE : KITS))[era], si = ((v % SKINS.length) + SKINS.length) % SKINS.length, skin = SKINS[si];
+  const era = Math.min(5, Math.max(0, age)), eu = (TROOP_ROLES[role] ?? (role === 'gendarme' ? GENDARMES : role === 'miner' ? MINERS : role === 'fireman' ? FIREMEN : role === 'vigil' ? VIGILS : role === 'medic' ? MEDICS : role === 'police' ? POLICE : KITS))[era];
+  // (une partie mahina : leurs guerriers et leurs uniformes, voir civSoldiers.ts ; l'arme et le geste du rôle ne changent pas)
+  const euHold = eu.hold ?? (eu === napoleonic || eu === modern ? 'rifle' : 'blade');
+  const own = currentCiv() === 'polynesiens' ? mahinaKit(role, era, { ...eu, hold: euHold }) : null, kit = own ?? eu, skins = own || role === 'septi' || role === 'septiArcher' ? MAHINA_SKINS : SKINS;
+  const si = ((v % skins.length) + skins.length) % skins.length, skin = skins[si];
   const tint = (c: number) => (c === SKIN ? skin : c);
   // tous partagent leurs géométries (une par rôle, époque, teint et pièce) : une recrue de plus ne coûte presque rien, et
   // un pompier, un gendarme ou un garde à torche rentré ne laisse rien derrière lui (chacun avait les siennes, jamais libérées)
-  const ck = `${role}|${era}|${si}|`;
+  // (les Septi, peuple parent des Mahina : leurs teints, sous leur propre rôle)
+  const ck = `${own ? 'mahina|' : ''}${role}|${era}|${si}|`;
   let glowG: THREE.BufferGeometry | null = null;
   const hullG = shared(ck && ck + 'body', () => {
     const p = new Parts();
@@ -1170,7 +1177,7 @@ export function makeSoldier(age: number, v = 0, withTorch = false, role: Soldier
       }
     }
     arm.position.set(s * 0.055, 0.205, 0);
-    arm.userData.hold = s < 0 ? (kit.hold ?? (kit === napoleonic || kit === modern ? 'rifle' : 'blade')) : withTorch ? 'torch' : kit.leftHold ?? 'shield';
+    arm.userData.hold = s < 0 ? (own ? kit.hold ?? euHold : euHold) : withTorch ? 'torch' : kit.leftHold ?? 'shield';
     body.add(arm);
     arms.push(arm);
   }

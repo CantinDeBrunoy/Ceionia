@@ -3,8 +3,10 @@ import { Danger, GearId, Stock, emptyStock, GEAR_BY } from './gear';
 import type { KindId } from '../build/catalog';
 import { tr, plural } from '../i18n';
 import { applyDiplo, claimVictory, DiploAct, addBoon, BoonKind, IsleWhen } from './diplomacy';
-import { ISLE_MISSIONS } from './isleMissions';
+import { ISLE_MISSIONS, SEEDS_PERK, PIRATE_SEEDS_PERK, SMITHS_PERK, PIRATE_SMITHS_PERK } from './isleMissions';
+import { pirateTale } from './tale';
 import { grantLegacies } from './legacy';
+import { installCivMissions, mahina, MAHINA_PERKS } from './missionsMahina';
 
 /**
  * Expéditions : à chaque âge, des missions à choix (au moins une obligatoire pour passer à l'âge suivant, deux à la
@@ -1121,6 +1123,8 @@ export const MISSIONS: Mission[] = [
     ],
   },
 ];
+// les cinq missions qui ont un équivalent mahina : leur pastille, et le lieu de la raie géante (voir `missionsMahina.ts`)
+installCivMissions(MISSIONS);
 
 /** Jours que durent, quand on refait une mission déjà réussie, les bonus qui étaient durables la première fois */
 export const REDO_DAYS = 4;
@@ -1354,6 +1358,10 @@ PERK_NAME.cropisles = 'des îles de culture : les fermes marines nourrissent 50 
 PERK_NAME.satellites = 'des satellites : volcans et catastrophes annoncés plus tôt, navires mieux guidés';
 PERK_NAME.hellforge = 'la forge infernale : l’équipement se fabrique plus vite, les expéditions sont plus sûres';
 
+/** Le nom d'un savoir-faire, celui des Mahina dans une partie mahina (les plumes du moa plutôt que les peaux du mammouth) */
+export const perkName = (id: string): string | undefined =>
+  (id === SEEDS_PERK && pirateTale() ? PIRATE_SEEDS_PERK : undefined) || (id === SMITHS_PERK && pirateTale() ? PIRATE_SMITHS_PERK : undefined) || (mahina() && MAHINA_PERKS[id]) || PERK_NAME[id];
+
 /** Ce que la diplomatie gagne, en clair et en pastille */
 const DIPLO_NAME: Record<DiploAct, string> = { meet: 'les deux peuples des îles rencontrés', post: 'un comptoir chez le rival de notre allié', truce: 'la trêve des deux îles : les combats cessent', feast: 'l’amitié des trois peuples', landing: 'la côte reconnue : la bataille peut commencer', victory: 'la guerre gagnée : butin et tribut d’or', bid: 'la candidature des Jeux des îles acceptée', scoutBeach: 'la plage de débarquement repérée', scoutGarrison: 'la garnison rivale comptée', scoutChief: 'le chef rival repéré', scoutGate: 'la porte faible repérée' };
 const DIPLO_ICON: Record<DiploAct, string> = { meet: '🤝', post: '⚖️', truce: '📜', feast: '🎉', landing: '🔭', victory: '🏆', bid: '🏟️', scoutBeach: '🏖️', scoutGarrison: '🛡️', scoutChief: '👑', scoutGate: '🚪' };
@@ -1386,7 +1394,7 @@ export function effectSummary(effects: Effect[]) {
       for (const [k, c] of Object.entries(n) as [HerdKind, number][]) out.push(`${c} ${plural(c, ...HERD_NAME[k])}`);
     } else if (e.t === 'ore') out.push(tr('+{n} minerai', { n: e.n }));
     else if (e.t === 'need') out.push(`${e.n > 0 ? '+' : '−'}${Math.abs(e.n)} ${NEED_ICON[e.need]}${e.days ? ` (${tr('{n} j', { n: e.days })})` : ''}`);
-    else if (e.t === 'perk') out.push(PERK_NAME[e.id] ? tr(PERK_NAME[e.id]) : e.id);
+    else if (e.t === 'perk') { const name = perkName(e.id); out.push(name ? tr(name) : e.id); }
     else if (e.t === 'injured') out.push(`${e.n} ${plural(e.n, 'blessé', 'blessés')} (${tr('{n} j', { n: e.days })})`);
     else if (e.t === 'unherd') out.push(`−${e.n} ${plural(e.n, ...HERD_NAME[e.kind])}`);
     else if (e.t === 'diplo') out.push(tr(DIPLO_NAME[e.act]));

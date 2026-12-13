@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GameTime } from '../core/time';
-import { SEASONS, SeasonDef, PaletteDef } from './seasonConfig';
+import { SEASONS, SEASONS_LAGON, SeasonDef, PaletteDef } from './seasonConfig';
 
 /** Fiche de saison « vivante » : les couleurs en THREE.Color, interpolées sur place (les uniforms des matériaux les lisent) */
 type Live<T> = T extends string ? THREE.Color
@@ -43,7 +43,10 @@ function lerpInto(out: any, a: any, b: any, t: number) {
   }
 }
 
-const LIVE = SEASONS.map((d) => live(d));
+const LIVE_EU = SEASONS.map((d) => live(d)), LIVE_LAGON = SEASONS_LAGON.map((d) => live(d));
+let LIVE = LIVE_EU;
+/** Les saisons de l'île de lagon des Mahina (saison humide et saison sèche, sans neige) ou celles du continent : posé par `Game` au chargement */
+export function setTropicSeasons(on: boolean) { LIVE = on ? LIVE_LAGON : LIVE_EU; }
 
 export function makeSeasonState(): SeasonState {
   const s = live(SEASONS[0]) as SeasonState;

@@ -1,7 +1,7 @@
 import { tr } from '../i18n';
 import { hudPic, pic } from './pics';
 import { crest } from './diploChoice';
-import { isleName, peopleName } from '../sim/diplomacy';
+import { isleName, peopleName, pirateTale, REAVERS } from '../sim/diplomacy';
 import { MOOD_NAMES, type Gesture, type PeopleCard, type PeoplesView } from '../sim/peoples';
 import type { People } from '../world/archipelago';
 
@@ -16,7 +16,7 @@ export function peoplesHtml(v: PeoplesView): string {
     return `<p class="ppLead">${v.hint ?? ''}</p><div class="ppCards">${veil}${veil.replace('orient', 'asie')}</div>`;
   }
   const lead = v.cards.some((c) => c.role === 'free')
-    ? tr('Les Sablais et les Jadéens se font la guerre. Choisissez votre allié : le reste en découle.')
+    ? (pirateTale() ? tr('Les Écumeurs pillent les Septi. Aidez les Septi : le reste en découle.') : tr('Les Sablais et les Jadéens se font la guerre. Choisissez votre allié : le reste en découle.'))
     : tr('Vos voisins de l’archipel, ce qu’ils pensent de vous, et ce que vous pouvez faire avec eux.');
   return `<p class="ppLead">${lead}</p><div class="ppCards">${v.cards.map((c, i) => cardHtml(c, i)).join('')}</div>`;
 }
@@ -42,5 +42,6 @@ function cardHtml(c: PeopleCard, i: number) {
 }
 
 /** Leurs mœurs, en quelques mots (comme sur la carte du choix de l'allié) */
-const ways = (p: People) => (p === 'orient' ? tr('marchands et navigateurs') : tr('artisans et jardiniers'));
+const ways = (p: People) => (pirateTale() ? (p === REAVERS ? tr('pillards des mers') : tr('pêcheurs de perles et passeurs de récifs'))
+  : p === 'orient' ? tr('marchands et navigateurs') : tr('artisans et jardiniers'));
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

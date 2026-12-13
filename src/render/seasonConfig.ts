@@ -258,3 +258,50 @@ const WINTER: SeasonDef = {
 
 /** Les quatre saisons, dans l'ordre du temps de jeu (0 printemps, 1 été, 2 automne, 3 hiver) */
 export const SEASONS: readonly SeasonDef[] = [SPRING, SUMMER, AUTUMN, WINTER];
+
+/**
+ * L'île de lagon des Mahina (vague 11, `World.carte`) : sous les tropiques, ni neige ni feuilles mortes. Les quatre saisons
+ * du temps de jeu deviennent une saison humide et une saison sèche : le printemps sort des pluies, l'été et l'automne sont
+ * la saison sèche (herbe qui jaunit, eau la plus claire), l'hiver est la saison des pluies (verts profonds, ciel voilé, le
+ * temps de neige y tombe en averses tièdes : `Env.tropic`). Les cultures (`growth`) suivent le même calendrier que
+ * l'Europe : rien ne change aux règles. Le lagon est turquoise toute l'année
+ */
+type Over = { [K in keyof SeasonDef]?: SeasonDef[K] extends object ? Partial<SeasonDef[K]> : SeasonDef[K] };
+const tropic = (base: SeasonDef, growth: number, o: Over): SeasonDef => ({
+  ...base, ...o, snow: 0, growth,
+  terrain: { ...base.terrain, ...o.terrain }, trees: { ...base.trees, ...o.trees }, ground: { ...base.ground, ...o.ground },
+  water: { ...base.water, ice: 0, floatK: 0, ...o.water }, light: { ...base.light, ...o.light }, fx: { ...base.fx, flurries: 0, ...o.fx },
+} as SeasonDef);
+const LAGOON_TREES = { leafy: SUMMER.trees.leafy, blossom: SUMMER.trees.blossom, conifer: SUMMER.trees.conifer, leafSpread: 0.08, giant: SUMMER.trees.giant };
+export const SEASONS_LAGON: readonly SeasonDef[] = [
+  // fin des pluies : tout reverdit, fleurs de tiaré et de frangipanier
+  tropic(SPRING, SPRING.growth, {
+    leaf: 1, trees: LAGOON_TREES,
+    ground: { flowers: pal(['#F1F0DB', '#F2D477', '#E06A5A', '#F6C6D8'], [0.35, 0.3, 0.2, 0.15]) },
+    water: { shallow: '#5ED8C8', deep: '#1F7398', clarity: 0.95, flow: 1.2 },
+    fx: { petals: 6, leaves: 0 },
+  }),
+  // saison sèche : verts soutenus, eau la plus claire
+  tropic(SUMMER, SUMMER.growth, {
+    leaf: 1, trees: LAGOON_TREES,
+    water: { shallow: '#52DCCB', deep: '#1B6F99', clarity: 1, sparkle: 0.5 },
+  }),
+  // cœur de la saison sèche : l'herbe jaunit par plaques, les arbres restent verts
+  tropic(SUMMER, AUTUMN.growth, {
+    leaf: 1, trees: LAGOON_TREES,
+    terrain: { grass: '#9DB04E', patch: '#C4B464', patchK: 0.55, soil: '#B09670', soilK: 0.26, litter: '#7E8E44', litterK: 0.35, bank: '#8DA24E' },
+    ground: { tuft: pal(['#B4B45A', '#A6AC50', '#C8BE6A', '#94A848'], [0.4, 0.25, 0.2, 0.15]), tuftHeight: 0.95, flowerK: 0.35, mushrooms: 0.04 },
+    water: { shallow: '#55D6C6', deep: '#1D6D96', clarity: 0.98, flow: 0.8 },
+    light: { sun: '#FFE8C4', sunK: 1.1, sky: '#E6EEF6', skyK: 0.12, ground: '#D2C890', haze: 1, mist: 0.4 },
+    fx: { leaves: 3, wind: 1.1 },
+  }),
+  // saison des pluies : verts profonds, eau plus laiteuse, ciel voilé
+  tropic(SPRING, WINTER.growth, {
+    leaf: 1, trees: LAGOON_TREES,
+    terrain: { grass: '#7EB444', patch: '#94C254', patchK: 0.35, litter: '#5E8E3C', bank: '#6EA24A' },
+    ground: { tuftHeight: 1.15, flowerK: 0.6, mushrooms: 0.2, moss: '#5E8E3E', mossK: 0.6 },
+    water: { shallow: '#6CC8BE', deep: '#24668A', clarity: 0.8, sparkle: 0.28, flow: 1.5 },
+    light: { sun: '#F2F4F0', sunK: 0.95, sky: '#D6E0E6', skyK: 0.2, ambient: '#D4E2EA', ground: '#B8CC9C', haze: 0.85, mist: 0.7 },
+    fx: { petals: 0, leaves: 0, wind: 1.4 },
+  }),
+];

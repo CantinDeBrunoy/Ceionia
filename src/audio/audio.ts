@@ -1,6 +1,7 @@
 import { clamp } from '../core/rng';
 import type { SpotKind, SpotVoice } from './spots';
 import { VOICES, CALLS } from './voices';
+import { currentCiv, type Civ } from '../civ';
 
 export interface AudioState {
   age: number;
@@ -89,6 +90,11 @@ export const MUSIC: Record<string, string[]> = {
   age3: ['industriel-toccata', 'industriel-gymnopedie', 'industriel-morialta', 'industriel-gymnopedie-3', 'industriel-valse-givre', 'industriel-adieux'],
   age4: ['moderne-the', 'moderne-fleuriste', 'moderne-barman', 'moderne-cafe-chats'],
   age5: ['futuriste-synthwave', 'futuriste-aout', 'futuriste-lifewave'],
+  // les Mahina, de la Préhistoire au Médiéval : des morceaux calmes, choisis par l'auteur (12 déc. 2026, « il faut plus chill »).
+  // À partir de l'Industriel, la musique commune (`musicAgeKey`)
+  mahina0: ['mahina-prehistoire-insouciance', 'mahina-prehistoire-plage-lune', 'mahina-prehistoire-accueil'],
+  mahina1: ['mahina-antiquite-souvenir', 'mahina-antiquite-cites-flottantes', 'mahina-antiquite-guerison'],
+  mahina2: ['mahina-medieval-meditation-1', 'mahina-medieval-meditation-2'],
   menu: ['menu'], hell: ['enfers-oppression', 'enfers-com-mecha', 'enfers-croisade', 'enfers-rituel'], end: ['fin'],
   opening: ['cine-ouverture'], portal: ['enfers-croisade'], voyage: ['menu'], king: ['cine-roi'], peace: ['cine-paix'],
   // le vol du bâton du fondateur, enchaîné au portail : le même morceau, qui continue
@@ -106,6 +112,11 @@ const DUCK = 0.25;
  * déjà à cet âge) : la Toccata et fugue en ré mineur pour l'Industriel (demande de l'auteur, 17 nov. 2026 : « ça fait bien
  * dans le thème, et ça fait une référence à Il était une fois l'homme »). Ensuite, la liste reprend au hasard
  */
+/** La liste de musique d'un âge pour le peuple joué : les Mahina ont la leur jusqu'au Médiéval, puis la commune */
+export function musicAgeKey(age: number, civ: Civ = currentCiv()): string {
+  const a = Math.max(0, Math.min(age, 5));
+  return civ === 'polynesiens' && MUSIC[`mahina${a}`] ? `mahina${a}` : `age${a}`;
+}
 export const AGE_OPENERS: Record<string, string> = { age3: 'industriel-toccata' };
 const RECORDED_MUSIC = true;
 /** durée du fondu enchaîné entre deux morceaux (s) */
@@ -557,7 +568,7 @@ export class AudioEngine {
     } else if (this.birdTimer <= 0) this.birdTimer = 2;
 
     // musique : l'enregistrement de l'âge (ou de la scène) s'il y en a un, sinon la musique générée
-    const ageKey = `age${Math.min(s.age, 5)}`;
+    const ageKey = musicAgeKey(s.age);
     if (ageKey !== this.ageKey) {
       const o = this.ageKnown ? AGE_OPENERS[ageKey] : undefined;
       this.opener = o ? { key: ageKey, name: o } : null;

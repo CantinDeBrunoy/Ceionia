@@ -106,6 +106,16 @@ registerDict('expeditions', {
   'Missions': 'Missions',
   'Équipement': 'Equipment',
   'Chemin de fer': 'Railway',
+  'Commerce': 'Trade',
+  'Routes de mer': 'Sea routes',
+  'Port → {isle}': 'Port → {isle}',
+  'Phare → {isle}': 'Lighthouse → {isle}',
+  'route éclairée': 'lit route',
+  'Cargo : {where}': 'Ship: {where}',
+  'retour dans {t}': 'back in {t}',
+  'Route éclairée : cargos et expéditions plus rapides, expéditions plus sûres.': 'Lit route: faster ships and expeditions, safer expeditions.',
+  'Aucune route de mer. Ouvrez une route de commerce depuis la fiche d’un port, ou éclairez-en une depuis un phare.': 'No sea route yet. Open a trade route from a port’s card, or light one from a lighthouse.',
+  'Un cargo fait l’aller-retour du port à une île et rapporte sa cargaison. Un phare éclaire une route pour l’accélérer.': 'A cargo ship sails from the port to an island and back with its goods. A lighthouse lights a route to speed it up.',
   'Équipes en route : {n} / {max}': 'Teams out: {n} / {max}',
   'Envoyez de petites équipes chercher ce qui manque au village.': 'Send small teams to find what the village is missing.',
   'Toutes': 'All',
@@ -185,6 +195,7 @@ registerDict('expeditions', {
   'Les chevaux ramenés y vivront.': 'The horses you bring back will live there.',
   'Elle rapportera du minerai chaque jour.': 'It will bring in ore every day.',
   'Les automobiles remplacent désormais les charrettes sur les routes. Les écuries gardent leurs chevaux pour la cavalerie.': 'Automobiles now replace carts on the roads. Stables keep their horses for the cavalry.',
+  'Les deltaplanes prendront l’air depuis sa grève.': 'Hang gliders will take off from its beach.',
   'Montgolfières et dirigeable prendront l’air depuis son terrain.': 'Hot-air balloons and the airship will take off from its field.',
 
   // ---- chemin de fer : fenêtre, tracé d'une ligne, trains
@@ -231,4 +242,6 @@ registerDict('expeditions', {
   // une visite sur les îles sans route par la mer (21 nov. 2026)
   "{icon} « {title} » : aucune route par la mer vers l’île, l’équipe rentre.": "{icon} “{title}”: no sea route to the island, the team is coming home.",
   "Aucune route par la mer ne mène à l’île depuis la côte d’où l’équipe est partie : elle est rentrée sans rien tenter. Un port bâti sur une côte qui donne sur le large, ou une autre façon de partir, aidera peut-être.": "No sea route leads to the island from the coast the team set out from: it came home without trying anything. A harbour on a coast facing the open sea, or another way of setting out, may help.",
+  '⚓ Il faut un port qui donne sur le large.': '⚓ You need a harbour that opens onto the open sea.',
+  '⚓ Votre port ne donne pas sur le large.': '⚓ Your harbour does not open onto the open sea.',
 });

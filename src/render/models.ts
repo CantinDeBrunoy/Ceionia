@@ -1,5 +1,8 @@
 import * as THREE from 'three';
-import { Parts, type Glow } from './parts';
+import { schoolSignParts } from './models/schoolSign';
+import { reaversBell, type BellKit } from './models/bell';
+import { pirateTale } from '../sim/tale';
+import { Parts, setTint, setKinTint, setSkinSwap, type Glow } from './parts';
 import { TEAM_A, TEAM_B, TEAM_BANNER, TEAM_EMBLEM, TEAM_FLAG, TEAM_FLAG_R } from './teamPaint';
 import { discWater, rectWater, ringWater, splashWater, splashRing, fallWater, curtainWater, sheetWater, waterTint } from './buildingWater';
 import { KindId, KINDS, smallSize, isRampart, isLinear } from '../build/catalog';
@@ -19,8 +22,12 @@ import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
 import { rod, shipHull } from './models/orientShips';
 import { frontInfirmary, frontForge, fortModel, coastBattery, garrisonBarracks, milHospital, soldierClub, garrisonHouse, milHeliport, radarStation, type FrontKit } from './models/frontline';
-import { allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, type ConcessionKit } from './models/concession';
+import { allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, setConcessionSepti, type ConcessionKit } from './models/concession';
 import type { People } from '../world/archipelago';
+import { currentCiv, civDone, setCiv } from '../civ';
+import { mahinaLook, setFigureAge, skinSwapOf } from './figCiv';
+import { civRecolor, mahinaModel, type MahinaKit } from './models/civ-polynesiens';
+import { civFreighter } from './models/civShips';
 
 /**
  * Bâtiments importés (CC0), par sorte puis par âge : leurs variantes ; null ou absent, le modèle procédural. Il ne reste que
@@ -7048,11 +7055,24 @@ function figure(p: Parts, x: number, z: number, body: number, ry = 0, sit = fals
   if (lifeK !== 1 && !lifeIn) { lifeSize(p, x, up, z, () => figure(p, x, z, body, ry, sit, hair, pose, up)); return; }
   const c = Math.cos(ry), s = Math.sin(ry), P = (u: number, w: number): [number, number] => [x + u * c + w * s, z - u * s + w * c];
   const y0 = (sit ? 0.07 : 0.012) + up;
+  // dans une partie mahina : teint, cheveux et tenue des Mahina de l'âge (figCiv.ts) ; le pagne ou le sulu sur les hanches
+  const m = mahinaLook(x, z, body, hair, undefined);
+  const skin = m?.skin ?? 0xe8b894, legs = m?.legs ?? 0x3c3c48, torso = m?.torso ?? body, arm = m?.arm ?? body;
+  hair = m?.hair ?? hair;
+  const lap = m?.wrap ?? legs;
+  const wrap = (q: Parts) => { if (m?.wrap != null && !sit) { const [px, pz] = P(0, 0); q.box(0.058, m.long ? 0.05 : 0.032, 0.038, px, 0.012 + up + (m.long ? 0.022 : 0.042), pz, m.wrap, ry); } };
+  const extras = (q: Parts) => {
+    if (!m) return;
+    const hy = y0 + (sit ? 0.112 : 0.172);
+    if (m.bun) { const [bx, bz] = P(0, -0.014); q.box(0.018, 0.016, 0.016, bx, hy + 0.004, bz, hair, ry); }
+    if (m.flower !== null) { const [fx, fz] = P(0.019, 0.004); q.box(0.01, 0.01, 0.01, fx, hy - 0.008, fz, m.flower, ry); }
+  };
   if (p !== mainParts) {
-    if (!sit) for (const u of [-0.014, 0.014]) { const [px, pz] = P(u, 0); p.box(0.02, 0.07, 0.022, px, 0.012 + up, pz, 0x3c3c48, ry); }
-    else { const [px, pz] = P(0, 0.03); p.box(0.05, 0.02, 0.06, px, 0.07 + up, pz, 0x3c3c48, ry); }
-    { const [px, pz] = P(0, 0); p.box(0.055, 0.07, 0.035, px, y0 + (sit ? 0.01 : 0.07), pz, body, ry); }
-    { const [px, pz] = P(0, 0); p.box(0.032, 0.032, 0.032, px, y0 + (sit ? 0.085 : 0.145), pz, 0xe8b894, ry); p.box(0.034, 0.012, 0.034, px, y0 + (sit ? 0.112 : 0.172), pz, hair, ry); }
+    if (!sit) for (const u of [-0.014, 0.014]) { const [px, pz] = P(u, 0); p.box(0.02, 0.07, 0.022, px, 0.012 + up, pz, legs, ry); }
+    else { const [px, pz] = P(0, 0.03); p.box(0.05, 0.02, 0.06, px, 0.07 + up, pz, lap, ry); }
+    wrap(p);
+    { const [px, pz] = P(0, 0); p.box(0.055, 0.07, 0.035, px, y0 + (sit ? 0.01 : 0.07), pz, torso, ry); }
+    { const [px, pz] = P(0, 0); p.box(0.032, 0.032, 0.032, px, y0 + (sit ? 0.085 : 0.145), pz, skin, ry); p.box(0.034, 0.012, 0.034, px, y0 + (sit ? 0.112 : 0.172), pz, hair, ry); extras(p); }
     return;
   }
   // chacun à son rythme : il discute en gesticulant, lève le bras, ou se balance d'un pied sur l'autre
@@ -7062,23 +7082,25 @@ function figure(p: Parts, x: number, z: number, body: number, ry = 0, sit = fals
   // jambes
   if (!sit) for (const [i, u] of [[0, -0.014], [1, 0.014]]) {
     const [px, pz] = P(u, 0);
-    const leg = (q: Parts) => q.box(0.02, 0.07, 0.022, px, 0.012 + up, pz, 0x3c3c48, ry);
+    const leg = (q: Parts) => q.box(0.02, 0.07, 0.022, px, 0.012 + up, pz, legs, ry);
     if (run) animPart(leg, [px, 0.082 + up, pz], right, 0.55, fq, ph + i * Math.PI, bob); else leg(p);
-  } else { const [px, pz] = P(0, 0.03); p.box(0.05, 0.02, 0.06, px, 0.07 + up, pz, 0x3c3c48, ry); }
+  } else { const [px, pz] = P(0, 0.03); p.box(0.05, 0.02, 0.06, px, 0.07 + up, pz, lap, ry); }
   // corps et tête : il se balance (de côté debout, d'avant en arrière assis)
   const [tx, tz] = P(0, 0), ysh = y0 + (sit ? 0.075 : 0.135);
   animPart((q) => {
-    q.box(0.055, 0.07, 0.035, tx, y0 + (sit ? 0.01 : 0.07), tz, body, ry);
-    q.box(0.032, 0.032, 0.032, tx, y0 + (sit ? 0.085 : 0.145), tz, 0xe8b894, ry);
+    wrap(q);
+    q.box(0.055, 0.07, 0.035, tx, y0 + (sit ? 0.01 : 0.07), tz, torso, ry);
+    q.box(0.032, 0.032, 0.032, tx, y0 + (sit ? 0.085 : 0.145), tz, skin, ry);
     q.box(0.034, 0.012, 0.034, tx, y0 + (sit ? 0.112 : 0.172), tz, hair, ry);
+    extras(q);
   }, [tx, y0, tz], sit ? right : fwd, run ? 0.04 : sit ? 0.05 : 0.045, fq, ph, bob);
   // bras : pendants (ils gesticulent en parlant), levés pour acclamer ou saluer, ou qui battent la course
   const talk = !run && !cheer && h < 0.5, wave = !run && !cheer && !sit && h > 0.82;
   for (const [i, u] of [[0, -0.037], [1, 0.037]]) {
     const [ax, az] = P(u, 0), up = cheer || (wave && i === 1);
     animPart((q) => {
-      if (up) { q.box(0.016, 0.06, 0.018, ax, ysh, az, body, ry); q.box(0.018, 0.018, 0.02, ax, ysh + 0.058, az, 0xe8b894, ry); }
-      else { q.box(0.016, 0.055, 0.018, ax, ysh - 0.055, az, body, ry); q.box(0.018, 0.018, 0.02, ax, ysh - 0.07, az, 0xe8b894, ry); }
+      if (up) { q.box(0.016, 0.06, 0.018, ax, ysh, az, arm, ry); q.box(0.018, 0.018, 0.02, ax, ysh + 0.058, az, skin, ry); }
+      else { q.box(0.016, 0.055, 0.018, ax, ysh - 0.055, az, arm, ry); q.box(0.018, 0.018, 0.02, ax, ysh - 0.07, az, skin, ry); }
     }, [ax, ysh, az], up ? fwd : right, run ? 0.75 : up ? 0.35 : talk && i === 1 ? 0.45 : 0.07, run ? fq : up ? fq * 1.4 : talk ? 0.9 + h : f, ph + (run ? (i ? 0 : Math.PI) : i * 0.9), bob);
   }
 }
@@ -7501,6 +7523,8 @@ export function airliner(p: Parts, x: number, y: number, z: number, ry = 0, S = 
  * conteneurs (époque moderne) ; renvoie le haut de sa cheminée
  */
 export function freighter(p: Parts, age: number, ours = true): [number, number, number] | null {
+  // (une partie mahina : leur navire de l'époque, voir civShips.ts)
+  if (ours && currentCiv() === 'polynesiens') return civFreighter(p, age);
   /** coque effilée : pont de largeur w, profondeur d sous la flottaison, longueur L ; proue en pointe, poupe arrondie */
   const hull = (w: number, d: number, L: number, top: number, color: number, band: number | null, deck: number) => {
     // flancs droits au-dessus, carène plus étroite en dessous
@@ -14385,21 +14409,56 @@ function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[
   }
   return false;
 }
+/** La concession se bâtit chez les Septi (l'allié de l'île des pirates) : à leur manière, pas à celle des Jadéens */
+const septiZone = () => modelAlly === 'asie' && pirateTale();
 const ZONE_STYLED = new Set<KindId>(['allyBarracks', 'allyShipyard', 'allyHospital', 'merchantPort', 'exchangeHall', 'commonSchool', 'dispensary', 'researchCenter', 'gamesSite']);
+
+/** Les aides dont les modèles des Mahina (models/civ-polynesiens.ts) ont besoin */
+const MAHINA_KIT: MahinaKit = { figure, smoke, flame, sway, turn: turning, sink, placed, workGround, dryingRack, wickerBasket, palmTree, trampled, car, bike, bench, solar, hvac, kidAt, beam: (x, y, z, color, speed) => { beamOut = { pivot: [x, y, z], color, speed }; }, zone: () => ({ ally: modelAlly, kit: CONCESSION_KIT }) };
 
 /** Les aides dont les décorations (decor.ts) ont besoin */
 const DECOR_KIT: DecorKit = { flame, waterPool, waterJet, sway };
 
+/** Les aides de la cloche du repaire (`models/bell.ts`) */
+const BELL_KIT: BellKit = { figure: (q, x, z, b, ry) => figure(q, x, z, b, ry), palmTree: (q, x, z, h) => palmTree(q, x, z, h), cobbles: (q, x0, z0, x1, z1, c, y, sd) => cobbles(q, x0, z0, x1, z1, c, y, sd) };
+
+/** Le peuple parent en cours de dessin (`kinModel`) : son nom en tête de la clé du cache */
+let kinTag = '';
+/**
+ * Le modèle des Mahina d'une sorte à un âge, recoloré pour un peuple de leur famille (les Septi de l'île des pirates,
+ * `models/septi.ts`) : leurs couleurs par-dessus (`tint`, voir `setKinTint`), à part dans le cache (`tag`), quel que soit le
+ * peuple joué. Seulement pour une paire que les Mahina ont dessinée (`civDone`)
+ */
+export function kinModel(kind: KindId, age: number, v: number, tag: string, tint: { get(c: number): number | undefined }): Model {
+  const civ = currentCiv();
+  setCiv('polynesiens');
+  kinTag = `${tag}|`;
+  setKinTint(tint);
+  try { return getModel(kind, age, { v, L: false, R: false, F: false }); }
+  finally { setCiv(civ); kinTag = ''; setKinTint(null); }
+}
+
 export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   const size = o.small ? smallSize(kind) : KINDS[kind].size;
-  const imported = importedModel(kind, age, o.v, size);
+  // (l'île des pirates : le monument de la victoire est la cloche du repaire, à tout âge et pour tout peuple)
+  const bell = kind === 'triumph' && pirateTale() && !kinTag;
+  const civ = currentCiv(), own = !bell && civDone(civ, kind, age);
+  // (un modèle importé, pièce choisie de l'Europe, s'efface devant le modèle propre d'un autre peuple)
+  const imported = own || bell ? null : importedModel(kind, age, o.v, size);
   if (imported) return imported;
   // (le bloc ne compte qu'au Moyen Âge, pour la couleur des toits ; le rang dans la ligne d'horizon, à l'âge futuriste)
-  const key = kind === 'house' ? `${kind}|${age}|${o.v}|${+o.L}${+o.R}${+o.F}|${age === 2 ? o.row ?? '' : ''}|${age >= 5 ? o.tier ?? '' : ''}`
-    : `${kind}|${age}|${o.v % 3}|${size}${age >= 5 && kind === 'workshop' ? `|${o.tier ?? ''}` : ''}${isRampart(kind) || isLinear(kind) ? `|m${o.mask ?? 0}` : ''}${o.bare ? '|bare' : ''}${ZONE_STYLED.has(kind) ? `|${modelAlly}` : ''}${kind === 'garrisonHouse' ? `|v${o.v % 12}` : ''}`;
+  const key = (bell ? 'bell|' : '') + kinTag + (civ === 'europe' ? '' : `${civ}${own ? '+' : '-'}|`) + (kind === 'house' ? `${kind}|${age}|${o.v}|${+o.L}${+o.R}${+o.F}|${age === 2 ? o.row ?? '' : ''}|${age >= 5 ? o.tier ?? '' : ''}`
+    : `${kind}|${age}|${o.v % 3}|${size}${age >= 5 && kind === 'workshop' ? `|${o.tier ?? ''}` : ''}${isRampart(kind) || isLinear(kind) ? `|m${o.mask ?? 0}` : ''}${o.bare ? '|bare' : ''}${ZONE_STYLED.has(kind) ? `|${modelAlly}${septiZone() ? 's' : ''}` : ''}${kind === 'garrisonHouse' ? `|v${o.v % 12}` : ''}`);
   let m = cache.get(key);
   if (m) return m;
   const p = new Parts();
+  // un autre peuple que l'Europe : son modèle propre s'il l'a dessiné, sinon le modèle commun à sa palette (pas dans les
+  // zones de l'allié, qui gardent son style)
+  setTint(civ === 'polynesiens' && !own && !bell && !ZONE_STYLED.has(kind) ? civRecolor(age) : null);
+  setFigureAge(age, !ZONE_STYLED.has(kind));
+  setSkinSwap(skinSwapOf(age, !ZONE_STYLED.has(kind)));
+  // (la concession chez les Septi, sur la carte de l'île des pirates : à leur manière)
+  setConcessionSepti(ZONE_STYLED.has(kind) && septiZone(), age);
   smokeOut = [];
   attachOut = [];
   sinkOut = 0;
@@ -14413,7 +14472,9 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   const up = upOf(kind, size);
   lifeK = 1 / up;
   // à l'âge futuriste : le modèle dessiné pour lui, sinon celui de l'époque moderne, rehaussé (voir futureExtras)
-  const zoned = zoneModel(p, kind, age, o.v, size);
+  const zoned = bell ? (reaversBell(p, age, BELL_KIT), true) : own ? mahinaModel(p, kind, age, o, size, MAHINA_KIT) : zoneModel(p, kind, age, o.v, size);
+  // (une variante que le peuple n'a pas dessinée : le modèle commun à sa palette)
+  if (own && !zoned) setTint(civRecolor(age));
   const future = !zoned && age >= 5 && futureModel(p, kind, o, size), extras = !zoned && age >= 5 && !future;
   // (le port de pêche a son modèle du futur à lui, le port aquacole : il garde l'âge 5, les ajouts du futur viennent en plus)
   if (extras && kind !== 'pier') age = 4;
@@ -14494,6 +14555,9 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'gate': rampartGate(p, age, o.mask ?? 0, DEF_KIT); break;
   }
   if (extras) futureExtras(p, kind, kind === 'forum' && size === 3 ? 2 : size);
+  if (kind === 'school') schoolSignParts(p, age, own && civ === 'polynesiens');
+  setTint(null);
+  setSkinSwap(null);
   lifeK = 1;
   // un modèle fait seulement de pièces importées (le point d'eau préhistorique) n'a pas de partie procédurale
   if (!p.body.length && attachOut.length) m = { body: mergeGeometries(attachOut, false)!, glow: null, smoke: smokeOut };

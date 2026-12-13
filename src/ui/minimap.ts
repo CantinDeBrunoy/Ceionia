@@ -99,9 +99,10 @@ export class MiniMap {
         else if (v === VEG_GARDEN) c = [130, 196, 110];
         else if (v === VEG_ROCKS) c = [168, 162, 150];
         else {
-          const base = GROUND[w.biome[k]] ?? GROUND[0], rock = Math.min(1, Math.max(0, (h - 3.5) / 3)), snow = Math.min(1, Math.max(0, (h - 7) / 1.2));
+          const base = GROUND[w.biome[k]] ?? GROUND[0], rock = Math.min(1, Math.max(0, (h - 3.5) / 3)), snow = w.carte === 'lagon' && w.inMain(x, z) ? 0 : Math.min(1, Math.max(0, (h - 7) / 1.2));
           const mix = (a: number, r: number) => a + (r - a) * rock + (250 - (a + (r - a) * rock)) * snow;
-          c = [mix(base[0], 150), mix(base[1], 146), mix(base[2], 138)];
+          // (l'île de lagon des Mahina : basalte sombre, sans neiges éternelles)
+          c = w.carte === 'lagon' ? [mix(base[0], 88), mix(base[1], 96), mix(base[2], 78)] : [mix(base[0], 150), mix(base[1], 146), mix(base[2], 138)];
           if (w.biome[k] === BIOME_DESERT || w.biome[k] === BIOME_MARSH) c = [mix(base[0], 170), mix(base[1], 160), mix(base[2], 140)];
         }
         // la pente éclairée du nord-ouest

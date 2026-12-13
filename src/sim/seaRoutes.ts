@@ -151,13 +151,15 @@ export function quayOf(b: Building): { at: P; f: P } {
   return { at: [cx + lx * co + lz * si, cz - lx * si + lz * co], f: [si, co] };
 }
 
-/** Le mouillage d'une île : devant le quai de la ville d'un peuple, au plus près de la côte d'une petite île */
+/** Le mouillage d'une île : devant le quai de la ville d'un peuple (devant la passe de la crique des pirates), au plus près de la côte d'une petite île */
 export function destAnchor(w: World, d: RouteDest): P | null {
   if (!w.isles) return null;
   const sea = seaOf(w), p = destPeople(d);
   if (p) {
     const isle = isleOf(w, p);
     if (!isle) return null;
+    // l'île des pirates : devant la passe de sa crique, la seule entrée, dans l'eau reliée au large (son port est au fond)
+    if (isle.cove) { const m = isle.cove.mouth; return nearestWater(w, m.x, m.z, SHALLOW, 1, 24, sea) ?? nearestWater(w, m.x, m.z, SHALLOW, 0, 40, sea); }
     const q = townPlan(w, isle).points.port;
     return nearestWater(w, q[0], q[1], SHALLOW, 1, 24, sea) ?? nearestWater(w, q[0], q[1], SHALLOW, 0, 40, sea);
   }

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { HellMap } from '../src/world/hell';
 import { Hell } from '../src/sim/hell';
 import { HellBase, BASE_DEFS, BASE_R, Purse } from '../src/sim/hellBase';
+import { troopStats } from '../src/sim/army';
 import { wallLine, traceWall, WallPlan, WALL_MAX } from '../src/ui/wallPlan';
 import { DecorSweep } from '../src/render/decorSweep';
 import * as THREE from 'three';
@@ -352,5 +353,46 @@ describe('murs : les formes se raccordent', () => {
     // les pans voisins se touchent : le pieu le plus avancé s'arrête avant le bord de la case
     const pg = palisadeGeo(WALL_E); pg.computeBoundingBox(); const bb = pg.boundingBox!;
     expect(bb.max.x).toBeLessThanOrEqual(0.5);
+  });
+});
+
+describe('murs : aucune troupe enfermée (essai des Enfers, 13 déc. 2026)', () => {
+  /** Une case libre près du camp, ses quatre voisines libres aussi */
+  const spot = (m: HellMap, b: HellBase, cx: number, cz: number): [number, number] => {
+    for (let dz = 0; dz < 6; dz++) for (let dx = -4; dx <= 4; dx++) {
+      const x = Math.floor(cx) + dx, z = Math.floor(cz) + dz;
+      const ring = [[x, z], [x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]];
+      if (ring.every(([a, c]) => m.walkable(a, c)) && ring.slice(1).every(([a, c]) => b.canBuild('palisade', a + 0.5, c + 0.5) === null)) return [x, z];
+    }
+    throw new Error('pas de place libre');
+  };
+
+  it('la pose qui boucle une troupe dans un recoin est refusée', () => {
+    const { m, h, b, cx, cz } = setup(), p = rich();
+    const [x, z] = spot(m, b, cx, cz);
+    h.addPlayerUnit('soldier', troopStats('soldier', 1), x + 0.5, z + 0.5);
+    const around: [number, number][] = [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]];
+    for (const [a, c] of around.slice(0, 3)) expect(b.build('palisade', a + 0.5, c + 0.5, p)).not.toBeTypeOf('string');
+    const [a, c] = around[3];
+    expect(b.canBuild('palisade', a + 0.5, c + 0.5)).toMatch(/passage/);
+    // une porte, elle, se pose : les troupes la franchissent
+    expect(b.canBuild('gate', a + 0.5, c + 0.5, undefined, 0, { lone: true })).toBeNull();
+  });
+
+  it('une troupe déjà enfermée (ancienne sauvegarde, emprise d’un bâtiment) se dégage seule', () => {
+    const { m, h, b, cx, cz } = setup();
+    const [x, z] = spot(m, b, cx, cz);
+    const u = h.addPlayerUnit('soldier', troopStats('soldier', 1), x + 0.5, z + 0.5);
+    for (const [a, c] of [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]]) m.block[c * m.W + a] = 1;
+    m.version++;
+    b.step(1.5);
+    expect(m.walkable(Math.floor(u.x), Math.floor(u.z))).toBe(true);
+    expect(Math.abs(u.x - (x + 0.5)) + Math.abs(u.z - (z + 0.5))).toBeGreaterThan(0.9);
+    expect(m.distances(m.nearestWalkable(m.arrival[0], m.arrival[1]))[m.cell(u.x, u.z)]).toBeGreaterThanOrEqual(0);
+    // sur l'emprise d'un bâtiment, de même
+    const k = m.cell(u.x, u.z);
+    m.block[k] = 1; m.version++;
+    b.step(1.5);
+    expect(m.walkable(Math.floor(u.x), Math.floor(u.z))).toBe(true);
   });
 });

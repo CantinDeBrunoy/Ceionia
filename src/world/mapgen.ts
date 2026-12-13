@@ -1,12 +1,14 @@
 import { placeGiantTree } from './giantTree';
-import { World, N, SEA_FLOOR, VEG_FOREST, VEG_ROCKS, VEG_CAVE, VEG_WRECK, VEG_FISSURE, VEG_VOLCANO, MIN_H, MAX_H, TREE_LINE, MOUNTAIN_H, BIOME_TEMPERATE, BIOME_TAIGA, BIOME_DESERT, BIOME_TROPICAL, BIOME_MARSH, ISLET_MIN, CANYON } from './world';
+import { shapeLagoon } from './lagoon';
+import { World, type Carte, N, SEA_FLOOR, VEG_FOREST, VEG_ROCKS, VEG_CAVE, VEG_WRECK, VEG_FISSURE, VEG_VOLCANO, MIN_H, MAX_H, TREE_LINE, MOUNTAIN_H, BIOME_TEMPERATE, BIOME_TAIGA, BIOME_DESERT, BIOME_TROPICAL, BIOME_MARSH, ISLET_MIN, CANYON } from './world';
 import { raiseVolcano } from './terraform';
 import { addPortalIsland } from './portal';
 import { Simplex } from './noise';
+import { highIsland, reliefStats } from './highIsland';
 import { mulberry32, smoothstep, clamp, lerp, hash2 } from '../core/rng';
 import { localize } from '../i18n';
 import { GEN, GEN_FIXED, GEN_PLAN, GEN_VAR, GEN_ARCH, continentPlan, fixedHeight, plannedHeight, toPlan, fromPlan, mainFrame } from './continent';
-import { archLayout, addIsles, flattenVillages, addZones, clearZones, zoneReliefOn, type ArchLayout } from './archipelago';
+import { archLayout, addIsles, flattenVillages, addZones, clearZones, deepenCove, nearCove, nearSeptiLake, zoneReliefOn, type ArchLayout, type IsleKind } from './archipelago';
 
 /**
  * Carte jouable : `size` cases de côté pour une nouvelle partie ; `sizes`, les tailles qu'une sauvegarde peut avoir (une
@@ -35,7 +37,9 @@ export const newSeed = () => Math.floor(Math.random() * 100000) + 1;
  * ses contrées à la même place, la version 2 les place selon le plan tiré de la graine. `n` : côté de la carte (par défaut,
  * celui d'une nouvelle partie)
  */
-export function genHeights(mapId: number, seed: number, gen = GEN, n = (mapDef(mapId) ?? MAPS[0]).size): Float32Array {
+export function genHeights(mapId: number, seed: number, gen = GEN, n = (mapDef(mapId) ?? MAPS[0]).size, high = 0, kind?: IsleKind): Float32Array {
+  // l'île haute des Mahina : la terre et le sol plat du continent de la graine, sur un relief à elle
+  if (high) return highIsland(seed, n, reliefStats(genHeights(mapId, seed, gen, n), n), high).heights;
   const N = n;
   const hts = new Float32Array((N + 1) * (N + 1));
   const s = new Simplex(seed);
@@ -48,7 +52,7 @@ export function genHeights(mapId: number, seed: number, gen = GEN, n = (mapDef(m
     return hts;
   }
   const plan = continentPlan(seed, gen);
-  if (gen === GEN_ARCH) return archHeights(hts, N, seed, gen, s, s2, plan);
+  if (gen === GEN_ARCH) return archHeights(hts, N, seed, gen, s, s2, plan, kind);
   for (let z = 0; z <= N; z++)
     for (let x = 0; x <= N; x++) {
       // chaque sommet prend la hauteur de son point du plan, tourné ou retourné (version 3)
@@ -62,7 +66,7 @@ export function genHeights(mapId: number, seed: number, gen = GEN, n = (mapDef(m
  * Relief de l'archipel (version 4) : la haute mer partout, le continent de la version 3 dans son cadre (sa mer descend au
  * fond du large, et le cadre s'y raccorde sur ses 12 dernières cases), puis les îles rivales et les petites îles, et la mer sur le bord
  */
-function archHeights(hts: Float32Array, N: number, seed: number, gen: number, s: Simplex, s2: Simplex, plan: ReturnType<typeof continentPlan>) {
+function archHeights(hts: Float32Array, N: number, seed: number, gen: number, s: Simplex, s2: Simplex, plan: ReturnType<typeof continentPlan>, kind?: IsleKind) {
   const f = mainFrame(gen, seed, N), deep = new Simplex(seed * 3 + 41), S = N + 1;
   for (let z = 0; z <= N; z++)
     for (let x = 0; x <= N; x++) {
@@ -79,7 +83,7 @@ function archHeights(hts: Float32Array, N: number, seed: number, gen: number, s:
       }
       hts[z * S + x] = h;
     }
-  addIsles(hts, N, seed, archLayout(seed, N));
+  addIsles(hts, N, seed, archLayout(seed, N, kind));
   for (let z = 0; z <= N; z++)
     for (let x = 0; x <= N; x++) {
       const i = z * S + x;
@@ -90,21 +94,33 @@ function archHeights(hts: Float32Array, N: number, seed: number, gen: number, s:
 
 /**
  * Crée le monde d'une graine. Sans `gen`, c'est le continent de référence des tests (version 2, qui ne bouge plus) ; une
- * nouvelle partie passe `GEN`
+ * nouvelle partie passe `GEN`. `carte` : le continent, ou l'île de lagon d'une partie mahina (`shapeLagoon`, seulement sur
+ * le continent de 192 : pas sur la carte de l'archipel). `noTropic` : pas de tropiques sur l'île principale (une nouvelle
+ * partie européenne, `World.noTropic`). `highIn` : la version de l'île haute d'une partie mahina (`World.highIsle`, `HIGH_ISLE`
+ * pour une nouvelle partie, seulement sur
+ * l'île de lagon d'un générateur de la version 3 ou plus). `kind` : la sorte d'archipel (l'île des pirates d'une partie
+ * mahina, `isleKindFor`)
  */
-export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PLAN) {
+export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PLAN, carte: Carte = 'continent', noTropic = false, highIn: number | boolean = 0, kind?: IsleKind) {
+  // (vrai : la version 1, l'île haute d'avant son agrandissement, comme quand ce n'était qu'un oui ou non)
+  let high = +highIn;
   world.mapId = mapId;
   world.seed = seed;
   world.gen = gen;
-  world.isles = gen === GEN_ARCH ? archLayout(seed, N) : null;
+  world.carte = gen === GEN_ARCH ? 'continent' : carte;
+  world.isles = gen === GEN_ARCH ? archLayout(seed, N, kind) : null;
   world.zoneGen = world.isles && zoneReliefOn() ? 1 : 0;
   const plan = gen === GEN_FIXED ? null : continentPlan(seed, gen), v3 = gen >= GEN_VAR;
-  const heights = genHeights(mapId, seed, gen, N);
+  high = world.carte === 'lagon' && gen >= GEN_VAR ? high : 0;
+  const heights = genHeights(mapId, seed, gen, N, high, world.isles?.kind);
   world.restore({ heights, road: new Uint8Array(N * N), veg: new Uint8Array(N * N), cleared: new Uint8Array(N * N), rift: new Uint8Array(N * N), paving: new Uint8Array(N * N), buildings: [], nextId: 1 });
   world.oil.fill(0);
   world.biomePaint.fill(0);
+  world.noTropic = noTropic;
+  world.highIsle = high;
   world.decorDone = false;
   world.giant = -1;
+  world.giantFall = null;
   world.computeBiomes();
   shapeBiomes(world, seed, plan ? plan.wind : null, v3);
   const canyonFloor = v3 ? carveCanyon(world, seed, mulberry32(seed + 61)) : [];
@@ -114,7 +130,8 @@ export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PL
   // dégagées (bruit lent, presque toutes les cases boisées au-dessus du seuil, une lisière étroite)
   const vary = mulberry32(seed + 6), dOff = v3 ? (vary() - 0.5) * 0.26 : 0, fq = v3 ? lerp(0.022, 0.038, vary()) : 0.14;
   // (version 3 : seuil abaissé de 0,12, la forêt couvre environ la moitié des terres boisables)
-  const dense = [0.12, 0, 0.42, 0.04, 0.1].map((d, b) => d + dOff - (v3 && b !== BIOME_DESERT ? 0.12 : 0));
+  // (l'île haute des Mahina n'a pas le désert du continent : ses forêts, un peu moins denses, gardent le même bois)
+  const dense = [0.12, 0, 0.42, 0.04, 0.1].map((d, b) => d + dOff - (v3 && b !== BIOME_DESERT ? 0.12 : 0) + (high ? 0.07 : 0));
   const s = new Simplex(seed + 99);
   const rnd = mulberry32(seed + 5);
   for (let z = 0; z < N; z++)
@@ -140,7 +157,9 @@ export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PL
   // sanitize (pentes)
   world.sanitize(0, 0, N, N);
   // le volcan, au cœur de l'île volcanique
-  if (plan) {
+  // (l'île haute : le cratère au sommet de son pic, pas sur l'île volcanique du continent)
+  if (high) { const [px, pz] = highIsland(seed, N, reliefStats(genHeights(mapId, seed, gen, N), N), high).peak; raiseVolcano(world, px, pz, 3.5); }
+  else if (plan) {
     // (dans le cadre de l'île principale : toute la carte jusqu'à la version 3)
     const f = mainFrame(gen, seed, N), [vx, vz] = fromPlan(plan.orient, f.n * plan.volcano.u, f.n * plan.volcano.v, f.n);
     raiseVolcano(world, vx + f.x, vz + f.z, 5.5);
@@ -160,13 +179,35 @@ export function newWorld(world: World, mapId: number, seed: number, gen = GEN_PL
   addDefaultDecor(world, seed);
   // l'île du portail, au large, une fois le continent achevé (pas sur le continent figé de la version 1, qui ne change plus)
   if (plan) addPortalIsland(world, seed);
+  // l'île de lagon des Mahina : seule la mer change (lagon, récif, passes, motu), une fois la terre achevée, île du portail
+  // comprise (elle a la même place et la même taille que sur le continent de la graine, et son lagon)
+  if (world.carte === 'lagon') shapeLagoon(world, seed);
   if (v3) clearStart(world);
   // la zone de chaque île rivale (concession, tête de pont), tout à la fin : les forêts, les étangs, le décor et l'île du
   // portail se tirent sur le relief d'avant, et rien d'autre ne bouge sur la carte (`World.zoneGen`, `world/concession.ts`)
   if (world.isles && world.zoneGen) shapeZones(world, seed, world.isles);
+  // l'île des pirates : sa crique et sa passe restent profondes (les navires y entrent) ; l'île des Septi garde son lagon
+  if (world.isles?.kind === 'pirates') { deepenCove(world.heights, N, seed, world.isles); world.computeBiomes(); world.markTerrainAll(); septiShore(world, seed, world.isles); world.vegDirty = true; }
   // le grand arbre, une fois tout le reste posé : un coin de prairie dégagé, loin de la place du village (`giantTree.ts`).
   // Pas dans les générateurs d'avant la version 3, continents de référence des tests : le chargement l'y pose.
-  if (v3) placeGiantTree(world);
+  if (v3) placeGiantTree(world, true);
+}
+
+/**
+ * Le lagon des Septi, une fois son relief rendu (`deepenCove`) : ce qui ne pousse pas dans l'eau ou sur le récif s'efface,
+ * et des cocotiers couvrent un peu plus de la moitié des cases hautes de chaque motu (comme l'île de lagon, `lagoon.ts`)
+ */
+function septiShore(world: World, seed: number, lay: ArchLayout) {
+  for (const q of lay.rivals) {
+    if (!q.lagoon) continue;
+    const R = Math.ceil(q.r * 1.6 + q.lagoon.reef);
+    for (let z = Math.max(0, Math.floor(q.z - R)); z < Math.min(N, Math.ceil(q.z + R)); z++)
+      for (let x = Math.max(0, Math.floor(q.x - R)); x < Math.min(N, Math.ceil(q.x + R)); x++) {
+        const k = world.ci(x, z), h = world.cellAvg(x, z);
+        if (world.veg[k] && !world.vegFits(world.veg[k], h, world.cellSlope(x, z), false)) world.veg[k] = 0;
+        if (h >= 0.2 && q.lagoon.motu.some((m) => Math.hypot(x + 0.5 - m.x, z + 0.5 - m.z) < m.r * 1.1) && hash2(x, z, seed + 87) < 0.6) world.veg[k] = VEG_FOREST;
+      }
+  }
 }
 
 /** Pose la zone de chaque île dans le relief (son replat, sa limite), sans forêt ni rocher ni grotte dessus */
@@ -261,7 +302,10 @@ function forestHearts(world: World, rnd: () => number) {
     if (madePonds >= ponds && madeRocks >= outcrops) break;
     const x0 = k % N, z0 = Math.floor(k / N), h0 = world.cellAvg(x0, z0);
     const low = h0 < 0.9, high = h0 > 2.8 && h0 < TREE_LINE - 0.3;
-    if (madePonds < ponds && (low || high) && far(k, 10)) {
+    // (pas de mare sous le niveau de la mer sur l'île des Septi : elle a son lac, et le plan du village prendrait la mare pour
+    // la mer, son port avec)
+    const septi = world.isles?.rivals.some((q) => q.lagoon && Math.hypot(x0 - q.x, z0 - q.z) < q.r * 1.4);
+    if (madePonds < ponds && (low || high) && !(low && septi) && far(k, 10)) {
       // mare : fond plat sous l'eau, berges en pente douce ; une petite clairière autour
       // (contour irrégulier : le rayon ondule avec l'angle)
       const cx = x0 + 0.5, cz = z0 + 0.5, R0 = (low ? 1.6 : 2) + rnd() * 0.9, bottom = low ? -0.8 : h0 - 0.9;
@@ -347,6 +391,10 @@ function carveTarns(world: World, seed: number, dry: boolean, want = 5, lo = 4, 
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) slope = Math.max(slope, Math.abs(world.h(x + dx, z + dz) - h));
       if (slope > 0.9 || volcanoes.some((k) => Math.hypot((k % N) - x, Math.floor(k / N) - z) < 14)) continue;
       if (dry && world.waterDist[Math.min(N - 1, z) * N + Math.min(N - 1, x)] < 8) continue;
+      // (pas dans le port, la gorge, la plage ni la passe de l'île des pirates)
+      if (nearCove(world.isles, x, z)) continue;
+      // (ni près du lac des Septi : il a le sien, et sa colline reste en pentes douces)
+      if (nearSeptiLake(world.isles, x, z)) continue;
       cand.push(z * S + x);
     }
   for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }

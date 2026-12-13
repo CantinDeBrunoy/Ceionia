@@ -22,7 +22,10 @@ import { MISSIONS } from '../src/sim/missions';
 
 /** La fin d'une route à terre peut passer par la lagune d'un port, sur cette distance au plus (`SCOUT_REACH` de la scène) */
 const SCOUT_REACH = 12;
+/** Le chenal du port au pied du quai, que la route du cargo emprunte (cases) */
+const QUAY_CHANNEL = 4;
 import { townPlans } from '../src/world/rivalTown';
+import { portAuLarge } from './portAuLarge';
 
 function stubCanvas() {
   const ctx = { createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, fillStyle: '' };
@@ -52,6 +55,8 @@ function archipel(seed: number) {
     w.veg[k] = 0; w.decor[k] = 0;
     if (w.canPlace('house', at![0] + dx, at![1] + dz) === null) w.place('house', at![0] + dx, at![1] + dz, 0, true, 2, false);
   }
+  // (les visites par mer et les pourparlers partent d'un port qui donne sur le large)
+  portAuLarge(w, at!);
   Object.assign(w.diplo, { met: ['orient', 'asie'], ally: 'orient', path: 'war', conflict: 'open', asked: true });
   return w;
 }
@@ -95,8 +100,10 @@ it('chaque visite sur les îles navigue sur la mer ouverte, jamais dans une mare
       if (!trip?.trip) { bad.push(`${seed} ${m.id}/${ci} : pas de visite sur l'île`); continue; }
       // (le premier point est le mouillage de départ, sur la côte de notre île ; un port au fond d'une lagune se gagne par
       // elle, sur la fin du trajet seulement)
-      const v = m.choices[ci].visit!, ship = v.at === 'offport' || v.at === 'islet', end = trip.route[trip.route.length - 1];
-      const off = trip.route.slice(1).filter(([x, z]) => !wet(x, z) && (ship || Math.hypot(x - end[0], z - end[1]) > SCOUT_REACH + 2));
+      // (le départ se fait du port, par le chenal de son cargo : les premières cases, au pied du quai, peuvent être de l'eau peu
+      // profonde que la mer ouverte ne compte pas)
+      const v = m.choices[ci].visit!, ship = v.at === 'offport' || v.at === 'islet', end = trip.route[trip.route.length - 1], quay = trip.route[0];
+      const off = trip.route.slice(1).filter(([x, z]) => !wet(x, z) && Math.hypot(x - quay[0], z - quay[1]) > QUAY_CHANNEL && (ship || Math.hypot(x - end[0], z - end[1]) > SCOUT_REACH + 2));
       if (off.length) bad.push(`${seed} ${m.id}/${ci} : ${off.length} points de la route hors de la mer ouverte (${off[0].map((n) => n.toFixed(1))})`);
       const lp = trip.trip.loop?.route.slice(1, -1).filter(([x, z]) => !wet(x, z)) ?? [];
       if (lp.length) bad.push(`${seed} ${m.id}/${ci} : le tour de la régate sort de la mer ouverte`);
