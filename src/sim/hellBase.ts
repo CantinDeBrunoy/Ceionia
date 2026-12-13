@@ -145,6 +145,7 @@ export class HellBase {
   private abandoned = 0;
   private hadFront = false;
   private reach = { v: -1, n: 0 };
+  private untrap = 0;
   /** événements de la faction déjà lus (elle en garde plusieurs pas, jusqu'à ce que la guerre les relève) */
   private seen = new WeakSet<HellEvent>();
 
@@ -370,11 +371,58 @@ export class HellBase {
     const m = this.map, start = m.nearestWalkable(m.arrival[0], m.arrival[1]);
     const count = () => { const d = m.distances(start); let n = 0; for (let k = 0; k < d.length; k++) if (d[k] >= 0) n++; return n; };
     if (this.reach.v !== m.version) this.reach = { v: m.version, n: count() };
+    // (nos troupes debout sur une case libre : aucune ne doit rester enfermée, même dans un petit recoin. Essai des Enfers,
+    // 13 déc. 2026 : 10 troupes sur 18 bouclées pour de bon autour du camp par l'infirmerie, la palissade et la porte)
+    const mine = this.hell.alive('player').map((u) => m.cell(u.x, u.z)).filter((k) => m.walkable(k % m.W, Math.floor(k / m.W)) && !cells.includes(k));
     const saved = cells.map((k) => m.block[k]);
     for (const k of cells) m.block[k] = 1;
-    const n = count();
+    const d = m.distances(start);
+    let n = 0;
+    for (let k = 0; k < d.length; k++) if (d[k] >= 0) n++;
     cells.forEach((k, i) => (m.block[k] = saved[i]));
-    return n >= this.reach.n - cells.length - POCKET;
+    return n >= this.reach.n - cells.length - POCKET && mine.every((k) => d[k] >= 0);
+  }
+
+  /**
+   * Nos troupes enfermées (dans un recoin fermé par la base, ou prises dans l'emprise d'un bâtiment) se dégagent d'elles-mêmes :
+   * elles passent à la case libre la plus proche qui rejoint le portail. Une sauvegarde d'avant le contrôle de la pose s'en remet
+   * aussi. Rend le nombre de troupes dégagées
+   */
+  freeTrapped(): number {
+    const m = this.map, start = m.nearestWalkable(m.arrival[0], m.arrival[1]);
+    if (start < 0) return 0;
+    let d: Int32Array | null = null, freed = 0;
+    for (const u of this.hell.alive('player')) {
+      const k = m.cell(u.x, u.z);
+      if (k < 0 || k >= m.W * m.L) continue;
+      d ??= m.distances(start);
+      if (d[k] >= 0) continue;
+      const to = this.nearestReached(d, u.x, u.z);
+      if (to < 0) continue;
+      u.x = (to % m.W) + 0.5; u.z = Math.floor(to / m.W) + 0.5;
+      // (leur ordre tient : le chemin se refait d'ici)
+      u.path = null;
+      freed++;
+    }
+    return freed;
+  }
+  /** La case atteinte depuis le portail (`d`) la plus proche d'un point, en élargissant la recherche */
+  private nearestReached(d: Int32Array, x: number, z: number) {
+    const m = this.map, cx = Math.floor(x), cz = Math.floor(z);
+    for (let r = 1; r <= 24; r++) {
+      let best = -1, bd = Infinity;
+      for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+        const nx = cx + dx, nz = cz + dz;
+        if (!m.inside(nx, nz)) continue;
+        const k = nz * m.W + nx;
+        if (d[k] < 0) continue;
+        const dist = Math.hypot(nx + 0.5 - x, nz + 0.5 - z);
+        if (dist < bd) { bd = dist; best = k; }
+      }
+      if (best >= 0) return best;
+    }
+    return -1;
   }
 
   /** Bâtit (payé par `purse`) : renvoie le bâtiment, ou la raison du refus */
@@ -477,6 +525,8 @@ export class HellBase {
       }
     }
     this.stepSiege(live, deepest, now, dt);
+    // une fois par seconde : les troupes enfermées se dégagent
+    if ((this.untrap -= dt) <= 0) { this.untrap = 1; this.freeTrapped(); }
     this.stepReclaim(now);
     this.stepRuins();
     // les effets sur les troupes : forge, soins
