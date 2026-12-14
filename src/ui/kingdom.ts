@@ -36,7 +36,7 @@ export const KINGDOM_TEXT = {
   home: 'Retour au village',
 };
 
-registerKeys({ 'kingdom.skip': { fr: 'Passer', en: 'Skip' } });
+registerKeys({ 'kingdom.skip': { fr: 'Passer', en: 'Skip', id: 'Lewati' } });
 localize(KINGDOM_TEXT, ['king', 'citadel', 'rage', 'wake', 'fallen', 'focus', 'banner', 'bannerSub', 'title', 'story', 'rewards', 'trophy', 'isle', 'cont', 'home']);
 
 /** La barre de vie du boss, en haut au milieu ; un clic sur la couronne centre la vue sur lui */

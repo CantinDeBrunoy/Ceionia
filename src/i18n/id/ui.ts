@@ -112,7 +112,7 @@ registerDict('ui', {
   'Eau': 'Air',
   'Logement': 'Hunian',
   'Travail': 'Pekerjaan',
-  'Bien-être': 'Kesejahteraan',
+  'Bien-être': 'Sejahtera',
   'Santé': 'Kesehatan',
   'Sécurité': 'Keamanan',
   'État des habitants': 'Status penduduk',

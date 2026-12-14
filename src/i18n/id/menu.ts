@@ -148,7 +148,7 @@ registerDict('menu', {
   'Au départ': 'Saat berangkat',
   'À l’œil seulement': 'Hanya dengan mata',
   'Au départ : la vue suit chaque équipe qui part en expédition. À l’œil seulement : la vue ne bouge pas, l’œil de la carte de l’équipe la suit.': 'Saat berangkat: tampilan mengikuti setiap tim yang berangkat ekspedisi. Hanya dengan mata: tampilan diam, mata pada kartu tim yang mengikutinya.',
-  '🧭 L’équipe est partie. Cliquez ici pour la suivre, ou sur l’œil de sa carte à gauche.': '🧭 Tim sudah berangkat. Klik di sini untuk mengikutinya, atau mata pada kartunya di kiri.',
+  '🧭 L’équipe est partie. Cliquez ici pour la suivre, ou sur l’œil de sa carte à gauche.': '🧭 Tim sudah berangkat. Klik di sini untuk mengikutinya, atau ikon mata di kartunya, di sebelah kiri.',
   'Un chemin relie chaque nouveau bâtiment à la route la plus proche, s’il n’y touche pas déjà.': 'Sebuah jalur menghubungkan setiap bangunan baru ke jalan terdekat, kecuali sudah bersentuhan dengan jalan.',
   'Flèches d’amélioration': 'Panah peningkatan',
   'Masquées': 'Disembunyikan',

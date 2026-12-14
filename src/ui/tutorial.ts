@@ -143,6 +143,9 @@ export const TUTO_TEXT = {
   localize(TUTO_TEXT.menu, texts(TUTO_TEXT.menu) as never);
   localize(TUTO_TEXT.settings, texts(TUTO_TEXT.settings) as never);
   for (const st of Object.values(TUTO_TEXT.steps)) localize(st, texts(st) as never);
+  // le prologue (les textes du clan, voir ci-dessous `pro`) : les étapes et les phrases de fin
+  localize(TUTO_TEXT.prologue, texts(TUTO_TEXT.prologue) as never);
+  for (const o of Object.values(TUTO_TEXT.prologue)) if (typeof o === 'object' && o) localize(o, texts(o) as never);
 }
 
 /** Les deux étapes du prologue qui parlent d'hiver et de hutte : chez les Mahina, la pirogue et le fare (le reste est commun) */
