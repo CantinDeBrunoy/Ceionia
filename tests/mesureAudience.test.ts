@@ -3,9 +3,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AGE_NAMES, cleanExp, COUNT_MAX, creditedSeconds, MAX_BODY, STOCK_MAX, MAX_NEW_PLAYERS_DAY, MAX_NEW_VISITS_DAY, MAX_SECONDS, parisDay, parisMidnight, parsePing, readBody, TUTO_STEPS, tutoRank, type Ping, type Visit } from '../worker/ping';
 import { dayBefore, duration, loadReport, PAGE, purge } from '../worker/stats';
-import { loginPage, MISSION_NAMES, playerColor, playerName, reportPage, sourceLabel, triesLabel, tutoLabel, villageLabel } from '../worker/bo';
-import { newSession, sessionValid, SESSION_DAYS, STATE_SECONDS } from '../worker/auth';
-import { backOffice, ping, pingOrigin, recordPing, recordVisit, SOURCE_RE, sourceOf, type Env } from '../worker/index';
+import { countryName, loginPage, MISSION_NAMES, playerColor, playerName, reportPage, sourceLabel, triesLabel, tutoLabel, villageLabel } from '../worker/bo';
+import { newSession, readerIds, sessionValid, SESSION_DAYS, STATE_SECONDS } from '../worker/auth';
+import { backOffice, countryOf, ping, pingOrigin, recordPing, recordVisit, SOURCE_RE, sourceOf, type Env } from '../worker/index';
 import type { D1Database, D1Statement, RateLimit } from '../worker/d1';
 import { AGES } from '../src/build/catalog';
 import { VERSION } from '../src/version';
@@ -16,7 +16,7 @@ import { MISSIONS } from '../src/sim/missions';
 // ---------- un faux D1 : la vraie base SQLite en mémoire, avec le schéma des migrations ----------
 function fakeD1(): D1Database & { sql: DatabaseSync } {
   const sql = new DatabaseSync(':memory:');
-  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql', '0004_nom_ile.sql', '0005_source.sql', '0006_visites_tutoriel.sql', '0007_partie_guidee.sql', '0008_conditions_manquantes.sql', '0009_noms_joueurs.sql', '0010_village_expeditions.sql', '0011_peuple_joue.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
+  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql', '0004_nom_ile.sql', '0005_source.sql', '0006_visites_tutoriel.sql', '0007_partie_guidee.sql', '0008_conditions_manquantes.sql', '0009_noms_joueurs.sql', '0010_village_expeditions.sql', '0011_peuple_joue.sql', '0012_pays.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
   const stmt = (q: string, v: unknown[] = []): D1Statement & { exec(): unknown[] } => ({
     bind: (...b: unknown[]) => stmt(q, b),
     exec: () => sql.prepare(q).all(...(v as never[])).map((r) => ({ ...r })),
@@ -115,7 +115,7 @@ describe('mesure d’audience : enregistrement', () => {
     expect(row('SELECT COUNT(*) AS n FROM player_ages').n).toBe(0);
   });
   it('plafond des nouveaux joueurs par jour', async () => {
-    const ins = db.sql.prepare("INSERT INTO players VALUES (?, ?, ?, 0, -1, 'fr', 'x', 1, NULL, NULL)");
+    const ins = db.sql.prepare("INSERT INTO players VALUES (?, ?, ?, 0, -1, 'fr', 'x', 1, NULL, NULL, NULL)");
     for (let i = 0; i < MAX_NEW_PLAYERS_DAY; i++) ins.run(`j${i}`, NOW - 60, NOW - 60);
     expect(await recordPing(db, pingOf({ k: 'start', p: uuid(), s: uuid() }), NOW)).toBe('plafond');
     // un joueur déjà connu peut toujours lancer une partie
@@ -430,7 +430,7 @@ describe('mesure d’audience : connexion GitHub', () => {
 
   it('un joueur renommé depuis sa fiche : partout sur la page, nettoyé, retiré par un nom vide, effacé avec lui', async () => {
     const env = base(), db = env.DB as ReturnType<typeof fakeD1>, id = 'abcdef12-3456-4789-8abc-def012345678';
-    db.sql.prepare('INSERT INTO players VALUES (?, ?, ?, ?, ?, ?, ?, 0, NULL, NULL)').run(id, NOW - 100, NOW - 50, 600, 0, 'fr', '0.0.12');
+    db.sql.prepare('INSERT INTO players VALUES (?, ?, ?, ?, ?, ?, ?, 0, NULL, NULL, NULL)').run(id, NOW - 100, NOW - 50, 600, 0, 'fr', '0.0.12');
     const cookie = `ceionia_bo=${await newSession({ key: `secret-app\u0000${ADMIS}`, salt: 'sel' }, NOW)}`;
     const rename = (nom: string, headers: Record<string, string> = { cookie }, joueur = id) =>
       r(env, '/bo/nom', { method: 'POST', headers, body: new URLSearchParams({ joueur, nom }) });
@@ -461,17 +461,137 @@ describe('mesure d’audience : connexion GitHub', () => {
     await purge(db, NOW + 400 * 86400, 396);
     expect(db.sql.prepare('SELECT COUNT(*) AS n FROM player_names').get()).toEqual({ n: 0 });
   });
+
+  describe('un compte en lecture seule (BO_READER_IDS)', () => {
+    const LECTEUR = 777001;
+    const id = 'abcdef12-3456-4789-8abc-def012345678';
+    const withReader = () => {
+      const env: Env = { ...base(), BO_READER_IDS: ` ${LECTEUR}, pas-un-id ` };
+      const db = env.DB as ReturnType<typeof fakeD1>;
+      db.sql.prepare('INSERT INTO players VALUES (?, ?, ?, ?, ?, ?, ?, 0, NULL, NULL, ?)').run(id, NOW - 100, NOW - 50, 600, 0, 'fr', '0.1.2', 'ID');
+      db.sql.prepare("INSERT INTO sessions (id, player, started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, country) VALUES ('s1', ?, ?, ?, 600, 0, 0, 'normal', 'normal', 'new', '0.1.2', 'ID')").run(id, NOW - 100, NOW - 50);
+      db.sql.prepare("INSERT INTO player_names VALUES (?, 'Cousine Lucie')").run(id);
+      return { env, db };
+    };
+    const readerCookie = async (env: Env) => {
+      github(LECTEUR);
+      const { state, back } = await login(env);
+      const res = await back(`code=bon-code&state=${state}`);
+      expect(res.status).toBe(200);
+      return res.headers.getSetCookie().find((c) => c.startsWith('ceionia_bo='))!.split(';')[0];
+    };
+
+    it('se connecte, voit le rapport sans aucun nom donné ni formulaire pour renommer', async () => {
+      const { env } = withReader();
+      const cookie = await readerCookie(env);
+      expect(cookie).toMatch(/^ceionia_bo=\d+\.l777001\.[0-9a-f]{64}$/);
+      for (const path of ['/bo', `/bo?joueur=${id}`, `/bo?jour=${parisDay(NOW)}`]) {
+        const res = await r(env, path, { headers: { cookie } });
+        expect(res.status).toBe(200);
+        const page = await res.text();
+        expect(page).toContain('Lecture seule');
+        expect(page).not.toContain('Lucie');
+        expect(page).not.toContain('/bo/nom');
+        expect(page).not.toContain('Renommer');
+        expect(page).toContain(playerName(id));
+      }
+      // (l'auteur, lui, voit toujours le nom qu'il a donné et son formulaire)
+      const author = `ceionia_bo=${await newSession({ key: `secret-app\u0000${ADMIS}`, salt: 'sel' }, NOW)}`;
+      const page = await (await r(env, `/bo?joueur=${id}`, { headers: { cookie: author } })).text();
+      expect(page).toContain('Cousine Lucie');
+      expect(page).toContain('action="/bo/nom"');
+      expect(page).not.toContain('Lecture seule');
+    });
+
+    it('ne peut pas renommer (403), rien n’est écrit', async () => {
+      const { env, db } = withReader();
+      const cookie = await readerCookie(env);
+      const res = await r(env, '/bo/nom', { method: 'POST', headers: { cookie, origin: 'https://ceionia.test' }, body: new URLSearchParams({ joueur: id, nom: 'Pirate' }) });
+      expect(res.status).toBe(403);
+      expect(db.sql.prepare('SELECT name FROM player_names').all()).toEqual([{ name: 'Cousine Lucie' }]);
+    });
+
+    it('un compte inconnu reste refusé, un lecteur retiré perd l’accès, sa session ne vaut pas celle de l’auteur', async () => {
+      const { env } = withReader();
+      github(AUTRE);
+      const l = await login(env);
+      const refused = await l.back(`code=bon-code&state=${l.state}`);
+      expect(refused.status).toBe(403);
+      expect(await refused.text()).not.toContain(String(LECTEUR));
+      const cookie = await readerCookie(env);
+      expect((await r({ ...env, BO_READER_IDS: '' }, '/bo', { headers: { cookie } })).status).toBe(401);
+      expect((await r({ ...env, BO_READER_IDS: undefined }, '/bo', { headers: { cookie } })).status).toBe(401);
+      // (sa signature ne se recopie pas sur un autre identifiant, ni en session d'auteur)
+      expect((await r({ ...env, BO_READER_IDS: `${LECTEUR},5` }, '/bo', { headers: { cookie: cookie.replace('.l777001.', '.l5.') } })).status).toBe(401);
+      expect((await r(env, '/bo', { headers: { cookie: cookie.replace('.l777001.', '.') } })).status).toBe(401);
+      // (l'auteur dans la liste des lecteurs reste l'auteur)
+      expect(readerIds(`${ADMIS}, 12 ,x,13`, String(ADMIS))).toEqual(['12', '13']);
+      expect(await sessionValid(cookie.slice('ceionia_bo='.length), { key: `secret-app\u0000${ADMIS}`, salt: 'sel' }, NOW)).toBe(false);
+    });
+  });
+});
+
+describe('mesure d’audience : le pays du joueur', () => {
+  const withCf = (req: Request, country: unknown) => Object.defineProperty(req, 'cf', { value: { country } });
+  const req = (body: object, country?: unknown) => {
+    const q = new Request('https://ceionia.test/api/ping', { method: 'POST', body: js(body), headers: { origin: 'https://ceionia.test' } });
+    return country === undefined ? q : withCf(q, country);
+  };
+  it('lu dans request.cf.country, jamais l’adresse IP ; absent ou illisible : rien, le signal passe', () => {
+    expect(countryOf(req(ok, 'ID'))).toBe('ID');
+    expect(countryOf(req(ok))).toBeNull();
+    for (const bad of ['XX', 'T1', 'id', 'IDN', '', 42, null]) expect(countryOf(req(ok, bad))).toBeNull();
+  });
+  it('rangé sur le joueur, la partie et la visite, le premier reçu gagne', async () => {
+    const env: Env = { DB: fakeD1() };
+    const db = env.DB as ReturnType<typeof fakeD1>;
+    expect((await ping(req({ p: P, k: 'visit', l: 'fr', b: '0.1.2' }, 'ID'), env)).status).toBe(204);
+    expect((await ping(req({ ...ok, k: 'start', t: 0 }, 'ID'), env)).status).toBe(204);
+    expect((await ping(req({ ...ok, k: 'tick', t: 60 }, 'FR'), env)).status).toBe(204);
+    expect((await ping(req({ ...ok, k: 'tick', t: 60 }), env)).status).toBe(204);
+    expect(db.sql.prepare('SELECT country FROM players').get()).toEqual({ country: 'ID' });
+    expect(db.sql.prepare('SELECT country FROM sessions').get()).toEqual({ country: 'ID' });
+    expect(db.sql.prepare('SELECT country FROM visits').get()).toEqual({ country: 'ID' });
+    // (sans pays, d'un vieux signal ou d'un essai : le signal passe, rien n'est rangé)
+    const Q = uuid(), T = uuid();
+    expect((await ping(req({ ...ok, p: Q, s: T, k: 'start', t: 0 }), env)).status).toBe(204);
+    expect(db.sql.prepare('SELECT country FROM players WHERE id = ?').get(Q)).toEqual({ country: null });
+  });
+  it('la carte Pays, la colonne de la liste et la fiche : l’Indonésie mise en avant', async () => {
+    const db = fakeD1();
+    const pl = db.sql.prepare('INSERT INTO players VALUES (?, ?, ?, ?, 0, ?, ?, 1, NULL, NULL, ?)');
+    pl.run('a1', NOW - 50, NOW - 10, 600, 'fr', '0.1.2', 'ID');
+    pl.run('a2', NOW - 50, NOW - 10, 300, 'en', '0.1.2', 'ID');
+    pl.run('b1', NOW - 50, NOW - 10, 900, 'fr', '0.1.2', 'FR');
+    pl.run('c1', NOW - 50, NOW - 10, 60, 'fr', '0.1.1', null);
+    db.sql.prepare("INSERT INTO sessions (id, player, started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, country) VALUES ('s1', 'a1', ?, ?, 600, 0, 0, 'normal', 'normal', 'new', '0.1.2', 'ID')").run(NOW - 50, NOW - 10);
+    db.sql.prepare("INSERT INTO visits VALUES ('v1', ?, ?, 1, 'fr', '0.1.2', NULL, 'ID'), ('v2', ?, ?, 1, 'fr', '0.1.2', NULL, 'ID')").run(NOW, NOW, NOW, NOW);
+    const rep = await loadReport(db, NOW, 0, 'a1');
+    expect(rep.countries).toEqual([
+      { country: 'ID', players: 2, seconds: 900, sessions: 1, visitors: 2 },
+      { country: 'FR', players: 1, seconds: 900, sessions: 0, visitors: 0 },
+      { country: '', players: 1, seconds: 60, sessions: 0, visitors: 0 },
+    ]);
+    expect(countryName('ID')).toBe('Indonésie');
+    expect(countryName(null)).toBe('–');
+    const page = reportPage(rep);
+    expect(page).toContain('Quel pays ?');
+    expect(page).toContain('<tr class="hi"><td>Indonésie</td>');
+    expect(page).toContain('Indonésie : <b>2</b> joueur(s)');
+    expect(page).toContain('<th>Pays</th>');
+    expect(page).toContain('<dt>Pays</dt><dd>Indonésie</dd>');
+  });
 });
 
 describe('mesure d’audience : rapport calculé par la base', () => {
   it('joueurs du jour et de la semaine, temps, médianes, âges, 30 jours, pages', async () => {
     const db = fakeD1(), day = 86400;
-    const pl = db.sql.prepare('INSERT INTO players VALUES (?, ?, ?, ?, ?, ?, ?, 0, NULL, NULL)');
+    const pl = db.sql.prepare('INSERT INTO players VALUES (?, ?, ?, ?, ?, ?, ?, 0, NULL, NULL, NULL)');
     pl.run('a', NOW - day, NOW, 600, 1, 'fr', 'x');
     pl.run('b', NOW - 4 * day, NOW - 3 * day, 1200, 2, 'en', 'x');
     pl.run('c', NOW - 11 * day, NOW - 10 * day, 60, 0, '<b>', 'x');
     pl.run('d', NOW - 2 * day, NOW - 2 * day, 0, -1, 'fr', 'x');
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, 0, ?, 'normal', 'normal', 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, 0, ?, 'normal', 'normal', 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
     se.run('s1', 'a', NOW, NOW, 300, 1); se.run('s2', 'a', NOW - day, NOW - day, 300, 0); se.run('s3', 'b', NOW - 3 * day, NOW - 3 * day, 1260, 2);
     db.sql.exec("INSERT INTO days VALUES ('2026-11-26', 'a', 600), ('2026-11-23', 'b', 1260), ('2026-01-01', 'z', 9)");
     const r = await loadReport(db, NOW);
@@ -499,15 +619,15 @@ describe('mesure d’audience : rapport calculé par la base', () => {
   });
   it('âge atteint en jouant : rouvrir une vieille sauvegarde ne compte pas (cas réel, 27 nov. 2026)', async () => {
     const db = fakeD1();
-    db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 4269, 4, 'fr', 'x', 4, NULL, NULL)").run(NOW - 9000, NOW);
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, 'ami', ?, ?, ?, ?, ?, 'normal', 'normal', ?, 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
+    db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 4269, 4, 'fr', 'x', 4, NULL, NULL, NULL)").run(NOW - 9000, NOW);
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, 'ami', ?, ?, ?, ?, ?, 'normal', 'normal', ?, 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
     se.run('o1', NOW - 9000, NOW - 9000, 20, 4, 4, 'continue');
     se.run('o2', NOW - 8900, NOW - 8900, 53, 0, 0, 'new');
     se.run('o3', NOW - 8800, NOW - 7000, 1465, 0, 1, 'continue');
     se.run('o4', NOW - 7000, NOW, 2731, 1, 2, 'continue');
     // un autre joueur n'a fait que rouvrir une partie au Moderne : faute de mieux, cet âge
-    db.sql.prepare("INSERT INTO players VALUES ('vieux', ?, ?, 30, 4, 'fr', 'x', 1, NULL, NULL)").run(NOW - 100, NOW - 100);
-    db.sql.prepare("INSERT INTO sessions VALUES ('v1', 'vieux', ?, ?, 30, 4, 4, 'normal', 'normal', 'continue', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)").run(NOW - 100, NOW - 100);
+    db.sql.prepare("INSERT INTO players VALUES ('vieux', ?, ?, 30, 4, 'fr', 'x', 1, NULL, NULL, NULL)").run(NOW - 100, NOW - 100);
+    db.sql.prepare("INSERT INTO sessions VALUES ('v1', 'vieux', ?, ?, 30, 4, 4, 'normal', 'normal', 'continue', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)").run(NOW - 100, NOW - 100);
     const r = await loadReport(db, NOW);
     expect(r.ages.map((a) => a.players)).toEqual([0, 0, 1, 0, 1, 0]);
     expect(r.list.find((p) => p.id === 'ami')?.max_age).toBe(2);
@@ -515,9 +635,9 @@ describe('mesure d’audience : rapport calculé par la base', () => {
   it('temps par âge : la reprise des anciennes parties, un morceau coloré par joueur et par âge joué', async () => {
     const db = fakeD1();
     db.sql.exec('DELETE FROM player_ages');
-    db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 900, 2, 'fr', 'x', 2, NULL, NULL)").run(NOW - 900, NOW);
-    db.sql.prepare("INSERT INTO players VALUES ('bac', ?, ?, 600, -1, 'fr', 'x', 1, NULL, NULL)").run(NOW - 600, NOW);
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
+    db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 900, 2, 'fr', 'x', 2, NULL, NULL, NULL)").run(NOW - 900, NOW);
+    db.sql.prepare("INSERT INTO players VALUES ('bac', ?, ?, 600, -1, 'fr', 'x', 1, NULL, NULL, NULL)").run(NOW - 600, NOW);
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
     se.run('a1', 'ami', NOW, NOW, 600, 0, 2, 'normal', 'normal'); // 200 s dans chacun des trois âges
     se.run('a2', 'ami', NOW, NOW, 300, 2, 2, 'normal', 'normal');
     se.run('b1', 'bac', NOW, NOW, 600, 4, 4, 'sandbox', 'sandbox');
@@ -566,7 +686,7 @@ describe('mesure d’audience : rapport calculé par la base', () => {
   it('médiane impaire et base vide, pagination', async () => {
     const db = fakeD1();
     expect((await loadReport(db, NOW)).time.perPlayer.median).toBe(0);
-    const pl = db.sql.prepare("INSERT INTO players VALUES (?, ?, ?, ?, 0, 'fr', 'x', 0, NULL, NULL)");
+    const pl = db.sql.prepare("INSERT INTO players VALUES (?, ?, ?, ?, 0, 'fr', 'x', 0, NULL, NULL, NULL)");
     for (let i = 0; i < PAGE + 5; i++) pl.run(`j${i}`, NOW - i, NOW - i, i);
     const r = await loadReport(db, NOW, 1);
     expect(r.time.perPlayer.median).toBe(52);
@@ -733,7 +853,7 @@ describe('mesure d’audience : le début de partie (visites, tutoriel, conditio
       .toEqual({ first_at: NOW, last_at: NOW + 60, visits: 2, version: '0.1.0', source: 'itch' });
     // (pas de joueur ni de partie : la visite ne compte pas dans les joueurs)
     expect((db.sql.prepare('SELECT COUNT(*) AS n FROM players').get() as { n: number }).n).toBe(0);
-    const ins = db.sql.prepare("INSERT INTO visits VALUES (?, ?, ?, 1, 'fr', 'x', NULL)");
+    const ins = db.sql.prepare("INSERT INTO visits VALUES (?, ?, ?, 1, 'fr', 'x', NULL, NULL)");
     for (let i = 0; i < MAX_NEW_VISITS_DAY; i++) ins.run(`v${i}`, NOW - 60, NOW - 60);
     expect(await recordVisit(db, { ...v, p: uuid() }, NOW)).toBe('plafond');
     expect(await recordVisit(db, v, NOW + 120)).toBe('ok');

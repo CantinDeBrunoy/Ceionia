@@ -108,6 +108,9 @@ button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 0; backgr
 .game > div:last-child { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 10px 14px; font-size: 14px; }
 .chip { display: inline-block; padding: 1px 8px; border-radius: 99px; background: var(--grid); font-size: 12px; margin: 2px 4px 2px 0; }
 .chip.hi { background: var(--hi); color: #fff; }
+tr.hi td { background: color-mix(in srgb, var(--hi) 16%, transparent); font-weight: 600; }
+.cbar { display: block; height: 8px; border-radius: 2px; background: var(--bar-l); min-width: 1px; } tr.hi .cbar { background: var(--hi); }
+.lead { font-size: 17px; margin: 2px 0 8px; } .lead b { color: var(--hi); font-size: 22px; }
 `;
 
 // (`top` : une barre au-dessus de la page, hors de la colonne centrale)
@@ -128,7 +131,7 @@ const NOTES: Record<LoginNote, string> = {
 /** La page de connexion : un bouton vers GitHub (un lien, pas un formulaire : la CSP limite les formulaires au site) */
 export function loginPage(note: LoginNote = ''): string {
   return page('Ceionia : back-office', `<h1>Ceionia : back-office</h1>
-<p class="sub">La mesure d'audience du jeu. Connectez-vous avec le compte GitHub de l'auteur pour voir les chiffres.</p>
+<p class="sub">La mesure d'audience du jeu. Connectez-vous avec un compte GitHub autorisé pour voir les chiffres.</p>
 ${note ? `<p class="err">${NOTES[note]}</p>` : ''}
 <p><a class="btn" href="/bo/login">Se connecter avec GitHub</a></p>`);
 }
@@ -173,6 +176,19 @@ function hash(id: string, seed: number): number {
 export function playerName(id: string): string {
   const h = hash(id, 7);
   return `${ANIMALS[h % ANIMALS.length]} ${ADJECTIVES[(h >>> 8) % ADJECTIVES.length]}`;
+}
+
+// (un seul formateur des noms de pays, comme pour les dates)
+let REGIONS: Intl.DisplayNames | null = null;
+try { REGIONS = new Intl.DisplayNames(['fr'], { type: 'region' }); } catch { REGIONS = null; }
+/** Le pays mis en avant dans le back-office : l'Indonésie (le public de l'ambassadrice) */
+export const HI_COUNTRY = 'ID';
+/** Un pays lisible : « Indonésie », « France » ; le code seul si le nom manque ; « – » : inconnu */
+export function countryName(code: string | null): string {
+  if (!code) return '–';
+  let name = '';
+  try { name = REGIONS?.of(code) ?? ''; } catch { name = ''; }
+  return esc(name && name !== code ? name : code);
 }
 
 /** Une source lisible : « itch.io », « Site », « Site, venu de youtube.com », « – » (inconnue) */
@@ -258,8 +274,12 @@ export function villageLabel(x: Pick<SessionRow, 'pop' | 'buildings' | 'wood' | 
   return [grow(x.pop_start, x.pop, 'habitants'), grow(x.buildings_start, x.buildings, 'bâtiments')].filter(Boolean).join('<br>') + (stock ? `<br><small>${stock}</small>` : '');
 }
 
-/** La page du rapport : la fiche du joueur ou du jour choisi, un résumé, puis quatre parties (audience, début de partie, progression, joueurs) */
-export function reportPage(r: Report): string {
+/**
+ * La page du rapport : la fiche du joueur ou du jour choisi, un résumé, puis quatre parties (audience, début de partie,
+ * progression, joueurs). `reader` : un compte en lecture seule (`BO_READER_IDS`), sans formulaire pour renommer ; ses noms
+ * donnés sont déjà retirés de `r.names` par le Worker
+ */
+export function reportPage(r: Report, reader = false): string {
   const t = r.time;
   const rank = new Map(r.reached.map((x, i) => [x.player, i]));
   // le nom d'un joueur : celui donné depuis le back-office, sinon son surnom tiré de l'identifiant
@@ -310,17 +330,17 @@ ${d.players.map((x) => `<tr><td>${playerCell(x.player)}</td><td>${isle(x.isle)}<
   const launch = (x: SessionRow) => (x.launch === 'new' ? 'nouvelle partie' : x.launch === 'continue' ? 'sauvegarde reprise' : 'lancement inconnu');
   const game = (x: SessionRow) => `<article class="game"><div><strong>Lancée le ${when(x.started_at)}</strong><span><b>${duration(x.seconds)}</b> · ${ageName(x.start_age)}${x.max_age > x.start_age ? ' → ' + ageName(x.max_age) : ''}</span>
 <span class="k">${esc(x.mode)} · ${esc(x.difficulty)} · ${launch(x)}</span>${x.guided ? '<span class="chip hi">partie guidée</span>' : ''}${x.civ === 'polynesiens' ? '<span class="chip hi">Mahina</span>' : ''}
-<span class="meta">${isle(x.isle)} · ${sourceLabel(x.source)} · ${esc(x.version)} · dernier signal ${when(x.last_at)}</span></div>
+<span class="meta">${isle(x.isle)} · ${sourceLabel(x.source)}${x.country ? ` · ${countryName(x.country)}` : ''} · ${esc(x.version)} · dernier signal ${when(x.last_at)}</span></div>
 <div><div><div class="lbl">Tutoriel et conditions</div><div>Tutoriel : ${tutoLabel(x.tuto)}</div><div>${x.cond_total ? `<b>${x.cond_met} / ${x.cond_total}</b> conditions de l'âge suivant` : 'Conditions : –'}</div>${missing(x)}</div>
 <div><div class="lbl">Village</div><div>${villageLabel(x)}</div></div>
 <div><div class="lbl">Expéditions</div><div>${expList(x)}</div></div></div></article>`;
   const mineSum = mine.reduce((s, x) => s + x.seconds, 0);
   const shades = ['var(--bar-d)', 'var(--bar)', 'var(--bar-l)', 'var(--hi)', 'var(--hi-l)', 'var(--gray)'];
   const focusPanel = !f ? '' : `<section class="c focus"><div class="head"><i class="dot" style="background:${color(f.player.id)};width:16px;height:16px"></i><h2>${esc(name(f.player.id))}</h2><code class="id">${esc(f.player.id.slice(0, 8))}</code>
-<form class="rename" method="post" action="/bo/nom"><input type="hidden" name="joueur" value="${esc(f.player.id)}"><input name="nom" maxlength="${NAME_MAX}" value="${esc(r.names[f.player.id] ?? '')}" placeholder="${esc(playerName(f.player.id))}" aria-label="Nom du joueur"><button>Renommer</button><span class="id">Vide : son surnom, ${esc(playerName(f.player.id))}.</span></form></div>
+${reader ? '' : `<form class="rename" method="post" action="/bo/nom"><input type="hidden" name="joueur" value="${esc(f.player.id)}"><input name="nom" maxlength="${NAME_MAX}" value="${esc(r.names[f.player.id] ?? '')}" placeholder="${esc(playerName(f.player.id))}" aria-label="Nom du joueur"><button>Renommer</button><span class="id">Vide : son surnom, ${esc(playerName(f.player.id))}.</span></form>`}</div>
 <dl class="facts"><div><dt>Temps de jeu</dt><dd><b>${duration(f.player.seconds)}</b> en ${f.player.sessions} partie(s)</dd></div><div><dt>Jusqu'à</dt><dd><b>${ageName(f.player.max_age)}</b></dd></div>
 <div><dt>Venu le</dt><dd>${when(f.player.first_at)}</dd></div><div><dt>Dernière visite</dt><dd>${when(f.player.last_at)}</dd></div><div><dt>Île</dt><dd>${isle(f.player.isle)}</dd></div>
-<div><dt>Source</dt><dd>${sourceLabel(f.player.source)}</dd></div><div><dt>Langue</dt><dd>${esc(f.player.lang)}</dd></div><div><dt>Version</dt><dd>${esc(f.player.version)}</dd></div></dl>
+<div><dt>Source</dt><dd>${sourceLabel(f.player.source)}</dd></div><div><dt>Pays</dt><dd>${countryName(f.player.country)}</dd></div><div><dt>Langue</dt><dd>${esc(f.player.lang)}</dd></div><div><dt>Version</dt><dd>${esc(f.player.version)}</dd></div></dl>
 <div><div class="lbl">Temps par âge</div>${mine.length ? `<div class="seg thin" style="margin-top:4px">${mine.map((x) => `<span title="${ageName(x.age)} : ${duration(x.seconds)}" style="flex:${x.seconds};background:${shades[x.age] ?? 'var(--gray)'}"></span>`).join('')}</div>
 <div class="legend" style="margin-top:4px">${mine.map((x) => `<span><i class="sw" style="background:${shades[x.age] ?? 'var(--gray)'}"></i>${ageName(x.age)} ${duration(x.seconds)} (${pct(x.seconds, mineSum)})</span>`).join('')}</div>` : '<div>Pas de temps compté hors bac à sable.</div>'}</div>
 <h3>Ses parties <span class="k">de la plus récente à la plus ancienne</span></h3>
@@ -350,6 +370,14 @@ ${f.sessions.map(game).join('') || '<div>Aucune partie gardée.</div>'}
   const peoples = !r.civs.length ? '<div>Aucune partie depuis la 0.1.0.</div>' : `<div class="seg">${r.civs.map((x) => `<span title="${peopleName(x.civ)} : ${x.sessions} partie(s)" style="flex:${x.sessions};background:${civColor(x.civ)}">${x.sessions / civTotal >= 0.12 ? pct(x.sessions, civTotal) : ''}</span>`).join('')}</div>
 <div class="lines">${r.civs.map((x) => `<span><i class="sw" style="background:${civColor(x.civ)}"></i>${peopleName(x.civ)} · <b>${n(x.sessions)}</b> partie(s) · ${n(x.players)} joueur(s) · ${duration(x.seconds)} de jeu</span>`).join('')}</div>`;
   const peopleOf = (p: PlayerRow) => (!p.mahina ? 'Ceioniens' : p.mahina >= p.sessions ? 'Mahina' : 'les deux');
+  // (les pays : l'Indonésie en tête de carte, puis un tableau, les dix premiers visibles et les autres repliés)
+  const co = r.countries, hiC = co.find((x) => x.country === HI_COUNTRY);
+  const maxC = Math.max(1, ...co.map((x) => x.players));
+  const cRow = (x: Report['countries'][number]) => `<tr${x.country === HI_COUNTRY ? ' class="hi"' : ''}><td>${x.country ? countryName(x.country) : 'Inconnu'}</td><td style="width:28%"><i class="cbar" style="width:${w(x.players, maxC)}"></i></td>
+<td class="r">${n(x.players)}</td><td class="r">${n(x.sessions)}</td><td class="r">${n(x.visitors)}</td><td class="r">${duration(x.seconds)}</td></tr>`;
+  const cHead = '<thead><tr><th>Pays</th><th></th><th class="r">Joueurs</th><th class="r">Parties</th><th class="r">Ont ouvert la page</th><th class="r">Temps de jeu</th></tr></thead>';
+  const countries = `<div class="lead">${countryName(HI_COUNTRY)} : <b>${n(hiC?.players ?? 0)}</b> joueur(s) · ${n(hiC?.sessions ?? 0)} partie(s) · ${n(hiC?.visitors ?? 0)} ont ouvert la page · ${duration(hiC?.seconds ?? 0)} de jeu</div>
+${co.length ? `<div class="scroll"><table>${cHead}<tbody>${co.slice(0, 10).map(cRow).join('')}</tbody></table></div>${co.length > 10 ? `<details><summary>${co.length - 10} autre(s) pays</summary><div class="scroll"><table>${cHead}<tbody>${co.slice(10).map(cRow).join('')}</tbody></table></div></details>` : ''}` : '<div>Personne encore.</div>'}`;
   const BAND_NAMES = ['moins de 5 min', '5 à 15 min', '15 à 30 min', '30 min à 1 h', '1 h et plus'];
   const maxBand = Math.max(1, ...r.bands);
   const bands = `<div class="vbars" style="height:110px">${r.bands.map((v) => `<div>${n(v)}<i style="height:${(v / maxBand) * 82}%"></i></div>`).join('')}</div>
@@ -406,7 +434,7 @@ ${b.keys.length ? `<div class="hbars">${b.keys.slice(0, 4).map((k) => condRow(k,
 
   const top = `<header class="top"><div><strong>Ceionia : audience</strong>
 <nav><a href="#audience">Audience</a><a href="#debut">Début de partie</a><a href="#progression">Progression</a><a href="#joueurs">Joueurs</a></nav>
-<span class="meta">Version du jeu en ligne : <b>${VERSION}</b> (bêta) · aujourd'hui ${dayLabel(r.today)}, heure de Paris · <form class="inline" method="post" action="/bo/sortie"><button class="link">Se déconnecter</button></form></span></div></header>`;
+<span class="meta">${reader ? '<b>Lecture seule</b> · ' : ''}Version du jeu en ligne : <b>${VERSION}</b> (bêta) · aujourd'hui ${dayLabel(r.today)}, heure de Paris · <form class="inline" method="post" action="/bo/sortie"><button class="link">Se déconnecter</button></form></span></div></header>`;
   return page('Ceionia : audience', `${focusPanel}${dayPanel}
 <section><div class="kpis">
 <div class="c"><b>${n(r.players.today)}</b><span class="k">joueurs différents aujourd'hui</span></div>
@@ -425,6 +453,7 @@ ${b.keys.length ? `<div class="hbars">${b.keys.slice(0, 4).map((k) => condRow(k,
 <tr><td>par partie</td><td class="r">${duration(t.perSession.mean)}</td><td class="r">${duration(t.perSession.median)}</td></tr>
 <tr><td>en tout</td><td class="r">${duration(t.total)}</td><td></td></tr></tbody></table></div></div></div>
 <div class="c"><h3>Quel peuple ? <span class="k">parties lancées depuis la 0.1.0, où l'on choisit son peuple</span></h3>${peoples}<div class="k">Un joueur qui a joué les deux peuples compte dans chacun.</div></div>
+<div class="c"><h3>Quel pays ? <span class="k">donné par Cloudflare, sans adresse IP, depuis la 0.1.2</span></h3>${countries}<div class="k">« Ont ouvert la page » : joueurs différents, y compris ceux partis pendant le chargement. Inconnu : pas revenus depuis, ou pays que Cloudflare ne connaît pas.</div></div>
 <div class="c"><h3>Combien de temps ils restent <span class="k">joueurs par temps de jeu total, hors les ${n(r.players.idle)} sans une minute de jeu</span></h3>${bands}</div>
 <p class="note">Le temps compte pendant une partie (pas au menu), onglet visible, avec un geste du joueur (souris, clavier) dans les 2 dernières minutes.</p></section>
 
@@ -446,8 +475,8 @@ ${blocked ? `<div class="blocked">${blocked}</div>` : '<div class="c">Aucune par
 <p class="note">Joueur par joueur, d'après sa dernière partie (hors bac à sable et partie guidée) : l'âge où il en est, et les conditions du passage qui lui manquaient à son dernier signal. Un joueur parti tôt reste compté là où il s'est arrêté. Depuis la version 0.0.12.${srcNote}</p></section>
 
 <section id="joueurs"><div class="h2"><h2>Joueurs</h2><span class="k">du dernier venu au plus ancien · page ${r.page + 1} sur ${pages}</span></div>
-<div class="c flat scroll"><table><thead><tr><th>Joueur</th><th>Source</th><th>Île</th><th>Dernière visite</th><th class="r">Temps total</th><th class="r">Parties</th><th>Âge max</th><th>Peuple</th><th>Première visite</th><th>Langue</th><th>Version</th></tr></thead><tbody>
-${list.map((p) => `<tr><td>${playerCell(p.id)}</td><td>${sourceLabel(p.source)}</td><td>${isle(p.isle)}</td><td>${when(p.last_at)}</td><td class="r">${duration(p.seconds)}</td><td class="r">${p.sessions}</td><td>${ageName(p.max_age)}</td><td>${peopleOf(p)}</td><td class="s">${when(p.first_at)}</td><td class="s">${esc(p.lang)}</td><td class="s">${esc(p.version)}</td></tr>`).join('')}
+<div class="c flat scroll"><table><thead><tr><th>Joueur</th><th>Source</th><th>Île</th><th>Dernière visite</th><th class="r">Temps total</th><th class="r">Parties</th><th>Âge max</th><th>Peuple</th><th>Pays</th><th>Première visite</th><th>Langue</th><th>Version</th></tr></thead><tbody>
+${list.map((p) => `<tr><td>${playerCell(p.id)}</td><td>${sourceLabel(p.source)}</td><td>${isle(p.isle)}</td><td>${when(p.last_at)}</td><td class="r">${duration(p.seconds)}</td><td class="r">${p.sessions}</td><td>${ageName(p.max_age)}</td><td>${peopleOf(p)}</td><td>${countryName(p.country)}</td><td class="s">${when(p.first_at)}</td><td class="s">${esc(p.lang)}</td><td class="s">${esc(p.version)}</td></tr>`).join('')}
 </tbody></table></div>
 <div class="pages">${r.page > 0 ? `<a href="/bo?page=${r.page - 1}">← Page précédente</a>` : ''}${r.page + 1 < pages ? `<a href="/bo?page=${r.page + 1}">Page suivante →</a>` : ''}</div></section>`, '', top);
 }
