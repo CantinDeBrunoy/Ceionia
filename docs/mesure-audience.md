@@ -178,7 +178,27 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   - pas de formulaire « Renommer » (`reportPage(r, reader)`), et `POST /bo/nom` répond 403 à sa session. Rien d'autre n'écrit.
   Sa session a sa forme à elle, `échéance.l<identifiant>.signature` (celle de l'auteur reste `échéance.signature`), et
   `sessionRole` vérifie qu'il est encore dans `BO_READER_IDS` : le retirer de la liste lui ferme le bo tout de suite. Le bo
-  reste en français (une version anglaise viendrait de `worker/bo.ts`, rien ne s'y oppose).
+  existe en français et en indonésien (voir « La langue du bo »).
+- **La langue du bo** (14 déc. 2026, pour que Septi le lise) : français (`fr`) ou indonésien (`id`). Un sélecteur « FR | ID » dans la
+  barre du haut (et sous le bouton de connexion) : un lien `/bo?lang=id` que le Worker (`backOffice`) transforme en cookie
+  `ceionia_bo_langue` (`Path=/bo`, un an, `Secure`, `SameSite=Lax`, rien de secret), puis en redirection 303 vers la même page
+  sans `lang` (le reste de la requête, joueur, jour ou source, est gardé). La langue d'une page (`boLang`, `worker/index.ts`) :
+  le cookie, sinon **l'indonésien pour un lecteur et le français pour l'auteur**, et sans session (connexion, erreurs) la langue
+  du navigateur si elle commence par `id`, sinon le français. Une valeur de cookie ou de `lang` inconnue est ignorée.
+  **Tout ce qui s'affiche** passe par `worker/boText.ts` : un objet par langue (`fr`, `id`) aux mêmes clés (TypeScript refuse
+  la langue qui en manque une, un test compare aussi les clés), des textes simples ou des fonctions pour ce qui s'interpole.
+  `bo.ts` prend `lang` en dernier paramètre (`reportPage(r, reader, lang, here)`, `loginPage(note, lang)`, `duration(s, lang)`,
+  `tutoLabel`, `triesLabel`, `villageLabel`, `condName`, `missionName`, `countryName`, `sourceLabel`), le français par défaut.
+  Ce qui ne se traduit pas : les surnoms automatiques (`playerName`), les noms d'îles tapés par les joueurs, le nom d'un site
+  d'origine, un identifiant de mission ou de condition que le bo ne connaît pas, et les codes de langue et de version.
+  Les noms des âges viennent de `ages` de `boText.ts` (pas de `AGE_NAMES`, qui reste la liste du signal). Les noms de pays :
+  `Intl.DisplayNames` dans la langue de la page, sinon la petite table `countries` de la langue, sinon le code. Les dates gardent
+  l'heure de Paris, en chiffres (`14/12/26 22:13`, aussi en indonésien). Les mots du jeu suivent `src/i18n/id/GLOSSAIRE.md`.
+  **Ajouter un libellé** : sa clé et son texte français dans `fr`, puis son texte dans `id` (rien d'autre à brancher), l'utiliser par
+  `TEXTS[lang]` ou `const L = TEXTS[lang]`. **Une langue de plus** (l'anglais) : un objet `en: BoText`, `'en'` dans `Lang`,
+  `BO_LANGS`, `TEXTS`, le formateur de dates de `WHEN` (`bo.ts`) et le test « aucun libellé français ».
+  Le jeu d'essai du test (`aucun libellé français connu`) vérifie qu'une page en indonésien ne contient plus aucun des mots témoins
+  français : en ajouter un quand un libellé change.
 - **Plus de clé `BO_KEY`**, ni en secours : une clé de plus serait un mot de passe de plus à deviner et à perdre. Si GitHub
   ne répond pas, `/bo` attend, les signaux des joueurs, eux, continuent d'être enregistrés.
 - Variables : `BO_READER_IDS` (facultatif, voir « Ajouter un lecteur »), `BO_GITHUB_ID` dans `wrangler.jsonc` (`vars`, public : `https://api.github.com/users/CantinDeBrunoy`, champ
@@ -186,7 +206,7 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
 - **Calcul** (`loadReport`) : tout est calculé par D1, en un seul aller-retour (`batch`) : comptes et sommes, médianes
   (`ORDER BY seconds LIMIT 1 ou 2 OFFSET n/2`), répartition des âges (`GROUP BY`), 30 derniers jours (`GROUP BY day`), et une
   page de 100 joueurs (`?page=`). Le Worker ne reçoit que ces totaux : son temps de calcul ne grandit pas avec la base. Un seul
-  formateur de dates par module (`Intl.DateTimeFormat`), réutilisé. Essai local : 20 000 joueurs et 60 000 parties, page en
+  formateur de dates par langue et par module (`Intl.DateTimeFormat`), réutilisé. Essai local : 20 000 joueurs et 60 000 parties, page en
   130 ms, requêtes comprises.
 - **Mise en page** (refaite le 11 déc. 2026, « ça commence à devenir illisible ») : une barre du haut qui reste visible
   (titre, sommaire, version, date, déconnexion), la fiche du joueur ou du jour choisi, un résumé de six chiffres, puis quatre
@@ -205,7 +225,7 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   les builds de travail, toutes européennes), et « Quel pays ? » (`Report.countries`) : une ligne de tête pour l'Indonésie
   (`HI_COUNTRY`, en orange : joueurs, parties, joueurs qui ont ouvert la page, temps de jeu, même à zéro), puis un tableau par
   pays, du plus de joueurs au moins, l'Indonésie surlignée, les dix premiers visibles et les autres repliés, « Inconnu » en
-  dernier. Les noms des pays viennent de `Intl.DisplayNames` en français (`countryName`, le code seul s'il manque). « Ont ouvert
+  dernier. Les noms des pays viennent de `Intl.DisplayNames` dans la langue de la page (`countryName`, voir « La langue du bo »). « Ont ouvert
   la page » compte les lignes de `visits` : ceux qui partent pendant le chargement aussi (utile pour une connexion lente).
 - **Progression** : l'âge le plus haut atteint, un carré par joueur à sa couleur (survol : son nom, clic : sa fiche) et « bac
   à sable seul » ; le temps passé dans chaque âge, une barre par âge, un morceau par joueur à la taille de son temps ; puis
@@ -229,7 +249,7 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   sa dernière partie qui l'a dit (hors bac à sable et partie guidée) : une carte par âge où en sont les joueurs (« Préhistoire →
   Antiquité : 12 joueur(s) »), une barre par condition qui manque, de la plus fréquente à la moins fréquente, avec le nombre de
   joueurs à qui elle seule manquait (« dont 3 seule », la part foncée de la barre). Les quatre plus fréquentes sont visibles,
-  les autres repliées. Les clés sont nommées par `COND_NAMES` (`worker/bo.ts`), une clé inconnue
+  les autres repliées. Les clés sont nommées par `conds` de `worker/boText.ts` (et `exp:<mission>` par le nom de la mission), une clé inconnue
   s'affiche telle quelle. Un joueur parti tôt reste compté là où il s'est arrêté : c'est la condition qui l'a arrêté, ou qu'il
   n'avait pas encore remplie. SQLite découpe la liste (`json_each`), le Worker ne reçoit que les comptes.
 - **Filtre par source** : `/bo?source=itch`, `site` (compte aussi `site:<hôte>`) ou `site:<hôte>` (`SOURCE_RE`, sinon ignoré),
@@ -244,7 +264,7 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   qu'il en est (« Expédition « Chasser le mammouth » (jamais lancée) », ou « (2 lancées, 1 ratée, 1 en route) », `triesLabel`),
   la colonne « Village » montre habitants et bâtiments du lancement au dernier signal (« 10 → 34 habitants, 6 → 27 bâtiments »,
   puis bois et pierre, `villageLabel`), et la colonne « Expéditions » une ligne par mission lancée (« aucune » pour un build
-  qui les envoie sans en avoir, « – » avant). Les noms des missions : `MISSION_NAMES` (`worker/bo.ts`, un test les compare à
+  qui les envoie sans en avoir, « – » avant). Les noms des missions : `missions` de `worker/boText.ts` (`MISSION_NAMES` en français, un test les compare à
   `MISSIONS`) ; une mission des îles garde son identifiant. Pour lire le cas d'un joueur arrêté : un village qui grandit et un
   mammouth jamais lancé, il bâtit à son rythme ; un village qui ne bouge plus, il piétine ; un mammouth raté, c'est le hasard. Une partie guidée porte la pastille « partie guidée ».
 - **Les parties guidées** (`sessions.guided`, `Report.guided`) : sorties de l'entonnoir, des chiffres du tutoriel (passé,
@@ -299,7 +319,7 @@ Changer de compte admis : son identifiant dans `BO_GITHUB_ID` de `wrangler.jsonc
 2. Le poser en secret Wrangler (rien dans le dépôt, son compte n'y est pas nommé), plusieurs séparés par des virgules :
    `npx.cmd wrangler@4.147.0 secret put BO_READER_IDS --env=""` (wrangler demande la valeur, par exemple `12345678`).
    Un secret prend effet tout de suite, sans redéployer.
-3. Elle ouvre https://ceionia.cantin-roquier.workers.dev/bo et se connecte avec GitHub : « Lecture seule » en haut.
+3. Elle ouvre https://ceionia.cantin-roquier.workers.dev/bo et se connecte avec GitHub : « Hanya baca » (« Lecture seule ») en haut, le bo en indonésien tant qu'elle n'a pas choisi le français.
 Retirer un lecteur : reposer le secret sans son identifiant (ou `secret delete BO_READER_IDS`) : sa session ne vaut plus rien.
 En essai local : `BO_READER_IDS=…` dans `.dev.vars`.
 
@@ -320,13 +340,13 @@ La base locale vit dans `.wrangler/` (ignoré par git).
   lui (plus lent, et des appels facturés).
 - `AGE_NAMES` (`worker/ping.ts`) suit `AGES` de `src/build/catalog.ts` (un test les compare) : un âge ajouté se reporte dans les
   deux, la validation refuse sinon les signaux de ce nouvel âge.
-- Une étape ajoutée à la suite principale du tutoriel : l'ajouter à `TUTO_STEPS` et à `TUTO_NAMES` (`worker/bo.ts`) à sa place.
+- Une étape ajoutée à la suite principale du tutoriel : l'ajouter à `TUTO_STEPS` et à `tutoNames` de chaque langue (`worker/boText.ts`) à sa place.
   Le rang « fini » vaut `TUTO_STEPS.length` : les parties déjà rangées gardent l'ancien (10), à corriger par une migration.
 - Un champ ajouté au signal : le lire dans `parsePing` (les champs inconnus sont ignorés), l'ajouter au schéma par une nouvelle
   migration, et garder les anciens builds valides (champ facultatif). Vérifier que le signal le plus lourd reste sous `MAX_BODY`
   (test « le signal le plus lourd ») : le serveur refuse au-delà. Les tests qui écrivent dans `sessions` par `VALUES` sans noms de
   colonnes prennent une valeur de plus par colonne ajoutée.
-- Une mission ajoutée au jeu : son nom dans `MISSION_NAMES` (`worker/bo.ts`), sinon le back-office montre son identifiant.
+- Une mission ajoutée au jeu : son nom dans `missions` de chaque langue (`worker/boText.ts`), sinon le back-office montre son identifiant.
 - Le signal de lancement perdu (réseau coupé à ce moment), la partie n'est pas comptée : ses `tick` sont refusés. C'est le prix
   du refus des parties inconnues.
 - Les tests du Worker passent par `node:sqlite` (Node 22.13 ou plus). GitHub y est simulé en remplaçant `fetch`

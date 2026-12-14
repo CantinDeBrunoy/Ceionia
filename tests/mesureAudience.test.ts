@@ -3,7 +3,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AGE_NAMES, LANGS, cleanExp, COUNT_MAX, creditedSeconds, MAX_BODY, STOCK_MAX, MAX_NEW_PLAYERS_DAY, MAX_NEW_VISITS_DAY, MAX_SECONDS, parisDay, parisMidnight, parsePing, readBody, TUTO_STEPS, tutoRank, type Ping, type Visit } from '../worker/ping';
 import { dayBefore, duration, loadReport, PAGE, purge } from '../worker/stats';
-import { countryName, loginPage, MISSION_NAMES, playerColor, playerName, reportPage, sourceLabel, triesLabel, tutoLabel, villageLabel } from '../worker/bo';
+import { condName, countryName, loginPage, MISSION_NAMES, missionName, playerColor, playerName, reportPage, sourceLabel, triesLabel, tutoLabel, villageLabel } from '../worker/bo';
+import { BO_LANGS, TEXTS } from '../worker/boText';
 import { newSession, readerIds, sessionValid, SESSION_DAYS, STATE_SECONDS } from '../worker/auth';
 import { backOffice, countryOf, ping, pingOrigin, recordPing, recordVisit, SOURCE_RE, sourceOf, type Env } from '../worker/index';
 import type { D1Database, D1Statement, RateLimit } from '../worker/d1';
@@ -490,15 +491,18 @@ describe('mesure d’audience : connexion GitHub', () => {
       const { env } = withReader();
       const cookie = await readerCookie(env);
       expect(cookie).toMatch(/^ceionia_bo=\d+\.l777001\.[0-9a-f]{64}$/);
-      for (const path of ['/bo', `/bo?joueur=${id}`, `/bo?jour=${parisDay(NOW)}`]) {
-        const res = await r(env, path, { headers: { cookie } });
-        expect(res.status).toBe(200);
-        const page = await res.text();
-        expect(page).toContain('Lecture seule');
-        expect(page).not.toContain('Lucie');
-        expect(page).not.toContain('/bo/nom');
-        expect(page).not.toContain('Renommer');
-        expect(page).toContain(playerName(id));
+      // (un lecteur sans choix de langue : l'indonésien ; avec le cookie du sélecteur : le français. Sans nom donné dans les deux)
+      for (const [lang, readOnly, rename] of [['', 'Hanya baca', 'Ganti nama'], ['ceionia_bo_langue=fr', 'Lecture seule', 'Renommer']]) {
+        for (const path of ['/bo', `/bo?joueur=${id}`, `/bo?jour=${parisDay(NOW)}`]) {
+          const res = await r(env, path, { headers: { cookie: lang ? `${cookie}; ${lang}` : cookie } });
+          expect(res.status).toBe(200);
+          const page = await res.text();
+          expect(page).toContain(readOnly);
+          expect(page).not.toContain('Lucie');
+          expect(page).not.toContain('/bo/nom');
+          expect(page).not.toContain(rename);
+          expect(page).toContain(playerName(id));
+        }
       }
       // (l'auteur, lui, voit toujours le nom qu'il a donné et son formulaire)
       const author = `ceionia_bo=${await newSession({ key: `secret-app\u0000${ADMIS}`, salt: 'sel' }, NOW)}`;
@@ -506,6 +510,44 @@ describe('mesure d’audience : connexion GitHub', () => {
       expect(page).toContain('Cousine Lucie');
       expect(page).toContain('action="/bo/nom"');
       expect(page).not.toContain('Lecture seule');
+      expect(page).not.toContain('Hanya baca');
+    });
+
+    it('la langue : le cookie du sélecteur est posé puis retenu, le lecteur est en indonésien sans choix, l’auteur en français', async () => {
+      const { env } = withReader();
+      const cookie = await readerCookie(env);
+      const author = `ceionia_bo=${await newSession({ key: `secret-app\u0000${ADMIS}`, salt: 'sel' }, NOW)}`;
+      const get = async (c: string, path = '/bo') => (await (await r(env, path, { headers: { cookie: c } })).text());
+      expect(await get(cookie)).toContain('<html lang="id">');
+      expect(await get(author)).toContain('<html lang="fr">');
+      // (?lang= pose le cookie de langue puis revient sur la même page, sans le paramètre mais avec le reste de la requête)
+      const ask = await r(env, `/bo?joueur=${id}&lang=fr`, { headers: { cookie } });
+      expect(ask.status).toBe(303);
+      expect(ask.headers.get('location')).toBe(`/bo?joueur=${id}`);
+      const lang = ask.headers.get('set-cookie')!;
+      expect(lang).toMatch(/^ceionia_bo_langue=fr; Path=\/bo; Secure; SameSite=Lax; Max-Age=\d+$/);
+      expect((await r(env, '/bo?lang=id', { headers: { cookie: author } })).headers.get('location')).toBe('/bo');
+      // (une langue inconnue : on revient sans rien poser)
+      const odd = await r(env, '/bo?lang=xx', { headers: { cookie } });
+      expect(odd.status).toBe(303);
+      expect(odd.headers.get('set-cookie')).toBeNull();
+      // (retenue : le cookie suivant donne la langue, chez l'auteur comme chez le lecteur ; une valeur inconnue est ignorée)
+      expect(await get(`${cookie}; ceionia_bo_langue=fr`)).toContain('<html lang="fr">');
+      expect(await get(`${author}; ceionia_bo_langue=id`)).toContain('<html lang="id">');
+      expect(await get(`${cookie}; ceionia_bo_langue=zz`)).toContain('<html lang="id">');
+      // (le sélecteur garde la page et le joueur choisis)
+      const withSwitch = await get(`${cookie}`, `/bo?joueur=${id}`);
+      expect(withSwitch).toContain(`<a href="/bo?joueur=${id}&#38;lang=fr" hreflang="fr">FR</a>`);
+    });
+
+    it('la connexion elle-même suit la langue : cookie, sinon la langue du navigateur, sinon le français', async () => {
+      const { env } = withReader();
+      const page = async (headers: Record<string, string>) => (await r(env, '/bo', { headers })).text();
+      expect(await page({})).toContain('Se connecter avec GitHub');
+      expect(await page({ 'accept-language': 'id-ID,id;q=0.9,en;q=0.5' })).toContain('Masuk dengan GitHub');
+      expect(await page({ 'accept-language': 'en-US,en;q=0.9,id;q=0.5' })).toContain('Se connecter avec GitHub');
+      expect(await page({ 'accept-language': 'id', cookie: 'ceionia_bo_langue=fr' })).toContain('Se connecter avec GitHub');
+      expect(await page({ cookie: 'ceionia_bo_langue=id' })).toContain('Masuk dengan GitHub');
     });
 
     it('ne peut pas renommer (403), rien n’est écrit', async () => {
@@ -1077,5 +1119,70 @@ describe('mesure d’audience : le village et les expéditions (bloqué ou à so
   it('les noms des missions du back-office suivent ceux du jeu', () => {
     for (const m of MISSIONS) if (MISSION_NAMES[m.id]) expect(MISSION_NAMES[m.id]).toBe(m.title);
     for (const id of Object.keys(MISSION_NAMES)) expect(MISSIONS.some((m) => m.id === id)).toBe(true);
+  });
+
+  it('le back-office en indonésien : aucun libellé français connu, les noms des joueurs et des îles inchangés', async () => {
+    const db = fakeD1();
+    for (const i of [1, 2, 3]) await recordVisit(db, { k: 'visit', p: uid(i), l: 'id', b: '0.1.2' }, NOW, i === 3 ? 'site:youtube.com' : 'itch');
+    // 1 : Mahina, tutoriel à la maison, le mammouth jamais lancé ; 2 : le mammouth raté, venu d'ailleurs ; 3 : une partie guidée au bac à sable
+    await recordPing(db, pingOf({ p: uid(1), s: uid(11), k: 'start', t: 0, r: 'new', a: 0, v: 'polynesiens', u: 'habitat', c: 5, q: 6, x: ['exp:mammoth', 'house', 'pop'], hab: 10, bat: 6, bois: 20, pierre: 4, n: 'Île <Zéphyr>' }), NOW, 'itch', 'ID');
+    await recordPing(db, pingOf({ p: uid(1), s: uid(11), k: 'tick', t: 600, a: 0, u: 'habitat', c: 5, q: 6, x: ['exp:mammoth', 'house', 'pop'], hab: 34, bat: 27, bois: 210, pierre: 80, exp: { berries: [1, 1, 0, 0], mystere: [1, 0, 0, 0] } }), NOW + 600, 'itch', 'ID');
+    await recordPing(db, pingOf({ p: uid(2), s: uid(12), k: 'start', t: 0, r: 'continue', a: 1, u: 'done', c: 3, q: 8, x: ['exp:kraken', 'well', 'temple', 'zzz'], hab: 18, bat: 11, exp: { mammoth: [4, 0, 2, 1] } }), NOW, 'site:youtube.com', 'FR');
+    await recordPing(db, pingOf({ p: uid(3), s: uid(13), k: 'start', t: 0, r: 'new', a: 0, m: 'sandbox', d: 'sandbox', u: 'skip:food', g: 1 }), NOW, 'site', 'ZZ');
+    const mots = ['joueur', 'Joueur', 'partie', 'Partie', 'Audience', 'Début', 'Lecture', 'connecter', 'Temps', 'temps', 'Pays', 'Quel', 'aujourd', 'heure de Paris', 'Manque', 'Tutoriel', 'Expédition',
+      'Préhistoire', 'Antiquité', 'Médiéval', 'Industriel', 'Moderne', 'Futuriste', 'Habitants', 'habitants', 'bâtiments', 'Maison et puits', 'bac à sable', 'Renommer', 'Personne', 'Inconnu',
+      'Dernière', 'Première', 'jamais', 'lancée', 'Chasser', 'Moulin', 'Peuple', 'Ceioniens', 'Polynésie', 'condition', 'Condition', 'Source :', 'Langue', 'Version', 'Âge', 'âge', 'Île', 'fini', 'passé', 'Bienvenue', 'Aucune', 'aucune', 'Page'];
+    const pages: string[] = [];
+    for (const [who, day] of [['', ''], [uid(1), ''], [uid(2), ''], [uid(3), ''], ['', parisDay(NOW)]]) {
+      const rep = await loadReport(db, NOW + 1000, 0, who, day);
+      for (const reader of [false, true]) pages.push(reportPage(rep, reader, 'id'));
+    }
+    for (const h of pages) {
+      // (hors de ce que les joueurs écrivent : surnoms, noms d'îles ; hors des adresses, identifiants et styles)
+      const text = h.replace(/<(style|title)[^>]*>[\s\S]*?<\/\1>/g, '').replace(/ (href|id|class|style|name|value|hreflang|action|method|aria-label|placeholder|maxlength)="[^"]*"/g, '')
+        .replaceAll(playerName(uid(1)), '').replaceAll(playerName(uid(2)), '').replaceAll(playerName(uid(3)), '').replace(/Île &#60;Zéphyr&#62;/g, '');
+      expect(text).toContain('<html lang="id">');
+      for (const m of mots) expect(text, m).not.toContain(m);
+    }
+    // (les mots d'indonésien attendus, et ce qui reste tel quel : surnom, nom d'île, mission ou condition inconnues)
+    const fiche = reportPage(await loadReport(db, NOW + 1000, 0, uid(1)), true, 'id');
+    expect(fiche).toContain('Hanya baca');
+    expect(fiche).toContain(playerName(uid(1)));
+    expect(fiche).toContain('Île &#60;Zéphyr&#62;');
+    expect(fiche).toContain('10 → 34 penduduk<br>6 → 27 bangunan<br><small>kayu 210 · batu 80</small>');
+    expect(fiche).toContain('Ekspedisi « Berburu Mamut » (belum pernah dikirim)');
+    expect(fiche).toContain('mystere : 1 dikirim, 1 dalam perjalanan');
+    expect(fiche).toContain('Tutorial: 3. Rumah dan sumur'.replace('3.', '4.'));
+    expect(fiche).toContain('Bangsa Mahina');
+    expect(reportPage(await loadReport(db, NOW + 1000, 0, uid(2)), true, 'id')).toContain('<span class="chip">zzz</span>');
+    // (durées, nombres et pays en indonésien)
+    expect(duration(45, 'id')).toBe('45 dtk');
+    expect(duration(720, 'id')).toBe('12 mnt');
+    expect(duration(27664 * 3600 + 28 * 60, 'id')).toBe('27.664 jam 28');
+    expect(duration(11100)).toBe('3 h 05');
+    expect(countryName('ID', 'id')).toBe('Indonesia');
+    expect(countryName('FR', 'id')).toBe('Prancis');
+    expect(countryName(null, 'id')).toBe('–');
+    expect(sourceLabel('site:youtube.com', 'id')).toBe('Situs, datang dari youtube.com');
+    expect(tutoLabel('skip:food', 'id')).toBe('dilewati di 5. Produksi');
+    expect(tutoLabel('done', 'id')).toBe('selesai');
+    expect(triesLabel([4, 0, 2, 1], 'id')).toBe('4 dikirim, 2 gagal, 1 hilang, 1 dalam perjalanan');
+    expect(condName('exp:kraken', 'id')).toBe('Ekspedisi « Berburu Kraken »');
+    expect(condName('exp:kraken')).toBe('Expédition « Chasser le kraken »');
+    expect(missionName('moon', 'id')).toBe('Seorang Manusia di Bulan');
+  });
+  it('chaque langue du back-office a les mêmes libellés, tous les âges, étapes du tutoriel et missions', () => {
+    // (`modes` et `countries` sont des tables facultatives : vides en français, où la valeur du jeu ou du code se lit telle quelle)
+    const keys = (o: object): string[] => Object.entries(o).filter(([k]) => k !== 'modes' && k !== 'countries').flatMap(([k, v]) => (v && typeof v === 'object' && !Array.isArray(v) ? keys(v).map((x) => `${k}.${x}`) : [k])).sort();
+    for (const lang of BO_LANGS) {
+      const T = TEXTS[lang];
+      expect(keys(T), lang).toEqual(keys(TEXTS.fr));
+      expect(T.ages).toHaveLength(AGE_NAMES.length);
+      expect(Object.keys(T.tutoNames).sort(), lang).toEqual([...TUTO_STEPS].sort());
+      expect(Object.keys(T.missions).sort(), lang).toEqual(Object.keys(MISSION_NAMES).sort());
+      expect(Object.keys(T.conds).sort(), lang).toEqual(Object.keys(TEXTS.fr.conds).sort());
+      for (const v of [...Object.values(T.missions), ...Object.values(T.conds), ...Object.values(T.tutoNames), ...T.ages, T.kpi.note, T.progress.note]) expect(v, lang).not.toContain(';');
+    }
+    expect(TEXTS.fr.ages).toEqual(AGE_NAMES);
   });
 });

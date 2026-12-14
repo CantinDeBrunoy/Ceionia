@@ -78,6 +78,10 @@ export const setCookie = (value: string, maxAge: number) => `${COOKIE}=${value};
 /** (Lax : le cookie doit revenir avec la navigation depuis github.com vers /bo/callback) */
 export const setStateCookie = (value: string, maxAge: number) => `${STATE_COOKIE}=${value}; Path=/bo/callback; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 
+/** La langue du back-office, retenue un an. Pas de secret dedans : ni HttpOnly ni signature. Lax comme le `state` : elle doit revenir avec la navigation depuis github.com */
+export const LANG_COOKIE = 'ceionia_bo_langue';
+export const setLangCookie = (lang: string) => `${LANG_COOKIE}=${lang}; Path=/bo; Secure; SameSite=Lax; Max-Age=31536000`;
+
 /** Un `state` neuf : 32 octets tirés au hasard, en hexadécimal */
 export function newState(): string {
   return [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');

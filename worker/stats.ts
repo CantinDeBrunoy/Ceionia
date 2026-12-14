@@ -4,6 +4,7 @@
  * (10 ms par requête dans l'offre gratuite). Testé dans tests/mesureAudience.test.ts (sur SQLite en mémoire)
  */
 import type { D1Database } from './d1';
+import { TEXTS, type Lang } from './boText';
 import { AGE_NAMES, parisDay, parisMidnight, TUTO_STEPS } from './ping';
 
 export interface PlayerRow {
@@ -339,13 +340,14 @@ export async function purge(db: D1Database, now: number, days: number) {
   ]);
 }
 
-/** Une durée lisible : « 45 s », « 12 min », « 3 h 05 », « 27 664 h 28 » */
-export function duration(sec: number): string {
+/** Une durée lisible : « 45 s », « 12 min », « 3 h 05 », « 27 664 h 28 » (en indonésien : « 45 dtk », « 12 mnt », « 3 jam 05 », « 27.664 jam 28 ») */
+export function duration(sec: number, lang: Lang = 'fr'): string {
+  const u = { ...TEXTS[lang].dur, sep: TEXTS[lang].thousands };
   const s = Math.round(sec);
-  if (s < 60) return `${s} s`;
-  if (s < 3600) return `${Math.round(s / 60)} min`;
+  if (s < 60) return `${s} ${u.s}`;
+  if (s < 3600) return `${Math.round(s / 60)} ${u.min}`;
   const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
-  // (les milliers d'heures séparés par une espace fine insécable : « 27 664 h 28 »)
-  const hh = (x: number) => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return m === 60 ? `${hh(h + 1)} h 00` : `${hh(h)} h ${String(m).padStart(2, '0')}`;
+  // (les milliers d'heures séparés par une espace fine insécable en français : « 27 664 h 28 »)
+  const hh = (x: number) => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, u.sep);
+  return m === 60 ? `${hh(h + 1)} ${u.h} 00` : `${hh(h)} ${u.h} ${String(m).padStart(2, '0')}`;
 }

@@ -7,7 +7,8 @@
 import { creditedSeconds, KEEP_DAYS, MAX_BODY, MAX_NEW_PLAYERS_DAY, MAX_NEW_SESSIONS_DAY, MAX_NEW_VISITS_DAY, parisDay, parisMidnight, parsePing, readBody, tutoRank, type Ping, type Visit } from './ping';
 import { loadReport, purge, setPlayerName } from './stats';
 import { connectedPage, loginPage, noDbPage, reportPage } from './bo';
-import { AUTHOR, authorizeUrl, cookieOf, githubAccountId, newSession, newState, readerIds, sessionRole, SESSION_DAYS, setCookie, setStateCookie, STATE_COOKIE, STATE_SECONDS, stateMatches, type GitHubApp, type Role, type Secrets } from './auth';
+import { isLang, TEXTS, type Lang } from './boText';
+import { AUTHOR, authorizeUrl, cookieOf, LANG_COOKIE, setLangCookie, githubAccountId, newSession, newState, readerIds, sessionRole, SESSION_DAYS, setCookie, setStateCookie, STATE_COOKIE, STATE_SECONDS, stateMatches, type GitHubApp, type Role, type Secrets } from './auth';
 import type { D1Database, RateLimit } from './d1';
 
 export interface Env {
@@ -193,11 +194,22 @@ export function sameSiteForm(req: Request, self: string): boolean {
 /** Une source acceptée dans l'adresse de /bo (`?source=`) */
 export const SOURCE_RE = /^(itch|site|site:[a-z0-9.-]{1,64})$/;
 
+/**
+ * La langue d'une page du back-office : le choix du cookie, sinon l'indonésien pour un lecteur, le français pour l'auteur ;
+ * sans session (connexion), la langue du navigateur si c'est l'indonésien, sinon le français
+ */
+export function boLang(req: Request, role: Role | null | undefined): Lang {
+  const chosen = cookieOf(req.headers.get('cookie'), LANG_COOKIE);
+  if (isLang(chosen)) return chosen;
+  if (role) return role.kind === 'lecteur' ? 'id' : 'fr';
+  return /^\s*id\b/i.test(req.headers.get('accept-language') ?? '') ? 'id' : 'fr';
+}
+
 export async function backOffice(req: Request, env: Env, now = nowSec()): Promise<Response> {
   const url = new URL(req.url);
   const allowedId = env.BO_GITHUB_ID?.trim() ?? '';
   if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET || !/^\d+$/.test(allowedId)) {
-    return html('<p>Back-office fermé : la connexion GitHub n’est pas configurée (voir docs/mesure-audience.md).</p>', 503);
+    return html(`<p>${TEXTS[boLang(req, null)].closed}</p>`, 503);
   }
   const app: GitHubApp = { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET };
   // (le compte admis signe aussi les sessions : le changer les révoque toutes)
@@ -205,6 +217,14 @@ export async function backOffice(req: Request, env: Env, now = nowSec()): Promis
   const readers = readerIds(env.BO_READER_IDS, allowedId);
   const redirectUri = `${url.origin}/bo/callback`;
   const clearState = setStateCookie('', 0);
+  // le choix de la langue (`?lang=fr|id`, le sélecteur de la barre du haut) : le cookie est posé, puis retour à la même page sans le paramètre
+  const asked = url.searchParams.get('lang');
+  if (url.pathname === '/bo' && req.method === 'GET' && asked !== null) {
+    url.searchParams.delete('lang');
+    const rest = url.searchParams.toString();
+    return empty(303, { location: `/bo${rest ? `?${rest}` : ''}`, ...(isLang(asked) ? { 'set-cookie': setLangCookie(asked) } : {}) });
+  }
+  const lang0 = boLang(req, null);
 
   if (url.pathname === '/bo/sortie') {
     if (req.method !== 'POST') return empty(405, { allow: 'POST' });
@@ -213,23 +233,23 @@ export async function backOffice(req: Request, env: Env, now = nowSec()): Promis
   // la connexion : un aller et retour par GitHub, quelques essais par minute
   if (url.pathname === '/bo/login' || url.pathname === '/bo/callback') {
     if (req.method !== 'GET') return empty(405, { allow: 'GET' });
-    if (!(await allowed(env.BO_LOGIN, ipKey(req)))) return html(loginPage('lent'), 429);
+    if (!(await allowed(env.BO_LOGIN, ipKey(req)))) return html(loginPage('lent', lang0), 429);
     if (url.pathname === '/bo/login') {
       const state = newState();
       return empty(302, { location: authorizeUrl(app, state, redirectUri), 'set-cookie': setStateCookie(state, STATE_SECONDS), 'cache-control': 'no-store' });
     }
     const q = url.searchParams;
-    if (!stateMatches(q.get('state'), cookieOf(req.headers.get('cookie'), STATE_COOKIE))) return html(loginPage('expire'), 400, { 'set-cookie': clearState });
-    if (q.get('error')) return html(loginPage('annule'), 403, { 'set-cookie': clearState });
+    if (!stateMatches(q.get('state'), cookieOf(req.headers.get('cookie'), STATE_COOKIE))) return html(loginPage('expire', lang0), 400, { 'set-cookie': clearState });
+    if (q.get('error')) return html(loginPage('annule', lang0), 403, { 'set-cookie': clearState });
     const code = q.get('code') ?? '';
-    if (!code || code.length > 256) return html(loginPage('expire'), 400, { 'set-cookie': clearState });
+    if (!code || code.length > 256) return html(loginPage('expire', lang0), 400, { 'set-cookie': clearState });
     let id: number | null;
     try { id = await githubAccountId(app, code, redirectUri); } catch { id = null; }
-    if (id === null) return html(loginPage('github'), 502, { 'set-cookie': clearState });
+    if (id === null) return html(loginPage('github', lang0), 502, { 'set-cookie': clearState });
     // le même refus pour tout autre compte, sans rien dire des comptes admis ; un lecteur a sa session à lui
     const role: Role | null = String(id) === allowedId ? AUTHOR : readers.includes(String(id)) ? { kind: 'lecteur', id: String(id) } : null;
-    if (!role) return html(loginPage('refuse'), 403, { 'set-cookie': clearState });
-    const res = html(connectedPage(), 200, { 'set-cookie': clearState });
+    if (!role) return html(loginPage('refuse', lang0), 403, { 'set-cookie': clearState });
+    const res = html(connectedPage(boLang(req, role)), 200, { 'set-cookie': clearState });
     res.headers.append('set-cookie', setCookie(await newSession(secrets, now, role), SESSION_DAYS * 86400));
     return res;
   }
@@ -239,22 +259,23 @@ export async function backOffice(req: Request, env: Env, now = nowSec()): Promis
     // (seulement depuis /bo lui-même : le cookie SameSite=Strict le garantit déjà, l'en-tête du navigateur en plus)
     if (!sameSiteForm(req, url.origin)) return empty(403);
     const role = await sessionRole(cookieOf(req.headers.get('cookie')), secrets, now, readers);
-    if (!role) return html(loginPage(), 401);
+    if (!role) return html(loginPage('', lang0), 401);
     // (un lecteur ne renomme personne : il ne voit même pas les noms donnés)
     if (role.kind !== 'auteur') return empty(403);
-    if (!env.DB) return html(noDbPage());
+    if (!env.DB) return html(noDbPage(boLang(req, role)));
     const text = await readBody(req.body, 1024);
     if (text === null) return empty(413);
     const form = new URLSearchParams(text), who = form.get('joueur') ?? '';
     if (!PLAYER_RE.test(who)) return empty(400);
-    try { await setPlayerName(env.DB, who, form.get('nom') ?? ''); } catch { return html('<p>La base ne répond pas (migration 0009 appliquée ?). Voir docs/mesure-audience.md.</p>', 503); }
+    try { await setPlayerName(env.DB, who, form.get('nom') ?? ''); } catch { return html(`<p>${TEXTS[boLang(req, role)].dbDownName}</p>`, 503); }
     return empty(303, { location: `/bo?joueur=${encodeURIComponent(who)}` });
   }
-  if (url.pathname !== '/bo') return html('<p>Page inconnue.</p>', 404);
+  if (url.pathname !== '/bo') return html(`<p>${TEXTS[lang0].unknownPage}</p>`, 404);
   if (req.method !== 'GET') return empty(405, { allow: 'GET' });
   const role = await sessionRole(cookieOf(req.headers.get('cookie')), secrets, now, readers);
-  if (!role) return html(loginPage(), 401);
-  if (!env.DB) return html(noDbPage());
+  if (!role) return html(loginPage('', lang0), 401);
+  const lang = boLang(req, role);
+  if (!env.DB) return html(noDbPage(lang));
   const page = Math.max(0, Math.min(10000, Math.floor(Number(url.searchParams.get('page')) || 0)));
   try {
     // (un joueur choisi d'un clic : seuls les identifiants du jeu, des chiffres hexadécimaux et des tirets)
@@ -265,9 +286,9 @@ export async function backOffice(req: Request, env: Env, now = nowSec()): Promis
       SOURCE_RE.test(src) ? src : '');
     // (un lecteur : les noms donnés par l'auteur sont retirés du rapport lui-même, la page n'a rien à cacher)
     if (role.kind !== 'auteur') report.names = {};
-    return html(reportPage(report, role.kind !== 'auteur'));
+    return html(reportPage(report, role.kind !== 'auteur', lang, url.pathname + url.search));
   } catch {
-    return html('<p>La base ne répond pas (schéma appliqué ?). Voir docs/mesure-audience.md.</p>', 503);
+    return html(`<p>${TEXTS[lang].dbDown}</p>`, 503);
   }
 }
 
