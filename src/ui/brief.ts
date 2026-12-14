@@ -29,8 +29,9 @@ export function brief(text: string, max = 120): [string, string] {
  * quel
  */
 export function shortStop(name: string): string {
-  // en anglais : « Central station 2 » → « Central 2 », « High-speed station » → « HS »
-  if (getLang() === 'en') { if (/^small station/i.test(name)) return name; const e = name.replace(/\s+station\b/i, '').replace(/^high-speed\b/i, 'HS'); return e === name || !e ? name : e; }
+  // hors du français : le nom anglais (l'indonésien se replie sur l'anglais tant que la gare n'est pas traduite) : « Central station 2 »
+  // → « Central 2 », « High-speed station » → « HS » ; un nom qui n'a pas « station » reste tel quel
+  if (getLang() !== 'fr') { if (/^small station/i.test(name)) return name; const e = name.replace(/\s+station\b/i, '').replace(/^high-speed\b/i, 'HS'); return e === name || !e ? name : e; }
   const s = name.replace(/^Gare\s+(?:(?:à|de|du|des)\s+)?/i, '').replace(/^grande vitesse\b/i, 'GV');
   return s === name || !s ? name : s[0].toUpperCase() + s.slice(1);
 }

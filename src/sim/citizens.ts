@@ -1,5 +1,5 @@
 import { hash2 } from '../core/rng';
-import { isEnglish, tr } from '../i18n';
+import { getLang, tr, type Lang } from '../i18n';
 import { currentCiv } from '../civ';
 
 /**
@@ -78,9 +78,12 @@ const MAHINA_FAMILY: [string[], string[]][] = [
     ['Te Ao', 'Te Fetia', 'Te Vaka', 'Te Matau', 'Te Uira', 'Te Rua', 'Te Hiti', 'Te Ava', 'Te Nalu', 'Te Ama']],
 ];
 
+/** La liste de noms de chaque langue : 0 la française, 1 l'anglaise (l'indonésien prend l'anglaise, pour l'instant) */
+const NAME_LIST: Record<Lang, 0 | 1> = { fr: 0, en: 1, id: 1 };
+
 const listOf = (t: [string[], string[]][], m: [string[], string[]][], age: number) => {
   const l = currentCiv() === 'polynesiens' ? m : t;
-  return l[Math.max(0, Math.min(l.length - 1, age))][isEnglish() ? 1 : 0];
+  return l[Math.max(0, Math.min(l.length - 1, age))][NAME_LIST[getLang()]];
 };
 
 /** Le prénom d'un habitant (son numéro) à cet âge du village et selon le peuple joué : un prénom de femme pour une femme (`folkTraits`) */

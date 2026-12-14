@@ -1,7 +1,7 @@
 import type { ShowDirector } from '../shows';
 import { isTyping } from '../core/typing';
 import { armWhy, costText, fleetCap, harbored, shipCost, PER_PORT } from '../sim/fleet';
-import { tr, plural, nplural, getLang, setLang, colon, pct as pctText, LANGS, type Lang, bothOf, bothLangs, isEnglish } from '../i18n';
+import { tr, plural, nplural, getLang, setLang, colon, pct as pctText, PLAYER_LANGS, type Lang, bothOf, bothLangs, decimalSep } from '../i18n';
 import { ToolController, ToolId, SCULPT_TOOLS, VEG_TOOLS, SINGLE_TOOLS, RoadMode } from '../build/tools';
 import { expBanner } from './expBanner';
 import { type Civ, CIVS, CIV_NAME, CIV_OPEN, CIV_ORIGIN, MAHINA_AGES, currentCiv, mahinaIsNew } from '../civ';
@@ -506,13 +506,13 @@ const NEED_USE: Record<(typeof GIVES)[number]['k'], string> = {
   jobs: 'À employer : {n} habitants', joy: 'Demande du village : {n} de bien-être', health: 'Consommation du village : {n} de soins',
 };
 /** La sensibilité de la vue, en facteur (« ×1,2 ») */
-const sensText = (v: number) => `×${v.toFixed(1).replace('.', isEnglish() ? '.' : ',')}`;
+const sensText = (v: number) => `×${v.toFixed(1).replace('.', decimalSep())}`;
 /** En dessous de cette largeur (téléphone), la languette de la barre reste au milieu de la barre (`UI.placeFold`) */
 const FOLD_SIDE = '(max-width: 860px)';
 const give = (g: (typeof GIVES)[number], v: number) => `+${num(v)} ${tr(v < 2 && g.one ? g.one : g.label)}`;
 /** une décimale quand il y en a une (« 2,4 » de bien-être ne s'affiche plus « 2 » en rouge) */
-/** (avec la virgule en français : « 4,7 », pas « 4.7 ») */
-const num = (v: number) => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : isEnglish() ? v.toFixed(1) : v.toFixed(1).replace('.', ','));
+/** (avec la virgule en français et en indonésien : « 4,7 », pas « 4.7 ») */
+const num = (v: number) => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1).replace('.', decimalSep()));
 /** Ce qu'un bâtiment produit ou consomme par jour, en pastilles (« +8 bois / jour », « −2 carburant / jour ») */
 const flowChips = (f: Flow) => (Object.keys(f) as Resource[]).filter((r) => f[r]).sort((a, b) => f[b]! - f[a]!)
   .map((r) => `<span class="eff flow${f[r]! < 0 ? ' neg' : ''}">${resPic(r, 15)} ${tr('{n} {res} / jour', { n: signed(f[r]!), res: tr(RES_NAME[r]) })}</span>`).join('');
@@ -568,18 +568,23 @@ function qualityInfo(qual: Quality, g: UIHost['gfxShown']) {
 }
 
 /** Noms des langues, chacun dans sa propre langue */
-const LANG_NAME: Record<string, string> = { fr: 'Français', en: 'English' };
-/** Le drapeau de chaque langue, en SVG (3 sur 2) : France, Royaume-Uni */
-const LANG_FLAG: Record<string, string> = {
+const LANG_NAME: Record<Lang, string> = { fr: 'Français', en: 'English', id: 'Bahasa Indonesia' };
+/** Le drapeau de chaque langue, en SVG (3 sur 2) : France, Royaume-Uni, Indonésie */
+const LANG_FLAG: Record<Lang, string> = {
   fr: '<svg viewBox="0 0 3 2" preserveAspectRatio="none"><rect width="1" height="2" fill="#0055a4"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ef4135"/></svg>',
   en: '<svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice"><clipPath id="flagUkT"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath>'
     + '<rect width="60" height="30" fill="#012169"/><path d="M0,0L60,30M60,0L0,30" stroke="#fff" stroke-width="6"/>'
     + '<path d="M0,0L60,30M60,0L0,30" clip-path="url(#flagUkT)" stroke="#c8102e" stroke-width="4"/>'
     + '<path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#c8102e" stroke-width="6"/></svg>',
+  id: '<svg viewBox="0 0 3 2" preserveAspectRatio="none"><rect width="3" height="1" fill="#ce1126"/><rect y="1" width="3" height="1" fill="#fff"/></svg>',
 };
-/** Sélecteur de langue (menu principal et réglages) : un bouton par langue, celle en cours est enfoncée */
-function langPicker(cur: string, cls = '') {
-  return `<div class="row langPick ${cls}" role="group" aria-label="${tr('Langue')}">${LANGS.map((l) => `<button type="button" data-lang="${l}" class="${l === cur ? 'active' : ''}" aria-pressed="${l === cur}" lang="${l}"><span class="flag" aria-hidden="true">${LANG_FLAG[l] ?? ''}</span>${LANG_NAME[l]}</button>`).join('')}</div>`;
+/**
+ * Sélecteur de langue (menu principal et réglages) : un bouton par langue proposée aux joueurs (`PLAYER_LANGS`), celle en cours est
+ * enfoncée ; une langue cachée mise par la console (`setLang('id')`) a aussi le sien
+ */
+function langPicker(cur: Lang, cls = '') {
+  const langs = PLAYER_LANGS.includes(cur) ? PLAYER_LANGS : [...PLAYER_LANGS, cur];
+  return `<div class="row langPick ${cls}" role="group" aria-label="${tr('Langue')}">${langs.map((l) => `<button type="button" data-lang="${l}" class="${l === cur ? 'active' : ''}" aria-pressed="${l === cur}" lang="${l}"><span class="flag" aria-hidden="true">${LANG_FLAG[l] ?? ''}</span>${LANG_NAME[l]}</button>`).join('')}</div>`;
 }
 /** Branche le sélecteur : un clic change la langue (mémorisée) ; `after` redessine l'écran (en jeu, la page recharge d'elle-même) */
 function bindLangPicker(root: HTMLElement, after?: (l: Lang) => void) {

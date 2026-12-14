@@ -48,12 +48,21 @@ const DANGER = /incendie|feu\b|flamme|brûl|incursion|attaqu|assaut|pill|cambrio
 const INFO = /bon retour|sauvegard|bravo|félicit|c[’']est posé|recrue en route|équipement (prêt|commandé)|fabrique|groupe \d|le cor sonne|passe(nt)? par le portail|brouillard se lève|adieu|part (vers|en)|prêt pour les prochaines|ligne (ouverte|modifiée)|choisissez un bâtiment|commencez par|welcome back|saved|well done|congratulations|it.s placed|recruit on the way|equipment (ready|ordered)|fog lifts|farewell|line (opened|modified)|choose a building|start with/i;
 
 /**
+ * Les mêmes mots en indonésien (le texte reçu est en général le français source, parfois déjà traduit avec ses variables : il est
+ * alors en indonésien, ou en anglais tant que le texte n'est pas traduit). Mots entiers, entourés d'autre chose qu'une lettre
+ * (`\p{L}`, pas `\b` qui coupe sur « é ») : « dicuri » oui, « sécurité » ou « curiosités » non
+ */
+const DANGER_ID = /(?<!\p{L})(kebakaran|terbakar|api|serang\p{L}*|serbu\p{L}*|jarah\p{L}*|rampok\p{L}*|dicuri|mencuri|pencuri\p{L}*|hilang|hancur|runtuh|letusan|gunung berapi|gempa|banjir|kelaparan|wabah|terkontaminasi|iblis|gagal|mati|tewas)(?!\p{L})/iu;
+const INFO_ID = /(?<!\p{L})(selamat datang kembali|tersimpan|disimpan|bagus|selamat|sudah dipasang|rekrut dalam perjalanan|perlengkapan (siap|dipesan)|kabut terangkat|selamat tinggal|jalur (dibuka|diubah)|pilih bangunan|mulailah dengan)(?!\p{L})/iu;
+const danger = (t: string) => DANGER.test(t) || DANGER_ID.test(t);
+
+/**
  * Le niveau d'un message dont l'appelant n'a rien dit : une phrase de refus ou de consigne reste un message (notice), les
  * annonces rassurantes passent dans la cloche, les mauvaises nouvelles gardent leur place
  */
 export function levelOf(text: string, hasAct: boolean): NotifLevel {
-  if (hasAct) return DANGER.test(text) ? 'danger' : 'action';
-  if (INFO.test(text)) return 'info';
+  if (hasAct) return danger(text) ? 'danger' : 'action';
+  if (INFO.test(text) || INFO_ID.test(text)) return 'info';
   return 'notice';
 }
 

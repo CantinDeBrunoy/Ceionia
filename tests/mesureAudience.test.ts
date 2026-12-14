@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AGE_NAMES, cleanExp, COUNT_MAX, creditedSeconds, MAX_BODY, STOCK_MAX, MAX_NEW_PLAYERS_DAY, MAX_NEW_VISITS_DAY, MAX_SECONDS, parisDay, parisMidnight, parsePing, readBody, TUTO_STEPS, tutoRank, type Ping, type Visit } from '../worker/ping';
+import { AGE_NAMES, LANGS, cleanExp, COUNT_MAX, creditedSeconds, MAX_BODY, STOCK_MAX, MAX_NEW_PLAYERS_DAY, MAX_NEW_VISITS_DAY, MAX_SECONDS, parisDay, parisMidnight, parsePing, readBody, TUTO_STEPS, tutoRank, type Ping, type Visit } from '../worker/ping';
 import { dayBefore, duration, loadReport, PAGE, purge } from '../worker/stats';
 import { loginPage, MISSION_NAMES, playerColor, playerName, reportPage, sourceLabel, triesLabel, tutoLabel, villageLabel } from '../worker/bo';
 import { newSession, sessionValid, SESSION_DAYS, STATE_SECONDS } from '../worker/auth';
 import { backOffice, ping, pingOrigin, recordPing, recordVisit, SOURCE_RE, sourceOf, type Env } from '../worker/index';
 import type { D1Database, D1Statement, RateLimit } from '../worker/d1';
 import { AGES } from '../src/build/catalog';
+import { LANGS as GAME_LANGS } from '../src/i18n';
 import { VERSION } from '../src/version';
 import { audienceOff, ID_DAYS, payload, pingUrl, playerId, referrerHost, sendVisit, setAudienceOff, startAudience, uuid, visitPayload } from '../src/audience';
 import { Tutorial, TUTO_TEXT } from '../src/ui/tutorial';
@@ -63,6 +64,10 @@ describe('mesure d’audience : validation des signaux', () => {
   });
   it('les âges du serveur suivent ceux du jeu', () => {
     expect(AGE_NAMES).toEqual(AGES.map((a) => a.name));
+  });
+  it('les langues du serveur suivent celles du jeu, l’indonésien compris', () => {
+    expect([...LANGS]).toEqual([...GAME_LANGS]);
+    expect(parsePing(js({ ...ok, l: 'id' }))).toEqual({ ...ok, l: 'id' });
   });
   it('borne les secondes créditées par le temps réel écoulé', () => {
     expect(creditedSeconds({ k: 'start', t: 60 }, 1000, 0)).toBe(0);

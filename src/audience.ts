@@ -10,6 +10,7 @@
  * développement (le serveur de Vite renvoie alors /api vers `wrangler dev`, port 8787)
  */
 import { VERSION } from './version';
+import type { Lang } from './i18n';
 
 const KEY = 'ceionia.audience';
 /** secondes de jeu entre deux signaux */
@@ -26,7 +27,7 @@ export interface AudienceState {
   age(): number;
   mode(): AudienceMode;
   difficulty(): 'normal' | 'easy' | 'sandbox';
-  lang(): 'fr' | 'en';
+  lang(): Lang;
   /** la partie guidée, à part du vrai village (champ `g` du signal) */
   guided?(): boolean;
   /** le nom de l'île, choisi avec le blason */
@@ -147,7 +148,7 @@ export function payload(player: string, session: string, kind: 'start' | 'tick' 
 }
 
 /** Le signal de visite : la page ouverte, sans partie (voir `worker/ping.ts` › `Visit`) */
-export function visitPayload(player: string, lang: 'fr' | 'en', from?: string) {
+export function visitPayload(player: string, lang: Lang, from?: string) {
   const o: Record<string, unknown> = { p: player, k: 'visit', l: lang, b: VERSION };
   if (from) o.f = from;
   return JSON.stringify(o);
@@ -192,7 +193,7 @@ function send(body: string) {
  * La page vient de s'ouvrir (appelé au tout début de `boot`, avant le chargement des modèles) : un signal de visite, pour
  * compter ceux qui ouvrent la page sans jamais lancer de partie. Rien si refusée, en développement ou dans les tests
  */
-export function sendVisit(lang: 'fr' | 'en') {
+export function sendVisit(lang: Lang) {
   if (!wanted() || audienceOff()) return;
   send(visitPayload(playerId(), lang, referrerHost(document.referrer, location.href)));
 }

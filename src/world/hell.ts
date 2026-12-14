@@ -2,7 +2,7 @@ import { VR } from './world';
 import { Simplex } from './noise';
 import { hash2 } from '../core/rng';
 import { UWALL, ROCK_ISO, FLOOR_ISO, POOL_LAVA } from './underground';
-import { tr, localize, isEnglish } from '../i18n';
+import { tr, localize, getLang, textLang } from '../i18n';
 
 /**
  * Le monde des Enfers : une longue faille de cavernes qui mène du portail (où arrive le joueur, au nord) jusqu'au royaume
@@ -31,6 +31,8 @@ export const HELL_ZONES: { name: string; z0: number }[] = [
   { name: 'Royaume démoniaque', z0: 150 },
 ];
 // le nom de chaque zone se lit dans la langue courante (dictionnaire src/i18n/en/war.ts)
+/** Les noms français des zones, avant `localize` (pour savoir en quelle langue chaque nom s'affiche) */
+const ZONE_FR = HELL_ZONES.map((z) => z.name);
 for (const z of HELL_ZONES) localize(z, ['name']);
 export const Z_PORTAL = 0, Z_EMBER = 1, Z_RIVER = 2, Z_CLIFFS = 3, Z_BONES = 4, Z_CRYSTAL = 5, Z_KINGDOM = 6;
 export const HELL_ZONE_N = HELL_ZONES.length;
@@ -52,12 +54,20 @@ export function zoneCapOfAge(age: number) {
 /** L'article de chaque zone (pour les phrases : « les Grottes de braise », « la Rivière de lave ») */
 const ZONE_ART: ('le' | 'la' | 'les')[] = ['le', 'les', 'la', 'les', 'la', 'la', 'le'];
 const art = (i: number) => ZONE_ART[i] ?? 'la';
-/** Le nom d'une zone avec son article : « les Grottes de braise » */
-export const zoneThe = (i: number) => isEnglish() ? `the ${HELL_ZONES[i].name}` : `${art(i)} ${HELL_ZONES[i].name}`;
-/** …après « de » : « des Grottes de braise », « de la Rivière de lave », « du Seuil du portail » */
-export const zoneOf = (i: number) => isEnglish() ? zoneThe(i) : ({ le: 'du', la: 'de la', les: 'des' })[art(i)] + ` ${HELL_ZONES[i].name}`;
-/** …après « à » : « aux Grottes de braise », « à la Rivière de lave », « au Royaume démoniaque » */
-export const zoneTo = (i: number) => isEnglish() ? zoneThe(i) : ({ le: 'au', la: 'à la', les: 'aux' })[art(i)] + ` ${HELL_ZONES[i].name}`;
+/**
+ * La grammaire du nom d'une zone : française en français ; ailleurs, celle de la langue où le nom s'affiche vraiment (un nom pas
+ * encore traduit en indonésien s'affiche en anglais, avec son « the »)
+ */
+const zoneGram = (i: number) => (getLang() === 'fr' ? 'fr' : textLang(ZONE_FR[i] ?? '') === 'id' ? 'id' : 'en');
+/** Le nom d'une zone avec son article : « les Grottes de braise », « the Ember Caves » ; sans article en indonésien */
+export const zoneThe = (i: number) => {
+  const g = zoneGram(i), name = HELL_ZONES[i].name;
+  return g === 'en' ? `the ${name}` : g === 'id' ? name : `${art(i)} ${name}`;
+};
+/** …après « de » : « des Grottes de braise », « de la Rivière de lave », « du Seuil du portail » (ailleurs, comme `zoneThe`) */
+export const zoneOf = (i: number) => zoneGram(i) !== 'fr' ? zoneThe(i) : ({ le: 'du', la: 'de la', les: 'des' })[art(i)] + ` ${HELL_ZONES[i].name}`;
+/** …après « à » : « aux Grottes de braise », « à la Rivière de lave », « au Royaume démoniaque » (ailleurs, comme `zoneThe`) */
+export const zoneTo = (i: number) => zoneGram(i) !== 'fr' ? zoneThe(i) : ({ le: 'au', la: 'à la', les: 'aux' })[art(i)] + ` ${HELL_ZONES[i].name}`;
 /** Zone d'une rangée de cases */
 export function zoneOfZ(z: number) {
   let i = 0;

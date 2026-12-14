@@ -1,8 +1,9 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { tr, trf, trs, t, registerKeys, plural, nplural, fmt, setLang, getLang, onLangChange, registerDict, i18nMissing, i18nResetMissing, i18nDuplicates, i18nEntries, i18nDicts } from '../src/i18n';
+import { tr, trf, trs, t, registerKeys, plural, nplural, fmt, setLang, getLang, onLangChange, registerDict, i18nMissing, i18nResetMissing, i18nDuplicates, i18nEntries, i18nDicts, colon, pct, decimalSep, textLang, bothLangs, browserLang, LANGS, PLAYER_LANGS, INDONESIAN_OPEN } from '../src/i18n';
 import '../src/i18n/en';
+import '../src/i18n/id';
 
 afterEach(() => setLang('fr', false));
 
@@ -53,10 +54,104 @@ describe('i18n : langue et traduction', () => {
   });
 });
 
+describe('i18n : l’indonésien et le repli', () => {
+  it('repli id → en → fr : l’indonésien s’il existe, sinon l’anglais, sinon le français', () => {
+    registerDict('test', { 'Essai repli A': 'Fallback test A', 'Essai repli B': 'Fallback test B', 'Essai {n} repli': 'Test {n} fallback' });
+    registerDict('test-id', { 'Essai repli A': 'Uji cadangan A', 'Essai {n} repli': 'Uji {n} cadangan' }, 'id');
+    setLang('id', false);
+    expect(getLang()).toBe('id');
+    expect(tr('Essai repli A')).toBe('Uji cadangan A');
+    expect(tr('Essai {n} repli', { n: 2 })).toBe('Uji 2 cadangan');
+    expect(tr('Essai repli B')).toBe('Fallback test B');
+    expect(tr('Essai repli C sans rien')).toBe('Essai repli C sans rien');
+    expect(textLang('Essai repli A')).toBe('id');
+    expect(textLang('Essai repli B')).toBe('en');
+    expect(textLang('Essai repli C sans rien')).toBe('fr');
+    // la liste des manques, en indonésien, compte ce qui n'a pas d'indonésien (même s'il a de l'anglais)
+    expect(i18nMissing()).toContain('Essai repli B');
+    expect(i18nMissing()).not.toContain('Essai repli A');
+    expect(i18nMissing('en')).not.toContain('Essai repli B');
+    // l'anglais et le français ne voient pas l'indonésien
+    setLang('en', false);
+    expect(tr('Essai repli A')).toBe('Fallback test A');
+    setLang('fr', false);
+    expect(tr('Essai repli A')).toBe('Essai repli A');
+    expect(bothLangs('Essai repli A')).toEqual(['Essai repli A', 'Fallback test A', 'Uji cadangan A']);
+  });
+
+  it('pluriel en indonésien : le même mot aux deux formes, et le repli anglais garde le bon nombre', () => {
+    registerDict('test', { 'pomme': 'apple', 'pommes': 'apples', 'poire': 'pear', 'poires': 'pears' });
+    registerDict('test-id', { 'pomme': 'apel', 'pommes': 'apel' }, 'id');
+    setLang('id', false);
+    expect(nplural(1, 'pomme', 'pommes')).toBe('1 apel');
+    expect(nplural(12, 'pomme', 'pommes')).toBe('12 apel');
+    expect(nplural(0, 'poire', 'poires')).toBe('0 pears');
+    expect(nplural(1, 'poire', 'poires')).toBe('1 pear');
+  });
+
+  it('écriture : deux-points, pourcentage et décimales de chaque langue', () => {
+    expect([colon(), pct(20), decimalSep()]).toEqual([' : ', '20 %', ',']);
+    setLang('en', false);
+    expect([colon(), pct(20), decimalSep()]).toEqual([': ', '20%', '.']);
+    setLang('id', false);
+    expect([colon(), pct(20), decimalSep()]).toEqual([': ', '20%', ',']);
+  });
+
+  it('clés stables : l’indonésien, sinon l’anglais', () => {
+    registerKeys({ 'test.id': { fr: 'Salut', en: 'Hi', id: 'Halo' }, 'test.en': { fr: 'Passer', en: 'Skip' } });
+    setLang('id', false);
+    expect(t('test.id')).toBe('Halo');
+    expect(t('test.en')).toBe('Skip');
+  });
+
+  it('tant que l’indonésien est caché : pas de bouton, pas de détection par le navigateur, mais setLang marche', () => {
+    expect(LANGS).toContain('id');
+    expect(PLAYER_LANGS.includes('id')).toBe(INDONESIAN_OPEN);
+    expect(browserLang('fr-FR')).toBe('fr');
+    expect(browserLang('en-US')).toBe('en');
+    expect(browserLang('de-DE')).toBe(null);
+    expect(browserLang('id-ID')).toBe(INDONESIAN_OPEN ? 'id' : null);
+    expect(browserLang('in')).toBe(INDONESIAN_OPEN ? 'id' : null);
+    setLang('id', false);
+    expect(getLang()).toBe('id');
+  });
+
+  it('les noms des habitants : la liste anglaise en indonésien', async () => {
+    const { firstName } = await import('../src/sim/citizens');
+    setLang('en', false);
+    const en = [1, 2, 3].map((i) => firstName(i, 2, i % 2 === 0));
+    setLang('id', false);
+    expect([1, 2, 3].map((i) => firstName(i, 2, i % 2 === 0))).toEqual(en);
+  });
+
+  it('les zones des Enfers : « the » en anglais et en repli anglais, sans article en indonésien', async () => {
+    const { zoneThe, zoneOf, HELL_ZONES } = await import('../src/world/hell');
+    setLang('en', false);
+    const the = zoneThe(1);
+    expect(the.startsWith('the ')).toBe(true);
+    setLang('id', false);
+    expect(zoneThe(1)).toBe(the);
+    setLang('fr', false);
+    const fr = HELL_ZONES[1].name;
+    registerDict('test-id', { [fr]: 'Gua Bara' }, 'id');
+    setLang('id', false);
+    expect(zoneThe(1)).toBe('Gua Bara');
+    expect(zoneOf(1)).toBe('Gua Bara');
+  });
+});
+
 describe('i18n : dictionnaires', () => {
   it('chaque entrée garde les mêmes placeholders en français et en anglais', () => {
     const bad = [...i18nEntries()].filter(([fr, en]) => holes(fr) !== holes(en)).map(([fr]) => fr);
     expect(bad).toEqual([]);
+  });
+
+  it('chaque entrée indonésienne garde les mêmes placeholders, n’est pas vide et traduit une clé de l’anglais', () => {
+    const id = [...i18nEntries('id')];
+    expect(id.filter(([fr, v]) => holes(fr) !== holes(v)).map(([fr]) => fr)).toEqual([]);
+    expect(id.filter(([, v]) => !v.trim()).map(([fr]) => fr)).toEqual([]);
+    // l'indonésien se traduit depuis l'anglais : une clé inconnue de l'anglais est une faute de frappe (le texte resterait en anglais)
+    expect(id.filter(([fr]) => !i18nEntries().has(fr)).map(([fr]) => fr)).toEqual([]);
   });
 
   it('aucune traduction vide, aucune clé en double entre dictionnaires', () => {
@@ -65,6 +160,8 @@ describe('i18n : dictionnaires', () => {
     for (const d of dup) console.warn(`i18n : clé en double (${d.first} / ${d.second}) : ${d.key}`);
     expect(dup).toEqual([]);
     expect(i18nDicts().size).toBeGreaterThan(0);
+    const dupId = i18nDuplicates().filter((d) => d.lang === 'id' && !d.first.startsWith('test') && !d.second.startsWith('test'));
+    expect(dupId).toEqual([]);
   });
 });
 
@@ -121,5 +218,12 @@ describe('i18n : couverture', () => {
     if (miss.length) console.info(`i18n : ${miss.length} texte(s) sans traduction anglaise, ex. :\n  ${miss.slice(0, 15).join('\n  ')}`);
     if (process.env.I18N_STRICT) expect(miss).toEqual([]);
     else expect(Array.isArray(miss)).toBe(true);
+  });
+
+  it('couverture indonésienne : entrées de l’anglais sans indonésien (informatif)', () => {
+    const en = i18nEntries(), id = i18nEntries('id');
+    const done = [...en.keys()].filter((k) => id.has(k)).length;
+    console.info(`i18n : indonésien ${done} / ${en.size} entrées traduites (${Math.round((100 * done) / Math.max(1, en.size))} %)`);
+    expect(done).toBeLessThanOrEqual(en.size);
   });
 });

@@ -118,6 +118,16 @@ describe('la file des notifications', () => {
     expect(levelOf('Une décision vous attend', true)).toBe('action');
   });
 
+  it('le niveau deviné marche aussi en indonésien, sans changer le français (« sécurité » n’est pas « curi »)', () => {
+    expect(levelOf('Selamat datang kembali di desa Anda!', false)).toBe('info');
+    expect(levelOf('Permainan disimpan', false)).toBe('info');
+    expect(levelOf('🔥 Kebakaran di desa!', true)).toBe('danger');
+    expect(levelOf('Tidak cukup kayu', false)).toBe('notice');
+    expect(levelOf('La sécurité du village vous attend', true)).toBe('action');
+    expect(levelOf('Des curiosités à voir', true)).toBe('action');
+    expect(levelOf('Lumbung dicuri!', true)).toBe('danger');
+  });
+
   it('une décision prise retire son message de l’écran, de la file et de la cloche', () => {
     const n = q();
     const it1 = n.push('« Bêtes » : un agneau — une décision vous attend (cliquez ici).', 0, { level: 'action', act: () => {} })!;

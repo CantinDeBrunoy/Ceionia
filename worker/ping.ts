@@ -9,7 +9,8 @@ export const AGE_NAMES = ['Préhistoire', 'Antiquité', 'Médiéval', 'Industrie
 export const KINDS = ['start', 'tick', 'age'] as const;
 export const MODES = ['normal', 'sandbox', 'hell', 'isle'] as const;
 export const DIFFS = ['normal', 'easy', 'sandbox'] as const;
-export const LANGS = ['fr', 'en'] as const;
+/** les langues du jeu (`LANGS` de src/i18n/index.ts : un test les compare) */
+export const LANGS = ['fr', 'en', 'id'] as const;
 /** les étapes de la suite principale du tutoriel, dans l'ordre (`TUTO_TEXT.steps` de src/ui/tutorial.ts, un test les compare) */
 export const TUTO_STEPS = ['welcome', 'camera', 'fire', 'habitat', 'food', 'road', 'time', 'ages', 'gear', 'expeditions'] as const;
 

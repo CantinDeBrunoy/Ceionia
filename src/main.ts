@@ -5,6 +5,7 @@ import { isTyping } from './core/typing';
 import './hudTheme.css';
 import './hudAllege.css';
 import './i18n/en';
+import './i18n/id';
 import { onLangChange, tr, nplural, getLang } from './i18n';
 import { sendVisit, startAudience, type Audience } from './audience';
 import * as THREE from 'three';
@@ -3248,8 +3249,8 @@ class Game implements UIHost {
       else if (n.kind === 'raid' || n.kind === 'lost') this.ui.toast(tr('{text} Cliquez ici pour voir l’île.', { text: n.text }), () => this.viewIsle(), 'danger');
       // (le premier passage : la cinématique du portail le montre, pas de message en plus)
       else if (n.kind === 'portal' && (this.war.intro === 'due' || this.portalStage.playing)) { /* rien */ }
-      else if ((n.kind === 'portal' || n.kind === 'counter' || n.kind === 'zone') && this.mode !== 'hell' && (n.kind !== 'zone' || /repris|reprendre|tombé|retaken|retake|has fallen/.test(n.text))) this.ui.toast(tr('{text} Cliquez ici pour y aller.', { text: n.text }), () => this.enterHell());
-      else this.ui.toast(n.text, undefined, n.kind === 'boss' || n.kind === 'counter' || (n.kind === 'zone' && /repris|reprendre|tombé|retaken|retake|has fallen/.test(n.text)) ? 'danger' : 'info');
+      else if ((n.kind === 'portal' || n.kind === 'counter' || n.kind === 'zone') && this.mode !== 'hell' && (n.kind !== 'zone' || n.alarm)) this.ui.toast(tr('{text} Cliquez ici pour y aller.', { text: n.text }), () => this.enterHell());
+      else this.ui.toast(n.text, undefined, n.kind === 'boss' || n.kind === 'counter' || (n.kind === 'zone' && n.alarm) ? 'danger' : 'info');
       if (n.kind === 'repelled' || n.kind === 'secured' || n.kind === 'invasionDone') audio.sfxAgeUp();
     }
     // l'alerte reste tant que dure l'incursion, si l'on ne regarde pas l'île ; avant l'invasion, son compte à rebours (toujours) ;
