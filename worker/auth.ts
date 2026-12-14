@@ -1,5 +1,6 @@
 /**
- * Mesure d'audience : la connexion au back-office, par GitHub (OAuth), réservée à un seul compte (`BO_GITHUB_ID`).
+ * Mesure d'audience : la connexion au back-office, par GitHub (OAuth), réservée au compte de l'auteur (`BO_GITHUB_ID`) et à
+ * quelques lecteurs (`BO_READER_IDS`), qui voient le rapport sans les noms donnés et sans rien pouvoir écrire.
  * - `/bo/login` tire un `state` au hasard, le garde dans un cookie court et renvoie vers GitHub, sans aucun scope.
  * - `/bo/callback` vérifie le `state`, échange le `code` contre un jeton, lit l'identifiant numérique du compte, puis
  *   révoque le jeton : il ne sert qu'une fois et n'est jamais gardé.
@@ -32,20 +33,44 @@ export function same(a: string, b: string): boolean {
 export interface Secrets { key: string; salt?: string }
 const signer = (s: Secrets) => `${s.key}\u0000${s.salt ?? ''}`;
 
-/** Le cookie d'une session ouverte maintenant (`now` en secondes) */
-export async function newSession(s: Secrets, now: number): Promise<string> {
+/**
+ * Qui tient la session : l'auteur (`BO_GITHUB_ID`), ou un lecteur (un compte de `BO_READER_IDS`, son identifiant GitHub),
+ * qui voit le rapport sans les noms donnés par l'auteur et sans rien pouvoir écrire
+ */
+export type Role = { kind: 'auteur' } | { kind: 'lecteur'; id: string };
+export const AUTHOR: Role = { kind: 'auteur' };
+
+/**
+ * Le cookie d'une session ouverte maintenant (`now` en secondes). L'auteur : `échéance.signature`, la forme d'avant (ses
+ * sessions ouvertes restent valides). Un lecteur : `échéance.l<identifiant>.signature`, son identifiant signé avec le reste
+ */
+export async function newSession(s: Secrets, now: number, role: Role = AUTHOR): Promise<string> {
   const exp = now + SESSION_DAYS * 86400;
+  if (role.kind === 'lecteur') return `${exp}.l${role.id}.${await hmac(signer(s), `lecteur:${role.id}:${exp}`)}`;
   return `${exp}.${await hmac(signer(s), `session:${exp}`)}`;
 }
 
-/** Le cookie est-il une session valide et pas encore échue ? */
-export async function sessionValid(cookie: string, s: Secrets, now: number): Promise<boolean> {
-  const m = /^(\d{1,12})\.([0-9a-f]{64})$/.exec(cookie);
-  if (!m) return false;
+/** Le rôle d'une session valide et pas encore échue, sinon null. Un lecteur doit encore être dans `readers` */
+export async function sessionRole(cookie: string, s: Secrets, now: number, readers: readonly string[] = []): Promise<Role | null> {
+  const m = /^(\d{1,12})\.(?:l(\d{1,20})\.)?([0-9a-f]{64})$/.exec(cookie);
+  if (!m) return null;
   const exp = Number(m[1]);
-  if (exp <= now || exp > now + SESSION_DAYS * 86400 + 60) return false;
-  return same(m[2], await hmac(signer(s), `session:${exp}`));
+  if (exp <= now || exp > now + SESSION_DAYS * 86400 + 60) return null;
+  const reader = m[2];
+  if (reader === undefined) return same(m[3], await hmac(signer(s), `session:${exp}`)) ? AUTHOR : null;
+  // (un lecteur retiré de la liste perd l'accès tout de suite, sans attendre l'échéance de son cookie)
+  if (!readers.includes(reader)) return null;
+  return same(m[3], await hmac(signer(s), `lecteur:${reader}:${exp}`)) ? { kind: 'lecteur', id: reader } : null;
 }
+
+/** Le cookie est-il une session de l'auteur, valide et pas encore échue ? */
+export async function sessionValid(cookie: string, s: Secrets, now: number): Promise<boolean> {
+  return (await sessionRole(cookie, s, now))?.kind === 'auteur';
+}
+
+/** Les comptes lecteurs de `BO_READER_IDS` : des identifiants numériques séparés par des virgules ou des espaces, les autres ignorés */
+export const readerIds = (v: string | undefined, author: string) =>
+  (v ?? '').split(/[\s,]+/).filter((x) => /^\d{1,20}$/.test(x) && x !== author);
 
 export const cookieOf = (header: string | null, name = COOKIE) =>
   (header ?? '').split(/;\s*/).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1) ?? '';

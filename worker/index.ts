@@ -7,7 +7,7 @@
 import { creditedSeconds, KEEP_DAYS, MAX_BODY, MAX_NEW_PLAYERS_DAY, MAX_NEW_SESSIONS_DAY, MAX_NEW_VISITS_DAY, parisDay, parisMidnight, parsePing, readBody, tutoRank, type Ping, type Visit } from './ping';
 import { loadReport, purge, setPlayerName } from './stats';
 import { connectedPage, loginPage, noDbPage, reportPage } from './bo';
-import { authorizeUrl, cookieOf, githubAccountId, newSession, newState, sessionValid, SESSION_DAYS, setCookie, setStateCookie, STATE_COOKIE, STATE_SECONDS, stateMatches, type GitHubApp, type Secrets } from './auth';
+import { AUTHOR, authorizeUrl, cookieOf, githubAccountId, newSession, newState, readerIds, sessionRole, SESSION_DAYS, setCookie, setStateCookie, STATE_COOKIE, STATE_SECONDS, stateMatches, type GitHubApp, type Role, type Secrets } from './auth';
 import type { D1Database, RateLimit } from './d1';
 
 export interface Env {
@@ -19,6 +19,11 @@ export interface Env {
   GITHUB_CLIENT_SECRET?: string;
   /** l'identifiant numérique du seul compte GitHub admis (variable de wrangler.jsonc) : le login, lui, peut changer */
   BO_GITHUB_ID?: string;
+  /**
+   * les comptes GitHub en lecture seule (identifiants numériques séparés par des virgules ; vide par défaut) : le rapport
+   * sans les noms donnés par l'auteur, rien à écrire
+   */
+  BO_READER_IDS?: string;
   /** sel des sessions (secret Wrangler) : le changer déconnecte tout le monde */
   BO_SALT?: string;
   /** débit par joueur (identifiant tiré au hasard) */
@@ -45,7 +50,7 @@ export type PingResult = 'ok' | 'conflit' | 'inconnue' | 'plafond';
  * Enregistre un signal : le joueur, sa partie et son jour, en une seule transaction. Seul un signal de lancement crée une
  * partie (et ne crédite rien) ; un autre signal d'une partie inconnue est refusé. Les créations ont un plafond par jour
  */
-export async function recordPing(db: D1Database, ping: Ping, now: number, source: string | null = null): Promise<PingResult> {
+export async function recordPing(db: D1Database, ping: Ping, now: number, source: string | null = null, country: string | null = null): Promise<PingResult> {
   const sess = await db.prepare('SELECT player, last_at, max_age FROM sessions WHERE id = ?1').bind(ping.s).first<{ player: string; last_at: number; max_age: number }>();
   if (sess && sess.player !== ping.p) return 'conflit';
   if (!sess) {
@@ -61,30 +66,30 @@ export async function recordPing(db: D1Database, ping: Ping, now: number, source
   const spentIn = age < 0 ? -1 : ping.k === 'age' && sess ? sess.max_age : age;
   await db.batch([
     // (le nom de l'île : le dernier reçu, sur le joueur et sur la partie ; un signal sans nom garde l'ancien)
-    // (la source : sur le joueur, la première connue ; sur la partie, celle de son lancement)
-    db.prepare(`INSERT INTO players (id, first_at, last_at, seconds, max_age, lang, version, sessions, isle, source) VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+    // (la source : sur le joueur, la première connue ; sur la partie, celle de son lancement ; le pays de même)
+    db.prepare(`INSERT INTO players (id, first_at, last_at, seconds, max_age, lang, version, sessions, isle, source, country) VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
       ON CONFLICT (id) DO UPDATE SET last_at = excluded.last_at, seconds = seconds + excluded.seconds, max_age = MAX(max_age, excluded.max_age),
       lang = excluded.lang, version = excluded.version, sessions = sessions + excluded.sessions, isle = COALESCE(excluded.isle, isle),
-      source = COALESCE(source, excluded.source)`)
-      .bind(ping.p, now, sec, age, ping.l, ping.b, sess ? 0 : 1, ping.n ?? null, source),
+      source = COALESCE(source, excluded.source), country = COALESCE(country, excluded.country)`)
+      .bind(ping.p, now, sec, age, ping.l, ping.b, sess ? 0 : 1, ping.n ?? null, source, country),
     // (le tutoriel : le dernier état reçu, et l'étape la plus loin atteinte ; les conditions de l'âge : les dernières reçues.
     // Un signal qui ne les porte pas, d'un build d'avant, garde les anciennes)
     // (la partie guidée : marquée dès qu'un de ses signaux le dit)
     // (le village : le dernier reçu, et celui du premier signal qui le portait ; les expéditions : les comptes reçus remplacent les leurs, les autres missions gardent
     // les anciens, `json_patch`)
     db.prepare(`INSERT INTO sessions (id, player, started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source, tuto, tuto_rank, cond_met, cond_total, guided, cond_missing,
-      pop, buildings, wood, stone, expeditions, pop_start, buildings_start, civ)
-      VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?18, ?19, ?23)
+      pop, buildings, wood, stone, expeditions, pop_start, buildings_start, civ, country)
+      VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?18, ?19, ?23, ?24)
       ON CONFLICT (id) DO UPDATE SET last_at = excluded.last_at, seconds = seconds + excluded.seconds, max_age = MAX(max_age, excluded.max_age), mode = excluded.mode,
       isle = COALESCE(excluded.isle, isle), source = COALESCE(source, excluded.source), tuto = COALESCE(excluded.tuto, tuto),
       tuto_rank = MAX(COALESCE(tuto_rank, excluded.tuto_rank), COALESCE(excluded.tuto_rank, tuto_rank)),
-      cond_met = COALESCE(excluded.cond_met, cond_met), cond_total = COALESCE(excluded.cond_total, cond_total), guided = MAX(guided, excluded.guided), civ = COALESCE(civ, excluded.civ),
+      cond_met = COALESCE(excluded.cond_met, cond_met), cond_total = COALESCE(excluded.cond_total, cond_total), guided = MAX(guided, excluded.guided), civ = COALESCE(civ, excluded.civ), country = COALESCE(country, excluded.country),
       cond_missing = COALESCE(excluded.cond_missing, cond_missing), pop = COALESCE(excluded.pop, pop), buildings = COALESCE(excluded.buildings, buildings),
       wood = COALESCE(excluded.wood, wood), stone = COALESCE(excluded.stone, stone),
       pop_start = COALESCE(pop_start, excluded.pop_start), buildings_start = COALESCE(buildings_start, excluded.buildings_start),
       expeditions = CASE WHEN excluded.expeditions IS NULL THEN expeditions ELSE json_patch(COALESCE(expeditions, '{}'), excluded.expeditions) END`)
       .bind(ping.s, ping.p, now, sec, ping.a, ping.m, ping.d, ping.r ?? null, ping.b, ping.n ?? null, source, ping.u ?? null, tutoRank(ping.u), ping.c ?? null, ping.q ?? null, ping.g ? 1 : 0, ping.x ? JSON.stringify(ping.x) : null,
-        ping.hab ?? null, ping.bat ?? null, ping.bois ?? null, ping.pierre ?? null, ping.exp ? JSON.stringify(ping.exp) : null, ping.v ?? null),
+        ping.hab ?? null, ping.bat ?? null, ping.bois ?? null, ping.pierre ?? null, ping.exp ? JSON.stringify(ping.exp) : null, ping.v ?? null, country),
     db.prepare('INSERT INTO days (day, player, seconds) VALUES (?1, ?2, ?3) ON CONFLICT (day, player) DO UPDATE SET seconds = seconds + excluded.seconds')
       .bind(parisDay(now), ping.p, sec),
     // (le temps passé dans chaque âge, hors bac à sable : la répartition par âge du rapport)
@@ -98,13 +103,13 @@ export async function recordPing(db: D1Database, ping: Ping, now: number, source
  * Enregistre une visite (la page ouverte, avant le chargement) : une ligne par joueur, sans partie. Un plafond par jour pour
  * les nouveaux venus, comme pour les joueurs
  */
-export async function recordVisit(db: D1Database, v: Visit, now: number, source: string | null = null): Promise<PingResult> {
+export async function recordVisit(db: D1Database, v: Visit, now: number, source: string | null = null, country: string | null = null): Promise<PingResult> {
   const c = await db.prepare('SELECT (SELECT COUNT(*) FROM visits WHERE first_at >= ?1) AS n, EXISTS (SELECT 1 FROM visits WHERE player = ?2) AS known')
     .bind(parisMidnight(now), v.p).first<{ n: number; known: number }>();
   if (!c || (!c.known && c.n >= MAX_NEW_VISITS_DAY)) return 'plafond';
-  await db.prepare(`INSERT INTO visits (player, first_at, last_at, visits, lang, version, source) VALUES (?1, ?2, ?2, 1, ?3, ?4, ?5)
+  await db.prepare(`INSERT INTO visits (player, first_at, last_at, visits, lang, version, source, country) VALUES (?1, ?2, ?2, 1, ?3, ?4, ?5, ?6)
     ON CONFLICT (player) DO UPDATE SET last_at = excluded.last_at, visits = visits + 1, lang = excluded.lang, version = excluded.version,
-    source = COALESCE(source, excluded.source)`).bind(v.p, now, v.l, v.b, source).run();
+    source = COALESCE(source, excluded.source), country = COALESCE(country, excluded.country)`).bind(v.p, now, v.l, v.b, source, country).run();
   return 'ok';
 }
 
@@ -126,6 +131,15 @@ export function sourceOf(origin: string | null, self: string, from?: string): st
   if (origin !== self) return null;
   const host = new URL(self).hostname.replace(/^www\./, '');
   return from && from !== host ? `site:${from}` : 'site';
+}
+
+/**
+ * Le pays du joueur, d'après Cloudflare (`request.cf.country`, deux lettres majuscules, ISO 3166-1) : jamais l'adresse IP.
+ * null sans `cf` (essai, tests), pour un pays inconnu (« XX ») ou Tor (« T1 »), ou une valeur illisible
+ */
+export function countryOf(req: Request): string | null {
+  const c = (req as Request & { cf?: { country?: unknown } }).cf?.country;
+  return typeof c === 'string' && /^[A-Z]{2}$/.test(c) && c !== 'XX' && c !== 'T1' ? c : null;
 }
 
 export async function ping(req: Request, env: Env, now = nowSec()): Promise<Response> {
@@ -154,8 +168,8 @@ async function pingInner(req: Request, env: Env, now: number): Promise<Response>
   // (la base pas encore branchée : le signal est ignoré sans erreur)
   if (!env.DB) return empty(204);
   try {
-    const src = sourceOf(origin, new URL(req.url).origin, p.f);
-    return empty(STATUS[await (p.k === 'visit' ? recordVisit(env.DB, p, now, src) : recordPing(env.DB, p, now, src))]);
+    const src = sourceOf(origin, new URL(req.url).origin, p.f), country = countryOf(req);
+    return empty(STATUS[await (p.k === 'visit' ? recordVisit(env.DB, p, now, src, country) : recordPing(env.DB, p, now, src, country))]);
   } catch {
     return empty(503);
   }
@@ -188,6 +202,7 @@ export async function backOffice(req: Request, env: Env, now = nowSec()): Promis
   const app: GitHubApp = { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET };
   // (le compte admis signe aussi les sessions : le changer les révoque toutes)
   const secrets: Secrets = { key: `${app.clientSecret}\u0000${allowedId}`, salt: env.BO_SALT };
+  const readers = readerIds(env.BO_READER_IDS, allowedId);
   const redirectUri = `${url.origin}/bo/callback`;
   const clearState = setStateCookie('', 0);
 
@@ -211,10 +226,11 @@ export async function backOffice(req: Request, env: Env, now = nowSec()): Promis
     let id: number | null;
     try { id = await githubAccountId(app, code, redirectUri); } catch { id = null; }
     if (id === null) return html(loginPage('github'), 502, { 'set-cookie': clearState });
-    // le même refus pour tout autre compte, sans rien dire du compte admis
-    if (String(id) !== allowedId) return html(loginPage('refuse'), 403, { 'set-cookie': clearState });
+    // le même refus pour tout autre compte, sans rien dire des comptes admis ; un lecteur a sa session à lui
+    const role: Role | null = String(id) === allowedId ? AUTHOR : readers.includes(String(id)) ? { kind: 'lecteur', id: String(id) } : null;
+    if (!role) return html(loginPage('refuse'), 403, { 'set-cookie': clearState });
     const res = html(connectedPage(), 200, { 'set-cookie': clearState });
-    res.headers.append('set-cookie', setCookie(await newSession(secrets, now), SESSION_DAYS * 86400));
+    res.headers.append('set-cookie', setCookie(await newSession(secrets, now, role), SESSION_DAYS * 86400));
     return res;
   }
   // un nom donné à un joueur : le formulaire de sa fiche (POST), puis retour à sa fiche
@@ -222,7 +238,10 @@ export async function backOffice(req: Request, env: Env, now = nowSec()): Promis
     if (req.method !== 'POST') return empty(405, { allow: 'POST' });
     // (seulement depuis /bo lui-même : le cookie SameSite=Strict le garantit déjà, l'en-tête du navigateur en plus)
     if (!sameSiteForm(req, url.origin)) return empty(403);
-    if (!(await sessionValid(cookieOf(req.headers.get('cookie')), secrets, now))) return html(loginPage(), 401);
+    const role = await sessionRole(cookieOf(req.headers.get('cookie')), secrets, now, readers);
+    if (!role) return html(loginPage(), 401);
+    // (un lecteur ne renomme personne : il ne voit même pas les noms donnés)
+    if (role.kind !== 'auteur') return empty(403);
     if (!env.DB) return html(noDbPage());
     const text = await readBody(req.body, 1024);
     if (text === null) return empty(413);
@@ -233,7 +252,8 @@ export async function backOffice(req: Request, env: Env, now = nowSec()): Promis
   }
   if (url.pathname !== '/bo') return html('<p>Page inconnue.</p>', 404);
   if (req.method !== 'GET') return empty(405, { allow: 'GET' });
-  if (!(await sessionValid(cookieOf(req.headers.get('cookie')), secrets, now))) return html(loginPage(), 401);
+  const role = await sessionRole(cookieOf(req.headers.get('cookie')), secrets, now, readers);
+  if (!role) return html(loginPage(), 401);
   if (!env.DB) return html(noDbPage());
   const page = Math.max(0, Math.min(10000, Math.floor(Number(url.searchParams.get('page')) || 0)));
   try {
@@ -241,8 +261,11 @@ export async function backOffice(req: Request, env: Env, now = nowSec()): Promis
     // (et un jour choisi d'un clic : AAAA-MM-JJ)
     // (et une source : itch, site, ou site:<hôte>)
     const who = url.searchParams.get('joueur') ?? '', day = url.searchParams.get('jour') ?? '', src = url.searchParams.get('source') ?? '';
-    return html(reportPage(await loadReport(env.DB, now, page, PLAYER_RE.test(who) ? who : '', /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : '',
-      SOURCE_RE.test(src) ? src : '')));
+    const report = await loadReport(env.DB, now, page, PLAYER_RE.test(who) ? who : '', /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : '',
+      SOURCE_RE.test(src) ? src : '');
+    // (un lecteur : les noms donnés par l'auteur sont retirés du rapport lui-même, la page n'a rien à cacher)
+    if (role.kind !== 'auteur') report.names = {};
+    return html(reportPage(report, role.kind !== 'auteur'));
   } catch {
     return html('<p>La base ne répond pas (schéma appliqué ?). Voir docs/mesure-audience.md.</p>', 503);
   }

@@ -11,7 +11,7 @@
 ## En bref
 Pour savoir combien de joueurs différents jouent, combien de temps et jusqu'à quel âge ils vont, le jeu envoie un petit signal
 anonyme à l'ouverture de la page, puis pendant une partie. Un Worker Cloudflare le range dans une base D1. L'auteur lit les chiffres sur `/bo`, réservée à son
-compte GitHub. Le joueur peut refuser la mesure (Paramètres › Divers), et les Crédits disent ce qui est mesuré, pourquoi, et combien
+compte GitHub, et à quelques comptes en lecture seule (l'ambassadrice indonésienne, voir « Les lecteurs »). Le joueur peut refuser la mesure (Paramètres › Divers), et les Crédits disent ce qui est mesuré, pourquoi, et combien
 de temps c'est gardé. La même carte s'ouvre depuis l'accueil, par le lien « Confidentialité » en bas à droite, avec là son propre bouton « Mesure d'audience » (Activée / Désactivée, `privacyCard(home)` : Paramètres › Divers ne s'ouvre pas de l'accueil, testeurs du 27 nov. 2026) (`showPrivacy`,
 `privacyCard` dans `ui/ui.ts`) : l'information est à portée dès l'accueil (audit du 26 nov. 2026). Depuis la version 0.0.9, le
 premier signal (la visite) part à l'ouverture de la page, avant même l'accueil : un joueur qui refuse la mesure n'en envoie plus
@@ -39,6 +39,7 @@ Un signal (`POST /api/ping`, texte JSON de 1 000 octets au plus, `MAX_BODY` ; 60
 | `c`, `q` | les conditions remplies vers l'âge suivant et leur nombre (`Sim.ageProgress`, une condition est remplie quand `have >= need`). Absents au dernier âge et au bac à sable. Gardés seulement si `0 ≤ c ≤ q ≤ 64`. Facultatifs (depuis 0.0.9) |
 | `x` | les conditions de l'âge suivant qui manquent encore, en clés stables séparées par des virgules (`ageKey`, `src/sim/sim.ts` : `house`, `exp:mammoth`, `pop`…, voir [ages.md](ages.md)), vide quand tout est rempli ; envoyé avec `c` et `q`, 16 clés et 300 caractères au plus. Le serveur le lit seulement avec `c` et `q`, garde les clés lisibles (`cleanMissing`, sans doublon), et le range dans `sessions.cond_missing` (migration 0008, en tableau JSON). Facultatif (depuis 0.0.12, demande du 9 déc. 2026 : vérifier que l'allègement de l'Antiquité suffit) |
 | `v` | le peuple joué s'il n'est pas l'Europe : `polynesiens` (les Mahina, `src/civ.ts`, `AudienceState.civ`). Facultatif (depuis 0.0.17) : un peuple inconnu est laissé de côté sans refuser le signal (`PEOPLES` de `worker/ping.ts`). Rangé dans `sessions.civ` (migration 0011, le premier reçu gagne) ; la fiche d'un joueur marque la partie « Mahina », la liste des joueurs a une colonne « Peuple » et « Audience » compte les parties par peuple depuis la 0.1.0 |
+| (pays) | pas un champ du signal : le Worker lit le pays de la connexion que Cloudflare lui donne (`request.cf.country`, deux lettres ISO 3166-1, `countryOf` de `worker/index.ts`), pour chaque signal, visite comprise. « XX » (inconnu), « T1 » (Tor), une valeur illisible ou pas de `cf` (essai local, tests) : rien, sans refuser le signal. Rangé sur le joueur, la partie et la visite (`country`, migration 0012, le premier reçu gagne). Demande de l'auteur du 14 déc. 2026 : voir les joueurs d'Indonésie. La carte de confidentialité le dit (« le serveur n'en garde que le pays ») |
 | `hab`, `bat`, `bois`, `pierre` | le village : habitants (`Sim.pop`), bâtiments hors décorations (`cat` autre que `deco`), bois et pierre en réserve, en entiers (`village` de `AudienceState`, bornés côté jeu par `COUNT_MAX` et `STOCK_MAX`). Facultatifs (depuis 0.0.16, demande du 10 déc. 2026 : savoir si un joueur arrêté à une condition bâtit encore ou piétine). Présent mais pas un entier de 0 à 100 000 (habitants, bâtiments) ou à 1 000 000 000 (réserves) : signal refusé (400, `village`) |
 | `exp` | les expéditions par mission, depuis le début du village (`ExpState.tries`, voir [expeditions.md](expeditions.md)) : `mammoth:2.0.1.1,berries:1.1.0.0` (lancées, réussies, ratées, perdues), seulement les missions déjà lancées, celles de l'âge du village d'abord, 300 caractères au plus (`EXP_CHARS`). Le serveur garde les entrées lisibles (`cleanExp` : identifiant court, quatre entiers de 0 à 9 999, 24 missions au plus, sans doublon) et laisse les autres de côté. Facultatif (depuis 0.0.16) |
 
@@ -48,7 +49,7 @@ pendant l'écran de chargement (le jeu pèse environ 200 Mo) ou à l'accueil san
 la page : il en envoie un de plus (compté dans `visits.visits`). Il respecte le refus de la mesure, comme les autres.
 
 **Jamais** : le nom du joueur, une empreinte du navigateur, le contenu de la partie (hors les quelques chiffres ci-dessus : âge, conditions, taille du village, expéditions). Le nom de l'île est tapé par le joueur : il peut contenir n'importe quoi, le back-office l'échappe toujours. **L'adresse IP** n'est jamais écrite : elle sert seulement de
-clé aux limiteurs de Cloudflare, qui comptent en mémoire quelques secondes. Le jeu ne contacte aucun autre site : les polices
+clé aux limiteurs de Cloudflare, qui comptent en mémoire quelques secondes. Seul le pays qu'en déduit Cloudflare est gardé. Le jeu ne contacte aucun autre site : les polices
 (Fraunces, Manrope, licence SIL OFL 1.1, `public/polices/OFL-*.txt`) sont servies par le jeu, plus par Google Fonts.
 
 **Conservation** : 13 mois. L'identifiant du joueur est tiré de nouveau au bout de 13 mois (`ID_DAYS`, `src/audience.ts`).
@@ -141,11 +142,13 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
 - `0010_village_expeditions.sql` ajoute à `sessions` : `pop`, `buildings`, `wood`, `stone` (le village au dernier signal qui le
   portait), `pop_start`, `buildings_start` (au premier), `expeditions` (objet JSON `{ "mammoth": [lancées, réussies, ratées,
   perdues] }`). NULL avant 0.0.16.
+- `0012_pays.sql` ajoute `country` à `players`, `sessions` et `visits` (deux lettres ; NULL : inconnu, et tout ce qui précède
+  la migration).
 - `0011_peuple_joue.sql` ajoute à `sessions` : `civ` (le peuple joué, `polynesiens` ; NULL : l'Europe, et toutes les parties
   d'avant 0.0.17). La carte de confidentialité le cite (« le peuple joué »).
 
 ### Le back-office `/bo`
-- **Connexion par GitHub (OAuth)**, réservée à un seul compte, celui de l'auteur. Plus de clé à garder.
+- **Connexion par GitHub (OAuth)**, réservée au compte de l'auteur et aux lecteurs (plus bas). Plus de clé à garder.
   1. `/bo` sans session : un bouton « Se connecter avec GitHub » (un lien vers `/bo/login`).
   2. `/bo/login` tire un `state` de 32 octets au hasard, le garde dans le cookie `ceionia_bo_etat` (`Path=/bo/callback`,
      `HttpOnly`, `Secure`, `SameSite=Lax` pour revenir de github.com, 10 minutes) et renvoie vers
@@ -156,7 +159,7 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
      `GET https://api.github.com/user` (`User-Agent: ceionia-back-office`), puis **révoque le jeton**
      (`DELETE /applications/{client_id}/token`) : il sert une fois et n'est gardé nulle part.
   4. Seul l'**identifiant numérique** du compte compte, comparé à `BO_GITHUB_ID` (le login peut changer de nom, pas
-     l'identifiant). Tout autre compte : 403, « Ce compte GitHub n'a pas accès au back-office. », sans rien dire du compte admis.
+     l'identifiant), puis à `BO_READER_IDS` (les lecteurs). Tout autre compte : 403, « Ce compte GitHub n'a pas accès au back-office. », sans rien dire des comptes admis.
      Connexion annulée sur GitHub : 403. GitHub en panne ou code refusé : 502. Le cookie `state` est effacé à chaque retour.
   5. Compte admis : le cookie de session est posé, et une petite page renvoie vers `/bo` (balise `meta refresh`). Une
      redirection 303 directe ne marcherait pas : venue de github.com, elle est vue comme une navigation d'un autre site, et le
@@ -166,9 +169,19 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
 - **Session** : cookie signé `échéance.HMAC` (`worker/auth.ts`), valable 7 jours, `HttpOnly`, `Secure`, `SameSite=Strict`,
   limité à `/bo`. La signature mêle `GITHUB_CLIENT_SECRET`, `BO_GITHUB_ID` et `BO_SALT`. **Révoquer toutes les sessions** :
   changer le secret `BO_SALT` (ou régénérer le secret de l'application GitHub). Déconnexion : bouton (POST `/bo/sortie`).
+- **Les lecteurs** (demande de l'auteur du 14 déc. 2026 : Septi, l'ambassadrice indonésienne, avec son propre compte GitHub).
+  `BO_READER_IDS` : des identifiants numériques GitHub séparés par des virgules, vide par défaut (`readerIds`, `worker/auth.ts` ;
+  ce qui n'est pas un nombre est ignoré, l'identifiant de l'auteur aussi). Un lecteur voit le même rapport que l'auteur, avec
+  « Lecture seule » dans la barre du haut, mais :
+  - jamais les noms que l'auteur a donnés à ses proches : le Worker vide `Report.names` avant de bâtir la page (`backOffice`),
+    tout ce qui nomme un joueur (liste, fiche, jour, survol des barres, carrés) reprend le surnom automatique (`playerName`) ;
+  - pas de formulaire « Renommer » (`reportPage(r, reader)`), et `POST /bo/nom` répond 403 à sa session. Rien d'autre n'écrit.
+  Sa session a sa forme à elle, `échéance.l<identifiant>.signature` (celle de l'auteur reste `échéance.signature`), et
+  `sessionRole` vérifie qu'il est encore dans `BO_READER_IDS` : le retirer de la liste lui ferme le bo tout de suite. Le bo
+  reste en français (une version anglaise viendrait de `worker/bo.ts`, rien ne s'y oppose).
 - **Plus de clé `BO_KEY`**, ni en secours : une clé de plus serait un mot de passe de plus à deviner et à perdre. Si GitHub
   ne répond pas, `/bo` attend, les signaux des joueurs, eux, continuent d'être enregistrés.
-- Variables : `BO_GITHUB_ID` dans `wrangler.jsonc` (`vars`, public : `https://api.github.com/users/CantinDeBrunoy`, champ
+- Variables : `BO_READER_IDS` (facultatif, voir « Ajouter un lecteur »), `BO_GITHUB_ID` dans `wrangler.jsonc` (`vars`, public : `https://api.github.com/users/CantinDeBrunoy`, champ
   `id`, aujourd'hui 90508998). Secrets Wrangler : `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `BO_SALT`.
 - **Calcul** (`loadReport`) : tout est calculé par D1, en un seul aller-retour (`batch`) : comptes et sommes, médianes
   (`ORDER BY seconds LIMIT 1 ou 2 OFFSET n/2`), répartition des âges (`GROUP BY`), 30 derniers jours (`GROUP BY day`), et une
@@ -189,11 +202,15 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   (un tableau), et les joueurs par tranche de temps de jeu total (`BANDS` : moins de 5 min, 5 à 15, 15 à 30, 30 min à 1 h,
   1 h et plus, hors ceux sans une minute de jeu ; `Report.bands`, une requête de plus dans le batch), et « Quel peuple ? » : les
   parties, joueurs différents et temps de jeu par peuple depuis la 0.1.0 (`Report.civs`, `SINCE_PEOPLES` écarte les 0.0.x et
-  les builds de travail, toutes européennes).
+  les builds de travail, toutes européennes), et « Quel pays ? » (`Report.countries`) : une ligne de tête pour l'Indonésie
+  (`HI_COUNTRY`, en orange : joueurs, parties, joueurs qui ont ouvert la page, temps de jeu, même à zéro), puis un tableau par
+  pays, du plus de joueurs au moins, l'Indonésie surlignée, les dix premiers visibles et les autres repliés, « Inconnu » en
+  dernier. Les noms des pays viennent de `Intl.DisplayNames` en français (`countryName`, le code seul s'il manque). « Ont ouvert
+  la page » compte les lignes de `visits` : ceux qui partent pendant le chargement aussi (utile pour une connexion lente).
 - **Progression** : l'âge le plus haut atteint, un carré par joueur à sa couleur (survol : son nom, clic : sa fiche) et « bac
   à sable seul » ; le temps passé dans chaque âge, une barre par âge, un morceau par joueur à la taille de son temps ; puis
   ce qui manque pour l'âge suivant (plus bas).
-- **Joueurs** : la liste (identifiant court, source, île, dernière et première visite, temps, parties, âge max, peuple,
+- **Joueurs** : la liste (identifiant court, source, île, dernière et première visite, temps, parties, âge max, peuple, pays,
   langue, version), par pages. Le peuple : « Ceioniens », « Mahina » ou « les deux », d'après ses parties chez les Mahina
   (`PlayerRow.mahina`).
 - **Le début de partie** (`FUNNEL_SQL`, `Report.funnel`) : un entonnoir joueur par joueur, parmi ceux dont une visite est connue
@@ -218,7 +235,7 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
 - **Filtre par source** : `/bo?source=itch`, `site` (compte aussi `site:<hôte>`) ou `site:<hôte>` (`SOURCE_RE`, sinon ignoré),
   par des pastilles dans le titre « Le début de partie ». Il ne change que l'entonnoir (source de la visite), le tutoriel et ce qui manque
   (source du joueur), pas le reste de la page.
-- **Fiche d'un joueur** : en tête, son nom (à renommer), ses faits en grille, son temps par âge en barre découpée. Puis
+- **Fiche d'un joueur** : en tête, son nom (à renommer), ses faits en grille (dont le pays), son temps par âge en barre découpée. Puis
   une carte par partie : une ligne d'en-tête (lancement, durée, âges, mode, difficulté, nouvelle partie ou sauvegarde, et en
   petit l'île, la source, la version, le dernier signal), et trois colonnes : tutoriel et conditions (ce qui manque en
   pastilles), village, expéditions. Le reste de la page suit, le joueur mis en avant, les autres pâlis.
@@ -276,6 +293,15 @@ Sur la machine de l'auteur, PowerShell bloque `npx.ps1` : écrire `npx.cmd`.
 
 Avant les secrets, `/bo` répond 503 (« la connexion GitHub n'est pas configurée ») : rien ne casse si l'on pousse d'abord.
 Changer de compte admis : son identifiant dans `BO_GITHUB_ID` de `wrangler.jsonc` (les deux environnements).
+
+### Ajouter un lecteur
+1. Son identifiant numérique : `https://api.github.com/users/<son login>`, champ `id` (public, pas besoin de son mot de passe).
+2. Le poser en secret Wrangler (rien dans le dépôt, son compte n'y est pas nommé), plusieurs séparés par des virgules :
+   `npx.cmd wrangler@4.147.0 secret put BO_READER_IDS --env=""` (wrangler demande la valeur, par exemple `12345678`).
+   Un secret prend effet tout de suite, sans redéployer.
+3. Elle ouvre https://ceionia.cantin-roquier.workers.dev/bo et se connecte avec GitHub : « Lecture seule » en haut.
+Retirer un lecteur : reposer le secret sans son identifiant (ou `secret delete BO_READER_IDS`) : sa session ne vaut plus rien.
+En essai local : `BO_READER_IDS=…` dans `.dev.vars`.
 
 ## Essai en local
 1. `npx vite build` (le Worker sert `dist`), `.dev.vars` avec `GITHUB_CLIENT_ID=…`, `GITHUB_CLIENT_SECRET=…` et

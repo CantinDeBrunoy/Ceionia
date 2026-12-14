@@ -22,7 +22,8 @@
     { "name": "BO_LOGIN", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } }
   ],
   // Le seul compte GitHub admis au back-office : son identifiant numérique, public (https://api.github.com/users/CantinDeBrunoy,
-  // champ "id"). Le login peut changer de nom, pas l'identifiant. Le secret de l'application GitHub, lui, est un secret Wrangler
+  // champ "id"). Le login peut changer de nom, pas l'identifiant. Le secret de l'application GitHub, lui, est un secret Wrangler.
+  // Les comptes en lecture seule (sans les noms donnés aux joueurs) : le secret Wrangler BO_READER_IDS, facultatif
   "vars": { "BO_GITHUB_ID": "90508998" },
   // chaque nuit, l'effacement des données de plus de 13 mois
   "triggers": { "crons": ["17 3 * * *"] },
