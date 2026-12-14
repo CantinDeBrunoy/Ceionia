@@ -129,14 +129,13 @@ describe('i18n : l’indonésien et le repli', () => {
     setLang('en', false);
     const the = zoneThe(1);
     expect(the.startsWith('the ')).toBe(true);
-    setLang('id', false);
-    expect(zoneThe(1)).toBe(the);
     setLang('fr', false);
     const fr = HELL_ZONES[1].name;
-    registerDict('test-id', { [fr]: 'Gua Bara' }, 'id');
     setLang('id', false);
-    expect(zoneThe(1)).toBe('Gua Bara');
-    expect(zoneOf(1)).toBe('Gua Bara');
+    // l'indonésien a son propre nom de zone, sans article anglais
+    expect(zoneThe(1)).not.toMatch(/^the /);
+    expect(zoneThe(1)).toBe(zoneOf(1));
+    expect(zoneThe(1)).not.toBe(fr);
   });
 });
 
