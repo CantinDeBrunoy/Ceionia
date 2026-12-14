@@ -52,7 +52,7 @@ const INFO = /bon retour|sauvegard|bravo|félicit|c[’']est posé|recrue en rou
  * alors en indonésien, ou en anglais tant que le texte n'est pas traduit). Mots entiers, entourés d'autre chose qu'une lettre
  * (`\p{L}`, pas `\b` qui coupe sur « é ») : « dicuri » oui, « sécurité » ou « curiosités » non
  */
-const DANGER_ID = /(?<!\p{L})(kebakaran|terbakar|api|serang\p{L}*|serbu\p{L}*|jarah\p{L}*|rampok\p{L}*|dicuri|mencuri|pencuri\p{L}*|hilang|hancur|runtuh|letusan|gunung berapi|gempa|banjir|kelaparan|wabah|terkontaminasi|iblis|gagal|mati|tewas)(?!\p{L})/iu;
+const DANGER_ID = /(?<!\p{L})(kebakaran|terbakar|(?<!kereta |batu |cerobong |bunga )api|serang\p{L}*|serbu\p{L}*|jarah\p{L}*|rampok\p{L}*|dicuri|mencuri|pencuri\p{L}*|hilang|hancur|runtuh|letusan|gunung berapi|gempa|banjir|kelaparan|wabah|terkontaminasi|iblis|gagal|(?<!^)mati|tewas)(?!\p{L})/iu;
 const INFO_ID = /(?<!\p{L})(selamat datang kembali|tersimpan|disimpan|bagus|selamat|sudah dipasang|rekrut dalam perjalanan|perlengkapan (siap|dipesan)|kabut terangkat|selamat tinggal|jalur (dibuka|diubah)|pilih bangunan|mulailah dengan)(?!\p{L})/iu;
 const danger = (t: string) => DANGER.test(t) || DANGER_ID.test(t);
 

@@ -9,9 +9,9 @@ export type Lang = 'fr' | 'en' | 'id';
 export const LANGS: readonly Lang[] = ['fr', 'en', 'id'];
 /**
  * L'indonésien est-il proposé aux joueurs (son bouton dans le sélecteur, la langue du navigateur) ? Caché tant que son dictionnaire
- * est vide : la session de traduction le passe à `true`. `setLang('id')` dans la console marche dans les deux cas, pour les essais
+ * était vide (ouvert le 14 déc. 2026, une fois traduit) : `false` le cacherait de nouveau. `setLang('id')` dans la console marche dans les deux cas, pour les essais
  */
-export const INDONESIAN_OPEN = false;
+export const INDONESIAN_OPEN = true;
 /** Les langues proposées aux joueurs : les boutons du sélecteur et la détection par la langue du navigateur */
 export const PLAYER_LANGS: readonly Lang[] = LANGS.filter((l) => l !== 'id' || INDONESIAN_OPEN);
 export const LANG_KEY = 'ceionia.lang';
