@@ -416,6 +416,8 @@ export class World {
    * pour l'âge d'après
    */
   ageBase: Partial<Record<KindId, number>> = {};
+  /** les conditions du Médiéval déjà remplies à l'arrivée à l'Antiquité (clés d'`ageKey`), pour la carte « Noter le jeu » ; null : pas encore relevées */
+  rateBase: string[] | null = null;
   /** ressources illimitées (réglage) : bois, pierre et minerai ne manquent jamais */
   unlimitedSetting = false;
   /** ressources illimitées : toujours au bac à sable, jamais en Normal, selon le réglage en Facile */
@@ -2180,6 +2182,7 @@ export class World {
       difficulty: this.difficulty,
       diffV: DIFF_VERSION,
       ageBase: this.ageBase,
+      ...(this.rateBase ? { rateBase: this.rateBase } : {}),
       // arrêts des lignes : par rang dans la liste des bâtiments (les numéros changent au chargement) ; points de passage des
       // tronçons : par case
       lines: this.lines.map((l) => {
@@ -2370,6 +2373,7 @@ export class World {
     // une ancienne sauvegarde n'en a pas : tout le village compte pour l'âge suivant
     this.ageBase = {};
     for (const [k, n] of Object.entries(d.ageBase ?? {})) { const v = Math.floor(+(n as number)); if (KINDS[k as KindId] && Number.isFinite(v) && v > 0) this.ageBase[k as KindId] = v; }
+    this.rateBase = Array.isArray(d.rateBase) ? d.rateBase.filter((k: unknown) => typeof k === 'string') : null;
     this.lines = [];
     for (const l of Array.isArray(d.lines) ? d.lines : []) {
       const all: number[] = (Array.isArray(l?.s) ? l.s : []).map((i: number) => ids[i] ?? -1);

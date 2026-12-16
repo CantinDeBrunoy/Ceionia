@@ -345,4 +345,9 @@ registerDict('misc', {
   'au complet': 'penuh',
   'portée {a} → {b} cases': 'jangkauan {a} → {b} sel',
   'Chaque patrouille ajoutée à un poste, sur sa fiche, porte sa portée {n} cases plus loin.': 'Setiap patroli yang ditambahkan ke stasiun, dari kartunya, memperluas jangkauannya {n} sel.',
+  // ---- la carte « Noter le jeu » (itch.io) ----
+  'Un avis sur Ceionia ?': 'Apa pendapat Anda tentang Ceionia?',
+  'Une note sur itch.io aide d’autres joueurs à découvrir le jeu.': 'Penilaian di itch.io membantu pemain lain menemukan permainan ini.',
+  'Noter le jeu': 'Beri nilai',
+  'Non merci': 'Tidak, terima kasih',
 }, 'id');

@@ -1939,6 +1939,20 @@ body.hell #bossBar { top: calc(var(--hudB, 82px) + 70px); }
   #warTip { top: calc(var(--hudB, 82px) + 72px); }
   body:has(#bossBar:not([hidden])) #warTip { top: calc(var(--hudB, 82px) + 112px); }
 }
+/* l'invitation à noter le jeu (itch.io) : une petite carte en haut à droite, sous les boutons */
+#rateCard { position: absolute; top: calc(var(--hudB, 82px) + 12px); right: 12px; z-index: 9; display: flex; align-items: flex-start; gap: 12px; width: min(340px, calc(100vw - 24px)); padding: 14px 16px 12px; border: 2px solid var(--hEdge); border-radius: 20px; background: var(--hGlass); box-shadow: var(--hShadow), 0 10px 24px rgba(40, 25, 10, 0.22); color: var(--hInk); animation: rise 0.25s ease-out; }
+#rateCard .ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--hGoldFill, #f6d07a); }
+#rateCard h4 { margin: 0; font-family: 'Fraunces', serif; font-size: 17px; font-weight: 700; line-height: 1.2; }
+#rateCard p { margin: 4px 0 0; font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--hInk2); }
+#rateCard .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
+#rateCard .go, #rateCard .no { display: inline-flex; align-items: center; min-height: 36px; padding: 5px 15px; border-radius: 18px; font-size: 13px; font-weight: 700; }
+#rateCard .go { border: 1.5px solid var(--hGold); background: var(--hGoldFill, #f6d07a); box-shadow: var(--hGoldShadow, none); color: var(--hInk); text-decoration: none; }
+#rateCard .go:hover { filter: brightness(1.05); }
+#rateCard .no { border-color: transparent; background: transparent; box-shadow: none; color: var(--hInk2); }
+#rateCard .no:hover { color: var(--hInk); }
+/* écran étroit : sous le conseil du village, centré en haut */
+@media (max-width: 1279px) { #rateCard { top: calc(var(--hudB, 82px) + 56px); } }
+body.cinematic #rateCard, body.photo #rateCard { display: none; }
 /* la cinématique de la victoire : l'interface s'efface */
 body.cinematic #hud, body.cinematic #dock, body.cinematic #expList, body.cinematic #troopBar, body.cinematic #underBar, body.cinematic #bossBar, body.cinematic #selCard,
 body.cinematic #warAlert, body.cinematic #hellGoal, body.cinematic #tinfo, body.cinematic #tuto, body.cinematic #tutoRing, body.cinematic #warTip, body.cinematic #homeBtn { display: none !important; }

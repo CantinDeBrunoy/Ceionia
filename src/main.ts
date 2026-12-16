@@ -7,7 +7,7 @@ import './hudAllege.css';
 import './i18n/en';
 import './i18n/id';
 import { onLangChange, tr, nplural, getLang } from './i18n';
-import { sendVisit, startAudience, type Audience } from './audience';
+import { onItch, sendVisit, startAudience, type Audience } from './audience';
 import * as THREE from 'three';
 import { World, N, VEG_VOLCANO, VEG_FOREST, setMapSize } from './world/world';
 import { buildingSpots, pickVoices } from './audio/spots';
@@ -140,6 +140,7 @@ import { portalCineReady } from './portalCine';
 import { TrophyStage } from './trophyStage';
 import { cineCalm, trophyOfMission } from './trophyCine';
 import { WarTips, WarTipState, type WarTipId } from './ui/warTips';
+import { RateCard, rateProgress } from './ui/rateCard';
 import { BattleLayer } from './render/battleUnits';
 import { CommandUI, Theater, PORTAL_REACH } from './ui/command';
 import { troopPortrait } from './render/troopPortraits';
@@ -438,6 +439,8 @@ class Game implements UIHost {
   openingStage!: OpeningStage;
   /** les aides du volet militaire */
   warTips!: WarTips;
+  /** l'invitation à noter le jeu : seulement sur itch.io, hors de la partie guidée */
+  rateCard?: RateCard;
   /** la carte du choix du portail (affronter les démons ou refermer le portail) */
   portalChoice!: PortalChoice;
   worldChoice!: WorldChoice;
@@ -1184,6 +1187,11 @@ class Game implements UIHost {
       root: this.ui.root, state: () => this.warTipState(), click: () => audio.sfxClick(), hideHelp: () => this.ui.setHelp(false),
       busy: () => this.tutorial.active || this.ui.popupShowing() || !!document.querySelector('#warAlert.show') || !!this.ui.root.querySelector('.overlay:not(#menu)') || this.kingStage.playing || this.trophyStage?.playing || document.body.classList.contains('photo') || !this.popups.open,
       act: (id) => { if (id === 'isle') this.goIsle(); else if (id === 'garrison') this.commandIsle(); else if (id === 'kingdom') this.kingStage.focusFight(); },
+    });
+    if (onItch(location.href) && !guidedOn()) this.rateCard = new RateCard({
+      root: this.ui.root, state: () => this.rateState(), click: () => audio.sfxClick(),
+      calm: () => this.portalCalm > 3 && this.popups.open && !this.popupBusy() && !this.rateCovered() && !this.midGesture() && !this.incidents().length && !this.reportsDue.size && !this.lateReports.length,
+      covered: () => this.rateCovered(),
     });
     this.ui.info(save ? tr('Bon retour dans votre village !') : w.buildings.size ? tr('Choisissez un bâtiment dans « Bâtir » ou sculptez le terrain.') : tr('Commencez par « {name} », la place au centre du village (Bâtir › Vie & culture).', { name: this.sim.nameOf('gather') }));
     // (la boucle d'images démarre à la fin de `prepare`, derrière l'écran de chargement)
@@ -3073,10 +3081,26 @@ class Game implements UIHost {
    * bannière ou une notification qui passe, un fondu, la cinématique des îles ou celle du roi, l'écran de chargement, une
    * autre vue que la surface, le mode photo. Les fenêtres automatiques attendent (`popups`)
    */
-  private popupBusy() {
+  private popupBusy() { return this.ui.popupShowing() || this.sceneBusy(); }
+  /** …sans les bannières ni les notifications, qui ne recouvrent pas une carte déjà à l'écran */
+  private sceneBusy() {
     return !!document.getElementById('loadScreen') || !!uiRoot.querySelector('.overlay:not(#menu)') || this.portalChoice.visible || this.worldChoice.visible
-      || !!document.querySelector('#warAlert.show') || this.ui.popupShowing() || this.fading || this.revealing || this.kingStage.playing || this.portalStage?.playing || this.staffStage?.playing || this.openingStage?.playing || this.trophyStage?.playing || this.voyageStage?.playing || this.mode !== 'surface'
+      || !!document.querySelector('#warAlert.show') || this.fading || this.revealing || this.kingStage.playing || this.portalStage?.playing || this.staffStage?.playing || this.openingStage?.playing || this.trophyStage?.playing || this.voyageStage?.playing || this.mode !== 'surface'
       || document.body.classList.contains('photo') || !!this.ageShot;
+  }
+
+  /** La place de la carte « Noter le jeu » est prise : le tutoriel, une fenêtre, une cinématique, ou une fiche (bâtiment, outil) qui monte jusqu'à elle */
+  private rateCovered() { return this.tutorial.active || this.sceneBusy() || !!this.isleCmd || ['#selCard:not(.hid)', '#info'].some((q) => this.rateCard?.touches(document.querySelector(q))); }
+
+  /** Où en est la partie pour la carte « Noter le jeu » ; les conditions déjà remplies sont relevées à l'arrivée à l'Antiquité */
+  private rateState() {
+    const w = this.world, age = this.sim.age;
+    let steps = 0;
+    if (age === 1 && !w.sandbox) {
+      const met = (this.sim.ageProgress()?.items ?? []).filter((i) => i.have >= i.need).map(ageKey);
+      steps = rateProgress(met, (w.rateBase ??= met));
+    }
+    return { age, sandbox: w.sandbox, steps };
   }
 
   /** Fin de la cinématique de découverte des îles (la vue revient au village) : pour enchaîner (expédition de premier contact…) */
@@ -4791,7 +4815,7 @@ class Game implements UIHost {
     if ((this.spotT -= dt) <= 0) { this.spotT = 0.25; this.syncSpots(!uv && !hv); }
 
     this.uiTimer -= dt;
-    if (this.uiTimer <= 0) { this.uiTimer = 0.25; this.stepGoals(); this.ui.update(); this.watchRail(); this.tutorial.update(); this.expeditions.lenient = this.tutorial.guiding; this.command.render(); if (!this.world.sandbox) this.warTips.update(0.25); }
+    if (this.uiTimer <= 0) { this.uiTimer = 0.25; this.stepGoals(); this.ui.update(); this.watchRail(); this.tutorial.update(); this.expeditions.lenient = this.tutorial.guiding; this.command.render(); if (!this.world.sandbox) this.warTips.update(0.25); this.rateCard?.update(0.25); }
     if (this.uiTimer === 0.25) {
       // (le bouton reste là tant que la vue glisse vers le village : il disparaissait sous la souris, et un second clic
       // tombait sur un bâtiment)

@@ -167,6 +167,11 @@ export function pingUrl(href: string): string {
   return here ? new URL('api/ping', href).href : new URL('api/ping', HOME).href;
 }
 
+/** Cette page est-elle le jeu servi par itch.io (html.itch.zone, dans le cadre de sa page) ? */
+export function onItch(href: string): boolean {
+  try { return /(^|\.)itch\.(zone|io)$/.test(new URL(href).hostname); } catch { return false; }
+}
+
 /**
  * Le site d'où vient le joueur (« youtube.com »), d'après `document.referrer` : seulement l'hôte, et rien s'il vient de la
  * même page ou s'il joue sur itch.io (la page d'itch.io qui contient le jeu ne dit rien de plus)
@@ -175,7 +180,7 @@ export function referrerHost(referrer: string, href: string): string {
   try {
     if (!referrer) return '';
     const from = new URL(referrer).hostname.replace(/^www\./, ''), here = new URL(href).hostname.replace(/^www\./, '');
-    if (from === here || /(^|\.)itch\.(zone|io)$/.test(here)) return '';
+    if (from === here || onItch(href)) return '';
     return from;
   } catch { return ''; }
 }

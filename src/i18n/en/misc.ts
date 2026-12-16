@@ -359,4 +359,9 @@ registerDict('misc', {
   'au complet': 'full',
   'portée {a} → {b} cases': 'range {a} → {b} cells',
   'Chaque patrouille ajoutée à un poste, sur sa fiche, porte sa portée {n} cases plus loin.': 'Each patrol added to a station, from its card, takes its range {n} cells further.',
+  // ---- la carte « Noter le jeu » (itch.io) ----
+  'Un avis sur Ceionia ?': 'What do you think of Ceionia?',
+  'Une note sur itch.io aide d’autres joueurs à découvrir le jeu.': 'A rating on itch.io helps other players discover the game.',
+  'Noter le jeu': 'Rate the game',
+  'Non merci': 'No thanks',
 });
