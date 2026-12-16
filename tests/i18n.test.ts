@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { tr, trf, trs, t, registerKeys, plural, nplural, fmt, setLang, getLang, onLangChange, registerDict, i18nMissing, i18nResetMissing, i18nDuplicates, i18nEntries, i18nDicts, colon, pct, decimalSep, textLang, bothLangs, browserLang, LANGS, PLAYER_LANGS, INDONESIAN_OPEN } from '../src/i18n';
+import { tr, trf, trs, t, registerKeys, plural, nplural, fmt, setLang, getLang, onLangChange, registerDict, i18nMissing, i18nResetMissing, i18nDuplicates, i18nEntries, i18nDicts, colon, pct, decimalSep, textLang, bothLangs, browserLang, firstLang, LANGS, PLAYER_LANGS, INDONESIAN_OPEN } from '../src/i18n';
 import '../src/i18n/en';
 import '../src/i18n/id';
 
@@ -114,6 +114,15 @@ describe('i18n : l’indonésien et le repli', () => {
     expect(browserLang('in')).toBe(INDONESIAN_OPEN ? 'id' : null);
     setLang('id', false);
     expect(getLang()).toBe('id');
+  });
+
+  it('premier lancement : la première langue du navigateur proposée, sinon l’anglais', () => {
+    expect(firstLang(['fr-FR', 'en'])).toBe('fr');
+    expect(firstLang(['en-GB'])).toBe('en');
+    expect(firstLang(['ja-JP'])).toBe('en');
+    expect(firstLang(['br', 'fr-FR', 'en'])).toBe('fr');
+    expect(firstLang([''])).toBe('en');
+    expect(firstLang([])).toBe('en');
   });
 
   it('les noms des habitants : la liste anglaise en indonésien', async () => {

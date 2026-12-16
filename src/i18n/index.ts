@@ -43,15 +43,26 @@ export function browserLang(code: string): Lang | null {
   return (PLAYER_LANGS as readonly string[]).includes(m) ? (m as Lang) : null;
 }
 
-/** Langue de départ : celle mémorisée, sinon celle du navigateur si elle est proposée, sinon 'fr' (hors navigateur : 'fr') */
+/**
+ * La langue du premier lancement : la première des langues du navigateur que le jeu propose, dans l'ordre du joueur, sinon
+ * l'anglais (un navigateur en japonais ouvrait le jeu en français jusqu'à la 0.1.4)
+ */
+export function firstLang(codes: readonly string[]): Lang {
+  for (const c of codes) {
+    const l = browserLang(c);
+    if (l) return l;
+  }
+  return 'en';
+}
+
+/** Langue de départ : celle mémorisée, sinon celle du premier lancement ; hors navigateur (les tests), 'fr' */
 function detect(): Lang {
   try {
     const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(LANG_KEY) : null;
     if (isLang(saved)) return saved;
   } catch { /* stockage indisponible */ }
   if (typeof window !== 'undefined' && typeof navigator !== 'undefined') {
-    const l = browserLang(navigator.language || '');
-    if (l) return l;
+    return firstLang(navigator.languages?.length ? navigator.languages : [navigator.language || '']);
   }
   return 'fr';
 }
