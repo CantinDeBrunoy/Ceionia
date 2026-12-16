@@ -7,6 +7,13 @@ description: Passer la main à une nouvelle session manager de Ceionia. Écrire 
 
 Le manager suivant ne verra pas cette conversation. Il lira `CLAUDE.md`, donc la section « Reprise », puis le code, `git log`, `docs/` et `.claude/backlog.md`. La passation ne recopie rien de ce qui y est déjà.
 
+## En arrivant : vérifier avant de croire
+
+Le nouveau manager lit « Reprise », puis la compare à l'état réel avant d'agir :
+1. `git fetch`, puis le script `etat.ps1` ci-dessous : version, branches pas fusionnées, copies de travail. `git log --oneline -5 origin/master` dit ce qui a été poussé, pas encore ce qui est en ligne : un déploiement prend une dizaine de minutes et peut échouer (`deployments list`, voir `CLAUDE.md` › « Mise en ligne »).
+2. Les sessions liées (`list_sessions`) : celles que « Reprise » cite existent-elles encore, et où en sont-elles ?
+3. Un écart : git a raison. Corriger « Reprise » et le dire à l'auteur en une ligne.
+
 ## 1. Faire l'état
 
 ```powershell
@@ -32,8 +39,9 @@ Pour chaque information de la conversation, une seule place :
 | Ce qui est en ligne, et ce que contient de nouveau la dernière version | Reprise |
 | Branche pas fusionnée : pourquoi, ce qui lui manque, son commit | Reprise |
 | Décision prise avec l'auteur, pas encore dans le code | Reprise |
+| Idée écartée, ou décision qui ne tient pas à un seul système, avec sa raison | `docs/decisions.md` |
 | Question posée à l'auteur, restée sans réponse | Reprise |
-| Essai raté qui éviterait de refaire l'erreur | Reprise, ou le fichier `docs/` du système |
+| Essai raté qui éviterait de refaire l'erreur | `docs/decisions.md`, ou le fichier `docs/` du système |
 | Préférence durable de l'auteur (façon de travailler) | mémoire (`feedback`), ou `CLAUDE.md` › « Ce que l'auteur attend » si elle vaut pour toutes les sessions |
 | Fonctionnement d'un système, piège du code | `docs/<système>.md` |
 | Envie pour plus tard, sans décision | `.claude/backlog.md` |
@@ -41,6 +49,7 @@ Pour chaque information de la conversation, une seule place :
 
 ## 3. Écrire la section « Reprise » de CLAUDE.md
 
+- Elle a été tenue à jour en route (skill `manager`, « Fusionner ») : la passation la relit et la resserre, elle ne la reconstitue pas de mémoire.
 - La remplacer entièrement : l'ancienne a été traitée par ce manager, ou ses points restants sont repris.
 - 20 lignes au plus. En tête, la date et la phrase « À lire en arrivant, chaque point retiré une fois traité ».
 - Une branche s'écrit avec son nom complet et son commit court, par exemple `claude/vigorous-mestorf-3c353f` (`f2de4cae`).

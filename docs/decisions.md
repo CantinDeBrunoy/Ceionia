@@ -1,0 +1,36 @@
+# Décisions et idées écartées
+
+À lire avant de proposer quelque chose de nouveau : ce que l'auteur a déjà tranché, et pourquoi.
+
+## Ce qui va ici
+- Une **idée écartée** par l'auteur, ou une **piste abandonnée** par une session, avec la raison.
+- Une **décision qui ne tient pas à un seul système** (public, outils, plateformes).
+
+Une décision sur un seul système reste dans son fichier `docs/`, avec la mention « décision de l'auteur » et la date. Une envie sans décision va dans `.claude/backlog.md`. Une façon de travailler va dans `CLAUDE.md`.
+
+## Comment l'écrire
+Les plus récentes en haut, trois lignes au plus. « Raison inconnue » vaut mieux qu'une raison devinée. Si l'auteur change d'avis, corriger l'entrée au lieu d'en ajouter une.
+
+```markdown
+### <date> : <décision>
+Raison : <pourquoi>.
+Écarté : <l'autre choix>. À rouvrir si : <condition, ou « à la demande de l'auteur »>.
+```
+
+## Journal
+
+### 16 déc. 2026 : le protocole général « Orchestration manager et sous-agents » n'est pas repris tel quel
+Raison : les skills `manager` et `passer-la-main` en couvrent l'essentiel. Quatre idées en viennent : relecteur indépendant pour les changements risqués, rapport au format fixe, ce journal, état tenu au fil de l'eau.
+Écarté : le dossier `.manager/` (il doublerait « Reprise » et le backlog), un relecteur pour chaque changement (trop de jetons et de processeur), un manager qui ne fait rien lui-même.
+
+### 9 déc. 2026 : le début de partie d'abord, les autres plateformes ensuite
+Raison : 16 joueurs d'itch.io sur 33 partaient avant 5 minutes. Envoyer du monde plus tôt, c'est perdre ces joueurs.
+Écarté : Poki, dont le public est surtout sur téléphone. À rouvrir si : le début de partie allégé est mesuré et tient les joueurs (ordre prévu : Newgrounds et Reddit, puis CrazyGames, Steam plus tard).
+
+### 9 déc. 2026 : les modèles restent dessinés par le code
+Raison : des mois de travail pour le même style à faces plates, et les données du jeu (lumières, blason, neige, animations) sont dans les sommets.
+Écarté : une refonte générale sous Blender. Un `.glb` reste possible pour quelques pièces choisies.
+
+### 19 nov. 2026 : le public est sur ordinateur
+Raison : le jeu se joue dans un navigateur d'ordinateur, souvent sur un petit écran de portable.
+Écarté : un mode tactile et des testeurs sur téléphone. À rouvrir si : à la demande de l'auteur.

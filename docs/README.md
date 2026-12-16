@@ -6,6 +6,9 @@ Le manuel interne du jeu : un fichier par système, avec ses règles, sa place d
 
 Le `README.md` à la racine décrit le jeu côté joueur (contenu, bâtiments, contrôles) ; ici, on décrit le fonctionnement.
 
+## Les décisions
+- [decisions.md](decisions.md) : les idées écartées et les décisions qui ne tiennent pas à un seul système, avec leur raison. À lire avant de proposer quelque chose de nouveau.
+
 ## Les systèmes
 
 ### Moteur et architecture

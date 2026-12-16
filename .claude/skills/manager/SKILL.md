@@ -23,7 +23,19 @@ Le manager ne code pas les gros chantiers : il les confie, vérifie et fusionne.
 - les règles qui piègent souvent : commits au nom de l'auteur sans `Co-Authored-By`, ne pas pousser, ne pas fusionner, son coupé, textes sans « ; », traduction anglaise, sauvegardes anciennes toujours lisibles, doc mise à jour dans le même commit ;
 - la jonction `node_modules` à créer dans la copie : `New-Item -ItemType Junction -Path node_modules -Target <dossier du projet>\node_modules` ;
 - un port de serveur à elle (pas 5173, pas celui d'une autre session) ;
-- « Si un choix revient à l'auteur, parle-lui directement. »
+- « Si un choix revient à l'auteur, parle-lui directement. » ;
+- les idées déjà écartées qui touchent la tâche (`docs/decisions.md`), pour ne pas les refaire ;
+- le format du rapport de fin, à recopier tel quel dans le brief :
+  ```markdown
+  Statut : fini | partiel | bloqué
+  Branche et commits : <branche>, <commit court> <message>
+  Fait : <liste>
+  Vérifié : <commande ou essai en jeu> → <résultat>
+  Pas vérifié, incertitudes : <liste, ou « aucune »>
+  Pistes abandonnées : <piste> : <raison> (ou « aucune »)
+  Choix de l'auteur pendant la session : <liste, ou « aucun »>
+  Reste à faire : <liste, ou « rien »>
+  ```
 
 Deux petites mains ne touchent jamais les mêmes fichiers.
 
@@ -35,7 +47,7 @@ Deux petites mains ne touchent jamais les mêmes fichiers.
 
 ## 3. Recevoir le résultat
 
-Le rapport d'une petite main n'est pas une preuve. Avant de dire « fini » :
+Le rapport d'une petite main n'est pas une preuve. Une rubrique manquante, surtout « Pas vérifié » ou « Pistes abandonnées » : la lui redemander. Avant de dire « fini » :
 
 1. **Relire le diff** : `git log --oneline dev..<branche>` puis `git diff dev...<branche>`. Chercher : ce qui dépasse la tâche, un `console.log` oublié, un texte affiché sans `tr(…)`, un « ; » dans un texte du jeu, une sauvegarde ancienne qui ne se relirait plus, une migration au même numéro qu'une autre.
 2. **La doc** : le fichier `docs/` du système est à jour si une règle ou un mécanisme a changé. La traduction est dans `src/i18n/en/`.
@@ -47,7 +59,13 @@ Le rapport d'une petite main n'est pas une preuve. Avant de dire « fini » :
    npx vitest run
    ```
 4. **En jeu**, si le changement se voit : skill `essai-en-jeu`. Relire soi-même les captures qu'a faites la petite main, aux trois tailles. Sinon, les faire.
-5. Ce qui manque : le renvoyer à la même session (`SendMessage` à son id `local_…`), avec la liste précise. Pas de nouvelle session pour une correction.
+5. **Un relecteur indépendant, pour un changement risqué seulement** : sauvegarde, Worker ou migration de la base, équilibre (prix, besoins, conditions d'âge, difficulté), nouvelle mécanique ou règle modifiée. Pas pour un texte, une traduction, un modèle 3D, une retouche visuelle ou de la doc.
+   - Un sous-agent neuf (outil `Agent`, `general-purpose`), jamais la session qui a écrit le code. Il lit et ne modifie rien.
+   - Lui donner le brief, la commande `git diff dev...<branche>`, le chemin de la copie et le fichier `docs/` du système. Ne pas lui donner le rapport de la petite main ni notre avis : il doit se faire le sien.
+   - Lui demander : chaque critère de fin un par un, les régressions, les cas limites, les anciennes sauvegardes, les fichiers hors de la tâche. Réponse : « OK » ou « KO », puis les problèmes (fichier:ligne, gravité, correction proposée).
+   - Il ne relance pas la suite de tests : elle est passée à l'étape 3, et une seule tourne à la fois.
+   - Vérifier ses remarques avant de les renvoyer. Pas de fusion tant qu'un problème grave reste ouvert.
+6. Ce qui manque : le renvoyer à la même session (`SendMessage` à son id `local_…`), avec la liste précise. Pas de nouvelle session pour une correction.
 
 ## 4. Fusionner
 
@@ -58,6 +76,10 @@ Le rapport d'une petite main n'est pas une preuve. Avant de dire « fini » :
 
 Une tâche est finie quand elle est fusionnée.
 
+**Noter tout de suite**, sans attendre la passation : une session peut s'arrêter sans prévenir.
+- La section « Reprise » de `CLAUDE.md`, dès qu'un de ses points change : tâche fusionnée, version en ligne, question posée ou réglée. Corriger la ligne, ne pas en empiler une de plus.
+- `docs/decisions.md` : une idée écartée par l'auteur, ou une piste abandonnée dans un rapport, avec sa raison.
+
 ## 5. Ranger
 
 1. Arrêter le serveur de la petite main s'il tourne encore (`mcp__Claude_Browser__preview_list`, puis `preview_stop`), sauf si l'auteur s'en sert pour essayer.
@@ -67,7 +89,7 @@ Une tâche est finie quand elle est fusionnée.
    ```
    Vérifier qu'elle a disparu et que celui du projet est intact (`Test-Path node_modules\vite`).
 3. Archiver la session (`mcp__ccd_session_mgmt__archive_session`) avec l'accord de l'auteur. Garder celle dont la suite est prévue (par exemple le prologue, chantier en plusieurs temps).
-4. Retirer le point de la section « Reprise » de `CLAUDE.md` s'il y était, et du backlog (`.claude/backlog.md`, hors git).
+4. Retirer le point du backlog (`.claude/backlog.md`, hors git) et vérifier que « Reprise » ne le cite plus.
 
 ## 6. Dire à l'auteur
 
