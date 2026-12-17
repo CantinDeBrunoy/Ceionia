@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
+import { fernShape } from '../src/render/treeShapes';
 import { graphicsOf, settingsForSave, withQuality } from '../src/save/save';
 import { AdaptiveQuality, FpsMeter, LightStart, paramsAt, PRESETS, MAX_LEVEL } from '../src/render/adaptive';
 import { isSpare } from '../src/render/fauna';
@@ -281,5 +282,22 @@ describe('mode léger propre à l’ordinateur', () => {
     const local = { quality: 'auto', autoLevel: 4, autoLight: true, musicVol: 0.3 } as const;
     expect(withQuality(local, 'auto')).toEqual({ quality: 'auto', musicVol: 0.3 });
     expect(withQuality(local, 'low')).toMatchObject({ quality: 'low', musicVol: 0.3 });
+  });
+});
+
+describe('arbres légers', () => {
+  it('seulement en « Réduite », à tous les paliers d’« Auto » en mode léger', () => {
+    for (let l = 0; l <= MAX_LEVEL; l++) {
+      expect(paramsAt('low', l).lightTrees).toBe(true);
+      expect(paramsAt('high', l).lightTrees).toBe(false);
+      expect(paramsAt('medium', l).lightTrees).toBe(false);
+    }
+  });
+  it('la fougère légère garde la taille de l’autre, avec trois fois moins de triangles', () => {
+    const full = fernShape(), lite = fernShape(true), n = (g: typeof full) => g.attributes.position.count;
+    expect(n(lite)).toBe(n(full) / 3);
+    for (const v of lite.attributes.position.array) expect(Number.isFinite(v)).toBe(true);
+    full.computeBoundingBox(); lite.computeBoundingBox();
+    expect(lite.boundingBox!.max.x / full.boundingBox!.max.x).toBeGreaterThan(0.85);
   });
 });

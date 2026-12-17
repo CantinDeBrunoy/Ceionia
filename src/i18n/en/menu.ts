@@ -126,6 +126,7 @@ registerDict('menu', {
   'Grossières': 'Coarse',
   'Bêtes et habitants animés': 'Animated animals and people',
   'Arbres détaillés': 'Detailed trees',
+  'Simplifiés': 'Simplified',
   '{p} de la distance': '{p} of the distance',
   'Finesse de l’image': 'Image sharpness',
   '{p} de l’écran': '{p} of the screen',

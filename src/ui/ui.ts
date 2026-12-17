@@ -569,7 +569,7 @@ function qualityInfo(qual: Quality, g: UIHost['gfxShown']) {
     [tr('Brume'), yes(p.mist)],
     [tr('Ombres'), `<b>${tr(p.shadowSize >= 2048 ? 'Fines' : p.shadowSize >= 1536 ? 'Moyennes' : 'Grossières')}</b>`],
     [tr('Bêtes et habitants animés'), `<b>${tr('{p} de la distance', { p: pc(p.faunaDetail) })}</b>`],
-    [tr('Arbres détaillés'), `<b>${tr('{p} de la distance', { p: pc(p.vegLod / 48) })}</b>`],
+    [tr('Arbres détaillés'), `<b>${p.lightTrees ? tr('Simplifiés') : tr('{p} de la distance', { p: pc(p.vegLod / 48) })}</b>`],
     [tr('Herbe et fleurs'), `<b>${pc(p.grass)}</b>`],
     [tr('Finesse de l’image'), `<b>${tr('{p} de l’écran', { p: pc(g.fine) })}</b>`],
     [tr('Fumées, embruns, étincelles'), `<b>${pc(p.density)}</b>`],

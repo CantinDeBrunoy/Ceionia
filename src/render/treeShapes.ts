@@ -154,9 +154,10 @@ export function roundTreeShape(v: number) {
 
 /**
  * Fougère : six larges feuilles pliées en V, basses, qui s'arrondissent puis retombent, à grandes facettes, un peu plus
- * sombres au cœur (hauteur ~0,08, rayon ~0,15). La teinte vient du matériau (saison)
+ * sombres au cœur (hauteur ~0,08, rayon ~0,15). La teinte vient du matériau (saison). `lite` : quatre triangles par fronde
+ * au lieu de douze (arbres légers)
  */
-export function fernShape() {
+export function fernShape(lite = false) {
   const pos: number[] = [], SEG = 3, FRONDS = 6;
   for (let f = 0; f < FRONDS; f++) {
     const a = (f / FRONDS) * Math.PI * 2 + (f % 2) * 0.35, ca = Math.cos(a), sa = Math.sin(a);
@@ -167,6 +168,11 @@ export function fernShape() {
       const y = H * 4 * t * (1 - t) + 0.01 * (1 - t) - Math.abs(w) * 0.25;
       return [ca * d - sa * w, y, sa * d + ca * w];
     };
+    if (lite) {
+      const s = at(0, 0), m = at(0.5, 0), l = at(0.5, -1), r = at(0.5, 1), e = at(0.97, 0);
+      for (const p of [s, m, l, l, m, e, s, r, m, m, r, e]) pos.push(...p);
+      continue;
+    }
     for (let k = 0; k < SEG; k++) {
       const t0 = k / SEG, t1 = (k + 1) / SEG;
       for (const side of [-1, 1]) {

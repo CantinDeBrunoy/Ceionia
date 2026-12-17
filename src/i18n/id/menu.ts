@@ -122,6 +122,7 @@ registerDict('menu', {
   'Grossières': 'Kasar',
   'Bêtes et habitants animés': 'Hewan dan manusia beranimasi',
   'Arbres détaillés': 'Pohon detail',
+  'Simplifiés': 'Disederhanakan',
   '{p} de la distance': '{p} dari jarak',
   'Finesse de l’image': 'Ketajaman gambar',
   '{p} de l’écran': '{p} dari layar',

@@ -66,6 +66,14 @@ const BUDGET_MS = 5;
 
 const SNOWC = new THREE.Color(0xf1f5f9);
 /**
+ * Arbres légers (`VegView.light`, le mode léger de « Réduite », variante B choisie par l'auteur le 17 déc. 2026) : de près, la
+ * version du grand lointain, celle d'une tuile passé `LIGHT_FAR` cases étant plus simple encore ; les ombres des arbres
+ * s'arrêtent à `LIGHT_SHADOW`, les menus détails (buissons, fougères…) n'en ont plus. Distances pour `lodDist` = 48, comme
+ * les autres. `LIGHT_KEEP` : part des triangles gardée d'une version à la suivante
+ */
+const LIGHT_FAR = 72, LIGHT_SHADOW = 45, LIGHT_KEEP = 0.6;
+
+/**
  * Ce qui pousse dans les champs : le blé, ou chez les Mahina (pas de céréales en Polynésie) le jardin d'ignames et de kūmara
  * en buttes à la Préhistoire, puis les tarodières, bassins inondés à diguettes de terre (`cropOf`)
  */
@@ -179,6 +187,11 @@ class Layer {
   /** les ombres portées : la version simplifiée, sur le calque des seules ombres */
   private shade: Lot | null = null;
   private lodGeo: THREE.BufferGeometry[] | null = null;
+  private lod2Geo: THREE.BufferGeometry[] | null = null;
+  /** les versions des arbres légers, de près et de loin (`far` absent : une couche sans version de loin, l'herbe) */
+  private lightGeo: { near: THREE.BufferGeometry[]; far?: THREE.BufferGeometry[] } | null = null;
+  /** arbres légers demandés */
+  private light = false;
 
   private reachR = -1;
   private bulk = -1;
@@ -249,23 +262,48 @@ class Layer {
   /** Remplace la géométrie d'une partie (allégée) */
   setPart(i: number, geo: THREE.BufferGeometry) {
     this.parts[i].geo = geo;
-    const geos = this.parts.map((p) => p.geo);
-    this.near.setGeos(geos);
-    if (!this.lodGeo) this.shade?.setGeos(geos);
+    this.dress();
+  }
+
+  /** Donne à chaque lot sa géométrie : les versions ordinaires, ou celles des arbres légers une fois prêtes */
+  private dress() {
+    const full = this.parts.map((p) => p.geo), mats = this.parts.map((p) => p.mat), l = this.light ? this.lightGeo : null;
+    const set = (lot: Lot | null, geos: THREE.BufferGeometry[] | null | undefined) => {
+      if (!geos) return lot;
+      if (!lot) return new Lot(this.group, geos, mats, 0, false);
+      lot.setGeos(geos);
+      return lot;
+    };
+    this.near.setGeos(l?.near ?? full);
+    this.far = set(this.far, this.lodGeo);
+    this.far2 = set(this.far2, l?.far ?? this.lod2Geo);
+    // (l'ombre vient de la version la plus simple : sa silhouette au sol est presque la même)
+    this.shade?.setGeos(l?.far ?? l?.near ?? this.lodGeo ?? full);
   }
 
   /** Version simplifiée des parties, pour les tuiles lointaines et pour les ombres */
   setLod(geos: THREE.BufferGeometry[]) {
     this.lodGeo = geos;
-    this.far = new Lot(this.group, geos, this.parts.map((p) => p.mat), 0, false);
-    this.shade?.setGeos(geos);
+    this.dress();
   }
 
   /** Version du grand lointain des parties (null : la partie garde sa version simplifiée) */
   setLod2(geos: (THREE.BufferGeometry | null)[]) {
     if (!this.lodGeo) return;
-    this.far2 = new Lot(this.group, geos.map((g, i) => g ?? this.lodGeo![i]), this.parts.map((p) => p.mat), 0, false);
+    this.lod2Geo = geos.map((g, i) => g ?? this.lodGeo![i]);
+    this.dress();
   }
+
+  /** Versions des arbres légers (faites au premier passage en mode léger) */
+  setLightGeos(near: THREE.BufferGeometry[], far?: THREE.BufferGeometry[]) {
+    this.lightGeo = { near, far };
+    this.dress();
+  }
+
+  setLight(on: boolean) { if (this.light !== on) { this.light = on; this.dress(); } }
+
+  /** Ses versions les plus simples d'aujourd'hui, partie par partie (null : pas encore prêtes) */
+  get simplest() { return this.lod2Geo ?? this.lodGeo; }
 
   /**
    * Version d'une tuile selon sa distance à la caméra ; `gone` : toute la tuile est noyée dans la brume (rien n'est
@@ -278,16 +316,18 @@ class Layer {
     const k = lodDist / LOD_DIST;
     if (!n || gone || (this.o.detail && dist > DETAIL_DIST * k) || (this.o.small && dist > SMALL_DIST)) { this.level[ch] = 0; this.shady[ch] = 0; return; }
     // (`near` : distance vraie de la vue à la tuile ; les arbres détaillés ne servent qu'à moins de `TREE_DETAIL`)
-    const far = !!this.far && near > TREE_DETAIL * k;
+    const light = this.light && !!this.lightGeo?.far;
+    const far = !light && !!this.far && near > TREE_DETAIL * k;
     // les ombres des tuiles lointaines, à peine visibles, doubleraient les triangles
     // (l'ombre portée vient de la version simplifiée : trois fois moins de triangles à dessiner dans la carte des ombres,
     // pour une silhouette au sol presque identique)
-    const shadow = !!this.shade && dist < SHADOW_DIST * k;
+    const shadow = !!this.shade && dist < (this.light ? LIGHT_SHADOW : SHADOW_DIST) * k && !(this.light && this.o.detail);
     this.shady[ch] = shadow ? 1 : 0;
     // très loin : une part des arbres seulement (voir THIN_DIST)
-    this.shown[ch] = Math.ceil(n * (this.o.wild ? grass : far && dist > THIN_DIST ? Math.max(THIN_MIN, THIN_DIST / dist) : 1));
+    this.shown[ch] = Math.ceil(n * (this.o.wild ? grass : this.o.lod && this.far && dist > THIN_DIST ? Math.max(THIN_MIN, THIN_DIST / dist) : 1));
     // grand lointain, passé la portée des ombres : une version plus légère encore, si la couche en a une
-    this.level[ch] = !far ? NEAR : !shadow && this.far2 && near > FAR_DETAIL * k ? FAR2 : FAR;
+    this.level[ch] = light ? (near > LIGHT_FAR * k ? FAR2 : NEAR)
+      : !far ? NEAR : !shadow && this.lod2Geo && near > FAR_DETAIL * k ? FAR2 : FAR;
   }
 
   private countNear = (ch: number) => (this.level[ch] === NEAR ? this.shown[ch] : 0);
@@ -652,46 +692,14 @@ export class VegView {
     this.sporePhase = new THREE.InstancedBufferAttribute(new Float32Array(MAX_SPECIAL * SPORES_PER_FISSURE), 1);
     sporeG.setAttribute('aPhase', this.sporePhase);
     this.spores = single(sporeG, sporeMaterial(this.uTime), MAX_SPECIAL * SPORES_PER_FISSURE, false);
-    void this.makeLods();
+    this.lods = this.makeLods();
   }
+
+  /** les versions simplifiées ordinaires, en préparation */
+  private lods: Promise<void>;
 
   /** Arbres simplifiés pour le lointain (meshoptimizer, en tâche de fond) ; les parties trop détaillées allégées d'abord */
   private async makeLods() {
-    const mod = new SimplifyModifier();
-    const simplify = async (geo: THREE.BufferGeometry, keep: number) => {
-      const src = new THREE.BufferGeometry();
-      src.setAttribute('position', geo.attributes.position);
-      if (geo.attributes.color) src.setAttribute('color', geo.attributes.color);
-      const merged = mergeVertices(src, 1e-3);
-      const n = merged.attributes.position.count;
-      const simp = await mod.modify(merged, Math.floor(n * (1 - keep))), flat = simp.index ? simp.toNonIndexed() : simp;
-      flat.computeVertexNormals();
-      return flat;
-    };
-    // cimes facettées (une teinte par facette) : les sommets ne se rejoignent que par leur place ; chaque triangle gardé
-    // reprend la teinte de la facette d'origine la plus proche
-    const simplifyFaces = async (geo: THREE.BufferGeometry, keep: number) => {
-      const src = new THREE.BufferGeometry();
-      src.setAttribute('position', geo.attributes.position);
-      const merged = mergeVertices(src, 1e-3);
-      const simp = await mod.modify(merged, Math.floor(merged.attributes.position.count * (1 - keep))), flat = simp.index ? simp.toNonIndexed() : simp;
-      const col = geo.attributes.color, sp = geo.attributes.position, fp = flat.attributes.position;
-      if (col) {
-        const out = new Float32Array(fp.count * 3);
-        for (let t = 0; t < fp.count; t += 3) {
-          const cx = (fp.getX(t) + fp.getX(t + 1) + fp.getX(t + 2)) / 3, cy = (fp.getY(t) + fp.getY(t + 1) + fp.getY(t + 2)) / 3, cz = (fp.getZ(t) + fp.getZ(t + 1) + fp.getZ(t + 2)) / 3;
-          let best = 0, bd = Infinity;
-          for (let u = 0; u < sp.count; u += 3) {
-            const d = ((sp.getX(u) + sp.getX(u + 1) + sp.getX(u + 2)) / 3 - cx) ** 2 + ((sp.getY(u) + sp.getY(u + 1) + sp.getY(u + 2)) / 3 - cy) ** 2 + ((sp.getZ(u) + sp.getZ(u + 1) + sp.getZ(u + 2)) / 3 - cz) ** 2;
-            if (d < bd) { bd = d; best = u; }
-          }
-          for (let v = 0; v < 3; v++) { out[(t + v) * 3] = col.getX(best); out[(t + v) * 3 + 1] = col.getY(best); out[(t + v) * 3 + 2] = col.getZ(best); }
-        }
-        flat.setAttribute('color', new THREE.BufferAttribute(out, 3));
-      }
-      flat.computeVertexNormals();
-      return flat;
-    };
     for (const l of this.layers) {
       if (!l.o.lod) continue;
       try {
@@ -715,6 +723,50 @@ export class VegView {
         this.viewed.age = VIEW_EVERY;
       } catch (e) {
         console.warn('Arbres simplifiés indisponibles', e);
+        return;
+      }
+    }
+  }
+
+  /**
+   * Arbres légers (mode léger) : des arbres et un sous-bois à moitié moins de triangles, et moins d'ombres (voir `LIGHT_FAR`).
+   * Leurs versions se font en tâche de fond au premier passage ; d'ici là, les versions ordinaires restent à l'écran
+   */
+  get light() { return this.lightOn; }
+  set light(on: boolean) {
+    if (on === this.lightOn) return;
+    this.lightOn = on;
+    for (const l of this.layers) l.setLight(on);
+    this.viewed.age = VIEW_EVERY;
+    if (on && !this.lightMade) { this.lightMade = true; void this.makeLight(); }
+  }
+  private lightOn = false;
+  private lightMade = false;
+
+  private async makeLight() {
+    this.tuft.setLightGeos([tuftGeo(true)]);
+    const fern = [fernShape(true)];
+    this.ferns?.setLightGeos(fern, fern);
+    await this.lods;
+    for (const l of this.layers) {
+      const base = l.o.lod && l !== this.ferns ? l.simplest : null;
+      if (!base) continue;
+      // (une couche à la fois, l'image suivante passe entre deux : d'un bloc, un petit ordinateur se figerait un instant)
+      await new Promise((r) => setTimeout(r, 16));
+      try {
+        const near: THREE.BufferGeometry[] = [], far: THREE.BufferGeometry[] = [];
+        for (const b of base) {
+          const tris = (g: THREE.BufferGeometry) => (g.index?.count ?? g.attributes.position.count) / 3;
+          // (les menus détails n'ont pas de version du grand lointain : on la fait ici)
+          const small = l.o.detail && tris(b) >= 40 ? await simplify(b, FAR_KEEP) : b;
+          const less = tris(small) < 24 ? small : await simplifyFaces(small, LIGHT_KEEP);
+          near.push(small);
+          far.push(less.attributes.position.count ? less : small);
+        }
+        l.setLightGeos(near, far);
+        this.viewed.age = VIEW_EVERY;
+      } catch (e) {
+        console.warn('Arbres légers indisponibles', e);
         return;
       }
     }
@@ -1942,7 +1994,47 @@ function addSwell(m: THREE.Material, uWater: { value: number }, uCalm: { value: 
 }
 
 /** Touffe d'herbe : 6 brins en éventail, sombres au pied et clairs à la pointe */
-function tuftGeo(): THREE.BufferGeometry {
+const mod = new SimplifyModifier();
+/** Une géométrie à `keep` de ses sommets (meshoptimizer) */
+async function simplify(geo: THREE.BufferGeometry, keep: number) {
+  const src = new THREE.BufferGeometry();
+  src.setAttribute('position', geo.attributes.position);
+  if (geo.attributes.color) src.setAttribute('color', geo.attributes.color);
+  const merged = mergeVertices(src, 1e-3);
+  const n = merged.attributes.position.count;
+  const simp = await mod.modify(merged, Math.floor(n * (1 - keep))), flat = simp.index ? simp.toNonIndexed() : simp;
+  flat.computeVertexNormals();
+  return flat;
+}
+/**
+ * La même chose pour les cimes facettées (une teinte par facette) : les sommets ne se rejoignent que par leur place ; chaque
+ * triangle gardé reprend la teinte de la facette d'origine la plus proche
+ */
+async function simplifyFaces(geo: THREE.BufferGeometry, keep: number) {
+  const src = new THREE.BufferGeometry();
+  src.setAttribute('position', geo.attributes.position);
+  const merged = mergeVertices(src, 1e-3);
+  const simp = await mod.modify(merged, Math.floor(merged.attributes.position.count * (1 - keep))), flat = simp.index ? simp.toNonIndexed() : simp;
+  const col = geo.attributes.color, sp = geo.attributes.position, fp = flat.attributes.position;
+  if (col) {
+    const out = new Float32Array(fp.count * 3);
+    for (let t = 0; t < fp.count; t += 3) {
+      const cx = (fp.getX(t) + fp.getX(t + 1) + fp.getX(t + 2)) / 3, cy = (fp.getY(t) + fp.getY(t + 1) + fp.getY(t + 2)) / 3, cz = (fp.getZ(t) + fp.getZ(t + 1) + fp.getZ(t + 2)) / 3;
+      let best = 0, bd = Infinity;
+      for (let u = 0; u < sp.count; u += 3) {
+        const d = ((sp.getX(u) + sp.getX(u + 1) + sp.getX(u + 2)) / 3 - cx) ** 2 + ((sp.getY(u) + sp.getY(u + 1) + sp.getY(u + 2)) / 3 - cy) ** 2 + ((sp.getZ(u) + sp.getZ(u + 1) + sp.getZ(u + 2)) / 3 - cz) ** 2;
+        if (d < bd) { bd = d; best = u; }
+      }
+      for (let v = 0; v < 3; v++) { out[(t + v) * 3] = col.getX(best); out[(t + v) * 3 + 1] = col.getY(best); out[(t + v) * 3 + 2] = col.getZ(best); }
+    }
+    flat.setAttribute('color', new THREE.BufferAttribute(out, 3));
+  }
+  flat.computeVertexNormals();
+  return flat;
+}
+
+/** Touffe d'herbe ; `lite` : un triangle par brin au lieu de trois (arbres légers) */
+function tuftGeo(lite = false): THREE.BufferGeometry {
   // herbe haute et serrée : brins en deux tronçons qui se courbent, sombres au pied, presque blancs à la pointe (la teinte vient
   // de la palette de saison) ; vue de haut, un tapis lumineux
   const pos: number[] = [], col: number[] = [];
@@ -1954,6 +2046,12 @@ function tuftGeo(): THREE.BufferGeometry {
     const ca = Math.cos(a), sa = Math.sin(a), ox = ca * r0, oz = sa * r0;
     const mx = ox + ca * lean * 0.35, my = h * 0.55, mz = oz + sa * lean * 0.35, w2 = wd * 0.6;
     const tx = ox + ca * lean, tz = oz + sa * lean;
+    if (lite) {
+      const w = wd * 1.15;
+      pos.push(ox - sa * w, 0, oz + ca * w, ox + sa * w, 0, oz - ca * w, tx, h, tz);
+      for (const c of [base, base, tip]) col.push(c.r, c.g, c.b);
+      continue;
+    }
     // tronçon bas (deux triangles), puis la pointe
     pos.push(ox - sa * wd, 0, oz + ca * wd, ox + sa * wd, 0, oz - ca * wd, mx + sa * w2, my, mz - ca * w2);
     pos.push(ox - sa * wd, 0, oz + ca * wd, mx + sa * w2, my, mz - ca * w2, mx - sa * w2, my, mz + ca * w2);

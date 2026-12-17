@@ -30,13 +30,15 @@ export interface GfxParams {
   grass: number;
   /** part des bêtes montrées dans les groupes de trois et plus (la première toujours, voir `isSpare` de fauna.ts) */
   beasts: number;
+  /** arbres légers : moitié moins de triangles, et moins d'ombres (`VegView.light`), pour une petite puce graphique */
+  lightTrees: boolean;
 }
 
 /** Réglages de chaque niveau choisi à la main */
 export const PRESETS: Record<Preset, GfxParams> = {
-  high: { pixelRatio: 1.5, shadowSize: 2048, shadowEvery: 2, faunaDetail: 1, vegLod: 48, glow: true, mist: true, density: 1, frugal: false, grass: 1, beasts: 1 },
-  medium: { pixelRatio: 1.25, shadowSize: 1536, shadowEvery: 2, faunaDetail: 0.8, vegLod: 40, glow: false, mist: true, density: 0.7, frugal: false, grass: 1, beasts: 1 },
-  low: { pixelRatio: 1, shadowSize: 1024, shadowEvery: 3, faunaDetail: 0.6, vegLod: 32, glow: false, mist: false, density: 0.35, frugal: true, grass: 0.5, beasts: 0.6 },
+  high: { pixelRatio: 1.5, shadowSize: 2048, shadowEvery: 2, faunaDetail: 1, vegLod: 48, glow: true, mist: true, density: 1, frugal: false, grass: 1, beasts: 1, lightTrees: false },
+  medium: { pixelRatio: 1.25, shadowSize: 1536, shadowEvery: 2, faunaDetail: 0.8, vegLod: 40, glow: false, mist: true, density: 0.7, frugal: false, grass: 1, beasts: 1, lightTrees: false },
+  low: { pixelRatio: 1, shadowSize: 1024, shadowEvery: 3, faunaDetail: 0.6, vegLod: 32, glow: false, mist: false, density: 0.35, frugal: true, grass: 0.5, beasts: 0.6, lightTrees: true },
 };
 // (« Réduite » ménage aussi le processeur : variante B choisie par l'auteur le 17 déc. 2026)
 
