@@ -986,6 +986,26 @@ describe('mesure d’audience : le début de partie (visites, tutoriel, conditio
     expect(h).toContain('Mahina (Polynésie)');
     expect(h).toContain('<td>les deux</td>');
   });
+  it('revenu un autre jour : compté sur les lancements, une partie qui passe minuit ne compte pas', async () => {
+    const db = fakeD1();
+    const eve = Date.UTC(2026, 11, 11, 21, 54) / 1000; // 22 h 54 à Paris
+    const start = (p: number, s: number, at: number) => recordPing(db, pingOf({ p: uid(p), s: uid(s), k: 'start', t: 0, r: 'new', a: 0 }), at, 'itch');
+    await start(1, 401, eve);
+    for (let t = 60; t <= 5700; t += 60) await recordPing(db, pingOf({ p: uid(1), s: uid(401), k: 'tick', t, a: 0 }), eve + t, 'itch');
+    expect(db.sql.prepare('SELECT COUNT(*) AS n FROM days WHERE player = ?').get(uid(1))).toMatchObject({ n: 2 });
+    // (deux parties le même jour, puis une le lendemain à 0 h 30 de Paris, encore la veille en temps universel)
+    await start(2, 402, eve);
+    await start(2, 403, eve + 600);
+    await start(3, 404, eve);
+    await start(3, 405, eve + 96 * 60);
+    const r = await loadReport(db, eve + 90000, 0, uid(3));
+    expect(Object.fromEntries(r.list.map((x) => [x.id, x.play_days]))).toEqual({ [uid(1)]: 1, [uid(2)]: 1, [uid(3)]: 2 });
+    expect(r.focus?.player.play_days).toBe(2);
+    const h = reportPage(r);
+    expect(h).toContain('<th>Revenu</th>');
+    expect(h.match(/<td><span class="chip hi">oui, 2 jours<\/span><\/td>/g)?.length).toBe(1);
+    expect(h.match(/<td>non<\/td>/g)?.length).toBe(2);
+  });
   it('la partie guidée : rangée en base, hors de l’entonnoir, du tutoriel et de l’âge atteint, comptée à part', async () => {
     const db = fakeD1();
     await recordVisit(db, { k: 'visit', p: uid(1), l: 'fr', b: '0.0.9' }, NOW, 'itch');
