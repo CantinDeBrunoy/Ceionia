@@ -24,7 +24,7 @@ export interface Settings {
   quality?: Quality;
   /** réglage « Auto » : palier atteint à la dernière partie (on repart de là) */
   autoLevel?: number;
-  /** réglage « Auto » : la partie ramait dès le départ, elle reste en mode léger (réglages de « Réduite ») ; absent : non */
+  /** réglage « Auto » : la partie ramait dès le départ, elle reste en mode léger (réglages de « Réduite ») ; absent : non. Propre au navigateur, jamais dans la sauvegarde (`settingsForSave`) */
   autoLight?: boolean;
   /** catastrophes naturelles : lave et incendies détruisent les bâtiments, le volcan se réveille de lui-même */
   disasters?: boolean;
@@ -255,6 +255,8 @@ export function savedAgo(at: number, now = Date.now()): string {
 export function loadSettings(): Partial<Settings> {
   try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch { return {}; }
 }
+/** Les réglages qui partent dans la sauvegarde : sans ce qui ne vaut que pour cet ordinateur (une partie exportée change de machine) */
+export function settingsForSave({ autoLight: _, ...s }: Settings): Settings { return s; }
 export function saveSettings(s: Settings) {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch { /* ignore */ }
 }

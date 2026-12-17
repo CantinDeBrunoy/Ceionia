@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
+import { settingsForSave } from '../src/save/save';
 import { AdaptiveQuality, FpsMeter, LightStart, paramsAt, PRESETS, MAX_LEVEL } from '../src/render/adaptive';
 import { isSpare } from '../src/render/fauna';
-import { strideOf } from '../src/render/vegetation';
+import { aimShadow, strideOf } from '../src/render/vegetation';
 import { EmptyLots } from '../src/render/still';
 import { Lot, type Plot } from '../src/render/vegLots';
 
@@ -241,5 +242,32 @@ describe('lots vides', () => {
     e.update(s);
     e.update(new THREE.Scene());
     expect(m.layers.mask).toBe(1);
+  });
+});
+
+describe('cadre des ombres', () => {
+  it('la caméra des ombres est placée comme par three, sans toucher à la matrice que lisent les shaders', () => {
+    const sun = new THREE.DirectionalLight();
+    sun.position.set(40, 60, 10); sun.target.position.set(12, 0, 30);
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
+    sun.shadow.updateMatrices(sun);
+    const drawn = sun.shadow.matrix.clone();
+    // (le soleil avance, sans passe d'ombres)
+    sun.position.set(45, 50, 14);
+    aimShadow(sun);
+    expect(sun.shadow.matrix.equals(drawn)).toBe(true);
+    const aimed = sun.shadow.camera.matrixWorldInverse.clone();
+    sun.shadow.updateMatrices(sun);
+    expect(sun.shadow.camera.matrixWorldInverse.elements).toEqual(aimed.elements);
+    expect(sun.shadow.matrix.equals(drawn)).toBe(false);
+  });
+});
+
+describe('mode léger propre à l’ordinateur', () => {
+  it('ne part pas dans la sauvegarde, le reste oui', () => {
+    const s = { quality: 'auto', autoLevel: 3, autoLight: true, speed: 2 } as Parameters<typeof settingsForSave>[0];
+    expect(settingsForSave(s)).toEqual({ quality: 'auto', autoLevel: 3, speed: 2 });
+    expect(s.autoLight).toBe(true);
   });
 });

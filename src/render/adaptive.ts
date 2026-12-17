@@ -24,11 +24,11 @@ export interface GfxParams {
   mist: boolean;
   /** densité des particules (fumées, embruns…) */
   density: number;
-  /** processeur ménagé : bêtes qui réfléchissent moins souvent, teintes du sol refaites plus lentement (rien ne se voit) */
+  /** processeur ménagé : bêtes qui réfléchissent moins souvent, teintes du sol refaites plus lentement (à peine visible) */
   frugal: boolean;
   /** part des herbes, fleurs sauvages et roseaux dessinés */
   grass: number;
-  /** part des bêtes sauvages montrées (la première de chaque groupe toujours) */
+  /** part des bêtes montrées dans les groupes de trois et plus (la première toujours, voir `isSpare` de fauna.ts) */
   beasts: number;
 }
 

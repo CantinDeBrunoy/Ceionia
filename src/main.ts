@@ -166,7 +166,7 @@ import type { TroopKind } from './sim/army';
 import { roadView } from './sim/diploRoad';
 import type { People } from './world/archipelago';
 import { nextGoal } from './sim/objective';
-import { SaveData, Settings, Quality, saveSlot, loadSlot, openSlot, setAside, exportAside, clockOf, readClock, deleteSlot, exportSave, readSaveFile, loadSettings, saveSettings, readCamSens, readSeasonsOff, guidedOn, setGuided, resumeGuided, hasHome } from './save/save';
+import { SaveData, Settings, Quality, saveSlot, loadSlot, openSlot, setAside, exportAside, clockOf, readClock, deleteSlot, exportSave, readSaveFile, loadSettings, saveSettings, settingsForSave, readCamSens, readSeasonsOff, guidedOn, setGuided, resumeGuided, hasHome } from './save/save';
 import { Difficulty, DEFAULT_DIFFICULTY, isDifficulty, rulesOf } from './sim/difficulty';
 import { EmptyLots } from './render/still';
 import { AdaptiveQuality, LightStart, FpsMeter, GfxParams, MAX_LEVEL, paramsAt } from './render/adaptive';
@@ -194,6 +194,9 @@ if (coarse) document.body.classList.add('low-fx');
 
 // puce graphique modeste (intégrée, logicielle) : pas d'anticrénelage multi-échantillons, et le réglage « Auto » part plus bas
 const weak = weakGpu(probeRenderer(), navigator.hardwareConcurrency ?? 8);
+/** palier de départ du réglage « Auto » : déjà allégé sur une puce graphique faible */
+const START_LEVEL = weak ? 2 : 0;
+const newAdaptive = () => { const a = new AdaptiveQuality(); a.level = START_LEVEL; return a; };
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !coarse && !weak, powerPreference: 'high-performance' });
 // finesse de l'image plafonnée (1,5 pixel par point d'écran au plus) : voir `applyQuality`
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -731,8 +734,9 @@ class Game implements UIHost {
     this.edgeScroll = settings.edgeScroll ?? true;
     this.time.setOff(readSeasonsOff(settings.seasonsOff));
     if (settings.quality) this.quality = settings.quality;
-    this.adaptive.level = Math.max(0, Math.min(MAX_LEVEL, Math.round(settings.autoLevel ?? (weak ? 2 : 0))));
-    this.light = settings.autoLight === true;
+    this.adaptive.level = Math.max(0, Math.min(MAX_LEVEL, Math.round(settings.autoLevel ?? START_LEVEL)));
+    // (propre à cet ordinateur : lu dans le navigateur, jamais dans la sauvegarde)
+    this.light = local.autoLight === true;
     this.autoRoads = settings.autoRoads ?? true;
     this.hideUpBadges = settings.hideUpBadges ?? false;
     this.hideGoals = settings.hideGoals ?? false;
@@ -1278,7 +1282,7 @@ class Game implements UIHost {
     this.world.war = this.war.save();
     // (les équipes en route, avec la partie : elles repartent au chargement, même dans un autre onglet)
     this.world.exp.teams = this.expeditions.teamNotes();
-    return { v: 1, map: this.world.mapId, seed: this.world.seed, world: this.world.toJSON(), age: this.sim.age, pop: this.sim.pop, ...clockOf(this.time), settings: this.settings(), savedAt: Date.now() };
+    return { v: 1, map: this.world.mapId, seed: this.world.seed, world: this.world.toJSON(), age: this.sim.age, pop: this.sim.pop, ...clockOf(this.time), settings: settingsForSave(this.settings()), savedAt: Date.now() };
   }
   /** La sauvegarde du lancement était illisible (la raison) : mise de côté, une partie neuve commence ; dit une fois au joueur */
   private loadError: string | null = null;
@@ -3423,8 +3427,8 @@ class Game implements UIHost {
   }
 
   setQuality(q: Quality) {
-    // (« Auto » choisi à la main : on repart du plus beau, et les premières secondes sont jugées de nouveau)
-    if (q === 'auto') { this.light = false; this.adaptive = new AdaptiveQuality(); this.lightStart = new LightStart(); }
+    // (« Auto » choisi à la main : on repart comme au premier lancement, et les premières secondes sont jugées de nouveau)
+    if (q === 'auto') { this.light = false; this.adaptive = newAdaptive(); this.lightStart = new LightStart(); }
     this.quality = q; this.applyQuality(); this.applySettings();
   }
   /** Ce que la qualité en cours donne vraiment (pour les réglages) : ses paramètres, le halo (absent sur écran tactile), la part de la finesse de l'écran, le palier de « Auto » */
@@ -4224,7 +4228,7 @@ class Game implements UIHost {
     // la partie rame dès ses premières secondes : le mode léger tout de suite (un réglage choisi à la main n'est jamais touché)
     if (!this.light && !coarse && this.lightStart.watching && this.lightStart.step(frameMs, fair)) {
       this.light = true;
-      this.adaptive = new AdaptiveQuality();
+      this.adaptive = newAdaptive();
       this.applyQuality();
       saveSettings(this.settings());
       this.ui.toast(tr('Le jeu ramait sur cet ordinateur : il passe en mode léger, avec un peu moins d’herbe et de bêtes. Cliquez ici pour choisir vous-même.'), () => this.ui.openSettings('look'));

@@ -938,7 +938,7 @@ export class Fauna {
   detail = 1;
   /**
    * Mode léger : les bêtes réfléchissent moins souvent (une image sur deux dans le champ, sur trente dehors), et les vols hors
-   * champ ne sont plus posés. `share` : part des bêtes sauvages montrées (la première de chaque groupe toujours, jamais celles
+   * champ ne sont plus posés. `share` : part des bêtes montrées dans les groupes de trois et plus (la première de chaque groupe toujours, jamais celles
    * que le joueur a ramenées) ; les autres attendent, cachées
    */
   frugal = false;
@@ -2433,8 +2433,9 @@ export class Fauna {
 }
 
 /**
- * Bête laissée de côté quand on n'en montre que la part `share` : les dernières de chaque groupe de trois, de cinq… ; jamais la
- * première (les autres la suivent), ni celles ramenées d'expédition ou élevées aux champs, que le joueur compte
+ * Bête laissée de côté quand on n'en montre que la part `share`, réparties dans le groupe ; jamais la première (les autres la
+ * suivent), ni celles ramenées d'expédition ou élevées aux champs, que le joueur compte. À 0,6 : rien dans un groupe d'une ou
+ * deux, une sur trois, quatre ou cinq, trois sur dix. Les poules des maisons et des fermes sont un groupe comme un autre
  */
 export function isSpare(key: string, slot: number, share: number) {
   if (slot === 0 || key.startsWith('herd-') || key.startsWith('field-')) return false;

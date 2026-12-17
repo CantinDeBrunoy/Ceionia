@@ -310,6 +310,19 @@ export function strideOf(n: number) {
   while (gcd(s, n) !== 1) s++;
   return s;
 }
+/**
+ * Place la caméra des ombres comme three le fera à la prochaine passe, pour savoir quelles tuiles y sont. Pas
+ * `shadow.updateMatrices` : il réécrit `shadow.matrix`, que les shaders lisent à chaque image, alors que la carte des ombres ne
+ * se refait qu'une image sur `shadowEvery`. L'ancienne carte lue avec la nouvelle matrice ferait trembler les ombres
+ */
+export function aimShadow(sun: THREE.DirectionalLight) {
+  const c = sun.shadow.camera;
+  sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
+  c.position.setFromMatrixPosition(sun.matrixWorld);
+  c.lookAt(AIM.setFromMatrixPosition(sun.target.matrixWorld));
+  c.updateMatrixWorld();
+}
+const AIM = new THREE.Vector3();
 /** Versions d'une tuile : détaillée, simplifiée, grand lointain */
 const NEAR = 1, FAR = 2, FAR2 = 3;
 /** Marge (cases) autour du champ de la vue et du cadre des ombres : une tuile s'y prépare avant de paraître */
@@ -838,9 +851,7 @@ export class VegView {
   private frame(camera?: THREE.Camera, sun?: THREE.DirectionalLight) {
     if (camera) { camera.updateMatrixWorld(); this.mark(this.seen, camera); }
     if (sun) {
-      // (le cadre des ombres suit le point visé : même calcul que three au moment de la passe des ombres)
-      sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
-      sun.shadow.updateMatrices(sun);
+      aimShadow(sun);
       this.mark(this.lit, sun.shadow.camera);
     }
   }
