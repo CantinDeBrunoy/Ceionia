@@ -1398,6 +1398,7 @@ class Game implements UIHost {
         for (const b of this.world.buildings.values()) if (KINDS[b.kind].cat !== 'deco') buildings++;
         return { pop: this.sim.pop, buildings, wood: this.world.wood, stone: this.world.stone };
       },
+      speed: () => ({ gfx: this.quality === 'auto' && this.light ? 'light' : this.quality, ...this.fps.read() }),
       // (les missions de l'âge du village d'abord, puis des âges d'avant : si le signal est plein, ce sont elles qui comptent)
       expeditions: () => {
         const ageOf = (id: string) => MISSIONS.find((m) => m.id === id)?.age ?? 0, now = this.sim.age;

@@ -42,6 +42,8 @@ Un signal (`POST /api/ping`, texte JSON de 1 000 octets au plus, `MAX_BODY` ; 60
 | (pays) | pas un champ du signal : le Worker lit le pays de la connexion que Cloudflare lui donne (`request.cf.country`, deux lettres ISO 3166-1, `countryOf` de `worker/index.ts`), pour chaque signal, visite comprise. « XX » (inconnu), « T1 » (Tor), une valeur illisible ou pas de `cf` (essai local, tests) : rien, sans refuser le signal. Rangé sur le joueur, la partie et la visite (`country`, migration 0012, le premier reçu gagne). Demande de l'auteur du 14 déc. 2026 : voir les joueurs d'Indonésie. La carte de confidentialité le dit (« le serveur n'en garde que le pays ») |
 | `hab`, `bat`, `bois`, `pierre` | le village : habitants (`Sim.pop`), bâtiments hors décorations (`cat` autre que `deco`), bois et pierre en réserve, en entiers (`village` de `AudienceState`, bornés côté jeu par `COUNT_MAX` et `STOCK_MAX`). Facultatifs (depuis 0.0.16, demande du 10 déc. 2026 : savoir si un joueur arrêté à une condition bâtit encore ou piétine). Présent mais pas un entier de 0 à 100 000 (habitants, bâtiments) ou à 1 000 000 000 (réserves) : signal refusé (400, `village`) |
 | `exp` | les expéditions par mission, depuis le début du village (`ExpState.tries`, voir [expeditions.md](expeditions.md)) : `mammoth:2.0.1.1,berries:1.1.0.0` (lancées, réussies, ratées, perdues), seulement les missions déjà lancées, celles de l'âge du village d'abord, 300 caractères au plus (`EXP_CHARS`). Le serveur garde les entrées lisibles (`cleanExp` : identifiant court, quatre entiers de 0 à 9 999, 24 missions au plus, sans doublon) et laisse les autres de côté. Facultatif (depuis 0.0.16) |
+| `ips`, `lent` | la fluidité depuis le signal précédent : images par seconde en moyenne (1 à 500), et part (0 à 100) des images affichées à moins de 30 par seconde (`FpsMeter`, `src/render/adaptive.ts`). Ni chargement, ni fenêtre ouverte, ni cinématique, ni onglet caché (`Game.fairFrame`). Absents au lancement et tant que moins de 10 s sont jugées. Facultatifs (depuis 0.1.6, demande du 17 déc. 2026 : un joueur dont le portable ne tenait pas le jeu) : illisibles, ils sont laissés de côté sans refuser le signal |
+| `gfx` | le réglage des graphismes : `high`, `medium`, `low` (choisis à la main), `auto`, `light` (« Auto » passé de lui-même en mode léger, voir [rendu-modeles.md](rendu-modeles.md)). Facultatif, comme `ips` |
 
 **Le signal de visite** (`k: 'visit'`, `sendVisit`, tout au début de `boot` dans `main.ts`, avant le chargement des modèles) ne porte
 que `p`, `l`, `b` et `f` : ni partie, ni âge, ni temps. Il compte les joueurs qui ouvrent la page, y compris ceux qui partent
@@ -144,6 +146,8 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   perdues] }`). NULL avant 0.0.16.
 - `0012_pays.sql` ajoute `country` à `players`, `sessions` et `visits` (deux lettres ; NULL : inconnu, et tout ce qui précède
   la migration).
+- `0013_images_par_seconde.sql` ajoute à `sessions` : `fps` et `fps_slow` (moyennes des signaux qui portaient `ips` et `lent`),
+  `fps_n` (leur nombre, 0 par défaut) et `gfx` (le dernier réglage reçu). NULL : partie d'avant, ou trop courte.
 - `0011_peuple_joue.sql` ajoute à `sessions` : `civ` (le peuple joué, `polynesiens` ; NULL : l'Europe, et toutes les parties
   d'avant 0.0.17). La carte de confidentialité le cite (« le peuple joué »).
 
@@ -227,6 +231,9 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   pays, du plus de joueurs au moins, l'Indonésie surlignée, les dix premiers visibles et les autres repliés, « Inconnu » en
   dernier. Les noms des pays viennent de `Intl.DisplayNames` dans la langue de la page (`countryName`, voir « La langue du bo »). « Ont ouvert
   la page » compte les lignes de `visits` : ceux qui partent pendant le chargement aussi (utile pour une connexion lente).
+  « Le jeu est-il fluide ? » (`Report.fps`, `FPS_BANDS` : moins de 20, 20 à 30, 30 à 50, 50 images par seconde et plus) : par
+  tranche, les joueurs, les parties, leur durée moyenne (ceux qui rament partent-ils plus tôt ?) et celles passées d'elles-mêmes
+  en mode léger. La fiche d'un joueur donne les images par seconde de chaque partie.
 - **Progression** : l'âge le plus haut atteint, un carré par joueur à sa couleur (survol : son nom, clic : sa fiche) et « bac
   à sable seul » ; le temps passé dans chaque âge, une barre par âge, un morceau par joueur à la taille de son temps ; puis
   ce qui manque pour l'âge suivant (plus bas).

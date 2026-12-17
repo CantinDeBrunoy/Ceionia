@@ -343,7 +343,7 @@ ${d.players.map((x) => `<tr><td>${playerCell(x.player)}</td><td>${isle(x.isle)}<
   const code = (v: string) => esc(L.modes[v] ?? v);
   const game = (x: SessionRow) => `<article class="game"><div><strong>${L.game.launchedOn} ${at(x.started_at)}</strong><span><b>${dur(x.seconds)}</b> · ${ageName(x.start_age)}${x.max_age > x.start_age ? ' → ' + ageName(x.max_age) : ''}</span>
 <span class="k">${code(x.mode)} · ${code(x.difficulty)} · ${launch(x)}</span>${x.guided ? `<span class="chip hi">${L.game.guided}</span>` : ''}${x.civ === 'polynesiens' ? '<span class="chip hi">Mahina</span>' : ''}
-<span class="meta">${isle(x.isle)} · ${src(x.source)}${x.country ? ` · ${country(x.country)}` : ''} · ${esc(x.version)} · ${L.game.lastSignal} ${at(x.last_at)}</span></div>
+<span class="meta">${isle(x.isle)} · ${src(x.source)}${x.country ? ` · ${country(x.country)}` : ''} · ${esc(x.version)}${x.fps ? ` · ${L.game.fps(n(Math.round(x.fps)), n(Math.round(x.fps_slow ?? 0)))}` : ''}${x.gfx === 'light' ? ` · ${L.game.light}` : ''} · ${L.game.lastSignal} ${at(x.last_at)}</span></div>
 <div><div><div class="lbl">${L.game.tutoAndConds}</div><div>${L.game.tuto} ${tutoLabel(x.tuto, lang)}</div><div>${x.cond_total ? L.game.conds(x.cond_met, x.cond_total) : L.game.condsNone}</div>${missing(x)}</div>
 <div><div class="lbl">${L.game.village}</div><div>${villageLabel(x, lang)}</div></div>
 <div><div class="lbl">${L.game.expeditions}</div><div>${expList(x)}</div></div></div></article>`;
@@ -393,6 +393,10 @@ ${f.sessions.map(game).join('') || `<div>${F.noGames}</div>`}
   const cHead = `<thead><tr><th>${CH.country}</th><th></th><th class="r">${CH.players}</th><th class="r">${CH.games}</th><th class="r">${CH.opened}</th><th class="r">${CH.time}</th></tr></thead>`;
   const countries = `<div class="lead">${A.countryLead(country(HI_COUNTRY), n(hiC?.players ?? 0), n(hiC?.sessions ?? 0), n(hiC?.visitors ?? 0), dur(hiC?.seconds ?? 0))}</div>
 ${co.length ? `<div class="scroll"><table>${cHead}<tbody>${co.slice(0, 10).map(cRow).join('')}</tbody></table></div>${co.length > 10 ? `<details><summary>${A.otherCountries(co.length - 10)}</summary><div class="scroll"><table>${cHead}<tbody>${co.slice(10).map(cRow).join('')}</tbody></table></div></details>` : ''}` : `<div>${L.nobodyYet}</div>`}`;
+  // (la fluidité : une ligne par tranche d'images par seconde, de la plus lente à la plus fluide)
+  const SH = A.smoothHead, maxF = Math.max(1, ...r.fps.map((x) => x.sessions));
+  const smooth = !r.fps.some((x) => x.sessions) ? `<div>${A.smoothNone}</div>` : `<div class="scroll"><table><thead><tr><th>${SH.fps}</th><th></th><th class="r">${SH.players}</th><th class="r">${SH.games}</th><th class="r">${SH.mean}</th><th class="r">${SH.light}</th></tr></thead><tbody>${r.fps.map((x, i) => `<tr><td>${A.smoothBands[i]}</td><td style="width:28%"><i class="cbar" style="width:${w(x.sessions, maxF)}"></i></td>
+<td class="r">${n(x.players)}</td><td class="r">${n(x.sessions)}</td><td class="r">${x.sessions ? dur(x.seconds / x.sessions) : '–'}</td><td class="r">${n(x.light)}</td></tr>`).join('')}</tbody></table></div>`;
   const maxBand = Math.max(1, ...r.bands);
   const bands = `<div class="vbars" style="height:110px">${r.bands.map((v) => `<div>${n(v)}<i style="height:${(v / maxBand) * 82}%"></i></div>`).join('')}</div>
 <div class="vlbl">${A.bands.map((x) => `<span>${x}</span>`).join('')}</div>`;
@@ -473,6 +477,7 @@ ${b.keys.length ? `<div class="hbars">${b.keys.slice(0, 4).map((k) => condRow(k,
 <tr><td>${A.inTotal}</td><td class="r">${dur(t.total)}</td><td></td></tr></tbody></table></div></div></div>
 <div class="c"><h3>${A.whichPeople} <span class="k">${A.whichPeopleNote}</span></h3>${peoples}<div class="k">${A.peopleBoth}</div></div>
 <div class="c"><h3>${A.whichCountry} <span class="k">${A.whichCountryNote}</span></h3>${countries}<div class="k">${A.countryNote}</div></div>
+<div class="c"><h3>${A.smooth} <span class="k">${A.smoothNote}</span></h3>${smooth}<div class="k">${A.smoothEnd}</div></div>
 <div class="c"><h3>${A.stay} <span class="k">${A.stayNote(n(r.players.idle))}</span></h3>${bands}</div>
 <p class="note">${A.timeNote}</p></section>
 

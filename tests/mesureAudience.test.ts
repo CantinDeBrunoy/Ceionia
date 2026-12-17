@@ -18,7 +18,7 @@ import { MISSIONS } from '../src/sim/missions';
 // ---------- un faux D1 : la vraie base SQLite en mémoire, avec le schéma des migrations ----------
 function fakeD1(): D1Database & { sql: DatabaseSync } {
   const sql = new DatabaseSync(':memory:');
-  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql', '0004_nom_ile.sql', '0005_source.sql', '0006_visites_tutoriel.sql', '0007_partie_guidee.sql', '0008_conditions_manquantes.sql', '0009_noms_joueurs.sql', '0010_village_expeditions.sql', '0011_peuple_joue.sql', '0012_pays.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
+  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql', '0004_nom_ile.sql', '0005_source.sql', '0006_visites_tutoriel.sql', '0007_partie_guidee.sql', '0008_conditions_manquantes.sql', '0009_noms_joueurs.sql', '0010_village_expeditions.sql', '0011_peuple_joue.sql', '0012_pays.sql', '0013_images_par_seconde.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
   const stmt = (q: string, v: unknown[] = []): D1Statement & { exec(): unknown[] } => ({
     bind: (...b: unknown[]) => stmt(q, b),
     exec: () => sql.prepare(q).all(...(v as never[])).map((r) => ({ ...r })),
@@ -638,7 +638,7 @@ describe('mesure d’audience : rapport calculé par la base', () => {
     pl.run('b', NOW - 4 * day, NOW - 3 * day, 1200, 2, 'en', 'x');
     pl.run('c', NOW - 11 * day, NOW - 10 * day, 60, 0, '<b>', 'x');
     pl.run('d', NOW - 2 * day, NOW - 2 * day, 0, -1, 'fr', 'x');
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, 0, ?, 'normal', 'normal', 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, 0, ?, 'normal', 'normal', 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL)");
     se.run('s1', 'a', NOW, NOW, 300, 1); se.run('s2', 'a', NOW - day, NOW - day, 300, 0); se.run('s3', 'b', NOW - 3 * day, NOW - 3 * day, 1260, 2);
     db.sql.exec("INSERT INTO days VALUES ('2026-11-26', 'a', 600), ('2026-11-23', 'b', 1260), ('2026-01-01', 'z', 9)");
     const r = await loadReport(db, NOW);
@@ -667,14 +667,14 @@ describe('mesure d’audience : rapport calculé par la base', () => {
   it('âge atteint en jouant : rouvrir une vieille sauvegarde ne compte pas (cas réel, 27 nov. 2026)', async () => {
     const db = fakeD1();
     db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 4269, 4, 'fr', 'x', 4, NULL, NULL, NULL)").run(NOW - 9000, NOW);
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, 'ami', ?, ?, ?, ?, ?, 'normal', 'normal', ?, 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, 'ami', ?, ?, ?, ?, ?, 'normal', 'normal', ?, 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL)");
     se.run('o1', NOW - 9000, NOW - 9000, 20, 4, 4, 'continue');
     se.run('o2', NOW - 8900, NOW - 8900, 53, 0, 0, 'new');
     se.run('o3', NOW - 8800, NOW - 7000, 1465, 0, 1, 'continue');
     se.run('o4', NOW - 7000, NOW, 2731, 1, 2, 'continue');
     // un autre joueur n'a fait que rouvrir une partie au Moderne : faute de mieux, cet âge
     db.sql.prepare("INSERT INTO players VALUES ('vieux', ?, ?, 30, 4, 'fr', 'x', 1, NULL, NULL, NULL)").run(NOW - 100, NOW - 100);
-    db.sql.prepare("INSERT INTO sessions VALUES ('v1', 'vieux', ?, ?, 30, 4, 4, 'normal', 'normal', 'continue', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)").run(NOW - 100, NOW - 100);
+    db.sql.prepare("INSERT INTO sessions VALUES ('v1', 'vieux', ?, ?, 30, 4, 4, 'normal', 'normal', 'continue', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL)").run(NOW - 100, NOW - 100);
     const r = await loadReport(db, NOW);
     expect(r.ages.map((a) => a.players)).toEqual([0, 0, 1, 0, 1, 0]);
     expect(r.list.find((p) => p.id === 'ami')?.max_age).toBe(2);
@@ -684,7 +684,7 @@ describe('mesure d’audience : rapport calculé par la base', () => {
     db.sql.exec('DELETE FROM player_ages');
     db.sql.prepare("INSERT INTO players VALUES ('ami', ?, ?, 900, 2, 'fr', 'x', 2, NULL, NULL, NULL)").run(NOW - 900, NOW);
     db.sql.prepare("INSERT INTO players VALUES ('bac', ?, ?, 600, -1, 'fr', 'x', 1, NULL, NULL, NULL)").run(NOW - 600, NOW);
-    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
+    const se = db.sql.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'x', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL)");
     se.run('a1', 'ami', NOW, NOW, 600, 0, 2, 'normal', 'normal'); // 200 s dans chacun des trois âges
     se.run('a2', 'ami', NOW, NOW, 300, 2, 2, 'normal', 'normal');
     se.run('b1', 'bac', NOW, NOW, 600, 4, 4, 'sandbox', 'sandbox');
@@ -1054,6 +1054,7 @@ describe('mesure d’audience : le village et les expéditions (bloqué ou à so
     const body = payload(uuid(), uuid(), 'start', 0, heavy, 'continue', 'un-site-au-nom-tres-long.example.com');
     expect(body.length).toBeLessThanOrEqual(MAX_BODY);
     expect(typeof parsePing(body)).toBe('object');
+    expect(payload(uuid(), uuid(), 'tick', 3600, { ...heavy, guided: () => true, civ: () => 'polynesiens', speed: () => ({ fps: 500, slow: 100, gfx: 'medium' as const }) }).length).toBeLessThanOrEqual(MAX_BODY);
   });
   it('refuse un village faux (pas un entier, négatif, trop grand), laisse de côté une expédition illisible', () => {
     const bad: object[] = [{ hab: -1 }, { hab: 1.5 }, { hab: '12' }, { hab: COUNT_MAX + 1 }, { bat: -2 }, { bat: null }, { bois: STOCK_MAX + 1 }, { pierre: 0.5 }, { pierre: [] }];
@@ -1184,5 +1185,50 @@ describe('mesure d’audience : le village et les expéditions (bloqué ou à so
       for (const v of [...Object.values(T.missions), ...Object.values(T.conds), ...Object.values(T.tutoNames), ...T.ages, T.kpi.note, T.progress.note]) expect(v, lang).not.toContain(';');
     }
     expect(TEXTS.fr.ages).toEqual(AGE_NAMES);
+  });
+});
+
+describe('mesure d’audience : la fluidité (images par seconde)', () => {
+  const st = { age: () => 0, mode: () => 'normal' as const, difficulty: () => 'easy' as const, lang: () => 'fr' as const, isle: () => 'Ceionia' };
+  it('côté jeu : envoyée avec le signal de la minute, jamais au lancement ; le réglage part même sans mesure', () => {
+    const speed = () => ({ fps: 27.6, slow: 61.4, gfx: 'light' as const });
+    expect(parsePing(payload(uuid(), uuid(), 'tick', 60, { ...st, speed }))).toMatchObject({ ips: 28, lent: 61, gfx: 'light' });
+    expect(JSON.parse(payload(uuid(), uuid(), 'start', 0, { ...st, speed }, 'new'))).not.toHaveProperty('ips');
+    const bare = JSON.parse(payload(uuid(), uuid(), 'tick', 60, { ...st, speed: () => ({ gfx: 'high' as const }) }));
+    expect(bare.gfx).toBe('high');
+    expect(bare).not.toHaveProperty('ips');
+  });
+  it('un ancien build sans ces champs passe, une valeur illisible est laissée de côté', () => {
+    expect(parsePing(js(ok))).not.toHaveProperty('ips');
+    for (const bad of [{ ips: 0, lent: 0 }, { ips: 9999, lent: 0 }, { ips: 30, lent: 101 }, { ips: '30', lent: 5 }, { ips: 30 }]) {
+      const p = parsePing(js({ ...ok, ...bad }));
+      expect(typeof p).toBe('object');
+      expect(p).not.toHaveProperty('ips');
+    }
+    expect(parsePing(js({ ...ok, gfx: 'ultra' }))).not.toHaveProperty('gfx');
+  });
+  it('gardée sur la partie en moyenne des signaux, dans la carte du bo et la fiche, dans les deux langues', async () => {
+    const db = fakeD1();
+    await recordPing(db, pingOf({ k: 'start', t: 0, r: 'new', a: 0 }), NOW);
+    const row = () => db.sql.prepare('SELECT fps, fps_slow, fps_n, gfx FROM sessions WHERE id = ?').get(S);
+    expect(row()).toEqual({ fps: null, fps_slow: null, fps_n: 0, gfx: null });
+    expect((await loadReport(db, NOW)).fps.every((x) => x.sessions === 0)).toBe(true);
+    await recordPing(db, pingOf({ k: 'tick', t: 60, a: 0, ips: 20, lent: 80, gfx: 'auto' }), NOW + 60);
+    await recordPing(db, pingOf({ k: 'tick', t: 60, a: 0, ips: 30, lent: 40, gfx: 'light' }), NOW + 120);
+    // (un signal sans mesure ne change rien)
+    await recordPing(db, pingOf({ k: 'tick', t: 60, a: 0 }), NOW + 180);
+    expect(row()).toEqual({ fps: 25, fps_slow: 60, fps_n: 2, gfx: 'light' });
+    const rep = await loadReport(db, NOW + 200, 0, P);
+    expect(rep.fps).toEqual([
+      { players: 0, sessions: 0, seconds: 0, light: 0 },
+      { players: 1, sessions: 1, seconds: 180, light: 1 },
+      { players: 0, sessions: 0, seconds: 0, light: 0 },
+      { players: 0, sessions: 0, seconds: 0, light: 0 },
+    ]);
+    const fr = reportPage(rep);
+    expect(fr).toContain('Le jeu est-il fluide ?');
+    expect(fr).toContain('25 images par seconde (60 % sous 30) · mode léger');
+    const id = reportPage(rep, false, 'id');
+    expect(id).toContain('Apakah permainan lancar?');
   });
 });

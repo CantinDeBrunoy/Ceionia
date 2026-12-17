@@ -64,6 +64,14 @@ export interface Ping {
    * absent avant la version 0.0.16 ou sans expédition
    */
   exp?: Record<string, number[]>;
+  /**
+   * la fluidité depuis le signal précédent : images par seconde en moyenne, et part (0 à 100) des images affichées à moins de
+   * 30 par seconde ; absentes au lancement, avant la version 0.1.6, ou sans assez de jeu pour en juger
+   */
+  ips?: number;
+  lent?: number;
+  /** le réglage des graphismes ; `light` : « Auto » passé de lui-même en mode léger */
+  gfx?: (typeof GFX)[number];
 }
 
 /** Le signal de visite : la page vient de s'ouvrir, avant le chargement et sans partie (joueur, langue, version, site d'où il vient) */
@@ -141,6 +149,9 @@ export function cleanExp(v: unknown): Record<string, number[]> | null {
   return n ? out : null;
 }
 const count = (v: unknown, max: number) => v === undefined || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max);
+/** images par seconde gardées au plus, et réglages des graphismes */
+export const FPS_MAX = 500;
+export const GFX = ['auto', 'light', 'high', 'medium', 'low'] as const;
 /** Les peuples jouables autres que l'Europe (`src/civ.ts` › `CIVS`) */
 export const PEOPLES = ['polynesiens'] as const;
 const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => typeof v === 'string' && (list as readonly string[]).includes(v);
@@ -200,6 +211,9 @@ export function parsePing(text: string): Ping | Visit | string {
   // (les expéditions : une entrée illisible est laissée de côté)
   const e = cleanExp(o.exp);
   if (e) ping.exp = e;
+  // (la fluidité : illisible, laissée de côté)
+  if (Number.isInteger(o.ips) && o.ips > 0 && o.ips <= FPS_MAX && Number.isInteger(o.lent) && o.lent >= 0 && o.lent <= 100) { ping.ips = o.ips; ping.lent = o.lent; }
+  if (oneOf(GFX, o.gfx)) ping.gfx = o.gfx;
   return ping;
 }
 

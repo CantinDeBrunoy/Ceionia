@@ -62,6 +62,10 @@ export interface SessionRow {
   buildings_start: number | null;
   /** les expéditions par mission, objet JSON { id: [lancées, réussies, ratées, perdues] } ; null avant 0.0.16 ou sans expédition */
   expeditions: string | null;
+  /** images par seconde en moyenne, part (0 à 100) des images sous 30 par seconde, réglage des graphismes ; null avant 0.1.6 */
+  fps: number | null;
+  fps_slow: number | null;
+  gfx: string | null;
 }
 export interface DayRow { day: string; players: number; seconds: number }
 
@@ -129,6 +133,11 @@ export interface Report {
    * la page (`visits`, ceux qui partent pendant le chargement compris), du plus de joueurs au moins
    */
   countries: { country: string; players: number; seconds: number; sessions: number; visitors: number }[];
+  /**
+   * La fluidité, depuis la 0.1.6 : les parties qui ont donné leurs images par seconde, par tranche (`FPS_BANDS`, de la plus
+   * lente à la plus fluide) : joueurs différents, parties, temps de jeu, et parties passées d'elles-mêmes en mode léger
+   */
+  fps: { players: number; sessions: number; seconds: number; light: number }[];
   /** joueurs par tranche de temps de jeu total (`BANDS`), hors ceux sans une minute de jeu (`players.idle`) */
   bands: number[];
 }
@@ -138,6 +147,9 @@ export const SINCE_PEOPLES = "version NOT LIKE '0.0.%' AND version NOT LIKE '20%
 
 /** les tranches de temps de jeu total, en secondes : la borne haute de chacune (la dernière n'en a pas) */
 export const BANDS = [300, 900, 1800, 3600];
+
+/** les tranches d'images par seconde : la borne haute de chacune (la dernière n'en a pas) */
+export const FPS_BANDS = [20, 30, 50];
 
 /** Le jour `n` jours avant `day` (AAAA-MM-JJ) */
 export function dayBefore(day: string, n: number): string {
@@ -197,7 +209,7 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
   const today = parisDay(now), midnight = parisMidnight(now);
   // (sept jours de calendrier, aujourd'hui compris ; une heure de jeu en plus ou en moins au changement d'heure : sans effet)
   const week = midnight - 6 * 86400, first = dayBefore(today, 29);
-  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd, src, fun, tk, ts, gd, bl, nm, bd, cv, co] = await db.batch([
+  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd, src, fun, tk, ts, gd, bl, nm, bd, cv, co, fr] = await db.batch([
     db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(last_at >= ?1), 0) AS today, COALESCE(SUM(last_at >= ?2), 0) AS week,
       COALESCE(SUM(seconds), 0) AS secs, COALESCE(SUM(seconds = 0), 0) AS idle FROM players`).bind(midnight, week),
     db.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(started_at >= ?1), 0) AS today, COALESCE(SUM(seconds), 0) AS secs FROM sessions').bind(midnight),
@@ -214,7 +226,7 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
       (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id AND s.civ = 'polynesiens') AS mahina
       FROM players p WHERE id = ?1`).bind(focus),
     db.prepare(`SELECT started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source, tuto, cond_met, cond_total, guided, cond_missing,
-      pop, buildings, wood, stone, pop_start, buildings_start, expeditions, civ, country FROM sessions WHERE player = ?1
+      pop, buildings, wood, stone, pop_start, buildings_start, expeditions, civ, country, fps, fps_slow, gfx FROM sessions WHERE player = ?1
       ORDER BY started_at DESC LIMIT ?2`).bind(focus, PAGE),
     db.prepare(`SELECT d.player, d.seconds, p.isle FROM days d LEFT JOIN players p ON p.id = d.player WHERE d.day = ?1
       ORDER BY d.seconds DESC, d.player`).bind(day),
@@ -239,6 +251,8 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     db.prepare(`SELECT 'p' AS kind, COALESCE(country, '') AS country, COUNT(*) AS n, COALESCE(SUM(seconds), 0) AS seconds FROM players GROUP BY 2
       UNION ALL SELECT 's', COALESCE(country, ''), COUNT(*), 0 FROM sessions GROUP BY 2
       UNION ALL SELECT 'v', COALESCE(country, ''), COUNT(*), 0 FROM visits GROUP BY 2`),
+    db.prepare(`SELECT CASE ${FPS_BANDS.map((b, i) => `WHEN fps < ${b} THEN ${i}`).join(' ')} ELSE ${FPS_BANDS.length} END AS band, COUNT(DISTINCT player) AS players,
+      COUNT(*) AS sessions, COALESCE(SUM(seconds), 0) AS seconds, COALESCE(SUM(gfx = 'light'), 0) AS light FROM sessions WHERE fps IS NOT NULL GROUP BY 1`),
   ]);
   const one = <T>(r: { results: unknown[] }) => r.results[0] as T;
   const P = one<{ total: number; today: number; week: number; secs: number; idle: number }>(p);
@@ -296,6 +310,10 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     names: Object.fromEntries((nm.results as { player: string; name: string }[]).map((x) => [x.player, x.name])),
     civs: cv.results as Report['civs'],
     countries: byCountry(co.results as { kind: string; country: string; n: number; seconds: number }[]),
+    fps: [...FPS_BANDS, 0].map((_, i) => {
+      const x = (fr.results as ({ band: number } & Report['fps'][number])[]).find((y) => y.band === i);
+      return { players: x?.players ?? 0, sessions: x?.sessions ?? 0, seconds: x?.seconds ?? 0, light: x?.light ?? 0 };
+    }),
     bands: [...BANDS, 0].map((_, i) => one<Record<string, number>>(bd)[`b${i}`]),
   };
 }

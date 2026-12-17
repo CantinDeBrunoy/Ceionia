@@ -4,7 +4,7 @@
  * `POST /api/ping` à l'ouverture de la page (`sendVisit`, avant le chargement), au lancement d'une partie (avec le site d'où vient le
  * joueur, s'il vient d'un autre), à chaque passage d'âge et toutes les 60 s de jeu, onglet visible. Les signaux de partie portent aussi
  * l'état du tutoriel, les conditions remplies vers l'âge suivant, la taille du village (habitants, bâtiments, bois, pierre) et le
- * compte des expéditions par mission. Ni nom, ni empreinte.
+ * compte des expéditions par mission, et la fluidité du jeu (images par seconde, réglage des graphismes). Ni nom, ni empreinte.
  * Le temps ne compte qu'avec un geste du joueur dans les 2 dernières minutes. L'identifiant change au bout de 13 mois.
  * Le joueur peut la refuser (Paramètres › Divers) : l'identifiant est alors effacé. Rien ne part en développement ni dans les tests, sauf `?mesure` en
  * développement (le serveur de Vite renvoie alors /api vers `wrangler dev`, port 8787)
@@ -48,6 +48,11 @@ export interface AudienceState {
    * l'âge du village) ; seules celles déjà lancées
    */
   expeditions?(): [string, number[]][];
+  /**
+   * la fluidité depuis le signal précédent : images par seconde en moyenne et part (0 à 100) des images sous 30 par seconde
+   * (absentes si trop peu de jeu pour en juger), et le réglage des graphismes (`light` : « Auto » passé en mode léger)
+   */
+  speed?(): { fps?: number; slow?: number; gfx: 'auto' | 'light' | 'high' | 'medium' | 'low' };
 }
 /** `at` : création de l'identifiant (ms) ; refus : `{ off: true }` sans identifiant */
 interface Store { id?: string; at?: number; off?: boolean }
@@ -105,6 +110,8 @@ function wanted(): boolean {
 export const MISSING_MAX = 16;
 /** plus grand nombre d'habitants ou de bâtiments envoyé, et plus grande réserve (les bornes de `parsePing`, worker/ping.ts) */
 export const COUNT_MAX = 100_000, STOCK_MAX = 1_000_000_000;
+/** images par seconde envoyées au plus (`FPS_MAX`, worker/ping.ts) */
+export const FPS_MAX = 500;
 /** caractères du compte des expéditions au plus (champ `exp`) : le signal reste sous `MAX_BODY` */
 export const EXP_CHARS = 300;
 const bound = (v: number, max: number) => Math.max(0, Math.min(max, Math.floor(v) || 0));
@@ -144,6 +151,12 @@ export function payload(player: string, session: string, kind: 'start' | 'tick' 
     parts.push(p); len += p.length + 1;
   }
   if (parts.length) o.exp = parts.join(',');
+  // la fluidité (au lancement, rien n'est encore mesuré)
+  const f = kind === 'start' ? undefined : st.speed?.();
+  if (f) {
+    o.gfx = f.gfx;
+    if (f.fps !== undefined && f.slow !== undefined) { o.ips = Math.min(FPS_MAX, Math.max(1, Math.round(f.fps))); o.lent = bound(Math.round(f.slow), 100); }
+  }
   return JSON.stringify(o);
 }
 
