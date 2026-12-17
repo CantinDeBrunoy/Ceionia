@@ -723,9 +723,14 @@ body.under #selCard, body.photo #selCard { display: none; }
 .cePop .tutoToggle button.on .sw::after { transform: translateX(22px); }
 .menuOpts select { font: inherit; font-weight: 700; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.95); background: #fffbf5; color: var(--pInk); }
 /* la musique : l'icône à la place d'une image, le curseur, puis le bouton qui la coupe */
-.menuOpts .mMusic .popKey > svg { flex: none; width: 34px; height: 34px; padding: 4px; color: #b9772a; }
+.menuOpts .mMusic .popKey > svg, .menuOpts .mGfx .popKey > svg { flex: none; width: 34px; height: 34px; padding: 4px; color: #b9772a; }
 #ui > .overlay > .cePop .mMute { flex: none; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
 #ui > .overlay > .cePop .mMute.active { color: #b4532a; }
+/* les graphismes : les quatre niveaux, puis la phrase du niveau choisi sur toute la largeur (deux lignes gardées : rien ne saute) */
+.menuOpts .mGfx { flex-wrap: wrap; row-gap: 6px; }
+.menuOpts .qPick { display: flex; flex-wrap: wrap; gap: 8px; }
+#ui > .overlay > .cePop .qPick button { min-height: 44px; padding: 0 17px; }
+#ui > .overlay > .cePop.menuOpts .mGfx .hint { flex: 1 1 100%; min-height: 2.7em; margin: 5px 8px 4px 4px; line-height: 1.35; }
 .menuOpts .mBtns { display: flex; flex-wrap: wrap; gap: 14px; margin: 4px 0 0; }
 #ui > .overlay > .cePop .mBtns button { min-height: 54px; padding: 0 24px 0 12px; }
 /* l'âge de départ du bac à sable : une pilule par âge, avec son icône (brune sur la pilule dorée) */

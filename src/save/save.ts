@@ -257,6 +257,21 @@ export function loadSettings(): Partial<Settings> {
 }
 /** Les réglages qui partent dans la sauvegarde : sans ce qui ne vaut que pour cet ordinateur (une partie exportée change de machine) */
 export function settingsForSave({ autoLight: _, ...s }: Settings): Settings { return s; }
+type Graphics = Pick<Settings, 'quality' | 'autoLevel' | 'autoLight'>;
+/**
+ * Les graphismes d'une partie qui s'ouvre : ceux du navigateur, choisis pour cet ordinateur (en jeu ou dans les options de
+ * l'accueil) ; ceux de la sauvegarde seulement si ce navigateur n'a jamais rien réglé, sans son mode léger
+ */
+export function graphicsOf(local: Partial<Settings>, save: Partial<Settings> = {}): Partial<Graphics> {
+  const s = local.quality ? local : save;
+  return { quality: s.quality, autoLevel: s.autoLevel, autoLight: local.quality ? local.autoLight : undefined };
+}
+/** Les réglages après un choix de graphismes fait à l'accueil ; « Auto » repart de zéro : les premières secondes seront jugées de nouveau */
+export function withQuality(local: Partial<Settings>, quality: Quality): Partial<Settings> {
+  const s = { ...local, quality };
+  if (quality === 'auto') { delete s.autoLevel; delete s.autoLight; }
+  return s;
+}
 export function saveSettings(s: Settings) {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch { /* ignore */ }
 }

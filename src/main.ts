@@ -166,7 +166,7 @@ import type { TroopKind } from './sim/army';
 import { roadView } from './sim/diploRoad';
 import type { People } from './world/archipelago';
 import { nextGoal } from './sim/objective';
-import { SaveData, Settings, Quality, saveSlot, loadSlot, openSlot, setAside, exportAside, clockOf, readClock, deleteSlot, exportSave, readSaveFile, loadSettings, saveSettings, settingsForSave, readCamSens, readSeasonsOff, guidedOn, setGuided, resumeGuided, hasHome } from './save/save';
+import { SaveData, Settings, Quality, saveSlot, loadSlot, openSlot, setAside, exportAside, clockOf, readClock, deleteSlot, exportSave, readSaveFile, loadSettings, saveSettings, settingsForSave, graphicsOf, withQuality, readCamSens, readSeasonsOff, guidedOn, setGuided, resumeGuided, hasHome } from './save/save';
 import { Difficulty, DEFAULT_DIFFICULTY, isDifficulty, rulesOf } from './sim/difficulty';
 import { EmptyLots } from './render/still';
 import { AdaptiveQuality, LightStart, FpsMeter, GfxParams, MAX_LEVEL, paramsAt } from './render/adaptive';
@@ -733,10 +733,11 @@ class Game implements UIHost {
     this.camSens = readCamSens(settings.camSens, CAM_SENS.min, CAM_SENS.max);
     this.edgeScroll = settings.edgeScroll ?? true;
     this.time.setOff(readSeasonsOff(settings.seasonsOff));
-    if (settings.quality) this.quality = settings.quality;
-    this.adaptive.level = Math.max(0, Math.min(MAX_LEVEL, Math.round(settings.autoLevel ?? START_LEVEL)));
-    // (propre à cet ordinateur : lu dans le navigateur, jamais dans la sauvegarde)
-    this.light = local.autoLight === true;
+    // (les graphismes : ceux de cet ordinateur, pas ceux de la sauvegarde)
+    const gfx = graphicsOf(local, save?.settings);
+    if (gfx.quality) this.quality = gfx.quality;
+    this.adaptive.level = Math.max(0, Math.min(MAX_LEVEL, Math.round(gfx.autoLevel ?? START_LEVEL)));
+    this.light = gfx.autoLight === true;
     this.autoRoads = settings.autoRoads ?? true;
     this.hideUpBadges = settings.hideUpBadges ?? false;
     this.hideGoals = settings.hideGoals ?? false;
@@ -5005,6 +5006,12 @@ async function boot() {
       get muted() { return audio.muteMusic; },
       setVol: (v) => { audio.musicVol = v; keepMusic(); },
       setMuted: (on) => { audio.muteMusic = on; audio.musicChosen = true; keepMusic(); },
+    },
+    // (les graphismes : gardés dans les réglages du navigateur, la partie lancée les reprend)
+    graphics: {
+      get quality() { return loadSettings().quality ?? 'auto'; },
+      get light() { return loadSettings().autoLight === true; },
+      set: (q) => saveSettings(withQuality(loadSettings(), q) as Settings),
     },
   });
   void KINDS;

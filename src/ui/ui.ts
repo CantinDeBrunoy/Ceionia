@@ -546,16 +546,23 @@ const WEATHER_FX: ['rain' | 'snow' | 'fog', string, () => string][] = [['rain', 
 
 const $ = <T extends HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 
+/** Les boutons du réglage des graphismes (paramètres du jeu, options de l'accueil) */
+const qualityBtns = (now: Quality) => ([['auto', tr('Auto')], ['high', tr('Haute')], ['medium', tr('Normale')], ['low', tr('Réduite')]] as const)
+  .map(([k, l]) => `<button type="button" data-q="${k}" class="${now === k ? 'active' : ''}" aria-pressed="${now === k}">${l}</button>`).join('');
+/** Un niveau de qualité en une phrase ; `light` : « Auto » est passé de lui-même en mode léger */
+const qualitySay = (qual: Quality, light: boolean) => (qual === 'auto' && light
+  ? tr('Le jeu ramait au départ : il est passé en mode léger, avec les réglages de « Réduite ». Cliquez de nouveau sur « Auto » pour refaire l’essai.')
+  : qual === 'auto' ? tr('S’ajuste tout seul : part du plus beau, baisse par paliers si le jeu saccade, et remonte quand tout redevient fluide.')
+  : qual === 'high' ? tr('Tout au plus beau, avec le halo lumineux des lampes et des feux la nuit. Pour un ordinateur solide.')
+  : qual === 'medium' ? tr('Sans halo de nuit. Ombres, détails au loin et particules un peu allégés.')
+  : tr('Le mode léger : sans halo ni brume, moins d’herbe et de bêtes, ombres et détails au loin réduits. Pour un petit ordinateur ou un portable sur batterie.'));
+
 /** Le niveau de qualité choisi, en clair : une phrase, puis ce qu'il donne aspect par aspect (relu des réglages appliqués) */
 function qualityInfo(qual: Quality, g: UIHost['gfxShown']) {
   const p = g.p, pc = (x: number) => pctText(Math.round(Math.min(1, x) * 100));
-  const say = qual === 'auto' && g.light
-    ? tr('Le jeu ramait au départ : il est passé en mode léger, avec les réglages de « Réduite ». Cliquez de nouveau sur « Auto » pour refaire l’essai.')
-    : qual === 'auto'
-    ? `${tr('S’ajuste tout seul : part du plus beau, baisse par paliers si le jeu saccade, et remonte quand tout redevient fluide.')} ${g.level ? tr('En ce moment : palier {n} sur {max}, l’image est allégée.', { n: g.level, max: g.max }) : tr('En ce moment : rien n’est allégé.')}`
-    : qual === 'high' ? tr('Tout au plus beau, avec le halo lumineux des lampes et des feux la nuit. Pour un ordinateur solide.')
-    : qual === 'medium' ? tr('Sans halo de nuit. Ombres, détails au loin et particules un peu allégés.')
-    : tr('Le mode léger : sans halo ni brume, moins d’herbe et de bêtes, ombres et détails au loin réduits. Pour un petit ordinateur ou un portable sur batterie.');
+  const say = qual === 'auto' && !g.light
+    ? `${qualitySay(qual, false)} ${g.level ? tr('En ce moment : palier {n} sur {max}, l’image est allégée.', { n: g.level, max: g.max }) : tr('En ce moment : rien n’est allégé.')}`
+    : qualitySay(qual, g.light);
   const yes = (on: boolean) => `<b class="${on ? 'on' : 'off'}">${tr(on ? 'Oui' : 'Non')}</b>`;
   const items: [string, string][] = [
     [tr('Halo de nuit'), yes(g.glow)],
@@ -4062,7 +4069,7 @@ export class UI {
       </section>
       <section data-sec="look" hidden>${head('look')}
         <h4>${tr('Graphismes')}</h4>
-        <div class="row">${[['auto', tr('Auto')], ['high', tr('Haute')], ['medium', tr('Normale')], ['low', tr('Réduite')]].map(([k, l]) => `<button data-q="${k}" class="${h.quality === k ? 'active' : ''}">${l}</button>`).join('')}</div>
+        <div class="row">${qualityBtns(h.quality)}</div>
         <div class="qInfo"></div>
         <h4>${tr('Audio')}</h4>
         <div class="row"><label>${tr('Musique')}</label><input id="sMusic" type="range" min="0" max="1" step="0.05" value="${a.musicVol}"><button id="mMusic" aria-label="${tr('Couper la musique')}" class="${a.muteMusic ? 'active' : ''}">${ic(a.muteMusic ? 'mute' : 'volume', 18)}</button></div>
@@ -4220,7 +4227,7 @@ export class UI {
     }));
     ov.querySelectorAll<HTMLButtonElement>('[data-q]').forEach((b) => (b.onclick = () => {
       h.setQuality(b.dataset.q as Quality);
-      ov.querySelectorAll('[data-q]').forEach((x) => x.classList.toggle('active', x === b));
+      ov.querySelectorAll('[data-q]').forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
       showQ();
     }));
     ov.querySelectorAll<HTMLButtonElement>('[data-calam]').forEach((b) => (b.onclick = () => {
@@ -4333,6 +4340,8 @@ export interface MenuHost {
   importFile(f: File): void;
   /** le volume de la musique (0 à 1) et sa coupure, réglés depuis les options de l'accueil (même réglage qu'en jeu) */
   music: { vol: number; muted: boolean; setVol(v: number): void; setMuted(on: boolean): void };
+  /** le réglage des graphismes de cet ordinateur (le même qu'en jeu) ; `light` : « Auto » est passé de lui-même en mode léger */
+  graphics: { quality: Quality; light: boolean; set(q: Quality): void };
 }
 
 export function drawPreview(canvas: HTMLCanvasElement, heights: ArrayLike<number>) {
@@ -4521,6 +4530,7 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
     const { ov: m, close } = menuPop(root, 'menuOpts', 'options', tr('Options'), `
       <div class="row"><span class="popKey">${popIc('langue')}<label>${tr('Langue')}</label></span>${langPicker(getLang(), 'mLang')}</div>
       <div class="row mMusic"><span class="popKey">${ic('volume', 26)}<label for="mVol">${tr('Musique')}</label></span><input id="mVol" type="range" min="0" max="1" step="0.05" value="${host.music.vol}"><button class="mMute${host.music.muted ? ' active' : ''}" aria-label="${tr('Couper la musique')}" title="${tr('Couper la musique')}">${ic(host.music.muted ? 'mute' : 'volume', 18)}</button></div>
+      <div class="row mGfx"><span class="popKey">${ic('screen', 26)}<label>${tr('Graphismes')}</label></span><div class="qPick">${qualityBtns(host.graphics.quality)}</div><p class="hint"></p></div>
       ${MAPS.length > 1 ? `<div class="row"><span class="popKey"><label for="mMapSel">${tr('Carte')}</label></span><select id="mMapSel">${MAPS.map((x) => `<option value="${x.id}"${x.id === map ? ' selected' : ''}>${x.name}</option>`).join('')}</select></div>` : ''}
       <div class="mBtns"><button class="mImport">${popIc('importer')}${tr('Importer une sauvegarde')}</button></div>`);
     // la musique de l'accueil : le curseur s'entend aussitôt ; le bouton la coupe ou la rend
@@ -4531,6 +4541,14 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
       mute.innerHTML = ic(host.music.muted ? 'mute' : 'volume', 18);
       mute.classList.toggle('active', host.music.muted);
     };
+    // les graphismes : gardés tout de suite, la partie lancée ensuite les reprend
+    const gfx = host.graphics, sayGfx = () => { $('.mGfx .hint', m).textContent = qualitySay(gfx.quality, gfx.light); };
+    m.querySelectorAll<HTMLButtonElement>('[data-q]').forEach((b) => (b.onclick = () => {
+      gfx.set(b.dataset.q as Quality);
+      m.querySelectorAll('[data-q]').forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+      sayGfx();
+    }));
+    sayGfx();
     const sel = m.querySelector<HTMLSelectElement>('#mMapSel');
     if (sel) sel.onchange = () => { map = +sel.value; draw(); };
     $('.mImport', m).onclick = () => { close(); f.click(); };

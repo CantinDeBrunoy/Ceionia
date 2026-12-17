@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { settingsForSave } from '../src/save/save';
+import { graphicsOf, settingsForSave, withQuality } from '../src/save/save';
 import { AdaptiveQuality, FpsMeter, LightStart, paramsAt, PRESETS, MAX_LEVEL } from '../src/render/adaptive';
 import { isSpare } from '../src/render/fauna';
 import { aimShadow, strideOf } from '../src/render/vegetation';
@@ -269,5 +269,17 @@ describe('mode léger propre à l’ordinateur', () => {
     const s = { quality: 'auto', autoLevel: 3, autoLight: true, speed: 2 } as Parameters<typeof settingsForSave>[0];
     expect(settingsForSave(s)).toEqual({ quality: 'auto', autoLevel: 3, speed: 2 });
     expect(s.autoLight).toBe(true);
+  });
+  it('une partie s’ouvre avec les graphismes du navigateur, ceux de la sauvegarde seulement s’il n’a rien réglé', () => {
+    const save = { quality: 'high', autoLevel: 5, autoLight: true } as const;
+    expect(graphicsOf({ quality: 'low' }, save).quality).toBe('low');
+    expect(graphicsOf({ quality: 'auto', autoLevel: 1, autoLight: true }, save)).toEqual({ quality: 'auto', autoLevel: 1, autoLight: true });
+    expect(graphicsOf({ musicVol: 0.2 }, save)).toEqual({ quality: 'high', autoLevel: 5, autoLight: undefined });
+    expect(graphicsOf({})).toEqual({ quality: undefined, autoLevel: undefined, autoLight: undefined });
+  });
+  it('choisi à l’accueil : « Auto » repart de zéro, les autres réglages restent', () => {
+    const local = { quality: 'auto', autoLevel: 4, autoLight: true, musicVol: 0.3 } as const;
+    expect(withQuality(local, 'auto')).toEqual({ quality: 'auto', musicVol: 0.3 });
+    expect(withQuality(local, 'low')).toMatchObject({ quality: 'low', musicVol: 0.3 });
   });
 });
