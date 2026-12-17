@@ -96,6 +96,7 @@ details > summary { cursor: pointer; color: var(--soft); font-size: 13px; } deta
 .filter a { padding: 2px 10px; border: 1px solid var(--line); border-radius: 99px; text-decoration: none; }
 .filter a.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .scroll { overflow-x: auto; }
+#joueurs .scroll { --w: max(100%, min(1320px, 100vw - 60px)); width: var(--w); margin-left: calc((100% - var(--w)) / 2); } /* treize colonnes : plus large que la page si l'écran le permet */
 table { border-collapse: separate; border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; font-size: 14px; }
 thead th { color: var(--soft); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -499,8 +500,9 @@ ${blocked ? `<div class="blocked">${blocked}</div>` : `<div class="c">${P.noneYe
 <p class="note">${P.note}${srcNote}</p></section>
 
 <section id="joueurs"><div class="h2"><h2>${PL.title}</h2><span class="k">${PL.pageNote(r.page + 1, pages)}</span></div>
-<div class="c flat scroll"><table><thead><tr><th>${TH.player}</th><th>${TH.source}</th><th>${TH.isle}</th><th>${TH.lastVisit}</th><th class="r">${TH.time}</th><th class="r">${TH.games}</th><th>${TH.maxAge}</th><th>${TH.people}</th><th>${TH.country}</th><th>${TH.firstVisit}</th><th>${TH.lang}</th><th>${TH.version}</th></tr></thead><tbody>
-${list.map((p) => `<tr><td>${playerCell(p.id)}</td><td>${src(p.source)}</td><td>${isle(p.isle)}</td><td>${at(p.last_at)}</td><td class="r">${dur(p.seconds)}</td><td class="r">${p.sessions}</td><td>${ageName(p.max_age)}</td><td>${peopleOf(p)}</td><td>${country(p.country)}</td><td class="s">${at(p.first_at)}</td><td class="s">${esc(p.lang)}</td><td class="s">${esc(p.version)}</td></tr>`).join('')}
+<div class="c flat scroll"><table><thead><tr><th>${TH.player}</th><th>${TH.source}</th><th>${TH.isle}</th><th>${TH.lastVisit}</th><th class="r">${TH.time}</th><th class="r">${TH.games}</th><th>${TH.back}</th><th>${TH.maxAge}</th><th>${TH.people}</th><th>${TH.country}</th><th>${TH.firstVisit}</th><th>${TH.lang}</th><th>${TH.version}</th></tr></thead><tbody>
+${list.map((p) => `<tr><td>${playerCell(p.id)}</td><td>${src(p.source)}</td><td>${isle(p.isle)}</td><td>${at(p.last_at)}</td><td class="r">${dur(p.seconds)}</td><td class="r">${p.sessions}</td><td>${p.play_days > 1 ? PL.back(n(p.play_days)) : PL.notBack}</td><td>${ageName(p.max_age)}</td><td>${peopleOf(p)}</td><td>${country(p.country)}</td><td class="s">${at(p.first_at)}</td><td class="s">${esc(p.lang)}</td><td class="s">${esc(p.version)}</td></tr>`).join('')}
 </tbody></table></div>
+<p class="note">${PL.backNote}</p>
 <div class="pages">${r.page > 0 ? `<a href="/bo?page=${r.page - 1}">${PL.prev}</a>` : ''}${r.page + 1 < pages ? `<a href="/bo?page=${r.page + 1}">${PL.next}</a>` : ''}</div></section>`, '', top);
 }

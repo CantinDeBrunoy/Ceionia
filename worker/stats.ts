@@ -26,6 +26,8 @@ export interface PlayerRow {
   country: string | null;
   /** ses parties chez les Mahina (`sessions.civ`) : 0, il n'a joué que l'Europe */
   mahina: number;
+  /** jours différents (à Paris) où il a lancé une partie : 2 ou plus, il est revenu un autre jour (une partie qui passe minuit compte pour un) */
+  play_days: number;
 }
 export interface SessionRow {
   started_at: number;
@@ -218,12 +220,14 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     db.prepare(`SELECT id AS player, ${REACHED_SQL} AS age FROM players p ORDER BY first_at, id`),
     db.prepare('SELECT day, COUNT(*) AS players, SUM(seconds) AS seconds FROM days WHERE day >= ?1 GROUP BY day').bind(first),
     db.prepare(`SELECT id, first_at, last_at, seconds, ${REACHED_SQL} AS max_age, lang, version, isle, source, country, (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id) AS sessions,
-      (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id AND s.civ = 'polynesiens') AS mahina
+      (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id AND s.civ = 'polynesiens') AS mahina,
+      (SELECT GROUP_CONCAT(s.started_at) FROM sessions s WHERE s.player = p.id) AS starts
       FROM players p ORDER BY last_at DESC LIMIT ?1 OFFSET ?2`).bind(PAGE, page * PAGE),
     db.prepare('SELECT player, age, seconds FROM player_ages WHERE seconds > 0 ORDER BY age, seconds DESC'),
     // (le joueur choisi : rien sans choix, la liste du batch reste la même)
     db.prepare(`SELECT id, first_at, last_at, seconds, ${REACHED_SQL} AS max_age, lang, version, isle, source, country, (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id) AS sessions,
-      (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id AND s.civ = 'polynesiens') AS mahina
+      (SELECT COUNT(*) FROM sessions s WHERE s.player = p.id AND s.civ = 'polynesiens') AS mahina,
+      (SELECT GROUP_CONCAT(s.started_at) FROM sessions s WHERE s.player = p.id) AS starts
       FROM players p WHERE id = ?1`).bind(focus),
     db.prepare(`SELECT started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source, tuto, cond_met, cond_total, guided, cond_missing,
       pop, buildings, wood, stone, pop_start, buildings_start, expeditions, civ, country, fps, fps_slow, gfx FROM sessions WHERE player = ?1
@@ -298,10 +302,10 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     reached,
     ageTime: ageTime.results as { player: string; age: number; seconds: number }[],
     days: last30,
-    list: list.results as PlayerRow[],
+    list: (list.results as RawPlayer[]).map(playerRow),
     page,
     day: day ? { day, players: fd.results as { player: string; seconds: number; isle: string | null }[] } : null,
-    focus: fp.results.length ? { player: fp.results[0] as PlayerRow, sessions: fs.results as SessionRow[] } : null,
+    focus: fp.results.length ? { player: playerRow(fp.results[0] as RawPlayer), sessions: fs.results as SessionRow[] } : null,
     source,
     funnel: { visits: F.visits, played: F.played, steps: TUTO_STEPS.map((_, i) => F[`r${i}`]), done: F.done, antiquity: F.antiquity, medieval: F.medieval, off: F.off },
     tuto: { skip: kind('skip'), follow: kind('follow'), off: kind('off'), skipAt: TUTO_STEPS.map((step) => ({ step, players: at.get(step) ?? 0 })) },
@@ -335,6 +339,13 @@ export const NAME_MAX = 40;
 export function cleanName(v: unknown): string {
   if (typeof v !== 'string') return '';
   return [...v.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim()].slice(0, NAME_MAX).join('').trim();
+}
+
+/** Un joueur tel que la base le rend : ses lancements (secondes, séparés par des virgules), pas encore comptés en jours */
+type RawPlayer = Omit<PlayerRow, 'play_days'> & { starts: string | null };
+/** Les jours de jeu se comptent ici et pas en SQL : SQLite ne connaît pas l'heure de Paris (ni l'heure d'été) */
+function playerRow({ starts, ...p }: RawPlayer): PlayerRow {
+  return { ...p, play_days: new Set((starts ?? '').split(',').filter(Boolean).map((t) => parisDay(Number(t)))).size };
 }
 
 /** Donne un nom à un joueur ; un nom vide le lui retire (il reprend son surnom tiré de l'identifiant) */

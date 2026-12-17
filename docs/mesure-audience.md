@@ -262,6 +262,9 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
 - **Filtre par source** : `/bo?source=itch`, `site` (compte aussi `site:<hôte>`) ou `site:<hôte>` (`SOURCE_RE`, sinon ignoré),
   par des pastilles dans le titre « Le début de partie ». Il ne change que l'entonnoir (source de la visite), le tutoriel et ce qui manque
   (source du joueur), pas le reste de la page.
+- **Revenu** (liste des joueurs, demande de l'auteur du 17 déc. 2026) : « oui, 3 jours » si le joueur a lancé une partie un autre jour,
+  sinon « non ». Compté sur les lancements (`sessions.started_at`, jour de Paris, `play_days`), pas sur la table `days` : une partie qui
+  passe minuit y laisse deux jours alors que le joueur n'est pas revenu. Une page ouverte sans lancer de partie ne compte pas.
 - **Fiche d'un joueur** : en tête, son nom (à renommer), ses faits en grille (dont le pays), son temps par âge en barre découpée. Puis
   une carte par partie : une ligne d'en-tête (lancement, durée, âges, mode, difficulté, nouvelle partie ou sauvegarde, et en
   petit l'île, la source, la version, le dernier signal), et trois colonnes : tutoriel et conditions (ce qui manque en

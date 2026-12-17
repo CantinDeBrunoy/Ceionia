@@ -196,7 +196,9 @@ const fr = {
   list: {
     title: 'Joueurs',
     pageNote: (page: number, pages: number) => `du dernier venu au plus ancien · page ${page} sur ${pages}`,
-    head: { player: 'Joueur', source: 'Source', isle: 'Île', lastVisit: 'Dernière visite', time: 'Temps total', games: 'Parties', maxAge: 'Âge max', people: 'Peuple', country: 'Pays', firstVisit: 'Première visite', lang: 'Langue', version: 'Version' },
+    head: { player: 'Joueur', source: 'Source', isle: 'Île', lastVisit: 'Dernière visite', time: 'Temps total', games: 'Parties', back: 'Revenu', maxAge: 'Âge max', people: 'Peuple', country: 'Pays', firstVisit: 'Première visite', lang: 'Langue', version: 'Version' },
+    back: (days: string) => `<span class="chip hi">oui, ${days} jours</span>`, notBack: 'non',
+    backNote: '« Revenu » : le joueur a lancé une partie un autre jour (heure de Paris), avec le nombre de jours en tout. Une partie qui passe minuit compte pour un seul jour.',
     prev: '← Page précédente', next: 'Page suivante →',
   },
 };
@@ -373,7 +375,9 @@ const id: BoText = {
   list: {
     title: 'Pemain',
     pageNote: (page, pages) => `dari yang terbaru sampai yang terlama · halaman ${page} dari ${pages}`,
-    head: { player: 'Pemain', source: 'Sumber', isle: 'Pulau', lastVisit: 'Kunjungan terakhir', time: 'Total waktu', games: 'Permainan', maxAge: 'Zaman tertinggi', people: 'Bangsa', country: 'Negara', firstVisit: 'Kunjungan pertama', lang: 'Bahasa', version: 'Versi' },
+    head: { player: 'Pemain', source: 'Sumber', isle: 'Pulau', lastVisit: 'Kunjungan terakhir', time: 'Total waktu', games: 'Permainan', back: 'Kembali', maxAge: 'Zaman tertinggi', people: 'Bangsa', country: 'Negara', firstVisit: 'Kunjungan pertama', lang: 'Bahasa', version: 'Versi' },
+    back: (days) => `<span class="chip hi">ya, ${days} hari</span>`, notBack: 'tidak',
+    backNote: '“Kembali”: pemain memulai permainan pada hari lain (waktu Paris), beserta jumlah harinya. Permainan yang melewati tengah malam dihitung satu hari.',
     prev: '← Halaman sebelumnya', next: 'Halaman berikutnya →',
   },
 };
