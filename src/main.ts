@@ -168,7 +168,8 @@ import type { People } from './world/archipelago';
 import { nextGoal } from './sim/objective';
 import { SaveData, Settings, Quality, saveSlot, loadSlot, openSlot, setAside, exportAside, clockOf, readClock, deleteSlot, exportSave, readSaveFile, loadSettings, saveSettings, readCamSens, readSeasonsOff, guidedOn, setGuided, resumeGuided, hasHome } from './save/save';
 import { Difficulty, DEFAULT_DIFFICULTY, isDifficulty, rulesOf } from './sim/difficulty';
-import { AdaptiveQuality, GfxParams, MAX_LEVEL, paramsAt } from './render/adaptive';
+import { EmptyLots } from './render/still';
+import { AdaptiveQuality, LightStart, FpsMeter, GfxParams, MAX_LEVEL, paramsAt } from './render/adaptive';
 import { weakGpu, probeRenderer } from './render/gpu';
 import { LoadingScreen, MODELS_K, painted } from './ui/loading';
 import { whenIdle } from './ui/preload';
@@ -350,6 +351,11 @@ class Game implements UIHost {
   quality: Quality = 'auto';
   /** le contrôleur du réglage « Auto » (son palier), et les réglages graphiques en vigueur */
   private adaptive = new AdaptiveQuality();
+  /** « Auto » : en mode léger (les réglages de « Réduite »), et le juge des premières secondes qui l'y met */
+  private light = false;
+  private lightStart = new LightStart();
+  /** les images par seconde, pour la mesure d'audience */
+  private fps = new FpsMeter();
   gfx: GfxParams = paramsAt(coarse ? 'low' : 'high', 0);
   /** routes automatiques jusqu'aux nouveaux bâtiments */
   autoRoads = true;
@@ -726,6 +732,7 @@ class Game implements UIHost {
     this.time.setOff(readSeasonsOff(settings.seasonsOff));
     if (settings.quality) this.quality = settings.quality;
     this.adaptive.level = Math.max(0, Math.min(MAX_LEVEL, Math.round(settings.autoLevel ?? (weak ? 2 : 0))));
+    this.light = settings.autoLight === true;
     this.autoRoads = settings.autoRoads ?? true;
     this.hideUpBadges = settings.hideUpBadges ?? false;
     this.hideGoals = settings.hideGoals ?? false;
@@ -1233,7 +1240,9 @@ class Game implements UIHost {
       // (les ombres ne se refont pas à chaque image : on force leur passe, pour préparer aussi les shaders d'ombre)
       const draws = [() => { renderer.shadowMap.needsUpdate = true; renderer.render(this.scene, cam); }];
       if (night) draws.push(() => this.glow!.warm(this.scene, cam));
+      this.veg.setWhole(true);
       s.firstUsed = firstUseAll(this.scene, objects, draws);
+      this.veg.setWhole(false);
       s.firstUse = now() - t;
     } catch (e) { console.warn(e); }
     t = now();
@@ -1263,7 +1272,7 @@ class Game implements UIHost {
     saveSettings(this.settings());
   }
   settings(): Settings {
-    return { dayLen: this.time.dayLen, seasonLen: this.time.seasonLen, speed: this.time.speed, musicVol: audio.musicVol, sfxVol: audio.sfxVol, ambVol: audio.ambVol, volV: VOL_V, music: !audio.muteMusic, musicChosen: audio.musicChosen, sfx: !audio.muteSfx, sfxChosen: audio.sfxChosen, quality: this.quality, autoLevel: this.adaptive.level, disasters: this.world.disasters, autoRoads: this.autoRoads, unlimited: this.world.unlimitedSetting, hideUpBadges: this.hideUpBadges, hideGoals: this.hideGoals, noIntro: this.introOff, hideRain: !this.env.show.rain, hideSnow: !this.env.show.snow, hideFog: !this.env.show.fog, noFlood: !this.calam.enabled.flood, noQuake: !this.calam.enabled.quake, noMeteor: !this.calam.enabled.meteor, camSens: this.camSens, edgeScroll: this.edgeScroll, seasonsOff: this.time.offList() };
+    return { dayLen: this.time.dayLen, seasonLen: this.time.seasonLen, speed: this.time.speed, musicVol: audio.musicVol, sfxVol: audio.sfxVol, ambVol: audio.ambVol, volV: VOL_V, music: !audio.muteMusic, musicChosen: audio.musicChosen, sfx: !audio.muteSfx, sfxChosen: audio.sfxChosen, quality: this.quality, autoLevel: this.adaptive.level, autoLight: this.light || undefined, disasters: this.world.disasters, autoRoads: this.autoRoads, unlimited: this.world.unlimitedSetting, hideUpBadges: this.hideUpBadges, hideGoals: this.hideGoals, noIntro: this.introOff, hideRain: !this.env.show.rain, hideSnow: !this.env.show.snow, hideFog: !this.env.show.fog, noFlood: !this.calam.enabled.flood, noQuake: !this.calam.enabled.quake, noMeteor: !this.calam.enabled.meteor, camSens: this.camSens, edgeScroll: this.edgeScroll, seasonsOff: this.time.offList() };
   }
   buildSave(): SaveData {
     this.world.war = this.war.save();
@@ -3412,10 +3421,14 @@ class Game implements UIHost {
     this.ui.toast(sat ? tr('Les satellites voient un volcan se réveiller : éruption dans une minute. Cliquez ici pour le voir.') : tr('La terre tremble : un volcan se réveille… Cliquez ici pour le voir.'), () => this.ensureSurface(() => { this.follow(null); this.cam.goTo((cell % N) + 0.5, Math.floor(cell / N) + 0.5, 40); }), 'danger');
   }
 
-  setQuality(q: Quality) { this.quality = q; this.applyQuality(); this.applySettings(); }
+  setQuality(q: Quality) {
+    // (« Auto » choisi à la main : on repart du plus beau, et les premières secondes sont jugées de nouveau)
+    if (q === 'auto') { this.light = false; this.adaptive = new AdaptiveQuality(); this.lightStart = new LightStart(); }
+    this.quality = q; this.applyQuality(); this.applySettings();
+  }
   /** Ce que la qualité en cours donne vraiment (pour les réglages) : ses paramètres, le halo (absent sur écran tactile), la part de la finesse de l'écran, le palier de « Auto » */
   get gfxShown() {
-    return { p: this.gfx, glow: !!this.glow && this.gfx.glow, fine: renderer.getPixelRatio() / (window.devicePixelRatio || 1), level: this.adaptive.level, max: MAX_LEVEL };
+    return { p: this.gfx, glow: !!this.glow && this.gfx.glow, fine: renderer.getPixelRatio() / (window.devicePixelRatio || 1), level: this.adaptive.level, max: MAX_LEVEL, light: this.quality === 'auto' && this.light };
   }
   setDisasters(on: boolean) { this.world.disasters = on; this.applySettings(); }
   /** Les catastrophes laissées par le joueur, une à une (réglages) */
@@ -4145,7 +4158,7 @@ class Game implements UIHost {
   private applyQuality() {
     const q = this.quality;
     // en « Auto », on part de la qualité haute (réduite sur un petit écran tactile) et le contrôleur descend par paliers
-    const p = this.gfx = q === 'auto' ? paramsAt(coarse ? 'low' : 'high', this.adaptive.level) : paramsAt(q, 0);
+    const p = this.gfx = q === 'auto' ? paramsAt(coarse || this.light ? 'low' : 'high', this.adaptive.level) : paramsAt(q, 0);
     this.atmosphere.mistEnabled = p.mist;
     // brume des montagnes : moins de pas de marche en qualité normale, coupée avec la brume en qualité réduite
     this.atmosphere.mountainSteps = p.density >= 1 ? MTN_STEPS.high : MTN_STEPS.medium;
@@ -4155,6 +4168,10 @@ class Game implements UIHost {
     this.glow?.setSize(innerWidth, innerHeight);
     this.env.setShadowSize(p.shadowSize);
     this.fauna.detail = p.faunaDetail;
+    this.fauna.frugal = p.frugal;
+    this.fauna.share = p.beasts;
+    this.veg.grass = p.grass;
+    this.terrain.recolorMs = p.frugal ? 1 : 2;
     this.agents.detail = p.faunaDetail;
     this.patrolView.detail = p.faunaDetail;
     this.houndView.detail = p.faunaDetail;
@@ -4195,9 +4212,24 @@ class Game implements UIHost {
     }
   }
 
+  /** L'image compte-t-elle pour juger si la partie rame ? Ni onglet caché, ni chargement, ni fenêtre ouverte, ni cinématique */
+  private fairFrame() {
+    return !document.hidden && this.mode === 'surface' && !document.getElementById('loadScreen') && !document.body.classList.contains('cinematic') && !this.voyageStage.playing && !this.ui.menuOpen();
+  }
+
   /** Le réglage « Auto » juge chaque image : s'il change de palier, les réglages suivent (sans à-coup visible) */
-  private adapt(frameMs: number) {
-    if (this.quality !== 'auto' || document.hidden) return;
+  private adapt(frameMs: number, fair: boolean) {
+    if (this.quality !== 'auto') return;
+    // la partie rame dès ses premières secondes : le mode léger tout de suite (un réglage choisi à la main n'est jamais touché)
+    if (!this.light && !coarse && this.lightStart.watching && this.lightStart.step(frameMs, fair)) {
+      this.light = true;
+      this.adaptive = new AdaptiveQuality();
+      this.applyQuality();
+      saveSettings(this.settings());
+      this.ui.toast(tr('Le jeu ramait sur cet ordinateur : il passe en mode léger, avec un peu moins d’herbe et de bêtes. Cliquez ici pour choisir vous-même.'), () => this.ui.openSettings('look'));
+      return;
+    }
+    if (document.hidden) return;
     const l = this.adaptive.step(frameMs);
     if (l < 0) return;
     this.applyQuality();
@@ -4489,6 +4521,7 @@ class Game implements UIHost {
     }
   }
 
+  private emptyLots = new EmptyLots();
   private renderer_render() {
     const hell = this.mode === 'hell' ? this.hellMode : null;
     const under = (this.mode === 'under' && this.underView) || !!hell;
@@ -4500,6 +4533,7 @@ class Game implements UIHost {
     // carte graphique)
     const sun = this.env.sun, moved = sun.target.position.distanceToSquared(this.shadowPos) > 1e-6 || sun.shadow.camera.right !== this.shadowExt;
     this.shadowPos.copy(sun.target.position); this.shadowExt = sun.shadow.camera.right;
+    this.emptyLots.update(scene);
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = moved || !!under || ++this.shadowN % this.gfx.shadowEvery === 0;
     if (!this.glow || !this.gfx.glow) { renderer.render(scene, this.cam.camera); return; }
@@ -4522,7 +4556,7 @@ class Game implements UIHost {
   private advance() {
     const now = performance.now(), ms = now - this.lastTime;
     const dt = Math.min(0.1, ms / 1000);
-    if (!this.warming) this.adapt(ms);
+    if (!this.warming) { const fair = this.fairFrame(); this.fps.add(ms, fair); this.adapt(ms, fair); }
     this.lastTime = now;
     this.elapsed += dt;
     stepWind(this.elapsed, this.env.rainK);
@@ -4799,7 +4833,7 @@ class Game implements UIHost {
       this.veg.animate(this.windT, this.elapsed, 1 - this.env.weatherK * 0.3);
       this.veg.fogFar = this.env.fog.far;
       this.veg.setCrop(cropOf(currentCiv(), this.sim.age));
-      this.veg.update(dt, this.cam.camera.position);
+      this.veg.update(dt, this.cam.camera.position, this.cam.camera, this.env.sun);
     }
     // l'ambiance sonore se règle 20 fois par seconde : ses volumes glissent sur 0,4 s et ses notes se posent d'avance ; à
     // chaque image, onze volumes réglés et le relevé des abords de la vue (`ambience`) coûtaient 0,3 à 0,7 ms

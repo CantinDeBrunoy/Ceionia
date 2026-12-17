@@ -142,7 +142,7 @@ export interface UIHost {
   quality: Quality;
   setQuality(q: Quality): void;
   /** ce que la qualité en cours donne vraiment : paramètres, halo, part de la finesse de l'écran, palier de « Auto » */
-  readonly gfxShown: { p: GfxParams; glow: boolean; fine: number; level: number; max: number };
+  readonly gfxShown: { p: GfxParams; glow: boolean; fine: number; level: number; max: number; light: boolean };
   disasters: boolean;
   setDisasters(on: boolean): void;
   /** catastrophes laissées une à une (crues, séismes, pluies de météorites) */
@@ -549,11 +549,13 @@ const $ = <T extends HTMLElement>(sel: string, root: ParentNode = document) => r
 /** Le niveau de qualité choisi, en clair : une phrase, puis ce qu'il donne aspect par aspect (relu des réglages appliqués) */
 function qualityInfo(qual: Quality, g: UIHost['gfxShown']) {
   const p = g.p, pc = (x: number) => pctText(Math.round(Math.min(1, x) * 100));
-  const say = qual === 'auto'
+  const say = qual === 'auto' && g.light
+    ? tr('Le jeu ramait au départ : il est passé en mode léger, avec les réglages de « Réduite ». Cliquez de nouveau sur « Auto » pour refaire l’essai.')
+    : qual === 'auto'
     ? `${tr('S’ajuste tout seul : part du plus beau, baisse par paliers si le jeu saccade, et remonte quand tout redevient fluide.')} ${g.level ? tr('En ce moment : palier {n} sur {max}, l’image est allégée.', { n: g.level, max: g.max }) : tr('En ce moment : rien n’est allégé.')}`
     : qual === 'high' ? tr('Tout au plus beau, avec le halo lumineux des lampes et des feux la nuit. Pour un ordinateur solide.')
     : qual === 'medium' ? tr('Sans halo de nuit. Ombres, détails au loin et particules un peu allégés.')
-    : tr('Sans halo ni brume. Ombres, détails au loin et particules réduits. Pour un ordinateur modeste ou un portable sur batterie.');
+    : tr('Le mode léger : sans halo ni brume, moins d’herbe et de bêtes, ombres et détails au loin réduits. Pour un petit ordinateur ou un portable sur batterie.');
   const yes = (on: boolean) => `<b class="${on ? 'on' : 'off'}">${tr(on ? 'Oui' : 'Non')}</b>`;
   const items: [string, string][] = [
     [tr('Halo de nuit'), yes(g.glow)],
@@ -561,6 +563,7 @@ function qualityInfo(qual: Quality, g: UIHost['gfxShown']) {
     [tr('Ombres'), `<b>${tr(p.shadowSize >= 2048 ? 'Fines' : p.shadowSize >= 1536 ? 'Moyennes' : 'Grossières')}</b>`],
     [tr('Bêtes et habitants animés'), `<b>${tr('{p} de la distance', { p: pc(p.faunaDetail) })}</b>`],
     [tr('Arbres détaillés'), `<b>${tr('{p} de la distance', { p: pc(p.vegLod / 48) })}</b>`],
+    [tr('Herbe et fleurs'), `<b>${pc(p.grass)}</b>`],
     [tr('Finesse de l’image'), `<b>${tr('{p} de l’écran', { p: pc(g.fine) })}</b>`],
     [tr('Fumées, embruns, étincelles'), `<b>${pc(p.density)}</b>`],
   ];
@@ -4028,7 +4031,8 @@ export class UI {
     modal(this.root, 'keysModal', tr('Raccourcis clavier'), `<div class="keysHelp"><div>${left}</div><div>${right}</div><p class="note">${note}</p></div>`);
   }
 
-  openSettings() {
+  /** La fenêtre des paramètres ; `tab` : l'onglet ouvert d'emblée (le premier sinon) */
+  openSettings(tab?: 'time' | 'look' | 'game' | 'misc') {
     const h = this.host, t = h.time, a = h.audio;
     // quatre onglets en colonne (en rangée sur téléphone) ; chaque section commence par son titre et son icône
     const tabs = [['time', 'sun', tr('Temps et météo')], ['look', 'screen', tr('Graphismes & son')], ['game', 'pad', tr('Partie')], ['misc', 'sliders', tr('Divers')]];
@@ -4140,6 +4144,7 @@ export class UI {
       ov.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
       ov.querySelectorAll<HTMLElement>('[data-sec]').forEach((s) => (s.hidden = s.dataset.sec !== b.dataset.tab));
     }));
+    if (tab) ov.querySelector<HTMLButtonElement>(`[data-tab="${tab}"]`)?.click();
     ov.querySelectorAll<HTMLButtonElement>('[data-sp]').forEach((b) => (b.onclick = () => {
       const v = +b.dataset.sp!;
       if (v === 0) t.paused = true; else { t.paused = false; t.speed = v; }

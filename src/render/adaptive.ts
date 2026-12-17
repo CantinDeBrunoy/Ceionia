@@ -24,14 +24,21 @@ export interface GfxParams {
   mist: boolean;
   /** densité des particules (fumées, embruns…) */
   density: number;
+  /** processeur ménagé : bêtes qui réfléchissent moins souvent, teintes du sol refaites plus lentement (rien ne se voit) */
+  frugal: boolean;
+  /** part des herbes, fleurs sauvages et roseaux dessinés */
+  grass: number;
+  /** part des bêtes sauvages montrées (la première de chaque groupe toujours) */
+  beasts: number;
 }
 
 /** Réglages de chaque niveau choisi à la main */
 export const PRESETS: Record<Preset, GfxParams> = {
-  high: { pixelRatio: 1.5, shadowSize: 2048, shadowEvery: 2, faunaDetail: 1, vegLod: 48, glow: true, mist: true, density: 1 },
-  medium: { pixelRatio: 1.25, shadowSize: 1536, shadowEvery: 2, faunaDetail: 0.8, vegLod: 40, glow: false, mist: true, density: 0.7 },
-  low: { pixelRatio: 1, shadowSize: 1024, shadowEvery: 3, faunaDetail: 0.6, vegLod: 32, glow: false, mist: false, density: 0.35 },
+  high: { pixelRatio: 1.5, shadowSize: 2048, shadowEvery: 2, faunaDetail: 1, vegLod: 48, glow: true, mist: true, density: 1, frugal: false, grass: 1, beasts: 1 },
+  medium: { pixelRatio: 1.25, shadowSize: 1536, shadowEvery: 2, faunaDetail: 0.8, vegLod: 40, glow: false, mist: true, density: 0.7, frugal: false, grass: 1, beasts: 1 },
+  low: { pixelRatio: 1, shadowSize: 1024, shadowEvery: 3, faunaDetail: 0.6, vegLod: 32, glow: false, mist: false, density: 0.35, frugal: true, grass: 0.5, beasts: 0.6 },
 };
+// (« Réduite » ménage aussi le processeur : variante B choisie par l'auteur le 17 déc. 2026)
 
 /** Paliers du réglage « Auto » : chacun rogne un peu plus, du plus discret (l'image un peu moins fine) au plus visible */
 export const MAX_LEVEL = 6;
@@ -42,7 +49,7 @@ export function paramsAt(base: Preset, level: number): GfxParams {
   const L = Math.max(0, Math.min(MAX_LEVEL, Math.round(level)));
   if (L >= 1) p.pixelRatio *= 0.9;
   if (L >= 2) { p.pixelRatio = PRESETS[base].pixelRatio * 0.8; p.shadowEvery = Math.max(p.shadowEvery, 3); p.glow = false; }
-  if (L >= 3) { p.pixelRatio = PRESETS[base].pixelRatio * 0.72; p.shadowSize = Math.max(1024, p.shadowSize / 2); p.faunaDetail *= 0.85; }
+  if (L >= 3) { p.pixelRatio = PRESETS[base].pixelRatio * 0.72; p.shadowSize = Math.max(1024, p.shadowSize / 2); p.faunaDetail *= 0.85; p.frugal = true; }
   if (L >= 4) { p.pixelRatio = PRESETS[base].pixelRatio * 0.65; p.faunaDetail = PRESETS[base].faunaDetail * 0.7; p.vegLod *= 0.8; p.mist = false; p.density = Math.min(p.density, 0.5); }
   if (L >= 5) { p.pixelRatio = PRESETS[base].pixelRatio * 0.58; p.shadowSize = 1024; p.shadowEvery = 4; p.faunaDetail = PRESETS[base].faunaDetail * 0.6; p.vegLod = PRESETS[base].vegLod * 0.7; p.density = 0.35; }
   if (L >= 6) { p.pixelRatio = Math.max(0.5, PRESETS[base].pixelRatio * 0.5); p.shadowSize = 768; p.faunaDetail = PRESETS[base].faunaDetail * 0.5; p.vegLod = PRESETS[base].vegLod * 0.6; }
@@ -50,6 +57,80 @@ export function paramsAt(base: Preset, level: number): GfxParams {
   p.pixelRatio = Math.max(0.5, Math.round(p.pixelRatio * 100) / 100);
   return p;
 }
+
+/**
+ * Le départ du réglage « Auto » : la partie rame-t-elle dès ses premières secondes ? Les paliers de `AdaptiveQuality`
+ * allègent surtout la carte graphique, un par un ; un petit ordinateur a besoin tout de suite du mode léger (les réglages de
+ * « Réduite »). On juge la durée médiane des images, par périodes de `SPAN` secondes : un à-coup isolé n'y change rien.
+ * Il faut deux périodes lentes de suite, après `GRACE` secondes de mise en train ; au-delà de `WATCH` secondes jugées, on
+ * n'y revient plus (les paliers s'en chargent)
+ */
+export class LightStart {
+  private settle = GRACE;
+  private left = WATCH;
+  private span: number[] = [];
+  private sum = 0;
+  private slow = 0;
+
+  /** Encore en train de juger ? */
+  get watching() { return this.left > 0; }
+
+  /**
+   * Une image de `ms`. `fair` : elle compte (ni chargement, ni fenêtre, ni cinématique, ni onglet caché) ; sinon, le jugement
+   * reprend de zéro, mise en train comprise. Rend vrai une seule fois : il faut passer en mode léger
+   */
+  step(ms: number, fair: boolean): boolean {
+    if (this.left <= 0) return false;
+    // (plus d'une seconde entre deux images : l'onglet revient, ou l'ordinateur se réveille)
+    if (!fair || ms > 1000) { this.settle = GRACE; this.span.length = 0; this.sum = this.slow = 0; return false; }
+    const dt = ms / 1000;
+    if (this.settle > 0) { this.settle -= dt; return false; }
+    this.span.push(ms);
+    this.sum += dt;
+    if (this.sum < SPAN) return false;
+    const median = this.span.sort((a, b) => a - b)[this.span.length >> 1];
+    this.left -= this.sum;
+    this.span.length = 0;
+    this.sum = 0;
+    this.slow = median > LIGHT_MS ? this.slow + 1 : 0;
+    if (this.slow < 2) return false;
+    this.left = 0;
+    return true;
+  }
+}
+/**
+ * Les images par seconde de la partie, pour la mesure d'audience (docs/mesure-audience.md) : la moyenne, et la part des images
+ * affichées à moins de 30 par seconde. `read` rend le relevé depuis le précédent, et repart de zéro ; null tant qu'il n'y a
+ * pas `READ_MIN` secondes jugées (elles comptent alors pour le relevé suivant)
+ */
+export class FpsMeter {
+  private n = 0;
+  private slow = 0;
+  private sec = 0;
+  /** Une image de `ms` ; `fair` : elle compte (voir `LightStart.step`) */
+  add(ms: number, fair: boolean) {
+    if (!fair || !(ms > 0) || ms > 1000) return;
+    this.n++;
+    this.sec += ms / 1000;
+    // (une marge : à 30 images par seconde tout juste, une image dure 33,3 ms à peu de chose près)
+    if (ms > 34) this.slow++;
+  }
+  read(): { fps: number; slow: number } | null {
+    if (this.sec < READ_MIN) return null;
+    const r = { fps: this.n / this.sec, slow: (100 * this.slow) / this.n };
+    this.n = this.slow = this.sec = 0;
+    return r;
+  }
+}
+const READ_MIN = 10;
+
+/** Secondes de mise en train, d'une période jugée, et de jugement en tout */
+const GRACE = 3, SPAN = 4, WATCH = 32;
+/**
+ * Image médiane (ms) au-delà de laquelle la partie rame : moins de 28 images par seconde. Pas 30 : un navigateur en économie
+ * d'énergie plafonne à 30 images par seconde, sans que l'ordinateur peine
+ */
+const LIGHT_MS = 36;
 
 /**
  * Contrôleur du réglage « Auto » : une moyenne glissante du temps d'image ; au-dessus de `slowMs` pendant `patience`

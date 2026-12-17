@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { still } from './still';
+import { Lot, Plot } from './vegLots';
 import {
   World, N, SEA, VEG_FOREST, VEG_FIELD, VEG_ROCKS, VEG_CAVE, VEG_WRECK, VEG_VOLCANO, CAVE_TUNNEL,
   BIOME_TEMPERATE, BIOME_TAIGA, BIOME_DESERT, BIOME_TROPICAL, BIOME_MARSH, BIOME_SNOW, SNOW_LINE, LavaPool, seaMargin, marginFloor, marginOff,
@@ -147,32 +148,45 @@ interface LayerOpts {
   small?: boolean;
   /** arbres, buissons et sous-bois : version simplifiée au loin, et pour leur ombre portée (calculée en tâche de fond) */
   lod?: boolean;
+  /** herbe, fleurs sauvages, roseaux, algues : éclaircis par la qualité graphique (`VegView.grass`) */
+  wild?: boolean;
   /** triangles au plus, même de près : les parties plus détaillées (branches de certains arbres importés) sont allégées */
   max?: number;
 }
 
 /**
- * Couche de végétation découpée en tuiles : les instances sont préparées côté processeur par tuile,
- * puis copiées dans le maillage de la tuile (créé ou agrandi à la demande) ; plusieurs parties (feuillage, bois…)
- * partagent les mêmes matrices et couleurs
+ * Couche de végétation découpée en tuiles : les instances sont préparées côté processeur par tuile (`plots`), puis réunies
+ * par version dans des lots (`Lot`, vegLots.ts) que la carte graphique dessine en un appel par partie du modèle ; plusieurs
+ * parties (feuillage, bois…) partagent les mêmes matrices et couleurs
  */
 class Layer {
   /** tuile en cours de reconstruction : chaque `put` y range son instance */
   static chunk = 0;
-  private m: Float32Array[] = [];
-  private c: Float32Array[] = [];
-  private n = new Int32Array(NC * NC);
-  private near: THREE.InstancedMesh[][] = [];
-  private far: THREE.InstancedMesh[][] = [];
+  /** la tuile en cours de reconstruction (les anciennes plantes restent à l'écran jusqu'à `end`) */
+  private m = new Float32Array(64);
+  private c = new Float32Array(12);
+  private n = 0;
+  /** ce qui est à l'écran, tuile par tuile */
+  readonly plots: Plot[] = Array.from({ length: NC * NC }, () => ({ m: new Float32Array(0), c: new Float32Array(0), n: 0, rev: 0 }));
+  /** version dessinée de chaque tuile (0 : aucune), ses plantes dessinées, et si elle porte ombre (réglées par `view`) */
+  private level = new Uint8Array(NC * NC).fill(NEAR);
+  private shown = new Int32Array(NC * NC);
+  private shady = new Uint8Array(NC * NC);
+  private near: Lot;
+  private far: Lot | null = null;
+  /** version du grand lointain (voir `FAR_DETAIL`) */
+  private far2: Lot | null = null;
+  /** les ombres portées : la version simplifiée, sur le calque des seules ombres */
+  private shade: Lot | null = null;
   private lodGeo: THREE.BufferGeometry[] | null = null;
-  /** version du grand lointain (voir `FAR_DETAIL`) : null par partie quand elle n'en a pas */
-  private far2: THREE.InstancedMesh[][] = [];
-  private lod2Geo: (THREE.BufferGeometry | null)[] | null = null;
 
   private reachR = -1;
+  private bulk = -1;
 
   constructor(private group: THREE.Group, readonly parts: Part[], readonly o: LayerOpts = {}) {
-    for (let i = 0; i < NC * NC; i++) { this.m.push(new Float32Array(64)); this.c.push(new Float32Array(12)); this.near.push([]); this.far.push([]); this.far2.push([]); }
+    const geos = parts.map((p) => p.geo), mats = parts.map((p) => p.mat);
+    this.near = new Lot(group, geos, mats, 0, false);
+    if (o.shadow !== false) this.shade = new Lot(group, geos, mats, SHADOW_LAYER, true);
   }
 
   /** Portée de ses parties autour du pied, à l'échelle 1 (rayon de la cime d'un arbre, quelle que soit sa rotation) */
@@ -187,131 +201,119 @@ class Layer {
     return this.reachR;
   }
 
-  begin(ch: number) { this.n[ch] = 0; }
+  begin() { this.n = 0; }
 
   put(mat: THREE.Matrix4, col: THREE.Color = WHITE) {
-    const ch = Layer.chunk, i = this.n[ch];
-    if ((i + 1) * 16 > this.m[ch].length) {
-      const m = new Float32Array(this.m[ch].length * 2), c = new Float32Array(this.c[ch].length * 2);
-      m.set(this.m[ch]); c.set(this.c[ch]);
-      this.m[ch] = m; this.c[ch] = c;
+    const i = this.n;
+    if ((i + 1) * 16 > this.m.length) {
+      const m = new Float32Array(this.m.length * 2), c = new Float32Array(this.c.length * 2);
+      m.set(this.m); c.set(this.c);
+      this.m = m; this.c = c;
     }
-    mat.toArray(this.m[ch], i * 16);
-    col.toArray(this.c[ch], i * 3);
-    this.n[ch] = i + 1;
+    mat.toArray(this.m, i * 16);
+    col.toArray(this.c, i * 3);
+    this.n = i + 1;
   }
 
-  private make(geo: THREE.BufferGeometry, mat: THREE.Material, im: THREE.InstancedBufferAttribute, ic: THREE.InstancedBufferAttribute) {
-    const mesh = new THREE.InstancedMesh(geo, mat, im.count);
-    mesh.instanceMatrix = im;
-    mesh.instanceColor = ic;
-    mesh.castShadow = this.o.shadow !== false;
-    mesh.receiveShadow = true;
-    this.group.add(mesh);
-    return mesh;
-  }
-
-  end(ch: number) {
-    const n = this.n[ch];
-    let near = this.near[ch];
-    if (n > 0 && (!near.length || near[0].instanceMatrix.count < n)) {
-      this.dispose(ch);
-      const cap = Math.ceil(n * 1.25) + 4;
-      const im = new THREE.InstancedBufferAttribute(new Float32Array(cap * 16), 16);
-      const ic = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
-      im.setUsage(THREE.DynamicDrawUsage);
-      ic.setUsage(THREE.DynamicDrawUsage);
-      near = this.near[ch] = this.parts.map((p) => this.make(p.geo, p.mat, im, ic));
-      if (this.lodGeo) this.far[ch] = this.parts.map((p, i) => this.make(this.lodGeo![i], p.mat, im, ic));
-      if (this.lod2Geo) this.far2[ch] = this.parts.map((p, i) => this.make(this.lod2Geo![i] ?? this.lodGeo![i], p.mat, im, ic));
-    }
-    if (!near.length) return;
-    const im = near[0].instanceMatrix, ic = near[0].instanceColor!;
+  /** La tuile est prête : ses plantes passent à l'écran ; `box` s'étend à ce qu'elles couvrent */
+  end(ch: number, box: THREE.Box3) {
+    const n = this.n, p = this.plots[ch];
+    if (!n && !p.n) return;
+    if (p.m.length < n * 16) { const cap = Math.ceil(n * 1.1) + 2; p.m = new Float32Array(cap * 16); p.c = new Float32Array(cap * 3); }
     if (this.o.lod) {
       // ordre tiré au hasard (le même à chaque reconstruction) : les premiers arbres sont semés sur toute la tuile
       const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => hash2(a, ch, 811) - hash2(b, ch, 811));
-      const ma = im.array as Float32Array, ca = ic.array as Float32Array, m = this.m[ch], c = this.c[ch];
-      for (let i = 0; i < n; i++) { const j = order[i]; ma.set(m.subarray(j * 16, j * 16 + 16), i * 16); ca.set(c.subarray(j * 3, j * 3 + 3), i * 3); }
+      for (let i = 0; i < n; i++) { const j = order[i]; p.m.set(this.m.subarray(j * 16, j * 16 + 16), i * 16); p.c.set(this.c.subarray(j * 3, j * 3 + 3), i * 3); }
+    } else if (this.o.wild) {
+      // rangées en désordre aussi (un pas premier avec leur nombre) : éclaircies, elles restent semées sur toute la tuile
+      for (let i = 0, j = 0, step = strideOf(n); i < n; i++, j = (j + step) % n) { p.m.set(this.m.subarray(j * 16, j * 16 + 16), i * 16); p.c.set(this.c.subarray(j * 3, j * 3 + 3), i * 3); }
     } else {
-      (im.array as Float32Array).set(this.m[ch].subarray(0, n * 16));
-      (ic.array as Float32Array).set(this.c[ch].subarray(0, n * 3));
+      p.m.set(this.m.subarray(0, n * 16));
+      p.c.set(this.c.subarray(0, n * 3));
     }
-    im.needsUpdate = ic.needsUpdate = true;
-    for (const mesh of near.concat(this.far[ch], this.far2[ch])) {
-      mesh.count = n;
-      mesh.computeBoundingSphere();
+    p.n = this.shown[ch] = n;
+    p.rev++;
+    if (this.bulk < 0) {
+      this.bulk = 0;
+      for (const q of this.parts) { if (!q.geo.boundingSphere) q.geo.computeBoundingSphere(); this.bulk = Math.max(this.bulk, q.geo.boundingSphere!.center.length() + q.geo.boundingSphere!.radius); }
+    }
+    for (let i = 0; i < n * 16; i += 16) {
+      const m = p.m, k = Math.sqrt(Math.max(m[i] ** 2 + m[i + 1] ** 2 + m[i + 2] ** 2, m[i + 4] ** 2 + m[i + 5] ** 2 + m[i + 6] ** 2, m[i + 8] ** 2 + m[i + 9] ** 2 + m[i + 10] ** 2)) * this.bulk;
+      const x = m[i + 12], y = m[i + 13], z = m[i + 14], lo = box.min, hi = box.max;
+      if (x - k < lo.x) lo.x = x - k; if (x + k > hi.x) hi.x = x + k;
+      if (y - k < lo.y) lo.y = y - k; if (y + k > hi.y) hi.y = y + k;
+      if (z - k < lo.z) lo.z = z - k; if (z + k > hi.z) hi.z = z + k;
     }
   }
 
-  private dispose(ch: number) {
-    for (const mesh of this.near[ch].concat(this.far[ch], this.far2[ch])) { this.group.remove(mesh); mesh.dispose(); }
-    this.near[ch] = []; this.far[ch] = []; this.far2[ch] = [];
-  }
-
-  /** Remplace la géométrie d'une partie (allégée), aussi dans les tuiles déjà construites */
+  /** Remplace la géométrie d'une partie (allégée) */
   setPart(i: number, geo: THREE.BufferGeometry) {
     this.parts[i].geo = geo;
-    for (const near of this.near) if (near[i]) near[i].geometry = geo;
+    const geos = this.parts.map((p) => p.geo);
+    this.near.setGeos(geos);
+    if (!this.lodGeo) this.shade?.setGeos(geos);
   }
 
-  /** Version simplifiée des parties, pour les tuiles lointaines */
+  /** Version simplifiée des parties, pour les tuiles lointaines et pour les ombres */
   setLod(geos: THREE.BufferGeometry[]) {
     this.lodGeo = geos;
-    for (let ch = 0; ch < NC * NC; ch++) {
-      const near = this.near[ch];
-      if (!near.length) continue;
-      this.far[ch] = this.parts.map((p, i) => {
-        const mesh = this.make(geos[i], p.mat, near[0].instanceMatrix, near[0].instanceColor!);
-        mesh.count = near[0].count;
-        mesh.computeBoundingSphere();
-        return mesh;
-      });
-    }
+    this.far = new Lot(this.group, geos, this.parts.map((p) => p.mat), 0, false);
+    this.shade?.setGeos(geos);
   }
 
-  /** Version du grand lointain des parties (null : la partie garde sa version simplifiée), aussi dans les tuiles déjà construites */
+  /** Version du grand lointain des parties (null : la partie garde sa version simplifiée) */
   setLod2(geos: (THREE.BufferGeometry | null)[]) {
     if (!this.lodGeo) return;
-    this.lod2Geo = geos;
-    for (let ch = 0; ch < NC * NC; ch++) {
-      const near = this.near[ch];
-      if (!near.length) continue;
-      this.far2[ch] = this.parts.map((p, i) => {
-        const mesh = this.make(geos[i] ?? this.lodGeo![i], p.mat, near[0].instanceMatrix, near[0].instanceColor!);
-        mesh.count = near[0].count;
-        mesh.castShadow = false;
-        mesh.visible = false;
-        mesh.computeBoundingSphere();
-        return mesh;
-      });
-    }
+    this.far2 = new Lot(this.group, geos.map((g, i) => g ?? this.lodGeo![i]), this.parts.map((p) => p.mat), 0, false);
   }
 
   /**
-   * Visibilité d'une tuile selon sa distance à la caméra ; `gone` : toute la tuile est noyée dans la brume (rien n'est
+   * Version d'une tuile selon sa distance à la caméra ; `gone` : toute la tuile est noyée dans la brume (rien n'est
    * dessiné). `dist` : distance approchée (centre moins la demi-diagonale), qui règle ombres et menus détails ; `near` :
    * distance vraie au pavé de la tuile, qui choisit entre l'arbre détaillé et l'arbre simplifié
    */
-  view(ch: number, dist: number, lodDist = LOD_DIST, gone = false, near = dist) {
-    const has = this.n[ch] > 0 && !gone;
+  view(ch: number, dist: number, lodDist = LOD_DIST, gone = false, near = dist, grass = 1) {
+    const n = this.plots[ch].n;
     // en qualité réduite (lodDist plus court), menus détails et ombres s'arrêtent plus près, dans la même proportion
     const k = lodDist / LOD_DIST;
-    const hide = (this.o.detail && dist > DETAIL_DIST * k) || (this.o.small && dist > SMALL_DIST);
+    if (!n || gone || (this.o.detail && dist > DETAIL_DIST * k) || (this.o.small && dist > SMALL_DIST)) { this.level[ch] = 0; this.shady[ch] = 0; return; }
     // (`near` : distance vraie de la vue à la tuile ; les arbres détaillés ne servent qu'à moins de `TREE_DETAIL`)
-    const lod = !!this.far[ch].length, far = lod && near > TREE_DETAIL * k;
-    // les ombres des tuiles lointaines, à peine visibles, doubleraient les appels de dessin
-    const shadow = this.o.shadow !== false && dist < SHADOW_DIST * k;
-    // de près, l'ombre portée vient de la version simplifiée, rangée sur le calque des seules ombres : trois fois moins
-    // de triangles à dessiner dans la carte des ombres, pour une silhouette au sol presque identique
-    for (const m of this.near[ch]) { m.visible = has && !hide && !far; m.castShadow = shadow && !lod; }
+    const far = !!this.far && near > TREE_DETAIL * k;
+    // les ombres des tuiles lointaines, à peine visibles, doubleraient les triangles
+    // (l'ombre portée vient de la version simplifiée : trois fois moins de triangles à dessiner dans la carte des ombres,
+    // pour une silhouette au sol presque identique)
+    const shadow = !!this.shade && dist < SHADOW_DIST * k;
+    this.shady[ch] = shadow ? 1 : 0;
     // très loin : une part des arbres seulement (voir THIN_DIST)
-    const keep = far && dist > THIN_DIST ? Math.max(THIN_MIN, THIN_DIST / dist) : 1, count = Math.ceil(this.n[ch] * keep);
+    this.shown[ch] = Math.ceil(n * (this.o.wild ? grass : far && dist > THIN_DIST ? Math.max(THIN_MIN, THIN_DIST / dist) : 1));
     // grand lointain, passé la portée des ombres : une version plus légère encore, si la couche en a une
-    const far2 = far && !shadow && this.far2[ch].length > 0 && near > FAR_DETAIL * k;
-    for (const m of this.far[ch]) { m.visible = has && !hide && ((far && !far2) || shadow); m.castShadow = shadow; m.layers.mask = far ? 1 | (1 << SHADOW_LAYER) : 1 << SHADOW_LAYER; m.count = count; }
-    for (const m of this.far2[ch]) { m.visible = has && !hide && far2; m.castShadow = false; m.count = count; }
+    this.level[ch] = !far ? NEAR : !shadow && this.far2 && near > FAR_DETAIL * k ? FAR2 : FAR;
+  }
+
+  private countNear = (ch: number) => (this.level[ch] === NEAR ? this.shown[ch] : 0);
+  private countFar = (ch: number) => (this.level[ch] === FAR ? this.shown[ch] : 0);
+  private countFar2 = (ch: number) => (this.level[ch] === FAR2 ? this.shown[ch] : 0);
+  private countShade = (ch: number) => (this.shady[ch] ? this.plots[ch].n : 0);
+
+  /** Range les tuiles dans les lots : `seen`, celles du champ de la vue ; `lit`, celles du cadre des ombres */
+  pack(seen: ArrayLike<number>, lit: ArrayLike<number>) {
+    this.near.sync(this.plots, this.countNear, seen);
+    this.far?.sync(this.plots, this.countFar, seen);
+    this.far2?.sync(this.plots, this.countFar2, seen);
+    this.shade?.sync(this.plots, this.countShade, lit);
   }
 }
+/** Un pas premier avec `n`, proche de 0,6 n : parcourir de ce pas `n` plantes rangées ligne à ligne les sème partout */
+export function strideOf(n: number) {
+  const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+  let s = Math.max(1, Math.floor(n * 0.618));
+  while (gcd(s, n) !== 1) s++;
+  return s;
+}
+/** Versions d'une tuile : détaillée, simplifiée, grand lointain */
+const NEAR = 1, FAR = 2, FAR2 = 3;
+/** Marge (cases) autour du champ de la vue et du cadre des ombres : une tuile s'y prépare avant de paraître */
+const FRAME_PAD = 3;
 
 /** Arbre importé : ses couches (feuillage teinté par la saison, bois…) et ses proportions */
 interface Species {
@@ -336,6 +338,8 @@ export class VegView {
   group = still(new THREE.Group());
   /** distance à partir de laquelle les arbres passent en version simplifiée (qualité graphique) */
   lodDist = LOD_DIST;
+  /** part des herbes, fleurs sauvages et roseaux dessinés (qualité graphique) */
+  grass = 1;
   /**
    * Fin de la brume (`Fog.far`), donnée par le jeu à chaque image : une tuile tout entière au-delà n'est plus dessinée (elle
    * aurait la couleur de la brume). Sur une grande carte, de près, c'est la plupart des tuiles
@@ -559,10 +563,10 @@ export class VegView {
     this.duckweed = layer([{ geo: duckweedGeo(), mat: earth }], { shadow: false, detail: true });
     this.plant = layer([{ geo: smoothBlobs([[0.07, 0, 0.045, 0, 0.72, 1]], false), mat: soft(false) }], { detail: true });
     this.blossom = layer([{ geo: new THREE.IcosahedronGeometry(0.035, 0).translate(0, 0.085, 0), mat: std(0xffffff) }], { shadow: false, detail: true });
-    this.tuft = layer([{ geo: tuftGeo(), mat: this.tuftMat }], { shadow: false, detail: true });
+    this.tuft = layer([{ geo: tuftGeo(), mat: this.tuftMat }], { shadow: false, detail: true, wild: true });
     const reedMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, flatShading: true, roughness: 1, side: THREE.DoubleSide });
     addWind(reedMat, this.uTime, 0.5);
-    this.reed = layer([{ geo: reedGeo(), mat: reedMat }], { shadow: false, detail: true });
+    this.reed = layer([{ geo: reedGeo(), mat: reedMat }], { shadow: false, detail: true, wild: true });
     // nénuphars : posés sur l'eau, ils suivent sa houle
     const lilyModel = bakeStatic('lilypad', 0.05, /^$/);
     const lilyMat = std(0xffffff, true);
@@ -575,12 +579,12 @@ export class VegView {
     this.rocks = rockShapes().map((r) => ({ layer: layer([{ geo: r.geometry, mat: rockMat }], { small: true }), radius: r.radius }));
     // fonds marins importés : algues (qui ondulent dans le courant) et lot de coraux, textures conservées
     const weed = meshVariants('seaweed', 1, false), corals = meshVariants('coral_set', 0.22, true);
-    const variant = (parts: MeshPart[], prep?: (m: THREE.Material) => THREE.Material) => layer(parts.map((p) => ({ geo: p.geometry, mat: prep ? prep(p.material) : p.material })), { shadow: false, detail: true });
+    const variant = (parts: MeshPart[], prep?: (m: THREE.Material) => THREE.Material) => layer(parts.map((p) => ({ geo: p.geometry, mat: prep ? prep(p.material) : p.material })), { shadow: false, detail: true, wild: true });
     if (weed.length) this.seaweed = variant(weed[0], (m) => { const c = m.clone(); c.side = THREE.DoubleSide; addWind(c, this.uTime, 0.14); return c; });
     this.corals = corals.map((v) => variant(v));
     const kelpMat = new THREE.MeshStandardMaterial({ color: 0x6f8f3e, flatShading: true, roughness: 0.9, side: THREE.DoubleSide });
     addWind(kelpMat, this.uTime, 0.14);
-    this.kelp = layer([{ geo: new THREE.PlaneGeometry(0.1, 1, 1, 5).translate(0, 0.5, 0), mat: kelpMat }], { shadow: false, detail: true });
+    this.kelp = layer([{ geo: new THREE.PlaneGeometry(0.1, 1, 1, 5).translate(0, 0.5, 0), mat: kelpMat }], { shadow: false, detail: true, wild: true });
     this.coral = layer([{ geo: coralGeo(), mat: std(0xffffff, true) }], { shadow: false, detail: true });
     // sous-bois : troncs moussus couchés, souches, fougères (teintées par la saison), champignons ; ossements au désert
     this.fernMat = soft(true);
@@ -739,6 +743,8 @@ export class VegView {
         this.rebuildSpecial();
         this.flush(Infinity);
         this.world.vegRect = null;
+        // (avant la première vue : tout est réuni, en version détaillée)
+        this.pack(true);
       }
     }
   }
@@ -772,7 +778,7 @@ export class VegView {
   }
 
   /** Avance les reconstructions en attente et règle la visibilité des tuiles selon la caméra */
-  update(dt: number, cam: THREE.Vector3) {
+  update(dt: number, cam: THREE.Vector3, camera?: THREE.Camera, sun?: THREE.DirectionalLight) {
     const w = this.world;
     this.lifeTimer -= dt;
     if (this.lifeTimer <= 0 && w.lifeCells.size) {
@@ -786,10 +792,17 @@ export class VegView {
     const busy = !!this.current || this.queue.length > 0;
     this.flush(BUDGET_MS);
     const v = this.viewed;
-    const same = !busy && ++v.age < VIEW_EVERY && v.lod === this.lodDist && Math.abs(v.fog - this.fogFar) < VIEW_MOVE
+    const same = !busy && ++v.age < VIEW_EVERY && v.lod === this.lodDist && v.grass === this.grass && Math.abs(v.fog - this.fogFar) < VIEW_MOVE
       && Math.abs(cam.x - v.x) + Math.abs(cam.y - v.y) + Math.abs(cam.z - v.z) < VIEW_MOVE;
-    if (same) return;
-    v.age = 0; v.lod = this.lodDist; v.fog = this.fogFar; v.x = cam.x; v.y = cam.y; v.z = cam.z;
+    if (!same) this.review(cam);
+    this.frame(camera, sun);
+    if (this.unpacked) this.pack(!camera);
+  }
+
+  /** Version de chaque tuile (détaillée, simplifiée, cachée…) pour la vue placée en `cam` */
+  private review(cam: THREE.Vector3) {
+    const v = this.viewed;
+    v.age = 0; v.lod = this.lodDist; v.grass = this.grass; v.fog = this.fogFar; v.x = cam.x; v.y = cam.y; v.z = cam.z;
     for (let ch = 0; ch < NC * NC; ch++) {
       const x = ((ch % NC) + 0.5) * CH, z = (Math.floor(ch / NC) + 0.5) * CH;
       const d = Math.hypot(cam.x - x, cam.y - 1, cam.z - z), dist = Math.max(0, d - CH * 0.6);
@@ -799,12 +812,59 @@ export class VegView {
       // distance vraie au pavé de la tuile (nulle au-dessus d'elle, à hauteur des cimes)
       const bx = Math.max(0, Math.abs(cam.x - x) - CH / 2), bz = Math.max(0, Math.abs(cam.z - z) - CH / 2);
       const near = Math.hypot(bx, Math.max(0, cam.y - TREE_TOP), bz);
-      for (const l of this.layers) l.view(ch, dist, this.lodDist, gone, near);
+      for (const l of this.layers) l.view(ch, dist, this.lodDist, gone, near, this.grass);
+    }
+    this.unpacked = true;
+  }
+
+  /** ce que couvrent les plantes de chaque tuile (bande de mer du bord comprise) */
+  private boxes = Array.from({ length: NC * NC }, () => new THREE.Box3());
+  /** tuiles dans le champ de la vue, et dans le cadre des ombres */
+  private seen = new Uint8Array(NC * NC);
+  private lit = new Uint8Array(NC * NC);
+  private every = new Uint8Array(NC * NC).fill(1);
+  /** les lots ne correspondent plus à la vue : une tuile entre dans le champ, change de version ou vient d'être refaite */
+  private unpacked = false;
+  private pm = new THREE.Matrix4();
+  private frustum = new THREE.Frustum();
+  private probe = new THREE.Box3();
+  /**
+   * Toute la végétation de la carte est réunie, hors champ comprise : le temps des images de préparation, sous l'écran de
+   * chargement (chaque géométrie part à la carte graphique, chaque shader sert une fois)
+   */
+  whole = false;
+
+  /** Quelles tuiles sont dans le champ ; une tuile qui en sort n'oblige pas à tout ranger (les lots la gardent un moment) */
+  private frame(camera?: THREE.Camera, sun?: THREE.DirectionalLight) {
+    if (camera) { camera.updateMatrixWorld(); this.mark(this.seen, camera); }
+    if (sun) {
+      // (le cadre des ombres suit le point visé : même calcul que three au moment de la passe des ombres)
+      sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
+      sun.shadow.updateMatrices(sun);
+      this.mark(this.lit, sun.shadow.camera);
     }
   }
 
+  private mark(out: Uint8Array, camera: THREE.Camera) {
+    const f = this.frustum.setFromProjectionMatrix(this.pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (let ch = 0; ch < out.length; ch++) {
+      const b = this.boxes[ch], on = !b.isEmpty() && f.intersectsBox(this.probe.copy(b).expandByScalar(FRAME_PAD)) ? 1 : 0;
+      if (on && !out[ch]) this.unpacked = true;
+      out[ch] = on;
+    }
+  }
+
+  private pack(all = false) {
+    const on = all || this.whole;
+    for (const l of this.layers) l.pack(on ? this.every : this.seen, on ? this.every : this.lit);
+    this.unpacked = false;
+  }
+
+  /** Réunit toute la carte (ou revient au seul champ de la vue) : voir `whole` */
+  setWhole(on: boolean) { this.whole = on; this.pack(); }
+
   /** la vue pour laquelle la visibilité des tuiles a été réglée (voir `update`) */
-  private viewed = { x: 0, y: -999, z: 0, lod: 0, fog: 0, age: 0 };
+  private viewed = { x: 0, y: -999, z: 0, lod: 0, grass: 1, fog: 0, age: 0 };
 
   /**
    * Avance les reconstructions en attente : `budget` ms au plus par appel (une grande tuile se fait en plusieurs fois, ligne
@@ -836,7 +896,7 @@ export class VegView {
   private *buildChunk(ch: number, s: SeasonState): Generator<void, void, void> {
     const w = this.world;
     Layer.chunk = ch;
-    for (const l of this.layers) l.begin(ch);
+    for (const l of this.layers) l.begin();
     this.perches[ch] = [];
     this.flowers[ch] = [];
     const x0 = (ch % NC) * CH, z0 = Math.floor(ch / NC) * CH;
@@ -861,7 +921,11 @@ export class VegView {
       for (let cz = za; cz < zb; cz++)
         for (let cx = xa; cx < xb; cx++) if (!w.inCells(cx, cz)) this.offshore(cx, cz, s);
     }
-    for (const l of this.layers) l.end(ch);
+    const box = this.boxes[ch].makeEmpty();
+    for (const l of this.layers) l.end(ch, box);
+    this.unpacked = true;
+    // (sa version est à revoir dès la prochaine image, même si la vue n'a pas bougé)
+    this.viewed.age = VIEW_EVERY;
   }
 
   private at(x: number, y: number, z: number, rot: number, sx: number, sy = sx, sz = sx) {

@@ -191,7 +191,7 @@ Ce que la mesure a montré :
 - **Le goulot est le script, pas la carte graphique** : 13,4 ms de script par image en médiane, 10 à 13 ms de carte graphique.
 - **La taille du village ne compte presque pas** : 25 ou 260 bâtiments, même coût à 1 ms près. C'est le monde (végétation, faune, sol) qui coûte.
 - **Les saccades venaient des saisons** : toutes les 2 s, la carte de neige recalculée (25 ms) ; toutes les 4 s, le sol reteinté par bandes (8 ms par image pendant une seconde). 287 images sur 1 247 au-dessus de 20 ms.
-- **Baisser la qualité ne soulage pas le script** : processeur bridé ×4, 9 à 11 images par seconde à toutes les qualités.
+- **Baisser la qualité ne soulageait pas le script** : processeur bridé ×4, 9 à 11 images par seconde à toutes les qualités (corrigé le 17 déc. 2026, voir « Les petites machines »).
 
 | Sur 24 s, vue fixe | Avant | Après |
 | --- | --- | --- |
@@ -222,11 +222,28 @@ Ce qui reste, par ordre de gain (voir le plan) : les triangles qui restent à la
 - Même montage que pour les à-coups (Chrome sans fenêtre, son coupé). Qualité fixée (`setQuality('high')`) : « Auto » changerait les réglages en cours de mesure.
 - Lancer une carte de 384 : en développement `?n=384&seed=11`. En production, une nouvelle partie démarre en 192.
 - **Piège** : à partir de l'âge 2, la carte du grand choix s'ouvre toute seule (`worldChoice.show`) et arrête la simulation (`ui.menuOpen()`). Les coûts de la saison, des habitants et du trafic tombent alors à zéro sans prévenir. Neutraliser `show` et vérifier `menuOpen()` après chaque mesure.
-- **Piège** : `tools/bench/page.js` cache l'interface (`body.photo`) et lit `g.gardens.group` et `g.life.group`, qui n'existent plus (`counts`, `ablate`).
 - Mesurer image par image, pas seulement en moyenne : les pointes de saison ne pèsent que 0,3 ms en moyenne et figent pourtant une image toutes les 2 s. Compter les images au-dessus de 20 et de 33 ms sur 24 s (deux balayages du sol).
 - Le temps de script varie de ±2 ms selon la charge de la machine. Comparer les postes un par un (chronos autour de `refreshSeason`, `stepRecolor`, `scene.updateMatrixWorld`, `shadowMap.render`), ou alterner les deux versions.
 - `scene.updateMatrixWorld` : three passe toujours `force = true` aux enfants (une matrice automatique marque son objet à chaque image). Un objet à `matrixWorldAutoUpdate = false` est quand même parcouru : pour sortir une branche du calcul, `still`.
 - En boucle serrée, les matrices de toute la scène prennent 0,6 ms ; dans une vraie image, 2,3 ms (mémoire froide). Chronométrer dans la boucle du jeu.
+
+## Les petites machines
+Mesure du 17 déc. 2026 (avis d'un joueur d'itch.io dont le portable ne tenait pas le jeu) : Ryzen 5 5600, RTX 3060, Chrome sans fenêtre, 1 600 × 900, build de production, **processeur bridé ×4**, carte de 192, partie neuve (10 bâtiments), 20 s par vue, deux tours alternés. Images par seconde en moyenne, puis part des images sous 50 et sous 30, puis pire 1 %.
+
+| | Avant | Après |
+| --- | --- | --- |
+| Réduite, vue fixe | 30 à 34 (70 à 87 %, 5 à 16 %, 19 à 20) | **52 à 57** (5 à 14 %, 0 %, 29) |
+| Réduite, vue qui tourne | 31 à 32 (77 à 81 %, 10 à 11 %, 18 à 20) | **47 à 58** (3 à 28 %, 0 à 1 %, 24 à 28) |
+| Haute, vue fixe | 26 (96 à 97 %, 31 à 33 %, 14 à 15) | **40** (48 %, 1 %, 19) |
+| Haute, vue qui tourne | 20 à 21 (100 %, 72 à 78 %, 2 à 12) | **28 à 30** (82 à 86 %, 10 à 13 %, 3 à 4) |
+| Réduite, 25 bâtiments, fixe et rotation | 34 et 32 | **59 et 58** |
+| Haute, 25 bâtiments, fixe et rotation | 25 et 24 | **48 et 36** |
+
+- Ce qui a compté : les appels de dessin (675 → 258 par image en Haute, 506 → 201 à 207 en Réduite). La moitié venait de la végétation (un par tuile et par partie), une centaine de maillages instanciés vides. Lots de végétation et lots vides servent aux trois qualités, le reste (bêtes, teintes du sol, herbe) au mode léger. Voir [rendu-modeles.md](rendu-modeles.md).
+- **La puce graphique intégrée n'est pas mesurée** : le processeur est bridé, pas la carte graphique. Les lots dessinent en Haute 0 à 22 % de triangles en plus (tuiles gardées en marge du champ), autant ou moins qu'avant en Réduite.
+- La première rotation en Haute garde un long blocage (pire 1 % de 2 à 4), déjà là avant. Cause pas cherchée, sans doute un shader compilé.
+- La même version varie de ±20 % d'une heure à l'autre : toujours alterner les deux versions dans la même série.
+- Le banc : `npx vite build --minify false --outDir <dist>`, puis `node tools/bench/leger.mjs --dist <dist> --q high,low --seconds 20` (`--village petit`, `--throttle`, `--profil`, `--shot`, `--avant "<code>"`). Il revient à la même vue avant chaque qualité : sans cela, la vue dérive après la rotation et les qualités ne se comparent plus.
 
 ## La carte graphique qui décroche
 

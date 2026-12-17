@@ -24,6 +24,8 @@ export interface Settings {
   quality?: Quality;
   /** réglage « Auto » : palier atteint à la dernière partie (on repart de là) */
   autoLevel?: number;
+  /** réglage « Auto » : la partie ramait dès le départ, elle reste en mode léger (réglages de « Réduite ») ; absent : non */
+  autoLight?: boolean;
   /** catastrophes naturelles : lave et incendies détruisent les bâtiments, le volcan se réveille de lui-même */
   disasters?: boolean;
   /** routes posées d'elles-mêmes jusqu'aux nouveaux bâtiments */

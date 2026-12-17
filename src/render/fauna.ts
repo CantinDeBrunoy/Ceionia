@@ -140,6 +140,8 @@ interface Critter {
   lag?: number;
   /** cadence de réflexion en cours (une image sur `every`), revue toutes les quelques images */
   every?: number;
+  /** laissée de côté par le mode léger (voir `isSpare`) */
+  spare?: boolean;
   /** bête articulée : sorte de sa silhouette lointaine et taille de son modèle, vue à la dernière image, ombre portée en cours */
   actorKey?: string;
   actorSize?: number;
@@ -934,6 +936,14 @@ export class Fauna {
   private wetRoom: Uint8Array | null = null;
   /** qualité graphique : part de la distance à laquelle les bêtes articulées restent affichées et animées à chaque image */
   detail = 1;
+  /**
+   * Mode léger : les bêtes réfléchissent moins souvent (une image sur deux dans le champ, sur trente dehors), et les vols hors
+   * champ ne sont plus posés. `share` : part des bêtes sauvages montrées (la première de chaque groupe toujours, jamais celles
+   * que le joueur a ramenées) ; les autres attendent, cachées
+   */
+  frugal = false;
+  share = 1;
+  private spared = 1;
   /** silhouettes figées des bêtes articulées lointaines, dessinées par lots */
   readonly impostors = new Impostors();
   /** un exemplaire caché de chaque bête articulée, pour préparer ses shaders au chargement (voir `bakeSilhouettes`) */
@@ -975,6 +985,7 @@ export class Fauna {
       // shader à la première apparition de l'espèce (les chauves-souris : à la première nuit, une image figée)
       m.setColorAt(0, this.col.setRGB(1, 1, 1));
       m.count = 0;
+      m.visible = false;
       m.frustumCulled = false;
       m.castShadow = k !== 'butterfly' && k !== 'bee';
       m.receiveShadow = true;
@@ -1482,11 +1493,14 @@ export class Fauna {
     const people = this.people().filter((p) => !p.hidden), cam = camera?.position;
     this.hunters.length = 0;
     this.leads.clear();
+    if (this.share !== this.spared) { this.spared = this.share; for (const c of this.critters) if (c.spare) { c.spare = false; c.hidden = false; } }
     for (const c of this.critters) {
+      if (this.share < 1 && isSpare(c.key, c.slot, this.share)) { if (!c.spare) { c.spare = c.hidden = true; } continue; }
       if (PREY[c.kind]) this.hunters.push(c);
       if (c.slot === 0 && !this.leads.has(c.key)) this.leads.set(c.key, c);
     }
     for (const c of this.critters) {
+      if (c.spare) continue;
       if (c.dead > 0) {
         // proie attrapée : elle revient au domaine un peu plus tard
         c.dead -= dt;
@@ -1531,9 +1545,9 @@ export class Fauna {
     const fly = !!(SPECS[c.kind].flap || SPECS[c.kind].wings);
     this.sphere.center.set(c.x, fly || SWIMMERS.has(c.kind) ? c.y : this.world.hAt(c.x, c.z), c.z);
     this.sphere.radius = 3;
-    if (!this.frustum.intersectsSphere(this.sphere)) return 10;
+    if (!this.frustum.intersectsSphere(this.sphere)) return this.frugal ? 30 : 10;
     // (les nageurs, calculés d'après leur ronde, coûtent peu : à chaque image, sinon ils avancent par à-coups)
-    return !fly && !SWIMMERS.has(c.kind) && (c.x - cam.x) ** 2 + (c.z - cam.z) ** 2 > FAR_WALK * FAR_WALK ? 3 : 1;
+    return !fly && !SWIMMERS.has(c.kind) && (c.x - cam.x) ** 2 + (c.z - cam.z) ** 2 > FAR_WALK * FAR_WALK ? 3 : this.frugal && !SWIMMERS.has(c.kind) && c.kind !== 'bird' && c.kind !== 'eagle' ? 2 : 1;
   }
 
   /** Prédateurs (et villageois) proches dont l'animal a peur */
@@ -2349,6 +2363,7 @@ export class Fauna {
     for (const k of KIND_LIST) counts[k] = 0;
     this.impostors.begin();
     for (const c of this.critters) {
+      if (c.spare && !c.seen) continue;
       if (c.actor) {
         // hors champ : ni affiché ni animé (une bête hors champ ne revérifie qu'une image sur trois si elle y rentre)
         let visible = !c.hidden, far = false, silhouette = false, d = 0;
@@ -2373,7 +2388,7 @@ export class Fauna {
         this.animateActor(c, c.actor, dt, visible, far, silhouette, d);
         continue;
       }
-      if (c.hidden) continue;
+      if (c.hidden || (this.frugal && (c.every ?? 1) > 3)) continue;
       const sp = SPECS[c.kind], m = this.meshes[c.kind];
       const n = counts[c.kind];
       if (n >= sp.max) continue;
@@ -2403,6 +2418,9 @@ export class Fauna {
       const m = this.meshes[k];
       if (!m) continue;
       m.count = counts[k];
+      // (un lot vide coûtait quand même le réglage de son shader, à l'écran et dans les ombres)
+      m.visible = m.count > 0;
+      if (!m.visible) continue;
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
       const ph = this.phases[k];
@@ -2412,6 +2430,15 @@ export class Fauna {
       for (const a of [this.beats[k], this.col2s[k]]) if (a) a.needsUpdate = true;
     }
   }
+}
+
+/**
+ * Bête laissée de côté quand on n'en montre que la part `share` : les dernières de chaque groupe de trois, de cinq… ; jamais la
+ * première (les autres la suivent), ni celles ramenées d'expédition ou élevées aux champs, que le joueur compte
+ */
+export function isSpare(key: string, slot: number, share: number) {
+  if (slot === 0 || key.startsWith('herd-') || key.startsWith('field-')) return false;
+  return Math.floor((slot + 1) * share) === Math.floor(slot * share);
 }
 
 /** Espèce du groupe (les canetons appartiennent au groupe de la cane) */

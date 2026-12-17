@@ -59,6 +59,7 @@ export class Impostors {
   private make(g: THREE.BufferGeometry, material: THREE.Material | THREE.Material[], cap: number) {
     const im = new THREE.InstancedMesh(g, material, cap);
     im.count = 0;
+    im.visible = false;
     im.frustumCulled = false;
     im.castShadow = im.receiveShadow = true;
     this.group.add(im);
@@ -99,6 +100,7 @@ export class Impostors {
       for (const im of s.meshes) {
         if (im.count === 0 && s.n === 0) continue;
         im.count = s.n;
+        im.visible = s.n > 0;
         im.instanceMatrix.needsUpdate = true;
       }
   }

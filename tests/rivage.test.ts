@@ -16,13 +16,9 @@ function continent() {
 }
 
 /** Positions (x, z) des instances d'une couche de végétation */
-function spots(layer: { near: THREE.InstancedMesh[][] }) {
-  const out: [number, number][] = [], m = new THREE.Matrix4(), p = new THREE.Vector3();
-  for (const meshes of layer.near) {
-    const mesh = meshes[0];
-    if (!mesh) continue;
-    for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m); p.setFromMatrixPosition(m); out.push([p.x, p.z]); }
-  }
+function spots(layer: { plots: { m: Float32Array; n: number }[] }) {
+  const out: [number, number][] = [];
+  for (const p of layer.plots) for (let i = 0; i < p.n; i++) out.push([p.m[i * 16 + 12], p.m[i * 16 + 14]]);
   return out;
 }
 

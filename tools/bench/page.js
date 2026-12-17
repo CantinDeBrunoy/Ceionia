@@ -113,7 +113,7 @@
     wrap(g.buildings, 'update', 'bâtiments'); wrap(g.life, 'update', 'vie'); wrap(g.atmosphere, 'update', 'atmosphère'); wrap(g.sim, 'update', 'sim');
     wrap(g.expeditions, 'update', 'expéditions'); wrap(g.railView, 'update', 'rail'); wrap(g.streams, 'update', 'ruisseaux'); wrap(g.env, 'update', 'env');
     wrap(g.terrain, 'stepRecolor', 'terrain.recolor'); wrap(g.terrain, 'animateWater', 'terrain.eau'); wrap(g.helis, 'update', 'hélicos'); wrap(g.emergencies, 'update', 'urgences');
-    wrap(g.gardens, 'update', 'jardins'); wrap(g.halos, 'update', 'halos'); wrap(g.fest, 'update', 'fêtes'); wrap(g.pens, 'update', 'enclos'); wrap(g.roads, 'rebuild', 'routes.rebuild');
+    wrap(g.halos, 'update', 'halos'); wrap(g.fest, 'update', 'fêtes'); wrap(g.pens, 'update', 'enclos'); wrap(g.roads, 'rebuild', 'routes.rebuild');
     wrap(g.ui, 'update', 'ui'); wrap(g.audio, 'update', 'audio'); wrap(g.transports, 'update', 'transports'); wrap(g.zoo, 'update', 'zoo'); wrap(g.upBadges, 'update', 'pastilles');
     const cpu = [], wall = [], gpuMs = [], calls = [], tris = [];
     const pending = [];
@@ -157,8 +157,8 @@
     out.bêtesArticulées = crit.filter((c) => c.actor).length;
     out.bêtesAffichées = crit.filter((c) => c.actor && c.actor.root.parent).length;
     out.villageois = g.agents.agents.length;
-    const walk = (o) => { let n = 0; o.traverse((m) => { if ((m.isMesh || m.isPoints || m.isLine) && m.visible) n++; }); return n; };
-    out.maillages = { faune: walk(g.fauna.group), végétation: walk(g.veg.group), villageois: walk(g.agents.group), bâtiments: walk(g.buildings.group), jardins: walk(g.gardens.group), trafic: walk(g.traffic.group), vie: walk(g.life.group), scène: walk(g.scene) };
+    const walk = (o) => { if (!o) return 0; let n = 0; o.traverse((m) => { if ((m.isMesh || m.isPoints || m.isLine) && m.visible) n++; }); return n; };
+    out.maillages = { faune: walk(g.fauna.group), végétation: walk(g.veg.group), villageois: walk(g.agents.group), bâtiments: walk(g.buildings.group), trafic: walk(g.traffic.group), vie: walk(g.life.group), scène: walk(g.scene) };
     return out;
   }
 
@@ -176,7 +176,6 @@
       trafic: () => (g.traffic.group.visible = !g.traffic.group.visible),
       vie: () => (g.life.group.visible = !g.life.group.visible),
       atmosphère: () => (g.atmosphere.group.visible = !g.atmosphere.group.visible),
-      jardins: () => (g.gardens.group.visible = !g.gardens.group.visible),
       ombres: () => { if (r) r.shadowMap.enabled = !r.shadowMap.enabled; },
     };
     const out = { base };
@@ -204,7 +203,7 @@
     if (spot) {
       const parts = {}, restore = [];
       const wrap = (obj, name) => { const o = obj[name]; restore.push(() => { delete obj[name]; }); obj[name] = function (...a) { const t = performance.now(); try { return o.apply(this, a); } finally { parts[name] = r1((parts[name] ?? 0) + performance.now() - t); } }; };
-      wrap(g.roads, 'rebuild'); wrap(g.buildings, 'refreshAll'); wrap(g.veg, 'rebuild'); wrap(g.terrain, 'update'); wrap(g.gardens, 'sync'); wrap(g.buildings, 'syncHeights'); wrap(g.fauna, 'update'); wrap(g.sim, 'update'); wrap(g.agents, 'update');
+      wrap(g.roads, 'rebuild'); wrap(g.buildings, 'refreshAll'); wrap(g.veg, 'rebuild'); wrap(g.terrain, 'update'); wrap(g.buildings, 'syncHeights'); wrap(g.fauna, 'update'); wrap(g.sim, 'update'); wrap(g.agents, 'update');
       const b = w.place('house', spot[0], spot[1], 0, true, g.sim.age, false);
       out['pose bâtiment (pire image)'] = await worst(12);
       out['pose bâtiment (postes)'] = parts;

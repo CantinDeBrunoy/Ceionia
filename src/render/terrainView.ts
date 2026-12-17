@@ -657,6 +657,8 @@ ${BLIGHT_GLSL}
   /** Avance d'une bande la mise à jour des teintes de saison ; la falaise du bord suit à chaque tour de la carte */
   /** un balayage des teintes de saison est en cours */
   get sweeping() { return this.sweep >= 0; }
+  /** temps de reteinte par image (ms) : moins en mode léger, le balayage dure plus longtemps */
+  recolorMs = RECOLOR_MS;
   /** coût d'une ligne du balayage de saison (ms, moyenne glissante) */
   private rowMs = 0.5;
   /** volcans du dernier passage complet (voir `update`, `tint`) */
@@ -665,7 +667,7 @@ ${BLIGHT_GLSL}
   stepRecolor() {
     if (this.sweep < 0 || !this.sweepPal) return;
     // autant de lignes que le budget de temps le permet, d'après ce qu'a coûté la bande d'avant (au plus `RECOLOR_ROWS`)
-    const rows = Math.max(1, Math.min(RECOLOR_ROWS, Math.floor(RECOLOR_MS / this.rowMs)));
+    const rows = Math.max(1, Math.min(RECOLOR_ROWS, Math.floor(this.recolorMs / this.rowMs)));
     const z0 = this.sweep, z1 = Math.min(N - 1, z0 + Math.min(rows, this.sweepLeft) - 1);
     const t0 = performance.now();
     this.update(this.sweepPal, [0, z0, N - 1, z1], true, true);
