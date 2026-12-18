@@ -55,6 +55,30 @@ export function firstLang(codes: readonly string[]): Lang {
   return 'en';
 }
 
+/** Les fuseaux horaires de l'Indonésie (heure de l'Ouest, du Centre et de l'Est) */
+export const ID_ZONES: readonly string[] = ['Asia/Jakarta', 'Asia/Pontianak', 'Asia/Makassar', 'Asia/Jayapura'];
+/** Le joueur a refusé la proposition de l'indonésien à l'accueil */
+export const ID_HINT_KEY = 'ceionia.saranId';
+
+/**
+ * Proposer l'indonésien à l'accueil ? Seulement si le joueur n'a encore choisi aucune langue (`saved` vide), que le jeu s'est
+ * ouvert dans une autre, que l'indonésien est proposé, et que l'ordinateur est à l'heure de l'Indonésie ou que l'indonésien est
+ * dans ses langues (après une autre). Beaucoup d'Indonésiens ont un navigateur en anglais : le 18 déc. 2026, un joueur
+ * d'Indonésie a eu le jeu en anglais
+ */
+export function suggestIndonesian(cur: Lang, saved: string | null, zone: string, codes: readonly string[], refused: boolean): boolean {
+  if (!INDONESIAN_OPEN || cur === 'id' || saved || refused) return false;
+  return ID_ZONES.includes(zone) || codes.some((c) => browserLang(c) === 'id');
+}
+
+/** La même question, posée au navigateur de cette page */
+export function suggestIndonesianHere(): boolean {
+  try {
+    return suggestIndonesian(lang, localStorage.getItem(LANG_KEY), Intl.DateTimeFormat().resolvedOptions().timeZone ?? '',
+      navigator.languages?.length ? navigator.languages : [navigator.language || ''], localStorage.getItem(ID_HINT_KEY) === '1');
+  } catch { return false; }
+}
+
 /** Langue de départ : celle mémorisée, sinon celle du premier lancement ; hors navigateur (les tests), 'fr' */
 function detect(): Lang {
   try {

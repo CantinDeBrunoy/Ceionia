@@ -1,7 +1,7 @@
 import type { ShowDirector } from '../shows';
 import { isTyping } from '../core/typing';
 import { armWhy, costText, fleetCap, harbored, shipCost, PER_PORT } from '../sim/fleet';
-import { tr, plural, nplural, getLang, setLang, colon, pct as pctText, PLAYER_LANGS, type Lang, bothOf, bothLangs, decimalSep } from '../i18n';
+import { tr, plural, nplural, getLang, setLang, colon, pct as pctText, PLAYER_LANGS, type Lang, bothOf, bothLangs, decimalSep, suggestIndonesianHere, ID_HINT_KEY } from '../i18n';
 import { ToolController, ToolId, SCULPT_TOOLS, VEG_TOOLS, SINGLE_TOOLS, RoadMode } from '../build/tools';
 import { expBanner } from './expBanner';
 import { type Civ, CIVS, CIV_NAME, CIV_OPEN, CIV_ORIGIN, MAHINA_AGES, currentCiv, mahinaIsNew } from '../civ';
@@ -4473,6 +4473,7 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
         <h2>${DIFF_TEXT.mode(d)}</h2><em>${DIFF_TEXT.blurb[d]}</em>${CHEVRON}</button>`).join('')}</div>
       <div class="mPlay"><button class="mResume" hidden>${playIcon()}<span>${tr('Continuer')}</span></button><button class="mGo">${playIcon()}<span>${tr('Nouvelle partie')}</span>${CIV_OPEN && mahinaIsNew() ? newTag() : ''}</button></div>
       <p class="mSave" hidden></p>
+      ${suggestIndonesianHere() ? ID_HINT : ''}
     </div>
     <button class="mPrivacy" type="button">${tr('Confidentialité')}</button>
     <input type="file" id="mFile" accept="application/json,.json" style="display:none">`;
@@ -4518,6 +4519,12 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
     host.start(map, 'new', seed, d, age, guide, civ);
   };
   $('.mGo', ov).onclick = play;
+  // la proposition de l'indonésien : oui, l'accueil se redessine en indonésien ; non, elle ne revient plus
+  const idHint = ov.querySelector<HTMLElement>('.mIdHint');
+  if (idHint) {
+    $('.mIdYes', idHint).onclick = () => { setLang('id'); ov.remove(); showMenu(root, host, map); };
+    $('.mIdNo', idHint).onclick = () => { try { localStorage.setItem(ID_HINT_KEY, '1'); } catch { /* ignoré */ } idHint.remove(); };
+  }
   $('.mPrivacy', ov).onclick = () => showPrivacy(root);
   ov.querySelectorAll<HTMLButtonElement>('.mMode').forEach((b) => {
     b.onclick = () => select(b.dataset.d as Difficulty);
@@ -4572,6 +4579,13 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
   root.appendChild(ov);
   return ov;
 }
+
+/**
+ * La proposition de l'indonésien à l'accueil (`suggestIndonesian`). Écrite en indonésien quelle que soit la langue du jeu, sans
+ * `tr` : elle s'adresse à qui lit l'indonésien, comme le nom des langues du sélecteur
+ */
+const ID_HINT = `<p class="mIdHint" lang="id"><span class="flag" aria-hidden="true">${LANG_FLAG.id}</span><span>Ceionia tersedia dalam Bahasa Indonesia.</span>`
+  + `<button type="button" class="mIdYes">Main dalam Bahasa Indonesia</button><button type="button" class="mIdNo" aria-label="Tidak, terima kasih" title="Tidak, terima kasih">×</button></p>`;
 
 /** Les images des fenêtres de l'accueil (public/menu/popup/) */
 const POP = './menu/popup/';

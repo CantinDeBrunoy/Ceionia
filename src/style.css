@@ -656,6 +656,13 @@ body.under #selCard, body.photo #selCard { display: none; }
 .mResume[hidden] { display: none; }
 .mSave { margin: -8px 0 0; max-width: 100%; font-size: 15px; font-weight: 600; text-align: center; color: #fdf6e8; text-shadow: 0 1px 6px rgba(20, 25, 50, 0.6); }
 .mSave[hidden] { display: none; }
+/* la proposition de l'indonésien (fuseau horaire de l'Indonésie, aucune langue choisie) : une pastille sous les boutons */
+.mIdHint { margin: -8px 0 0; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px 10px; padding: 7px 8px 7px 14px; border-radius: 99px; background: rgba(44, 60, 110, 0.55); color: #fdf6e8; font-size: 15px; font-weight: 600; box-shadow: 0 4px 14px rgba(20, 30, 70, 0.3); }
+.mIdHint .flag { display: inline-block; width: 24px; height: 16px; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2); }
+.mIdHint .flag svg { display: block; width: 100%; height: 100%; }
+.mIdHint button { min-height: 0; padding: 5px 14px; border-radius: 99px; font-size: 14px; font-weight: 700; }
+.mIdHint .mIdNo { padding: 2px 9px; background: none; border: none; box-shadow: none; color: #fdf6e8; font-size: 20px; line-height: 1; }
+.mIdHint .mIdNo:hover { background: rgba(255, 255, 255, 0.15); }
 .mGear { position: fixed; top: 22px; right: 24px; z-index: 2; width: 62px; height: 62px; padding: 0; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.45); background: rgba(44, 60, 110, 0.38); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #fff; box-shadow: 0 6px 18px rgba(20, 30, 70, 0.3); }
 .mGear:hover { background: rgba(44, 60, 110, 0.55); }
 /* le lien « Confidentialité » de l'accueil, discret, en bas à droite : il ouvre la carte de la mesure d'audience */

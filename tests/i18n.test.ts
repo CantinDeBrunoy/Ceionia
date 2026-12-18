@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { tr, trf, trs, t, registerKeys, plural, nplural, fmt, setLang, getLang, onLangChange, registerDict, i18nMissing, i18nResetMissing, i18nDuplicates, i18nEntries, i18nDicts, colon, pct, decimalSep, textLang, bothLangs, browserLang, firstLang, LANGS, PLAYER_LANGS, INDONESIAN_OPEN } from '../src/i18n';
+import { tr, trf, trs, t, registerKeys, plural, nplural, fmt, setLang, getLang, onLangChange, registerDict, i18nMissing, i18nResetMissing, i18nDuplicates, i18nEntries, i18nDicts, colon, pct, decimalSep, textLang, bothLangs, browserLang, firstLang, suggestIndonesian, LANGS, PLAYER_LANGS, INDONESIAN_OPEN } from '../src/i18n';
 import '../src/i18n/en';
 import '../src/i18n/id';
 
@@ -123,6 +123,16 @@ describe('i18n : l’indonésien et le repli', () => {
     expect(firstLang(['br', 'fr-FR', 'en'])).toBe('fr');
     expect(firstLang([''])).toBe('en');
     expect(firstLang([])).toBe('en');
+  });
+
+  it('l’indonésien proposé à l’accueil : à l’heure de l’Indonésie ou parmi les langues, sans langue choisie ni refus', () => {
+    expect(suggestIndonesian('en', null, 'Asia/Jakarta', ['en-US'], false)).toBe(INDONESIAN_OPEN);
+    expect(suggestIndonesian('en', null, 'Asia/Makassar', ['en'], false)).toBe(INDONESIAN_OPEN);
+    expect(suggestIndonesian('en', null, 'Europe/Paris', ['en-US', 'id'], false)).toBe(INDONESIAN_OPEN);
+    expect(suggestIndonesian('en', null, 'Europe/Paris', ['en-US'], false)).toBe(false);
+    expect(suggestIndonesian('id', null, 'Asia/Jakarta', ['id'], false)).toBe(false);
+    expect(suggestIndonesian('en', 'en', 'Asia/Jakarta', ['en'], false)).toBe(false);
+    expect(suggestIndonesian('en', null, 'Asia/Jakarta', ['en'], true)).toBe(false);
   });
 
   it('les noms des habitants : la liste anglaise en indonésien', async () => {
