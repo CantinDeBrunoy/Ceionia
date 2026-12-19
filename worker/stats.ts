@@ -142,6 +142,11 @@ export interface Report {
   fps: { players: number; sessions: number; seconds: number; light: number }[];
   /** joueurs par tranche de temps de jeu total (`BANDS`), hors ceux sans une minute de jeu (`players.idle`) */
   bands: number[];
+  /**
+   * La page itch.io, depuis le 8 déc. 2026 : les 30 derniers jours UTC (les jours du tableau de bord d'itch.io), du plus
+   * ancien à aujourd'hui, avec ses vues (`itch_views`, null : pas relevées) et les nouveaux joueurs venus d'itch.io ce jour-là
+   */
+  itch: { day: string; views: number | null; players: number }[];
 }
 
 /** les parties depuis la 0.1.0 : ni les versions 0.0.x, ni les builds de travail (« 2026-11-… ») */
@@ -211,7 +216,8 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
   const today = parisDay(now), midnight = parisMidnight(now);
   // (sept jours de calendrier, aujourd'hui compris ; une heure de jeu en plus ou en moins au changement d'heure : sans effet)
   const week = midnight - 6 * 86400, first = dayBefore(today, 29);
-  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd, src, fun, tk, ts, gd, bl, nm, bd, cv, co, fr] = await db.batch([
+  const itchFirst = dayBefore(utcDay(now), 29);
+  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd, src, fun, tk, ts, gd, bl, nm, bd, cv, co, fr, iv, ip] = await db.batch([
     db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(last_at >= ?1), 0) AS today, COALESCE(SUM(last_at >= ?2), 0) AS week,
       COALESCE(SUM(seconds), 0) AS secs, COALESCE(SUM(seconds = 0), 0) AS idle FROM players`).bind(midnight, week),
     db.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(started_at >= ?1), 0) AS today, COALESCE(SUM(seconds), 0) AS secs FROM sessions').bind(midnight),
@@ -257,6 +263,9 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
       UNION ALL SELECT 'v', COALESCE(country, ''), COUNT(*), 0 FROM visits GROUP BY 2`),
     db.prepare(`SELECT CASE ${FPS_BANDS.map((b, i) => `WHEN fps < ${b} THEN ${i}`).join(' ')} ELSE ${FPS_BANDS.length} END AS band, COUNT(DISTINCT player) AS players,
       COUNT(*) AS sessions, COALESCE(SUM(seconds), 0) AS seconds, COALESCE(SUM(gfx = 'light'), 0) AS light FROM sessions WHERE fps IS NOT NULL GROUP BY 1`),
+    db.prepare('SELECT day, views FROM itch_views WHERE day >= ?1').bind(itchFirst),
+    db.prepare(`SELECT date(first_at, 'unixepoch') AS day, COUNT(*) AS players FROM players WHERE source = 'itch' AND first_at >= ?1 GROUP BY 1`)
+      .bind(Date.parse(`${itchFirst}T00:00:00Z`) / 1000),
   ]);
   const one = <T>(r: { results: unknown[] }) => r.results[0] as T;
   const P = one<{ total: number; today: number; week: number; secs: number; idle: number }>(p);
@@ -319,7 +328,44 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
       return { players: x?.players ?? 0, sessions: x?.sessions ?? 0, seconds: x?.seconds ?? 0, light: x?.light ?? 0 };
     }),
     bands: [...BANDS, 0].map((_, i) => one<Record<string, number>>(bd)[`b${i}`]),
+    itch: itchDays(itchFirst, iv.results as { day: string; views: number | null }[], ip.results as { day: string; players: number }[]),
   };
+}
+
+/** Les 30 jours UTC de la page itch.io à partir de `first`, les jours sans relevé à null et sans joueur à zéro */
+function itchDays(first: string, views: { day: string; views: number | null }[], players: { day: string; players: number }[]): Report['itch'] {
+  const v = new Map(views.map((x) => [x.day, x.views])), pl = new Map(players.map((x) => [x.day, x.players]));
+  return Array.from({ length: 30 }, (_, i) => {
+    const day = dayBefore(first, -i);
+    return { day, views: v.get(day) ?? null, players: pl.get(day) ?? 0 };
+  });
+}
+
+/** Le jour UTC d'un instant (secondes) : AAAA-MM-JJ, comme les jours du tableau de bord d'itch.io */
+export const utcDay = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
+
+/** Le total des vues de la page de Ceionia dans la réponse de l'API d'itch.io (`/profile/games`) ; null s'il n'y est pas */
+export function ceioniaViews(body: unknown): number | null {
+  const games = (body as { games?: unknown } | null)?.games;
+  if (!Array.isArray(games)) return null;
+  const all = games as { title?: unknown; url?: unknown; views_count?: unknown }[];
+  const g = all.find((x) => /ceionia/i.test(String(x?.title ?? '')) || /\/ceionia\/?$/i.test(String(x?.url ?? ''))) ?? (all.length === 1 ? all[0] : null);
+  const v = Number(g?.views_count);
+  return g && Number.isFinite(v) && v >= 0 ? Math.floor(v) : null;
+}
+
+/**
+ * Garde le relevé `total` pris à l'instant `now`, juste après minuit UTC : il clôt la veille. Les vues de la veille sont la
+ * différence avec le relevé de la nuit d'avant, seulement s'il existe (après un trou de plusieurs nuits, elles restent
+ * inconnues plutôt que d'être mises sur un seul jour). Un jour recopié à la main garde ses vues
+ */
+export async function recordItchViews(db: D1Database, now: number, total: number): Promise<void> {
+  const day = utcDay(now - 3600);
+  const prev = await db.prepare('SELECT day, total FROM itch_views WHERE total IS NOT NULL AND day < ?1 ORDER BY day DESC LIMIT 1').bind(day)
+    .first<{ day: string; total: number }>();
+  const views = prev && prev.day === dayBefore(day, 1) ? Math.max(0, total - prev.total) : null;
+  await db.prepare(`INSERT INTO itch_views (day, views, total) VALUES (?1, ?2, ?3)
+    ON CONFLICT (day) DO UPDATE SET total = excluded.total, views = COALESCE(excluded.views, itch_views.views)`).bind(day, views, total).run();
 }
 
 /** Les comptes par pays réunis : une ligne par pays, du plus de joueurs au moins (puis pages ouvertes, puis code) ; l'inconnu en dernier */

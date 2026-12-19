@@ -5,7 +5,7 @@
  * Voir docs/mesure-audience.md
  */
 import { creditedSeconds, KEEP_DAYS, MAX_BODY, MAX_NEW_PLAYERS_DAY, MAX_NEW_SESSIONS_DAY, MAX_NEW_VISITS_DAY, parisDay, parisMidnight, parsePing, readBody, tutoRank, type Ping, type Visit } from './ping';
-import { loadReport, purge, setPlayerName } from './stats';
+import { ceioniaViews, loadReport, purge, recordItchViews, setPlayerName } from './stats';
 import { connectedPage, loginPage, noDbPage, reportPage } from './bo';
 import { isLang, TEXTS, type Lang } from './boText';
 import { AUTHOR, authorizeUrl, cookieOf, LANG_COOKIE, setLangCookie, githubAccountId, newSession, newState, readerIds, sessionRole, SESSION_DAYS, setCookie, setStateCookie, STATE_COOKIE, STATE_SECONDS, stateMatches, type GitHubApp, type Role, type Secrets } from './auth';
@@ -33,6 +33,21 @@ export interface Env {
   PING_IP?: RateLimit;
   /** connexions au back-office (/bo/login et /bo/callback), par adresse IP (en mémoire seulement) */
   BO_LOGIN?: RateLimit;
+  /** la clé d'API d'itch.io de l'auteur (secret Wrangler, facultatif) : le relevé des vues de la page du jeu */
+  ITCH_API_KEY?: string;
+}
+
+/** le relevé des vues d'itch.io, juste après minuit UTC (wrangler.jsonc) ; l'autre tâche de la nuit est l'effacement */
+export const ITCH_CRON = '5 0 * * *';
+
+/** Relève le total des vues de la page itch.io et le garde ; faux si l'API ne répond pas ou ne connaît pas le jeu */
+export async function itchSnapshot(db: D1Database, key: string, now: number, get: (url: string, init: RequestInit) => Promise<Response> = (u, i) => fetch(u, i)): Promise<boolean> {
+  const r = await get('https://api.itch.io/profile/games', { headers: { authorization: `Bearer ${key}` } });
+  if (!r.ok) return false;
+  const total = ceioniaViews(await r.json());
+  if (total === null) return false;
+  await recordItchViews(db, now, total);
+  return true;
 }
 
 const nowSec = () => Math.floor(Date.now() / 1000);
@@ -305,8 +320,10 @@ export default {
     // (ne devrait pas arriver : seules ces adresses passent par le Worker)
     return env.ASSETS ? env.ASSETS.fetch(req) : empty(404);
   },
-  /** la tâche planifiée de chaque nuit : efface ce qui a plus de 13 mois */
-  async scheduled(_event: unknown, env: Env): Promise<void> {
-    if (env.DB) await purge(env.DB, nowSec(), KEEP_DAYS);
+  /** les tâches planifiées de chaque nuit : le relevé des vues d'itch.io (`ITCH_CRON`), et l'effacement de ce qui a plus de 13 mois */
+  async scheduled(event: { cron?: string }, env: Env): Promise<void> {
+    if (!env.DB) return;
+    if (event.cron === ITCH_CRON) { if (env.ITCH_API_KEY) await itchSnapshot(env.DB, env.ITCH_API_KEY, nowSec()); return; }
+    await purge(env.DB, nowSec(), KEEP_DAYS);
   },
 };

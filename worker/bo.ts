@@ -62,6 +62,10 @@ section { display: flex; flex-direction: column; gap: 12px; }
 .days a { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-decoration: none; font-size: 10px; color: var(--soft); }
 .days i { display: block; width: 100%; background: var(--bar-l); border-radius: 3px 3px 0 0; min-height: 1px; }
 .days a:hover i { background: var(--bar); } .days a.on i { background: var(--hi); }
+.vdays { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 3px; }
+.vdays span { flex: 1; height: 100%; display: flex; align-items: flex-end; gap: 1px; }
+.vdays i { flex: 1; background: var(--bar-l); border-radius: 3px 3px 0 0; min-height: 1px; } .vdays i.p { background: var(--bar); }
+.vdays i.none { min-height: 6px; background: none; border: 1px dashed var(--line); border-bottom: none; }
 .axis { display: flex; gap: 3px; font-size: 11px; color: var(--soft); margin-left: 20px; } .axis span { flex: 1; text-align: center; white-space: nowrap; overflow: visible; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--soft); }
 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
@@ -373,6 +377,16 @@ ${f.sessions.map(game).join('') || `<div>${F.noGames}</div>`}
 <svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${avgLine}" fill="none" stroke="var(--hi)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div></div>
 <div class="axis">${r.days.map((x, i) => `<span>${i % 5 === 4 || i === r.days.length - 1 ? dayLabel(x.day) : ''}</span>`).join('')}</div>
 <div class="legend"><span><i class="sw" style="background:var(--bar-l)"></i>${A.legendDay}</span><span><i class="ln"></i>${A.legendAvg}</span><span>${A.legendClick}</span></div>`;
+  // ---- la page itch.io : vues et nouveaux joueurs venus d'itch.io, par jour UTC, et le ratio des jours relevés
+  const seen = r.itch.filter((x) => x.views !== null), week = seen.filter((x) => x.day >= r.itch[r.itch.length - 7].day);
+  const sum = (xs: Report['itch'], k: 'views' | 'players') => xs.reduce((s, x) => s + (x[k] ?? 0), 0);
+  const maxItch = Math.max(1, ...r.itch.map((x) => Math.max(x.views ?? 0, x.players)));
+  const itchLine = (xs: Report['itch']) => A.itchRatio(n(sum(xs, 'views')), n(sum(xs, 'players')), pct(sum(xs, 'players'), sum(xs, 'views')));
+  const itchChart = !seen.length ? `<div>${A.itchNone}</div>` : `<div class="lines"><span>${A.itchWeek} : ${itchLine(week)}</span><span>${A.itchAll} : ${itchLine(seen)}</span></div>
+<div class="chart" style="height:150px"><div class="yax"><span>${maxItch}</span><span>${maxItch % 2 ? '' : maxItch / 2}</span><span>0</span></div>
+<div class="plot"><div class="mid"></div><div class="vdays">${r.itch.map((x) => `<span title="${A.itchDay(dayLabel(x.day), x.views === null ? '–' : n(x.views), n(x.players), x.views === null ? '–' : pct(x.players, x.views))}"><i${x.views !== null ? ` style="height:${(x.views / maxItch) * 100}%"` : x.day > seen[0].day ? ' class="none"' : ' style="min-height:0"'}></i><i class="p" style="height:${(x.players / maxItch) * 100}%"></i></span>`).join('')}</div></div></div>
+<div class="axis">${r.itch.map((x, i) => `<span>${i % 5 === 4 || i === r.itch.length - 1 ? dayLabel(x.day) : ''}</span>`).join('')}</div>
+<div class="legend"><span><i class="sw" style="background:var(--bar-l)"></i>${A.itchViews}</span><span><i class="sw" style="background:var(--bar)"></i>${A.itchPlayers}</span></div>`;
   // (une couleur par sorte de source : itch.io, le site, un autre site d'où ils sont venus, inconnue)
   const srcColor = (s: string) => (s === 'itch' ? 'var(--bar)' : s === 'site' ? 'var(--hi)' : s ? 'var(--hi-l)' : 'var(--gray)');
   const srcTotal = r.sources.reduce((s, x) => s + x.players, 0);
@@ -476,6 +490,7 @@ ${b.keys.length ? `<div class="hbars">${b.keys.slice(0, 4).map((k) => condRow(k,
 <tr><td>${A.perPlayer}</td><td class="r">${dur(t.perPlayer.mean)}</td><td class="r">${dur(t.perPlayer.median)}</td></tr>
 <tr><td>${A.perGame}</td><td class="r">${dur(t.perSession.mean)}</td><td class="r">${dur(t.perSession.median)}</td></tr>
 <tr><td>${A.inTotal}</td><td class="r">${dur(t.total)}</td><td></td></tr></tbody></table></div></div></div>
+<div class="c"><h3>${A.itchTitle} <span class="k">${A.itchSub}</span></h3>${itchChart}<div class="k">${A.itchNote}</div></div>
 <div class="c"><h3>${A.whichPeople} <span class="k">${A.whichPeopleNote}</span></h3>${peoples}<div class="k">${A.peopleBoth}</div></div>
 <div class="c"><h3>${A.whichCountry} <span class="k">${A.whichCountryNote}</span></h3>${countries}<div class="k">${A.countryNote}</div></div>
 <div class="c"><h3>${A.smooth} <span class="k">${A.smoothNote}</span></h3>${smooth}<div class="k">${A.smoothEnd}</div></div>

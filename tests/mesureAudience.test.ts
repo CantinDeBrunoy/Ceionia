@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AGE_NAMES, LANGS, cleanExp, COUNT_MAX, creditedSeconds, MAX_BODY, STOCK_MAX, MAX_NEW_PLAYERS_DAY, MAX_NEW_VISITS_DAY, MAX_SECONDS, parisDay, parisMidnight, parsePing, readBody, TUTO_STEPS, tutoRank, type Ping, type Visit } from '../worker/ping';
-import { dayBefore, duration, loadReport, PAGE, purge } from '../worker/stats';
+import { ceioniaViews, dayBefore, duration, loadReport, PAGE, purge, recordItchViews } from '../worker/stats';
 import { condName, countryName, loginPage, MISSION_NAMES, missionName, playerColor, playerName, reportPage, sourceLabel, triesLabel, tutoLabel, villageLabel } from '../worker/bo';
 import { BO_LANGS, TEXTS } from '../worker/boText';
 import { newSession, readerIds, sessionValid, SESSION_DAYS, STATE_SECONDS } from '../worker/auth';
-import { backOffice, countryOf, ping, pingOrigin, recordPing, recordVisit, SOURCE_RE, sourceOf, type Env } from '../worker/index';
+import { backOffice, countryOf, itchSnapshot, ping, pingOrigin, recordPing, recordVisit, SOURCE_RE, sourceOf, type Env } from '../worker/index';
 import type { D1Database, D1Statement, RateLimit } from '../worker/d1';
 import { AGES } from '../src/build/catalog';
 import { LANGS as GAME_LANGS } from '../src/i18n';
@@ -18,7 +18,7 @@ import { MISSIONS } from '../src/sim/missions';
 // ---------- un faux D1 : la vraie base SQLite en mémoire, avec le schéma des migrations ----------
 function fakeD1(): D1Database & { sql: DatabaseSync } {
   const sql = new DatabaseSync(':memory:');
-  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql', '0004_nom_ile.sql', '0005_source.sql', '0006_visites_tutoriel.sql', '0007_partie_guidee.sql', '0008_conditions_manquantes.sql', '0009_noms_joueurs.sql', '0010_village_expeditions.sql', '0011_peuple_joue.sql', '0012_pays.sql', '0013_images_par_seconde.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
+  for (const f of ['0001_mesure_audience.sql', '0002_index_rapport.sql', '0003_temps_par_age.sql', '0004_nom_ile.sql', '0005_source.sql', '0006_visites_tutoriel.sql', '0007_partie_guidee.sql', '0008_conditions_manquantes.sql', '0009_noms_joueurs.sql', '0010_village_expeditions.sql', '0011_peuple_joue.sql', '0012_pays.sql', '0013_images_par_seconde.sql', '0014_vues_itch.sql']) sql.exec(readFileSync(`migrations/${f}`, 'utf8'));
   const stmt = (q: string, v: unknown[] = []): D1Statement & { exec(): unknown[] } => ({
     bind: (...b: unknown[]) => stmt(q, b),
     exec: () => sql.prepare(q).all(...(v as never[])).map((r) => ({ ...r })),
@@ -1005,6 +1005,45 @@ describe('mesure d’audience : le début de partie (visites, tutoriel, conditio
     expect(h).toContain('<th>Revenu</th>');
     expect(h.match(/<td><span class="chip hi">oui, 2 jours<\/span><\/td>/g)?.length).toBe(1);
     expect(h.match(/<td>non<\/td>/g)?.length).toBe(2);
+  });
+  it('les vues d’itch.io : relevées chaque nuit, la différence donne la veille, recopiées gardées, ratio dans le bo', async () => {
+    const db = fakeD1();
+    // (les jours recopiés par la migration : le 8 déc., 30 vues)
+    expect(db.sql.prepare("SELECT views, total FROM itch_views WHERE day = '2026-12-08'").get()).toMatchObject({ views: 30, total: null });
+    expect(ceioniaViews({ games: [{ title: 'Autre', views_count: 3 }, { title: 'Ceionia', url: 'https://cantindebrunoy.itch.io/ceionia', views_count: 2682 }] })).toBe(2682);
+    expect(ceioniaViews({ games: [{ title: 'Autre', views_count: 3 }, { title: 'Encore', views_count: 4 }] })).toBe(null);
+    expect(ceioniaViews({ errors: ['invalid key'] })).toBe(null);
+    const night = (d: number) => Date.UTC(2026, 11, d, 0, 5) / 1000;
+    // le premier relevé (nuit du 19 au 20) : la veille, recopiée ou non, n'a pas de relevé d'avant
+    await recordItchViews(db, night(20), 400);
+    await recordItchViews(db, night(21), 412);
+    // une nuit manquée (le 22) : les vues du 22 restent inconnues, pas toutes mises sur un jour
+    await recordItchViews(db, night(23), 430);
+    await recordItchViews(db, night(24), 437);
+    const rows = Object.fromEntries((db.sql.prepare("SELECT day, views FROM itch_views WHERE day >= '2026-12-19'").all() as { day: string; views: number | null }[]).map((x) => [x.day, x.views]));
+    expect(rows).toEqual({ '2026-12-19': null, '2026-12-20': 12, '2026-12-22': null, '2026-12-23': 7 });
+    // un jour recopié garde ses vues quand un relevé tombe dessus
+    await recordItchViews(db, night(19), 380);
+    expect(db.sql.prepare("SELECT views, total FROM itch_views WHERE day = '2026-12-18'").get()).toMatchObject({ views: 9, total: 380 });
+    // la tâche de la nuit : l'API répond, la clé passe en en-tête
+    let auth = '';
+    const get = async (_u: string, i: RequestInit) => { auth = (i.headers as Record<string, string>).authorization; return new Response(JSON.stringify({ games: [{ title: 'Ceionia', views_count: 450 }] })); };
+    expect(await itchSnapshot(db, 'cle', night(25), get)).toBe(true);
+    expect(auth).toBe('Bearer cle');
+    expect(await itchSnapshot(db, 'cle', night(26), async () => new Response('', { status: 401 }))).toBe(false);
+    // le bo : 2 joueurs d'itch.io le 23 (UTC), le ratio des jours relevés (12 + 7 + 13 vues sur les 7 derniers jours)
+    for (const [p, at] of [[1, Date.UTC(2026, 11, 23, 10)], [2, Date.UTC(2026, 11, 23, 23, 30)], [3, Date.UTC(2026, 11, 24, 0, 30)]]) {
+      await recordPing(db, pingOf({ p: uid(p), s: uid(500 + p), k: 'start', t: 0, r: 'new', a: 0 }), at / 1000, p === 3 ? 'site' : 'itch');
+    }
+    const r = await loadReport(db, Date.UTC(2026, 11, 25, 12) / 1000);
+    expect(r.itch).toHaveLength(30);
+    expect(r.itch.at(-1)?.day).toBe('2026-12-25');
+    expect(r.itch.find((x) => x.day === '2026-12-23')).toEqual({ day: '2026-12-23', views: 7, players: 2 });
+    expect(r.itch.find((x) => x.day === '2026-12-24')).toEqual({ day: '2026-12-24', views: 13, players: 0 });
+    const h = reportPage(r);
+    expect(h).toContain('La page itch.io donne-t-elle envie ?');
+    expect(h).toContain('<b>32</b> vues · <b>2</b> nouveaux joueurs · <b>6 %</b> des vues deviennent un joueur');
+    expect(reportPage({ ...r, itch: r.itch.map((x) => ({ ...x, views: null })) })).toContain('Pas encore de vues relevées');
   });
   it('la partie guidée : rangée en base, hors de l’entonnoir, du tutoriel et de l’âge atteint, comptée à part', async () => {
     const db = fakeD1();

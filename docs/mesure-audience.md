@@ -148,6 +148,9 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   la migration).
 - `0013_images_par_seconde.sql` ajoute à `sessions` : `fps` et `fps_slow` (moyennes des signaux qui portaient `ips` et `lent`),
   `fps_n` (leur nombre, 0 par défaut) et `gfx` (le dernier réglage reçu). NULL : partie d'avant, ou trop courte.
+- `itch_views` (`0014_vues_itch.sql`) : `day` (clé, jour UTC), `views` (les vues de la page itch.io ce jour-là ; NULL : pas
+  relevées), `total` (le total relevé juste après ce jour ; NULL : jour recopié à la main). La migration recopie les jours du
+  8 au 18 déc. 2026 du tableau de bord d'itch.io. Pas de donnée de joueur : la purge n'y touche pas.
 - `0011_peuple_joue.sql` ajoute à `sessions` : `civ` (le peuple joué, `polynesiens` ; NULL : l'Europe, et toutes les parties
   d'avant 0.0.17). La carte de confidentialité le cite (« le peuple joué »).
 
@@ -281,6 +284,14 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   suivi, désactivé, étape) et de l'âge atteint (`PLAYED` et `REACHED_SQL` exigent `guided = 0`). Le joueur y rejoue le
   tutoriel exprès, à côté de son vrai village : les compter fausserait le début de partie. Une ligne sous « Passer ou suivre le tutoriel » dit
   leur nombre, celui des joueurs et leur temps de jeu. Le reste (joueurs, temps de jeu, joueurs par jour) les compte.
+- **La page itch.io donne-t-elle envie ?** (demande du 19 déc. 2026 : le ratio joueurs / vues, `Report.itch`) : sur 30 jours
+  UTC (ceux du tableau de bord d'itch.io), les vues de la page et les nouveaux joueurs venus d'itch.io (`first_at`, source
+  `itch`), puis le ratio des 7 et des 30 derniers jours, sur les seuls jours relevés. Un jour sans relevé après le premier :
+  pointillés. Les vues : itch.io ne donne que le total (`views_count` de `https://api.itch.io/profile/games`, `ceioniaViews`).
+  La tâche planifiée `ITCH_CRON` (`5 0 * * *`, `wrangler.jsonc`) le relève juste après minuit UTC avec le secret
+  `ITCH_API_KEY` (`itchSnapshot`), et `recordItchViews` met la différence avec le relevé de la nuit d'avant sur le jour qui
+  vient de finir. Une nuit manquée laisse ses jours inconnus plutôt que de tout mettre sur un seul. Sans le secret, rien n'est
+  relevé et la carte le dit. Les vues comptent aussi celles de l'auteur et de ses proches.
 - Page sans script, `noindex`, `no-store`, CSP stricte. Sans `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` ou `BO_GITHUB_ID` : 503.
 
 ## Mise en service
@@ -332,6 +343,13 @@ Changer de compte admis : son identifiant dans `BO_GITHUB_ID` de `wrangler.jsonc
 3. Elle ouvre https://ceionia.cantin-roquier.workers.dev/bo et se connecte avec GitHub : « Hanya baca » (« Lecture seule ») en haut, le bo en indonésien tant qu'elle n'a pas choisi le français.
 Retirer un lecteur : reposer le secret sans son identifiant (ou `secret delete BO_READER_IDS`) : sa session ne vaut plus rien.
 En essai local : `BO_READER_IDS=…` dans `.dev.vars`.
+
+### Brancher les vues d'itch.io
+1. Sur itch.io, compte de l'auteur : Settings, API keys, « Generate new API key ».
+2. La poser en secret Wrangler (jamais dans le dépôt) : `npx.cmd wrangler@4.147.0 secret put ITCH_API_KEY --env=""`
+   (wrangler demande la valeur). Le premier relevé a lieu la nuit suivante, à 0 h 05 UTC, les vues du jour d'après la nuit
+   d'après (il faut deux relevés).
+3. Pour retirer la clé : `secret delete ITCH_API_KEY`, et la révoquer sur itch.io.
 
 ## Essai en local
 1. `npx vite build` (le Worker sert `dist`), `.dev.vars` avec `GITHUB_CLIENT_ID=…`, `GITHUB_CLIENT_SECRET=…` et

@@ -25,8 +25,9 @@
   // champ "id"). Le login peut changer de nom, pas l'identifiant. Le secret de l'application GitHub, lui, est un secret Wrangler.
   // Les comptes en lecture seule (sans les noms donnés aux joueurs) : le secret Wrangler BO_READER_IDS, facultatif
   "vars": { "BO_GITHUB_ID": "90508998" },
-  // chaque nuit, l'effacement des données de plus de 13 mois
-  "triggers": { "crons": ["17 3 * * *"] },
+  // chaque nuit, l'effacement des données de plus de 13 mois, et juste après minuit UTC le relevé des vues d'itch.io
+  // (ITCH_CRON de worker/index.ts, avec le secret Wrangler ITCH_API_KEY, facultatif)
+  "triggers": { "crons": ["17 3 * * *", "5 0 * * *"] },
   "env": {
     // Essai en local seulement (`wrangler dev --env essai`), jamais déployé : la même chose, avec une base locale
     "essai": {
