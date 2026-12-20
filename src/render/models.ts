@@ -21,6 +21,7 @@ import type { ModelKit } from './frame';
 import { quarryModel } from './quarry';
 import { sawmillModel } from './sawmill';
 import { apiaryModel } from './apiary';
+import { turbineModel, type TurbineKit } from './turbine';
 import { racetrack } from './racetrack';
 import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
@@ -14277,6 +14278,8 @@ const CIRCUS_KIT: CircusKit = { sway, turn: turning, smoke };
 const ARENA_KIT: ArenaKit = { sway, turn: turning, smoke, swing, fan: animPart };
 /** La carrière (`quarry.ts`) : les aides des modèles hors de ce fichier, et sa version de loin */
 const MAQUETTE_KIT: ModelKit = { ...ARENA_KIT, far: farParts };
+/** L'éolienne (`turbine.ts`) : en plus, la nacelle qui se tourne face au vent et le rotor */
+const TURBINE_KIT: TurbineKit = { ...MAQUETTE_KIT, vane, spin: spinner };
 /** Les aides des modèles des zones des îles (chantier C) : la tête de pont (`models/frontline.ts`) et la concession (`models/concession.ts`) */
 const FRONT_KIT: FrontKit = { sway, turn: turning, smoke, figure };
 const CONCESSION_KIT: ConcessionKit = { ...ARENA_KIT, figure, life: lifeSize };
@@ -14374,7 +14377,8 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   beamOut = null;
   vaneOut = null;
   // un modèle qui sera agrandi dessine ses personnages d'autant plus petits (voir lifeSize)
-  const up = upOf(kind, size);
+  // (l'éolienne façon maquette, dessinée pour 2 × 2, n'est pas agrandie)
+  const up = kind === 'mill' && age >= 4 && size >= 2 ? 1 : upOf(kind, size);
   lifeK = 1 / up;
   // à l'âge futuriste : le modèle dessiné pour lui, sinon celui de l'époque moderne, rehaussé (voir futureExtras)
   const zoned = bell ? (reaversBell(p, age, BELL_KIT), true) : own ? mahinaModel(p, kind, age, o, size, MAHINA_KIT) : zoneModel(p, kind, age, o.v, size);
@@ -14391,7 +14395,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'workshop': workshop(p, age, o); break;
     case 'gather': if (size >= 3) gatherPlaza(p, age, o); else gather(p, age, o); break;
     case 'temple': temple(p, Math.max(1, age)); break;
-    case 'mill': mill(p, Math.max(2, age)); break;
+    case 'mill': if (age >= 4 && size >= 2) turbineModel(p, extras ? 5 : 4, TURBINE_KIT, o.v); else mill(p, Math.max(2, age)); break;
     case 'landmark': landmark(p, Math.max(2, age), o.v); break;
     case 'concord': concord(p, Math.max(2, age)); break;
     case 'triumph': triumph(p, Math.max(2, age)); break;
@@ -14459,7 +14463,8 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'wall': rampartWall(p, age, o.mask ?? 0, DEF_KIT); break;
     case 'gate': rampartGate(p, age, o.mask ?? 0, DEF_KIT); break;
   }
-  if (extras) futureExtras(p, kind, kind === 'forum' && size === 3 ? 2 : size);
+  // (l'éolienne géante a ses néons à elle : pas d'enseigne qui flotterait devant la nacelle)
+  if (extras && !(kind === 'mill' && size >= 2)) futureExtras(p, kind, kind === 'forum' && size === 3 ? 2 : size);
   if (kind === 'school') schoolSignParts(p, age, own && civ === 'polynesiens');
   setTint(null);
   setSkinSwap(null);
