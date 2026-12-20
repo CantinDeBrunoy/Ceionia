@@ -243,7 +243,7 @@ Mesure du 17 déc. 2026 (avis d'un joueur d'itch.io dont le portable ne tenait p
 - **La puce graphique intégrée n'est pas mesurée** : le processeur est bridé, pas la carte graphique. Les lots dessinent en Haute 0 à 22 % de triangles en plus (tuiles gardées en marge du champ), autant ou moins qu'avant en Réduite.
 - La première rotation en Haute garde un long blocage (pire 1 % de 2 à 4), déjà là avant. Cause pas cherchée, sans doute un shader compilé.
 - La même version varie de ±20 % d'une heure à l'autre : toujours alterner les deux versions dans la même série.
-- Le banc : `npx vite build --minify false --outDir <dist>`, puis `node tools/bench/leger.mjs --dist <dist> --q high,low --seconds 20` (`--village petit`, `--throttle`, `--profil`, `--shot`, `--avant "<code>"`). Il revient à la même vue avant chaque qualité : sans cela, la vue dérive après la rotation et les qualités ne se comparent plus.
+- Le banc : `npx vite build --minify false --outDir <dist>`, puis `node tools/bench/leger.mjs --dist <dist> --q high,low --seconds 20` (`--village petit`, `--throttle`, `--profil`, `--shot`, `--avant "<code>"`, et `--village maquette --kind <sorte> --age <âge> --nb <n>` : un bac à sable avec n exemplaires d'un bâtiment serrés autour de la vue, pour mesurer un bâtiment refait façon maquette). Il revient à la même vue avant chaque qualité : sans cela, la vue dérive après la rotation et les qualités ne se comparent plus.
 
 ## La carte graphique qui décroche
 

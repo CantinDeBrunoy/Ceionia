@@ -17,6 +17,8 @@ import { circus, type CircusKit } from './circus';
 import { arena, type ArenaKit } from './arena';
 import { explorersHouse } from './explorers';
 import { cemetery } from './cemetery';
+import type { ModelKit } from './frame';
+import { quarryModel } from './quarry';
 import { racetrack } from './racetrack';
 import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
@@ -179,6 +181,8 @@ export interface Model {
   crowd?: THREE.BufferGeometry | null;
   /** faisceau tournant d'un phare (voir `beacon.ts`) : le cœur de la lanterne, la couleur, la vitesse (tours par seconde) */
   beam?: { pivot: [number, number, number]; color: number; speed: number } | null;
+  /** version simplifiée vue de loin (corps et lumières, même repère), prise par `BuildingView` au-delà de `lodDist` */
+  far?: { body: THREE.BufferGeometry; glow: THREE.BufferGeometry | null } | null;
 }
 
 /**
@@ -187,6 +191,9 @@ export interface Model {
  */
 let sinkOut = 0;
 function sink(h: number) { sinkOut = Math.max(sinkOut, h); }
+/** Pièces de la version de loin du modèle en cours (`Model.far`), si le modèle en dessine une */
+let farOut: Parts | null = null;
+function farParts() { return (farOut ??= new Parts()); }
 
 /**
  * Pièces du modèle en cours qui se balancent : dessinées autour de leur `pivot` (en 0, 0, 0), elles oscillent autour de `axis`
@@ -14373,6 +14380,8 @@ const DEF_KIT: DefKit = { sway, smoke, turn: turning, pipe, roof };
 const CIRCUS_KIT: CircusKit = { sway, turn: turning, smoke };
 /** Les aides dont l'arène (arena.ts) a besoin : en plus, le balancement régulier des coups et la foule animée */
 const ARENA_KIT: ArenaKit = { sway, turn: turning, smoke, swing, fan: animPart };
+/** La carrière (`quarry.ts`) : les aides des modèles hors de ce fichier, et sa version de loin */
+const QUARRY_KIT: ModelKit = { ...ARENA_KIT, far: farParts };
 /** Les aides des modèles des zones des îles (chantier C) : la tête de pont (`models/frontline.ts`) et la concession (`models/concession.ts`) */
 const FRONT_KIT: FrontKit = { sway, turn: turning, smoke, figure };
 const CONCESSION_KIT: ConcessionKit = { ...ARENA_KIT, figure, life: lifeSize };
@@ -14462,6 +14471,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   smokeOut = [];
   attachOut = [];
   sinkOut = 0;
+  farOut = null;
   swayOut = [];
   crowdOut = [];
   mainParts = p;
@@ -14507,7 +14517,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'mine': mine(p, Math.max(2, age)); break;
     case 'observatory': observatory(p); break;
     case 'lumber': lumber(p, age); break;
-    case 'quarry': quarry(p, age); break;
+    case 'quarry': if (age === 0) quarry(p, age); else quarryModel(p, age, QUARRY_KIT, o.v); break;
     case 'barber': barber(p, Math.max(1, age)); break;
     case 'alpine': alpine(p, Math.max(3, age)); break;
     case 'police': police(p, Math.max(1, age)); break;
@@ -14575,11 +14585,15 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   if (vn) m.vane = { pivot: vn.pivot, face: vn.face, whole: false, geo: vn.p.build(false).body };
   const bm = beamOut as { pivot: [number, number, number]; color: number; speed: number } | null;
   if (bm) m.beam = { ...bm, pivot: [...bm.pivot] as [number, number, number] };
+  const fo = farOut as Parts | null;
+  if (fo?.body.length) m.far = fo.build();
+  farOut = null;
   // plus de dalle : tout descend de son épaisseur (à un centimètre près, pour que les pavés ne se confondent pas avec le sol)
   if (sinkOut > 0.01) {
     const d = sinkOut - 0.01;
     m.body.translate(0, -d, 0);
     m.glow?.translate(0, -d, 0);
+    m.far?.body.translate(0, -d, 0); m.far?.glow?.translate(0, -d, 0);
     m.smoke = m.smoke.map((v, i) => (i % 4 === 1 ? v - d : v));
     if (m.rotor) m.rotor.pivot[1] -= d;
     if (m.beam) m.beam.pivot[1] -= d;
@@ -14590,6 +14604,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   if (up !== 1) {
     m.body.scale(up, up, up);
     m.glow?.scale(up, up, up);
+    m.far?.body.scale(up, up, up); m.far?.glow?.scale(up, up, up);
     m.smoke = m.smoke.map((v, i) => (i % 4 === 3 ? v : v * up));
     for (const sw of m.sways ?? []) { sw.geo.scale(up, up, up); sw.glow?.scale(up, up, up); sw.pivot = sw.pivot.map((v) => v * up) as [number, number, number]; }
     // le rotor et la tête face au vent de l'éolienne grandissent avec elle

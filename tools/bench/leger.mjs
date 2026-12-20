@@ -5,11 +5,14 @@
  *   npx vite build --minify false --outDir <dist>     (non minifié : les noms du profil restent lisibles)
  *   node tools/bench/leger.mjs --dist <dist> [--throttle 4] [--q high,low] [--seconds 15] [--tours 1] [--village neuve|petit]
  *                              [--profil] [--shot dossier] [--out rapport.json] [--avant "code"] [--eval fichier.js]
+ *                              [--village maquette --kind quarry --age 2 --nb 36]
  *
  * Chaque qualité se mesure vue fixe puis vue en rotation : images par seconde (moyenne, part sous 50 et sous 30, pire 1 %),
  * puis le détail du script par poste, dans une passe à part. `--profil` ajoute le profil par fonction (vue fixe).
  * `--eval` : sans rien mesurer, évalue ce fichier dans la page à chaque qualité et affiche ce qu'il rend (recensements).
  * `--avant` : du code évalué après chaque réglage de qualité (essayer un allègement sans refaire le build)
+ * `--village maquette` : bac à sable à l'âge `--age`, `--nb` exemplaires de `--kind` serrés autour de la vue, entre des maisons
+ * (pour mesurer un bâtiment refait façon maquette, avant et après)
  */
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync, existsSync, statSync, rmSync } from 'node:fs';
@@ -20,6 +23,7 @@ import { join, extname, resolve, sep } from 'node:path';
 const args = Object.fromEntries(process.argv.slice(2).map((a, i, all) => (a.startsWith('--') ? [a.slice(2), all[i + 1] === undefined || all[i + 1].startsWith('--') ? true : all[i + 1]] : null)).filter(Boolean));
 const dist = resolve(String(args.dist)), throttle = Number(args.throttle ?? 4), seconds = Number(args.seconds ?? 15), tours = Number(args.tours ?? 1);
 const qualities = String(args.q ?? 'high,low').split(','), village = String(args.village ?? 'neuve');
+const mKind = String(args.kind ?? 'quarry'), mAge = Number(args.age ?? 2), mNb = Number(args.nb ?? 36);
 const PORT = Number(args.port ?? 5351), chrome = args.chrome ?? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.webm': 'video/webm', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 const srv = createServer((req, res) => {
@@ -39,7 +43,7 @@ const BOOT = `(() => {
   let s = 2026; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   localStorage.setItem('village-lowpoly:v1:settings', JSON.stringify({ noIntro: true, quality: 'high' }));
   localStorage.setItem('ceionia.audience', JSON.stringify({ off: true }));
-  sessionStorage.setItem('village-lowpoly:autostart', '3|fresh|normal|0');
+  sessionStorage.setItem('village-lowpoly:autostart', '${village === 'maquette' ? `3|fresh|sandbox|${mAge}` : '3|fresh|normal|0'}');
 })();`;
 
 const port = 9400 + Math.floor(Math.random() * 400), profile = mkdtempSync(join(tmpdir(), 'ceionia-leger-'));
@@ -89,6 +93,16 @@ await ev(`(() => {
     g.sim.pop = 12;
     return put;
   };
+  // le village de mesure d'un bâtiment refait : nb exemplaires serrés autour de la vue, une maison sur trois cases libres
+  X.maquette = (kind, nb) => {
+    const w = g.world, t = g.cam.target, cx = Math.floor(t.x), cz = Math.floor(t.z);
+    let n = 0, h = 0;
+    for (let r = 1; r < 40 && n < nb; r++) for (let a = 0; a < 8 * r && n < nb; a++) {
+      const x = cx + Math.round(Math.cos(a * Math.PI / (4 * r)) * r), z = cz + Math.round(Math.sin(a * Math.PI / (4 * r)) * r);
+      if (w.canPlace(kind, x, z) === null) { if ((x + z) % 3 === 0) { if (w.canPlace('house', x, z) === null) { w.place('house', x, z, 0, true, 0, false); h++; } } else { w.place(kind, x, z, 0, true, 0, false); n++; } }
+    }
+    return { [kind]: n, house: h };
+  };
   // les images pendant s secondes : durée entre deux images
   X.images = (s) => new Promise((res) => {
     const d = []; let last = 0, t0 = 0;
@@ -118,7 +132,7 @@ await ev(`(() => {
 })()`);
 
 const info = await ev(`(() => { const gl = document.getElementById('view').getContext('webgl2'), d = gl.getExtension('WEBGL_debug_renderer_info'); return { gpu: gl.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : gl.RENDERER), N: Math.round(Math.sqrt(__game.world.occ.length)), seed: __game.world.seed, dist: __game.cam.dist }; })()`);
-const built = village === 'petit' ? await ev('__bench.setup({ buildings: 25, pop: 40, age: 0 })') : await ev('__x.start()');
+const built = village === 'petit' ? await ev('__bench.setup({ buildings: 25, pop: 40, age: 0 })') : village === 'maquette' ? await ev(`__x.maquette('${mKind}', ${mNb})`) : await ev('__x.start()');
 console.log(JSON.stringify(info), JSON.stringify(built));
 // le monde se pose (routes, végétation, habitants) avant de brider
 await ev('(async () => { await __bench.frames(600); __x.clear(); try { __game.tutorial?.stop(); } catch {} await __bench.frames(60); })()');

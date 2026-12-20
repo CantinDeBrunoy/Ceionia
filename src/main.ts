@@ -4185,6 +4185,7 @@ class Game implements UIHost {
     this.sentinelView.detail = p.faunaDetail;
     for (const v of this.postWalkViews) v.detail = p.faunaDetail;
     this.veg.lodDist = p.vegLod;
+    this.buildings.lodDist = p.vegLod;
     this.blightView.density = p.density;
     this.blightView.mist = p.mist;
     this.nightSky.density = p.density;

@@ -1,0 +1,29 @@
+import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { getModel } from '../src/render/models';
+import type { KindId } from '../src/build/catalog';
+
+/**
+ * Les bâtiments refaits façon maquette (chantier du 20 déc. 2026) : plus riches que le plafond d'une case (3 000 triangles),
+ * ils ont une version de loin (`Model.far`), dix fois plus légère, que le jeu prend au-delà de la distance des détails
+ */
+const tris = (g: THREE.BufferGeometry | null | undefined) => (g ? g.attributes.position.count / 3 : 0);
+const MAQUETTE: [KindId, number[], number][] = [['quarry', [1, 2, 3, 4, 5], 1]];
+
+describe('bâtiments façon maquette', () => {
+  for (const [kind, ages, size] of MAQUETTE)
+    it(`${kind} : sous 6 500 triangles de près, une version de loin légère, sur sa parcelle`, () => {
+      for (const age of ages)
+        for (let v = 0; v < 3; v++) {
+          const m = getModel(kind, age, { v, L: false, R: false, F: true });
+          const near = tris(m.body) + tris(m.glow) + tris(m.crowd) + (m.sways ?? []).reduce((s, w) => s + tris(w.geo) + tris(w.glow), 0);
+          const label = `${kind} à l’âge ${age}, variante ${v}`;
+          expect(near, label).toBeLessThan(6500);
+          expect(m.far, label).toBeTruthy();
+          const far = tris(m.far!.body) + tris(m.far!.glow);
+          expect(far, label).toBeLessThan(Math.min(1500, near / 4));
+          const p = m.far!.body.attributes.position;
+          for (let i = 0; i < p.count; i++) expect(Math.max(Math.abs(p.getX(i)), Math.abs(p.getZ(i))), label).toBeLessThan(size / 2 + 0.02);
+        }
+    });
+});

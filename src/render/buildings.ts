@@ -65,6 +65,8 @@ interface Entry {
   inst: number;
   shown: THREE.BufferGeometry | null;
   moved: boolean;
+  /** modèle à deux versions (`Model.far`) : le corps de près, celui de loin, et celui qui est affiché */
+  lod?: { near: THREE.BufferGeometry; far: THREE.BufferGeometry; isFar: boolean } | null;
 }
 
 /** Place d'un maillage dans un lot : son instance (-1 : hors du lot) et la géométrie qu'elle y montre */
@@ -156,11 +158,20 @@ const easeOutBack =(t: number) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + 
 
 /** Distance (cases, plus deux fois celle de la vue) au-delà de laquelle les pièces qui flottent au vent ne sont plus animées */
 const SWAY_FAR = 60;
+/**
+ * Un modèle qui a une version de loin (`Model.far`) la prend quand la caméra est à plus de `lodDist` × `LOD_K` cases de
+ * lui (à la vue habituelle, 34 cases, la Haute garde le détail sur une trentaine de cases autour du centre, la Réduite
+ * prend partout la version de loin) (`lodDist` : la distance des arbres détaillés du réglage graphique, 48 en Haute, 32 en Réduite)
+ */
+const LOD_K = 1;
 
 export class BuildingView implements WorldListener {
   group = new THREE.Group();
   entries = new Map<number, Entry>();
   private evoTimer = 0;
+  private lodT = 0;
+  /** distance des détails (la même que celle des arbres détaillés, posée par `Game.applyQuality`) */
+  lodDist = 48;
   private q = new THREE.Quaternion();
   onPlaced: ((b: Building) => void) | null = null;
   /** les bâtiments dessinés sans leurs personnages du milieu, le temps d'un spectacle (le tournoi de l'arène, voir shows.ts) */
@@ -303,6 +314,8 @@ export class BuildingView implements WorldListener {
       e.key = key;
       this.undrape(e);
       this.show(e, bodyG, !!lit);
+      const farLit = lit && m.far ? litOf(m.far.body, m.far.glow) : null;
+      e.lod = farLit ? { near: bodyG, far: farLit, isFar: false } : null;
       e.smoke = m.smoke;
       if (glowG) {
         if (!e.glow) { e.glow = new THREE.Mesh(glowG, mats.glow); e.glow.castShadow = false; e.group.add(e.glow); }
@@ -527,6 +540,18 @@ export class BuildingView implements WorldListener {
       for (const sw of e.sways) {
         sw.mesh.quaternion.setFromAxisAngle(sw.axis, sw.spin ? this.swayT * sw.spin * 6.28 + sw.phase : (Math.sin(this.swayT * sw.freq * 6.28 + sw.phase) + (sw.steady ? 0 : Math.sin(this.swayT * sw.freq * 11.3 + sw.phase * 2) * 0.3)) * sw.amp * (sw.steady ? 1 : gust));
         if (sw.inst >= 0) { sw.mesh.updateWorldMatrix(true, false); this.swayBatch.setMatrix(sw.inst, sw.mesh.matrixWorld); }
+      }
+    }
+    // de loin, la version simple des modèles qui en ont une (quatre fois par seconde suffit)
+    this.lodT -= dt;
+    if (view && this.lodT <= 0) {
+      this.lodT = 0.25;
+      const lim = (this.lodDist * LOD_K) ** 2 - view.dist * view.dist;
+      for (const e of this.entries.values()) {
+        const l = e.lod;
+        if (!l || e.draped || e.anim) continue;
+        const s = sizeOf(e.b) / 2, dx = e.b.x + s - view.x, dz = e.b.z + s - view.z, far = dx * dx + dz * dz > lim;
+        if (far !== l.isFar) { l.isFar = far; this.show(e, far ? l.far : l.near, true); }
       }
     }
     // les ailes et les pales tournent, chaque moulin à son rythme (les éoliennes plus vite quand le vent forcit) ; les

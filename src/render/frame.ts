@@ -16,6 +16,8 @@ export interface ModelKit {
   smoke: (x: number, y: number, z: number, kind: number) => void;
   swing?: (pivot: V3, axis: V3, amp: number, freq: number) => Parts;
   fan?: (draw: (q: Parts) => void, pivot: V3, axis: V3, amp: number, freq: number, phase: number, bounce?: number) => void;
+  /** Facultatif : les pièces de la version simplifiée du modèle, vue de loin (`Model.far`) */
+  far?: () => Parts;
 }
 
 export const PI = Math.PI;
