@@ -20,6 +20,7 @@ import { cemetery } from './cemetery';
 import type { ModelKit } from './frame';
 import { quarryModel } from './quarry';
 import { sawmillModel } from './sawmill';
+import { apiaryModel } from './apiary';
 import { racetrack } from './racetrack';
 import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
@@ -5833,7 +5834,8 @@ function boxHive(p: Parts, x: number, z: number, body: number, ry = 0) {
   p.box(0.1, 0.008, 0.03, lx, 0.052, lz, C.wood, ry);
 }
 
-/** Rucher (1 × 1) : des ruches dans un pré fleuri, et leurs abeilles qui tournent autour */
+/** Rucher (1 × 1) de la Préhistoire et des âges modernes : des ruches dans un pré fleuri, et leurs abeilles qui tournent autour.
+ * L'Antiquité, le Moyen Âge et l'âge industriel sont façon maquette (apiary.ts) */
 function apiary(p: Parts, age: number) {
   const grass = age === 0 ? 0x9cb86a : 0x8cbf6c, FL = [0xf2e27a, 0xffffff, 0xd88ab8, 0xb9a6e6, 0xf29a6a];
   // aux premiers âges, pas de disque d'herbe : les fleurs poussent dans le pré, entre fougères et taches de terre
@@ -5867,41 +5869,6 @@ function apiary(p: Parts, age: number) {
     for (const [x, z, r] of [[-0.34, 0.27, 0.3], [-0.29, 0.3, -0.4], [-0.33, 0.31, 1.2]]) p.add(new THREE.BoxGeometry(0.05, 0.012, 0.035), x, 0.034, z, 0xe8b040, r);
     for (let k = 0; k < 4; k++) p.sphere(0.006, -0.36 + k * 0.025, 0.044, 0.28, 0xf2c860);
     branchFence(p, -0.32, -0.38, 0.36, -0.36, 631, 0.11);
-  } else if (age === 1) {
-    // ruches d'argile couchées en pyramide sur un banc de terre, sous un auvent de roseaux
-    p.box(0.62, 0.08, 0.24, 0, 0.012, -0.2, 0xc9a77c);
-    for (const [x, y] of [[-0.11, 0.142], [0, 0.142], [0.11, 0.142], [-0.055, 0.236], [0.055, 0.236], [0, 0.33]]) {
-      p.add(new THREE.CylinderGeometry(0.048, 0.048, 0.22, 9).rotateX(Math.PI / 2), x, y, -0.2, C.terracotta);
-      p.add(new THREE.CylinderGeometry(0.042, 0.042, 0.012, 9).rotateX(Math.PI / 2), x, y, -0.085, dark(C.terracotta, 0.78));
-      p.box(0.016, 0.012, 0.006, x, y - 0.02, -0.078, 0x2a2018);
-    }
-    for (const x of [-0.3, 0.3]) for (const z of [-0.34, -0.04]) p.box(0.022, z < -0.2 ? 0.48 : 0.42, 0.022, x, 0, z, C.wood);
-    p.add(new THREE.BoxGeometry(0.7, 0.025, 0.4), 0, 0.44, -0.19, C.thatch, 0, false, 0, 0.15);
-    for (let k = 0; k < 7; k++) p.add(new THREE.BoxGeometry(0.7, 0.008, 0.014).translate(0, 0.016, -0.17 + k * 0.055), 0, 0.44, -0.19, dark(C.thatch, k % 2 ? 0.86 : 0.94), 0, false, 0, 0.15);
-    attach(['a_amphora'], 0, 0.07, 0.3, 0.18); attach(['a_pot'], 0, 0.06, 0.2, 0.26, 0.6);
-    bees(0, 0.24, -0.05);
-  } else if (age === 2) {
-    // paniers de paille sur leur banc, à l'abri d'un auvent de chaume adossé à une palissade
-    p.box(0.66, 0.36, 0.02, 0, 0.012, -0.34, C.wood);
-    for (let u = -0.3; u < 0.33; u += 0.06) p.box(0.012, 0.36, 0.006, u, 0.012, -0.328, dark(C.wood, 0.85));
-    p.add(new THREE.BoxGeometry(0.74, 0.03, 0.16), 0, 0.36, -0.29, C.thatch, 0, false, 0, 0.35);
-    for (let k = 0; k < 4; k++) p.add(new THREE.BoxGeometry(0.74, 0.008, 0.012), 0, 0.38 - k * 0.018, -0.34 + k * 0.04, dark(C.thatch, 0.82), 0, false, 0, 0.35);
-    for (const x of [-0.33, 0.33]) p.box(0.022, 0.38, 0.03, x, 0.012, -0.32, C.darkwood);
-    p.box(0.62, 0.02, 0.16, 0, 0.11, -0.2, C.wood);
-    for (const x of [-0.27, 0.27]) p.box(0.02, 0.1, 0.12, x, 0.012, -0.2, C.darkwood);
-    for (const x of [-0.21, -0.07, 0.07, 0.21]) skep(p, x, 0.13, -0.2);
-    for (const [x, z] of [[-0.3, 0.22], [-0.2, 0.3], [0.32, 0.2]]) p.sphere(0.05, x, 0.05, z, C.lav, 0, 0.8);
-    p.box(0.12, 0.06, 0.08, 0.18, 0.012, 0.22, C.wood); for (const d of [-0.03, 0.03]) p.cyl(0.018, 0.016, 0.035, 7, 0.18 + d, 0.072, 0.22, C.gold);
-    bees(0, 0.22, -0.04);
-  } else if (age === 3) {
-    // ruches à cadres blanches en rang, enfumoir sur son tabouret, tournesols contre la clôture
-    for (const x of [-0.27, 0, 0.27]) boxHive(p, x, -0.12, C.white);
-    for (let i = 0; i < 9; i++) p.box(0.022, 0.16, 0.022, -0.4 + i * 0.1, 0.012, -0.4, C.white);
-    p.box(0.84, 0.018, 0.014, 0, 0.12, -0.4, C.white);
-    for (const x of [-0.32, -0.18, 0.2, 0.34]) { p.box(0.01, 0.3, 0.01, x, 0.012, -0.34, 0x6a9a4a); p.cyl(0.035, 0.035, 0.012, 9, x, 0.31, -0.33, 0xf2c84b); p.cyl(0.016, 0.016, 0.014, 7, x, 0.312, -0.326, 0x6a4a2e); }
-    p.cyl(0.035, 0.035, 0.07, 6, 0.22, 0.012, 0.22, C.darkwood); p.cyl(0.022, 0.022, 0.06, 8, 0.22, 0.082, 0.22, C.metal); p.cone(0.022, 0.03, 8, 0.22, 0.142, 0.22, C.metal);
-    smoke(0.22, 0.18, 0.22, 0);
-    bees(0, 0.24, -0.1);
   } else {
     // ruches de toutes les couleurs dans la prairie, petite miellerie au bardage de bois et son enseigne
     [[-0.28, 0.06, 0xf2c84b, 0.3], [-0.06, 0.16, 0x8cc4e8, 0.1], [0.16, 0.2, 0x9fd8b8, -0.1], [0.32, 0.06, 0xf0a8b8, -0.3]].forEach(([x, z, c, r]) => boxHive(p, x, z, c, r));
@@ -14439,7 +14406,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'school': school(p, age); break;
     case 'fire': firehouse(p, age, o.v); break;
     case 'stable': stable(p, Math.max(1, age)); break;
-    case 'apiary': apiary(p, age); break;
+    case 'apiary': if (age >= 1 && age <= 3) apiaryModel(p, age, MAQUETTE_KIT, o.v); else apiary(p, age); break;
     case 'baths': baths(p, Math.max(1, age)); break;
     case 'tavern': tavern(p, Math.max(2, age), o); break;
     case 'mine': mine(p, Math.max(2, age)); break;
