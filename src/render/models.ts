@@ -22,6 +22,7 @@ import { quarryModel } from './quarry';
 import { sawmillModel } from './sawmill';
 import { apiaryModel } from './apiary';
 import { turbineModel, type TurbineKit } from './turbine';
+import { mineModel } from './mine';
 import { racetrack } from './racetrack';
 import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
@@ -6212,8 +6213,9 @@ function tavern(p: Parts, age: number, o: ModelOpts) {
 }
 
 /**
- * Mine (2 × 2) : l'entrée de KayKit dans sa butte, rails, wagonnet de minerai et tas de pierres ; chevalement d'acier dont
- * les molettes tournent, salle des machines et terril ; carrière moderne : tapis roulant, concasseur, tas de gravier, engins
+ * Mine (2 × 2) du Moyen Âge et de l'âge moderne : l'entrée de KayKit dans sa butte, rails, wagonnet de minerai et tas de
+ * pierres ; carrière moderne : tapis roulant, concasseur, tas de gravier, engins. La mine de charbon (âge industriel) et la
+ * mine robotisée (futur) sont façon maquette (mine.ts)
  */
 function mine(p: Parts, age: number) {
   const ore = (x: number, y: number, z: number, s = 1) => {
@@ -6291,38 +6293,6 @@ function mine(p: Parts, age: number) {
       p.box(0.16, 0.04, 0.06, -0.16, 0.012, 0.8, C.darkwood); waterRect(p, -0.16, 0.054, 0.8, 0.14, 0.045, 0);
       p.cyl(0.04, 0.04, 0.09, 8, 0.42, 0.012, -0.08, 0x9a6a44); for (const y of [0.03, 0.07]) p.cyl(0.042, 0.042, 0.008, 8, 0.42, y, -0.08, 0x6f5640);
     }
-  } else if (age === 3) {
-    p.box(1.84, 0.012, 1.84, 0, 0, 0, 0x8a8478);
-    // chevalement : quatre montants d'acier entretoisés, plateforme, deux molettes qui tournent
-    const hx = -0.3, hz = 0.0, top = 1.02;
-    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.add(new THREE.BoxGeometry(0.03, top, 0.03).translate(0, top / 2, 0), hx + sx * 0.14, 0.012, hz + sz * 0.14, 0x4a5560, 0, false, -sx * 0.05, sz * 0.05);
-    for (let y = 0.2; y < top; y += 0.2) for (const s of [-1, 1]) { p.box(0.28, 0.016, 0.016, hx, y, hz + s * 0.14 * (1 - y / 3), 0x4a5560); p.box(0.016, 0.016, 0.28, hx + s * 0.14 * (1 - y / 3), y, hz, 0x4a5560); }
-    for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.02, 0.6, 0.02), hx + s * 0.1, 0.5, hz + 0.3, 0x4a5560, 0, false, 0, -0.6);
-    p.box(0.3, 0.025, 0.3, hx, top, hz, 0x3c4650);
-    const w = spinner([hx, top + 0.11, hz], [1, 0, 0], 1.6);
-    for (const dx of [-0.06, 0.06]) {
-      w.add(new THREE.TorusGeometry(0.1, 0.012, 4, 16).rotateY(Math.PI / 2), dx, 0, 0, 0xc84a3e);
-      for (let k = 0; k < 4; k++) w.add(new THREE.BoxGeometry(0.008, 0.2, 0.012).rotateX((k * Math.PI) / 4), dx, 0, 0, 0xc84a3e);
-    }
-    w.add(new THREE.CylinderGeometry(0.015, 0.015, 0.16, 6).rotateZ(Math.PI / 2), 0, 0, 0, C.metal);
-    for (const s of [-1, 1]) p.box(0.02, 0.12, 0.02, hx + s * 0.1, top, hz, 0x3c4650);
-    p.box(0.2, 0.2, 0.2, hx, 0.012, hz, 0x5a4a40);
-    // salle des machines de brique, haute cheminée qui fume, câbles vers les molettes
-    const brick = 0xa85e50;
-    p.box(0.6, 0.38, 0.4, 0.42, 0.012, -0.5, brick);
-    stones(p, 0.42, -0.3, 0.6, 0.012, 0.39, 0, dark(brick, 0.86), 0.45, 95);
-    roof(p, 0.42, 0.39, -0.5, { w: 0.6, d: 0.4, h: 0.14, color: C.slate, wall: brick, courses: true });
-    windows(p, [0.27, 0.57], 0.12, -0.29, 0.08, 0.14, C.cream);
-    p.cyl(0.05, 0.065, 1.0, 8, 0.72, 0.012, -0.72, brick); smoke(0.72, 1.04, -0.72, 2);
-    for (const dx of [-0.06, 0.06]) {
-      const a = new THREE.Vector3(0.3 + dx, 0.4, -0.32), b = new THREE.Vector3(hx + dx, top + 0.11, hz + 0.1), d = b.clone().sub(a), L = d.length();
-      p.add(new THREE.CylinderGeometry(0.004, 0.004, L, 4).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())), (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, 0x2a2a2a);
-    }
-    // terril strié, wagonnets, rails
-    p.cone(0.36, 0.44, 8, 0.5, 0.012, 0.48, 0x3a3634);
-    for (const [y, r] of [[0.1, 0.285], [0.22, 0.19]]) p.cyl(r - 0.03, r + 0.005, 0.03, 8, 0.5, y, 0.48, 0x4a4440);
-    track(-0.3, 0.18, -0.3, 0.86); cart(-0.3, 0.5, Math.PI / 2); cart(-0.3, 0.72, Math.PI / 2);
-    for (const [x, z] of [[-0.75, -0.5], [0.0, 0.84]]) { p.cyl(0.012, 0.016, 0.42, 6, x, 0.012, z, 0x3c4a44); p.box(0.05, 0.06, 0.05, x, 0.43, z, 0xffe2a0, 0, true); }
   } else {
     p.box(1.84, 0.012, 1.84, 0, 0, 0, 0xb8b0a0);
     // carrière : gradins de roche taillée au fond, concasseur, tapis roulant vers le tas de gravier, pelleteuse et camion
@@ -14413,7 +14383,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'apiary': if (age >= 1 && age <= 3) apiaryModel(p, age, MAQUETTE_KIT, o.v); else apiary(p, age); break;
     case 'baths': baths(p, Math.max(1, age)); break;
     case 'tavern': tavern(p, Math.max(2, age), o); break;
-    case 'mine': mine(p, Math.max(2, age)); break;
+    case 'mine': if (age === 3 || extras) mineModel(p, extras ? 5 : 3, MAQUETTE_KIT, o.v); else mine(p, Math.max(2, age)); break;
     case 'observatory': observatory(p); break;
     case 'lumber': if (age >= 1 && age <= 3) sawmillModel(p, age, MAQUETTE_KIT, o.v); else lumber(p, age); break;
     case 'quarry': if (age === 0) quarry(p, age); else quarryModel(p, age, MAQUETTE_KIT, o.v); break;
@@ -14463,8 +14433,8 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'wall': rampartWall(p, age, o.mask ?? 0, DEF_KIT); break;
     case 'gate': rampartGate(p, age, o.mask ?? 0, DEF_KIT); break;
   }
-  // (l'éolienne géante a ses néons à elle : pas d'enseigne qui flotterait devant la nacelle)
-  if (extras && !(kind === 'mill' && size >= 2)) futureExtras(p, kind, kind === 'forum' && size === 3 ? 2 : size);
+  // (l'éolienne géante et la mine robotisée ont leurs néons à elles : pas d'enseigne qui flotterait devant la nacelle)
+  if (extras && !(kind === 'mill' && size >= 2) && kind !== 'mine') futureExtras(p, kind, kind === 'forum' && size === 3 ? 2 : size);
   if (kind === 'school') schoolSignParts(p, age, own && civ === 'polynesiens');
   setTint(null);
   setSkinSwap(null);

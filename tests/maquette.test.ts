@@ -8,7 +8,7 @@ import type { KindId } from '../src/build/catalog';
  * ils ont une version de loin (`Model.far`), dix fois plus légère, que le jeu prend au-delà de la distance des détails
  */
 const tris = (g: THREE.BufferGeometry | null | undefined) => (g ? g.attributes.position.count / 3 : 0);
-const MAQUETTE: [KindId, number[], number][] = [['quarry', [1, 2, 3, 4, 5], 1], ['lumber', [1, 2, 3], 1], ['apiary', [1, 2, 3], 1], ['mill', [4, 5], 2]];
+const MAQUETTE: [KindId, number[], number][] = [['quarry', [1, 2, 3, 4, 5], 1], ['lumber', [1, 2, 3], 1], ['apiary', [1, 2, 3], 1], ['mill', [4, 5], 2], ['mine', [3, 5], 2]];
 
 describe('bâtiments façon maquette', () => {
   for (const [kind, ages, size] of MAQUETTE)
