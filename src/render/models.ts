@@ -19,6 +19,7 @@ import { explorersHouse } from './explorers';
 import { cemetery } from './cemetery';
 import type { ModelKit } from './frame';
 import { quarryModel } from './quarry';
+import { sawmillModel } from './sawmill';
 import { racetrack } from './racetrack';
 import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
@@ -6415,8 +6416,8 @@ function logPile(p: Parts, x: number, z: number, n: number, len: number, ry = 0)
 }
 
 /**
- * Bûcherons (en forêt) : abri de rondins et billot à la Préhistoire, camp et cabane de planches, scierie à colombages et
- * sa grande scie, scierie à vapeur de brique qui fume, scierie mécanique au toit de tôle ; toujours des grumes et du bois débité
+ * Bûcherons (en forêt) : abri de rondins et billot à la Préhistoire, scierie mécanique au toit de tôle à l'âge moderne ; toujours
+ * des grumes et du bois débité. Les âges 1 à 3 sont façon maquette (`sawmill.ts`)
  */
 function lumber(p: Parts, age: number) {
   // aux premiers âges, pas de disque d'herbe : les copeaux tombent dans le pré, entre souches, fougères et terre battue
@@ -6432,7 +6433,6 @@ function lumber(p: Parts, age: number) {
     // appentis de rondins couvert de branchages (puis de planches), grumes, fagots
     for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.02, 0.022, 0.42, 6).translate(0, 0.21, 0), s * 0.2, 0.012, -0.24, C.darkwood, 0, false, 0, -0.35);
     p.add(new THREE.BoxGeometry(0.5, 0.02, 0.32), 0, 0.3, -0.18, age === 0 ? 0x6f8a4a : C.wood, 0, false, 0, -0.75);
-    if (age === 1) for (let k = 0; k < 6; k++) p.add(new THREE.BoxGeometry(0.5, 0.006, 0.05).translate(0, 0.012, -0.12 + k * 0.05), 0, 0.3, -0.18, dark(C.wood, k % 2 ? 0.85 : 1), 0, false, 0, -0.75);
     logPile(p, -0.08, -0.22, 3, 0.36);
     for (let k = 0; k < 3; k++) p.add(new THREE.CylinderGeometry(0.03, 0.03, 0.14, 6).rotateZ(Math.PI / 2), -0.3, 0.04 + k * 0.035, 0.05 + (k % 2) * 0.03, 0x8a6a3a, 0.5);
     if (age === 0) {
@@ -6449,33 +6449,6 @@ function lumber(p: Parts, age: number) {
       for (let k = 0; k < 8; k++) p.box(0.014, 0.004, 0.008, 0.12 + Math.cos(k * 2.2) * 0.07, 0.013, 0.28 + Math.sin(k * 2.2) * 0.07, 0xd8b88a, k);
       campGround(p, 634, [[-0.12, -0.22, 0.2], [0.12, -0.22, 0.2], [0.3, 0.3, 0.07], [-0.34, 0.28, 0.07], [0.36, -0.06, 0.07], [0.12, 0.3, 0.1], [-0.3, 0.08, 0.1], [0.12, 0.1, 0.13], [-0.15, 0.17, 0.08]], [0, 0.0], 0.44, 0);
     }
-  } else if (age === 2) {
-    // scierie à colombages : grande scie de long sur son chevalet, planches empilées
-    p.box(0.46, 0.26, 0.28, -0.1, 0.012, -0.24, C.cream);
-    timbers(p, -0.1, -0.1, 0.46, 0.012, 0.272, 0, 5, (i) => i % 2 === 1);
-    roof(p, -0.1, 0.272, -0.24, { w: 0.46, d: 0.28, h: 0.16, color: 0x8a5a44, wall: C.cream, courses: true });
-    p.box(0.1, 0.16, 0.012, -0.1, 0.012, -0.096, C.darkwood);
-    for (const s of [-1, 1]) p.box(0.02, 0.14, 0.02, 0.22 + s * 0.08, 0.012, 0.08, C.darkwood);
-    p.box(0.2, 0.025, 0.06, 0.22, 0.15, 0.08, C.wood);
-    p.box(0.006, 0.18, 0.05, 0.22, 0.12, 0.08, C.metal);
-    for (let k = 0; k < 4; k++) p.box(0.26, 0.014, 0.08, -0.2, 0.012 + k * 0.016, 0.12, dark(0xd8b88a, k % 2 ? 0.9 : 1), 0.1);
-    logPile(p, 0.26, -0.22, 3, 0.3, Math.PI / 2);
-    // le dos de la scierie : pans de bois, fenêtres à volets, descentes d'eau
-    timbers(p, -0.1, -0.384, 0.46, 0.012, 0.272, Math.PI, 2, () => false);
-    dressBack(p, 2, -0.1, -0.24, 0.46, 0.28, 0.012, 0.272, 83, -1, 0.5);
-  } else if (age === 3) {
-    // scierie à vapeur : halle de brique, cheminée qui fume, scie circulaire, rail de chariot
-    p.box(0.48, 0.28, 0.3, -0.08, 0.012, -0.22, C.brick);
-    stones(p, -0.08, -0.07, 0.48, 0.012, 0.29, 0, dark(C.brick, 0.86), 0.45, 401);
-    roof(p, -0.08, 0.292, -0.22, { w: 0.48, d: 0.3, h: 0.14, color: C.slate, wall: C.brick, courses: true });
-    dressBack(p, 3, -0.08, -0.22, 0.48, 0.3, 0.012, 0.292, 72, 2, 0.5);
-    windows(p, [-0.22, 0.06], 0.1, -0.065, 0.07, 0.08, C.cream);
-    p.box(0.12, 0.17, 0.012, -0.08, 0.012, -0.066, 0x3f5a4a);
-    p.cyl(0.035, 0.045, 0.5, 8, 0.12, 0.3, -0.3, C.darkbrick); smoke(0.12, 0.84, -0.3, 2);
-    p.box(0.26, 0.08, 0.1, 0.18, 0.012, 0.12, C.darkwood);
-    p.add(new THREE.CylinderGeometry(0.06, 0.06, 0.008, 12).rotateX(Math.PI / 2), 0.18, 0.11, 0.12, C.metal);
-    logPile(p, -0.26, 0.14, 3, 0.3);
-    for (let k = 0; k < 4; k++) p.box(0.24, 0.014, 0.08, 0.26, 0.012 + k * 0.016, -0.02, dark(0xd8b88a, k % 2 ? 0.9 : 1));
   } else {
     // scierie mécanique : hangar à toit de tôle ondulée, grue à grumes, empilements bien rangés
     p.box(0.5, 0.26, 0.3, -0.08, 0.012, -0.22, 0x8a9aa6);
@@ -14336,7 +14309,7 @@ const CIRCUS_KIT: CircusKit = { sway, turn: turning, smoke };
 /** Les aides dont l'arène (arena.ts) a besoin : en plus, le balancement régulier des coups et la foule animée */
 const ARENA_KIT: ArenaKit = { sway, turn: turning, smoke, swing, fan: animPart };
 /** La carrière (`quarry.ts`) : les aides des modèles hors de ce fichier, et sa version de loin */
-const QUARRY_KIT: ModelKit = { ...ARENA_KIT, far: farParts };
+const MAQUETTE_KIT: ModelKit = { ...ARENA_KIT, far: farParts };
 /** Les aides des modèles des zones des îles (chantier C) : la tête de pont (`models/frontline.ts`) et la concession (`models/concession.ts`) */
 const FRONT_KIT: FrontKit = { sway, turn: turning, smoke, figure };
 const CONCESSION_KIT: ConcessionKit = { ...ARENA_KIT, figure, life: lifeSize };
@@ -14471,8 +14444,8 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'tavern': tavern(p, Math.max(2, age), o); break;
     case 'mine': mine(p, Math.max(2, age)); break;
     case 'observatory': observatory(p); break;
-    case 'lumber': lumber(p, age); break;
-    case 'quarry': if (age === 0) quarry(p, age); else quarryModel(p, age, QUARRY_KIT, o.v); break;
+    case 'lumber': if (age >= 1 && age <= 3) sawmillModel(p, age, MAQUETTE_KIT, o.v); else lumber(p, age); break;
+    case 'quarry': if (age === 0) quarry(p, age); else quarryModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'barber': barber(p, Math.max(1, age)); break;
     case 'alpine': alpine(p, Math.max(3, age)); break;
     case 'police': police(p, Math.max(1, age)); break;

@@ -1,46 +1,13 @@
 import * as THREE from 'three';
 import { Parts } from './parts';
 import { Fr, tubeW, person, type ModelKit, type V3, PI } from './frame';
-import { hash2 } from '../core/rng';
+import { C, GRASS, GRASSD, LEAF, IRON, ROPE, H, dk, slab, rock, beam, ladder, mason, tiledRoof, ox, lantern, brazier, CREW } from './maquette';
 
 /**
  * La carrière, façon maquette (chantier des bâtiments détaillés, 20 déc. 2026 : variante A, front en gradins). Une case : de -0,5 à 0,5, façade vers +z.
- * Les aides du moteur de modèles (pièces qui tournent, personnages animés, fumée) arrivent par `ModelKit`, pour ne pas
- * importer models.ts. Les couleurs reprennent celles de la palette `C` de models.ts (même valeur : la recoloration d'un
- * autre peuple les reconnaît)
+ * Les pièces communes aux bâtiments façon maquette (toit de tuiles, ouvriers animés, lanterne…) sont dans maquette.ts
  */
-const C = {
-  wood: 0xb08968, darkwood: 0x7a6355, darkstone: 0x9d9890, metal: 0x9aa3ad, white: 0xf7f3ec, red: 0xd8786c,
-  terracotta: 0xe39a86, thatch: 0xdcc080, slate: 0x8e9bb4, gold: 0xe8c66a, green: 0x9ccf92, darkgreen: 0x7fb87f,
-};
-const ROCK = 0xa8a296, CUT = 0xc8c2b4, CUTW = 0xd6d0c2, STRATA = 0xb9ad98, DUST = 0xb0a890, GRASS = 0x8fb06a, GRASSD = 0x739a50;
-const ROPE = 0xcdb98a, IRON = 0x4a4a50, LEAF = 0x6a9a48;
-const H = (i: number, k: number) => hash2(i, k, 523);
-const dk = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k).getHex();
-
-/** Plaquette w × h × d centrée réduite à ses faces vues (devant, dessus, et les côtés si `sides`) */
-function slab(w: number, h: number, d: number, sides = false): THREE.BufferGeometry {
-  const q: number[][][] = [
-    [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
-    [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],
-  ];
-  if (sides) q.push([[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]], [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]]);
-  const pos: number[] = [];
-  for (const f of q) for (const k of [0, 1, 2, 0, 2, 3]) pos.push((f[k][0] * w) / 2, (f[k][1] * h) / 2, (f[k][2] * d) / 2);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  return g;
-}
-/** Rocher brut anguleux */
-function rock(p: Parts, x: number, y: number, z: number, r: number, color: number, seed: number, sy = 0.85, sz = 0.8) {
-  p.add(new THREE.DodecahedronGeometry(r, 0).scale(1, sy, sz), x, y, z, color, H(seed, 1) * 3, false, (H(seed, 2) - 0.5) * 0.6);
-}
-/** Poutre de section carrée t entre deux points */
-function beam(p: Parts, a: V3, b: V3, t: number, color: number) {
-  const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), L = d.length();
-  const g = new THREE.BoxGeometry(t, L, t).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
-  p.add(g, A.x + d.x / 2, A.y + d.y / 2, A.z + d.z / 2, color);
-}
+const ROCK = 0xa8a296, CUT = 0xc8c2b4, CUTW = 0xd6d0c2, STRATA = 0xb9ad98, DUST = 0xb0a890;
 
 /**
  * Front de taille en gradins : chaque gradin est monté lit par lit de blocs (face avant et dessus seulement), un lit sur deux
@@ -100,12 +67,6 @@ function stack(p: Parts, x0: number, z0: number, n: number, ry: number, seed: nu
     p.add(slab(0.074, 0.052, 0.088, true), x, 0.026 + 0.026 + row * 0.054, z, dk(H(i + row, seed) < 0.5 ? CUT : CUTW, 0.95 + H(i, seed + 9) * 0.08), ry + (H(i, seed + row + 3) - 0.5) * 0.06);
   }
 }
-/** Échelle appuyée de (a) à (b), `n` barreaux */
-function ladder(p: Parts, a: V3, b: V3, n: number, color = C.wood) {
-  const dx = 0.02;
-  for (const s of [-1, 1]) beam(p, [a[0] + s * dx, a[1], a[2]], [b[0] + s * dx, b[1], b[2]], 0.007, color);
-  for (let i = 1; i <= n; i++) { const t = i / (n + 1); p.box(dx * 2, 0.005, 0.005, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, color); }
-}
 /** Charrette à deux roues chargée de moellons, orientée selon `ry` (timon vers +x local) */
 function cart(p: Parts, x: number, z: number, ry: number, seed: number) {
   const f = new Fr(p, x, z, ry);
@@ -118,58 +79,7 @@ function cart(p: Parts, x: number, z: number, ry: number, seed: number) {
   for (const s of [-1, 1]) f.tube([0.1, 0.07, s * 0.035], [0.26, 0.024, s * 0.025], 0.006, C.wood);
   for (let i = 0; i < 5; i++) f.ball(0.024 + H(i, seed) * 0.012, (H(i, seed + 1) - 0.5) * 0.13, 0.1 + H(i, seed + 2) * 0.02, (H(i, seed + 3) - 0.5) * 0.07, H(i, seed + 4) < 0.5 ? CUT : ROCK);
 }
-/**
- * Tailleur au travail : corps figé, le bras qui tient le maillet bat la mesure (personnage animé du kit, à défaut figé) ;
- * `ry` : il regarde vers +z local tourné de ry
- */
-function mason(K: ModelKit, f: Fr, x: number, z: number, ry: number, body: number, phase: number, y = 0, hat: 'cap' | 'brim' | 'none' | 'helmet' = 'cap', hatColor = 0x8a6a48) {
-  person(f, x, z, ry, body, { y, arms: 'one', hat, hatColor });
-  const g = f.sub(x, z, ry), sh = g.w(-0.037, y + 0.13, 0);
-  const draw = (q: Parts) => {
-    const h = g.on(q, [0, 0, 0]);
-    h.box(0.016, 0.016, 0.05, -0.037, y + 0.122, 0.03, body);
-    h.box(0.004, 0.004, 0.05, -0.037, y + 0.125, 0.07, C.darkwood);
-    h.box(0.02, 0.016, 0.016, -0.037, y + 0.12, 0.094, IRON);
-  };
-  if (K.fan) K.fan(draw, sh, [Math.cos(f.ry + ry), 0, -Math.sin(f.ry + ry)], 0.55, 1.6, phase);
-  else draw(f.p);
-}
 
-/**
- * Toit à deux pans (faîtage le long de x local, tourné de `ry`), couvert de rangs de tuiles ou de lauzes un peu décalés :
- * pignons pleins (`wall`), débord `ov` à l'égout et aux rives, faîtage en boudin
- */
-function tiledRoof(p: Parts, x: number, y: number, z: number, w: number, d: number, h: number, color: number, wall: number, ry = 0, rows = 5, ov = 0.025) {
-  p.gable(w, h, d, x, y, z, wall, ry);
-  const a = Math.atan2(h, d / 2), sl = Math.hypot(d / 2, h) + ov, rl = sl / rows;
-  for (const s of [-1, 1]) for (let k = 0; k < rows; k++) {
-    // le rang k, compté depuis le faîte, posé sur le pan un peu au-dessus du précédent
-    const u = (k + 0.5) * rl, g = new THREE.BoxGeometry(w + ov * 2, 0.01, rl + 0.006)
-      .translate(0, 0.006 + (k % 2) * 0.002, s * u).rotateX(s * a).translate(0, h, 0).rotateY(ry);
-    p.add(g, x, y, z, dk(color, 0.86 + ((k + (s > 0 ? 0 : 1)) % 2) * 0.1 + hash2(k, s + 2, 9) * 0.05));
-  }
-  p.add(new THREE.CylinderGeometry(0.011, 0.011, w + ov * 2, 6).rotateZ(PI / 2).translate(0, h + 0.008, 0).rotateY(ry), x, y, z, dk(color, 0.78));
-}
-
-
-/** Bœuf de trait, tourné vers +x local */
-function ox(f: Fr) {
-  const hide = 0xc8b8a0;
-  f.box(0.14, 0.07, 0.07, -0.02, 0.06, 0, hide); f.box(0.05, 0.05, 0.05, 0.08, 0.09, 0, hide);
-  f.box(0.02, 0.02, 0.03, 0.11, 0.09, 0, dk(hide, 0.75));
-  for (const s of [-1, 1]) {
-    f.box(0.006, 0.03, 0.006, 0.08, 0.14, s * 0.025, 0xe8e0c8, false, -s * 0.4);
-    for (const dx of [-0.07, 0.03]) f.box(0.016, 0.05, 0.016, dx, 0.012, s * 0.025, dk(hide, 0.8));
-  }
-  f.box(0.012, 0.012, 0.012, -0.095, 0.08, 0, dk(hide, 0.7));
-  f.box(0.016, 0.016, 0.1, 0.06, 0.13, 0, C.darkwood);
-}
-/** Lanterne pendue (une flamme qui vacille la nuit) */
-function lantern(p: Parts, x: number, y: number, z: number) {
-  p.box(0.004, 0.02, 0.004, x, y, z, IRON);
-  p.box(0.024, 0.03, 0.024, x, y - 0.03, z, 0xffc070, 0, true);
-  p.box(0.022, 0.005, 0.022, x, y - 0.002, z, IRON);
-}
 /** Voie étroite de la carrière (le long de z, de z0 à z1) : traverses et deux rails */
 function rails(p: Parts, x: number, z0: number, z1: number) {
   for (let z = z0; z <= z1; z += 0.06) p.box(0.1, 0.008, 0.02, x, 0.012, z, C.darkwood);
@@ -182,15 +92,6 @@ function wagon(p: Parts, x: number, z: number, seed: number) {
   for (const dz of [-0.03, 0.03]) for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.016, 0.016, 0.008, 8).rotateZ(PI / 2), x + s * 0.03, 0.036, z + dz, 0x2a2a2e);
   for (let i = 0; i < 4; i++) rock(p, x + (H(i, seed) - 0.5) * 0.04, 0.095, z + (H(i, seed + 1) - 0.5) * 0.06, 0.02, H(i, seed + 2) < 0.5 ? CUT : ROCK, seed + i);
 }
-
-/** Tenue des ouvriers selon l'âge : couleurs du buste et coiffe */
-const CREW: { body: number[]; hat: 'none' | 'cap' | 'brim' | 'helmet'; hatColor: number }[] = [
-  { body: [0xb89470], hat: 'none', hatColor: 0 },
-  { body: [0xe8dcc0, 0xc8a070, 0xa8624a], hat: 'none', hatColor: 0 },
-  { body: [0x6a7a8a, 0x7a5a3a, 0x5a6a48, 0x8a5a44], hat: 'cap', hatColor: 0x8a6a48 },
-  { body: [0x3a4a6a, 0x5a5a60, 0x6a4a3a, 0x4a5a48], hat: 'cap', hatColor: 0x2a2a30 },
-  { body: [0xf28a3c, 0xf2c84b, 0xf28a3c, 0x3a5a8a], hat: 'helmet', hatColor: 0xf2c84b },
-];
 
 /**
  * Carrière façon maquette, âges 1 à 4 (le futur reçoit le modèle moderne et ses ajouts) : un front de taille en trois gradins
@@ -343,12 +244,7 @@ function quarryNear(p: Parts, age: number, K: ModelKit, v: number) {
       tubeW(p, [ax + 0.2, 0.012, az - 0.07], [ax + 0.2, 0.13, az - 0.07], 0.004, C.darkwood);
     } else for (let i = 0; i < 2; i++) p.cyl(0.02, 0.012, 0.07, 7, ax - 0.07 + i * 0.035, 0.012, az - 0.06, 0xc87850);
     lantern(p, ax + 0.09, 0.17, az + 0.08);
-    // le brasero des tailleurs : trépied de fer, coupe, braises et flammes qui vacillent la nuit
-    const fx = ax + 0.2, fz = az - 0.12;
-    for (let k = 0; k < 3; k++) { const a = k * 2.1; tubeW(p, [fx + Math.cos(a) * 0.03, 0.012, fz + Math.sin(a) * 0.03], [fx, 0.06, fz], 0.004, IRON, false, 4); }
-    p.cyl(0.03, 0.018, 0.02, 8, fx, 0.06, fz, IRON);
-    p.cyl(0.026, 0.026, 0.006, 8, fx, 0.074, fz, 0xd8582e, true);
-    for (const [dx, dz, h] of [[0, 0, 0.05], [0.012, 0.008, 0.035], [-0.01, -0.006, 0.03]]) p.cone(0.012, h, 5, fx + dx, 0.078, fz + dz, 0xffb15c, true);
+    brazier(p, ax + 0.2, az - 0.12);
   } else if (age === 3) {
     // la baraque de brique au toit d'ardoises, sa fenêtre éclairée, sa porte ; le réverbère
     p.box(0.2, 0.13, 0.15, ax, 0.012, az - 0.01, 0xb4685c);
