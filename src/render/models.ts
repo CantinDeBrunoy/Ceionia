@@ -6514,6 +6514,7 @@ function lumber(p: Parts, age: number) {
  * Carrière (près des rochers, dans la montagne) : tas de pierres et pic à la Préhistoire ; front de taille en gradins,
  * blocs équarris et chèvre de levage ; treuil à vapeur, rails et wagonnet ; engins jaunes et tas de gravier ensuite
  */
+/** Le pierrier de la Préhistoire (les autres âges : `quarry.ts`, façon maquette) */
 function quarry(p: Parts, age: number) {
   const rock = 0xa8a296, cut = 0xc8c2b4;
   // aux premiers âges, pas de disque de poussière : le carreau se perd dans le pré, en taches de poussière de pierre et de
@@ -6558,52 +6559,6 @@ function quarry(p: Parts, age: number) {
     p.add(new THREE.CylinderGeometry(0.003, 0.004, 0.05, 3).rotateZ(Math.PI / 2), -0.27, 0.012, 0.355, 0xc8b08a, 0.6);
     wickerBasket(p, 0.06, 0.38, 0xb8b0a0);
     campGround(p, 635, [[-0.3, -0.28, 0.18], [0, -0.28, 0.18], [0.3, -0.28, 0.18], [-0.22, 0.12, 0.12], [0.38, -0.03, 0.08], [0.32, 0.2, 0.13], [0.06, 0.38, 0.06], [-0.34, 0.32, 0.07], [-0.06, 0.12, 0.07]], [0.1, 0.2], 0.44, 0);
-    return;
-  }
-  if (age <= 2) {
-    // chèvre de levage : trois perches, poulie, bloc suspendu
-    for (const a of [0, 2.1, 4.2]) p.add(new THREE.CylinderGeometry(0.012, 0.014, 0.5, 5).translate(0, 0.25, 0), 0.2 + Math.cos(a) * 0.1, 0.012, 0.12 + Math.sin(a) * 0.1, C.darkwood, 0, false, Math.cos(a) * 0.2, -Math.sin(a) * 0.2);
-    p.box(0.004, 0.2, 0.004, 0.2, 0.25, 0.12, 0x5a4a3a);
-    p.box(0.08, 0.06, 0.07, 0.2, 0.2, 0.12, cut);
-  } else if (age === 3) {
-    // treuil à vapeur, rails et wagonnet de pierres
-    p.box(0.14, 0.12, 0.1, 0.26, 0.012, 0.16, 0x3c3c40); p.cyl(0.03, 0.03, 0.14, 8, 0.3, 0.13, 0.16, 0x3c3c40); smoke(0.3, 0.3, 0.16, 0);
-    p.add(new THREE.CylinderGeometry(0.05, 0.05, 0.1, 10).rotateX(Math.PI / 2), 0.2, 0.13, 0.16, 0xb83a2e);
-    for (let z = -0.12; z <= 0.4; z += 0.07) p.box(0.14, 0.01, 0.024, 0.0, 0.012, z, C.darkwood);
-    for (const s of [-1, 1]) p.box(0.01, 0.012, 0.54, s * 0.05, 0.02, 0.14, C.metal);
-    p.box(0.1, 0.06, 0.12, 0.0, 0.035, 0.2, 0x6f5640);
-    for (let k = 0; k < 4; k++) p.box(0.04, 0.03, 0.035, -0.02 + (k % 2) * 0.04, 0.095, 0.17 + (k > 1 ? 0.05 : 0), cut);
-  } else {
-    // engins jaunes : pelleteuse au pied du front, tombereau chargé, trémie et tapis sur pieds vers le tas de gravier,
-    // baraque de chantier, cônes et barrière
-    const yel = 0xf2c84b, dk = 0x2a2a2e;
-    // pelleteuse : chenilles, tourelle, cabine vitrée, flèche, bras et godet tendus vers les gradins
-    for (const s of [-1, 1]) p.box(0.17, 0.045, 0.045, 0.28, 0.012, -0.01 + s * 0.05, dk);
-    p.box(0.12, 0.06, 0.11, 0.28, 0.057, -0.01, yel); p.box(0.05, 0.06, 0.05, 0.31, 0.117, 0.01, 0x9fd0e4);
-    p.box(0.06, 0.03, 0.08, 0.24, 0.117, -0.01, 0x5d6878);
-    p.add(new THREE.BoxGeometry(0.03, 0.03, 0.2).translate(0, 0, -0.1), 0.27, 0.12, -0.04, yel, 0, false, 0, 0.55);
-    p.add(new THREE.BoxGeometry(0.024, 0.024, 0.13).translate(0, 0, -0.065), 0.27, 0.224, -0.21, yel, 0, false, 0, -0.95);
-    p.box(0.07, 0.045, 0.05, 0.27, 0.11, -0.3, 0x5d6878);
-    // tombereau : benne pleine, cabine, grosses roues
-    p.box(0.22, 0.04, 0.11, 0.26, 0.04, 0.3, dk);
-    p.box(0.14, 0.07, 0.12, 0.22, 0.08, 0.3, yel); p.sphere(0.06, 0.22, 0.14, 0.3, 0x9a9488, 0, 0.6);
-    p.box(0.06, 0.08, 0.1, 0.35, 0.08, 0.3, yel); p.box(0.004, 0.04, 0.08, 0.382, 0.12, 0.3, 0x9fd0e4);
-    for (const x of [0.18, 0.34]) for (const sd of [-1, 1]) p.add(new THREE.CylinderGeometry(0.04, 0.04, 0.03, 10).rotateX(Math.PI / 2), x, 0.04, 0.3 + sd * 0.065, dk);
-    // trémie, tapis roulant sur ses pieds jusqu'au-dessus du tas de gravier
-    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.box(0.012, 0.08, 0.012, 0.04 + x * 0.04, 0.012, 0.3 + z * 0.04, 0x5d6878);
-    p.add(new THREE.ConeGeometry(0.08, 0.08, 4).rotateX(Math.PI).rotateY(Math.PI / 4), 0.04, 0.13, 0.3, yel);
-    p.box(0.115, 0.015, 0.115, 0.04, 0.165, 0.3, dark(yel, 0.85));
-    p.add(new THREE.BoxGeometry(0.38, 0.022, 0.06), -0.15, 0.16, 0.3, 0x3c3c3c, 0, false, -0.4);
-    for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.38, 0.012, 0.008), -0.15, 0.175, 0.3 + s * 0.034, yel, 0, false, -0.4);
-    for (const [x, h] of [[-0.06, 0.11], [-0.2, 0.17]] as [number, number][]) for (const s of [-1, 1]) p.box(0.01, h, 0.01, x, 0.012, 0.3 + s * 0.03, yel);
-    p.cone(0.15, 0.15, 8, -0.33, 0.012, 0.3, 0xa8a090); p.cone(0.09, 0.08, 7, -0.38, 0.012, 0.14, 0x8a8478);
-    // baraque de chantier, sa fenêtre éclairée et sa porte
-    p.box(0.09, 0.075, 0.15, -0.39, 0.012, -0.06, C.white); p.box(0.1, 0.012, 0.16, -0.39, 0.087, -0.06, 0x5d6878);
-    p.box(0.004, 0.03, 0.05, -0.344, 0.05, -0.09, 0xffe2a0, 0, true); p.box(0.004, 0.06, 0.03, -0.344, 0.012, -0.01, 0x3c4a8a);
-    // cônes et barrière rouge et blanc
-    for (const [x, z] of [[0.08, 0.06], [0.14, 0.12], [0.02, 0.14]]) { p.cone(0.018, 0.045, 6, x, 0.012, z, 0xf28a3c); p.cyl(0.014, 0.014, 0.006, 6, x, 0.027, z, C.white); }
-    for (let k = 0; k < 4; k++) p.box(0.04, 0.02, 0.012, 0.32 + k * 0.035, 0.07, 0.44, k % 2 ? C.white : 0xd84a3e);
-    for (const x of [0.31, 0.45]) p.box(0.01, 0.07, 0.01, x, 0.012, 0.44, 0x5d6878);
   }
 }
 
