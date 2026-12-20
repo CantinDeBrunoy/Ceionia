@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { Parts } from './parts';
 import { Fr, person, type ModelKit, PI } from './frame';
-import { C, GRASS, GRASSD, LEAF, IRON, H, dk, beam, mason, tiledRoof, lantern, CREW } from './maquette';
+import { C, GRASS, GRASSD, LEAF, IRON, H, dk, beam, mason, tiledRoof, lantern, brazier, CREW } from './maquette';
 
 /**
  * Le rucher, façon maquette (chantier des bâtiments détaillés, 20 déc. 2026), âges 1 à 3 : le mur à ruches d'argile du jardin
- * antique, l'abri à paniers de paille et la cabane du miel au Moyen Âge, les ruches à cadres et la miellerie de brique de l'âge
+ * antique (lanternes, lampes d'argile et brasero pour la nuit), l'abri à paniers de paille et la cabane du miel au Moyen Âge, les ruches à cadres et la miellerie de brique de l'âge
  * industriel. La Préhistoire et l'âge moderne gardent leur modèle (models.ts). Pas de dalle : les ruches sont dans le pré.
  * Une case : de -0,5 à 0,5, façade vers +z
  */
@@ -93,7 +93,9 @@ function age1(p: Parts, K: ModelKit, v: number) {
   for (const x of [-0.38, 0.38]) for (const z of [-0.42, -0.2]) p.box(0.02, z < -0.3 ? 0.4 : 0.36, 0.02, x, 0.012, z, C.wood);
   p.add(new THREE.BoxGeometry(0.84, 0.02, 0.3), 0, 0.39, -0.31, C.thatch, 0, false, 0, 0.14);
   for (let k = 0; k < 6; k++) p.add(new THREE.BoxGeometry(0.84, 0.008, 0.014).translate(0, 0.014, -0.12 + k * 0.05), 0, 0.39, -0.31, dk(C.thatch, k % 2 ? 0.84 : 0.94), 0, false, 0, 0.14);
-  lantern(p, 0.38, 0.36, -0.19);
+  lantern(p, 0.38, 0.36, -0.19); lantern(p, -0.38, 0.36, -0.19);
+  // la nuit : deux lampes d'argile allumées sur le soubassement, de part et d'autre des ruches
+  for (const x of [-0.31, 0.31]) { p.add(new THREE.SphereGeometry(0.018, 7, 4).scale(1.5, 0.6, 1), x, 0.058, -0.25, TERRA); p.cone(0.009, 0.028, 4, x + 0.02, 0.062, -0.25, 0xffb15c, true); }
   swarm(K, -0.08, 0.2, -0.18, 10, 0.16, 1.1, 1); swarm(K, 0.16, 0.16, -0.16, 8, 0.12, -0.9, 4);
 
   // l'apiculteur et son pot à fumée devant le mur ; le porteur de jarre
@@ -107,7 +109,8 @@ function age1(p: Parts, K: ModelKit, v: number) {
   for (const d of [-0.09, 0.09]) p.box(0.012, 0.07, 0.08, 0.28 + d, 0.012, 0.05, C.darkwood);
   for (let k = 0; k < 3; k++) p.box(0.05, 0.008, 0.035, 0.22 + k * 0.045, 0.094, 0.04 + (k % 2) * 0.02, HONEY, (k - 1) * 0.3);
   for (let k = 0; k < 3; k++) { p.cyl(0.012, 0.014, 0.026, 7, 0.32 + k * 0.028, 0.092, 0.08, TERRA); p.cyl(0.011, 0.011, 0.004, 7, 0.32 + k * 0.028, 0.118, 0.08, WAX); }
-  p.box(0.02, 0.008, 0.012, 0.36, 0.092, 0.03, TERRA); p.cone(0.005, 0.014, 4, 0.37, 0.1, 0.03, 0xffb15c, true);
+  p.box(0.02, 0.008, 0.012, 0.36, 0.092, 0.03, TERRA); p.cone(0.007, 0.02, 4, 0.37, 0.1, 0.03, 0xffb15c, true);
+  brazier(p, 0.26, 0.32);
   for (const [x, z, r] of [[0.4, 0.17, 0], [0.34, 0.2, 0.4]]) { p.add(new THREE.SphereGeometry(0.026, 7, 5).scale(1, 1.4, 1), x, 0.05, z, 0xc87a54, r); p.cyl(0.01, 0.014, 0.022, 6, x, 0.084, z, 0xc87a54); }
   p.add(new THREE.SphereGeometry(0.024, 7, 5).scale(1.4, 1, 1), 0.18, 0.034, 0.2, 0xc87a54, 0.6);
 
