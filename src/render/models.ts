@@ -24,6 +24,7 @@ import { apiaryModel } from './apiary';
 import { windmillModel } from './windmill';
 import { guardPostModel } from './guardpost';
 import { aeroModel } from './aero';
+import { campusModel } from './campus';
 import { turbineModel, type TurbineKit } from './turbine';
 import { mineModel } from './mine';
 import { harborModel } from './harbor';
@@ -11927,36 +11928,6 @@ function futureTemple(p: Parts) {
 }
 
 /**
- * Campus numérique : bâtiment en anneau blanc autour de sa cour plantée, bandeau de verre, tour de verre au grand écran
- * holographique, auvent solaire au-dessus de la pelouse, étudiants
- */
-function futureSchool(p: Parts) {
-  p.box(1.9, 0.012, 1.9, 0, 0, 0, 0xd8dde2);
-  for (let k = 0; k < 16; k++) {
-    const a = (k / 16) * Math.PI * 2, x = Math.cos(a) * 0.52, z = -0.12 + Math.sin(a) * 0.52;
-    p.box(0.22, 0.56, 0.2, x, 0.012, z, k % 4 === 1 ? F.glass : F.white, Math.PI / 2 - a);
-    for (const y of [0.2, 0.42]) p.box(0.226, 0.07, 0.21, x, y, z, F.glass, Math.PI / 2 - a);
-  }
-  p.add(new THREE.RingGeometry(0.4, 0.64, 16).rotateX(-Math.PI / 2), 0, 0.572, -0.12, F.white);
-  p.cyl(0.4, 0.4, 0.02, 16, 0, 0.012, -0.12, 0x8fcf7e);
-  tree(p, -0.1, -0.15, 0.9, F.leaf); tree(p, 0.14, -0.02, 0.7, F.leaf2);
-  neonRing(p, 0.62, 0.6, 0, -0.12, F.neon, 0.006);
-  // la tour de verre et son écran (deux fois plus haute que l'école moderne)
-  const TH = 2.2;
-  p.box(0.3, TH, 0.3, 0.62, 0.012, 0.62, F.glass);
-  for (let y = 0.15; y < TH; y += 0.15) p.box(0.31, 0.014, 0.31, 0.62, y, 0.62, F.white);
-  lights(p, 0.62 - 0.155, 0.62, -Math.PI / 2, 0.15, 0.06, TH - 0.1, 0.15, 3);
-  p.box(0.34, 0.04, 0.34, 0.62, TH + 0.01, 0.62, F.white);
-  p.box(0.26, 0.16, 0.006, 0.62, TH - 0.3, 0.775, F.neon, 0, 'neon'); p.box(0.18, 0.02, 0.008, 0.62, TH - 0.22, 0.775 + 0.001, F.white, 0, 'neon');
-  p.cyl(0.005, 0.01, 0.3, 4, 0.62, TH + 0.05, 0.62, F.steel); p.sphere(0.012, 0.62, TH + 0.36, 0.62, 0xff4a3a);
-  // auvent solaire et pelouse devant
-  p.box(0.6, 0.006, 0.3, -0.45, 0.012, 0.72, 0x8fcf7e);
-  for (const sx of [-1, 1]) p.cyl(0.012, 0.012, 0.32, 6, -0.45 + sx * 0.25, 0.012, 0.72, F.white);
-  p.add(new THREE.BoxGeometry(0.62, 0.012, 0.32), -0.45, 0.33, 0.72, 0x2a3a6a, 0, false, 0, 0.12);
-  for (const [x, z, c, r] of [[-0.55, 0.65, 0x9fe8f0, 0.2], [-0.35, 0.78, 0xd8c8f4, 2.5], [0.1, 0.75, 0xf4f6f8, 1]] as number[][]) figure(p, x, z, c, r);
-}
-
-/**
  * Arcologie (3 × 3) : trois gradins de verre en couronnes, chacun bordé de blanc et planté sur sa terrasse ; au centre la
  * grande tour aux nervures blanches, ses jardins suspendus, l'anneau lumineux et la flèche ; deux tours sœurs reliées par des
  * passerelles ; l'anneau du maglev à mi-hauteur sur ses pylônes, où file une rame ; des drones tout autour
@@ -13022,7 +12993,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'hedge': case 'fence': case 'flowerbed': case 'bench': case 'statue': case 'paving': case 'fountain': case 'pond': case 'coralpool': decorModel(p, kind, 5, o.v, o.mask ?? 0, DECOR_KIT); return true;
     case 'gather': if (size >= 3) gatherPlaza(p, 5, o); else futureGather(p, o); return true;
     case 'temple': futureTemple(p); return true;
-    case 'school': if (size < 2) return false; futureSchool(p); return true;
+    case 'school': if (size < 2) return false; campusModel(p, MAQUETTE_KIT, o.v); return true;
     case 'arcology': arcology(p, o.v); return true;
     case 'vfarm': vfarm(p); return true;
     case 'fusion': fusion(p); return true;

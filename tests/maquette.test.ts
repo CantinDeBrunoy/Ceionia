@@ -10,7 +10,7 @@ import type { KindId } from '../src/build/catalog';
 const tris = (g: THREE.BufferGeometry | null | undefined) => (g ? g.attributes.position.count / 3 : 0);
 // [sorte, âges, taille, plafond de près, débord de la version de loin hors de la case]. Le port, 3 × 3, était à 10 000-14 000
 // triangles avant sa refonte : il redescend sous 9 500. Son môle et le platelage de la jetée s'avancent sur l'eau
-const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1, 2, 3, 4, 5], 1], ['lumber', [1, 2, 3], 1], ['apiary', [1, 2, 3], 1], ['mill', [2, 3, 4, 5], 2], ['mine', [3, 5], 2], ['police', [1], 2], ['aerodrome', [3, 4, 5], 3, 9500],
+const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1, 2, 3, 4, 5], 1], ['lumber', [1, 2, 3], 1], ['apiary', [1, 2, 3], 1], ['mill', [2, 3, 4, 5], 2], ['mine', [3, 5], 2], ['police', [1], 2], ['aerodrome', [3, 4, 5], 3, 9500], ['school', [5], 2],
   ['harbor', [1, 2, 3, 4, 5], 3, 9500, 1.4], ['pier', [1, 2, 3, 4, 5], 1, 6500, 0.35]];
 
 describe('bâtiments façon maquette', () => {
