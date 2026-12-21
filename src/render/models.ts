@@ -23,6 +23,7 @@ import { sawmillModel } from './sawmill';
 import { apiaryModel } from './apiary';
 import { windmillModel } from './windmill';
 import { guardPostModel } from './guardpost';
+import { aeroModel } from './aero';
 import { turbineModel, type TurbineKit } from './turbine';
 import { mineModel } from './mine';
 import { harborModel } from './harbor';
@@ -14047,7 +14048,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'watertower': watertower(p, Math.max(3, age)); break;
     case 'carworks': carworks(p, Math.max(3, age)); break;
     case 'lab': lab(p, Math.max(3, age)); break;
-    case 'aerodrome': aerodrome(p, Math.max(3, age)); break;
+    case 'aerodrome': if (size >= 3) aeroModel(p, extras ? 4 : Math.max(3, age), MAQUETTE_KIT, o.v); else aerodrome(p, Math.max(3, age)); break;
     case 'manor': manor(p, Math.max(2, age)); break;
     case 'stadium': if (size === 3) stadiumBig(p, Math.max(3, age)); else stadium(p, Math.max(3, age)); break;
     case 'football': if (size >= 3) stadiumFoot(p, Math.max(3, age)); else placed(p, 0, 0, 0, 0.64, () => stadiumFoot(p, Math.max(3, age))); break;
