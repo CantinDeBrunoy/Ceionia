@@ -8,22 +8,25 @@ import type { KindId } from '../src/build/catalog';
  * ils ont une version de loin (`Model.far`), dix fois plus légère, que le jeu prend au-delà de la distance des détails
  */
 const tris = (g: THREE.BufferGeometry | null | undefined) => (g ? g.attributes.position.count / 3 : 0);
-const MAQUETTE: [KindId, number[], number][] = [['quarry', [1, 2, 3, 4, 5], 1], ['lumber', [1, 2, 3], 1], ['apiary', [1, 2, 3], 1], ['mill', [4, 5], 2], ['mine', [3, 5], 2]];
+// [sorte, âges, taille, plafond de près, débord de la version de loin hors de la case]. Le port, 3 × 3, était à 10 000-14 000
+// triangles avant sa refonte : il redescend sous 9 500. Son môle et le platelage de la jetée s'avancent sur l'eau
+const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1, 2, 3, 4, 5], 1], ['lumber', [1, 2, 3], 1], ['apiary', [1, 2, 3], 1], ['mill', [4, 5], 2], ['mine', [3, 5], 2],
+  ['harbor', [1, 2, 3, 4, 5], 3, 9500, 1.4], ['pier', [1, 2, 3, 4, 5], 1, 6500, 0.35]];
 
 describe('bâtiments façon maquette', () => {
-  for (const [kind, ages, size] of MAQUETTE)
-    it(`${kind} : sous 6 500 triangles de près, une version de loin légère, sur sa parcelle`, () => {
+  for (const [kind, ages, size, cap = 6500, over = 0] of MAQUETTE)
+    it(`${kind} : sous ${cap} triangles de près, une version de loin légère, sur sa parcelle`, () => {
       for (const age of ages)
         for (let v = 0; v < 3; v++) {
           const m = getModel(kind, age, { v, L: false, R: false, F: true });
           const near = tris(m.body) + tris(m.glow) + tris(m.crowd) + (m.sways ?? []).reduce((s, w) => s + tris(w.geo) + tris(w.glow), 0);
           const label = `${kind} à l’âge ${age}, variante ${v}`;
-          expect(near, label).toBeLessThan(6500);
+          expect(near, label).toBeLessThan(cap);
           expect(m.far, label).toBeTruthy();
           const far = tris(m.far!.body) + tris(m.far!.glow);
           expect(far, label).toBeLessThan(Math.min(1500, near / 4));
           const p = m.far!.body.attributes.position;
-          for (let i = 0; i < p.count; i++) expect(Math.max(Math.abs(p.getX(i)), Math.abs(p.getZ(i))), label).toBeLessThan(size / 2 + 0.02);
+          for (let i = 0; i < p.count; i++) expect(Math.max(Math.abs(p.getX(i)), Math.abs(p.getZ(i))), label).toBeLessThan(size / 2 + 0.02 + over);
         }
     });
 });
