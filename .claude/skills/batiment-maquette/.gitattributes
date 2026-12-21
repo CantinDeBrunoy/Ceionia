@@ -1,0 +1,2 @@
+# les scripts tournent sous Git Bash : pas de fins de ligne Windows
+*.sh text eol=lf
