@@ -21,6 +21,7 @@ import type { ModelKit } from './frame';
 import { quarryModel } from './quarry';
 import { sawmillModel } from './sawmill';
 import { apiaryModel } from './apiary';
+import { windmillModel } from './windmill';
 import { turbineModel, type TurbineKit } from './turbine';
 import { mineModel } from './mine';
 import { harborModel } from './harbor';
@@ -13992,8 +13993,8 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   beamOut = null;
   vaneOut = null;
   // un modèle qui sera agrandi dessine ses personnages d'autant plus petits (voir lifeSize)
-  // (l'éolienne façon maquette, dessinée pour 2 × 2, n'est pas agrandie)
-  const up = kind === 'mill' && age >= 4 && size >= 2 ? 1 : upOf(kind, size);
+  // (le moulin et l'éolienne façon maquette, dessinés pour 2 × 2, ne sont pas agrandis)
+  const up = kind === 'mill' && size >= 2 ? 1 : upOf(kind, size);
   lifeK = 1 / up;
   // à l'âge futuriste : le modèle dessiné pour lui, sinon celui de l'époque moderne, rehaussé (voir futureExtras)
   const zoned = bell ? (reaversBell(p, age, BELL_KIT), true) : own ? mahinaModel(p, kind, age, o, size, MAHINA_KIT) : zoneModel(p, kind, age, o.v, size);
@@ -14010,7 +14011,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'workshop': workshop(p, age, o); break;
     case 'gather': if (size >= 3) gatherPlaza(p, age, o); else gather(p, age, o); break;
     case 'temple': temple(p, Math.max(1, age)); break;
-    case 'mill': if (age >= 4 && size >= 2) turbineModel(p, extras ? 5 : 4, TURBINE_KIT, o.v); else mill(p, Math.max(2, age)); break;
+    case 'mill': if (age >= 4 && size >= 2) turbineModel(p, extras ? 5 : 4, TURBINE_KIT, o.v); else if (size >= 2) windmillModel(p, Math.max(2, age), TURBINE_KIT, o.v); else mill(p, Math.max(2, age)); break;
     case 'landmark': landmark(p, Math.max(2, age), o.v); break;
     case 'concord': concord(p, Math.max(2, age)); break;
     case 'triumph': triumph(p, Math.max(2, age)); break;
