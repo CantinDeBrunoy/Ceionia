@@ -161,9 +161,11 @@ const SWAY_FAR = 60;
 /**
  * Un modèle qui a une version de loin (`Model.far`) la prend quand la caméra est à plus de `lodDist` × `LOD_K` cases de
  * lui (à la vue habituelle, 34 cases, la Haute garde le détail sur une trentaine de cases autour du centre, la Réduite
- * prend partout la version de loin) (`lodDist` : la distance des arbres détaillés du réglage graphique, 48 en Haute, 32 en Réduite)
+ * prend partout la version de loin) (`lodDist` : la distance des arbres détaillés du réglage graphique, 48 en Haute ; en Réduite,
+ * 0,6 fois la sienne, voir `Game.applyQuality`). `LOD_GAP` : une case de marge de part et d'autre du seuil, pour qu'un
+ * bâtiment posé sur la frontière ne saute pas d'une version à l'autre quand la vue glisse
  */
-const LOD_K = 1;
+const LOD_K = 1, LOD_GAP = 1;
 
 export class BuildingView implements WorldListener {
   group = new THREE.Group();
@@ -546,11 +548,11 @@ export class BuildingView implements WorldListener {
     this.lodT -= dt;
     if (view && this.lodT <= 0) {
       this.lodT = 0.25;
-      const lim = (this.lodDist * LOD_K) ** 2 - view.dist * view.dist;
+      const r = this.lodDist * LOD_K, d2 = view.dist * view.dist, out = (r + LOD_GAP) ** 2 - d2, back = Math.max(0, r - LOD_GAP) ** 2 - d2;
       for (const e of this.entries.values()) {
         const l = e.lod;
         if (!l || e.draped || e.anim) continue;
-        const s = sizeOf(e.b) / 2, dx = e.b.x + s - view.x, dz = e.b.z + s - view.z, far = dx * dx + dz * dz > lim;
+        const s = sizeOf(e.b) / 2, dx = e.b.x + s - view.x, dz = e.b.z + s - view.z, far = dx * dx + dz * dz > (l.isFar ? back : out);
         if (far !== l.isFar) { l.isFar = far; this.show(e, far ? l.far : l.near, true); }
       }
     }
