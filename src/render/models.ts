@@ -22,6 +22,7 @@ import { quarryModel } from './quarry';
 import { sawmillModel } from './sawmill';
 import { apiaryModel } from './apiary';
 import { windmillModel } from './windmill';
+import { guardPostModel } from './guardpost';
 import { turbineModel, type TurbineKit } from './turbine';
 import { mineModel } from './mine';
 import { harborModel } from './harbor';
@@ -14035,7 +14036,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'quarry': if (age === 0) quarry(p, age); else quarryModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'barber': barber(p, Math.max(1, age)); break;
     case 'alpine': alpine(p, Math.max(3, age)); break;
-    case 'police': police(p, Math.max(1, age)); break;
+    case 'police': if (age <= 1 && size >= 2) guardPostModel(p, MAQUETTE_KIT, o.v); else police(p, Math.max(1, age)); break;
     case 'harbor': if (size === 3) harborModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); else harbor(p, Math.max(2, age)); break;
     case 'airport': if (size >= 4) airportBig(p); else airport(p); break;
     case 'heliport': heliport(p); break;
