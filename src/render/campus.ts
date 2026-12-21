@@ -55,7 +55,7 @@ function far(q: Parts, tint: number) {
   const f = new Fr(q);
   f.box(1.96, 0.006, 1.96, 0, -0.002, 0, SLAB);
   for (let i = 0; i < 4; i++) { const a = PI * 0.95 + (i + 0.5) * (PI * 0.75 / 4), x = 0.05 + Math.cos(a) * 0.78, z = 0.1 + Math.sin(a) * 0.78; f.sub(x, z, PI / 2 - a).box(0.62, 0.5, 0.32, 0, 0, 0, WHITE); }
-  f.box(0.34, 2.0, 0.34, 0.62, 0, -0.6, GLASS); f.box(0.36, 0.04, 0.36, 0.62, 2.0, -0.6, WHITE); f.box(0.26, 0.16, 0.01, 0.62, 1.66, -0.425, tint, 'neon');
+  f.box(0.34, 2.0, 0.34, 0.78, 0, -0.36, GLASS); f.box(0.36, 0.04, 0.36, 0.78, 2.0, -0.36, WHITE); f.box(0.26, 0.16, 0.01, 0.78, 1.66, -0.185, tint, 'neon');
   f.add(new THREE.SphereGeometry(0.26, 8, 4, 0, PI * 2, 0, PI / 2), 0.58, 0.05, 0.58, GLASSL);
   f.cyl(0.36, 0.4, 0.06, 8, -0.55, 0, 0.55, PEARL);
   f.cyl(0.3, 0.3, 0.014, 8, 0.0, 0, 0.0, 0x7ac86a);
@@ -72,8 +72,9 @@ export function campusModel(p: Parts, K: ModelKit, v = 0) {
   crescent(f, 0.05, 0.1, 0.78, PI, PI * 1.6, 8, tint);
   { const e = f.sub(-0.14, -0.47, PI * 0.1); e.box(0.24, 0.2, 0.06, 0, 0, 0.0, GLASSL, true); e.box(0.28, 0.02, 0.12, 0, 0.2, 0.02, PEARL);
     e.box(0.2, 0.035, 0.006, 0, 0.24, 0.05, DARK); for (let k = 0; k < 5; k++) e.box(0.024, 0.018, 0.004, -0.07 + k * 0.035, 0.248, 0.054, tint, 'neon'); }
-  // la tour de verre, derrière à droite : planchers blancs, fenêtres allumées, l'écran qui montre un cours, l'antenne
-  const tx = 0.62, tz = -0.6, TH = 2.0;
+  // la tour de verre, à droite : planchers blancs, fenêtres allumées, l'écran qui montre un cours, l'antenne
+  // (à droite, devant le clocheton que `schoolSignParts` ajoute à toutes les écoles en 0,68 ; -0,78)
+  const tx = 0.78, tz = -0.36, TH = 2.0;
   f.box(0.3, TH, 0.3, tx, 0, tz, GLASS);
   for (let y = 0.16; y < TH; y += 0.16) f.box(0.312, 0.014, 0.312, tx, y, tz, WHITE);
   for (let k = 0; k < 10; k++) for (const s of [0, 1]) if (H(k, s + 9) > 0.45) f.box(0.05, 0.08, 0.004, tx - 0.09 + s * 0.18 - (H(k, 4) > 0.5 ? 0.04 : 0), 0.05 + k * 0.16, tz + 0.152, WARM, true);
