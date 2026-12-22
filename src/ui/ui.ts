@@ -1,6 +1,7 @@
 import type { ShowDirector } from '../shows';
 import { isTyping } from '../core/typing';
 import { armWhy, costText, fleetCap, harbored, shipCost, PER_PORT } from '../sim/fleet';
+import { loadLang } from '../i18n/load';
 import { tr, plural, nplural, getLang, setLang, colon, pct as pctText, PLAYER_LANGS, type Lang, bothOf, bothLangs, decimalSep, suggestIndonesianHere, ID_HINT_KEY } from '../i18n';
 import { ToolController, ToolId, SCULPT_TOOLS, VEG_TOOLS, SINGLE_TOOLS, RoadMode } from '../build/tools';
 import { expBanner } from './expBanner';
@@ -603,8 +604,7 @@ function bindLangPicker(root: HTMLElement, after?: (l: Lang) => void) {
   root.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => (b.onclick = () => {
     const l = b.dataset.lang as Lang;
     if (l === getLang()) return;
-    setLang(l);
-    after?.(l);
+    void loadLang(l).then(() => { setLang(l); after?.(l); });
   }));
 }
 
@@ -696,8 +696,8 @@ function modal(root: HTMLElement, cls: string, title: string, body: string, onCl
   // Échap ferme la fenêtre du dessus (voir closeTop)
   (ov as HTMLElement & { close?: () => void }).close = () => { if (!sticky) close(); };
   const close = () => { if (!ov.isConnected) return; ov.remove(); onClose?.(); };
-  if (sticky) ov.classList.add('sticky');
-  else ov.addEventListener('pointerdown', (e) => { if (e.target === ov) close(); });
+  if (sticky) { ov.classList.add('sticky'); $('.x', ov).remove(); return { ov, close }; }
+  ov.addEventListener('pointerdown', (e) => { if (e.target === ov) close(); });
   $('.x', ov).onclick = close;
   return { ov, close };
 }
@@ -4535,7 +4535,7 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
   // la proposition de l'indonésien : oui, l'accueil se redessine en indonésien ; non, elle ne revient plus
   const idHint = ov.querySelector<HTMLElement>('.mIdHint');
   if (idHint) {
-    $('.mIdYes', idHint).onclick = () => { setLang('id'); ov.remove(); showMenu(root, host, map); };
+    $('.mIdYes', idHint).onclick = () => void loadLang('id').then(() => { setLang('id'); ov.remove(); showMenu(root, host, map); });
     $('.mIdNo', idHint).onclick = () => { try { localStorage.setItem(ID_HINT_KEY, '1'); } catch { /* ignoré */ } idHint.remove(); };
   }
   $('.mPrivacy', ov).onclick = () => showPrivacy(root);

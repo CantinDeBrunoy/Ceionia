@@ -49,12 +49,12 @@ export interface AudienceState {
    * l'âge du village) ; seules celles déjà lancées
    */
   expeditions?(): [string, number[]][];
+  /** la sorte de puce graphique (`chipOf` de render/gpu.ts) : `soft` sans carte graphique, `weak` modeste, `strong` ; jamais son nom */
+  chip?(): 'soft' | 'weak' | 'strong';
   /**
    * la fluidité depuis le signal précédent : images par seconde en moyenne et part (0 à 100) des images sous 30 par seconde
    * (absentes si trop peu de jeu pour en juger), et le réglage des graphismes (`light` : « Auto » passé en mode léger)
    */
-  /** la sorte de puce graphique (`chipOf` de render/gpu.ts) : `soft` sans carte graphique, `weak` modeste, `strong` ; jamais son nom */
-  chip?(): 'soft' | 'weak' | 'strong';
   speed?(): { fps?: number; slow?: number; gfx: 'auto' | 'light' | 'high' | 'medium' | 'low' };
 }
 /** `at` : création de l'identifiant (ms) ; refus : `{ off: true }` sans identifiant */

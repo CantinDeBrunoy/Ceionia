@@ -1,6 +1,6 @@
 # Traduction (français, anglais, indonésien)
 
-> Fichiers : `src/i18n/index.ts` (`tr`, `localize`, `plural`, langue, dictionnaires), `src/i18n/data.ts` (localise le catalogue, les âges, les saisons, les missions), `src/i18n/en/*.ts` (les dictionnaires anglais, un par zone), `src/i18n/id/*.ts` (les dictionnaires indonésiens, mêmes zones, remplis depuis l'anglais, glossaire dans `src/i18n/id/GLOSSAIRE.md`), `src/i18n/README.md` (convention détaillée)
+> Fichiers : `src/i18n/index.ts` (`tr`, `localize`, `plural`, langue, dictionnaires), `src/i18n/data.ts` (localise le catalogue, les âges, les saisons, les missions), `src/i18n/load.ts` (charge les dictionnaires à la demande), `src/i18n/en/*.ts` (les dictionnaires anglais, un par zone), `src/i18n/id/*.ts` (les dictionnaires indonésiens, mêmes zones, remplis depuis l'anglais, glossaire dans `src/i18n/id/GLOSSAIRE.md`), `src/i18n/README.md` (convention détaillée)
 > Tests : `tests/i18n.test.ts`, `tests/i18nOublis.test.ts`, `tests/i18nMissions.test.ts`, `tests/i18nEquipement.test.ts`
 > Voir aussi : [interface.md](interface.md), [architecture.md](architecture.md), [sauvegarde.md](sauvegarde.md), et `src/i18n/README.md` (la référence : lire d'abord ce fichier-ci, puis celui-là pour le détail)
 
@@ -48,7 +48,8 @@ Un fichier par zone et par langue, chacun `registerDict('zone', { 'texte frança
 
 Les noms des habitants ne passent pas par `tr` : `citizens.ts` a ses listes en français et en anglais, choisies par `NAME_LIST` (l'indonésien prend la liste anglaise, pour l'instant).
 
-`en/index.ts` importe `../data` puis chaque zone, `id/index.ts` chaque zone ; **un nouveau fichier de zone doit être importé dans les deux** (et créé vide côté `id`). `main.ts` importe `./i18n/en` puis `./i18n/id` dès ses premières lignes, avant tout code qui appelle `tr`.
+`en/index.ts` importe `../data` puis chaque zone, `id/index.ts` chaque zone ; **un nouveau fichier de zone doit être importé dans les deux** (et créé vide côté `id`). 
+**Les dictionnaires se chargent à la demande** (`src/i18n/load.ts`, 22 déc. 2026) : `boot` attend `loadLang(getLang())`, la langue du joueur et sa langue de repli. Un changement de langue attend `loadLang(l)` avant `setLang(l)`. Le reste vient 20 s après le début de la partie (`loadRest`), pour la recherche dans toutes les langues (`bothLangs`). Conséquence : **pas de `tr` au niveau d'un module** gardé dans une constante, le texte y resterait en français ; `localize`, ou une fonction. Les tests importent `src/i18n/en` et `src/i18n/id` directement.
 
 ### Contrôles automatiques (`tests/i18n.test.ts`)
 - les `{placeholders}` sont les mêmes en français et en anglais, et en français et en indonésien, pour chaque entrée ;

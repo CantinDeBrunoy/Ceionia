@@ -4,8 +4,8 @@ import './style.css';
 import { isTyping } from './core/typing';
 import './hudTheme.css';
 import './hudAllege.css';
-import './i18n/en';
-import './i18n/id';
+import './i18n/data';
+import { loadLang, loadRest } from './i18n/load';
 import { onLangChange, tr, nplural, getLang } from './i18n';
 import { onItch, sendVisit, startAudience, type Audience } from './audience';
 import * as THREE from 'three';
@@ -181,6 +181,7 @@ import { VoyageFilm, clearFilmMark, readFilmMark } from './ui/voyage';
 import { WarmUp } from './render/warmup';
 import { LoopGuard, errorText } from './core/loopGuard';
 import { CompileJob, compilePaced, representatives, firstUseAll } from './render/precompile';
+import { dropStandIns, standIns } from './render/standIns';
 import { frontPerks, campPerks, isZoneKind, FRONT_KINDS, allyZone, rivalZone, frontOpen } from './sim/concession';
 import { setModelAlly } from './render/models';
 import { ConcessionView } from './render/concessionView';
@@ -203,8 +204,8 @@ const renderer = (() => {
   try { return new THREE.WebGLRenderer({ canvas, antialias: !coarse && !weak, powerPreference: 'high-performance' }); }
   catch (e) {
     // (sans 3D, la page restait vide, sans un mot)
-    haltPop(uiRoot, tr('Votre navigateur n’arrive pas à afficher la 3D'), tr('Activez « l’accélération matérielle » (ou « graphique ») dans les paramètres du navigateur, relancez-le, puis rouvrez le jeu.'),
-      [[tr('Recharger'), () => location.reload()]]);
+    void loadLang(getLang()).then(() => haltPop(uiRoot, tr('Votre navigateur n’arrive pas à afficher la 3D'), tr('Activez « l’accélération matérielle » (ou « graphique ») dans les paramètres du navigateur, relancez-le, puis rouvrez le jeu.'),
+      [[tr('Recharger'), () => location.reload()]]));
     throw e;
   }
 })();
@@ -577,6 +578,9 @@ class Game implements UIHost {
   loadStats: Record<string, number> = {};
   /** le jour (numéro) dont le soir est préparé : shaders de nuit de ce qui est apparu depuis le chargement */
   private eveningReady = -1;
+  /** le halo de nuit est prêt à servir : ses shaders sont compilés, sous l'écran de chargement ou au calme (`prepNight`) */
+  private nightReady = false;
+  private nightPrep = false;
   /** carte des ombres : position et orientation de la caméra à la dernière image, images depuis sa dernière mise à jour */
   private shadowPos = new THREE.Vector3();
   private shadowExt = 0;
@@ -1236,7 +1240,7 @@ class Game implements UIHost {
    */
   async prepare(screen: LoadingScreen) {
     const cam = this.cam.camera, s = this.loadStats, now = () => performance.now();
-    let t = 0;
+    let t = 0, doubles: THREE.Group | null = null;
     try {
       screen.step('Construction du monde…', 0.26);
       await painted();
@@ -1247,6 +1251,8 @@ class Game implements UIHost {
       screen.step('Préparation des matériaux…', 0.3);
       await painted();
       t = now();
+      // (ce qui est encore vide, et la première maison, se préparent par des doublures)
+      this.scene.add(doubles = standIns(this.scene));
       const night = !!this.glow && this.gfx.glow, objects = representatives(this.scene), n0 = renderer.info.programs?.length ?? 0;
       // (les images du halo d'abord : leur allocation attendrait la fin des compilations lancées)
       if (night) this.glow!.allocate();
@@ -1268,7 +1274,9 @@ class Game implements UIHost {
       s.firstUsed = firstUseAll(this.scene, objects, draws);
       this.veg.setWhole(false);
       s.firstUse = now() - t;
+      this.nightReady = night;
     } catch (e) { console.warn(e); }
+    if (doubles) dropStandIns(doubles);
     t = now();
     // les premières images pour de bon : la barre va de 90 à 100 % à mesure qu'elles passent fluides
     this.warmStep = (k) => screen.step('Premières images…', 0.9 + 0.1 * k);
@@ -1278,6 +1286,23 @@ class Game implements UIHost {
     this.ui.preloadArt();
     s.warmUp = now() - t;
     s.programs = renderer.info.programs?.length ?? 0;
+  }
+
+  /**
+   * Prépare la nuit pendant la partie : ce qui est apparu depuis le chargement, chaque après-midi, ou tout le halo quand
+   * « Auto » (ou le joueur) le rallume. D'ici là, la nuit se rend sans halo
+   */
+  private async prepNight() {
+    if (!this.glow || this.nightPrep) return;
+    this.nightPrep = true;
+    const doubles = standIns(this.scene);
+    try {
+      if (!this.nightReady) this.glow.allocate();
+      await this.glow.precompile(this.scene, this.cam.camera, [...representatives(this.scene), ...doubles.children]);
+    } catch (e) { console.warn(e); }
+    dropStandIns(doubles);
+    this.nightPrep = false;
+    this.nightReady = true;
   }
 
   /** Lance la boucle d'images ; la promesse se tient quand les premières images passent vite (voir `WarmUp`) */
@@ -4269,6 +4294,8 @@ class Game implements UIHost {
     this.blightView.mist = p.mist;
     this.nightSky.density = p.density;
     setFxDensity(p.density);
+    // (pas pendant le chargement : `prepare` s'en occupe sous son écran)
+    if (p.glow && !this.nightReady && this.loadStats.programs > 0) void this.prepNight();
   }
 
   /**
@@ -4622,7 +4649,7 @@ class Game implements UIHost {
     this.emptyLots.update(scene);
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = this.gfx.shadows && (moved || !!under || ++this.shadowN % this.gfx.shadowEvery === 0);
-    if (!this.glow || !this.gfx.glow) { renderer.render(scene, this.cam.camera); return; }
+    if (!this.glow || !this.gfx.glow || !this.nightReady) { renderer.render(scene, this.cam.camera); return; }
     // le halo vient avec la nuit ; sous terre, il entoure cristaux, lave et torches
     const night = Math.min(1, Math.max(0, (this.env.night - 0.35) / 0.45));
     this.glow.render(scene, this.cam.camera, hell ? hell.view.bloom[0] : under ? 0.3 : night * 0.8, hell ? hell.view.bloom[1] : under ? 2 : 1.3);
@@ -4916,7 +4943,7 @@ class Game implements UIHost {
       // l'après-midi, une fois par jour : les shaders de nuit de ce qui est apparu depuis le chargement (bêtes de passage et
       // leurs silhouettes lointaines…) se compilent d'avance, sans bloquer ; sinon, tous au premier halo du soir
       const h = this.time.hour;
-      if (this.glow && this.gfx.glow && h >= 15 && h < 17 && this.eveningReady !== this.time.days) { this.eveningReady = this.time.days; this.glow.precompile(this.scene, this.cam.camera); }
+      if (this.glow && this.gfx.glow && h >= 15 && h < 17 && this.eveningReady !== this.time.days) { this.eveningReady = this.time.days; void this.prepNight(); }
       this.upBadges.update(dt, this.sim.age);
       this.windT += dt * (1 + this.env.weatherK * 0.6);
       this.veg.animate(this.windT, this.elapsed, 1 - this.env.weatherK * 0.3);
@@ -4965,6 +4992,8 @@ class Game implements UIHost {
 async function boot() {
   // la page ouverte : un signal de visite avant tout chargement (ceux qui partent pendant l'écran de chargement comptent aussi)
   sendVisit(getLang());
+  // (les textes de la langue du joueur, déjà en route depuis l'ouverture de la page : `langPreload` de vite.config.ts)
+  await loadLang(getLang());
   // modèles 3D chargés avant tout : la végétation et la faune les lisent à la construction
   // (l'écran de chargement à côté de #ui, non dedans : l'interface du jeu réécrit #ui en se construisant)
   const app = uiRoot.parentElement!;
@@ -5065,6 +5094,7 @@ async function boot() {
     game.warnLoadError();
     game.warnLostTeams();
     game.startAudience();
+    setTimeout(() => void loadRest(), 20_000);
     // la cinématique d'ouverture ou celle de la traversée d'abord (le tutoriel attend sous elle), puis, au premier lancement,
     // le choix des contrôles de la vue, et le blason
     await game.openingStage.finished();

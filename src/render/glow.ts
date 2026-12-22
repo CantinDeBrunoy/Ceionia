@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { CompileJob, compileNow, representatives } from './precompile';
+import { CompileJob, compileQuiet, representatives } from './precompile';
 
 /**
  * Halo lumineux (bloom) autour des sources très vives : fenêtres, lave, lucioles, éclairs, cristaux du souterrain.
@@ -64,9 +64,9 @@ export class Glow {
     return [{ objects, scene, target, label: '' }, { objects: this.quads.children, scene: this.quads, target, label: '' }];
   }
 
-  /** Lance tout de suite, sans attendre la fin, la compilation des shaders du halo (voir `nightJobs`) */
-  precompile(scene: THREE.Scene, camera: THREE.Camera) {
-    compileNow(this.renderer, camera, this.nightJobs(scene));
+  /** Prépare les shaders du halo pendant la partie, sans la figer (voir `nightJobs`, `compileQuiet`) */
+  precompile(scene: THREE.Scene, camera: THREE.Camera, objects?: THREE.Object3D[]): Promise<void> {
+    return compileQuiet(this.renderer, camera, this.nightJobs(scene, objects));
   }
 
   /** Une image avec le halo, rendue pour de bon (derrière l'écran de chargement) : ses images s'allouent, sa dernière passe se compile */

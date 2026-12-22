@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { World } from '../world/world';
+import { hollow } from './precompile';
 
 /** Couleur chaude de la lumière des feux et des lanternes */
 const WARM = new THREE.Color(1, 0.7, 0.36);
@@ -19,7 +20,7 @@ export class Halos {
       vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
       polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
     });
-    this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), this.mat);
+    this.mesh = new THREE.Mesh(hollow({ position: 3, color: 4 }), this.mat);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;
   }

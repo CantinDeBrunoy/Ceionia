@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { Compiling, stillCompiling } from './warmup';
 
 /**
- * PrÃ©paration des shaders : on les compile d'avance (derriÃ¨re l'Ã©cran de chargement, ou l'aprÃ¨s-midi pour la nuit), pour
- * qu'aucun ne se compile au premier affichage d'un objet : chaque programme compilÃ© Ã  ce moment fige l'image (de 20 Ã  100 ms
- * chacun ; plusieurs secondes quand ils viennent tous ensemble, Ã  la premiÃ¨re image ou au premier halo du soir)
+ * Préparation des shaders : on les compile d'avance (derrière l'écran de chargement, ou l'après-midi pour la nuit), pour
+ * qu'aucun ne se compile au premier affichage d'un objet : chaque programme compilé à ce moment fige l'image (de 20 à 100 ms
+ * chacun ; plusieurs secondes quand ils viennent tous ensemble, à la première image ou au premier halo du soir)
  */
 
 type Drawn = THREE.Mesh & {
@@ -12,7 +12,7 @@ type Drawn = THREE.Mesh & {
   instanceColor?: unknown; morphTexture?: unknown;
 };
 
-/** Ce qui, dans un objet, change le shader d'un mÃªme matÃ©riau (voir `getParameters` de WebGLPrograms, dans three) */
+/** Ce qui, dans un objet, change le shader d'un même matériau (voir `getParameters` de WebGLPrograms, dans three) */
 function variant(o: Drawn): string {
   const g = o.geometry as THREE.BufferGeometry | undefined, a = g?.attributes ?? {}, mo = g?.morphAttributes ?? {};
   return [o.isInstancedMesh, o.isInstancedMesh && o.instanceColor, o.morphTexture, o.isBatchedMesh, o.isSkinnedMesh, o.isPoints,
@@ -20,15 +20,17 @@ function variant(o: Drawn): string {
 }
 
 /**
- * Un reprÃ©sentant par matÃ©riau et par variante, dans tout ce que contient la scÃ¨ne, mÃªme cachÃ© (halos, lucioles, luneâ€¦).
- * `renderer.compile` ne prend qu'un objet par matÃ©riau : un matÃ©riau partagÃ© entre une bÃªte articulÃ©e et sa silhouette
- * lointaine (maillage instanciÃ©), ou entre gÃ©omÃ©tries diffÃ©rentes, n'y gagnait qu'une variante
+ * Un représentant par matériau et par variante, dans tout ce que contient la scène, même caché (halos, lucioles, lune…).
+ * `renderer.compile` ne prend qu'un objet par matériau : un matériau partagé entre une bête articulée et sa silhouette
+ * lointaine (maillage instancié), ou entre géométries différentes, n'y gagnait qu'une variante
  */
 export function representatives(root: THREE.Object3D): THREE.Object3D[] {
   const seen = new Map<THREE.Material, Set<string>>(), out: THREE.Object3D[] = [];
   root.traverse((obj) => {
     const o = obj as Drawn;
     if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return;
+    // (un objet encore vide n'aura pas ce shader-là une fois rempli : ses doublures se préparent à sa place, voir standIns.ts)
+    if (o.geometry && !o.geometry.attributes.position) return;
     const v = variant(o);
     let fresh = false;
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
@@ -41,13 +43,13 @@ export function representatives(root: THREE.Object3D): THREE.Object3D[] {
   return out;
 }
 
-/** Une sÃ©rie d'objets Ã  compiler pour une cible de rendu (null : l'Ã©cran ; l'image du halo : la nuit) */
+/** Une série d'objets à compiler pour une cible de rendu (null : l'écran ; l'image du halo : la nuit) */
 export interface CompileJob {
   objects: THREE.Object3D[];
-  /** leur scÃ¨ne : ses lumiÃ¨res et son brouillard entrent dans les shaders */
+  /** leur scène : ses lumières et son brouillard entrent dans les shaders */
   scene: THREE.Scene;
   target: THREE.WebGLRenderTarget | null;
-  /** l'Ã©tape de l'Ã©cran de chargement pendant ce travail */
+  /** l'étape de l'écran de chargement pendant ce travail */
   label: string;
 }
 
@@ -57,37 +59,59 @@ function compileOne(renderer: THREE.WebGLRenderer, o: THREE.Object3D, camera: TH
   renderer.compile({ traverse: visit, traverseVisible: visit } as unknown as THREE.Object3D, camera, scene);
 }
 
-/** Programmes (shaders) que le moteur crÃ©e pendant `fn` : leur compilation est lancÃ©e, pas forcÃ©ment finie */
+/** Programmes (shaders) que le moteur crée pendant `fn` : leur compilation est lancée, pas forcément finie */
 export function launched(renderer: THREE.WebGLRenderer, fn: () => void): Compiling[] {
   const before = new Set(renderer.info.programs ?? []);
   fn();
   return (renderer.info.programs ?? []).filter((p) => !before.has(p)) as unknown as Compiling[];
 }
 
-/** Lance tout de suite la compilation des travaux, sans attendre qu'elle finisse (l'aprÃ¨s-midi, pour la nuit) */
-export function compileNow(renderer: THREE.WebGLRenderer, camera: THREE.Camera, jobs: CompileJob[]) {
-  const prev = renderer.getRenderTarget();
-  for (const j of jobs) {
-    renderer.setRenderTarget(j.target);
-    for (const o of j.objects) compileOne(renderer, o, camera, j.scene);
-  }
-  renderer.setRenderTarget(prev);
+/**
+ * Une géométrie qui ne dessine rien (un triangle sans surface) mais porte les attributs de celle qui viendra : `{ position: 3,
+ * color: 4 }`. Un maillage créé vide avait un autre shader que le même une fois rempli : préparé pour rien sous l'écran de
+ * chargement, il se compilait au premier affichage (les halos du soir, vers 17 h 17)
+ */
+export function hollow(attrs: Record<string, number>): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  for (const [name, size] of Object.entries(attrs)) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(size * 3), size));
+  return g;
 }
 
-/** Programmes lancÃ©s avant d'attendre qu'ils soient prÃªts : assez pour que la barre avance souvent, pas trop pour garder le parallÃ©lisme */
+/** Programmes lancés au plus par image quand la partie tourne (`compileQuiet`) */
+const QUIET = 3;
+
+/**
+ * Compile les travaux pendant la partie, quelques programmes par image, sans jamais attendre : l'après-midi pour la nuit, ou
+ * quand « Auto » rallume le halo (tout d'un coup, l'image se figeait). La promesse se tient quand tout est prêt
+ */
+export async function compileQuiet(renderer: THREE.WebGLRenderer, camera: THREE.Camera, jobs: CompileJob[]) {
+  const pending: Compiling[] = [], frame = () => new Promise((r) => setTimeout(r, 16));
+  for (const j of jobs) for (const o of j.objects) {
+    const prev = renderer.getRenderTarget();
+    renderer.setRenderTarget(j.target);
+    try { pending.push(...launched(renderer, () => compileOne(renderer, o, camera, j.scene))); }
+    finally { renderer.setRenderTarget(prev); }
+    if (pending.length < QUIET) continue;
+    // (là où le navigateur ne compile pas en parallèle, « prêt » est toujours vrai : une image de pause suffit)
+    do await frame(); while (stillCompiling(pending) > 0);
+  }
+  while (stillCompiling(pending) > 0) await frame();
+}
+
+/** Programmes lancés avant d'attendre qu'ils soient prêts : assez pour que la barre avance souvent, pas trop pour garder le parallélisme */
 const BATCH = 32;
 
 /**
- * Compile les travaux objet par objet ; tous les quelques programmes lancÃ©s, attend qu'ils soient prÃªts et rend la main au
- * navigateur : l'Ã©cran de chargement avance (`progress` : la part faite, de 0 Ã  1, et l'Ã©tape). LÃ  oÃ¹ le navigateur compile
- * vraiment en parallÃ¨le (KHR_parallel_shader_compile), l'attente ne bloque pas ; ailleurs, elle bloque le temps d'un paquet
+ * Compile les travaux objet par objet ; tous les quelques programmes lancés, attend qu'ils soient prêts et rend la main au
+ * navigateur : l'écran de chargement avance (`progress` : la part faite, de 0 à 1, et l'étape). Là où le navigateur compile
+ * vraiment en parallèle (KHR_parallel_shader_compile), l'attente ne bloque pas ; ailleurs, elle bloque le temps d'un paquet
  */
 export async function compilePaced(renderer: THREE.WebGLRenderer, camera: THREE.Camera, jobs: CompileJob[], progress: (k: number, label: string) => void) {
   const total = Math.max(1, jobs.reduce((n, j) => n + j.objects.length, 0)), gl = renderer.getContext();
   const parallel = renderer.extensions.has('KHR_parallel_shader_compile');
   const pending: Compiling[] = [];
   const settle = async () => {
-    // sans compilation en parallÃ¨le, Â« prÃªt Â» est toujours vrai : on attend la fin de l'Ã©dition des liens, paquet par paquet
+    // sans compilation en parallèle, « prêt » est toujours vrai : on attend la fin de l'édition des liens, paquet par paquet
     if (!parallel) for (const p of pending) gl.getProgramParameter((p as unknown as { program: WebGLProgram }).program, gl.LINK_STATUS);
     while (stillCompiling(pending) > 0) await new Promise((r) => setTimeout(r, 4));
   };

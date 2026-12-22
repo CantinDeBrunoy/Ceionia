@@ -925,6 +925,8 @@ export class Fauna {
   private visitors: Source[] = [];
   private visitSerial = 0;
   private scoutTimer = 2;
+  /** les visiteurs qui viennent d'être appelés : placés au bord du champ dès que le recensement les a créés, vrai quand c'est fait (voir `scout`) */
+  private arrive: (() => boolean) | null = null;
   /** pas de visiteurs appelés près de la vue (une cinématique : leur recensement fait un à-coup, voir `scout`) */
   quiet = false;
   private look = new THREE.Vector3();
@@ -1053,7 +1055,7 @@ export class Fauna {
     return null;
   }
 
-  /** Recensement et réconciliation d'un coup (première fois, visiteurs, tests) */
+  /** Recensement et réconciliation d'un coup (première fois, tests) */
   private refresh() {
     const g = this.refreshGen();
     while (!g.next().done);
@@ -1449,14 +1451,21 @@ export class Fauna {
     const key = `visit${this.visitSerial++}`;
     this.visitors.push({ key, kind, hx: best[0], hz: best[1], n: kind === 'fish' ? 6 : kind === 'dolphin' ? 3 : nearbyGroup(kind), radius: 3 });
     if (this.visitors.length > VISITORS) this.visitors.shift();
-    this.refresh();
+    // le recensement se répartit sur les images qui suivent (d'un coup, il figeait l'image à chaque arrivée : audit du 22 déc. 2026)
+    this.refreshing = this.refreshGen();
     this.refreshTimer = 0.5;
     this.lastVersion = w.version;
     // les nouveaux venus arrivent à pied de l'extérieur du champ (les poissons, eux, sont déjà là)
-    if (wet) return;
+    this.arrive = wet ? null : () => this.walkIn(key, best!, fx, fz, ok);
+  }
+
+  /** Les visiteurs `key` entrent à pied, de l'extérieur du champ (centré sur fx, fz) vers leur domaine `best` ; faux s'ils n'existent pas encore */
+  private walkIn(key: string, best: [number, number], fx: number, fz: number, ok: (cx: number, cz: number) => boolean): boolean {
+    let here = false;
     const ux = best[0] - fx, uz = best[1] - fz, l = Math.hypot(ux, uz) || 1;
     for (const c of this.critters) {
       if (c.key !== key) continue;
+      here = true;
       for (const back of [3.5, 2.5, 1.5]) {
         const x = best[0] + (ux / l) * back + (this.rnd() - 0.5), z = best[1] + (uz / l) * back + (this.rnd() - 0.5);
         if (!ok(Math.floor(x), Math.floor(z))) continue;
@@ -1467,6 +1476,7 @@ export class Fauna {
         break;
       }
     }
+    return here;
   }
 
   // ---------- Comportements ----------
@@ -1484,8 +1494,10 @@ export class Fauna {
     if (this.refreshing) {
       const t0 = performance.now();
       let r = this.refreshing.next();
-      while (!r.done && performance.now() - t0 < 4) r = this.refreshing.next();
-      if (r.done) this.refreshing = null;
+      // (les visiteurs sont mis à leur place dès qu'ils existent : on ne les voit pas apparaître au milieu du champ)
+      if (this.arrive?.()) this.arrive = null;
+      while (!r.done && performance.now() - t0 < 4) { r = this.refreshing.next(); if (this.arrive?.()) this.arrive = null; }
+      if (r.done) { this.refreshing = null; this.arrive = null; }
     }
     this.t += dt;
     this.uTime.value = this.t;
