@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Parts } from './parts';
-import { Fr, person, tubeW, type ModelKit, PI } from './frame';
-import { C, GRASS, GRASSD, LEAF, IRON, H, dk, beam, ladder, tiledRoof, CREW } from './maquette';
+import { Fr, person, tubeW, type ModelKit, type V3, PI } from './frame';
+import { C, GRASS, GRASSD, LEAF, IRON, ROPE, H, dk, beam, ladder, tiledRoof, CREW, rock, slab, lantern, brazier, mason } from './maquette';
 
 /**
  * La mine (2 × 2) façon maquette (chantier des bâtiments détaillés, 20 déc. 2026), de -1 à 1, façade vers +z.
@@ -10,10 +10,16 @@ import { C, GRASS, GRASSD, LEAF, IRON, H, dk, beam, ladder, tiledRoof, CREW } fr
  * wagon, le terril, les berlines sur leurs rails, la lampisterie et la relève des mineurs.
  * Futur, la mine robotisée : le puits sous sa coupole cerclée de lumière, le tube de verre où file le minerai jusqu'aux silos,
  * le bras robot qui charge les navettes autonomes, la tour de contrôle, l'ancien terril reboisé.
- * Le Moyen Âge et la carrière moderne gardent leur modèle (models.ts)
+ * Moyen Âge (lot 1a, 22 déc. 2026), la mine d'argent : la galerie boisée qui s'enfonce dans la colline, sa lanterne et la
+ * niche de sainte Barbe, le chariot sur ses rails de planches, le puits et son chevalet de bois, le manège à cheval qui
+ * tourne et remonte le seau, l'abri du tri et le lavoir, la loge des mineurs, la forge des pics, les mulets qui partent.
+ * Âge moderne, la carrière de granulats : le front de taille en gradins et sa foreuse, la chargeuse, la trémie et le
+ * camion-benne, la tour de criblage et son crible qui tourne, les tapis radiaux et leurs trois tas, le pont-bascule, le
+ * bureau, la barrière du portail
  */
 const COAL = 0x2e2a28, COALD = 0x221f1d, STEEL = 0x4a5560, STEELD = 0x3c4650, COBBLE = 0x9a948a;
 const BRICK = 0xa85e50, BAND = 0xe2d8c4, GLASS = 0xa8d8e8, NEON = 0x5ae0f0, ORE = 0xf2a03a;
+const ORE2 = 0xb87a4a, GRAVEL = 0x9a9690, STAVE2 = 0x8a6040;
 
 /** Berline de mine chargée de charbon (ou de minerai), tournée de `ry` (le long de x local) */
 function tub(f: Fr, x: number, z: number, ry: number, load = COAL) {
@@ -249,10 +255,245 @@ function robotic(p: Parts, K: ModelKit, v: number) {
   for (let i = 0; i < 14; i++) { const x = -0.95 + H(i, 11) * 0.3, z = -0.2 + H(i, 12) * 1.1; if (Math.hypot(x - cx, z - cz) < 0.16) continue; f.cone(0.012, 0.045, 4, x, 0, z, GRASSD); f.box(0.012, 0.012, 0.012, x, 0.045, z, [0xd88ab8, 0xf2e27a, 0xb9a6e6][i % 3]); }
 }
 
+/** Mulet bâté, tourné vers +x local : deux paniers de minerai */
+function mule(f: Fr, hide = 0x7a6a5a) {
+  f.box(0.11, 0.05, 0.045, 0, 0.05, 0, hide); f.box(0.03, 0.05, 0.035, 0.065, 0.075, 0, hide); f.box(0.045, 0.022, 0.026, 0.09, 0.11, 0, hide);
+  for (const s of [-1, 1]) { f.box(0.008, 0.03, 0.006, 0.07, 0.13, s * 0.01, dk(hide, 0.7)); f.box(0.05, 0.04, 0.03, 0, 0.06, s * 0.04, 0x8a6a3a); f.ball(0.016, 0, 0.1, s * 0.04, COAL, false, 1.4, 0.6, 1); }
+  for (const dx of [-0.04, 0.04]) for (const s of [-1, 1]) f.box(0.012, 0.05, 0.012, dx, 0, s * 0.015, dk(hide, 0.8));
+}
+/** Chariot de mine en bois (« chien de mine ») sur ses rails de planches, le long de x local */
+function hunt(f: Fr, x: number, z: number, ry: number) {
+  const g = f.sub(x, z, ry);
+  g.box(0.11, 0.06, 0.08, 0, 0.025, 0, 0x7a5a3a); g.box(0.114, 0.008, 0.084, 0, 0.08, 0, IRON);
+  for (const u of [-0.035, 0.035]) for (const s of [-1, 1]) g.add(new THREE.CylinderGeometry(0.016, 0.016, 0.01, 6).rotateX(PI / 2), u, 0.018, s * 0.04, C.darkwood);
+  for (let k = 0; k < 3; k++) g.ball(0.022, -0.03 + k * 0.03, 0.085 + (k % 2) * 0.008, (k % 2 - 0.5) * 0.02, k === 1 ? ORE2 : 0x6a625a, false, 1, 0.7, 1);
+}
+/** Lourd camion-benne de carrière, le long de x local (cabine vers +x) */
+function dumper(f: Fr, x: number, z: number, ry: number, color: number, load = true) {
+  const g = f.sub(x, z, ry);
+  g.box(0.3, 0.04, 0.13, 0, 0.05, 0, 0x3a3a3e);
+  for (const u of [-0.1, 0.0, 0.11]) for (const s of [-1, 1]) g.add(new THREE.CylinderGeometry(0.038, 0.038, 0.03, 8).rotateX(PI / 2), u, 0.04, s * 0.065, 0x2a2a2e);
+  g.box(0.09, 0.08, 0.13, 0.11, 0.09, 0, color); g.box(0.04, 0.05, 0.134, 0.13, 0.12, 0, 0x3a4a5a);
+  g.add(new THREE.BoxGeometry(0.22, 0.09, 0.15), -0.05, 0.14, 0, color, false, 0.06);
+  if (load) for (let k = 0; k < 5; k++) g.ball(0.035, -0.12 + k * 0.035, 0.19 + (k % 2) * 0.01, ((k * 7) % 3 - 1) * 0.03, GRAVEL, false, 1, 0.6, 1);
+  g.box(0.006, 0.014, 0.03, 0.156, 0.1, 0.04, 0xfff2c8, true); g.box(0.006, 0.014, 0.03, 0.156, 0.1, -0.04, 0xfff2c8, true);
+}
+/** Tapis roulant incliné de (a) à (b) (repère du modèle) : bande sombre, gravier dessus, pieds */
+function conveyor(p: Parts, f: Fr, a: V3, b: V3, load: number, legs = 2) {
+  const A = f.w(...a), B = f.w(...b);
+  tubeW(p, A, B, 0.016, 0x4a4a50, false, 4);
+  const len = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(2, Math.round(len / 0.12));
+  for (let k = 1; k < n; k++) { const t = k / n; f.ball(0.013, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + 0.018, a[2] + (b[2] - a[2]) * t, load, false, 1, 0.6, 1); }
+  for (let k = 1; k <= legs; k++) { const t = k / (legs + 1), y = a[1] + (b[1] - a[1]) * t; f.box(0.012, y, 0.012, a[0] + (b[0] - a[0]) * t, 0, a[2] + (b[2] - a[2]) * t, STEEL); }
+}
+
+/** Moyen Âge : la mine d'argent dans sa colline */
+function medieval(p: Parts, K: ModelKit, v: number) {
+  const f = new Fr(p), crew = CREW[2], wear = (i: number) => crew.body[(i + v) % crew.body.length];
+  const ROOF = [C.terracotta, 0x8a6a50, C.slate][v], WALL = C.cream, TIMBER = 0x6a4a34;
+  // le carreau : terre battue, chemins tassés, taches de minerai
+  for (let i = 0; i < 8; i++) f.cyl(0.1 + H(i, 1) * 0.1, 0.12 + H(i, 1) * 0.1, 0.004, 7, -0.7 + H(i, 2) * 1.4, -0.006, -0.1 + H(i, 3) * 1.0, dk(0xb39d7a, 0.88 + H(i, 4) * 0.12));
+  // la colline : grands rochers, dessus herbu, buissons ; la galerie qui s'y enfonce, son cadre de bois et sa lanterne
+  for (const [x, y, z, r, sy, s] of [[-0.5, 0.06, -0.58, 0.4, 0.95, 1], [-0.74, 0.03, -0.44, 0.22, 0.9, 2], [-0.1, 0.02, -0.74, 0.24, 0.85, 3], [-0.78, 0.02, -0.8, 0.2, 1.1, 4], [-0.32, 0.02, -0.86, 0.14, 0.9, 5]]) rock(p, x, y + 0.012, z, r, dk(0x8a8278, 0.9 + H(s, 7) * 0.15), 40 + s, sy, 0.75);
+  for (const [x, y, z, r] of [[-0.5, 0.4, -0.62, 0.22], [-0.75, 0.21, -0.46, 0.11], [-0.12, 0.2, -0.76, 0.12]]) f.ball(r, x, y, z, GRASSD, false, 1, 0.3, 0.8);
+  for (let i = 0; i < 5; i++) f.ball(0.045 + H(i, 11) * 0.02, -0.7 + i * 0.16, 0.36 + H(i, 12) * 0.1, -0.74 + H(i, 13) * 0.1, dk(LEAF, 0.85 + H(i, 14) * 0.2));
+  const gx = -0.32, gz = -0.2;
+  f.box(0.17, 0.2, 0.08, gx, 0, gz - 0.04, 0x1a1612);
+  for (const s of [-1, 1]) { f.box(0.032, 0.22, 0.032, gx + s * 0.1, 0, gz, TIMBER); f.box(0.024, 0.2, 0.024, gx + s * 0.07, 0, gz - 0.06, dk(TIMBER, 0.8)); }
+  f.box(0.26, 0.035, 0.045, gx, 0.22, gz, TIMBER); f.box(0.2, 0.024, 0.03, gx, 0.2, gz - 0.06, dk(TIMBER, 0.8));
+  lantern(p, ...f.w(gx + 0.06, 0.215, gz + 0.03));
+  // la niche de sainte Barbe, patronne des mineurs : pilier de pierre, statuette, la bougie qui veille
+  f.box(0.05, 0.14, 0.04, gx + 0.2, 0, gz + 0.02, C.darkstone); f.box(0.06, 0.016, 0.05, gx + 0.2, 0.14, gz + 0.02, dk(C.darkstone, 0.85));
+  f.box(0.014, 0.04, 0.012, gx + 0.2, 0.156, gz + 0.03, 0x3a5a8a); f.box(0.012, 0.012, 0.012, gx + 0.2, 0.196, gz + 0.03, C.cream);
+  f.box(0.006, 0.014, 0.006, gx + 0.215, 0.156, gz + 0.045, 0xffd890, true);
+  // les rails de planches de la galerie au tas de minerai, le chariot que pousse le herscheur
+  for (let i = 0; i < 9; i++) f.box(0.12, 0.008, 0.02, gx, 0.0, gz + 0.06 + i * 0.065, C.darkwood);
+  for (const s of [-1, 1]) f.box(0.014, 0.012, 0.58, gx + s * 0.035, 0.008, gz + 0.32, C.wood);
+  hunt(f, gx, 0.08, PI / 2);
+  person(f, gx, -0.01, 0, wear(0), { arms: 'front', hat: crew.hat, hatColor: crew.hatColor });
+  for (let k = 0; k < 7; k++) f.ball(0.04 + H(k, 21) * 0.02, gx + 0.02 + (H(k, 22) - 0.5) * 0.14, 0.02, 0.48 + (H(k, 23) - 0.5) * 0.1, k % 3 ? 0x6a625a : ORE2, false, 1, 0.7, 1);
+  // le puits d'extraction, derrière à droite : margelle, chevalet de bois, poulie, seau de minerai
+  const sx = 0.18, sz = -0.66;
+  f.cyl(0.1, 0.11, 0.06, 10, sx, 0, sz, C.darkstone); f.cyl(0.08, 0.08, 0.004, 10, sx, 0.06, sz, 0x1a1612);
+  for (const s of [-1, 1]) { beam(p, f.w(sx + s * 0.13, 0, sz - 0.05), f.w(sx + s * 0.03, 0.42, sz), 0.022, TIMBER); beam(p, f.w(sx + s * 0.13, 0, sz + 0.05), f.w(sx + s * 0.03, 0.42, sz), 0.022, TIMBER); }
+  f.box(0.1, 0.03, 0.03, sx, 0.42, sz, TIMBER);
+  f.add(new THREE.TorusGeometry(0.035, 0.008, 4, 10), sx, 0.44, sz, C.darkwood);
+  tubeW(p, f.w(sx, 0.4, sz), f.w(sx, 0.16, sz), 0.003, ROPE, false, 3);
+  f.cyl(0.03, 0.025, 0.04, 7, sx, 0.12, sz, 0x6f5640); f.ball(0.02, sx, 0.165, sz, ORE2, false, 1, 0.7, 1);
+  // le manège à cheval (le baritel) qui tourne : poteau, tambour, bras, le cheval qui marche en rond ; la piste tassée
+  const bx = 0.58, bz = -0.44, br = 0.24;
+  f.add(new THREE.RingGeometry(br - 0.05, br + 0.05, 20).rotateX(-PI / 2), bx, 0.002, bz, dk(0xb39d7a, 0.78));
+  f.cyl(0.02, 0.025, 0.34, 6, bx, 0, bz, TIMBER);
+  const G = K.turn(f.w(bx, 0.24, bz), [0, 1, 0], -0.12), g = f.on(G, f.w(bx, 0.24, bz));
+  g.cyl(0.06, 0.06, 0.08, 10, bx, 0.18, bz, C.wood);
+  for (const s of [-1, 1]) g.cyl(0.075, 0.075, 0.01, 10, bx, 0.18 + (s > 0 ? 0.08 : -0.01), bz, TIMBER);
+  g.box(br + 0.04, 0.024, 0.024, bx + (br + 0.04) / 2, 0.14, bz, TIMBER);
+  beam(G, g.w(bx, 0.26, bz), g.w(bx + br - 0.02, 0.15, bz), 0.012, TIMBER);
+  { const h = g.sub(bx + br, bz, -PI / 2); const hide = [0x6a4a36, 0x8a6a4a, 0x4a3a30][v];
+    h.box(0.14, 0.07, 0.06, 0, 0.06, 0, hide); h.box(0.04, 0.06, 0.05, 0.08, 0.1, 0, hide); h.box(0.05, 0.03, 0.04, 0.11, 0.12, 0, hide);
+    for (const dx of [-0.05, 0.05]) for (const s of [-1, 1]) h.box(0.016, 0.06, 0.016, dx, 0, s * 0.02, dk(hide, 0.8));
+    h.box(0.01, 0.04, 0.012, -0.075, 0.07, 0, dk(hide, 0.5)); h.box(0.02, 0.012, 0.07, 0.0, 0.13, 0, C.darkwood); }
+  tubeW(p, f.w(bx, 0.44, bz), f.w(sx + 0.02, 0.44, sz), 0.003, ROPE, false, 3);
+  person(f, bx - 0.04, bz + 0.34, PI * 0.9, wear(1), { arms: 'one', hat: crew.hat, hatColor: crew.hatColor });
+  // l'abri du tri, à droite : poteaux, toit de tuiles, table aux paniers, les trieuses ; le lavoir et sa rigole
+  const tx = 0.6, tz = 0.06;
+  for (const [dx, dz] of [[-0.19, -0.12], [0.19, -0.12], [-0.19, 0.12], [0.19, 0.12]]) f.box(0.022, 0.2, 0.022, tx + dx, 0, tz + dz, TIMBER);
+  tiledRoof(p, tx, 0.2 + 0.012, tz, 0.44, 0.3, 0.1, ROOF, TIMBER, 0, 4, 0.02);
+  f.box(0.3, 0.012, 0.1, tx, 0.08, tz - 0.02, C.wood); for (const s of [-1, 1]) f.box(0.012, 0.08, 0.08, tx + s * 0.13, 0, tz - 0.02, C.darkwood);
+  for (const d of [-0.09, 0.0, 0.09]) { f.cyl(0.028, 0.02, 0.035, 7, tx + d, 0.092, tz - 0.02, 0xb08a5a); f.ball(0.018, tx + d, 0.128, tz - 0.02, d ? 0x6a625a : ORE2, false, 1, 0.6, 1); }
+  for (const [d, i] of [[-0.06, 2], [0.08, 3]]) person(f, tx + d, tz + 0.07, PI, [0xa8624a, 0x8a6a8a, 0x6a7a5a][(i + v) % 3], { arms: 'front', hat: 'none' });
+  const wz = 0.38;
+  f.box(0.42, 0.06, 0.1, tx - 0.02, 0, wz, C.darkwood); f.box(0.38, 0.004, 0.07, tx - 0.02, 0.058, wz, 0x6a9ab8);
+  f.box(0.02, 0.1, 0.02, tx + 0.22, 0, wz - 0.05, TIMBER); f.box(0.16, 0.02, 0.03, tx + 0.28, 0.1, wz - 0.05, C.wood, false, 0.25);
+  f.cyl(0.04, 0.04, 0.1, 8, 0.9, 0, wz - 0.18, STAVE2); f.cyl(0.042, 0.042, 0.008, 8, 0.9, 0.06, wz - 0.18, IRON);
+  person(f, tx - 0.05, wz + 0.11, PI, wear(2), { arms: 'front', hat: 'none' });
+  f.cyl(0.03, 0.02, 0.012, 8, tx - 0.05, 0.1, wz + 0.06, IRON);
+  // la loge des mineurs, à gauche : colombages, toit de tuiles, fenêtre allumée, la cheminée qui fume
+  const lx = -0.74, lz = 0.08;
+  f.box(0.3, 0.2, 0.24, lx, 0, lz, WALL);
+  for (const d of [-0.14, 0, 0.14]) f.box(0.016, 0.2, 0.006, lx + d, 0, lz + 0.122, TIMBER);
+  f.box(0.3, 0.016, 0.006, lx, 0.1, lz + 0.122, TIMBER); f.add(new THREE.BoxGeometry(0.012, 0.13, 0.006), lx - 0.07, 0.15, lz + 0.123, TIMBER, false, 0.6);
+  tiledRoof(p, lx, 0.2 + 0.012, lz, 0.32, 0.26, 0.12, ROOF, WALL, 0, 4, 0.02);
+  f.box(0.06, 0.12, 0.008, lx + 0.07, 0, lz + 0.122, C.door);
+  f.box(0.05, 0.04, 0.008, lx - 0.07, 0.05, lz + 0.122, 0xffd890, true);
+  f.box(0.04, 0.12, 0.04, lx - 0.1, 0.24, lz - 0.05, C.darkstone); K.smoke(...f.w(lx - 0.1, 0.38, lz - 0.05), 0);
+  f.box(0.12, 0.012, 0.04, lx, 0.04, lz + 0.16, C.wood); for (const s of [-1, 1]) f.box(0.012, 0.04, 0.03, lx + s * 0.05, 0, lz + 0.16, C.darkwood);
+  person(f, lx - 0.02, lz + 0.18, 0.2, wear(3), { y: 0.0, arms: 'down', hat: 'none' });
+  // la forge des pics, devant à gauche : appentis, foyer de pierre qui rougeoie, soufflet, enclume, le forgeron qui frappe
+  const fx = -0.6, fz = 0.56;
+  for (const [dx, dz] of [[-0.17, -0.12], [0.17, -0.12], [-0.17, 0.12], [0.17, 0.12]]) f.box(0.022, 0.22, 0.022, fx + dx, 0, fz + dz, TIMBER);
+  tiledRoof(p, fx, 0.22 + 0.012, fz, 0.4, 0.3, 0.1, ROOF, TIMBER, 0, 4, 0.02);
+  f.box(0.14, 0.08, 0.1, fx - 0.08, 0, fz - 0.05, C.darkstone); f.box(0.09, 0.012, 0.06, fx - 0.08, 0.08, fz - 0.05, 0xff7a2a, true);
+  f.cyl(0.02, 0.05, 0.08, 4, fx - 0.08, 0.15, fz - 0.07, C.darkstone); K.smoke(...f.w(fx - 0.08, 0.36, fz - 0.07), 1);
+  f.add(new THREE.BoxGeometry(0.08, 0.025, 0.06), fx - 0.2, 0.09, fz - 0.05, 0x6a4a36, false, 0.2);
+  f.cyl(0.03, 0.035, 0.06, 7, fx + 0.06, 0, fz + 0.02, C.wood); f.box(0.06, 0.03, 0.025, fx + 0.06, 0.06, fz + 0.02, IRON);
+  mason(K, f, fx + 0.06, fz + 0.1, PI, wear(1), 0.3, 0, crew.hat, crew.hatColor);
+  for (const [d, a] of [[0, 0.12], [0.03, -0.1], [0.06, 0.05]]) f.add(new THREE.BoxGeometry(0.006, 0.16, 0.006), fx + 0.18, 0.08, fz - 0.04 + d, C.wood, false, a);
+  f.add(new THREE.BoxGeometry(0.006, 0.006, 0.06), fx + 0.18, 0.155, fz - 0.04, IRON, false, 0.1);
+  brazier(p, ...([gx + 0.17, gz + 0.18] as [number, number]));
+  // devant : le muletier qui emmène le minerai, deux mulets bâtés ; le chemin vers la route
+  for (let i = 0; i < 7; i++) f.box(0.16, 0.003, 0.12, -0.05 + (i % 2) * 0.02, -0.001, 0.32 + i * 0.1, dk(0xb39d7a, 0.82));
+  mule(f.sub(0.0, 0.64, -PI / 2)); mule(f.sub(0.02, 0.42, -PI / 2), 0x8a7a68);
+  person(f, 0.06, 0.82, 0.1, wear(0), { arms: 'one', hat: 'brim', hatColor: 0x6a5a3a });
+  // seconde passe : étais empilés, paniers, pics, tonneau, poules, fleurs au bord du chemin, la croix du carrefour
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 3 - r; k++) f.add(new THREE.CylinderGeometry(0.016, 0.016, 0.24, 6).rotateX(PI / 2), 0.04 + k * 0.034 + r * 0.017, 0.018 + r * 0.028, -0.22, 0xb08a5a);
+  for (const [x, z] of [[0.3, 0.2], [0.33, 0.25]]) { f.cyl(0.03, 0.022, 0.05, 7, x, 0, z, 0xb08a5a); f.ball(0.02, x, 0.05, z, ORE2, false, 1, 0.6, 1); }
+  for (const [x, z, c] of [[0.3, 0.62, 0xf2f2ee], [0.34, 0.66, 0xc87a3a], [0.27, 0.7, 0xf2f2ee]] as [number, number, number][]) { f.box(0.024, 0.024, 0.036, x, 0.01, z, c); f.box(0.01, 0.012, 0.01, x, 0.03, z + 0.02, 0xd84a3e); }
+  for (let i = 0; i < 16; i++) { const z = 0.3 + H(i, 41) * 0.62, x = (i % 2 ? 0.14 : -0.22) + (H(i, 42) - 0.5) * 0.08; f.cone(0.012, 0.035, 4, x, 0, z, GRASSD); f.box(0.012, 0.012, 0.012, x, 0.035, z, [0xd88ab8, 0xf2e27a, 0xf2f2ee][i % 3]); }
+  f.box(0.02, 0.24, 0.02, 0.34, 0, 0.88, TIMBER); f.box(0.12, 0.02, 0.02, 0.34, 0.18, 0.88, TIMBER);
+}
+
+/** Âge moderne : la carrière de granulats, son concasseur et ses tas */
+function quarryPlant(p: Parts, K: ModelKit, v: number) {
+  const f = new Fr(p), crew = CREW[4], ROCKC = [0xb0a898, 0xb8a890, 0xa8a8a4][v], MACH = [0xf2c84b, 0xe8a83a, 0xf2c84b][v];
+  // le carreau : gravier clair, ornières, la piste qui mène au portail
+  for (let i = 0; i < 7; i++) f.cyl(0.12 + H(i, 1) * 0.14, 0.14 + H(i, 1) * 0.14, 0.004, 8, -0.7 + H(i, 2) * 1.4, -0.006, -0.3 + H(i, 3) * 1.1, dk(0xc8c2b4, 0.88 + H(i, 4) * 0.1));
+  for (const s of [-1, 1]) f.box(0.024, 0.003, 1.2, -0.08 + s * 0.06, -0.001, 0.34, dk(0xc8c2b4, 0.78));
+  // le front de taille en trois gradins (plaquettes de roche, strates), dessus herbu, les blocs abattus au pied
+  const benches: [number, number, number, number][] = [[-0.36, 1.24, 0.0, 0.2], [-0.44, 1.0, 0.2, 0.17], [-0.5, 0.7, 0.37, 0.15]];
+  benches.forEach(([x, w, y, h], k) => {
+    const zf = -0.48 - k * 0.16;
+    f.box(w, h, 0.98 + zf, x, y, (zf - 0.98) / 2, dk(ROCKC, 0.96 - k * 0.04));
+    for (let i = 0; i < Math.round(w / 0.1); i++) p.add(slab(0.1, h - 0.01, 0.02, i === 0), ...f.w(x - w / 2 + 0.05 + i * 0.1, y + h / 2, zf + 0.005 + (H(i, k + 30) - 0.5) * 0.01), dk(ROCKC, 0.86 + H(i, k + 31) * 0.14 - ((i + k) % 2) * 0.05));
+    f.box(w, 0.012, 0.02, x, y + h * 0.45, zf + 0.012, dk(ROCKC, 0.72));
+  });
+  f.box(0.7, 0.03, 0.34, -0.5, 0.52, -0.8, GRASSD);
+  for (let i = 0; i < 4; i++) f.ball(0.05 + H(i, 5) * 0.02, -0.76 + i * 0.16, 0.58, -0.84 + H(i, 6) * 0.08, dk(LEAF, 0.85 + H(i, 7) * 0.2));
+  for (let i = 0; i < 9; i++) rock(p, ...f.w(-0.78 + H(i, 8) * 0.34, 0.03, -0.38 + H(i, 9) * 0.14), 0.035 + H(i, 10) * 0.035, dk(ROCKC, 0.88 + H(i, 11) * 0.12), 60 + i);
+  // la foreuse sur le gradin du haut : chenilles, cabine, mât incliné et sa tige ; le foreur
+  { const g = f.sub(-0.3, -0.86, 0);
+    for (const s of [-1, 1]) g.box(0.14, 0.03, 0.025, 0, 0.37, s * 0.04, 0x2a2a2a);
+    g.box(0.12, 0.06, 0.08, 0, 0.4, 0, MACH); g.box(0.05, 0.05, 0.06, -0.035, 0.46, 0, 0x3c4a54);
+    g.add(new THREE.BoxGeometry(0.03, 0.34, 0.03).translate(0, 0.17, 0), 0.05, 0.41, 0, 0xe8a83a, false, -0.15);
+    g.add(new THREE.CylinderGeometry(0.006, 0.006, 0.36, 4).translate(0, 0.18, 0), 0.07, 0.37, 0, C.metal, false, -0.15); }
+  person(f, -0.12, -0.86, -PI / 2, crew.body[0], { y: 0.37, hat: 'helmet', hatColor: crew.hatColor });
+  // la chargeuse qui reprend les blocs abattus, son godet qui monte et descend
+  { const lx = -0.42, lz = -0.22, g = f.sub(lx, lz, PI);
+    g.box(0.2, 0.06, 0.12, 0, 0.04, 0, MACH); g.box(0.08, 0.08, 0.1, -0.03, 0.1, 0, MACH); g.box(0.07, 0.06, 0.104, -0.03, 0.12, 0, 0x3a4a5a);
+    for (const u of [-0.06, 0.06]) for (const s of [-1, 1]) g.add(new THREE.CylinderGeometry(0.036, 0.036, 0.026, 8).rotateX(PI / 2), u, 0.036, s * 0.065, 0x2a2a2e);
+    g.box(0.04, 0.05, 0.11, -0.12, 0.06, 0, dk(MACH, 0.8));
+    const pv = g.w(0.08, 0.1, 0), arm = g.on((K.swing ?? K.sway)(pv, [0, 0, -1], 0.25, 0.4), pv);
+    for (const s of [-1, 1]) arm.add(new THREE.BoxGeometry(0.14, 0.016, 0.014), 0.15, 0.1, s * 0.045, MACH, false, -0.35);
+    arm.box(0.05, 0.05, 0.13, 0.22, 0.03, 0, 0x4a4a4e); arm.ball(0.02, 0.22, 0.08, 0, ROCKC, false, 1.5, 0.6, 1.4); }
+  // la trémie et le concasseur primaire : mur de béton, trémie d'acier, le camion-benne qui y vide sa charge
+  const hx = 0.02, hz = -0.5;
+  f.box(0.3, 0.16, 0.22, hx, 0, hz, 0xc4c0b8);
+  f.add(new THREE.CylinderGeometry(0.16, 0.08, 0.1, 4, 1, true).rotateY(PI / 4), hx, 0.21, hz, 0x6a7480);
+  f.box(0.1, 0.08, 0.1, hx + 0.12, 0.06, hz + 0.12, 0x5a6470); f.cyl(0.05, 0.05, 0.03, 8, hx + 0.12, 0.14, hz + 0.12, IRON);
+  dumper(f, hx - 0.06, hz + 0.32, -PI / 2, MACH);
+  // le tapis vers la tour de criblage, la tour sur ses pieds d'acier, son crible rotatif qui tourne, l'escalier
+  const cx = 0.56, cz = -0.42, CT = 0.52;
+  conveyor(p, f, [hx + 0.16, 0.14, hz + 0.08], [cx - 0.1, CT + 0.06, cz], GRAVEL);
+  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) f.box(0.02, CT, 0.02, cx + dx * 0.12, 0, cz + dz * 0.1, STEEL);
+  for (const y of [0.18, 0.36]) f.box(0.26, 0.012, 0.22, cx, y, cz, STEELD);
+  f.box(0.3, 0.02, 0.26, cx, CT, cz, STEELD);
+  f.box(0.26, 0.1, 0.2, cx, CT + 0.02, cz, 0x4fa860); f.box(0.27, 0.014, 0.21, cx, CT + 0.12, cz, dk(0x4fa860, 0.8));
+  for (const s of [-1, 1]) f.box(0.3, 0.05, 0.004, cx, CT + 0.02, cz + s * 0.13, 0xf2c23a);
+  const T = K.turn(f.w(cx, CT - 0.08, cz), [0, 0, 1], 0.5);
+  T.add(new THREE.CylinderGeometry(0.06, 0.06, 0.2, 8).rotateX(PI / 2), 0, 0, 0, 0x8a8f96);
+  for (let k = 0; k < 4; k++) T.add(new THREE.BoxGeometry(0.004, 0.124, 0.204).rotateZ((k * PI) / 4), 0, 0, 0, 0x5a5e66);
+  ladder(p, f.w(cx + 0.16, 0, cz + 0.12), f.w(cx + 0.13, CT, cz + 0.1), 10, STEEL);
+  person(f, cx - 0.05, cz + 0.06, PI * 0.3, crew.body[1], { y: CT + 0.02 - 0.0, hat: 'helmet', hatColor: C.white, arms: 'one' });
+  // les trois tapis radiaux et leurs tas : sable, gravillons, ballast
+  const piles: [number, number, number, number][] = [[0.86, -0.08, 0.17, 0xd8c08a], [0.52, 0.2, 0.2, 0x9a9690], [0.82, 0.48, 0.15, 0xb07a5a]];
+  for (const [x, z, r, c] of piles) {
+    f.cone(r, r * 1.15, 9, x, 0, z, c); f.cone(r * 0.4, r * 0.4, 7, x + r * 0.5, 0, z + r * 0.4, dk(c, 0.92));
+    conveyor(p, f, [cx + (x - cx) * 0.18, CT - 0.04, cz + (z - cz) * 0.18], [x, r * 1.15 + 0.05, z], c, 1);
+  }
+  // le pont-bascule et son camion, le bureau de la carrière (deux bungalows), l'escalier, l'enseigne
+  f.box(0.34, 0.02, 0.16, -0.3, 0, 0.6, 0x8a8f96); for (let k = 0; k < 4; k++) f.box(0.004, 0.022, 0.16, -0.44 + k * 0.09, 0, 0.6, 0x6a6e74);
+  dumper(f, -0.3, 0.6, PI / 2, [0xf4f2ee, 0x3a6ab8, 0xd84a3e][v], false);
+  const ox = -0.76, oz = 0.32;
+  f.box(0.3, 0.15, 0.16, ox, 0, oz, C.white); f.box(0.3, 0.15, 0.16, ox, 0.15, oz, 0x3a6ab8); f.box(0.31, 0.012, 0.17, ox, 0.3, oz, 0x2c4a7a);
+  for (const y of [0.04, 0.19]) f.box(0.16, 0.06, 0.006, ox - 0.04, y + 0.02, oz + 0.082, 0xfff1c9, true);
+  f.box(0.05, 0.11, 0.006, ox + 0.1, 0, oz + 0.082, 0x5d6878); f.box(0.05, 0.11, 0.006, ox + 0.1, 0.15, oz + 0.082, 0x5d6878);
+  f.add(new THREE.BoxGeometry(0.22, 0.01, 0.05), ox + 0.19, 0.08, oz + 0.04, 0x8a8f96, false, 0, 0, PI / 2 - 0.72);
+  f.box(0.2, 0.05, 0.006, ox, 0.31, oz + 0.08, 0xf4f2ee); for (let k = 0; k < 5; k++) f.box(0.024, 0.024, 0.004, ox - 0.07 + k * 0.035, 0.32, oz + 0.084, 0x2c4a7a);
+  f.box(0.08, 0.04, 0.06, ox + 0.04, 0.312, oz - 0.03, 0xb8bcc2);
+  // le portail et sa barrière levée, la clôture grillagée, les panneaux, les projecteurs, le château d'eau d'arrosage
+  for (const [x0, x1] of [[-0.96, -0.24], [0.14, 0.96]]) {
+    const n = Math.round((x1 - x0) / 0.2);
+    for (let k = 0; k <= n; k++) f.box(0.012, 0.15, 0.012, x0 + ((x1 - x0) * k) / n, 0, 0.94, 0x5d6878);
+    f.box(x1 - x0, 0.12, 0.003, (x0 + x1) / 2, 0.02, 0.94, 0x9aa3ad); f.box(x1 - x0, 0.008, 0.008, (x0 + x1) / 2, 0.15, 0.94, 0x5d6878);
+  }
+  f.box(0.04, 0.1, 0.04, 0.1, 0, 0.9, 0xd84a3e);
+  { const bp = f.w(0.1, 0.09, 0.9), bar = f.on(K.sway(bp, [0, 0, 1], 0.03, 0.2), bp); bar.add(new THREE.BoxGeometry(0.3, 0.014, 0.014).translate(-0.15, 0, 0), 0.1, 0.09, 0.9, C.white, false, -1.2); }
+  for (const [x, c] of [[-0.7, 0xf2c23a], [-0.5, 0xd84a3e], [0.7, 0xf2c23a]] as [number, number][]) { f.box(0.07, 0.07, 0.004, x, 0.06, 0.946, C.white); f.box(0.05, 0.05, 0.004, x, 0.07, 0.949, c); }
+  for (const [x, z] of [[-0.94, -0.3], [0.94, 0.2]]) { f.cyl(0.006, 0.01, 0.6, 5, x, 0, z, 0x8a8f96); f.box(0.1, 0.03, 0.03, x, 0.6, z, 0x3a3f48); f.box(0.09, 0.02, 0.004, x, 0.603, z + 0.016, 0xfff2c8, true); }
+  f.cyl(0.07, 0.07, 0.12, 10, 0.3, 0.2, 0.78, 0xd8dce2); for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) f.box(0.01, 0.2, 0.01, 0.3 + dx * 0.05, 0, 0.78 + dz * 0.05, STEEL);
+  // les ouvriers en gilet orange, le chef au talkie, la cabine de toilettes, le pick-up, les blocs tombés
+  person(f, -0.05, 0.4, PI * 0.8, crew.body[0], { hat: 'helmet', hatColor: C.white, arms: 'one' });
+  person(f, 0.28, 0.42, -PI * 0.3, crew.body[2], { hat: 'helmet', hatColor: crew.hatColor, arms: 'front' });
+  person(f, -0.52, 0.12, PI * 0.4, crew.body[3], { hat: 'helmet', hatColor: crew.hatColor });
+  f.box(0.08, 0.17, 0.08, -0.88, 0, 0.62, 0x4fa860); f.box(0.09, 0.012, 0.09, -0.88, 0.17, 0.62, C.white); f.box(0.04, 0.12, 0.004, -0.88, 0.02, 0.662, 0x3c8a50);
+  { const g = f.sub(0.62, 0.78, 0), body = 0xe8e4dc;
+    g.box(0.22, 0.05, 0.1, 0, 0.03, 0, body); g.box(0.09, 0.045, 0.094, 0.03, 0.08, 0, 0x3a4a5a); g.box(0.1, 0.012, 0.1, -0.06, 0.08, 0, dk(body, 0.8));
+    for (const u of [-0.07, 0.07]) for (const s of [-1, 1]) g.add(new THREE.CylinderGeometry(0.022, 0.022, 0.014, 8).rotateX(PI / 2), u, 0.022, s * 0.046, 0x2a2a2e);
+    g.box(0.03, 0.012, 0.09, 0.03, 0.128, 0, 0xf28a3c, true); }
+}
+
 /** Version de loin : les grandes masses (chevalement ou tour, bâtiments, terril, silos), sans les détails */
-function far(q: Parts, age: number) {
+function far(q: Parts, age: number, v: number) {
   const f = new Fr(q);
-  if (age === 3) {
+  if (age === 2) {
+    for (const [x, y, z, r, sy] of [[-0.5, 0.06, -0.58, 0.4, 0.95], [-0.74, 0.03, -0.44, 0.22, 0.9], [-0.1, 0.02, -0.74, 0.24, 0.85]]) f.add(new THREE.DodecahedronGeometry(r, 0).scale(1, sy, 0.75), x, y, z, 0x8a8278);
+    f.box(0.17, 0.2, 0.06, -0.32, 0, -0.18, 0x6a4a34);
+    const roof = [C.terracotta, 0x8a6a50, C.slate][v];
+    for (const [x, z, w, d, h] of [[0.6, 0.06, 0.44, 0.3, 0.2], [-0.74, 0.08, 0.3, 0.24, 0.2], [-0.6, 0.56, 0.4, 0.3, 0.22]]) { f.box(w - 0.06, h, d - 0.06, x, 0, z, x > 0 || z > 0.3 ? 0x6a4a34 : C.cream); f.gable(w, 0.1, d, x, h, z, roof); }
+    f.add(new THREE.ConeGeometry(0.15, 0.44, 4, 1, true).rotateY(PI / 4).scale(1, 1, 0.5).translate(0, 0.22, 0), 0.18, 0, -0.66, 0x6a4a34);
+    for (const [x, z, r] of [[-0.5, -0.62, 0.22], [-0.75, -0.46, 0.11]]) f.ball(r, x, 0.4 * r / 0.22, z, GRASSD, false, 1, 0.3, 0.8);
+    f.cyl(0.3, 0.3, 0.004, 10, 0.58, 0, -0.44, 0x9a8668); f.cyl(0.06, 0.06, 0.34, 6, 0.58, 0, -0.44, C.wood);
+    f.box(0.42, 0.06, 0.1, 0.58, 0, 0.38, C.darkwood);
+  } else if (age === 4) {
+    const rc = [0xb0a898, 0xb8a890, 0xa8a8a4][v];
+    f.box(1.24, 0.2, 0.5, -0.36, 0, -0.73, rc); f.box(1.0, 0.17, 0.34, -0.44, 0.2, -0.81, dk(rc, 0.92)); f.box(0.7, 0.18, 0.18, -0.5, 0.37, -0.89, dk(rc, 0.86));
+    f.box(0.24, 0.52, 0.2, 0.56, 0, -0.42, 0x3c4650); f.box(0.3, 0.12, 0.24, 0.56, 0.52, -0.42, 0x4fa860);
+    f.box(0.7, 0.03, 0.34, -0.5, 0.52, -0.8, GRASSD);
+    f.box(0.3, 0.2, 0.22, 0.02, 0, -0.5, 0xc4c0b8);
+    for (const [x, z, r, c] of [[0.86, -0.08, 0.17, 0xd8c08a], [0.52, 0.2, 0.2, 0x9a9690], [0.82, 0.48, 0.15, 0xb07a5a]] as number[][]) f.cone(r, r * 1.15, 6, x, 0, z, c);
+    f.box(0.3, 0.3, 0.16, -0.76, 0, 0.32, 0x3a6ab8);
+    f.box(0.3, 0.14, 0.13, -0.3, 0.02, 0.6, 0xf4f2ee); f.box(0.3, 0.18, 0.13, -0.08, 0.02, -0.18, 0xf2c84b);
+  } else if (age === 3) {
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) f.box(0.03, 1.24, 0.03, -0.32 + sx * 0.12, 0, -0.12 + sz * 0.12, 0x4a5560);
     f.box(0.3, 0.03, 0.3, -0.32, 1.22, -0.12, 0x3c4650);
     f.box(0.42, 0.34, 0.36, -0.32, 0, -0.12, BRICK);
@@ -273,9 +514,9 @@ function far(q: Parts, age: number) {
   }
 }
 
-/** La mine de charbon (âge 3) ou la mine robotisée (âge 5), et sa version de loin si le kit la prend */
+/** La mine des âges 2 à 5 (Moyen Âge, charbon, carrière moderne, robotisée), et sa version de loin si le kit la prend */
 export function mineModel(p: Parts, age: number, K: ModelKit, v = 0) {
-  const vv = ((v % 3) + 3) % 3;
-  if (age >= 5) robotic(p, K, vv); else coal(p, K, vv);
-  if (K.far) far(K.far(), age >= 5 ? 5 : 3);
+  const a = Math.min(5, Math.max(2, age)), vv = ((v % 3) + 3) % 3;
+  if (a === 2) medieval(p, K, vv); else if (a === 3) coal(p, K, vv); else if (a === 4) quarryPlant(p, K, vv); else robotic(p, K, vv);
+  if (K.far) far(K.far(), a, vv);
 }
