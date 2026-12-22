@@ -5,7 +5,7 @@ import { GEN } from '../src/world/continent';
 import { validate } from '../src/save/save';
 
 /** Une sauvegarde minimale, à la taille `n` */
-const saveOf = (n: number) => ({ v: 1, map: CONTINENT, seed: 1, world: { n, heights: [] }, age: 0, pop: 0, seasonT: 0, hour: 8, settings: {}, savedAt: 0 });
+const saveOf = (n: number) => ({ v: 1, map: CONTINENT, seed: 1, world: { n, heights: new Array((n + 1) ** 2).fill(0) }, age: 0, pop: 0, seasonT: 0, hour: 8, settings: {}, savedAt: 0 });
 
 describe('taille de la carte propre à chaque partie', () => {
   afterAll(() => setMapSize(192));

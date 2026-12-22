@@ -4,7 +4,8 @@
  * `POST /api/ping` à l'ouverture de la page (`sendVisit`, avant le chargement), au lancement d'une partie (avec le site d'où vient le
  * joueur, s'il vient d'un autre), à chaque passage d'âge et toutes les 60 s de jeu, onglet visible. Les signaux de partie portent aussi
  * l'état du tutoriel, les conditions remplies vers l'âge suivant, la taille du village (habitants, bâtiments, bois, pierre) et le
- * compte des expéditions par mission, et la fluidité du jeu (images par seconde, réglage des graphismes). Ni nom, ni empreinte.
+ * compte des expéditions par mission, la fluidité du jeu (images par seconde, réglage des graphismes, sorte de puce graphique) et,
+ * si le jeu tombe en erreur, le message de l'erreur. Ni nom, ni empreinte.
  * Le temps ne compte qu'avec un geste du joueur dans les 2 dernières minutes. L'identifiant change au bout de 13 mois.
  * Le joueur peut la refuser (Paramètres › Divers) : l'identifiant est alors effacé. Rien ne part en développement ni dans les tests, sauf `?mesure` en
  * développement (le serveur de Vite renvoie alors /api vers `wrangler dev`, port 8787)
@@ -48,6 +49,8 @@ export interface AudienceState {
    * l'âge du village) ; seules celles déjà lancées
    */
   expeditions?(): [string, number[]][];
+  /** la sorte de puce graphique (`chipOf` de render/gpu.ts) : `soft` sans carte graphique, `weak` modeste, `strong` ; jamais son nom */
+  chip?(): 'soft' | 'weak' | 'strong';
   /**
    * la fluidité depuis le signal précédent : images par seconde en moyenne et part (0 à 100) des images sous 30 par seconde
    * (absentes si trop peu de jeu pour en juger), et le réglage des graphismes (`light` : « Auto » passé en mode léger)
@@ -114,10 +117,12 @@ export const COUNT_MAX = 100_000, STOCK_MAX = 1_000_000_000;
 export const FPS_MAX = 500;
 /** caractères du compte des expéditions au plus (champ `exp`) : le signal reste sous `MAX_BODY` */
 export const EXP_CHARS = 300;
+/** caractères du message d'une erreur au plus (champ `err`), et erreurs différentes signalées au plus par partie */
+export const ERR_CHARS = 120, ERR_MAX = 5;
 const bound = (v: number, max: number) => Math.max(0, Math.min(max, Math.floor(v) || 0));
 
 /** Le signal envoyé (voir `worker/ping.ts` › `Ping`) */
-export function payload(player: string, session: string, kind: 'start' | 'tick' | 'age', seconds: number, st: AudienceState, launch?: 'new' | 'continue', from?: string) {
+export function payload(player: string, session: string, kind: 'start' | 'tick' | 'age', seconds: number, st: AudienceState, launch?: 'new' | 'continue', from?: string, bug?: string) {
   const o: Record<string, unknown> = {
     p: player, s: session, k: kind, t: Math.max(0, Math.round(seconds)), a: st.age(), m: st.mode(), d: st.difficulty(), l: st.lang(),
     b: VERSION, n: st.isle(),
@@ -157,6 +162,10 @@ export function payload(player: string, session: string, kind: 'start' | 'tick' 
     o.gfx = f.gfx;
     if (f.fps !== undefined && f.slow !== undefined) { o.ips = Math.min(FPS_MAX, Math.max(1, Math.round(f.fps))); o.lent = bound(Math.round(f.slow), 100); }
   }
+  const chip = st.chip?.();
+  if (chip) o.puce = chip;
+  // (une erreur du jeu : le signal part tout de suite, avec son message)
+  if (bug) o.err = bug.slice(0, ERR_CHARS);
   return JSON.stringify(o);
 }
 
@@ -216,7 +225,7 @@ export function sendVisit(lang: Lang) {
   send(visitPayload(playerId(), lang, referrerHost(document.referrer, location.href)));
 }
 
-export interface Audience { ageUp(): void; stop(): void }
+export interface Audience { ageUp(): void; bug(text: string): void; stop(): void }
 
 /**
  * Lance la mesure pour une partie : un signal de lancement, puis toutes les `PING_EVERY` secondes d'onglet visible, et à
@@ -233,7 +242,8 @@ export function startAudience(st: AudienceState, launch: 'new' | 'continue'): Au
   const visible = () => document.visibilityState === 'visible';
   // (le refus coché pendant la partie arrête tout de suite les envois)
   const from = referrerHost(document.referrer, location.href);
-  const out = (kind: 'start' | 'tick' | 'age', sec: number, r?: 'new' | 'continue') => { if (!audienceOff()) send(payload(player, session, kind, sec, st, r, from)); };
+  const out = (kind: 'start' | 'tick' | 'age', sec: number, r?: 'new' | 'continue', bug?: string) => { if (!audienceOff()) send(payload(player, session, kind, sec, st, r, from, bug)); };
+  const bugs = new Set<string>();
   const tick = () => {
     const t = performance.now(), dt = (t - last) / 1000;
     last = t;
@@ -251,6 +261,12 @@ export function startAudience(st: AudienceState, launch: 'new' | 'continue'): Au
   document.addEventListener('visibilitychange', onVis);
   return {
     ageUp() { tick(); out('age', acc); acc = 0; },
+    // (chaque erreur une fois, `ERR_MAX` au plus : une erreur à chaque image n'inonde pas le serveur)
+    bug(text) {
+      if (!text || bugs.has(text) || bugs.size >= ERR_MAX) return;
+      bugs.add(text);
+      tick(); out('tick', acc, undefined, text); acc = 0;
+    },
     stop() {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVis);

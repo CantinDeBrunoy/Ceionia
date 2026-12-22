@@ -657,7 +657,9 @@ body.under #selCard, body.photo #selCard { display: none; }
 .mSave { margin: -8px 0 0; max-width: 100%; font-size: 15px; font-weight: 600; text-align: center; color: #fdf6e8; text-shadow: 0 1px 6px rgba(20, 25, 50, 0.6); }
 .mSave[hidden] { display: none; }
 /* la proposition de l'indonésien (fuseau horaire de l'Indonésie, aucune langue choisie) : une pastille sous les boutons */
-.mIdHint { margin: -8px 0 0; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px 10px; padding: 7px 8px 7px 14px; border-radius: 99px; background: rgba(44, 60, 110, 0.55); color: #fdf6e8; font-size: 15px; font-weight: 600; box-shadow: 0 4px 14px rgba(20, 30, 70, 0.3); }
+.mIdHint, .mSoft { margin: -8px 0 0; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px 10px; padding: 7px 8px 7px 14px; border-radius: 99px; background: rgba(44, 60, 110, 0.55); color: #fdf6e8; font-size: 15px; font-weight: 600; box-shadow: 0 4px 14px rgba(20, 30, 70, 0.3); }
+/* la 3D sans carte graphique : une phrase entière, sur plusieurs lignes */
+.mSoft { max-width: 640px; padding: 10px 18px; border-radius: 20px; line-height: 1.4; text-align: center; }
 .mIdHint .flag { display: inline-block; width: 24px; height: 16px; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2); }
 .mIdHint .flag svg { display: block; width: 100%; height: 100%; }
 .mIdHint button { min-height: 0; padding: 5px 14px; border-radius: 99px; font-size: 14px; font-weight: 700; }
@@ -686,7 +688,7 @@ body.under #selCard, body.photo #selCard { display: none; }
 #menu ~ .overlay > .modal button:hover { background: #fff; color: #1b2540; }
 #menu ~ .overlay > .modal button.active, #menu ~ .overlay > .modal button[data-r="1"] { border-color: transparent; background: linear-gradient(180deg, #4a87f3, #2a63dc); color: #fff; box-shadow: 0 6px 16px rgba(42, 99, 220, 0.35); }
 #menu ~ .overlay > .modal button.active:hover, #menu ~ .overlay > .modal button[data-r="1"]:hover { background: linear-gradient(180deg, #3f7ef0, #1f58cf); }
-/* les fenêtres peintes de l'accueil (options, âge de départ, confirmation ; menuPop dans ui.ts) : fond crème bordé d'or,
+/* les fenêtres peintes de l'accueil (options, âge de départ, confirmation ; menuPop dans ui/menu.ts) : fond crème bordé d'or,
    petites montagnes posées sur le bord du haut, paysage en bas (montagnes lointaines derrière la prairie), pilules crème
    et dorées ; les images sont dans public/menu/popup/ */
 #ui > .overlay > .cePop { --pInk: #262a48; --pInk2: #4f5470; position: relative; overflow: visible; max-height: none; margin: 56px auto 12px; padding: 22px 26px 0; border-radius: 30px; border: 2px solid #fff7e8; background: linear-gradient(180deg, #fcf6ee 0%, #f8ecdf 55%, #f4e3d2 100%); backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--pInk); box-shadow: 0 0 0 1.5px rgba(238, 190, 112, 0.75), 0 0 34px rgba(255, 196, 110, 0.5), 0 30px 70px rgba(40, 30, 70, 0.32); }
@@ -750,7 +752,7 @@ body.under #selCard, body.photo #selCard { display: none; }
 .agePick .ageBtn[aria-pressed="true"] .popIc { filter: brightness(0) opacity(0.78); }
 /* « Votre peuple » : deux grandes cartes illustrées (l'habitant en pied, ciel libre en haut pour le nom et sa phrase), à la
    hauteur de l'écran pour tenir en 1280 × 720 ; survol : la carte se lève et s'éclaire, choix : cadre d'or et coche, clavier :
-   anneau bleu (pickPeople dans ui.ts) */
+   anneau bleu (pickPeople dans ui/menu.ts) */
 #ui > .overlay > .cePop.civPick { width: min(760px, 100%); max-width: none; padding-bottom: 76px; text-align: center; }
 .civPick .civCards { display: flex; justify-content: center; gap: 24px; margin: 16px 0 18px; }
 #ui > .overlay > .cePop .civCard { position: relative; display: block; flex: none; height: min(440px, calc(100vh - 372px)); min-height: 250px; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; border-radius: 26px; border: 3px solid rgba(255, 255, 255, 0.95); background: #e8dcc8; box-shadow: 0 8px 22px rgba(80, 55, 30, 0.22); transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s, filter 0.18s; filter: saturate(0.82) brightness(0.97); }
@@ -769,8 +771,11 @@ body.under #selCard, body.photo #selCard { display: none; }
 #ui > .overlay > .cePop.menuConfirm { width: min(450px, 100%); max-width: none; padding-bottom: 78px; text-align: center; }
 #ui > .overlay > .menuConfirm .mtitle { margin: 0; padding: 0; }
 .popWarn { display: block; width: 68px; height: auto; margin: 6px auto 10px; }
-.popMsg { max-width: 340px; margin: 0 auto 22px; font-family: 'Fraunces', Georgia, serif; font-variation-settings: 'SOFT' 100, 'WONK' 0; font-size: 23px; font-weight: 700; line-height: 1.3; color: var(--pInk); }
+.cePop > .popMsg { max-width: 340px; margin: 0 auto 22px; font-family: 'Fraunces', Georgia, serif; font-variation-settings: 'SOFT' 100, 'WONK' 0; font-size: 23px; font-weight: 700; line-height: 1.3; color: var(--pInk); }
 .popFoot { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; }
+/* le jeu est arrêté (`haltPop`) : une phrase sous le titre, pour dire quoi faire */
+.haltPop > .popMsg { margin-bottom: 10px; }
+.haltPop > .haltSay { max-width: 370px; margin: 0 auto 22px; font-size: 15.5px; font-weight: 600; line-height: 1.45; color: var(--pInk2); }
 #ui > .overlay > .cePop .popFoot button { min-width: 150px; min-height: 52px; }
 /* le choix des contrôles de la vue (premier lancement) : deux cartes, la souris et les touches, puis la disposition du clavier */
 #ui > .overlay > .cePop.ctlPick { width: min(620px, 100%); max-width: none; padding-bottom: 96px; }
@@ -888,7 +893,7 @@ body.under #selCard, body.photo #selCard { display: none; }
   #ui > .overlay > .cePop.agePick { padding-bottom: 64px; }
   #ui > .overlay > .cePop .ageBtn { flex: 1 1 40%; }
   #ui > .overlay > .cePop.menuConfirm { padding-bottom: 56px; }
-  .popMsg { font-size: 20px; }
+  .cePop > .popMsg { font-size: 20px; }
   #ui > .overlay > .cePop.settings { padding-bottom: 64px; }
   #ui > .overlay > .cePop.credits { padding-bottom: 64px; }
   .credPane { max-height: none; }

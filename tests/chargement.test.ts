@@ -1,7 +1,9 @@
-import { describe, it, expect, afterAll } from 'vitest';
+import { describe, it, expect, afterAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { WarmUp, SMOOTH_MS, SMOOTH_SPAN_MS, WARM_MAX_MS, stillCompiling } from '../src/render/warmup';
-import { representatives } from '../src/render/precompile';
+import { compileQuiet, hollow, representatives } from '../src/render/precompile';
+import { dropStandIns, standIns } from '../src/render/standIns';
+import { mats } from '../src/render/materials';
 import { World, setMapSize } from '../src/world/world';
 import { Fauna } from '../src/render/fauna';
 import { tr, setLang } from '../src/i18n';
@@ -42,6 +44,28 @@ describe('programmes en cours de compilation', () => {
   });
 });
 
+describe('préparation de la nuit pendant la partie', () => {
+  it('un programme qui n’est jamais prêt (son matériau a été libéré) n’arrête pas la préparation', async () => {
+    vi.useFakeTimers();
+    try {
+      const programs: unknown[] = [];
+      const renderer = {
+        info: { programs }, getRenderTarget: () => null, setRenderTarget: () => {},
+        compile: () => { programs.push({ isReady: () => false }); return new Set(); },
+      } as unknown as THREE.WebGLRenderer;
+      const scene = new THREE.Scene(), objects = [0, 1, 2, 3].map(() => new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()));
+      let done = false;
+      const p = compileQuiet(renderer, new THREE.PerspectiveCamera(), [{ objects, scene, target: null, label: '' }]).then(() => { done = true; });
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(done).toBe(true);
+      expect(programs.length).toBe(4);
+      await p;
+    } finally { vi.useRealTimers(); }
+  });
+});
+
 describe('représentants à compiler d’avance', () => {
   const box = new THREE.BoxGeometry(1, 1, 1);
 
@@ -73,6 +97,38 @@ describe('représentants à compiler d’avance', () => {
     g.add(new THREE.Mesh(box, new THREE.MeshBasicMaterial()));
     s.add(halo, g);
     expect(representatives(s)).toHaveLength(2);
+  });
+});
+
+describe('les doublures : ce qui est encore vide au chargement', () => {
+  it('un objet vide ne compte pas, sa doublure prend sa place avec les attributs de la vraie géométrie', () => {
+    const s = new THREE.Scene(), m = new THREE.MeshStandardMaterial({ vertexColors: true });
+    s.add(new THREE.Mesh(new THREE.BufferGeometry(), m));
+    expect(representatives(s)).toHaveLength(0);
+    const g = standIns(s), mine = g.children.filter((o) => (o as THREE.Mesh).material === m) as THREE.Mesh[];
+    expect(mine).toHaveLength(1);
+    expect(Object.keys(mine[0].geometry.attributes).sort()).toEqual(['color', 'normal', 'position']);
+    s.add(g);
+    expect(representatives(s)).toContain(mine[0]);
+    dropStandIns(g);
+    expect(s.children).toHaveLength(1);
+  });
+
+  it('les bâtiments se préparent avant la première maison, dans un lot et hors d’un lot', () => {
+    const lit = standIns(new THREE.Scene()).children.filter((o) => (o as THREE.Mesh).material === mats.lit);
+    expect(lit.map((o) => !!(o as THREE.BatchedMesh).isBatchedMesh).sort()).toEqual([false, true]);
+  });
+
+  it('un lot vide n’a qu’une doublure, même s’il y en a plusieurs du même matériau', () => {
+    const s = new THREE.Scene(), m = new THREE.MeshStandardMaterial({ vertexColors: true });
+    s.add(new THREE.BatchedMesh(2, 30, 0, m), new THREE.BatchedMesh(2, 30, 0, m));
+    expect(standIns(s).children.filter((o) => (o as THREE.Mesh).material === m)).toHaveLength(1);
+  });
+
+  it('la géométrie d’attente a les tailles demandées (les halos : une couleur avec transparence)', () => {
+    const g = hollow({ position: 3, color: 4 });
+    expect(g.attributes.color.itemSize).toBe(4);
+    expect(g.attributes.position.count).toBe(3);
   });
 });
 

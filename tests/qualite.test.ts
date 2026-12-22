@@ -106,6 +106,70 @@ describe('contrôleur Auto', () => {
     // vingt, oui
     expect(feed(a, 10, 1200)).toBe(l - 1);
   });
+  it('sur un écran à 60 images par seconde, « Auto » remonte', () => {
+    const a = new AdaptiveQuality();
+    feed(a, 40, 200);
+    expect(a.level).toBe(2);
+    feed(a, 1000 / 60, 60 * 60);
+    expect(a.level).toBe(0);
+  });
+  it('une remontée qui coûte la fluidité est reprise, et n’est plus tentée après la deuxième fois', () => {
+    const a = new AdaptiveQuality();
+    a.level = 3;
+    // une machine fluide au palier 3, à 40 images par seconde au palier 2
+    let ups = 0, was = 3;
+    for (let t = 0; t < 600_000;) {
+      const ms = a.level >= 3 ? 1000 / 60 : 25;
+      a.step(ms); t += ms;
+      if (a.level < was) ups++;
+      was = a.level;
+    }
+    expect(a.level).toBe(3);
+    expect(ups).toBe(2);
+  });
+  it('un navigateur plafonné à 30 images par seconde ne perd aucun palier', () => {
+    const a = new AdaptiveQuality();
+    feed(a, 1000 / 30, 30 * 120);
+    expect(a.level).toBe(0);
+    // (branché de nouveau, puis vraiment lent : les paliers reprennent)
+    feed(a, 1000 / 60, 60 * 30);
+    feed(a, 60, 200);
+    expect(a.level).toBeGreaterThan(0);
+  });
+  it('une machine lente calée sur l’écran (33,3 ms jusqu’au bon palier) n’est pas prise pour un navigateur plafonné', () => {
+    const a = new AdaptiveQuality();
+    // une image de 28 ms, un dixième de moins à chaque palier ; l'écran n'affiche qu'à 60 ou à 30 images par seconde
+    const ms = () => (28 * 0.9 ** a.level <= 1000 / 60 ? 1000 / 60 : 1000 / 30);
+    for (let t = 0; t < 60_000; t += ms()) a.step(ms());
+    expect(ms()).toBeCloseTo(1000 / 60);
+  });
+  it('30, puis 60, puis 30 images par seconde : le palier reste entre 0 et le dernier', () => {
+    const a = new AdaptiveQuality();
+    for (let i = 0; i < 12; i++) {
+      const ms = i % 2 ? 1000 / 60 : 1000 / 30;
+      for (let t = 0; t < 7000 + 3000 * i; t += ms) { a.step(ms); expect(a.level).toBeGreaterThanOrEqual(0); expect(a.level).toBeLessThanOrEqual(a.max); }
+    }
+  });
+  it('vue proche puis vue large, toutes les 40 secondes : pas de va-et-vient d’un palier à l’autre', () => {
+    const a = new AdaptiveQuality();
+    let changes = 0, was = 0;
+    for (let t = 0; t < 900_000;) {
+      const ms = Math.floor(t / 40_000) % 2 ? 34 * 0.9 ** a.level : 12;
+      a.step(ms); t += ms;
+      if (a.level !== was) changes++;
+      was = a.level;
+    }
+    expect(changes).toBeLessThanOrEqual(10);
+  });
+  it('une fenêtre ouverte ne fait pas remonter', () => {
+    const a = new AdaptiveQuality();
+    a.level = 2;
+    for (let i = 0; i < 6000; i++) a.step(10, false);
+    expect(a.level).toBe(2);
+  });
+  it('le dernier palier coupe les ombres, aucun autre', () => {
+    for (const p of ['high', 'medium', 'low'] as const) for (let l = 0; l <= MAX_LEVEL; l++) expect(paramsAt(p, l).shadows).toBe(l < MAX_LEVEL);
+  });
   it('entre les deux seuils, rien ne bouge', () => {
     const a = new AdaptiveQuality();
     expect(feed(a, 20, 5000)).toBe(-1);

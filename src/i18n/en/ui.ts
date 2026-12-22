@@ -262,7 +262,7 @@ registerDict('ui', {
   'Sauvegarde impossible : le monde ne s’est pas agrandi.': 'Save failed: the world did not grow.',
   'Le monde n’a pas pu s’agrandir. Votre partie continue, vous pouvez réessayer.': 'The world could not grow. Your game goes on, and you can try again.',
   '📜 Le récit de l’expédition d’abord : le grand choix s’ouvrira juste après.': '📜 The expedition’s story first: the great choice will open right after.',
-  '⚠️ Sauvegarde impossible : le navigateur refuse d’écrire (stockage plein ou bloqué). Exportez votre partie (Paramètres › Partie) pour ne rien perdre.': '⚠️ Save failed: the browser refuses to write (storage full or blocked). Export your game (Settings › Game) so nothing is lost.',
+  '⚠️ Sauvegarde impossible : le navigateur refuse d’écrire (stockage plein ou bloqué). Cliquez ici pour garder votre partie dans un fichier.': '⚠️ Save failed: the browser refuses to write (storage full or blocked). Click here to keep your game in a file.',
   '⚠️ Votre sauvegarde n’a pas pu être lue ({why}) : une nouvelle partie commence. L’ancienne est gardée de côté. Cliquez ici pour la télécharger.': '⚠️ Your save could not be read ({why}): a new game begins. The old one is kept aside. Click here to download it.',
   // l'or et le comptoir des voisins (archipel accepté)
   'Or': 'Gold',

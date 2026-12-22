@@ -5,7 +5,7 @@ import {
   emblemSvg, flagSvg, hex, randomBlason, ISLE_MAX, randomIsleName, readIsleName,
 } from '../sim/blason';
 import { ic } from './icons';
-import { menuPop } from './ui';
+import { menuPop } from './menu';
 
 /**
  * Un soldat de face aux couleurs du blason : casque et cotte de mailles d'acier (ils ne changent pas), tabard de la couleur

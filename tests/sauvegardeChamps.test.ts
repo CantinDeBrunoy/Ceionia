@@ -8,7 +8,9 @@ import { CONTINENT } from '../src/world/mapgen';
  * quels au chargement, sont ramenés dans leurs bornes au lieu de faire planter la partie ; un fichier énorme est refusé
  */
 
-const save = (extra: Record<string, unknown>) => ({ v: 1, map: CONTINENT, world: { heights: [], n: 192 }, ...extra });
+/** le relief d'une carte de 192 cases : un sommet de plus par côté */
+const RELIEF = new Array(193 * 193).fill(0);
+const save = (extra: Record<string, unknown>) => ({ v: 1, map: CONTINENT, world: { heights: RELIEF, n: 192 }, ...extra });
 
 describe('sauvegarde aux champs de mauvais type', () => {
   it('un âge hors de la liste revient au dernier âge', () => {
@@ -27,6 +29,12 @@ describe('sauvegarde aux champs de mauvais type', () => {
     expect(validate(save({ age: 1, pop: -5 })).pop).toBe(0);
     expect(validate(save({ age: 1, pop: 'beaucoup' })).pop).toBe(0);
     expect(validate(save({ age: 1, pop: 42.5 })).pop).toBe(42.5);
+  });
+
+  it('un relief tronqué est refusé avant d’avoir remplacé quoi que ce soit', () => {
+    expect(() => validate(save({ world: { heights: [], n: 192 } }))).toThrow();
+    expect(() => validate(save({ world: { heights: RELIEF.slice(1), n: 192 } }))).toThrow();
+    expect(() => validate(save({ world: { heights: RELIEF, n: 384 } }))).toThrow();
   });
 
   it('une partie normale reste telle quelle', () => {

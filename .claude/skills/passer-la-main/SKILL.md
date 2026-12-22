@@ -36,7 +36,8 @@ Pour chaque information de la conversation, une seule place :
 
 | Quoi | Où |
 |---|---|
-| Ce qui est en ligne, et ce que contient de nouveau la dernière version | Reprise |
+| La version en ligne, et ce qui attend dans `dev` | Reprise |
+| Ce qu'apporte une version | `docs/versions.md` |
 | Branche pas fusionnée : pourquoi, ce qui lui manque, son commit | Reprise |
 | Décision prise avec l'auteur, pas encore dans le code | Reprise |
 | Idée écartée, ou décision qui ne tient pas à un seul système, avec sa raison | `docs/decisions.md` |
@@ -51,7 +52,7 @@ Pour chaque information de la conversation, une seule place :
 
 - Elle a été tenue à jour en route (skill `manager`, « Fusionner ») : la passation la relit et la resserre, elle ne la reconstitue pas de mémoire.
 - La remplacer entièrement : l'ancienne a été traitée par ce manager, ou ses points restants sont repris.
-- 20 lignes au plus. En tête, la date et la phrase « À lire en arrivant, chaque point retiré une fois traité ».
+- 4 000 caractères au plus (les lignes sont longues, les compter ne dit rien : `etat.ps1` donne la longueur). Ce qu'apportait une version va dans `docs/versions.md`, pas ici. En tête, la date et la phrase « À lire en arrivant, chaque point retiré une fois traité ».
 - Une branche s'écrit avec son nom complet et son commit court, par exemple `claude/vigorous-mestorf-3c353f` (`f2de4cae`).
 - Nommer les sessions qui attendent l'auteur, pour qu'il leur réponde directement.
 

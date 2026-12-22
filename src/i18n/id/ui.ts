@@ -336,7 +336,7 @@ registerDict('ui', {
   'Sauvegarde impossible : le monde ne s’est pas agrandi.': 'Gagal menyimpan: dunia tidak bertambah luas.',
   'Le monde n’a pas pu s’agrandir. Votre partie continue, vous pouvez réessayer.': 'Dunia tidak bisa bertambah luas. Permainan Anda berlanjut, dan Anda bisa mencoba lagi.',
   '📜 Le récit de l’expédition d’abord : le grand choix s’ouvrira juste après.': '📜 Kisah ekspedisi dulu: pilihan besar akan terbuka setelahnya.',
-  '⚠️ Sauvegarde impossible : le navigateur refuse d’écrire (stockage plein ou bloqué). Exportez votre partie (Paramètres › Partie) pour ne rien perdre.': '⚠️ Gagal menyimpan: peramban menolak menulis (penyimpanan penuh atau diblokir). Ekspor permainan Anda (Pengaturan › Permainan) agar tidak ada yang hilang.',
+  '⚠️ Sauvegarde impossible : le navigateur refuse d’écrire (stockage plein ou bloqué). Cliquez ici pour garder votre partie dans un fichier.': '⚠️ Gagal menyimpan: peramban menolak menulis (penyimpanan penuh atau diblokir). Klik di sini untuk menyimpan permainan Anda ke berkas.',
   '⚠️ Votre sauvegarde n’a pas pu être lue ({why}) : une nouvelle partie commence. L’ancienne est gardée de côté. Cliquez ici pour la télécharger.': '⚠️ Simpanan Anda tidak bisa dibaca ({why}): permainan baru dimulai. Yang lama disimpan terpisah. Klik di sini untuk mengunduhnya.',
   'Or': 'Emas',
   'or (comptoir des voisins)': 'emas (pos dagang tetangga)',

@@ -1,10 +1,10 @@
 import type { ShowDirector } from '../shows';
 import { isTyping } from '../core/typing';
 import { armWhy, costText, fleetCap, harbored, shipCost, PER_PORT } from '../sim/fleet';
-import { tr, plural, nplural, getLang, setLang, colon, pct as pctText, PLAYER_LANGS, type Lang, bothOf, bothLangs, decimalSep, suggestIndonesianHere, ID_HINT_KEY } from '../i18n';
+import { tr, plural, nplural, getLang, colon, pct as pctText, bothOf, bothLangs, decimalSep } from '../i18n';
 import { ToolController, ToolId, SCULPT_TOOLS, VEG_TOOLS, SINGLE_TOOLS, RoadMode } from '../build/tools';
 import { expBanner } from './expBanner';
-import { type Civ, CIVS, CIV_NAME, CIV_OPEN, CIV_ORIGIN, MAHINA_AGES, currentCiv, mahinaIsNew } from '../civ';
+import { type Civ, currentCiv } from '../civ';
 import { KINDS, KIND_ORDER, AGES, KindId, KindDef, SEASONS, BUILD_CATS, BUILD_SUBS, KIND_SUB, KIND_ALSO, BuildCat, sizeOf, hasDoor, UPGRADES, Building, lineOf } from '../build/catalog';
 import { rampartTower } from '../build/rampart';
 import { isZoned } from '../build/zones';
@@ -24,9 +24,8 @@ import { type Blason, flagSvg } from '../sim/blason';
 import { chooseBlason, blasonPickerHtml, bindBlasonPicker } from './blason';
 import { setTeamBlason } from '../render/teamPaint';
 import { matches } from './search';
-import { readSlot, SaveData, savedAgo, Quality } from '../save/save';
+import { SaveData, Quality } from '../save/save';
 import { helpOn, setHelpOn } from './warTips';
-import { MAPS, newSeed } from '../world/mapgen';
 import { Expeditions, Report, ActiveExpedition, MAX_CRAFT } from '../sim/expeditions';
 import { ExpEvent, RoadNeed, eventsOfChoice, optionOpen, roadNeeds } from '../sim/events';
 import { Railway, Train, isStation } from '../sim/railway';
@@ -57,7 +56,7 @@ import { buy, buyQuote, sell, sellQuote, SAT_MAX, SAT_RECOVER, TRADE_RES, TradeR
 import { flowOf, flowOfBuilding, ledgerOf, LedgerRow, Flow, refundTotal, shortText } from '../sim/ledger';
 import { gap, railBoost, railStation, railWant, freightBonus, FREIGHT_BONUS, RAIL_REACH } from '../sim/freight';
 import { PowerLine, POWER_BONUS, POWER_CRAFT, POWER_SPAN, isPlant, plantLoad, powerBonus, powerCap, powered, powerJoy, powerName, powerUse } from '../sim/power';
-import { Difficulty, DIFFICULTIES, DIFF_TEXT, DEFAULT_DIFFICULTY, readDifficulty, rulesOf } from '../sim/difficulty';
+import { Difficulty, DIFF_TEXT, rulesOf } from '../sim/difficulty';
 import { TEAM_COLORS } from '../render/expeditionView';
 import { ic, KIND_ICON, SUB_ICON, SEASON_ICONS } from './icons';
 import { eyeClick } from './homeButton';
@@ -73,14 +72,14 @@ import { pic, hudPic, leadPic, withPic } from './pics';
 import { activeGoals, progressOf, type GoalCtx, type GoalDef, type GoalReward } from '../sim/goals';
 import { popupPics, preloadPics } from './preload';
 import { MISSION_DIO, dioSrc, dioFallback } from './dio';
-import { menuBg, LOGO_PEAKS } from './loading';
 import { MiniMap } from './minimap';
 import { placeCard } from './xcard';
 import { NotifQueue, Banners, type NotifLevel } from './notifs';
 import type { CalamityKind } from '../sim/calamity';
 import { audienceOff, setAudienceOff } from '../audience';
-import { VERSION } from '../version';
 import { esc } from '../core/esc';
+import { $, attr, qualityBtns, qualitySay, langPicker, bindLangPicker, modal, confirmBox, chooseDifficulty } from './parts';
+import { showCredits, menuPop, controlText } from './menu';
 
 export interface UIHost {
   tools: ToolController;
@@ -91,7 +90,9 @@ export interface UIHost {
   audio: AudioEngine;
   cam: CameraRig;
   applySettings(): void;
-  saveNow(): void;
+  /** false : la partie n'a pas été écrite (navigateur qui refuse, ou partie prise par un autre onglet : `stopped`) */
+  saveNow(): boolean;
+  readonly stopped: boolean;
   exportSave(): void;
   importFile(f: File): void;
   newGame(difficulty: Difficulty, age?: number, guide?: Guide | null, civ?: Civ): void;
@@ -259,7 +260,6 @@ const PEEK_DELAY = 220;
 export function followOnLaunch() { try { return localStorage.getItem(FOLLOW_KEY) === '1'; } catch { return false; } }
 function setFollowOnLaunch(on: boolean) { try { localStorage.setItem(FOLLOW_KEY, on ? '1' : '0'); } catch { /* sans stockage */ } }
 /** Texte sûr dans un attribut (info-bulle) */
-const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 /** Un texte long en fiche : son début, et la suite repliée derrière « En savoir plus » (data-k garde l'état ouvert d'un rendu à l'autre) */
 function folded(text: string, k: string) {
   const [head, rest] = brief(text);
@@ -544,30 +544,17 @@ const WEATHER_ICON: Record<WeatherKind, string> = { clear: '', rain: 'rain', sno
 const CALAM_FX: [CalamityKind, string, () => string][] = [['flood', 'waves', () => tr('Crues')], ['quake', 'crack', () => tr('Séismes')], ['meteor', 'flame', () => tr('Météorites')]];
 const WEATHER_FX: ['rain' | 'snow' | 'fog', string, () => string][] = [['rain', 'rain', () => tr('Pluie')], ['snow', 'snow', () => tr('Neige')], ['fog', 'fog', () => tr('Brouillard')]];
 
-const $ = <T extends HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
-
-/** Les boutons du réglage des graphismes (paramètres du jeu, options de l'accueil) */
-const qualityBtns = (now: Quality) => ([['auto', tr('Auto')], ['high', tr('Haute')], ['medium', tr('Normale')], ['low', tr('Réduite')]] as const)
-  .map(([k, l]) => `<button type="button" data-q="${k}" class="${now === k ? 'active' : ''}" aria-pressed="${now === k}">${l}</button>`).join('');
-/** Un niveau de qualité en une phrase ; `light` : « Auto » est passé de lui-même en mode léger */
-const qualitySay = (qual: Quality, light: boolean) => (qual === 'auto' && light
-  ? tr('Le jeu ramait au départ : il est passé en mode léger, avec les réglages de « Réduite ». Cliquez de nouveau sur « Auto » pour refaire l’essai.')
-  : qual === 'auto' ? tr('S’ajuste tout seul : part du plus beau, baisse par paliers si le jeu saccade, et remonte quand tout redevient fluide.')
-  : qual === 'high' ? tr('Tout au plus beau, avec le halo lumineux des lampes et des feux la nuit. Pour un ordinateur solide.')
-  : qual === 'medium' ? tr('Sans halo de nuit. Ombres, détails au loin et particules un peu allégés.')
-  : tr('Le mode léger : sans halo ni brume, moins d’herbe et de bêtes, ombres et détails au loin réduits. Pour un petit ordinateur ou un portable sur batterie.'));
-
 /** Le niveau de qualité choisi, en clair : une phrase, puis ce qu'il donne aspect par aspect (relu des réglages appliqués) */
 function qualityInfo(qual: Quality, g: UIHost['gfxShown']) {
   const p = g.p, pc = (x: number) => pctText(Math.round(Math.min(1, x) * 100));
   const say = qual === 'auto' && !g.light
     ? `${qualitySay(qual, false)} ${g.level ? tr('En ce moment : palier {n} sur {max}, l’image est allégée.', { n: g.level, max: g.max }) : tr('En ce moment : rien n’est allégé.')}`
-    : qualitySay(qual, g.light);
+    : `${qualitySay(qual, g.light)}${qual === 'low' && g.level ? ` ${tr('En ce moment : palier {n} sur {max}, l’image est allégée.', { n: g.level, max: g.max })}` : ''}`;
   const yes = (on: boolean) => `<b class="${on ? 'on' : 'off'}">${tr(on ? 'Oui' : 'Non')}</b>`;
   const items: [string, string][] = [
     [tr('Halo de nuit'), yes(g.glow)],
     [tr('Brume'), yes(p.mist)],
-    [tr('Ombres'), `<b>${tr(p.shadowSize >= 2048 ? 'Fines' : p.shadowSize >= 1536 ? 'Moyennes' : 'Grossières')}</b>`],
+    [tr('Ombres'), `<b>${tr(!p.shadows ? 'Aucune' : p.shadowSize >= 2048 ? 'Fines' : p.shadowSize >= 1536 ? 'Moyennes' : 'Grossières')}</b>`],
     [tr('Bêtes et habitants animés'), `<b>${tr('{p} de la distance', { p: pc(p.faunaDetail) })}</b>`],
     [tr('Arbres détaillés'), `<b>${tr('{p} de la distance', { p: pc(p.vegLod / 48) })}</b>`],
     [tr('Herbe et fleurs'), `<b>${pc(p.grass)}</b>`],
@@ -577,128 +564,11 @@ function qualityInfo(qual: Quality, g: UIHost['gfxShown']) {
   return `<p class="hint">${say}</p><ul class="qGrid">${items.map(([l, v]) => `<li><span>${l}</span>${v}</li>`).join('')}</ul>`;
 }
 
-/** Noms des langues, chacun dans sa propre langue */
-const LANG_NAME: Record<Lang, string> = { fr: 'Français', en: 'English', id: 'Bahasa Indonesia' };
-/** Le drapeau de chaque langue, en SVG (3 sur 2) : France, Royaume-Uni, Indonésie */
-const LANG_FLAG: Record<Lang, string> = {
-  fr: '<svg viewBox="0 0 3 2" preserveAspectRatio="none"><rect width="1" height="2" fill="#0055a4"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ef4135"/></svg>',
-  en: '<svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice"><clipPath id="flagUkT"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath>'
-    + '<rect width="60" height="30" fill="#012169"/><path d="M0,0L60,30M60,0L0,30" stroke="#fff" stroke-width="6"/>'
-    + '<path d="M0,0L60,30M60,0L0,30" clip-path="url(#flagUkT)" stroke="#c8102e" stroke-width="4"/>'
-    + '<path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#c8102e" stroke-width="6"/></svg>',
-  id: '<svg viewBox="0 0 3 2" preserveAspectRatio="none"><rect width="3" height="1" fill="#ce1126"/><rect y="1" width="3" height="1" fill="#fff"/></svg>',
-};
-/**
- * Sélecteur de langue (menu principal et réglages) : un bouton par langue proposée aux joueurs (`PLAYER_LANGS`), celle en cours est
- * enfoncée ; une langue cachée mise par la console (`setLang('id')`) a aussi le sien
- */
-function langPicker(cur: Lang, cls = '') {
-  const langs = PLAYER_LANGS.includes(cur) ? PLAYER_LANGS : [...PLAYER_LANGS, cur];
-  return `<div class="row langPick ${cls}" role="group" aria-label="${tr('Langue')}">${langs.map((l) => `<button type="button" data-lang="${l}" class="${l === cur ? 'active' : ''}" aria-pressed="${l === cur}" lang="${l}"><span class="flag" aria-hidden="true">${LANG_FLAG[l] ?? ''}</span>${LANG_NAME[l]}</button>`).join('')}</div>`;
-}
-/** Branche le sélecteur : un clic change la langue (mémorisée) ; `after` redessine l'écran (en jeu, la page recharge d'elle-même) */
-function bindLangPicker(root: HTMLElement, after?: (l: Lang) => void) {
-  root.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => (b.onclick = () => {
-    const l = b.dataset.lang as Lang;
-    if (l === getLang()) return;
-    setLang(l);
-    after?.(l);
-  }));
-}
-
-/** Confirmation dans le jeu (le confirm() natif est bloqué dans certains navigateurs intégrés) */
-export function confirmBox(root: HTMLElement, message: string, ok = 'Confirmer'): Promise<boolean> {
-  ok = tr(ok);
-  message = tr(message);
-  return new Promise((resolve) => {
-    const ov = document.createElement('div');
-    ov.className = 'overlay';
-    ov.style.zIndex = '40';
-    ov.innerHTML = `<div class="modal panel" style="max-width:380px"><p></p><div class="row"><span class="grow"></span><button data-r="0">${tr('Annuler')}</button><button data-r="1" class="active">${ok}</button></div></div>`;
-    $('p', ov).textContent = message;
-    const done = (r: boolean) => { ov.remove(); resolve(r); };
-    ov.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.onclick = () => done(b.dataset.r === '1')));
-    ov.addEventListener('pointerdown', (e) => { if (e.target === ov) done(false); });
-    root.appendChild(ov);
-  });
-}
-
-/** Les boutons de choix de l'âge de départ (bac à sable) : `data-a` porte l'âge, `aria-pressed` celui qui est choisi, les noms du peuple `civ` */
-const ageButtons = (cls: string, pick: number, civ: Civ) => AGES.map((_, i) => `<button type="button" class="${cls}" data-a="${i}" aria-pressed="${i === pick}"><span class="ageNm">${ageNameOf(i, civ)}</span></button>`).join('');
-/**
- * Le choix du peuple d'une nouvelle partie (`src/civ.ts`) : une rangée de boutons (`data-c`), sous le titre « Peuple ». Au bac
- * à sable seulement, tant que `CIV_OPEN` est faux. Le nom des âges des boutons voisins (`[data-a]`) suit le peuple choisi
- */
-const civRow = (pick: Civ) => `<div class="civRow"><span>${tr('Peuple')}</span><div class="civBtns">${CIVS.map((c) => `<button type="button" class="civBtn" data-c="${c}" aria-pressed="${c === pick}">${tr(CIV_NAME[c])} <small class="civOr">(${tr(CIV_ORIGIN[c])})</small>${c === 'polynesiens' && mahinaIsNew() ? newTag() : ''}</button>`).join('')}</div></div>`;
-/** La petite étiquette dorée « Nouveau » d'un peuple pas encore joué (`mahinaIsNew`) */
-const newTag = () => `<span class="newTag">${tr('Nouveau')}</span>`;
-/** Le nom d'un âge chez un peuple (les Mahina ont les leurs) */
-const ageNameOf = (i: number, civ: Civ) => (civ === 'polynesiens' ? MAHINA_AGES[i].name : AGES[i].name);
-/** Branche la rangée des peuples de `box` : `on` reçoit le peuple choisi ; les boutons des âges prennent ses noms */
-function bindCivRow(box: HTMLElement, on: (c: Civ) => void) {
-  box.querySelectorAll<HTMLButtonElement>('.civBtn').forEach((b) => (b.onclick = () => {
-    const c = b.dataset.c as Civ;
-    box.querySelectorAll('.civBtn').forEach((x) => x.setAttribute('aria-pressed', `${x === b}`));
-    box.querySelectorAll<HTMLElement>('[data-a] .ageNm').forEach((x) => { x.textContent = ageNameOf(+x.closest<HTMLElement>('[data-a]')!.dataset.a!, c); });
-    on(c);
-  }));
-}
-
-/**
- * Choix de la difficulté d'une nouvelle partie : trois cartes (celle de `current` choisie d'avance), puis « Commencer » ;
- * `note` prévient de ce qui sera écrasé. Au bac à sable, on choisit aussi l'âge de départ (`age` d'avance).
- * Rend la difficulté et l'âge choisis, ou null si le joueur renonce
- */
-export function chooseDifficulty(root: HTMLElement, opts: { current?: Difficulty; age?: number; civ?: Civ; note?: string; ok?: string } = {}): Promise<{ d: Difficulty; age: number; civ: Civ } | null> {
-  const T = DIFF_TEXT;
-  let pick: Difficulty = opts.current ?? DEFAULT_DIFFICULTY, age = opts.age ?? 0, civ: Civ = opts.civ ?? 'europe';
-  return new Promise((resolve) => {
-    const ov = document.createElement('div');
-    ov.className = 'overlay';
-    ov.style.zIndex = '40';
-    ov.innerHTML = `<div class="modal panel diffpick"><div class="mtitle"><h3>${ic('target', 22)} ${T.choose}</h3></div><p class="hint">${T.chooseSub}</p>
-      <div class="diffs">${DIFFICULTIES.map((d) => `<button class="diff ${d}" data-d="${d}" aria-pressed="${d === pick}"><b>${ic(T.icon[d], 30, 1.6)}</b><strong>${T.name[d]}</strong><em>${T.tagline[d]}</em><ul>${T.points[d].map((x) => `<li>${x}</li>`).join('')}</ul></button>`).join('')}</div>
-      ${CIV_OPEN ? civRow(civ) : ''}<div class="pickAges" ${pick === 'sandbox' ? '' : 'hidden'}>${CIV_OPEN ? '' : civRow(civ)}<span>${T.startAge}</span><div class="ageBtns">${ageButtons('ageBtn', age, civ)}</div></div>
-      ${opts.note ? `<p class="hint warn">${ic('alert', 14, 2)}${opts.note}</p>` : ''}
-      <div class="row foot"><span class="grow"></span><button data-r="0">${T.cancel}</button><button data-r="1" class="active">${opts.ok ?? T.start}</button></div></div>`;
-    const done = (r: { d: Difficulty; age: number; civ: Civ } | null) => { ov.remove(); resolve(r); };
-    // l'âge de départ et le peuple ne comptent qu'au bac à sable
-    const res = (d: Difficulty) => ({ d, age: d === 'sandbox' ? age : 0, civ: d === 'sandbox' || CIV_OPEN ? civ : 'europe' as Civ });
-    bindCivRow(ov, (c) => { civ = c; });
-    const sel = () => { ov.querySelectorAll<HTMLElement>('[data-d]').forEach((x) => x.setAttribute('aria-pressed', `${x.dataset.d === pick}`)); $('.pickAges', ov).hidden = pick !== 'sandbox'; };
-    ov.querySelectorAll<HTMLButtonElement>('[data-d]').forEach((b) => {
-      b.onclick = () => { pick = b.dataset.d as Difficulty; sel(); };
-      b.ondblclick = () => done(res(b.dataset.d as Difficulty));
-    });
-    ov.querySelectorAll<HTMLButtonElement>('.ageBtn').forEach((b) => {
-      b.onclick = () => { age = +b.dataset.a!; ov.querySelectorAll('.ageBtn').forEach((x) => x.setAttribute('aria-pressed', `${x === b}`)); };
-    });
-    ov.querySelectorAll<HTMLButtonElement>('[data-r]').forEach((b) => (b.onclick = () => done(b.dataset.r === '1' ? res(pick) : null)));
-    ov.addEventListener('pointerdown', (e) => { if (e.target === ov) done(null); });
-    root.appendChild(ov);
-  });
-}
-
 /** Les cartes de choix qui arrêtent le jeu tant qu'elles sont montrées (voir `UI.menuOpen`) */
 const CHOICE_CARDS = ['worldChoice', 'portalChoice', 'diploChoice'];
 
 /** les pixels que la fenêtre des stocks peut prendre en plus de sa place pour montrer une ressource entière (voir `fitResView`) */
 const RES_SLACK = 16;
-/** Fenêtre du jeu : titre, contenu, bouton de fermeture ; se ferme aussi d'un clic à côté */
-/** `sticky` : une fenêtre qu'on ne peut pas écarter (ni croix, ni clic à côté, ni Échap) : seule sa propre réponse la ferme */
-function modal(root: HTMLElement, cls: string, title: string, body: string, onClose?: () => void, sticky = false): { ov: HTMLElement; close: () => void } {
-  const ov = document.createElement('div');
-  ov.className = 'overlay';
-  ov.innerHTML = `<div class="modal panel ${cls}"><div class="mtitle"><h3>${title}</h3><button class="x" title="${tr('Fermer')}" aria-label="${tr('Fermer')}">${ic('close', 16, 2)}</button></div>${body}</div>`;
-  root.appendChild(ov);
-  // Échap ferme la fenêtre du dessus (voir closeTop)
-  (ov as HTMLElement & { close?: () => void }).close = () => { if (!sticky) close(); };
-  const close = () => { if (!ov.isConnected) return; ov.remove(); onClose?.(); };
-  if (sticky) ov.classList.add('sticky');
-  else ov.addEventListener('pointerdown', (e) => { if (e.target === ov) close(); });
-  $('.x', ov).onclick = close;
-  return { ov, close };
-}
 
 /** Les outils de la barre des bâtiments qui ont une vignette peinte (le champ de blé, `public/ui/champ.webp`) */
 const TOOL_THUMB: Record<string, string> = { field: './ui/champ.webp' };
@@ -2642,6 +2512,14 @@ export class UI {
   /** Une annonce discrète : seulement dans la cloche */
   info(msg: string) { this.toast(msg, undefined, 'info'); }
 
+  /** « Sauvegarder » : vrai si la partie est écrite ; sinon le dit, et propose de la garder dans un fichier */
+  private saveAsked(): boolean {
+    const h = this.host;
+    if (h.saveNow()) return true;
+    if (!h.stopped) void confirmBox(this.root, tr('La sauvegarde a échoué : le navigateur refuse d’écrire. Gardez votre partie dans un fichier, pour ne rien perdre.'), tr('Garder dans un fichier')).then((ok) => { if (ok) h.exportSave(); });
+    return false;
+  }
+
   /** Un message ou une bannière est-il à l'écran ? (les aides et conseils se taisent alors) */
   popupShowing() { return this.notifs.showing || this.banners.showing(); }
 
@@ -4141,7 +4019,8 @@ export class UI {
     // sous les onglets : sauvegarder (le bouton le dit lui-même : la fenêtre ouverte retient les messages), ou
     // sauvegarder et revenir au menu principal (`toMenu` sauvegarde avant de recharger la page)
     q('#gSave2').onclick = () => {
-      h.saveNow(); h.audio.sfxClick();
+      h.audio.sfxClick();
+      if (!this.saveAsked()) return;
       const b = q('#gSave2');
       b.classList.add('done'); $('span', b).textContent = tr('Partie sauvegardée');
       window.setTimeout(() => { b.classList.remove('done'); $('span', b).textContent = tr('Sauvegarder'); }, 2000);
@@ -4317,11 +4196,11 @@ export class UI {
     rng('#sAmb', (v) => (a.ambVol = v));
     q('#mMusic').onclick = () => { a.muteMusic = !a.muteMusic; a.musicChosen = true; q('#mMusic').innerHTML = ic(a.muteMusic ? 'mute' : 'volume', 18); q('#mMusic').classList.toggle('active', a.muteMusic); h.applySettings(); };
     q('#mSfx').onclick = () => { a.muteSfx = !a.muteSfx; a.sfxChosen = true; q('#mSfx').innerHTML = ic(a.muteSfx ? 'mute' : 'volume', 18); q('#mSfx').classList.toggle('active', a.muteSfx); h.applySettings(); };
-    q('#gSave').onclick = () => { h.saveNow(); this.info('Partie sauvegardée'); };
+    q('#gSave').onclick = () => { if (this.saveAsked()) this.info('Partie sauvegardée'); };
     q('#gExport').onclick = () => h.exportSave();
     const fi = q<HTMLInputElement>('#fImport');
     q('#gImport').onclick = () => fi.click();
-    fi.onchange = () => { if (fi.files?.[0]) h.importFile(fi.files[0]); };
+    fi.onchange = () => { const x = fi.files?.[0]; if (x) h.importFile(x); fi.value = ''; };
     q('#gNew').onclick = async () => {
       const r = await chooseDifficulty(this.root, { current: h.world.difficulty, age: h.world.sandbox ? h.sim.age : 0, civ: h.world.civ, note: DIFF_TEXT.restartNote, ok: DIFF_TEXT.restart });
       if (!r) return;
@@ -4331,385 +4210,5 @@ export class UI {
     q('#gMenu').onclick = () => h.toMenu();
     this.tutorial?.bindSettings(ov, close);
   }
-}
-
-// ---------------- Menu principal ----------------
-export interface MenuHost {
-  /** `seed` : graine d'une nouvelle partie (celle du continent montré en aperçu) ; `difficulty` : celle qu'a choisie le joueur */
-  start(map: number, mode: 'continue' | 'new', seed?: number, difficulty?: Difficulty, age?: number, guide?: Guide | null, civ?: Civ): void;
-  importFile(f: File): void;
-  /** le volume de la musique (0 à 1) et sa coupure, réglés depuis les options de l'accueil (même réglage qu'en jeu) */
-  music: { vol: number; muted: boolean; setVol(v: number): void; setMuted(on: boolean): void };
-  /** le réglage des graphismes de cet ordinateur (le même qu'en jeu) ; `light` : « Auto » est passé de lui-même en mode léger */
-  graphics: { quality: Quality; light: boolean; set(q: Quality): void };
-}
-
-export function drawPreview(canvas: HTMLCanvasElement, heights: ArrayLike<number>) {
-  // côté de la grille (chaque carte a sa taille), aperçu d'environ 290 pixels
-  const S = Math.round(Math.sqrt(heights.length)), K = Math.max(1, Math.round(290 / S)), P = S * K;
-  canvas.width = canvas.height = P;
-  const g = canvas.getContext('2d')!;
-  const img = g.createImageData(P, P);
-  for (let y = 0; y < P; y++)
-    for (let x = 0; x < P; x++) {
-      const fx = Math.min(S - 1.001, x / K), fz = Math.min(S - 1.001, y / K);
-      const ix = Math.floor(fx), iz = Math.floor(fz);
-      const at = (a: number, b: number) => heights[Math.min(S - 1, b) * S + Math.min(S - 1, a)];
-      const h = at(ix, iz);
-      const dx = at(ix + 1, iz) - at(ix - 1 < 0 ? 0 : ix - 1, iz), dz = at(ix, iz + 1) - at(ix, iz - 1 < 0 ? 0 : iz - 1);
-      const shade = 1 + (-dx * 0.6 - dz * 0.4) * 0.15;
-      let r: number, gg: number, b: number;
-      if (h < 0) { const d = Math.min(1, -h / 1.5); r = 170 - 80 * d; gg = 214 - 50 * d; b = 215 - 20 * d; }
-      else if (h < 0.3) { r = 238; gg = 220; b = 170; }
-      else {
-        // herbe → roche, puis neiges éternelles sur les sommets
-        const k = Math.min(1, h / 5), sn = Math.min(1, Math.max(0, (h - 7) / 1.2));
-        r = 150 + 60 * k + 40 * sn; gg = 207 - 20 * k + 50 * sn; b = 126 + 30 * k + 80 * sn;
-      }
-      const i = (y * P + x) * 4;
-      img.data[i] = Math.min(255, r * shade); img.data[i + 1] = Math.min(255, gg * shade); img.data[i + 2] = Math.min(255, b * shade); img.data[i + 3] = 255;
-    }
-  g.putImageData(img, 0, 0);
-}
-
-/**
- * La carte de la mesure d'audience : ce qui est mesuré et pourquoi (Crédits, et lien « Confidentialité » de l'accueil). Depuis
- * l'accueil (`home`), le bouton pour refuser est sur la carte même : le texte renvoyait à Paramètres › Divers, qu'on
- * n'atteint pas avant de lancer une partie (testeurs du 27 nov. 2026)
- */
-const privacyCard = (home = false) => `<section class="credCard">
-      <h4>${ic('heart', 18, 2)}${tr('Statistiques anonymes')}</h4>
-      <p>${tr('Pour savoir combien de personnes jouent, combien de temps et jusqu’à quel âge elles vont, le jeu envoie à son serveur un signal à l’ouverture de la page, puis, pendant une partie, un petit signal par minute de jeu : un numéro tiré au hasard, l’âge du village, le mode, la difficulté, la langue, la version du jeu, le nom de votre île, le peuple joué, l’étape du tutoriel, les conditions de l’âge suivant déjà remplies et celles qui manquent encore, la taille du village (habitants, bâtiments, bois et pierre en réserve), le compte de vos expéditions (lancées, réussies, ratées ou perdues) et la fluidité du jeu (images par seconde et réglage des graphismes). Jamais votre nom, ni d’empreinte du navigateur. Votre adresse IP sert un instant à bloquer les abus, elle n’est jamais enregistrée : le serveur n’en garde que le pays. Le numéro change au bout de 13 mois, et les chiffres de plus de 13 mois sont effacés. Ils servent seulement à améliorer le jeu. Les polices viennent aussi du serveur du jeu.')}</p>
-      ${home ? `<div class="row"><label>${tr('Mesure d’audience')}</label><button id="pAudience" class="${audienceOff() ? '' : 'active'}">${tr(audienceOff() ? 'Désactivée' : 'Activée')}</button></div>
-      <p class="hint">${tr('Un clic la coupe ou la rallume. En partie, le même bouton est dans Paramètres › Divers.')}</p>` : `<p>${tr('Vous pouvez refuser dans Paramètres › Divers.')}</p>`}
-    </section>`;
-
-/**
- * La confidentialité, depuis l'accueil (audit du 26 nov. 2026 : l'information doit être à portée dès l'accueil ; depuis la
- * version 0.0.9, un signal de visite part à l'ouverture de la page) : la même carte que dans les Crédits, dans la même fenêtre peinte
- */
-export function showPrivacy(root: HTMLElement) {
-  const r = menuPop(root, 'credits privacy', 'credits', tr('Confidentialité'), `<div class="credPane">${privacyCard(true)}</div>`, undefined, tr('Ce que le jeu mesure, et pourquoi.'));
-  const b = $<HTMLButtonElement>('#pAudience', r.ov);
-  b.onclick = () => {
-    setAudienceOff(!audienceOff());
-    b.textContent = tr(audienceOff() ? 'Désactivée' : 'Activée');
-    b.classList.toggle('active', !audienceOff());
-  };
-  return r;
-}
-
-/**
- * Les crédits : les modèles 3D et les licences (les auteurs sous licence CC-BY doivent être cités). Même fenêtre peinte que
- * les paramètres (`menuPop`) : losange des crédits, titre et sous-titre, une carte par licence, paysage en bas
- */
-export function showCredits(root: HTMLElement) {
-  const a = (href: string, t: string) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${t}</a>`;
-  // titres des morceaux, entre les guillemets de la langue
-  const q = (...ts: string[]) => ts.map((t) => tr('« {t} »', { t })).join(', ');
-  menuPop(root, 'credits', 'credits', tr('Crédits'), `<div class="credPane">
-    <p class="credIntro">${tr('Ceionia est un jeu libre de droits d’image et de son : la géométrie des bâtiments, des habitants, de nombreuses bêtes (mouton, cochon, poule, lapin, canards, oie, grenouille, bouquetin…), des véhicules et la plupart des sons sont dessinés et générés par le jeu lui-même. Certains modèles 3D, des cris d’animaux et les musiques, gratuits, viennent d’artistes à qui nous disons merci.')}</p>
-    <section class="credCard">
-      <h4>${ic('heart', 18, 2)}${tr('Musiques, en attendant celles composées pour le jeu')}</h4>
-      <ul class="credits">
-        <li>${tr('{author}, licence {lic} : {titles}.', { author: a('https://incompetech.com', 'Kevin MacLeod (incompetech.com)'), lic: a(tr('https://creativecommons.org/licenses/by/4.0/deed.fr'), 'CC BY 4.0'), titles: q('The Sky of our Ancestors', 'Thunderbird', 'Temple of the Manes', 'Enchanted Journey', 'Suonatore di Liuto', 'Peaceful Desolation', 'Teller of the Tales') + `, ${q('Toccata and Fugue in D Minor')} (Jean-Sébastien Bach), ${q('Gymnopedie No 1', 'Gymnopedie No 3')} (Erik Satie), ${q('Danse Morialta', 'Frost Waltz', 'The Parting')}, ${q('Thaxted')} (Gustav Holst), ${q('Oppressive Gloom', 'Crusade', 'Ritual')}, ${q('Adding the Sun')}, ${q('Egmont Overture Finale')} (Ludwig van Beethoven), ${q('Master of the Feast', 'Discovery Hit')}, ${q('Carefree', 'Moonlight Beach', 'Island Meet and Greet', 'Dreamy Flashback', 'Floating Cities', 'Healing', 'Meditation Impromptu 01', 'Meditation Impromptu 02')}` })}</li>
-        <li>${tr('{author}, licence {lic} : {titles}.', { author: a('https://opengameart.org/users/matthew-pablo', 'Matthew Pablo'), lic: a(tr('https://creativecommons.org/licenses/by/3.0/deed.fr'), 'CC BY 3.0'), titles: q('Beyond The Clouds', 'Theme of Com-Mecha') })}</li>
-        <li>${tr('Via {src}, en CC0 : {list}.', { src: a('https://opengameart.org', 'OpenGameArt'), list: [[q('Tribal'), 'Of Far Different Nature'], [q('Medieval: Exploration', 'Medieval: The Old Tower Inn'), 'RandomMind'], [q('A cup of tea', 'Florist', 'Bartender', 'Cat caffe'), 'TAD'], [q('Calm Ambient 1 (Synthwave 4k)', 'Another August', 'Calm Ambient 3 (Lifewave 2k)'), 'The Cynic Project']].map(([t, by]) => tr('{titles} par {author}', { titles: t, author: by })).join('. ') })}</li>
-      </ul>
-    </section>
-    <section class="credCard">
-      <h4>${ic('heart', 18, 2)}${tr('Modèles sous licence CC0 (domaine public)')}</h4>
-      <ul class="credits">
-        <li>${a('https://quaternius.com', 'Quaternius')} : ${tr('Animated Animal Pack (cheval, alpaga, vache, shiba, husky, biche, cerf, renard), loup, faune marine, arbres (Ultimate Nature), palmiers, cactus, créatures des grottes, décors, puits, fermes, tour de pierre, enclos.')}</li>
-        <li>${a('https://kenney.nl', 'Kenney')} : ${tr('Survival Kit, épave de navire.')}</li>
-        <li>${tr('Kay Lousberg (crâne, os), MiniPoly (coraux), Mohabins (algues), iPoly3D (cristaux), MilkAndBanana (jarre), reyshapes (cruche), via {src}.', { src: a('https://poly.pizza', 'Poly Pizza') })}</li>
-      </ul>
-    </section>
-    <section class="credCard">
-      <h4>${ic('heart', 18, 2)}${tr('Cris d’animaux enregistrés')}</h4>
-      <ul class="credits">
-        <li>${tr('Via {src}, en CC0 ou domaine public : bêlement de mouton (aussi pour le bouquetin), hennissement, caquètement de poule (alys, PDSounds), hurlement d’une meute de loups, de l’US Fish and Wildlife Service.', { src: a('https://commons.wikimedia.org', 'Wikimedia Commons') })}</li>
-        <li>${tr('« Single Cow Moo » par {author}, licence {lic} : meuglement de la vache.', { author: a('https://commons.wikimedia.org/wiki/File:Single_Cow_Moo.ogg', 'MichaeltheFox8621'), lic: a('https://creativecommons.org/licenses/by-sa/4.0/deed.fr', 'CC BY-SA 4.0') })}</li>
-      </ul>
-    </section>
-    <section class="credCard">
-      <h4>${ic('heart', 18, 2)}${tr('Modèles sous licence CC-BY 3.0')}</h4>
-      <ul class="credits">
-        <li>${tr('« Greek Temple » par {author} : temple et asclépiéion de l’Antiquité.', { author: a('https://poly.pizza/m/cdMQnl19MB9', 'Alexandre Thomas (Ashtom)') })}</li>
-        <li>${tr('« Amphora » par {a1} et « Eight Vases » par {a2} : atelier du potier.', { a1: a('https://poly.pizza/m/7Q8MkXjALbL', 'Bruno Oliveira'), a2: a('https://poly.pizza/m/083bnosQpkP', 'Paul Spooner') })}</li>
-      </ul>
-    </section>
-    ${privacyCard()}
-    <p class="hint">${tr('Version {v}, bêta.', { v: VERSION })}</p>
-    <p class="hint">${tr('Les modèles ont été retouchés (couleurs, échelle) pour s’accorder au style du jeu. Les licences : {cc0} et {ccby}.', { cc0: a(tr('https://creativecommons.org/publicdomain/zero/1.0/deed.fr'), 'CC0'), ccby: a(tr('https://creativecommons.org/licenses/by/3.0/deed.fr'), 'CC-BY 3.0') })}</p>
-  </div>`, undefined, tr('Les artistes des modèles 3D, des sons et des musiques, et leurs licences.'));
-}
-
-/** le triangle plein des boutons « Nouvelle partie » et « Continuer », et le chevron des cartes */
-const playIcon = (s = 30) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path d="M6 3.5l15 8.5-15 8.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
-const CHEVRON = '<svg class="mChev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-
-/**
- * L'écran d'accueil, sur un paysage animé (la vidéo `MENU_VIDEO` de `loading.ts`, ou l'image fixe) : le titre, les
- * trois modes en cartes illustrées (un clic choisit le mode, la carte choisie grandit ; un double-clic lance), « Nouvelle
- * partie » dans le mode choisi (le bac à sable demande d'abord l'âge de départ ; une confirmation si la sauvegarde de la
- * carte serait écrasée) et, s'il existe une sauvegarde, son résumé en bas à gauche avec « Continuer ».
- * L'engrenage ouvre les options : langue, tutoriel guidé, carte (s'il y en a plusieurs), import, crédits, commandes.
- */
-export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): HTMLElement {
-  const ov = document.createElement('div');
-  ov.className = 'overlay';
-  ov.id = 'menu';
-  ov.innerHTML = `${menuBg('mBg')}
-    <button class="mGear" title="${tr('Options')}" aria-label="${tr('Options')}">${ic('gear', 30, 1.9)}</button>
-    <div class="mInner">
-      <header class="mTitle">${LOGO_PEAKS}<h1>Ceionia</h1>
-        <p class="sub"><span>${tr('Bâtissez')}</span><i>◆</i><span>${tr('Équilibrez')}</span><i>◆</i><span>${tr('Façonnez votre monde')}</span></p></header>
-      <div class="mModes" role="radiogroup" aria-label="${tr('Mode')}">${DIFFICULTIES.map((d) => `<button type="button" role="radio" class="mMode ${d}${d === DEFAULT_DIFFICULTY ? ' rec' : ''}" data-d="${d}" title="${attr(DIFF_TEXT.points[d].join(' · '))}">
-        <span class="mGem" aria-hidden="true"></span>
-        <span class="mArt"><img src="./menu/mode-${d}.webp" alt="" decoding="async"></span>
-        <span class="mRec${d === 'normal' && d !== DEFAULT_DIFFICULTY ? ' alt' : ''}">${d === DEFAULT_DIFFICULTY ? DIFF_TEXT.recommended : d === 'normal' ? DIFF_TEXT.challenge : ''}</span>
-        <h2>${DIFF_TEXT.mode(d)}</h2><em>${DIFF_TEXT.blurb[d]}</em>${CHEVRON}</button>`).join('')}</div>
-      <div class="mPlay"><button class="mResume" hidden>${playIcon()}<span>${tr('Continuer')}</span></button><button class="mGo">${playIcon()}<span>${tr('Nouvelle partie')}</span>${CIV_OPEN && mahinaIsNew() ? newTag() : ''}</button></div>
-      <p class="mSave" hidden></p>
-      ${suggestIndonesianHere() ? ID_HINT : ''}
-    </div>
-    <button class="mPrivacy" type="button">${tr('Confidentialité')}</button>
-    <input type="file" id="mFile" accept="application/json,.json" style="display:none">`;
-  // la carte choisie (le continent par défaut) : sa sauvegarde, et la graine de sa prochaine partie (chacune a son continent)
-  let save: SaveData | null = null, seed = newSeed(), pick: Difficulty = DEFAULT_DIFFICULTY;
-  const status = $('.mSave', ov), resume = $<HTMLButtonElement>('.mResume', ov);
-  const select = (d: Difficulty) => {
-    pick = d;
-    ov.querySelectorAll<HTMLElement>('.mMode').forEach((b) => { b.classList.toggle('sel', b.dataset.d === d); b.setAttribute('aria-checked', `${b.dataset.d === d}`); });
-  };
-  const draw = () => {
-    const slot = readSlot(map);
-    save = slot.save;
-    seed = newSeed();
-    resume.hidden = !save;
-    ov.classList.toggle('hasSave', !!save);
-    // le mode choisi d'avance : celui de la sauvegarde, sinon le mode conseillé
-    const d = save ? readDifficulty(save.world.difficulty, save.world.diffV) : DEFAULT_DIFFICULTY;
-    select(d);
-    // une sauvegarde illisible : on le dit (elle sera gardée de côté au lancement, pas écrasée)
-    status.hidden = !save && !slot.error;
-    if (slot.error) { status.textContent = tr('⚠️ Votre sauvegarde n’a pas pu être lue ({why}). Elle sera gardée de côté : une nouvelle partie ne l’écrasera pas.', { why: slot.error }); return; }
-    if (!save) return;
-    // sous les boutons, le résumé de la partie : mode, âge, habitants, « il y a… »
-    const when = savedAgo(save.savedAt), pop = Math.floor(save.pop);
-    status.textContent = `${tr('Votre monde vous attend…')} ${[DIFF_TEXT.name[d], AGES[save.age] ? ageNameOf(save.age, (save.world as { civ?: unknown }).civ === 'polynesiens' ? 'polynesiens' : 'europe') : '', `${pop} ${plural(pop, 'habitant', 'habitants')}`, when].filter(Boolean).join(' · ')}`;
-  };
-  draw();
-  resume.onclick = () => host.start(map, 'continue');
-  const play = async () => {
-    const d = pick;
-    // le peuple d'abord, quand son choix est ouvert à tous (`CIV_OPEN`), dans la même grande fenêtre pour tous les modes.
-    // En bac à sable, ensuite, l'âge où la partie commence
-    const people = CIV_OPEN ? await pickPeople(root, d === 'sandbox') : { age: 0, civ: 'europe' as Civ };
-    const got = people && d === 'sandbox' ? await pickAge(root, people.civ) : people;
-    if (got === null) return;
-    const { age, civ } = got;
-    // hors bac à sable, toujours le prologue guidé : le joueur qui n'en veut pas fait « Passer le tutoriel » (demande de
-    // l'auteur, 9 déc. 2026 : plus de fenêtre « Comment commencer ? »)
-    const guide: Guide | null = d === 'sandbox' ? null : 'prologue';
-    // seule une sauvegarde de la carte que la nouvelle partie écraserait demande confirmation
-    if (save && !(await menuConfirm(root, DIFF_TEXT.overwrite, DIFF_TEXT.play(d)))) return;
-    host.start(map, 'new', seed, d, age, guide, civ);
-  };
-  $('.mGo', ov).onclick = play;
-  // la proposition de l'indonésien : oui, l'accueil se redessine en indonésien ; non, elle ne revient plus
-  const idHint = ov.querySelector<HTMLElement>('.mIdHint');
-  if (idHint) {
-    $('.mIdYes', idHint).onclick = () => { setLang('id'); ov.remove(); showMenu(root, host, map); };
-    $('.mIdNo', idHint).onclick = () => { try { localStorage.setItem(ID_HINT_KEY, '1'); } catch { /* ignoré */ } idHint.remove(); };
-  }
-  $('.mPrivacy', ov).onclick = () => showPrivacy(root);
-  ov.querySelectorAll<HTMLButtonElement>('.mMode').forEach((b) => {
-    b.onclick = () => select(b.dataset.d as Difficulty);
-    b.ondblclick = () => { select(b.dataset.d as Difficulty); void play(); };
-  });
-  const f = $<HTMLInputElement>('#mFile', ov);
-  f.onchange = () => { if (f.files?.[0]) host.importFile(f.files[0]); };
-  // les options : langue, musique, tutoriel, carte, import (les crédits sont dans les paramètres du jeu)
-  $('.mGear', ov).onclick = () => {
-    const { ov: m, close } = menuPop(root, 'menuOpts', 'options', tr('Options'), `
-      <div class="row"><span class="popKey">${popIc('langue')}<label>${tr('Langue')}</label></span>${langPicker(getLang(), 'mLang')}</div>
-      <div class="row mMusic"><span class="popKey">${ic('volume', 26)}<label for="mVol">${tr('Musique')}</label></span><input id="mVol" type="range" min="0" max="1" step="0.05" value="${host.music.vol}"><button class="mMute${host.music.muted ? ' active' : ''}" aria-label="${tr('Couper la musique')}" title="${tr('Couper la musique')}">${ic(host.music.muted ? 'mute' : 'volume', 18)}</button></div>
-      <div class="row mGfx"><span class="popKey">${ic('screen', 26)}<label>${tr('Graphismes')}</label></span><div class="qPick">${qualityBtns(host.graphics.quality)}</div><p class="hint"></p></div>
-      ${MAPS.length > 1 ? `<div class="row"><span class="popKey"><label for="mMapSel">${tr('Carte')}</label></span><select id="mMapSel">${MAPS.map((x) => `<option value="${x.id}"${x.id === map ? ' selected' : ''}>${x.name}</option>`).join('')}</select></div>` : ''}
-      <div class="mBtns"><button class="mImport">${popIc('importer')}${tr('Importer une sauvegarde')}</button></div>`);
-    // la musique de l'accueil : le curseur s'entend aussitôt ; le bouton la coupe ou la rend
-    const vol = $<HTMLInputElement>('#mVol', m), mute = $<HTMLButtonElement>('.mMute', m);
-    vol.oninput = () => host.music.setVol(+vol.value);
-    mute.onclick = () => {
-      host.music.setMuted(!host.music.muted);
-      mute.innerHTML = ic(host.music.muted ? 'mute' : 'volume', 18);
-      mute.classList.toggle('active', host.music.muted);
-    };
-    // les graphismes : gardés tout de suite, la partie lancée ensuite les reprend
-    const gfx = host.graphics, sayGfx = () => { $('.mGfx .hint', m).textContent = qualitySay(gfx.quality, gfx.light); };
-    m.querySelectorAll<HTMLButtonElement>('[data-q]').forEach((b) => (b.onclick = () => {
-      gfx.set(b.dataset.q as Quality);
-      m.querySelectorAll('[data-q]').forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
-      sayGfx();
-    }));
-    sayGfx();
-    const sel = m.querySelector<HTMLSelectElement>('#mMapSel');
-    if (sel) sel.onchange = () => { map = +sel.value; draw(); };
-    $('.mImport', m).onclick = () => { close(); f.click(); };
-    // la langue change à chaud : l'accueil est redessiné dans la nouvelle langue
-    // les options se rouvrent aussitôt dans la nouvelle langue, sans animation : elles restent ouvertes pour le joueur
-    bindLangPicker(m, () => {
-      close(); ov.remove();
-      $<HTMLButtonElement>('.mGear', showMenu(root, host, map)).click();
-      const pop = [...root.querySelectorAll<HTMLElement>('.menuOpts')].pop();
-      if (pop) pop.style.animation = 'none';
-    });
-  };
-  // Échap ferme la fenêtre ouverte par-dessus l'accueil (le clavier du jeu n'est pas encore branché)
-  const onKey = (e: KeyboardEvent) => {
-    if (!ov.isConnected) { window.removeEventListener('keydown', onKey); return; }
-    if (e.key !== 'Escape') return;
-    const top = [...root.querySelectorAll<HTMLElement & { close?: () => void }>('.overlay:not(#menu)')].pop();
-    top?.close?.();
-  };
-  window.addEventListener('keydown', onKey);
-  root.appendChild(ov);
-  return ov;
-}
-
-/**
- * La proposition de l'indonésien à l'accueil (`suggestIndonesian`). Écrite en indonésien quelle que soit la langue du jeu, sans
- * `tr` : elle s'adresse à qui lit l'indonésien, comme le nom des langues du sélecteur
- */
-const ID_HINT = `<p class="mIdHint" lang="id"><span class="flag" aria-hidden="true">${LANG_FLAG.id}</span><span>Ceionia tersedia dalam Bahasa Indonesia.</span>`
-  + `<button type="button" class="mIdYes">Main dalam Bahasa Indonesia</button><button type="button" class="mIdNo" aria-label="Tidak, terima kasih" title="Tidak, terima kasih">×</button></p>`;
-
-/** Les images des fenêtres de l'accueil (public/menu/popup/) */
-const POP = './menu/popup/';
-const popIc = (f: string, cls = 'popIc') => `<img class="${cls}" src="${POP}icone_${f}.webp" alt="" decoding="async">`;
-/** l'icône de chaque âge, dans l'ordre de AGES */
-const AGE_ICON = ['prehistoire', 'antiquite', 'medieval', 'industriel', 'moderne', 'futuriste'];
-
-/**
- * Fenêtre de l'accueil (options, âge de départ, confirmation) : fond crème bordé d'or, petites montagnes au-dessus,
- * paysage peint en bas (montagnes lointaines, prairie). `icon` : le losange du titre (un fichier icone_*.webp) ; `sub` : sous-titre.
- * Sert aussi en jeu (les paramètres) : le style vaut pour toute fenêtre `.cePop` de #ui
- */
-export function menuPop(root: HTMLElement, cls: string, icon: string, title: string, body: string, onClose?: () => void, sub = '') {
-  const head = `<span class="popTi">${title}${sub ? `<small>${sub}</small>` : ''}</span>`;
-  const r = modal(root, `cePop ${cls}`, icon ? `${popIc(icon, 'popBadge')}${head}` : title, body, onClose);
-  $('.modal', r.ov).insertAdjacentHTML('afterbegin', `<img class="popCrest" src="${POP}montagnes_entete.webp" alt="" aria-hidden="true">`
-    + `<div class="popLand" aria-hidden="true"><img class="popFar" src="${POP}montagnes_lointaines.webp" alt=""><img class="popMeadow" src="${POP}prairie_collines.webp" alt=""></div>`);
-  return r;
-}
-
-/** Confirmation sur l'accueil (une sauvegarde va être écrasée) : l'avertissement, le message, « Annuler » et `ok` */
-function menuConfirm(root: HTMLElement, message: string, ok: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    let r = false;
-    const { ov, close } = menuPop(root, 'menuConfirm', '', '',
-      `${popIc('avertissement', 'popWarn')}<p class="popMsg"></p><div class="popFoot"><button data-r="0">${tr('Annuler')}</button><button data-r="1">${ic('play', 15, 2)}${ok}</button></div>`, () => resolve(r));
-    ov.style.zIndex = '40';
-    $('.popMsg', ov).textContent = tr(message);
-    ov.querySelectorAll<HTMLButtonElement>('[data-r]').forEach((b) => (b.onclick = () => { r = b.dataset.r === '1'; close(); }));
-  });
-}
-
-/** La souris dessinée de la fenêtre des contrôles (le bouton gauche en or) */
-const MOUSE_SVG = '<svg viewBox="0 0 48 64" width="44" height="58" aria-hidden="true"><rect x="6" y="4" width="36" height="56" rx="18" fill="#fffaf0" stroke="#7a5a32" stroke-width="3"/><path d="M24 4v20M6 24h36" stroke="#7a5a32" stroke-width="3"/><path d="M8.5 22V22a15.5 15.5 0 0 1 14-17v17z" fill="#e9b949"/><path d="M30 34l8 0M34 30l4 4-4 4" stroke="#7a5a32" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-/** Les touches de la vue, en croix comme sur le clavier (la ligne du haut : tourner, avancer, tourner) */
-const keyCaps = (l: KbLayout) => { const k = layoutKeys(l); return `<span class="kcaps"><span><kbd class="t">${k.turn[0]}</kbd><kbd>${k.move[0]}</kbd><kbd class="t">${k.turn[1]}</kbd></span><span><kbd>${k.move[1]}</kbd><kbd>${k.move[2]}</kbd><kbd>${k.move[3]}</kbd></span></span>`; };
-/** La phrase de chaque façon de déplacer la vue (fenêtre du premier lancement, paramètres) */
-export const controlText = (m: CamControl, l: KbLayout) => {
-  const k = layoutKeys(l);
-  return m === 'mouse'
-    ? tr('Approchez la souris du bord de l’écran pour faire défiler la vue. Avec l’outil Voir, faites glisser le terrain.')
-    : tr('{move} déplacent la vue, {turn} la tournent.', { move: k.move.join(''), turn: k.turn.join(' / ') });
-};
-
-/**
- * Comment déplacer la vue : à la souris ou au clavier (ZQSD en AZERTY, WASD en QWERTY). Au premier lancement (`first`), le
- * bouton dit « Jouer » ; fermer la fenêtre garde le choix en cours
- */
-export function chooseControls(root: HTMLElement, cur: Controls, first = false): Promise<Controls> {
-  return new Promise((resolve) => {
-    const c: Controls = { ...cur };
-    const { ov, close } = menuPop(root, 'ctlPick', 'options', tr('Déplacer la vue'), `
-      <div class="ctlCards">
-        <button type="button" class="ctlCard" data-m="mouse"><span class="ctlArt">${MOUSE_SVG}</span><b>${tr('À la souris')}</b><span class="ctlTxt"></span></button>
-        <button type="button" class="ctlCard" data-m="keys"><span class="ctlArt"></span><b>${tr('Au clavier')}</b><span class="ctlTxt"></span></button>
-      </div>
-      <div class="ctlLay"><span>${tr('Votre clavier')}</span><button type="button" data-l="azerty">AZERTY</button><button type="button" data-l="qwerty">QWERTY</button></div>
-      <p class="hint">${tr('Dans les deux cas : la molette zoome, le clic droit glissé tourne la vue, les flèches la déplacent. Vous pourrez changer d’avis dans Paramètres › Partie.')}</p>
-      <div class="popFoot"><button type="button" data-ok data-r="1">${ic('play', 15, 2)}${tr(first ? 'Jouer' : 'Valider')}</button></div>`,
-    () => resolve(c), first ? tr('Choisissez comment vous déplacez la vue.') : '');
-    ov.style.zIndex = '40';
-    const draw = () => {
-      ov.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => { b.classList.toggle('on', b.dataset.m === c.mode); b.setAttribute('aria-pressed', String(b.dataset.m === c.mode)); $('.ctlTxt', b).textContent = controlText(b.dataset.m as CamControl, c.layout); });
-      ov.querySelectorAll<HTMLButtonElement>('[data-l]').forEach((b) => { b.classList.toggle('on', b.dataset.l === c.layout); b.setAttribute('aria-pressed', String(b.dataset.l === c.layout)); });
-      $('[data-m="keys"] .ctlArt', ov).innerHTML = keyCaps(c.layout);
-      ($('.ctlLay', ov) as HTMLElement).classList.toggle('dim', c.mode !== 'keys');
-    };
-    ov.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => { b.onclick = () => { c.mode = b.dataset.m as CamControl; draw(); }; b.ondblclick = () => close(); });
-    ov.querySelectorAll<HTMLButtonElement>('[data-l]').forEach((b) => (b.onclick = () => { c.layout = b.dataset.l as KbLayout; c.mode = 'keys'; draw(); }));
-    $('[data-ok]', ov).onclick = () => close();
-    draw();
-  });
-}
-
-/** Bac à sable : l'âge où commence la partie du peuple déjà choisi (`civ`) ; null si le joueur renonce */
-function pickAge(root: HTMLElement, civ: Civ): Promise<{ age: number; civ: Civ } | null> {
-  return new Promise((resolve) => {
-    let got: { age: number; civ: Civ } | null = null;
-    const btns = AGES.map((a, i) => `<button type="button" class="ageBtn" data-a="${i}" aria-pressed="${i === 0}">${AGE_ICON[i] ? popIc(`epoque_${AGE_ICON[i]}`) : ''}<span class="ageNm">${a.name}</span></button>`).join('');
-    const { ov, close } = menuPop(root, 'agePick', 'age_calendrier', DIFF_TEXT.startAge,
-      `<p class="hint">${DIFF_TEXT.points.sandbox[0]}</p><div class="ageBtns">${btns}</div>`, () => resolve(got));
-    ov.querySelectorAll<HTMLButtonElement>('.ageBtn').forEach((b) => (b.onclick = () => { got = { age: +b.dataset.a!, civ }; close(); }));
-  });
-}
-/** La phrase de chaque peuple, sous son nom, sur sa carte de « Votre peuple » */
-const CIV_LINE: Record<Civ, string> = {
-  europe: 'Bâtisseurs de pierre, des huttes aux châteaux forts, puis aux villes de verre.',
-  polynesiens: 'Navigateurs des îles, de la pirogue à balancier aux cités-récifs de nacre.',
-};
-/**
- * Quand le choix est ouvert à tous : le peuple de la nouvelle partie ; null si le joueur renonce. En bac à sable (`next`),
- * le bouton dit « Continuer » : le choix de l'âge suit. Deux
- * grandes cartes (le schéma de l'auteur, 12 déc. 2026) : l'habitant en pied (`public/menu/peuple-*.webp`, 600 × 800, ciel
- * libre en haut), le nom et sa phrase par-dessus. Un clic choisit, un double clic lance. Au clavier : les flèches passent
- * d'une carte à l'autre, Entrée lance la partie
- */
-function pickPeople(root: HTMLElement, next = false): Promise<{ age: number; civ: Civ } | null> {
-  return new Promise((resolve) => {
-    let got: { age: number; civ: Civ } | null = null, civ: Civ = 'europe';
-    const cards = CIVS.map((c) => `<button type="button" class="civCard" data-c="${c}" role="radio" aria-checked="${c === civ}" tabindex="${c === civ ? 0 : -1}">`
-      + `<img src="./menu/peuple-${c === 'polynesiens' ? 'mahina' : 'europe'}.webp" alt="" draggable="false">`
-      + `<span class="civTxt"><b>${tr(CIV_NAME[c])}</b><em>${tr(CIV_LINE[c])}</em></span>`
-      + `${c === 'polynesiens' && mahinaIsNew() ? newTag() : ''}<i class="civTick" aria-hidden="true">${ic('check', 18, 3)}</i></button>`).join('');
-    const { ov, close } = menuPop(root, 'civPick', 'tutoriel', tr('Votre peuple'),
-      `<p class="hint">${tr('Chaque peuple bâtit à sa façon. Le choix vaut pour toute la partie.')}</p><div class="civCards" role="radiogroup" aria-label="${tr('Votre peuple')}">${cards}</div>`
-      + `<div class="popFoot"><button type="button" class="active" data-ok>${ic('play', 15, 2)}${tr(next ? 'Continuer' : 'Jouer')}</button></div>`, () => resolve(got));
-    const btns = [...ov.querySelectorAll<HTMLButtonElement>('.civCard')];
-    const go = () => { got = { age: 0, civ }; close(); };
-    const pick = (b: HTMLButtonElement, focus = false) => {
-      civ = b.dataset.c as Civ;
-      for (const x of btns) { x.setAttribute('aria-checked', `${x === b}`); x.tabIndex = x === b ? 0 : -1; }
-      if (focus) b.focus();
-    };
-    btns.forEach((b, i) => {
-      b.onclick = () => pick(b);
-      b.ondblclick = go;
-      b.onkeydown = (e) => {
-        const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-        if (d) { e.preventDefault(); pick(btns[(i + d + btns.length) % btns.length], true); }
-        else if (e.key === 'Enter') { e.preventDefault(); pick(b); go(); }
-      };
-    });
-    $('[data-ok]', ov).onclick = go;
-    requestAnimationFrame(() => btns[0]?.focus());
-  });
 }
 export type { SaveData };

@@ -22,7 +22,7 @@ export const TARGET_LANGS: readonly TargetLang[] = ['en', 'id'];
  * Où `tr` cherche un texte, dans l'ordre : la langue elle-même, puis l'anglais. Le français, la source, vient toujours en dernier.
  * L'indonésien se traduit depuis l'anglais : un texte pas encore traduit s'affiche en anglais, jamais en français
  */
-const CHAIN: Record<Lang, readonly TargetLang[]> = { fr: [], en: ['en'], id: ['id', 'en'] };
+export const CHAIN: Record<Lang, readonly TargetLang[]> = { fr: [], en: ['en'], id: ['id', 'en'] };
 
 /**
  * L'écriture de chaque langue : le deux-points, l'espace avant « % », le séparateur décimal, et quand un nombre prend le singulier

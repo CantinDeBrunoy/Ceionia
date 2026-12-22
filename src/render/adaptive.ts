@@ -12,6 +12,8 @@ export interface GfxParams {
   pixelRatio: number;
   /** carte des ombres (texels de côté) */
   shadowSize: number;
+  /** des ombres portées ? Au dernier palier, plus aucune : ni leur passe, ni rien à l'écran */
+  shadows: boolean;
   /** la carte des ombres ne se refait qu'une image sur `shadowEvery` quand la vue ne bouge pas */
   shadowEvery: number;
   /** part de la distance de base à laquelle les bêtes articulées restent affichées et animées à chaque image */
@@ -34,14 +36,14 @@ export interface GfxParams {
 
 /** Réglages de chaque niveau choisi à la main */
 export const PRESETS: Record<Preset, GfxParams> = {
-  high: { pixelRatio: 1.5, shadowSize: 2048, shadowEvery: 2, faunaDetail: 1, vegLod: 48, glow: true, mist: true, density: 1, frugal: false, grass: 1, beasts: 1 },
-  medium: { pixelRatio: 1.25, shadowSize: 1536, shadowEvery: 2, faunaDetail: 0.8, vegLod: 40, glow: false, mist: true, density: 0.7, frugal: false, grass: 1, beasts: 1 },
-  low: { pixelRatio: 1, shadowSize: 1024, shadowEvery: 3, faunaDetail: 0.6, vegLod: 32, glow: false, mist: false, density: 0.35, frugal: true, grass: 0.5, beasts: 0.6 },
+  high: { pixelRatio: 1.5, shadowSize: 2048, shadows: true, shadowEvery: 2, faunaDetail: 1, vegLod: 48, glow: true, mist: true, density: 1, frugal: false, grass: 1, beasts: 1 },
+  medium: { pixelRatio: 1.25, shadowSize: 1536, shadows: true, shadowEvery: 2, faunaDetail: 0.8, vegLod: 40, glow: false, mist: true, density: 0.7, frugal: false, grass: 1, beasts: 1 },
+  low: { pixelRatio: 1, shadowSize: 1024, shadows: true, shadowEvery: 3, faunaDetail: 0.6, vegLod: 32, glow: false, mist: false, density: 0.35, frugal: true, grass: 0.5, beasts: 0.6 },
 };
 // (« Réduite » ménage aussi le processeur : variante B choisie par l'auteur le 17 déc. 2026)
 
-/** Paliers du réglage « Auto » : chacun rogne un peu plus, du plus discret (l'image un peu moins fine) au plus visible */
-export const MAX_LEVEL = 6;
+/** Paliers de « Auto » et de « Réduite » : chacun rogne un peu plus, du plus discret (l'image un peu moins fine) au plus visible (plus d'ombres) */
+export const MAX_LEVEL = 7;
 
 /** Réglages effectifs au palier `level` (0 : le préréglage tel quel) partant du préréglage `base` */
 export function paramsAt(base: Preset, level: number): GfxParams {
@@ -53,6 +55,8 @@ export function paramsAt(base: Preset, level: number): GfxParams {
   if (L >= 4) { p.pixelRatio = PRESETS[base].pixelRatio * 0.65; p.faunaDetail = PRESETS[base].faunaDetail * 0.7; p.vegLod *= 0.8; p.mist = false; p.density = Math.min(p.density, 0.5); }
   if (L >= 5) { p.pixelRatio = PRESETS[base].pixelRatio * 0.58; p.shadowSize = 1024; p.shadowEvery = 4; p.faunaDetail = PRESETS[base].faunaDetail * 0.6; p.vegLod = PRESETS[base].vegLod * 0.7; p.density = 0.35; }
   if (L >= 6) { p.pixelRatio = Math.max(0.5, PRESETS[base].pixelRatio * 0.5); p.shadowSize = 768; p.faunaDetail = PRESETS[base].faunaDetail * 0.5; p.vegLod = PRESETS[base].vegLod * 0.6; }
+  // (le dernier recours, audit du 22 déc. 2026 : des joueurs restaient à 9 images par seconde en « Réduite », sans rien de plus à baisser)
+  if (L >= 7) { p.shadows = false; p.frugal = true; p.vegLod = PRESETS[base].vegLod * 0.45; if (base === 'low') { p.grass *= 0.5; p.beasts *= 0.7; } }
   // la finesse ne descend jamais sous un demi-pixel par point : au-delà, l'image devient une bouillie
   p.pixelRatio = Math.max(0.5, Math.round(p.pixelRatio * 100) / 100);
   return p;
@@ -132,11 +136,27 @@ const GRACE = 3, SPAN = 4, WATCH = 32;
  */
 const LIGHT_MS = 36;
 
+/** Secondes après une remontée où elle peut encore être reprise, et lenteur (ms) d'un navigateur plafonné à 30 */
+const RETRY = 20, CAP_MS = 38;
+/** Une remontée reprise avant ce délai (secondes) fait doubler l'attente avant la suivante, `CALM_MAX` secondes au plus */
+const HOLD = 180, CALM_MAX = 300;
+/**
+ * Paliers sans effet, à 30 images par seconde tout rond, avant de conclure que c'est le navigateur qui plafonne. Une image de
+ * 17 à 33 ms calée sur l'écran en dure 33,3 aussi : une machine qui gagne peu à chaque palier n'arrive à 60 qu'au quatrième ou
+ * au cinquième. Une fois conclu, deux suffisent
+ */
+const PROOF = 5, PROOF_AGAIN = 2;
+
 /**
  * Contrôleur du réglage « Auto » : une moyenne glissante du temps d'image ; au-dessus de `slowMs` pendant `patience`
  * secondes, on descend d'un palier (puis on attend un peu avant d'en redescendre un) ; sous `fastMs` pendant longtemps, on
- * remonte d'un palier. Un palier remonté qui fait aussitôt traîner les images n'est plus retenté qu'après une attente
- * doublée : pas de va-et-vient visible
+ * remonte d'un palier. Un palier remonté qui fait aussitôt baisser les images est repris, n'est plus retenté qu'après une
+ * attente doublée, et plus du tout de la partie à la deuxième fois : pas de va-et-vient visible. L'attente double aussi quand la
+ * remontée est reprise plus tard (`HOLD`) : le joueur passe d'une vue proche à une vue large, le halo clignoterait.
+ * `fastMs` est au-dessus de 16,7 ms : un écran à 60 images par seconde ne descend jamais dessous, et « Auto » n'y remontait
+ * jamais (audit du 22 déc. 2026).
+ * Un navigateur plafonné à 30 images par seconde (économie d'énergie) : baisser n'y change rien. Après `PROOF` paliers sans
+ * effet, ils sont rendus et la lenteur se juge au-delà de `CAP_MS`
  */
 export class AdaptiveQuality {
   level = 0;
@@ -149,33 +169,68 @@ export class AdaptiveQuality {
   private calmNeeded: number;
   /** la dernière remontée (secondes depuis) : si l'on redescend aussitôt, la remontée était prématurée */
   private sinceUp = Infinity;
+  /** le palier le plus haut où l'on remonte encore, et les remontées reprises de suite */
+  private floor = 0;
+  private failed = 0;
+  /** plafonné à 30 par le navigateur ; les jugements de suite à cette vitesse, la moyenne au dernier, le palier au premier */
+  private capped = false;
+  private vain = 0;
+  private vainAvg = 0;
+  private vainFrom = 0;
+  private proof = PROOF;
 
-  constructor(readonly max = MAX_LEVEL, readonly slowMs = 28, readonly fastMs = 15, readonly patience = 2, calm = 10) {
+  constructor(readonly max = MAX_LEVEL, readonly slowMs = 28, readonly fastMs = 18, readonly patience = 2, calm = 10) {
     this.calmNeeded = calm;
   }
 
-  /** Une image de `ms` : renvoie le nouveau palier si l'on vient d'en changer, sinon -1 */
-  step(ms: number): number {
+  /**
+   * Une image de `ms` : renvoie le nouveau palier si l'on vient d'en changer, sinon -1. `calm` : l'image compte pour remonter
+   * (une fenêtre ouverte ou une cinématique, plus légères ou plus lourdes que la partie, n'en disent rien)
+   */
+  step(ms: number, calm = true): number {
     // un à-coup isolé (pose d'un bâtiment, chargement) ne compte pas comme une lenteur durable
     const m = Math.min(ms, 100), dt = m / 1000;
     this.avg += (m - this.avg) * 0.06;
     this.cooldown = Math.max(0, this.cooldown - dt);
     this.sinceUp += dt;
     // le temps de repos après un changement de palier ne compte ni comme lenteur ni comme calme : on juge le nouveau palier
+    // (juste après une remontée, on est plus exigeant : elle ne doit pas coûter la fluidité qu'on avait)
+    const slow = this.sinceUp < RETRY ? this.fastMs + 5 : this.capped ? CAP_MS : this.slowMs;
+    if (this.capped && this.avg < this.slowMs) { this.capped = false; this.vain = 0; }
     if (this.cooldown > 0) { this.slowFor = 0; this.fastFor = 0; }
-    else if (this.avg > this.slowMs) { this.slowFor += dt; this.fastFor = 0; }
-    else if (this.avg < this.fastMs) { this.fastFor += dt; this.slowFor = 0; }
+    else if (this.avg > slow) { this.slowFor += dt; this.fastFor = 0; }
+    else if (this.avg < this.fastMs) { this.fastFor = calm ? this.fastFor + dt : 0; this.slowFor = 0; }
     else { this.slowFor = 0; this.fastFor = 0; }
-    if (this.slowFor >= this.patience && this.cooldown <= 0 && this.level < this.max) {
-      this.level++;
+    if (this.slowFor >= this.patience && this.cooldown <= 0) {
       this.slowFor = 0;
       this.cooldown = 3;
-      // on avait remonté il y a peu : la machine n'en veut pas, on attendra deux fois plus avant de réessayer
-      if (this.sinceUp < 20) this.calmNeeded = Math.min(120, this.calmNeeded * 2);
+      // (30 images par seconde tout rond, et les derniers paliers n'y ont rien changé : c'est le navigateur qui plafonne)
+      if (Math.abs(this.avg - 33.3) > 1.5) this.vain = 0;
+      else if (this.vain && Math.abs(this.avg - this.vainAvg) < 0.8) this.vain++;
+      else { this.vain = 1; this.vainFrom = this.level; }
+      this.vainAvg = this.avg;
+      if (this.vain > this.proof || (this.vain > PROOF_AGAIN && this.level >= this.max)) {
+        const given = this.level > this.vainFrom;
+        this.capped = true; this.vain = 0; this.proof = PROOF_AGAIN;
+        this.level = this.vainFrom;
+        return given ? this.level : -1;
+      }
+      if (this.level >= this.max) return -1;
+      this.level++;
+      // on avait remonté il y a peu : la machine n'en veut pas, on attendra deux fois plus avant de réessayer. Reprise aussitôt,
+      // la remontée n'est retentée qu'une seule fois
+      if (this.sinceUp < HOLD) {
+        this.calmNeeded = Math.min(CALM_MAX, this.calmNeeded * 2);
+        if (this.sinceUp < RETRY && ++this.failed >= 2) this.floor = this.level;
+        this.sinceUp = Infinity;
+      }
       return this.level;
     }
-    if (this.fastFor >= this.calmNeeded && this.cooldown <= 0 && this.level > 0) {
+    if (this.fastFor >= this.calmNeeded && this.cooldown <= 0 && this.level > this.floor) {
+      // (la remontée d'avant a tenu : on oublie ses échecs)
+      if (this.sinceUp >= RETRY && this.sinceUp < Infinity) this.failed = 0;
       this.level--;
+      this.vain = 0;
       this.fastFor = 0;
       this.cooldown = 5;
       this.sinceUp = 0;

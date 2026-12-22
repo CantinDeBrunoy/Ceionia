@@ -1,6 +1,6 @@
 # Traduction (français, anglais, indonésien)
 
-> Fichiers : `src/i18n/index.ts` (`tr`, `localize`, `plural`, langue, dictionnaires), `src/i18n/data.ts` (localise le catalogue, les âges, les saisons, les missions), `src/i18n/en/*.ts` (les dictionnaires anglais, un par zone), `src/i18n/id/*.ts` (les dictionnaires indonésiens, mêmes zones, remplis depuis l'anglais, glossaire dans `src/i18n/id/GLOSSAIRE.md`), `src/i18n/README.md` (convention détaillée)
+> Fichiers : `src/i18n/index.ts` (`tr`, `localize`, `plural`, langue, dictionnaires), `src/i18n/data.ts` (localise le catalogue, les âges, les saisons, les missions), `src/i18n/load.ts` (charge les dictionnaires à la demande), `src/i18n/en/*.ts` (les dictionnaires anglais, un par zone), `src/i18n/id/*.ts` (les dictionnaires indonésiens, mêmes zones, remplis depuis l'anglais, glossaire dans `src/i18n/id/GLOSSAIRE.md`), `src/i18n/README.md` (convention détaillée)
 > Tests : `tests/i18n.test.ts`, `tests/i18nOublis.test.ts`, `tests/i18nMissions.test.ts`, `tests/i18nEquipement.test.ts`
 > Voir aussi : [interface.md](interface.md), [architecture.md](architecture.md), [sauvegarde.md](sauvegarde.md), et `src/i18n/README.md` (la référence : lire d'abord ce fichier-ci, puis celui-là pour le détail)
 
@@ -48,7 +48,8 @@ Un fichier par zone et par langue, chacun `registerDict('zone', { 'texte frança
 
 Les noms des habitants ne passent pas par `tr` : `citizens.ts` a ses listes en français et en anglais, choisies par `NAME_LIST` (l'indonésien prend la liste anglaise, pour l'instant).
 
-`en/index.ts` importe `../data` puis chaque zone, `id/index.ts` chaque zone ; **un nouveau fichier de zone doit être importé dans les deux** (et créé vide côté `id`). `main.ts` importe `./i18n/en` puis `./i18n/id` dès ses premières lignes, avant tout code qui appelle `tr`.
+`en/index.ts` importe `../data` puis chaque zone, `id/index.ts` chaque zone ; **un nouveau fichier de zone doit être importé dans les deux** (et créé vide côté `id`). 
+**Les dictionnaires se chargent à la demande** (`src/i18n/load.ts`, 22 déc. 2026) : `boot` attend `loadLang(getLang())`, la langue du joueur et sa langue de repli. Un changement de langue passe par `changeLang` (`ui/parts.ts`) : les boutons attendent `loadLang(l)`, puis `setLang(l)` ; rien ne change si les textes ne viennent pas (`loadLang` rend faux) ou si la fenêtre a été fermée. Une clé choisie par une condition (`tr(x ? 'Aucune' : 'Fines')`) n'est pas vue par le contrôle des textes : l'ajouter aux deux dictionnaires à la main. Le reste vient 20 s après le début de la partie (`loadRest`), pour la recherche dans toutes les langues (`bothLangs`). Conséquence : **pas de `tr` au niveau d'un module** gardé dans une constante, le texte y resterait en français ; `localize`, ou une fonction. Les tests importent `src/i18n/en` et `src/i18n/id` directement.
 
 ### Contrôles automatiques (`tests/i18n.test.ts`)
 - les `{placeholders}` sont les mêmes en français et en anglais, et en français et en indonésien, pour chaque entrée ;
@@ -97,3 +98,11 @@ Un pluriel : `nplural(n, 'habitant', 'habitants')` avec `'habitant': 'inhabitant
 **Ajouter une langue** : l'ajouter à `Lang`, `LANGS`, `TARGET_LANGS`, `CHAIN` (sa langue de repli) et `STYLE` (deux-points, pourcentage, décimales, singulier) dans `index.ts`, aux tables `DICT`, `OWNER`, `missing` du même fichier, à `LANG_NAME` et `LANG_FLAG` (`ui/ui.ts`), à `NAME_LIST` (`sim/citizens.ts`), à `zoneGram` (`world/hell.ts`), à `LANGS` du serveur (`worker/ping.ts`) ; créer `src/i18n/<langue>/` avec les mêmes zones et l'importer dans `main.ts` ; ajouter ses mots aux regex de `notifs.ts` ; la cacher derrière un interrupteur comme `INDONESIAN_OPEN` tant qu'elle est vide.
 
 **Nouvelle zone de dictionnaire** : `registerDict('zone', {…})` dans `src/i18n/en/zone.ts`, import ajouté à `src/i18n/en/index.ts` ; le même fichier vide `registerDict('zone', {}, 'id')` dans `src/i18n/id/zone.ts`, importé dans `src/i18n/id/index.ts`.
+
+## À montrer d'abord à la relectrice (Septi)
+La traduction indonésienne est complète, elle n'a pas encore été relue en jouant. Les points douteux, à retirer une fois tranchés :
+- les noms d'habitants restés en anglais (« Mira of the Bison ») : une liste à décider avec elle ;
+- « Lubang air », « Pesta Olahraga », « Puskesmas », « Konsesi », « Kepala jembatan », « Mulai ulang », « Markas » ;
+- les unités « h » écrites en dur, les chemins de menu cités en partie en anglais, les longues phrases des missions.
+
+L'essai en jeu en indonésien a été fait en 1024 × 768 et 1280 × 720 (pas en 1366 × 768), jusqu'à l'étape 5 du tutoriel.

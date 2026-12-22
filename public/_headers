@@ -1,0 +1,36 @@
+# En-têtes des fichiers du site (Cloudflare Workers, voir docs/chargement-performances.md, « Le cache du navigateur »).
+# itch.io ne lit pas ce fichier : il sert le jeu avec ses propres règles.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# le code : un nom nouveau à chaque version, le navigateur peut le garder pour toujours
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# le reste garde son nom d'une version à l'autre : une heure sans rien redemander, puis un jour en vérifiant derrière
+/models/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/sons/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/icons/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/ui/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/menu/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/expeditions/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/polices/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/ouverture/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/voyage/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/vol/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/portail/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/fin/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
