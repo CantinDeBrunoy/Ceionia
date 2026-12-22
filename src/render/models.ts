@@ -6205,8 +6205,7 @@ function logPile(p: Parts, x: number, z: number, n: number, len: number, ry = 0)
 }
 
 /**
- * Bûcherons (en forêt) : abri de rondins et billot à la Préhistoire, scierie mécanique au toit de tôle à l'âge moderne ; toujours
- * des grumes et du bois débité. Les âges 1 à 3 sont façon maquette (`sawmill.ts`)
+ * Bûcherons (en forêt) : abri de rondins et billot à la Préhistoire. Les âges suivants sont façon maquette (`sawmill.ts`)
  */
 function lumber(p: Parts, age: number) {
   // aux premiers âges, pas de disque d'herbe : les copeaux tombent dans le pré, entre souches, fougères et terre battue
@@ -6238,37 +6237,6 @@ function lumber(p: Parts, age: number) {
       for (let k = 0; k < 8; k++) p.box(0.014, 0.004, 0.008, 0.12 + Math.cos(k * 2.2) * 0.07, 0.013, 0.28 + Math.sin(k * 2.2) * 0.07, 0xd8b88a, k);
       campGround(p, 634, [[-0.12, -0.22, 0.2], [0.12, -0.22, 0.2], [0.3, 0.3, 0.07], [-0.34, 0.28, 0.07], [0.36, -0.06, 0.07], [0.12, 0.3, 0.1], [-0.3, 0.08, 0.1], [0.12, 0.1, 0.13], [-0.15, 0.17, 0.08]], [0, 0.0], 0.44, 0);
     }
-  } else {
-    // scierie mécanique : hangar à toit de tôle ondulée, grue à grumes, empilements bien rangés
-    p.box(0.5, 0.26, 0.3, -0.08, 0.012, -0.22, 0x8a9aa6);
-    for (let k = 0; k < 9; k++) p.box(0.012, 0.26, 0.302, -0.32 + k * 0.06, 0.012, -0.22, 0x7a8a96);
-    p.add(new THREE.BoxGeometry(0.56, 0.02, 0.38), -0.08, 0.3, -0.22, 0x5d6878, 0, false, 0, -0.12);
-    p.box(0.2, 0.18, 0.012, -0.08, 0.012, -0.068, 0x3c4650);
-    p.cyl(0.015, 0.02, 0.46, 6, 0.3, 0.012, 0.0, 0xd8b84a);
-    p.add(new THREE.BoxGeometry(0.4, 0.02, 0.02), 0.16, 0.46, 0.0, 0xd8b84a, 0.6);
-    p.box(0.004, 0.14, 0.004, 0.0, 0.32, 0.1, 0x2a2a2a);
-    logPile(p, -0.24, 0.16, 4, 0.34);
-    logPile(p, 0.2, 0.22, 3, 0.3, Math.PI / 2);
-    // la grume pendue au crochet, la cabine du grutier ; l'enseigne au-dessus de la porte du hangar
-    p.box(0.03, 0.02, 0.02, 0.0, 0.3, 0.1, 0x3c3c40); p.add(new THREE.CylinderGeometry(0.03, 0.03, 0.26, 7).rotateZ(Math.PI / 2), 0.0, 0.27, 0.1, 0x7a5636);
-    for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.025, 0.025, 0.004, 7).rotateZ(Math.PI / 2), s * 0.13, 0.27, 0.1, 0xd8b88a);
-    p.box(0.06, 0.06, 0.06, 0.3, 0.3, 0.0, 0xd8b84a); p.box(0.04, 0.035, 0.004, 0.3, 0.315, 0.031, 0x9fc4dc, 0, true);
-    p.box(0.2, 0.035, 0.006, -0.08, 0.21, -0.066, 0x3c4650); for (let k = 0; k < 6; k++) p.box(0.02, 0.02, 0.004, -0.155 + k * 0.03, 0.218, -0.062, 0xf2c84b);
-    // bois débité : piles de planches sur leurs cales, cerclées ; le chariot élévateur qui en emporte une
-    for (const [x, z, n] of [[0.32, -0.28, 4], [0.32, -0.14, 3]]) for (let k = 0; k < n; k++) {
-      p.box(0.18, 0.024, 0.1, x, 0.012 + k * 0.032, z, dark(0xe8c890, 0.92 + (k % 2) * 0.08));
-      for (const d of [-0.06, 0.06]) p.box(0.012, 0.008, 0.1, x + d, 0.036 + k * 0.032, z, 0x8a6a4a);
-    }
-    for (const d of [-0.04, 0.04]) p.box(0.004, 0.1, 0.104, 0.32 + d, 0.012, -0.28, 0x3c3c40);
-    p.box(0.08, 0.05, 0.1, 0.4, 0.03, 0.18, 0xe8a83a);
-    for (const s of [-1, 1]) for (const d of [-0.035, 0.035]) p.add(new THREE.CylinderGeometry(0.018, 0.018, 0.012, 8).rotateZ(Math.PI / 2), 0.4 + s * 0.042, 0.03, 0.18 + d, 0x2a2a2a);
-    for (const s of [-1, 1]) for (const d of [-0.03, 0.04]) p.box(0.006, 0.12, 0.006, 0.4 + s * 0.034, 0.08, 0.18 + d, 0x3c4a54);
-    p.box(0.08, 0.008, 0.08, 0.4, 0.2, 0.185, 0x3c4a54);
-    p.box(0.07, 0.17, 0.01, 0.4, 0.03, 0.125, 0x5d6878); p.box(0.1, 0.03, 0.08, 0.4, 0.06, 0.075, 0xe8c890);
-    seated(p, 0.4, 0.08, 0.19, Math.PI, 0xf28a3c, 0xf2c23a);
-    // tas de sciure, et les bûcherons casqués
-    p.cone(0.07, 0.07, 8, -0.38, 0.012, -0.2, 0xe0c48a);
-    figure(p, -0.42, -0.02, 0xd84a3e, 1.2, false, 0xf28a3c); figure(p, 0.06, -0.01, 0xf28a3c, 0.3, false, 0xf2c23a);
   }
 }
 
@@ -13676,7 +13644,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'tavern': tavern(p, Math.max(2, age), o); break;
     case 'mine': mineModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); break;
     case 'observatory': observatory(p); break;
-    case 'lumber': if (age >= 1 && age <= 3) sawmillModel(p, age, MAQUETTE_KIT, o.v); else lumber(p, age); break;
+    case 'lumber': if (age >= 1) sawmillModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); else lumber(p, age); break;
     case 'quarry': if (age === 0) quarry(p, age); else quarryModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'barber': barber(p, Math.max(1, age)); break;
     case 'alpine': alpine(p, Math.max(3, age)); break;
@@ -13725,7 +13693,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'gate': rampartGate(p, age, o.mask ?? 0, DEF_KIT); break;
   }
   // (l'éolienne géante et la mine robotisée ont leurs néons à elles : pas d'enseigne qui flotterait devant la nacelle)
-  if (extras && !(kind === 'mill' && size >= 2) && kind !== 'mine' && kind !== 'oilwell' && !(kind === 'harbor' && size === 3) && kind !== 'pier') futureExtras(p, kind, kind === 'forum' && size === 3 ? 2 : size);
+  if (extras && !(kind === 'mill' && size >= 2) && kind !== 'mine' && kind !== 'oilwell' && kind !== 'lumber' && !(kind === 'harbor' && size === 3) && kind !== 'pier') futureExtras(p, kind, kind === 'forum' && size === 3 ? 2 : size);
   if (kind === 'school') schoolSignParts(p, age, own && civ === 'polynesiens');
   setTint(null);
   setSkinSwap(null);
