@@ -36,6 +36,7 @@ import { shipyardModel } from './shipyard';
 import { heliportModel } from './heliport';
 import { stationModel } from './station';
 import { maglevModel } from './maglev';
+import { airportModel } from './airport';
 import { pierModel } from './pier';
 import { racetrack } from './racetrack';
 import { powerplant } from './powerplant';
@@ -7150,119 +7151,6 @@ function harbor(p: Parts, age: number) {
 }
 
 /** Aéroport (3 × 3) : piste et ses marques, balisage lumineux, voie de circulation, aire de stationnement et son avion, aérogare vitrée et passerelle, tour de contrôle, hangar, manche à air, parking */
-/**
- * Grand aéroport (4 × 4), façade vers +z : piste le long de x (seuils en touches de piano, numéros, zones de toucher,
- * marques de visée, axe, feux de bord), voies de circulation balisées de bleu jusqu'à l'aire de trafic, poste de l'avion qui
- * part ; un long-courrier à la passerelle de l'aérogare (façade vitrée, toit en vague, enseigne), chariots à bagages, tracteur,
- * camion-citerne et escalier ; tour de contrôle et sa vigie, hangar voûté, radar qui tourne, dépôt de carburant, caserne des
- * pompiers de l'aéroport, manche à air
- */
-function airportBig(p: Parts) {
-  const asphalt = 0x4f535a, taxi = 0x5d6169, apron = 0xb8b4ac, yel = 0xf2c23a, rz = 1.12;
-  sink(0.012);
-  // la piste et ses marques
-  p.box(3.84, 0.014, 0.8, 0, 0.012, rz, asphalt);
-  for (let x = -1.2; x <= 1.21; x += 0.24) p.box(0.14, 0.004, 0.018, x, 0.027, rz, C.white);
-  // les traces de gomme des atterrissages
-  for (const sx of [-1, 1]) for (let k = 0; k < 5; k++) p.box(0.5 - k * 0.06, 0.003, 0.05, sx * (1.05 - k * 0.12), 0.0265, rz + (k % 2 ? 0.06 : -0.06), dark(asphalt, 0.78));
-  for (const sx of [-1, 1]) {
-    for (let k = 0; k < 10; k++) p.box(0.16, 0.004, 0.032, sx * 1.72, 0.027, rz - 0.3 + k * 0.066, C.white);
-    for (const dz of [-0.1, 0.1]) p.box(0.06, 0.004, 0.05, sx * 1.52, 0.027, rz + dz, C.white);
-    for (const dz of [-0.2, 0.2]) { p.box(0.2, 0.004, 0.07, sx * 1.28, 0.027, rz + dz, C.white); for (const d2 of [-0.05, 0.05]) p.box(0.07, 0.004, 0.026, sx * 1.48, 0.027, rz + dz + d2, C.white); }
-    p.box(0.024, 0.004, 0.78, sx * 1.9, 0.027, rz, C.white);
-    for (let k = 0; k < 9; k++) p.box(0.018, 0.012, 0.018, sx * 1.91, 0.026, rz - 0.36 + k * 0.09, sx > 0 ? 0x3aff7a : 0xff4a3a, 0, true);
-  }
-  for (const z of [rz - 0.37, rz + 0.37]) p.box(3.8, 0.004, 0.014, 0, 0.027, z, C.white);
-  for (let x = -1.8; x <= 1.81; x += 0.24) for (const z of [rz - 0.42, rz + 0.42]) { p.box(0.006, 0.02, 0.006, x, 0.012, z, 0x8a8f96); p.box(0.018, 0.012, 0.018, x, 0.03, z, 0xfff1c9, 0, true); }
-  // les feux d'axe, encastrés
-  for (let x = -1.7; x <= 1.71; x += 0.17) p.box(0.012, 0.006, 0.012, x, 0.027, rz, 0xfff8e8, 0, true);
-  // les voies de circulation (axe jaune, feux bleus, marques d'attente) et l'aire de trafic
-  for (const x of [-0.6, 1.72]) {
-    p.box(0.22, 0.014, 1.5, x, 0.012, 0.15, taxi);
-    p.box(0.012, 0.004, 1.5, x, 0.027, 0.15, yel);
-    for (let z = -0.5; z < 0.8; z += 0.18) for (const s of [-1, 1]) p.box(0.012, 0.012, 0.012, x + s * 0.12, 0.026, z, 0x4a8aff, 0, true);
-    for (const d of [0, 0.03]) p.box(0.22, 0.004, 0.01, x, 0.027, 0.6 + d, yel);
-  }
-  p.box(3.84, 0.014, 1.3, 0, 0.012, -0.55, apron);
-  for (let x = -1.9; x < 1.9; x += 0.32) p.box(0.004, 0.003, 1.3, x, 0.027, -0.55, dark(apron, 0.9));
-  p.box(2.4, 0.004, 0.012, 0.56, 0.027, -0.45, yel);
-  p.box(0.012, 0.004, 0.34, 0.6, 0.027, -0.62, yel); p.box(0.12, 0.004, 0.012, 1.1, 0.027, -0.45, C.white);
-  for (const x of [-1.3, -0.15]) { p.box(0.012, 0.004, 1.0, x, 0.027, -0.75, yel); p.box(0.3, 0.004, 0.012, x, 0.027, -1.12, yel); }
-  // le long-courrier à la passerelle, l'autre poste libre
-  airliner(p, -1.3, 0.012, -0.6, Math.PI);
-  // l'aérogare : façade vitrée, montants, toit en vague, enseigne, passerelles télescopiques
-  p.box(2.3, 0.36, 0.5, -0.72, 0.012, -1.62, 0xe8eaee);
-  p.box(2.2, 0.26, 0.012, -0.72, 0.05, -1.366, C.glass, 0, true);
-  for (let k = 0; k <= 16; k++) p.box(0.012, 0.27, 0.016, -1.82 + k * 0.1375, 0.045, -1.362, 0xd8dde2);
-  p.box(2.3, 0.012, 0.02, -0.72, 0.18, -1.362, 0xd8dde2);
-  for (let k = 0; k < 6; k++) p.add(new THREE.BoxGeometry(0.4, 0.025, 0.62), -1.72 + k * 0.4, 0.4, -1.6, 0xf4f2ee, 0, false, k % 2 ? 0.08 : -0.08);
-  p.box(0.7, 0.06, 0.02, -0.72, 0.31, -1.355, 0x3a6ab8); for (let k = 0; k < 9; k++) p.box(0.04, 0.03, 0.006, -1.0 + k * 0.07, 0.325, -1.345, 0xfff1c9, 0, true);
-  // les passerelles télescopiques : rotonde contre l'aérogare, tunnel vitré en trois tronçons, jambe à roues, cabine ; l'une
-  // accostée à la porte avant du long-courrier, l'autre repliée
-  for (const [x0, x1, z1] of [[-1.0, -1.2, -1.02], [0.15, 0.1, -1.0]]) {
-    const z0 = -1.33, L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(x1 - x0, z1 - z0), y = 0.15;
-    p.cyl(0.06, 0.06, 0.22, 10, x0, 0.012, z0, 0xd8dde2);
-    for (let k = 0; k < 3; k++) {
-      const a = 0.04 + (k * (L - 0.08)) / 3, b = a + (L - 0.08) / 3 + 0.01, m = (a + b) / 2, w = 0.086 - k * 0.006;
-      p.box(w, w * 0.9, b - a, x0 + Math.sin(ry) * m, y, z0 + Math.cos(ry) * m, k % 2 ? 0xc8ccd2 : 0xd8dde2, ry);
-      p.box(w + 0.002, 0.016, b - a - 0.02, x0 + Math.sin(ry) * m, y + w * 0.45, z0 + Math.cos(ry) * m, 0x9fd0e4, ry, true);
-    }
-    const lx = x0 + Math.sin(ry) * L * 0.7, lz = z0 + Math.cos(ry) * L * 0.7;
-    p.box(0.02, y - 0.012, 0.02, lx, 0.012, lz, 0x6a7280); p.box(0.1, 0.03, 0.04, lx, 0.012, lz, 0x3c3c40, ry);
-    p.box(0.1, 0.1, 0.06, x1, y - 0.01, z1, 0xe8eaee, ry); p.box(0.104, 0.02, 0.064, x1, y + 0.07, z1, 0x3a6ab8, ry);
-  }
-  // les numéros des portes, lumineux
-  for (const [x, n] of [[-1.0, 1], [0.15, 2]]) { p.box(0.08, 0.05, 0.01, x, 0.17, -1.268, 0x2a3440); for (let k = 0; k < n; k++) p.box(0.012, 0.034, 0.012, x - 0.01 * (n - 1) + k * 0.02, 0.178, -1.262, 0xfff1c9, 0, true); }
-  // la vie de l'aire : chariots à bagages et leur tracteur, camion-citerne, escalier, cônes
-  for (let k = 0; k < 3; k++) { p.box(0.07, 0.03, 0.1, -0.5 + k * 0.09, 0.02, -1.12, 0x8a8f96); p.box(0.06, 0.04, 0.09, -0.5 + k * 0.09, 0.05, -1.12, [0xd84a3e, 0x3c7fd8, 0xf2c23a][k]); }
-  p.box(0.08, 0.05, 0.1, -0.6, 0.02, -1.12, yel);
-  p.box(0.1, 0.06, 0.3, 0.05, 0.02, -1.0, C.white); p.add(new THREE.CylinderGeometry(0.045, 0.045, 0.2, 10).rotateX(Math.PI / 2), 0.05, 0.11, -1.04, 0xd8dde2); p.box(0.1, 0.07, 0.08, 0.05, 0.02, -0.82, 0xd84a3e);
-  p.add(new THREE.BoxGeometry(0.06, 0.012, 0.22), -1.02, 0.08, -1.1, 0xd8dde2, 0, false, 0, -0.5); p.box(0.08, 0.04, 0.12, -1.02, 0.012, -1.01, yel);
-  for (const [x, z] of [[-0.9, -0.42], [-1.3, -0.42], [0.95, -0.3]]) p.cone(0.012, 0.035, 6, x, 0.027, z, 0xf28a3c);
-  // la tour de contrôle : fût, vigie vitrée en surplomb, toit, antennes, feu rouge
-  // la tour de contrôle : socle vitré, fût cannelé et sa cage d'escalier, étage technique, vigie aux vitres inclinées en
-  // surplomb, coursive, toit, radôme, antennes et feu rouge
-  const TX = 1.5, TZ = -1.55, TY = 1.75;
-  p.box(0.36, 0.2, 0.34, TX, 0.012, TZ, 0xd8d6d0); p.box(0.34, 0.1, 0.006, TX, 0.06, TZ + 0.172, C.glass, 0, true);
-  p.box(0.38, 0.02, 0.36, TX, 0.212, TZ, 0xc8c6c0);
-  p.cyl(0.08, 0.1, TY - 0.2, 12, TX, 0.21, TZ, 0xe4e2dc);
-  for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; p.box(0.012, TY - 0.2, 0.012, TX + Math.sin(a) * 0.088, 0.21, TZ + Math.cos(a) * 0.088, 0xd0cec8); }
-  p.box(0.06, TY - 0.3, 0.05, TX, 0.21, TZ - 0.1, 0xd8d6d0);
-  for (let y = 0.4; y < TY - 0.1; y += 0.16) p.box(0.022, 0.05, 0.012, TX, y, TZ + 0.096, C.glass, 0, true);
-  p.cyl(0.15, 0.1, 0.08, 12, TX, TY - 0.1, TZ, 0xd8d6d0);
-  p.cyl(0.16, 0.16, 0.06, 12, TX, TY - 0.02, TZ, 0xc8c6c0);
-  for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; p.box(0.02, 0.012, 0.006, TX + Math.sin(a) * 0.162, TY + 0.01, TZ + Math.cos(a) * 0.162, 0xfff1c9, a, true); }
-  p.add(new THREE.CylinderGeometry(0.22, 0.17, 0.15, 12, 1, true), TX, TY + 0.115, TZ, 0x6a9ac0, 0, true);
-  p.cyl(0.17, 0.17, 0.012, 12, TX, TY + 0.04, TZ, 0x5d6878);
-  for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; p.add(new THREE.BoxGeometry(0.008, 0.155, 0.008), TX + Math.sin(a) * 0.195, TY + 0.115, TZ + Math.cos(a) * 0.195, 0x3a4048, 0, false, Math.cos(a) * 0.32, -Math.sin(a) * 0.32); }
-  p.add(new THREE.TorusGeometry(0.2, 0.006, 3, 16).rotateX(Math.PI / 2), TX, TY + 0.06, TZ, 0x8a8f96);
-  p.cyl(0.24, 0.23, 0.035, 12, TX, TY + 0.19, TZ, 0x5d6878);
-  p.add(new THREE.IcosahedronGeometry(0.06, 1), TX + 0.08, TY + 0.27, TZ - 0.06, 0xf4f2ee);
-  p.cyl(0.006, 0.006, 0.28, 4, TX - 0.06, TY + 0.225, TZ, 0x9aa3ad); p.box(0.022, 0.022, 0.022, TX - 0.06, TY + 0.505, TZ, 0xff4a3a, 0, true);
-  p.box(0.12, 0.012, 0.012, TX - 0.02, TY + 0.36, TZ, 0x9aa3ad); p.cyl(0.004, 0.004, 0.1, 4, TX + 0.04, TY + 0.225, TZ + 0.06, 0x9aa3ad);
-  // le hangar voûté, sa grande porte, l'avion d'affaires qu'on y prépare
-  p.add(new THREE.CylinderGeometry(0.34, 0.34, 0.62, 14, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), 0.8, 0.012, -1.58, 0xb8c2cc);
-  for (let k = 0; k < 6; k++) p.add(new THREE.TorusGeometry(0.345, 0.006, 3, 14, Math.PI), 0.8, 0.012, -1.86 + k * 0.115, 0x8a96a2);
-  p.add(new THREE.CylinderGeometry(0.3, 0.3, 0.012, 14, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), 0.8, 0.012, -1.265, 0x2a3038);
-  for (let k = 0; k < 5; k++) p.box(0.012, 0.2, 0.004, 0.6 + k * 0.1, 0.012, -1.258, 0xf2c23a);
-  // le radar sur son pylône, qui tourne
-  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.add(new THREE.BoxGeometry(0.012, 0.5, 0.012).translate(0, 0.25, 0), 1.05 + dx * 0.05, 0.012, 0.35 + dz * 0.05, 0x8a8f96, 0, false, -dx * 0.06, dz * 0.06);
-  p.box(0.08, 0.03, 0.08, 1.05, 0.5, 0.35, 0x5d6878);
-  const radar = turning([1.05, 0.54, 0.35], [0, 1, 0], 0.25);
-  radar.add(new THREE.BoxGeometry(0.3, 0.07, 0.012).translate(0, 0.05, 0), 0, 0, 0.02, 0xe4e2dc, 0, false, 0, -0.25);
-  radar.box(0.03, 0.04, 0.03, 0, 0, 0, 0x3c3c40);
-  // le dépôt de carburant, la caserne des pompiers de l'aéroport et son engin, la manche à air, l'antenne d'alignement
-  for (const [x, z] of [[-1.7, 0.5], [-1.48, 0.5], [-1.59, 0.3]]) { p.cyl(0.09, 0.09, 0.14, 12, x, 0.012, z, 0xe8eaee); p.cyl(0.092, 0.092, 0.012, 12, x, 0.15, z, 0xd84a3e); }
-  p.box(0.5, 0.012, 0.03, -1.55, 0.012, 0.62, 0x8a8f96);
-  p.box(0.42, 0.22, 0.28, 0.35, 0.012, 0.32, 0xe8e4dc); p.box(0.44, 0.03, 0.3, 0.35, 0.23, 0.32, 0xd84a3e);
-  for (const x of [0.25, 0.45]) p.box(0.14, 0.15, 0.012, x, 0.012, 0.465, 0x6a7a8a);
-  p.box(0.12, 0.08, 0.24, 0.25, 0.012, 0.56, 0xd84a3e); p.box(0.11, 0.04, 0.06, 0.25, 0.09, 0.62, 0x9fc4dc);
-  p.cyl(0.006, 0.006, 0.4, 4, -0.05, 0.012, 0.7, 0x9aa3ad);
-  const sock = sway([-0.05, 0.39, 0.7], [0, 1, 0], 0.5, 0.4);
-  for (let k = 0; k < 4; k++) sock.add(new THREE.CylinderGeometry(0.026 - k * 0.004, 0.022 - k * 0.004, 0.035, 6).rotateZ(Math.PI / 2), 0.03 + k * 0.035, 0, 0, k % 2 ? C.white : 0xf28a3c);
-  for (const [x, z] of [[-1.85, 0.4], [1.4, 0.5]]) tree(p, x, z, 0.8);
-}
-
 /** Les aires de l'héliport (repère du bâtiment : centre de l'emprise, façade vers +z) où se posent ses hélicoptères */
 export const HELIPADS: [number, number, number][] = [[-0.45, 0.06, 0.35], [0.45, 0.06, 0.35]];
 
@@ -13073,7 +12961,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'alpine': alpine(p, Math.max(3, age)); break;
     case 'police': if (age <= 1 && size >= 2) guardPostModel(p, MAQUETTE_KIT, o.v); else police(p, Math.max(1, age)); break;
     case 'harbor': if (size === 3) harborModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); else harbor(p, Math.max(2, age)); break;
-    case 'airport': if (size >= 4) airportBig(p); else airport(p); break;
+    case 'airport': if (size >= 4) airportModel(p, extras ? 5 : 4, MAQUETTE_KIT, o.v); else airport(p); break;
     case 'heliport': heliportModel(p, 4, MAQUETTE_KIT, o.v); break;
     case 'shipyard': shipyardModel(p, Math.max(2, age), MAQUETTE_KIT, o.v); break;
     case 'lighthouse': lighthouse(p, Math.max(2, age)); break;
@@ -13116,7 +13004,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'gate': rampartGate(p, age, o.mask ?? 0, DEF_KIT); break;
   }
   // (l'éolienne géante et la mine robotisée ont leurs néons à elles : pas d'enseigne qui flotterait devant la nacelle)
-  if (extras && !(kind === 'mill' && size >= 2) && kind !== 'mine' && kind !== 'oilwell' && kind !== 'lumber' && kind !== 'tradepost' && kind !== 'station' && !(kind === 'harbor' && size === 3) && kind !== 'pier') futureExtras(p, kind, kind === 'forum' && size === 3 ? 2 : size);
+  if (extras && !(kind === 'mill' && size >= 2) && kind !== 'mine' && kind !== 'oilwell' && kind !== 'lumber' && kind !== 'tradepost' && kind !== 'station' && !(kind === 'airport' && size >= 4) && !(kind === 'harbor' && size === 3) && kind !== 'pier') futureExtras(p, kind, kind === 'forum' && size === 3 ? 2 : size);
   if (kind === 'school') schoolSignParts(p, age, own && civ === 'polynesiens');
   setTint(null);
   setSkinSwap(null);
