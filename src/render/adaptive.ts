@@ -138,16 +138,25 @@ const LIGHT_MS = 36;
 
 /** Secondes après une remontée où elle peut encore être reprise, et lenteur (ms) d'un navigateur plafonné à 30 */
 const RETRY = 20, CAP_MS = 38;
+/** Une remontée reprise avant ce délai (secondes) fait doubler l'attente avant la suivante, `CALM_MAX` secondes au plus */
+const HOLD = 180, CALM_MAX = 300;
+/**
+ * Paliers sans effet, à 30 images par seconde tout rond, avant de conclure que c'est le navigateur qui plafonne. Une image de
+ * 17 à 33 ms calée sur l'écran en dure 33,3 aussi : une machine qui gagne peu à chaque palier n'arrive à 60 qu'au quatrième ou
+ * au cinquième. Une fois conclu, deux suffisent
+ */
+const PROOF = 5, PROOF_AGAIN = 2;
 
 /**
  * Contrôleur du réglage « Auto » : une moyenne glissante du temps d'image ; au-dessus de `slowMs` pendant `patience`
  * secondes, on descend d'un palier (puis on attend un peu avant d'en redescendre un) ; sous `fastMs` pendant longtemps, on
  * remonte d'un palier. Un palier remonté qui fait aussitôt baisser les images est repris, n'est plus retenté qu'après une
- * attente doublée, et plus du tout de la partie à la deuxième fois : pas de va-et-vient visible.
+ * attente doublée, et plus du tout de la partie à la deuxième fois : pas de va-et-vient visible. L'attente double aussi quand la
+ * remontée est reprise plus tard (`HOLD`) : le joueur passe d'une vue proche à une vue large, le halo clignoterait.
  * `fastMs` est au-dessus de 16,7 ms : un écran à 60 images par seconde ne descend jamais dessous, et « Auto » n'y remontait
  * jamais (audit du 22 déc. 2026).
- * Un navigateur plafonné à 30 images par seconde (économie d'énergie) : baisser n'y change rien. Deux paliers sans effet, ils
- * sont rendus et la lenteur se juge au-delà de `CAP_MS`
+ * Un navigateur plafonné à 30 images par seconde (économie d'énergie) : baisser n'y change rien. Après `PROOF` paliers sans
+ * effet, ils sont rendus et la lenteur se juge au-delà de `CAP_MS`
  */
 export class AdaptiveQuality {
   level = 0;
@@ -163,10 +172,12 @@ export class AdaptiveQuality {
   /** le palier le plus haut où l'on remonte encore, et les remontées reprises de suite */
   private floor = 0;
   private failed = 0;
-  /** plafonné à 30 par le navigateur ; les descentes de suite sans effet à cette vitesse, et la moyenne à la dernière */
+  /** plafonné à 30 par le navigateur ; les jugements de suite à cette vitesse, la moyenne au dernier, le palier au premier */
   private capped = false;
   private vain = 0;
   private vainAvg = 0;
+  private vainFrom = 0;
+  private proof = PROOF;
 
   constructor(readonly max = MAX_LEVEL, readonly slowMs = 28, readonly fastMs = 18, readonly patience = 2, calm = 10) {
     this.calmNeeded = calm;
@@ -190,19 +201,27 @@ export class AdaptiveQuality {
     else if (this.avg > slow) { this.slowFor += dt; this.fastFor = 0; }
     else if (this.avg < this.fastMs) { this.fastFor = calm ? this.fastFor + dt : 0; this.slowFor = 0; }
     else { this.slowFor = 0; this.fastFor = 0; }
-    if (this.slowFor >= this.patience && this.cooldown <= 0 && (this.level < this.max || this.vain === 2)) {
+    if (this.slowFor >= this.patience && this.cooldown <= 0) {
       this.slowFor = 0;
       this.cooldown = 3;
-      // (30 images par seconde tout rond, et les deux derniers paliers n'y ont rien changé : c'est le navigateur qui plafonne)
-      this.vain = Math.abs(this.avg - 33.3) > 1.5 ? 0 : this.vain && Math.abs(this.avg - this.vainAvg) < 0.8 ? this.vain + 1 : 1;
+      // (30 images par seconde tout rond, et les derniers paliers n'y ont rien changé : c'est le navigateur qui plafonne)
+      if (Math.abs(this.avg - 33.3) > 1.5) this.vain = 0;
+      else if (this.vain && Math.abs(this.avg - this.vainAvg) < 0.8) this.vain++;
+      else { this.vain = 1; this.vainFrom = this.level; }
       this.vainAvg = this.avg;
-      if (this.vain > 2) { this.capped = true; this.level -= 2; return this.level; }
+      if (this.vain > this.proof || (this.vain > PROOF_AGAIN && this.level >= this.max)) {
+        const given = this.level > this.vainFrom;
+        this.capped = true; this.vain = 0; this.proof = PROOF_AGAIN;
+        this.level = this.vainFrom;
+        return given ? this.level : -1;
+      }
       if (this.level >= this.max) return -1;
       this.level++;
-      // on avait remonté il y a peu : la machine n'en veut pas, on attendra deux fois plus avant de réessayer, une seule fois
-      if (this.sinceUp < RETRY) {
-        this.calmNeeded = Math.min(120, this.calmNeeded * 2);
-        if (++this.failed >= 2) this.floor = this.level;
+      // on avait remonté il y a peu : la machine n'en veut pas, on attendra deux fois plus avant de réessayer. Reprise aussitôt,
+      // la remontée n'est retentée qu'une seule fois
+      if (this.sinceUp < HOLD) {
+        this.calmNeeded = Math.min(CALM_MAX, this.calmNeeded * 2);
+        if (this.sinceUp < RETRY && ++this.failed >= 2) this.floor = this.level;
         this.sinceUp = Infinity;
       }
       return this.level;
@@ -211,6 +230,7 @@ export class AdaptiveQuality {
       // (la remontée d'avant a tenu : on oublie ses échecs)
       if (this.sinceUp >= RETRY && this.sinceUp < Infinity) this.failed = 0;
       this.level--;
+      this.vain = 0;
       this.fastFor = 0;
       this.cooldown = 5;
       this.sinceUp = 0;

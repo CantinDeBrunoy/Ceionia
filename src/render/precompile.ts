@@ -77,15 +77,23 @@ export function hollow(attrs: Record<string, number>): THREE.BufferGeometry {
   return g;
 }
 
-/** Programmes lancés au plus par image quand la partie tourne (`compileQuiet`) */
-const QUIET = 3;
+/**
+ * Programmes lancés au plus par image quand la partie tourne (`compileQuiet`), et la plus longue attente d'un paquet (ms) : un
+ * matériau libéré entre-temps (une fumée, un feu d'artifice) emporte son programme, qui ne serait jamais « prêt »
+ */
+const QUIET = 3, QUIET_MAX = 10_000;
 
 /**
  * Compile les travaux pendant la partie, quelques programmes par image, sans jamais attendre : l'après-midi pour la nuit, ou
  * quand « Auto » rallume le halo (tout d'un coup, l'image se figeait). La promesse se tient quand tout est prêt
  */
 export async function compileQuiet(renderer: THREE.WebGLRenderer, camera: THREE.Camera, jobs: CompileJob[]) {
-  const pending: Compiling[] = [], frame = () => new Promise((r) => setTimeout(r, 16));
+  const pending: Compiling[] = [];
+  const settle = async () => {
+    const t = performance.now();
+    do await new Promise((r) => setTimeout(r, 16)); while (stillCompiling(pending) > 0 && performance.now() - t < QUIET_MAX);
+    pending.length = 0;
+  };
   for (const j of jobs) for (const o of j.objects) {
     const prev = renderer.getRenderTarget();
     renderer.setRenderTarget(j.target);
@@ -93,9 +101,9 @@ export async function compileQuiet(renderer: THREE.WebGLRenderer, camera: THREE.
     finally { renderer.setRenderTarget(prev); }
     if (pending.length < QUIET) continue;
     // (là où le navigateur ne compile pas en parallèle, « prêt » est toujours vrai : une image de pause suffit)
-    do await frame(); while (stillCompiling(pending) > 0);
+    await settle();
   }
-  while (stillCompiling(pending) > 0) await frame();
+  if (stillCompiling(pending) > 0) await settle();
 }
 
 /** Programmes lancés avant d'attendre qu'ils soient prêts : assez pour que la barre avance souvent, pas trop pour garder le parallélisme */

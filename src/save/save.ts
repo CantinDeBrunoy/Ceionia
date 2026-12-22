@@ -134,7 +134,10 @@ const TAB_KEY = (map: number) => `village-lowpoly:v1:onglet:${guided ? GUIDED_SL
 
 /** Cet onglet prend la partie de la carte : à faire avant de la lire ou de l'écrire */
 export function claimSlot(map: number) {
-  try { localStorage.setItem(TAB_KEY(map), TAB); } catch { /* (stockage bloqué : rien ne s'écrira non plus) */ }
+  try { localStorage.setItem(TAB_KEY(map), TAB); } catch {
+    // (stockage plein ou bloqué : un ancien identifiant resté là ferait croire la partie prise ailleurs, sans fin)
+    try { localStorage.removeItem(TAB_KEY(map)); } catch { /* rien ne s'écrira non plus */ }
+  }
 }
 
 /** Un autre onglet a-t-il pris cette partie depuis ? (personne d'inscrit : non) */

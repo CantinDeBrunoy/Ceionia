@@ -121,6 +121,7 @@ registerDict('menu', {
   'Non': 'No',
   'Halo de nuit': 'Night glow',
   'Ombres': 'Shadows',
+  'Aucune': 'None',
   'Fines': 'Sharp',
   'Moyennes': 'Medium',
   'Grossières': 'Coarse',

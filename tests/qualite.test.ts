@@ -136,6 +136,31 @@ describe('contrôleur Auto', () => {
     feed(a, 60, 200);
     expect(a.level).toBeGreaterThan(0);
   });
+  it('une machine lente calée sur l’écran (33,3 ms jusqu’au bon palier) n’est pas prise pour un navigateur plafonné', () => {
+    const a = new AdaptiveQuality();
+    // une image de 28 ms, un dixième de moins à chaque palier ; l'écran n'affiche qu'à 60 ou à 30 images par seconde
+    const ms = () => (28 * 0.9 ** a.level <= 1000 / 60 ? 1000 / 60 : 1000 / 30);
+    for (let t = 0; t < 60_000; t += ms()) a.step(ms());
+    expect(ms()).toBeCloseTo(1000 / 60);
+  });
+  it('30, puis 60, puis 30 images par seconde : le palier reste entre 0 et le dernier', () => {
+    const a = new AdaptiveQuality();
+    for (let i = 0; i < 12; i++) {
+      const ms = i % 2 ? 1000 / 60 : 1000 / 30;
+      for (let t = 0; t < 7000 + 3000 * i; t += ms) { a.step(ms); expect(a.level).toBeGreaterThanOrEqual(0); expect(a.level).toBeLessThanOrEqual(a.max); }
+    }
+  });
+  it('vue proche puis vue large, toutes les 40 secondes : pas de va-et-vient d’un palier à l’autre', () => {
+    const a = new AdaptiveQuality();
+    let changes = 0, was = 0;
+    for (let t = 0; t < 900_000;) {
+      const ms = Math.floor(t / 40_000) % 2 ? 34 * 0.9 ** a.level : 12;
+      a.step(ms); t += ms;
+      if (a.level !== was) changes++;
+      was = a.level;
+    }
+    expect(changes).toBeLessThanOrEqual(10);
+  });
   it('une fenêtre ouverte ne fait pas remonter', () => {
     const a = new AdaptiveQuality();
     a.level = 2;

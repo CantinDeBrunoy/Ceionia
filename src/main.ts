@@ -615,7 +615,8 @@ class Game implements UIHost {
   agePrep = new AgePrep((key) => this.prepAge(+key.split('|')[0]));
   private agePrepT = 0;
   private saveTimer = 0;
-  private running = true;
+  /** la partie tourne et s'écrit ; faux tant qu'elle n'est pas bâtie en entier (un lancement raté n'écrase pas le village) */
+  private running = false;
   /** monde souterrain (créé à la première descente) */
   under: Underground;
   private underView: UnderView | null = null;
@@ -1230,6 +1231,7 @@ class Game implements UIHost {
       covered: () => this.rateCovered(),
     });
     this.ui.info(save ? tr('Bon retour dans votre village !') : w.buildings.size ? tr('Choisissez un bâtiment dans « Bâtir » ou sculptez le terrain.') : tr('Commencez par « {name} », la place au centre du village (Bâtir › Vie & culture).', { name: this.sim.nameOf('gather') }));
+    this.running = true;
     // (la boucle d'images démarre à la fin de `prepare`, derrière l'écran de chargement)
   }
 
@@ -1346,7 +1348,8 @@ class Game implements UIHost {
       this.saveNow();
       clearTimeout(wait);
       wait = window.setTimeout(() => {
-        if (!renderer.getContext().isContextLost()) return;
+        // (un onglet arrêté ne se relance pas : il reprendrait la partie à celui qui l'a prise)
+        if (!this.running || !renderer.getContext().isContextLost()) return;
         sessionStorage.setItem(AUTOSTART, `${this.world.mapId}|continue`);
         this.running = false;
         location.reload();
@@ -4999,7 +5002,9 @@ async function boot() {
   // (l'écran de chargement à côté de #ui, non dedans : l'interface du jeu réécrit #ui en se construisant)
   const app = uiRoot.parentElement!;
   // (le monde qui vient de s'agrandir : la traversée de la cinématique tient lieu d'écran de chargement)
-  const auto = sessionStorage.getItem(AUTOSTART), voyage = auto?.split('|')[2] === 'voyage';
+  let auto: string | null = null;
+  try { auto = sessionStorage.getItem(AUTOSTART); } catch { /* (stockage interdit : l'accueil) */ }
+  const voyage = auto?.split('|')[2] === 'voyage';
   // la partie guidée ne continue que dans une partie relancée d'elle-même ; l'accueil ramène au vrai village
   resumeGuided(!!auto);
   // (une traversée d'avant, restée notée : rien à reprendre hors d'un rechargement de traversée)

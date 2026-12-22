@@ -39,6 +39,14 @@ describe('deux onglets sur le même village', () => {
     expect(saveSlot(save(5))).toBe(true);
   });
 
+  it('le navigateur refuse d’inscrire l’onglet : un ancien identifiant ne fait pas croire la partie prise ailleurs', () => {
+    store.set(TAB, 'un-onglet-d-hier');
+    const ls = (globalThis as unknown as { localStorage: { setItem: (k: string, v: string) => void } }).localStorage;
+    ls.setItem = () => { throw new Error('QuotaExceededError'); };
+    claimSlot(3);
+    expect(slotTaken(3)).toBe(false);
+  });
+
   it('la partie guidée d’un onglet ne gêne pas le vrai village de l’autre', () => {
     store.set(TAB, 'un-autre-onglet');
     setGuided(true);

@@ -1,6 +1,5 @@
 /** L’accueil : le menu principal et ses fenêtres (options, contrôles, crédits, confidentialité, choix du peuple), et la fenêtre d’arrêt */
-import { loadLang } from '../i18n/load';
-import { tr, plural, getLang, setLang, suggestIndonesianHere, ID_HINT_KEY } from '../i18n';
+import { tr, plural, getLang, suggestIndonesianHere, ID_HINT_KEY } from '../i18n';
 import { type Civ, CIVS, CIV_NAME, CIV_OPEN, mahinaIsNew } from '../civ';
 import { AGES } from '../build/catalog';
 import { type Controls, type CamControl, type KbLayout, layoutKeys } from '../core/controls';
@@ -12,7 +11,7 @@ import type { Guide } from '../build/prologue';
 import { menuBg, LOGO_PEAKS } from './loading';
 import { audienceOff, setAudienceOff } from '../audience';
 import { VERSION } from '../version';
-import { $, attr, qualityBtns, qualitySay, LANG_FLAG, langPicker, bindLangPicker, newTag, ageNameOf, modal } from './parts';
+import { $, attr, qualityBtns, qualitySay, LANG_FLAG, langPicker, bindLangPicker, changeLang, newTag, ageNameOf, modal } from './parts';
 
 // ---------------- Menu principal ----------------
 export interface MenuHost {
@@ -205,7 +204,7 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
   // la proposition de l'indonésien : oui, l'accueil se redessine en indonésien ; non, elle ne revient plus
   const idHint = ov.querySelector<HTMLElement>('.mIdHint');
   if (idHint) {
-    $('.mIdYes', idHint).onclick = () => void loadLang('id').then(() => { setLang('id'); ov.remove(); showMenu(root, host, map); });
+    $('.mIdYes', idHint).onclick = () => void changeLang('id', idHint, () => { ov.remove(); showMenu(root, host, map); });
     $('.mIdNo', idHint).onclick = () => { try { localStorage.setItem(ID_HINT_KEY, '1'); } catch { /* ignoré */ } idHint.remove(); };
   }
   $('.mPrivacy', ov).onclick = () => showPrivacy(root);

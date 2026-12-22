@@ -117,6 +117,7 @@ registerDict('menu', {
   'Non': 'Tidak',
   'Halo de nuit': 'Cahaya malam',
   'Ombres': 'Bayangan',
+  'Aucune': 'Tidak ada',
   'Fines': 'Tajam',
   'Moyennes': 'Sedang',
   'Grossières': 'Kasar',

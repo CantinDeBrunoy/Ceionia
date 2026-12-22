@@ -42,12 +42,24 @@ export function langPicker(cur: Lang, cls = '') {
   const langs = PLAYER_LANGS.includes(cur) ? PLAYER_LANGS : [...PLAYER_LANGS, cur];
   return `<div class="row langPick ${cls}" role="group" aria-label="${tr('Langue')}">${langs.map((l) => `<button type="button" data-lang="${l}" class="${l === cur ? 'active' : ''}" aria-pressed="${l === cur}" lang="${l}"><span class="flag" aria-hidden="true">${LANG_FLAG[l] ?? ''}</span>${LANG_NAME[l]}</button>`).join('')}</div>`;
 }
+/**
+ * Passe à la langue `l` quand ses textes sont arrivés, puis `after` redessine. D'ici là, les boutons de langue de `box` attendent :
+ * un second clic redessinait l'accueil deux fois. Rien ne change si les textes ne viennent pas, ou si `box` a été fermé entre-temps
+ */
+export async function changeLang(l: Lang, box: HTMLElement, after?: (l: Lang) => void) {
+  const btns = box.querySelectorAll<HTMLButtonElement>('[data-lang], .mIdYes');
+  btns.forEach((b) => { b.disabled = true; });
+  const ok = await loadLang(l);
+  btns.forEach((b) => { b.disabled = false; });
+  if (!ok || !box.isConnected) return;
+  setLang(l);
+  after?.(l);
+}
 /** Branche le sélecteur : un clic change la langue (mémorisée) ; `after` redessine l'écran (en jeu, la page recharge d'elle-même) */
 export function bindLangPicker(root: HTMLElement, after?: (l: Lang) => void) {
   root.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => (b.onclick = () => {
     const l = b.dataset.lang as Lang;
-    if (l === getLang()) return;
-    void loadLang(l).then(() => { setLang(l); after?.(l); });
+    if (l !== getLang()) void changeLang(l, root, after);
   }));
 }
 

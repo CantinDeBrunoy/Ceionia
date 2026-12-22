@@ -1,7 +1,7 @@
-import { describe, it, expect, afterAll } from 'vitest';
+import { describe, it, expect, afterAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { WarmUp, SMOOTH_MS, SMOOTH_SPAN_MS, WARM_MAX_MS, stillCompiling } from '../src/render/warmup';
-import { hollow, representatives } from '../src/render/precompile';
+import { compileQuiet, hollow, representatives } from '../src/render/precompile';
 import { dropStandIns, standIns } from '../src/render/standIns';
 import { mats } from '../src/render/materials';
 import { World, setMapSize } from '../src/world/world';
@@ -41,6 +41,28 @@ describe('programmes en cours de compilation', () => {
     state[0] = state[2] = true;
     expect(stillCompiling(list)).toBe(0);
     expect(list).toEqual([]);
+  });
+});
+
+describe('préparation de la nuit pendant la partie', () => {
+  it('un programme qui n’est jamais prêt (son matériau a été libéré) n’arrête pas la préparation', async () => {
+    vi.useFakeTimers();
+    try {
+      const programs: unknown[] = [];
+      const renderer = {
+        info: { programs }, getRenderTarget: () => null, setRenderTarget: () => {},
+        compile: () => { programs.push({ isReady: () => false }); return new Set(); },
+      } as unknown as THREE.WebGLRenderer;
+      const scene = new THREE.Scene(), objects = [0, 1, 2, 3].map(() => new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()));
+      let done = false;
+      const p = compileQuiet(renderer, new THREE.PerspectiveCamera(), [{ objects, scene, target: null, label: '' }]).then(() => { done = true; });
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(done).toBe(true);
+      expect(programs.length).toBe(4);
+      await p;
+    } finally { vi.useRealTimers(); }
   });
 });
 
