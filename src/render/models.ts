@@ -35,6 +35,7 @@ import { tradepostModel } from './tradepost';
 import { shipyardModel } from './shipyard';
 import { heliportModel } from './heliport';
 import { stationModel } from './station';
+import { maglevModel } from './maglev';
 import { pierModel } from './pier';
 import { racetrack } from './racetrack';
 import { powerplant } from './powerplant';
@@ -11573,52 +11574,6 @@ function skyCarworks(p: Parts) {
 }
 
 /**
- * Gare maglev : une vraie gare où s'arrêtent les trains des lignes (voie devant le quai, comme les autres gares) — quai de
- * béton clair sous sa voûte blanche à nervures lumineuses, quai d'en face et son abri ; hall vitré au toit courbe, panneau des
- * départs et enseigne holographique ; au coin, l'anneau suspendu de la navette maglev qui y tourne sans bruit autour de sa tour
- * d'ascenseur de verre
- */
-function maglev(p: Parts) {
-  sink(0.03);
-  platformTrack(p, 0.03, true);
-  farPlatform(p, true);
-  p.box(1.9, 0.006, 0.03, 0, 0.11, 0.6, F.neon, 0, 'neon');
-  // le quai principal, son liseré, sa voûte blanche et ses nervures lumineuses
-  p.box(1.9, 0.08, 0.38, 0, 0.03, -0.03, F.pearl);
-  p.box(1.9, 0.006, 0.03, 0, 0.11, 0.14, F.neon, 0, 'neon');
-  for (const x of [-0.7, -0.1, 0.5]) p.cyl(0.012, 0.016, 0.24, 6, x, 0.11, -0.12, F.white);
-  p.add(new THREE.CylinderGeometry(0.2, 0.2, 1.7, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, 0.5, 1), 0, 0.35, -0.03, F.white);
-  for (let k = 0; k < 6; k++) p.add(new THREE.TorusGeometry(0.2, 0.004, 3, 14, Math.PI).rotateY(Math.PI / 2).scale(1, 0.5, 1), -0.75 + k * 0.3, 0.351, -0.03, F.neon, 0, 'neon');
-  for (const [x, c, r] of [[-0.55, 0x9fe8f0, Math.PI], [0.2, 0xd8c8f4, 0.2], [0.65, 0xf4f6f8, Math.PI]] as number[][]) actor(p, x, 0.11, -0.05, r, c);
-  // le hall vitré, son toit courbe, son entrée, le panneau des départs, l'enseigne
-  p.box(1.0, 0.32, 0.42, -0.45, 0.03, -0.62, F.white);
-  p.box(0.92, 0.22, 0.006, -0.45, 0.07, -0.407, F.glass2, 0, true);
-  for (let k = 0; k <= 6; k++) p.box(0.008, 0.22, 0.01, -0.91 + k * 0.153, 0.07, -0.404, F.steel);
-  p.add(new THREE.CylinderGeometry(0.24, 0.24, 1.04, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, 0.35, 1), -0.45, 0.35, -0.62, F.pearl);
-  p.box(0.18, 0.18, 0.012, -0.45, 0.03, -0.4, F.smoke);
-  p.box(0.3, 0.09, 0.008, -0.1, 0.2, -0.402, F.dark); for (let k = 0; k < 3; k++) p.box(0.26, 0.012, 0.009, -0.1, 0.22 + k * 0.022, -0.4, [F.gold, F.neon, F.mint][k], 0, 'neon');
-  holoSign(-0.45, 0.5, -0.62, 1, F.neon);
-  // l'anneau de la navette : ses pylônes évasés, la tour d'ascenseur de verre, la navette qui tourne
-  const cx = 0.48, cz = -0.56, R = 0.3, Y = 0.68;
-  p.add(new THREE.TorusGeometry(R, 0.03, 4, 32).rotateX(Math.PI / 2).scale(1, 0.55, 1), cx, Y, cz, F.white);
-  neonRing(p, R, Y - 0.018, cx, cz, F.neon, 0.004);
-  for (const a of [0.5, 2.6, -0.5, -1.6, -2.7]) p.cyl(0.016, 0.04, Y - 0.04, 6, cx + Math.cos(a) * R, 0.03, cz + Math.sin(a) * R, F.white);
-  p.cyl(0.07, 0.07, Y + 0.06, 12, cx, 0.03, cz, F.glass2);
-  for (let y = 0.15; y < Y; y += 0.12) p.cyl(0.072, 0.072, 0.01, 12, cx, y, cz, F.white);
-  p.cyl(0.09, 0.09, 0.03, 12, cx, Y + 0.09, cz, F.white); neonRing(p, 0.09, Y + 0.12, cx, cz, F.pink, 0.004);
-  const shuttle = turning([cx, Y + 0.03, cz], [0, 1, 0], 0.13);
-  for (let k = 0; k < 3; k++) {
-    const a = k * 0.3, x = Math.cos(a) * R, z = Math.sin(a) * R;
-    shuttle.add(new THREE.SphereGeometry(0.04, 8, 4).scale(1, 0.75, k === 0 ? 2.5 : 2.1), x, 0.01, z, F.white, -a);
-    shuttle.add(new THREE.BoxGeometry(0.082, 0.02, 0.14), x, 0.02, z, F.smoke, -a);
-    shuttle.add(new THREE.BoxGeometry(0.085, 0.005, 0.15), x, -0.01, z, F.neon, -a, 'neon');
-  }
-  // les abords : arbres en bacs, bancs lumineux
-  for (const x of [0.82, -0.9]) { p.cyl(0.05, 0.05, 0.05, 8, x, 0.03, -0.92, F.white); tree(p, x, -0.92, 0.6, F.leaf); }
-  for (const x of [0.05, 0.9]) { p.box(0.14, 0.02, 0.04, x, 0.06, -0.92, F.white); p.box(0.14, 0.004, 0.006, x, 0.055, -0.9, F.mint, 0, 'neon'); }
-}
-
-/**
  * À l'âge futuriste, un bâtiment sans modèle à lui garde celui de l'époque moderne, rehaussé : liseré lumineux autour de son
  * pied, enseigne holographique qui tourne au-dessus du toit, et sur les grands bâtiments un drone qui fait sa ronde
  */
@@ -12169,7 +12124,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'fusion': fusion(p); return true;
     case 'spaceport': spaceport(p); return true;
     case 'research': research(p); return true;
-    case 'maglev': maglev(p); return true;
+    case 'maglev': maglevModel(p, MAQUETTE_KIT, o.v); return true;
     case 'shipyard': shipyardModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'heliport': heliportModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'lighthouse': lighthouse(p, 5); return true;
@@ -13154,7 +13109,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'fusion': fusion(p); break;
     case 'spaceport': spaceport(p); break;
     case 'research': research(p); break;
-    case 'maglev': maglev(p); break;
+    case 'maglev': maglevModel(p, MAQUETTE_KIT, o.v); break;
     case 'watchtower': defTower(p, age, DEF_KIT); break;
     case 'barracks': defBarracks(p, age, DEF_KIT); break;
     case 'wall': rampartWall(p, age, o.mask ?? 0, DEF_KIT); break;
