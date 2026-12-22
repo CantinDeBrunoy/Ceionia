@@ -33,6 +33,7 @@ import { officeModel } from './office';
 import { harborModel } from './harbor';
 import { tradepostModel } from './tradepost';
 import { shipyardModel } from './shipyard';
+import { heliportModel } from './heliport';
 import { pierModel } from './pier';
 import { racetrack } from './racetrack';
 import { powerplant } from './powerplant';
@@ -7352,58 +7353,6 @@ function airportBig(p: Parts) {
 export const HELIPADS: [number, number, number][] = [[-0.45, 0.06, 0.35], [0.45, 0.06, 0.35]];
 
 /**
- * Héliport (2 × 2, époque moderne) : deux aires surélevées cerclées de jaune, leur grand H blanc et leurs feux verts, filet
- * de sécurité ; hangar à porte relevée et l'hélicoptère qu'on y entretient ; salon des passagers vitré, sa terrasse sur le
- * toit et son parasol, enseigne ; manche à air, phare tournant sur son mât, camion d'avitaillement, chariot d'extincteur,
- * bancs et massifs
- */
-function heliport(p: Parts) {
-  const conc = 0xc4c0b8, pad = 0x4f535a, yel = 0xf2c23a;
-  sink(0.012);
-  p.box(1.84, 0.014, 1.0, 0, 0.012, 0.38, conc);
-  for (let x = -0.9; x < 0.92; x += 0.3) p.box(0.004, 0.003, 1.0, x, 0.027, 0.38, dark(conc, 0.9));
-  // les aires : plots, plateau, anneau jaune, H, feux, filet
-  for (const [x, , z] of HELIPADS) {
-    p.cyl(0.36, 0.38, 0.04, 20, x, 0.012, z, 0x8a8f96);
-    p.cyl(0.34, 0.34, 0.012, 20, x, 0.05, z, pad);
-    p.add(new THREE.TorusGeometry(0.29, 0.016, 3, 24).rotateX(Math.PI / 2), x, 0.063, z, yel);
-    for (const s of [-1, 1]) p.box(0.04, 0.004, 0.26, x + s * 0.08, 0.062, z, C.white);
-    p.box(0.16, 0.004, 0.04, x, 0.062, z, C.white);
-    for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; p.box(0.02, 0.014, 0.02, x + Math.cos(a) * 0.33, 0.058, z + Math.sin(a) * 0.33, 0x3aff7a, 0, true); }
-    p.add(new THREE.TorusGeometry(0.38, 0.006, 3, 24).rotateX(Math.PI / 2), x, 0.05, z, 0x5d6168);
-  }
-  // le hangar : porte relevée, intérieur sombre, l'hélicoptère en entretien, l'établi
-  p.box(0.8, 0.36, 0.56, 0.48, 0.012, -0.6, 0xd8dce2);
-  p.add(new THREE.BoxGeometry(0.84, 0.03, 0.6), 0.48, 0.38, -0.6, 0x8a96a2, 0, false, 0, 0.08);
-  for (let k = 0; k < 8; k++) p.box(0.004, 0.36, 0.565, 0.1 + k * 0.1, 0.012, -0.6, 0xc4c8ce);
-  p.box(0.62, 0.26, 0.012, 0.48, 0.012, -0.315, 0x2a3038);
-  p.box(0.66, 0.05, 0.03, 0.48, 0.3, -0.3, 0x5d6878);
-  p.add(new THREE.IcosahedronGeometry(0.07, 1).scale(1, 0.8, 1.5), 0.48, 0.09, -0.5, 0xf2c23a); p.box(0.03, 0.03, 0.22, 0.48, 0.09, -0.7, 0xf2c23a);
-  p.box(0.12, 0.05, 0.05, 0.75, 0.012, -0.42, 0x6a4a34);
-  // le salon des passagers : vitré, toit-terrasse, parasol, enseigne
-  p.box(0.62, 0.26, 0.5, -0.5, 0.012, -0.62, 0xf4f2ee);
-  p.box(0.58, 0.18, 0.012, -0.5, 0.05, -0.364, C.glass, 0, true);
-  for (let k = 0; k <= 5; k++) p.box(0.012, 0.19, 0.016, -0.79 + k * 0.116, 0.045, -0.36, 0xd8dde2);
-  p.box(0.66, 0.02, 0.54, -0.5, 0.27, -0.62, 0x5d6878);
-  for (const s of [-1, 1]) p.box(0.66, 0.05, 0.006, -0.5, 0.29, -0.62 + s * 0.27, 0xbfe0ee);
-  p.cyl(0.006, 0.006, 0.16, 4, -0.5, 0.29, -0.62, 0x8a8f96); p.cone(0.14, 0.05, 8, -0.5, 0.42, -0.62, 0xd84a3e);
-  p.box(0.12, 0.012, 0.12, -0.5, 0.33, -0.62, 0xe8e4dc);
-  p.box(0.36, 0.05, 0.012, -0.5, 0.2, -0.355, 0x3a6ab8); for (let k = 0; k < 6; k++) p.box(0.03, 0.025, 0.004, -0.62 + k * 0.045, 0.21, -0.347, 0xfff1c9, 0, true);
-  // la manche à air, le phare tournant, le camion d'avitaillement, l'extincteur, bancs et massifs
-  p.cyl(0.006, 0.006, 0.42, 4, 0.88, 0.012, 0.86, 0x9aa3ad);
-  const sock = sway([0.88, 0.41, 0.86], [0, 1, 0], 0.5, 0.4);
-  for (let k = 0; k < 4; k++) sock.add(new THREE.CylinderGeometry(0.024 - k * 0.004, 0.02 - k * 0.004, 0.032, 6).rotateZ(Math.PI / 2), -0.03 - k * 0.032, 0, 0, k % 2 ? C.white : 0xf28a3c);
-  p.cyl(0.008, 0.01, 0.6, 5, -0.9, 0.012, -0.25, 0x8a8f96);
-  const beacon = turning([-0.9, 0.62, -0.25], [0, 1, 0], 0.4);
-  beacon.box(0.05, 0.035, 0.03, 0, 0, 0.012, 0x3aff7a, 0, true); beacon.box(0.05, 0.035, 0.03, 0, 0, -0.012, C.white, 0, true);
-  p.box(0.12, 0.08, 0.26, 0.0, 0.012, -0.2, 0xd84a3e); p.box(0.11, 0.05, 0.07, 0.0, 0.09, -0.1, 0x9fc4dc); p.add(new THREE.CylinderGeometry(0.04, 0.04, 0.16, 10).rotateX(Math.PI / 2), 0.0, 0.12, -0.25, 0xe8eaee);
-  p.cyl(0.02, 0.02, 0.05, 6, 0.18, 0.012, 0.05, 0xd84a3e); p.box(0.04, 0.012, 0.03, 0.18, 0.012, 0.08, 0x3c3c40);
-  for (const x of [-0.75, -0.25]) { p.box(0.16, 0.02, 0.05, x, 0.05, -0.28, C.wood); for (const d of [-0.06, 0.06]) p.box(0.012, 0.04, 0.04, x + d, 0.012, -0.28, C.metal); }
-  for (const [x, z] of [[-0.88, 0.88], [-0.15, 0.9], [0.15, -0.92]]) p.sphere(0.06, x, 0.05, z, 0x6fa85a, 0, 0.8);
-  p.box(1.84, 0.04, 0.012, 0, 0.012, 0.88, 0x8a8f96);
-}
-
-/**
  * Phare (2 × 2) : sur son rocher au bord de l'eau, une tour élancée qui s'affine vers le haut, sa galerie, sa lanterne et sa
  * girouette, et le faisceau tournant (`beamOut`, voir `beacon.ts`). Moyen Âge : tour de pierre claire en assises à cordons,
  * meurtrières, parapet crénelé sur corbeaux, salle du feu ouverte aux quatre vents (quatre piliers, arcs) où brûle un grand
@@ -12309,6 +12258,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'research': research(p); return true;
     case 'maglev': maglev(p); return true;
     case 'shipyard': shipyardModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'heliport': heliportModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'lighthouse': lighthouse(p, 5); return true;
     case 'fishmarket': fishmarket(p, 5); return true;
     case 'offshore': offshore(p, 5); return true;
@@ -13256,7 +13206,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'police': if (age <= 1 && size >= 2) guardPostModel(p, MAQUETTE_KIT, o.v); else police(p, Math.max(1, age)); break;
     case 'harbor': if (size === 3) harborModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); else harbor(p, Math.max(2, age)); break;
     case 'airport': if (size >= 4) airportBig(p); else airport(p); break;
-    case 'heliport': heliport(p); break;
+    case 'heliport': heliportModel(p, 4, MAQUETTE_KIT, o.v); break;
     case 'shipyard': shipyardModel(p, Math.max(2, age), MAQUETTE_KIT, o.v); break;
     case 'lighthouse': lighthouse(p, Math.max(2, age)); break;
     case 'fishmarket': fishmarket(p, Math.max(2, age)); break;
