@@ -28,6 +28,7 @@ import { campusModel } from './campus';
 import { turbineModel, type TurbineKit } from './turbine';
 import { mineModel } from './mine';
 import { oilwellModel } from './oilwell';
+import { carworksModel } from './carworks';
 import { harborModel } from './harbor';
 import { pierModel } from './pier';
 import { racetrack } from './racetrack';
@@ -10935,73 +10936,6 @@ function funfairBig(p: Parts, age: number) {
   for (const [x, z, c, r, pose] of folk) figure(p, x, z, c, r, false, 0x4a3426, pose);
 }
 
-/** Automobile ancienne (vers +z) : caisse ouverte, capot, radiateur de laiton, ailes, roues à rayons, chauffeur à casquette */
-function oldCar(p: Parts, x: number, z: number, ry: number, body: number, driver = true) {
-  const c = Math.cos(ry), s = Math.sin(ry), at = (u: number, w: number): [number, number] => [x + u * c + w * s, z - u * s + w * c];
-  const put = (w: number, h: number, d: number, u: number, y: number, v: number, col: number) => { const [px, pz] = at(u, v); p.box(w, h, d, px, y, pz, col, ry); };
-  put(0.12, 0.045, 0.2, 0, 0.05, -0.02, body); put(0.1, 0.04, 0.08, 0, 0.07, 0.1, 0x2a2a2e);
-  put(0.08, 0.05, 0.01, 0, 0.065, 0.145, 0xc8a050); put(0.11, 0.05, 0.025, 0, 0.09, -0.07, 0x5a3a2a);
-  put(0.1, 0.045, 0.004, 0, 0.115, 0.05, 0xcfe2f0);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const [px, pz] = at(sx * 0.065, sz * 0.08 - 0.01);
-    p.add(new THREE.CylinderGeometry(0.035, 0.035, 0.014, 10).rotateZ(Math.PI / 2).rotateY(ry), px, 0.035, pz, 0x2a2a2e);
-    p.add(new THREE.CylinderGeometry(0.012, 0.012, 0.016, 6).rotateZ(Math.PI / 2).rotateY(ry), px, 0.035, pz, 0xc8a050);
-    put(0.024, 0.008, 0.07, sx * 0.065, 0.075, sz * 0.08 - 0.01, 0x1e1e22);
-  }
-  for (const sx of [-1, 1]) put(0.02, 0.02, 0.02, sx * 0.04, 0.085, 0.15, 0xffe8a0);
-  if (driver) { put(0.05, 0.05, 0.035, 0, 0.1, -0.02, 0x5a4a3a); put(0.03, 0.03, 0.03, 0, 0.145, -0.02, 0xe8b894); put(0.034, 0.01, 0.04, 0, 0.165, -0.015, 0x3c3c40); }
-}
-
-/**
- * Usine automobile (2 × 2) : longue halle de brique aux toits en dents de scie vitrés et son enseigne, haute cheminée, porte
- * de la chaîne d'où sort une voiture, bureaux, autos neuves rangées dans la cour, piste d'essai où une voiture tourne ; à
- * l'époque moderne, grande usine blanche à bandeau bleu, camion porte-voitures et autos de toutes les couleurs
- */
-function carworks(p: Parts, age: number) {
-  sink(0.012);
-  const modern = age >= 4, y0 = 0.012, brick = 0xa85e50, wall = modern ? 0xeceef0 : brick;
-  // la halle de montage
-  const hx = -0.2, hz = -0.6, W = 1.5, D = 0.7, H = 0.34;
-  p.box(W, H, D, hx, y0, hz, wall);
-  if (!modern) {
-    stones(p, hx, hz + D / 2, W, y0, H, 0, dark(brick, 0.86), 0.4, 390);
-    for (let i = 0; i < 6; i++) { const x = hx - W / 2 + (i + 0.5) * (W / 6); p.add(new THREE.BoxGeometry(W / 6 + 0.01, 0.012, D + 0.02).translate(0, 0.05, 0), x, H + y0, hz, 0x5d6878, 0, false, 0.5); p.box(0.01, 0.1, D, x + W / 12 - 0.004, H + y0, hz, C.glass, 0, true); }
-    for (const x of [-0.85, -0.55, 0.15, 0.4]) { p.box(0.1, 0.16, 0.012, x, 0.08, hz + D / 2 + 0.004, C.win, 0, true); archTop(p, x, 0.24, hz + D / 2 + 0.006, 0.05, 0xe2d8c4); }
-    p.box(0.5, 0.07, 0.012, hx, 0.27, hz + D / 2 + 0.01, 0x2c3e4a); for (let k = 0; k < 11; k++) p.box(0.03, 0.035, 0.004, hx - 0.2 + k * 0.04, 0.285, hz + D / 2 + 0.018, C.gold);
-    // haute cheminée cerclée de fer
-    p.cyl(0.04, 0.06, 0.95, 10, 0.75, y0, -0.82, brick); for (const y of [0.35, 0.65, 0.9]) p.cyl(0.054 - y * 0.02, 0.054 - y * 0.02, 0.014, 10, 0.75, y, -0.82, 0x3c3c40);
-    smoke(0.75, 1.0, -0.82, 2);
-  } else {
-    p.box(W + 0.02, 0.04, D + 0.02, hx, H + y0, hz, 0xd8dde2); p.box(W, 0.05, 0.012, hx, 0.24, hz + D / 2 + 0.004, 0x3a6ab8);
-    for (let k = 0; k < 6; k++) p.box(0.18, 0.012, 0.1, hx - 0.6 + k * 0.24, H + 0.05, hz - 0.15, 0x2c3e5a);
-    for (let k = 0; k < 6; k++) p.box(0.18, 0.012, 0.1, hx - 0.6 + k * 0.24, H + 0.05, hz + 0.05, 0x2c3e5a);
-    p.cyl(0.08, 0.08, 0.012, 16, 0.45, 0.25, hz + D / 2 + 0.01, C.white); p.box(0.1, 0.03, 0.006, 0.45, 0.25, hz + D / 2 + 0.018, 0x3a6ab8);
-  }
-  // porte de la chaîne, une voiture qui en sort
-  p.box(0.26, 0.2, 0.012, -0.2, y0, hz + D / 2 + 0.004, 0x2a2a2e);
-  oldCar(p, -0.2, -0.1, 0, modern ? 0xd84a3e : 0x1e2a24);
-  // bureaux à l'avant gauche
-  p.box(0.36, 0.3, 0.3, -0.72, y0, 0.1, modern ? 0xd8e4ec : 0xd8c8a8);
-  windows(p, [-0.82, -0.72, -0.62], 0.08, 0.255, 0.05, 0.07, C.white); windows(p, [-0.82, -0.72, -0.62], 0.2, 0.255, 0.05, 0.07, C.white);
-  if (modern) p.box(0.38, 0.03, 0.32, -0.72, 0.31, 0.1, 0x5a5d62);
-  else roof(p, -0.72, 0.31, 0.1, { w: 0.36, d: 0.3, h: 0.12, color: 0x4a5650, wall: 0xd8c8a8, courses: true });
-  // autos neuves rangées dans la cour
-  const colors = modern ? [0xd84a3e, 0x3a6ab8, 0xf2c23a, 0xf4f2ee, 0x4fa860] : [0x1e1e22, 0x3a2a24, 0x1e2a24, 0x2a2a3e, 0x4a1e1e];
-  for (let k = 0; k < 4; k++) oldCar(p, -0.9 + k * 0.17, 0.62, 0, colors[k], false);
-  for (let k = 0; k < 4; k++) p.box(0.006, 0.004, 0.26, -0.985 + k * 0.17, y0 + 0.002, 0.6, C.white);
-  // piste d'essai : anneau de cendrée (bitume ensuite), la voiture d'essai qui tourne
-  const tx = 0.52, tz = 0.42, tr = 0.36;
-  p.add(new THREE.RingGeometry(tr - 0.07, tr + 0.07, 32).rotateX(-Math.PI / 2), tx, y0 + 0.004, tz, modern ? 0x5d6169 : 0x8a7a6a);
-  ellipseRing(p, tr, tr, y0 + 0.006, 0.003, C.white, tx, tz);
-  const T = turning([tx, y0, tz], [0, 1, 0], 0.12);
-  oldCar(T, tr, 0, Math.PI, modern ? 0xf2c23a : 0x6a1e1e);
-  // pneus empilés, caisses, mécaniciens
-  for (let k = 0; k < 4; k++) p.add(new THREE.TorusGeometry(0.032, 0.014, 4, 10).rotateX(Math.PI / 2), 0.88, y0 + 0.014 + k * 0.026, -0.2, 0x2a2a2e);
-  for (const [x, z, r] of [[0.66, -0.18, 0], [0.74, -0.08, 0.4]]) p.box(0.08, 0.07, 0.08, x, y0, z, 0xb48a5e, r);
-  for (const [x, z, c, r] of [[-0.05, -0.05, 0x3a5a8a, -1.4], [-0.38, 0.32, 0x5a5a6a, 0.4], [0.2, 0.0, 0x3a5a8a, 2.6]] as number[][]) figure(p, x, z, c, r);
-  lampPost(p, -0.45, 0.9, 0.3);
-}
-
 /**
  * Laboratoire (1 case) : maison de brique à toit mansardé et serre de verre, bobine de Tesla sur son socle qui crépite,
  * paratonnerre, table aux fioles colorées et le savant en blouse ; centre de recherche vitré à l'époque moderne, son antenne
@@ -13825,7 +13759,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'fishmarket': fishmarket(p, Math.max(2, age)); break;
     case 'offshore': offshore(p, Math.max(4, age)); break;
     case 'watertower': watertower(p, Math.max(3, age)); break;
-    case 'carworks': carworks(p, Math.max(3, age)); break;
+    case 'carworks': carworksModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); break;
     case 'lab': lab(p, Math.max(3, age)); break;
     case 'aerodrome': if (size >= 3) aeroModel(p, extras ? 4 : Math.max(3, age), MAQUETTE_KIT, o.v); else aerodrome(p, Math.max(3, age)); break;
     case 'manor': manor(p, Math.max(2, age)); break;
