@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Parts } from './parts';
-import { Fr, tubeW, person, type ModelKit, type V3, PI } from './frame';
+import { Fr, tubeW, person, type ModelKit, type V3, type PersonO, PI, SKIN, HAIR } from './frame';
+import { mahinaLook } from './figCiv';
 import { hash2 } from '../core/rng';
 
 /**
@@ -115,4 +116,78 @@ export function brazier(p: Parts, x: number, z: number) {
   p.cyl(0.03, 0.018, 0.02, 8, x, 0.06, z, IRON);
   p.cyl(0.026, 0.026, 0.006, 8, x, 0.074, z, 0xd8582e, true);
   for (const [dx, dz, h] of [[0, 0, 0.05], [0.012, 0.008, 0.035], [-0.01, -0.006, 0.03]]) p.cone(0.012, h, 5, x + dx, 0.078, z + dz, 0xffb15c, true);
+}
+
+/**
+ * Personnage assis sur un siège de hauteur `y`, tourné vers +z local de `ry` : cuisses à l'horizontale, mollets, buste,
+ * tête, bras posés devant lui (sur une table, `table`), ou les mains sur les genoux. `toast` : il lève sa chope (ou sa
+ * tasse, couleur `mug`) en mesure, bras animé du kit (à défaut figé), `toast` est alors la phase
+ */
+export function sitter(K: ModelKit | null, f: Fr, x: number, z: number, ry: number, body: number,
+  o: { y?: number; legs?: number; hair?: number; hat?: PersonO['hat']; hatColor?: number; table?: boolean; mug?: number; toast?: number } = {}) {
+  const m = mahinaLook(f.X(x, z), f.Z(x, z), body, o.hair, o.legs);
+  const g = f.sub(x, z, ry), s = o.y ?? 0.05, k = Math.round(x * 50) + Math.round(z * 70) * 3;
+  const skin = m?.skin ?? SKIN[Math.floor(H(k, 1) * 4)], hair = m?.hair ?? o.hair ?? HAIR[Math.floor(H(k, 2) * 4)];
+  const legs = m?.legs ?? o.legs ?? 0x3c3c48, torso = m?.torso ?? body, arm = m?.arm ?? body;
+  for (const d of [-1, 1]) { g.box(0.02, 0.02, 0.055, d * 0.014, s, 0.022, legs); g.box(0.02, s, 0.02, d * 0.014, 0, 0.042, legs); }
+  g.box(0.055, 0.07, 0.035, 0, s + 0.012, -0.006, torso);
+  g.box(0.032, 0.032, 0.032, 0, s + 0.087, -0.006, skin);
+  g.box(0.034, 0.012, 0.034, 0, s + 0.114, -0.008, hair);
+  for (const d of [-1, 1]) {
+    if (o.toast !== undefined && d > 0) continue;
+    g.box(0.016, 0.045, 0.018, d * 0.037, s + 0.04, -0.004, arm);
+    if (o.table) { g.box(0.016, 0.016, 0.05, d * 0.034, s + 0.045, 0.026, arm); g.box(0.018, 0.016, 0.018, d * 0.03, s + 0.045, 0.058, skin); }
+    else g.box(0.018, 0.018, 0.02, d * 0.03, s + 0.026, 0.03, skin);
+  }
+  const hc = o.hatColor ?? 0x2a2a30;
+  if (o.hat === 'top') { g.cyl(0.02, 0.02, 0.045, 7, 0, s + 0.12, -0.006, hc); g.cyl(0.032, 0.032, 0.006, 8, 0, s + 0.12, -0.006, hc); }
+  else if (o.hat === 'cap') { g.box(0.038, 0.018, 0.038, 0, s + 0.12, -0.006, hc); g.box(0.03, 0.006, 0.03, 0, s + 0.126, 0.024, hc); }
+  else if (o.hat === 'brim') { g.cyl(0.04, 0.04, 0.006, 9, 0, s + 0.116, -0.006, hc); g.cyl(0.018, 0.021, 0.026, 7, 0, s + 0.12, -0.006, hc); }
+  else if (o.hat === 'cone') g.cone(0.022, 0.06, 6, 0, s + 0.12, -0.006, hc);
+  else if (o.hat === 'helmet') g.ball(0.024, 0, s + 0.112, -0.006, hc, false, 1, 0.8, 1);
+  if (o.toast === undefined) return;
+  // le bras qui trinque : levé devant lui, la chope au poing, il bat la mesure autour de l'épaule
+  const sh = g.w(0.037, s + 0.075, -0.004), mug = o.mug ?? 0xc8a070;
+  const draw = (q: Parts) => {
+    const h = g.on(q, [0, 0, 0]);
+    h.box(0.016, 0.016, 0.055, 0.037, s + 0.068, 0.022, arm);
+    h.box(0.018, 0.018, 0.018, 0.037, s + 0.068, 0.054, skin);
+    h.cyl(0.011, 0.011, 0.028, 6, 0.037, s + 0.078, 0.058, mug);
+  };
+  if (K?.fan) K.fan(draw, sh, [Math.cos(f.ry + ry), 0, -Math.sin(f.ry + ry)], 0.4, 0.7, o.toast);
+  else draw(f.p);
+}
+
+/** Cheval debout, tourné vers +x local : robe `coat`, crinière et queue `mane`, selle si `saddle` */
+export function horse(f: Fr, coat: number, mane = 0x2a2018, saddle?: number) {
+  f.box(0.15, 0.065, 0.055, -0.01, 0.07, 0, coat);
+  f.add(new THREE.BoxGeometry(0.04, 0.085, 0.035), 0.075, 0.115, 0, coat, false, -0.55);
+  f.box(0.07, 0.028, 0.03, 0.115, 0.15, 0, coat, false, -0.35);
+  f.box(0.02, 0.022, 0.026, 0.15, 0.135, 0, dk(coat, 0.8), false, -0.35);
+  f.add(new THREE.BoxGeometry(0.012, 0.08, 0.012), 0.066, 0.13, 0, mane, false, -0.55);
+  for (const s of [-1, 1]) f.box(0.006, 0.016, 0.006, 0.098, 0.176, s * 0.008, coat);
+  f.add(new THREE.BoxGeometry(0.014, 0.075, 0.014), -0.09, 0.07, 0, mane, false, -0.35);
+  for (const dx of [-0.065, 0.045]) for (const s of [-1, 1]) {
+    f.box(0.016, 0.07, 0.016, dx, 0, s * 0.018, coat);
+    f.box(0.018, 0.01, 0.018, dx, 0, s * 0.018, 0x2a2420);
+  }
+  if (saddle !== undefined) { f.box(0.05, 0.012, 0.062, 0.0, 0.135, 0, saddle); f.box(0.004, 0.04, 0.004, 0.0, 0.1, 0.032, IRON); }
+}
+/** Tonneau debout (cercles de fer), ou couché le long de x local si `lying` */
+export function barrel(f: Fr, x: number, y: number, z: number, r: number, h: number, wood = 0x9a6a44, lying = false) {
+  if (lying) {
+    f.add(new THREE.CylinderGeometry(r, r, h, 8).rotateZ(PI / 2), x, y + r, z, wood);
+    for (const u of [-h * 0.32, h * 0.32]) f.add(new THREE.CylinderGeometry(r * 1.03, r * 1.03, 0.006, 8).rotateZ(PI / 2), x + u, y + r, z, IRON);
+    return;
+  }
+  f.cyl(r, r * 0.92, h, 8, x, y, z, wood);
+  for (const t of [0.15, 0.85]) f.cyl(r * 1.03, r * 1.03, 0.006, 8, x, y + h * t, z, IRON);
+  f.cyl(r * 0.9, r * 0.9, 0.004, 8, x, y + h, z, dk(wood, 0.8));
+}
+/** Chien couché (tourné vers +x local) */
+export function dog(f: Fr, x: number, z: number, ry: number, coat = 0x8a6a4a) {
+  const g = f.sub(x, z, ry);
+  g.box(0.06, 0.025, 0.03, 0, 0, 0, coat); g.box(0.026, 0.026, 0.026, 0.035, 0.012, 0, coat);
+  g.box(0.014, 0.012, 0.014, 0.054, 0.014, 0, dk(coat, 0.8)); g.box(0.03, 0.008, 0.008, -0.042, 0.006, 0.006, coat);
+  for (const s of [-1, 1]) g.box(0.006, 0.014, 0.01, 0.032, 0.034, s * 0.009, dk(coat, 0.75));
 }
