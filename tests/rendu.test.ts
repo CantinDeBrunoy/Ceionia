@@ -236,9 +236,9 @@ describe('maisons et tours', () => {
       }
   });
 
-  it('le cosmodrome et l’aéroport, refaits en détail, restent sous 800 triangles par case', () => {
+  it('le cosmodrome, refait en détail, reste sous 800 triangles par case (l’aéroport est passé façon maquette : maquette.test.ts)', () => {
     const tris = (g: THREE.BufferGeometry | null | undefined) => (g ? g.attributes.position.count / 3 : 0);
-    for (const [kind, age] of [['spaceport', 5], ['airport', 4], ['airport', 5]] as [KindId, number][]) {
+    for (const [kind, age] of [['spaceport', 5]] as [KindId, number][]) {
       const m = getModel(kind, age, { v: 0, L: false, R: false, F: true });
       const n = tris(m.body) + tris(m.glow) + tris(m.crowd) + (m.sways ?? []).reduce((s, w) => s + tris(w.geo) + tris(w.glow), 0);
       expect(n, `${kind} à l’âge ${age}`).toBeLessThan(800 * KINDS[kind].size ** 2);
