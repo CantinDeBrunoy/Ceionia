@@ -81,6 +81,15 @@ export class GeoBatch {
     return true;
   }
 
+  /**
+   * Garde la géométrie dans le lot, même sans instance qui la montre : une instance qui passe ensuite à elle (`swap`) ne
+   * recopie rien, elle change seulement de numéro de géométrie. False si elle n'y entre pas. À rendre par `drop`
+   */
+  hold(g: THREE.BufferGeometry) { return this.tryAcquire(g) >= 0; }
+
+  /** Rend une géométrie gardée par `hold` (elle quitte le lot si plus personne ne s'en sert) */
+  drop(g: THREE.BufferGeometry) { this.release(g); }
+
   remove(inst: number, g: THREE.BufferGeometry) {
     this.mesh.deleteInstance(inst);
     this.live--;
