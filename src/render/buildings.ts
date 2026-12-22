@@ -65,8 +65,11 @@ interface Entry {
   inst: number;
   shown: THREE.BufferGeometry | null;
   moved: boolean;
-  /** modèle à deux versions (`Model.far`) : le corps de près, celui de loin, et celui qui est affiché */
-  lod?: { near: THREE.BufferGeometry; far: THREE.BufferGeometry; isFar: boolean } | null;
+  /**
+   * modèle à deux versions (`Model.far`) : le corps de près, celui de loin, celui qui est affiché, et si les deux sont gardés
+   * dans le lot des corps (`GeoBatch.hold`) : la bascule ne recopie alors aucune géométrie
+   */
+  lod?: { near: THREE.BufferGeometry; far: THREE.BufferGeometry; isFar: boolean; held: boolean } | null;
 }
 
 /** Place d'un maillage dans un lot : son instance (-1 : hors du lot) et la géométrie qu'elle y montre */
@@ -195,6 +198,7 @@ export class BuildingView implements WorldListener {
   private disposeEntry(e: Entry) {
     this.group.remove(e.group); e.plinth?.geometry.dispose(); this.undrape(e);
     slot(this.batch, e, null);
+    this.setLod(e, null);
     slot(this.crowdBatch, e.crowdSlot, null);
     for (const sw of e.sways) slot(this.swayBatch, sw, null);
   }
@@ -208,6 +212,23 @@ export class BuildingView implements WorldListener {
     e.body.material = lit ? mats.lit : mats.body;
     e.body.visible = !slot(this.batch, e, lit ? geo : null);
     e.moved = true;
+  }
+
+  /**
+   * Les deux corps d'un modèle à version de loin (null : aucun). Tous deux restent dans le lot des corps tant qu'ils servent :
+   * sinon, à chaque bascule, la géométrie quittée en sortait et celle prise y était recopiée (sommets envoyés à la carte
+   * graphique, lot tassé ou agrandi en entier de temps en temps), d'où un à-coup quand beaucoup de bâtiments basculent ensemble
+   */
+  private setLod(e: Entry, near: THREE.BufferGeometry | null, far: THREE.BufferGeometry | null = null) {
+    const old = e.lod;
+    e.lod = null;
+    if (near && far) {
+      // garder les nouveaux avant de rendre les anciens : une géométrie commune ne quitte pas le lot entre les deux
+      let held = this.batch.hold(near);
+      if (held && !this.batch.hold(far)) { this.batch.drop(near); held = false; }
+      e.lod = { near, far, isFar: false, held };
+    }
+    if (old?.held) { this.batch.drop(old.near); this.batch.drop(old.far); }
   }
 
   /** Les personnages affichés (null : aucun), dans leur lot si possible */
@@ -317,7 +338,7 @@ export class BuildingView implements WorldListener {
       this.undrape(e);
       this.show(e, bodyG, !!lit);
       const farLit = lit && m.far ? litOf(m.far.body, m.far.glow) : null;
-      e.lod = farLit ? { near: bodyG, far: farLit, isFar: false } : null;
+      this.setLod(e, bodyG, farLit);
       e.smoke = m.smoke;
       if (glowG) {
         if (!e.glow) { e.glow = new THREE.Mesh(glowG, mats.glow); e.glow.castShadow = false; e.group.add(e.glow); }

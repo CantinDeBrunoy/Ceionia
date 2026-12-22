@@ -5,14 +5,17 @@
  *   npx vite build --minify false --outDir <dist>     (non minifié : les noms du profil restent lisibles)
  *   node tools/bench/leger.mjs --dist <dist> [--throttle 4] [--q high,low] [--seconds 15] [--tours 1] [--village neuve|petit]
  *                              [--profil] [--shot dossier] [--out rapport.json] [--avant "code"] [--eval fichier.js]
- *                              [--village maquette --kind quarry --age 2 --nb 36]
+ *                              [--village maquette --kind quarry --age 2 --nb 36] [--zoom 14,70]
  *
  * Chaque qualité se mesure vue fixe puis vue en rotation : images par seconde (moyenne, part sous 50 et sous 30, pire 1 %),
  * puis le détail du script par poste, dans une passe à part. `--profil` ajoute le profil par fonction (vue fixe).
  * `--eval` : sans rien mesurer, évalue ce fichier dans la page à chaque qualité et affiche ce qu'il rend (recensements).
  * `--avant` : du code évalué après chaque réglage de qualité (essayer un allègement sans refaire le build)
  * `--village maquette` : bac à sable à l'âge `--age`, `--nb` exemplaires de `--kind` serrés autour de la vue, entre des maisons
- * (pour mesurer un bâtiment refait façon maquette, avant et après)
+ * (pour mesurer un bâtiment refait façon maquette, avant et après). `--kind` accepte une liste (`quarry,sawmill,mill`) : les
+ * sortes alternent.
+ * `--zoom a,b` : en plus, une passe où la caméra va et vient entre a et b cases (une fois toutes les 4 s), pour mesurer les
+ * à-coups des bâtiments qui passent de leur version de près à celle de loin. `pire` : la plus longue image, en images par seconde.
  */
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync, existsSync, statSync, rmSync } from 'node:fs';
@@ -75,9 +78,15 @@ await ev(`(() => {
   g.saveNow = () => {};
   for (const [o, ms] of [[g.worldChoice, ['show']], [g.portalChoice, ['show']], [g.diploChoice, ['showAlly', 'showPath']]]) for (const m of ms) if (o && typeof o[m] === 'function') o[m] = () => {};
   X.clear = () => { document.querySelectorAll('#ui .overlay:not(#menu)').forEach((e) => e.remove()); g.time.paused = false; g.time.speed = 1; return g.ui.menuOpen(); };
-  let spin = 0; const cu = g.cam.update;
-  g.cam.update = function (dt, ...a) { if (spin) this.goal.yaw += spin * dt; return cu.call(this, dt, ...a); };
+  let spin = 0, zoom = null, zt = 0; const cu = g.cam.update;
+  g.cam.update = function (dt, ...a) {
+    if (spin) this.goal.yaw += spin * dt;
+    // va-et-vient du zoom : triangle de 4 s entre a et b cases
+    if (zoom) { zt += dt; const k = Math.abs(((zt / 4) % 1) * 2 - 1); this.goal.dist = zoom[0] + (zoom[1] - zoom[0]) * k; }
+    return cu.call(this, dt, ...a);
+  };
   X.spin = (v) => { spin = v; };
+  X.zoom = (z) => { zoom = z; zt = 0; if (!z) X.home(); };
   // toujours la même vue au départ : la rotation laisse la caméra n'importe où
   const home = { x: g.cam.target.x, z: g.cam.target.z };
   X.home = () => { const c = __bench.center(), x = c ? c[0] : home.x, z = c ? c[1] : home.z; g.cam.jump({ x, z, dist: 34, yaw: 0.75, pitch: 0.85 }, g.world.hAt(x, z)); };
@@ -94,22 +103,22 @@ await ev(`(() => {
     return put;
   };
   // le village de mesure d'un bâtiment refait : nb exemplaires serrés autour de la vue, une maison sur trois cases libres
-  X.maquette = (kind, nb) => {
-    const w = g.world, t = g.cam.target, cx = Math.floor(t.x), cz = Math.floor(t.z);
+  X.maquette = (kinds, nb) => {
+    const w = g.world, t = g.cam.target, cx = Math.floor(t.x), cz = Math.floor(t.z), ks = kinds.split(','), got = {};
     let n = 0, h = 0;
     for (let r = 1; r < 40 && n < nb; r++) for (let a = 0; a < 8 * r && n < nb; a++) {
-      const x = cx + Math.round(Math.cos(a * Math.PI / (4 * r)) * r), z = cz + Math.round(Math.sin(a * Math.PI / (4 * r)) * r);
-      if (w.canPlace(kind, x, z) === null) { if ((x + z) % 3 === 0) { if (w.canPlace('house', x, z) === null) { w.place('house', x, z, 0, true, 0, false); h++; } } else { w.place(kind, x, z, 0, true, 0, false); n++; } }
+      const x = cx + Math.round(Math.cos(a * Math.PI / (4 * r)) * r), z = cz + Math.round(Math.sin(a * Math.PI / (4 * r)) * r), kind = ks[n % ks.length];
+      if (w.canPlace(kind, x, z) === null) { if ((x + z) % 3 === 0) { if (w.canPlace('house', x, z) === null) { w.place('house', x, z, 0, true, 0, false); h++; } } else { w.place(kind, x, z, 0, true, 0, false); n++; got[kind] = (got[kind] ?? 0) + 1; } }
     }
-    return { [kind]: n, house: h };
+    return { ...got, house: h };
   };
   // les images pendant s secondes : durée entre deux images
   X.images = (s) => new Promise((res) => {
-    const d = []; let last = 0, t0 = 0;
-    const f = (t) => { if (last) d.push(t - last); else t0 = t; last = t; if (t - t0 < s * 1000) requestAnimationFrame(f); else {
+    const d = [], longues = []; let last = 0, t0 = 0;
+    const f = (t) => { if (last) { d.push(t - last); if (t - last > 60 && longues.length < 20) longues.push([Math.round((t - t0) / 100) / 10, Math.round(t - last), Math.round(g.cam.dist), (g.glow?.renderer ?? g.thumbs.renderer).info.programs?.length, Math.round(g.time.hour * 10) / 10, g.env?.weather]); } else t0 = t; last = t; if (t - t0 < s * 1000) requestAnimationFrame(f); else {
       const sum = d.reduce((a, b) => a + b, 0), o = [...d].sort((a, b) => b - a), w = o.slice(0, Math.max(1, Math.round(d.length / 100)));
       const r1 = (v) => Math.round(v * 10) / 10;
-      res({ images: d.length, moyenne: r1(1000 * d.length / sum), sous50: Math.round(100 * d.filter((v) => v > 20.5).length / d.length), sous30: Math.round(100 * d.filter((v) => v > 34).length / d.length), pire1: r1(1000 * w.length / w.reduce((a, b) => a + b, 0)), mediane: r1(1000 / o[o.length >> 1]), menu: g.ui.menuOpen() });
+      res({ images: d.length, moyenne: r1(1000 * d.length / sum), sous50: Math.round(100 * d.filter((v) => v > 20.5).length / d.length), sous30: Math.round(100 * d.filter((v) => v > 34).length / d.length), pire1: r1(1000 * w.length / w.reduce((a, b) => a + b, 0)), pire: r1(1000 / o[0]), mediane: r1(1000 / o[o.length >> 1]), longues, menu: g.ui.menuOpen() });
     } };
     requestAnimationFrame(f);
   });
@@ -137,7 +146,7 @@ console.log(JSON.stringify(info), JSON.stringify(built));
 // le monde se pose (routes, végétation, habitants) avant de brider
 await ev('(async () => { await __bench.frames(600); __x.clear(); try { __game.tutorial?.stop(); } catch {} await __bench.frames(60); })()');
 const out = { date: new Date().toISOString(), info, built, throttle, village, runs: [] };
-const fmt = (m) => `${m.moyenne} images/s | sous 50 : ${m.sous50} % | sous 30 : ${m.sous30} % | pire 1 % : ${m.pire1}${m.menu ? ' | FENÊTRE OUVERTE' : ''}`;
+const fmt = (m) => `${m.moyenne} images/s | sous 50 : ${m.sous50} % | sous 30 : ${m.sous30} % | pire 1 % : ${m.pire1} | pire : ${m.pire}${m.menu ? ' | FENÊTRE OUVERTE' : ''}`;
 for (let k = 0; k < tours; k++) for (const q of qualities) {
   await send('Emulation.setCPUThrottlingRate', { rate: 1 });
   await ev(`(async () => { const g = __game; g.setQuality('${q}'); g.time.hour = 11; g.time.seasonT = 1.4; g.env.setWeather('clear'); __x.spin(0); __x.home(); __x.clear(); ${args.avant ? String(args.avant) : ''}; await __bench.frames(240); })()`);
@@ -163,6 +172,17 @@ for (let k = 0; k < tours; k++) for (const q of qualities) {
   run.rotation = await ev(`__x.images(${Math.max(6, Math.round(seconds * 0.6))})`);
   run.détailRotation = await ev('__x.postes(4)');
   await ev('__x.spin(0)');
+  if (args.zoom) {
+    // à 11 h : vers 17 h, les lumières du soir compilent leurs programmes (une image de 1 à 2 s, sans lien avec la bascule)
+    await ev(`(() => { __game.time.hour = 11; __x.zoom([${String(args.zoom)}]); })()`); await ev('__bench.frames(20)');
+    // ce que les bascules font faire au lot des corps pendant la passe (copies de géométrie, tassements, agrandissements)
+    await ev(`(() => { const m = __game.buildings.batch.mesh, c = (window.__lot = { ajouts: 0, sommets: 0, tassements: 0, agrandis: 0 });
+      for (const [k, f] of [['addGeometry', (g) => { c.ajouts++; c.sommets += g.attributes.position.count; }], ['optimize', () => c.tassements++], ['setGeometrySize', () => c.agrandis++]]) { const o = m[k]; m[k] = function (...a) { f(...a); return o.apply(this, a); }; } })()`);
+    run.zoom = await ev(`__x.images(${Math.max(8, seconds)})`);
+    run.zoom.lot = await ev('window.__lot');
+    await ev('__x.zoom(null)'); await ev('__bench.frames(60)');
+    console.log(`  zoom     ${fmt(run.zoom)} | lot : ${JSON.stringify(run.zoom.lot)}`);
+  }
   console.log(`  rotation ${fmt(run.rotation)}\n  fixe : ${JSON.stringify(run.détail)}\n  rotation : ${JSON.stringify(run.détailRotation)}`);
   out.runs.push(run);
   if (args.out) writeFileSync(String(args.out), JSON.stringify(out, null, 1));

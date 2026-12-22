@@ -107,3 +107,30 @@ describe('bâtiments dans le lot', () => {
     expect(view.entries.has(a.id)).toBe(false);
   });
 });
+
+describe('bascule de près à loin', () => {
+  it('garde les deux corps dans le lot : la bascule ne recopie aucune géométrie, le retrait rend tout', () => {
+    setMapSize(64);
+    syncChunks();
+    const w = new World();
+    const view = new BuildingView(w);
+    const q = w.place('quarry', 20, 20, 0, false, 2, false);
+    const e = view.entries.get(q.id)!;
+    expect(e.lod?.held).toBe(true);
+    const batch = view['batch'], mesh = batch.mesh;
+    let added = 0;
+    const add = mesh.addGeometry.bind(mesh);
+    mesh.addGeometry = (g, ...a) => { added++; return add(g, ...a); };
+    const n = batch.geometryCount;
+    // la vue s'éloigne puis revient, plusieurs fois (une vérification toutes les 0,25 s)
+    for (let k = 0; k < 6; k++) {
+      view.update(0.3, 2, { x: 20, z: 20, dist: k % 2 ? 10 : 90 });
+      expect(e.lod!.isFar).toBe(k % 2 === 0);
+      expect(e.shown).toBe(k % 2 ? e.lod!.near : e.lod!.far);
+      expect(batch.geometryCount).toBe(n);
+    }
+    expect(added).toBe(0);
+    w.removeBuilding(q.id);
+    expect(batch.geometryCount).toBe(0);
+  });
+});
