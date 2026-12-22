@@ -19,6 +19,9 @@ Raison : <pourquoi>.
 
 ## Journal
 
+### 13 déc. 2026 : cinq choix de jeu des Mahina et des pirates
+La raie géante se **nage**, elle ne se chasse pas (animal respecté). Le mégalodon, lui, se chasse. La Cloche du repaire n'arrive qu'après la prise du repaire. Pas d'ambassade sur la route pirate (il n'y a pas de paix possible). « Hallebardiers » reste le nom de la troupe européenne à l'Industriel, sauf avis contraire.
+
 ### 16 déc. 2026 : le protocole général « Orchestration manager et sous-agents » n'est pas repris tel quel
 Raison : les skills `manager` et `passer-la-main` en couvrent l'essentiel. Quatre idées en viennent : relecteur indépendant pour les changements risqués, rapport au format fixe, ce journal, état tenu au fil de l'eau.
 Écarté : le dossier `.manager/` (il doublerait « Reprise » et le backlog), un relecteur pour chaque changement (trop de jetons et de processeur), un manager qui ne fait rien lui-même.

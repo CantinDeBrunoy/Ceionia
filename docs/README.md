@@ -8,6 +8,7 @@ Le `README.md` à la racine décrit le jeu côté joueur (contenu, bâtiments, c
 
 ## Les décisions
 - [decisions.md](decisions.md) : les idées écartées et les décisions qui ne tiennent pas à un seul système, avec leur raison. À lire avant de proposer quelque chose de nouveau.
+- [versions.md](versions.md) : ce que chaque mise en ligne a apporté, une ligne par version.
 
 ## Les systèmes
 

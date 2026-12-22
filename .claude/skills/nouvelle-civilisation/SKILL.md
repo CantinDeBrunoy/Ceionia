@@ -13,7 +13,8 @@ Idée de l'auteur notée au backlog (section R de `.claude/backlog.md`). Règle 
 - **Les peuples des îles** : `src/world/archipelago.ts` (`type People = 'orient' | 'asie'`), les villes rivales (`docs/iles.md`, `src/render/townModels.ts`, `rivalTowns.ts`, `world/rivalTown.ts`). Leurs modèles : `src/render/models/oriental.ts` (Sablais : sable, faïence turquoise, arcs brisés, coupoles) et `asian.ts` (Jadéens : brique grise, laque rouge, toits courbes). Chacun a sa **palette** en tête de fichier (`O`, `A`) et son **kit d'outils** (`hipRoof`, `lantern`, `Face`, `bay`, `dome`…). Ils ne couvrent que les sortes d'une ville (maison, temple, palais, marché, atelier, jardin, port, rempart, tour, porte, champ), et seulement à partir de l'Antiquité.
 - **La concession** (`models/concession.ts`, `setModelAlly` de `models.ts`, clé de cache `ZONE_STYLED`) : des bâtiments du joueur qui prennent **déjà** le style d'un autre peuple. C'est le modèle à suivre pour aiguiller un modèle selon le peuple.
 - **Les repères** (`models/landmarks.ts`, `pal` par peuple), les **navires** (`asianShips.ts`, `orientShips.ts`, `ourShips.ts`), les **soldats** (`render/soldiers.ts`, `PeopleRole`, `peopleSoldiers.ts`), la **guerre des villes** (`models/townWar.ts`).
-- Le village du joueur n'a pas de peuple aujourd'hui : il est européen partout.
+- **Les Mahina** (Polynésiens), jouables depuis la 0.1.0 (13 déc. 2026) : l'exemple complet, à relire avant tout. La bible : `docs/civ-polynesiens.md`. Le peuple joué : `src/civ.ts` (`Civ`, `CIVS`, `civ`, `setCiv`, `CIV_NAME`, `CIV_DONE`, `civDone`), choisi à la création de la partie et gardé dans `world.civ`. Les modèles : `src/render/models/civ-polynesiens.ts` (`civTint`, `mahinaModel`) et `src/render/models/mahina/vagueN.ts`. Les noms et les paires dessinées de chaque vague : `src/civ-mahina/vagueN.ts`. Le reste : `civFolk.ts`, `civShips.ts`, `civSoldiers.ts`, `hellBaseMahina.ts` (`src/render/`), `missionsMahina.ts` (`src/sim/`). Les tests : `tests/civ-polynesiens.test.ts` et ses voisins.
+- **Leur archipel** : à la place des Sablais et des Jadéens, l'île des pirates et les Septi (`docs/histoire-pirates-mahina.md`).
 
 ## 1. La bible du peuple (avant toute ligne de code)
 Un fichier `docs/civ-<peuple>.md`, cité dans `docs/README.md`, validé par l'auteur avant la première vague. Il contient :
@@ -24,11 +25,12 @@ Un fichier `docs/civ-<peuple>.md`, cité dans `docs/README.md`, validé par l'au
 - **Les noms** : des âges (s'ils changent) et des bâtiments, pour chaque sorte qui change de nom (`names` de `KINDS`), en français puis en anglais.
 - **Le futur** : à quoi ressemble ce peuple au Moderne et au Futuriste, pour que les derniers âges ne redeviennent pas européens.
 
-## 2. L'aiguillage (une fois, avant les vagues)
-- Un champ du monde : `world.civ` (le peuple joué), sauvegardé, **absent = l'Europe**. Une vieille sauvegarde se charge en Europe (`docs/sauvegarde.md`).
+## 2. L'aiguillage (il existe, l'étendre avant les vagues)
+Fait pour les Mahina : un troisième peuple s'ajoute à ces endroits, il ne les réinvente pas. Chercher `'polynesiens'` et `currentCiv` dans `src/` donne la liste de ce qui ne connaît encore que deux peuples.
+- `Civ`, `CIVS`, `CIV_NAME`, `CIV_ORIGIN` (`src/civ.ts`) : ajouter le peuple. Le champ `world.civ` est déjà sauvegardé, **absent = l'Europe**. Une vieille sauvegarde se charge en Europe (`docs/sauvegarde.md`).
 - Le choix : à la création d'une partie, seulement si l'auteur a décidé qu'il se débloque (par exemple une fois le jeu fini). Le dire dans la bible.
 - `getModel` aiguille vers le fichier du peuple (`src/render/models/civ-<peuple>.ts`, ou un dossier si plus de 2 000 lignes) quand il a un modèle pour cette sorte et cet âge, **sinon le modèle commun avec la palette du peuple**. Le jeu reste donc jouable à chaque étape : une sorte pas encore faite garde le modèle européen recoloré, jamais un trou. La clé de cache inclut le peuple (comme `ZONE_STYLED`).
-- Un tableau `CIV_DONE[peuple]` liste les paires sorte × âge déjà dessinées : il sert au test de couverture (étape 6) et à la planche.
+- `CIV_DONE[peuple]` (rempli par les fichiers de vagues, `WAVES` de `src/civ.ts`) liste les paires sorte × âge déjà dessinées : il sert au test de couverture (étape 6) et à la planche.
 
 ## 3. L'inventaire et les vagues
 Un tableau dans la bible : chaque sorte de `KINDS` × chaque âge où elle existe, avec trois états : **propre** (à dessiner), **repris** (un modèle des îles à adapter, par exemple la maison ou le temple des Jadéens), **commun recoloré** (le modèle européen à la palette du peuple suffit : décorations, routes, petits équipements).

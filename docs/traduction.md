@@ -98,3 +98,11 @@ Un pluriel : `nplural(n, 'habitant', 'habitants')` avec `'habitant': 'inhabitant
 **Ajouter une langue** : l'ajouter à `Lang`, `LANGS`, `TARGET_LANGS`, `CHAIN` (sa langue de repli) et `STYLE` (deux-points, pourcentage, décimales, singulier) dans `index.ts`, aux tables `DICT`, `OWNER`, `missing` du même fichier, à `LANG_NAME` et `LANG_FLAG` (`ui/ui.ts`), à `NAME_LIST` (`sim/citizens.ts`), à `zoneGram` (`world/hell.ts`), à `LANGS` du serveur (`worker/ping.ts`) ; créer `src/i18n/<langue>/` avec les mêmes zones et l'importer dans `main.ts` ; ajouter ses mots aux regex de `notifs.ts` ; la cacher derrière un interrupteur comme `INDONESIAN_OPEN` tant qu'elle est vide.
 
 **Nouvelle zone de dictionnaire** : `registerDict('zone', {…})` dans `src/i18n/en/zone.ts`, import ajouté à `src/i18n/en/index.ts` ; le même fichier vide `registerDict('zone', {}, 'id')` dans `src/i18n/id/zone.ts`, importé dans `src/i18n/id/index.ts`.
+
+## À montrer d'abord à la relectrice (Septi)
+La traduction indonésienne est complète, elle n'a pas encore été relue en jouant. Les points douteux, à retirer une fois tranchés :
+- les noms d'habitants restés en anglais (« Mira of the Bison ») : une liste à décider avec elle ;
+- « Lubang air », « Pesta Olahraga », « Puskesmas », « Konsesi », « Kepala jembatan », « Mulai ulang », « Markas » ;
+- les unités « h » écrites en dur, les chemins de menu cités en partie en anglais, les longues phrases des missions.
+
+L'essai en jeu en indonésien a été fait en 1024 × 768 et 1280 × 720 (pas en 1366 × 768), jusqu'à l'étape 5 du tutoriel.

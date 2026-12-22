@@ -1,16 +1,18 @@
 ---
 name: nouveau-batiment
-description: Ajouter un bâtiment à Ceionia de bout en bout (catalogue, terrain, modèle par âge, icône, traduction, besoins, prix, tests, doc), puis la seconde passe de détails que l'auteur attend avant tout commit. À utiliser pour un nouveau bâtiment, une nouvelle variante, ou la refonte d'un modèle 3D.
+description: Ajouter un bâtiment à Ceionia de bout en bout (catalogue, terrain, modèle par âge, icône, traduction, besoins, prix, tests, doc), puis la seconde passe de détails que l'auteur attend avant tout commit. À utiliser pour un nouveau bâtiment ou une nouvelle variante. La refonte d'un modèle existant passe par batiment-maquette.
 ---
 
 # Nouveau bâtiment
+
+Pour un bâtiment qui n'existe pas encore. Refaire un modèle existant : skill `batiment-maquette`, qui a ses propres budgets.
 
 L'auteur trouve les nouveaux bâtiments trop nus à chaque première livraison. Un bâtiment n'est fini qu'après **deux passes de détails**, vu au studio à côté d'un voisin comparable.
 
 ## 0. Avant de coder
 - Lire `docs/batiments-catalogue.md` (section « Pour modifier »), `docs/rendu-modeles.md` et, selon le bâtiment, `docs/placement-construction.md`, `docs/besoins-population.md`, `docs/economie-ressources.md`, `docs/ages.md`.
 - Choisir un **voisin de référence** : un bâtiment existant de même taille et de même rôle, déjà riche (par exemple `landmark`, `concord`, un bâtiment de `render/models/frontline.ts`). On le comparera au studio.
-- Noter les **budgets de triangles** des tests de modèles : 3 000 en 1 × 1, 4 500 en 2 × 2, 6 500 en 3 × 3.
+- Noter les **budgets de triangles** des tests de modèles : 3 000 en 1 × 1, 4 500 en 2 × 2, 6 500 en 3 × 3 (9 000 en 4 × 4, 12 000 en 6 × 6). Un bâtiment dessiné d'emblée façon maquette, avec une version de loin (`Model.far`), suit les budgets de `batiment-maquette`.
 
 ## 1. Le brancher dans le jeu
 Dans l'ordre de `docs/batiments-catalogue.md` › « Ajouter un bâtiment de bout en bout » :
@@ -20,7 +22,7 @@ Dans l'ordre de `docs/batiments-catalogue.md` › « Ajouter un bâtiment de bou
 4. Icône : `KIND_ICON` (`ui/icons.ts`).
 5. Besoins et production : `housing / food / water / jobs / joy / health`, `YIELD`, et `AGES[].reqKinds` ou une mission s'il est exigé.
 6. Prix : `BRICK_PRICE` s'il coûte des briques, sinon `costOf` suffit.
-7. Textes : tout ce qui s'affiche passe par `tr()`. Anglais dans `src/i18n/en/catalog.ts` (clé = le français exact). **Pas de « ; »** dans les textes du jeu, en français comme en anglais.
+7. Textes : tout ce qui s'affiche passe par `tr()`. Anglais dans `src/i18n/en/catalog.ts` et indonésien dans `src/i18n/id/catalog.ts` (clé = le français exact). **Pas de « ; »** dans les textes du jeu, en français comme dans les traductions.
 8. S'il a un geste à lancer (fête, match…), voir `docs/spectacles.md`.
 
 ## 2. Le modèle, première passe

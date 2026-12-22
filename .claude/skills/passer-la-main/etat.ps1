@@ -32,5 +32,6 @@ $start = ($c | Select-String -Pattern '^## Reprise' | Select-Object -First 1).Li
 if ($start) {
   $end = ($c[$start..($c.Length - 1)] | Select-String -Pattern '^## ' | Select-Object -First 1).LineNumber
   $len = if ($end) { $end - 1 } else { $c.Length - $start }
-  "Section Reprise : $len ligne(s) (20 au plus)"
+  $chars = ($c[($start - 1)..($start + $len - 1)] -join "`n").Length
+  "Section Reprise : $chars caractères, $len ligne(s) (4 000 caractères au plus)"
 } else { "Section Reprise : absente" }

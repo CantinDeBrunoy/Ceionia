@@ -16,7 +16,7 @@ Une mission = plusieurs **choix** (en général deux, parfois trois, un seul pou
 | Âge | Missions (★ obligatoire, → bâtiment débloqué) |
 |---|---|
 | 0 | `herd` → enclos (`pen`), `berries` → haies, `flint` → statues, `honey` → rucher (`apiary`), `mammoth` ★ |
-| 1 | `seeds` ★, `horses` → écurie (`stable`), `fishing` → mare (`pond`), `springs` → bains (`baths`), `pugilat` → arène (`arena`), `kraken` ★, `portal` ★ → tour de garde (`watchtower`), `megalodon`, `obsidian` (volcan) |
+| 1 | `seeds` ★, `horses` → écurie (`stable`), `fishing` → mare (`pond`), `springs` → bains (`baths`), `pugilat` → arène (`arena`), `kraken` ★, `portal` → tour de garde (`watchtower`), `megalodon`, `obsidian` (volcan) |
 | 2 | `mine` ★ → mine, `wolf`, `fair` → cirque, `brewer` → taverne, `dragon` ★, `caravel` ★ → chantier naval, `spice` (exige le chantier naval), `envoys`, `truce` → monument de la concorde (archipel, voie de la paix), `allywar` (archipel, voie de la guerre, militaire), `ascent` (volcan), `stag` (chasse légendaire au cerf blanc) ; les visites sur les îles (archipel, facultatives) : chez l'allié `isleFair`, `isleRebuild`, `isleSmiths`, `isleRegatta` ; chez le rival `isleSpy`, `isleDefector`, `isleSabotage` (voie de la guerre), `isleSeeds` |
 | 3 | `railway` ★, `coal`, `motorcar` ★ → usine automobile, `flight` → aérodrome, `oil` ★ → raffinerie, `galleon` (chantier naval), `eruption` (volcan) |
 | 4 | `summit` ★, `reef` → bassin à coraux (`coralpool`), `stars` → observatoire, `games` (stade, football, basket, tennis, parc aquatique, ski), `trawl` (halle aux poissons) |
