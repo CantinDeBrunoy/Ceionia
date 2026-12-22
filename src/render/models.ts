@@ -34,6 +34,7 @@ import { harborModel } from './harbor';
 import { tradepostModel } from './tradepost';
 import { shipyardModel } from './shipyard';
 import { heliportModel } from './heliport';
+import { stationModel } from './station';
 import { pierModel } from './pier';
 import { racetrack } from './racetrack';
 import { powerplant } from './powerplant';
@@ -6198,94 +6199,6 @@ function farPlatform(p: Parts, modern: boolean) {
   for (const x of [-0.65, -0.48]) { p.box(0.1, 0.06, 0.1, x, 0.11, 0.8, 0x8a8a8a); p.sphere(0.06, x, 0.22, 0.8, C.darkgreen, 1); }
   p.box(0.01, 0.2, 0.01, -0.1, 0.11, 0.86, steel); p.box(0.16, 0.05, 0.012, -0.1, 0.29, 0.86, modern ? 0x2e3c48 : C.white);
   if (modern) p.box(0.13, 0.026, 0.004, -0.1, 0.302, 0.853, 0xffb84a, 0, true); else p.box(0.12, 0.018, 0.014, -0.1, 0.305, 0.86, 0x3f5a4a);
-}
-
-/**
- * Petite gare : à l'âge industriel, bâtiment des voyageurs en brique au fond, quai sous un auvent de bois sur consoles de
- * fonte, horloge, enseigne, bancs, réverbères, chariot à bagages ; gare moderne ensuite : quai de béton bordé de jaune, abri
- * de verre et d'acier, écran des départs, distributeur, vélos. La voie passe devant le quai, comme à la gare
- */
-function station(p: Parts, age: number) {
-  const modern = age >= 4;
-  sink(0.03);
-  platformTrack(p, 0.03, modern);
-  farPlatform(p, modern);
-  // quai, bord peint
-  p.box(1.9, 0.08, 0.38, 0, 0.03, -0.03, modern ? 0xc8c4bc : C.stone);
-  p.box(1.9, 0.004, 0.04, 0, 0.11, 0.14, modern ? 0xf2c84b : 0xece4d4);
-  if (!modern) {
-    const brick = 0xb4685c, bz = -0.58, W = 1.1, D = 0.42, H = 0.4, zf = bz + D / 2;
-    p.box(W, H, D, -0.2, 0.03, bz, brick);
-    stones(p, -0.2, zf, W, 0.03, H + 0.03, 0, dark(brick, 0.86), 0.45, 390);
-    for (const x of [-0.2 - W / 2, -0.2 + W / 2]) quoins(p, x, zf, 0.03, H + 0.03, x < -0.2 ? -1 : 1, 1);
-    for (const y of [0.03, H + 0.02]) p.box(W + 0.02, 0.025, D + 0.02, -0.2, y, bz, C.cream);
-    roof(p, -0.2, H + 0.03, bz, { w: W, d: D, h: 0.2, color: C.slate, wall: brick, courses: true });
-    p.cyl(0.03, 0.035, 0.16, 6, 0.15, H + 0.12, bz - 0.08, C.darkbrick);
-    for (const x of [-0.6, -0.42, 0.02, 0.2]) { windows(p, [x], 0.1, zf + 0.01, 0.08, 0.14, C.cream); p.gable(0.014, 0.035, 0.1, x, 0.254, zf + 0.005, C.cream, Math.PI / 2); }
-    p.box(0.14, 0.24, 0.02, -0.2, 0.03, zf + 0.01, 0x3f5a4a); p.gable(0.02, 0.05, 0.16, -0.2, 0.27, zf + 0.01, C.cream, Math.PI / 2);
-    // horloge et enseigne au-dessus de la porte
-    p.add(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 14).rotateX(Math.PI / 2), -0.2, 0.36, zf + 0.02, C.white);
-    p.box(0.004, 0.035, 0.004, -0.2, 0.36, zf + 0.028, 0x2a2a2a); p.box(0.028, 0.004, 0.004, -0.19, 0.36, zf + 0.028, 0x2a2a2a);
-    p.box(0.3, 0.05, 0.012, -0.2, 0.3, zf + 0.02, 0x3f5a4a); for (let k = 0; k < 5; k++) p.box(0.03, 0.022, 0.004, -0.28 + k * 0.04, 0.314, zf + 0.027, C.gold);
-    // auvent de bois sur consoles de fonte, lambrequin découpé
-    for (let i = 0; i < 4; i++) { const x = -0.72 + i * 0.48; p.cyl(0.012, 0.016, 0.3, 6, x, 0.11, -0.02, 0x3f6a4a); p.add(new THREE.BoxGeometry(0.1, 0.012, 0.012), x, 0.39, 0.02, 0x3f6a4a, 0, false, 0.6); }
-    p.add(new THREE.BoxGeometry(1.7, 0.016, 0.42), 0, 0.42, -0.06, 0x8a5a44, 0, false, 0, 0.14);
-    for (let k = 0; k < 17; k++) p.add(new THREE.ConeGeometry(0.03, 0.05, 3).rotateX(Math.PI), -0.8 + k * 0.1, 0.38, 0.15, C.cream);
-    // bancs, réverbères, chariot à bagages, bacs de fleurs, panneau du quai
-    for (const x of [-0.45, 0.35]) { p.box(0.16, 0.02, 0.05, x, 0.15, -0.14, C.wood); for (const d of [-0.06, 0.06]) p.box(0.016, 0.04, 0.04, x + d, 0.11, -0.14, 0x3c4a44); }
-    for (const x of [-0.9, 0.9]) { p.cyl(0.007, 0.009, 0.3, 5, x, 0.11, 0.02, 0x3c4a44); p.box(0.035, 0.04, 0.035, x, 0.41, 0.02, 0xffe2a0, 0, true); }
-    p.box(0.12, 0.03, 0.07, 0.65, 0.15, -0.12, C.wood); for (const [x, c] of [[0.62, 0x8a5a3a], [0.69, 0x4a6aa8]] as [number, number][]) p.box(0.05, 0.035, 0.035, x, 0.18, -0.12, c);
-    for (const x of [-0.85, 0.55]) { p.box(0.14, 0.04, 0.05, x, 0.03, zf + 0.1, C.wood); for (let k = 0; k < 4; k++) p.sphere(0.018, x - 0.045 + k * 0.03, 0.08, zf + 0.1, [C.pink, C.butter, 0xd84a3e, C.lav][k], 0, 0.8); }
-    p.box(0.01, 0.2, 0.01, 0.55, 0.11, 0.05, 0x3c4a44); p.box(0.18, 0.06, 0.012, 0.55, 0.3, 0.05, C.white); p.box(0.14, 0.02, 0.014, 0.55, 0.32, 0.05, 0x3f5a4a);
-    // clôture de l'arrière-cour
-    for (let x = 0.45; x <= 0.9; x += 0.09) p.box(0.012, 0.1, 0.012, x, 0.03, -0.8, C.white);
-    p.box(0.48, 0.012, 0.01, 0.67, 0.1, -0.8, C.white);
-    // les voyageurs qui attendent le train : la dame à l'ombrelle, le monsieur en haut-de-forme et sa malle, la nourrice et
-    // l'enfant, le porteur à sa casquette ; le chef de gare au drapeau rouge au bord du quai
-    for (const [x, z, c, r, h] of [[-0.3, -0.08, 0x8a5a8a, Math.PI, 0x4a3426], [-0.1, -0.12, 0x2a2a30, 2.8, 0x1e1e22], [0.12, -0.04, 0x3a5a7a, 3.4, 0xe8e0d0], [0.18, -0.02, 0xd84a3e, 3.0, 0xc8a070], [0.62, -0.04, 0x3a4a6a, -2.4, 0x2a3a5a]] as number[][])
-      figure(p, x, z, c, r, false, h, 'idle', 0.11);
-    p.cyl(0.003, 0.003, 0.08, 4, -0.27, 0.2, -0.08, 0x2a2a2a); p.cone(0.04, 0.025, 8, -0.27, 0.28, -0.08, 0xf2c8d8);
-    p.cyl(0.02, 0.02, 0.022, 8, -0.1, 0.302, -0.12, 0x1e1e22);
-    p.box(0.08, 0.05, 0.05, -0.02, 0.11, -0.13, 0x6a4a2a); p.box(0.082, 0.006, 0.052, -0.02, 0.14, -0.13, 0x3c3c40);
-    figure(p, 0.75, 0.08, 0x1e2a48, -Math.PI / 2, false, 0x1e2a48, 'idle', 0.11); p.box(0.04, 0.03, 0.004, 0.71, 0.21, 0.1, 0xd84a3e);
-    // la grue à eau des locomotives au bout du quai, son bras rangé le long de la voie
-    p.cyl(0.03, 0.035, 0.04, 8, -0.8, 0.11, -0.04, 0x3f6a4a); p.cyl(0.014, 0.016, 0.32, 6, -0.8, 0.15, -0.04, 0x3f6a4a);
-    p.add(new THREE.CylinderGeometry(0.01, 0.01, 0.2, 6).rotateZ(Math.PI / 2), -0.71, 0.45, -0.04, 0x3f6a4a); p.add(new THREE.CylinderGeometry(0.008, 0.012, 0.05, 6), -0.61, 0.41, -0.04, 0x2a2a2a);
-    // le fiacre qui attend dans l'arrière-cour, son cheval et son cocher
-    p.box(0.1, 0.08, 0.14, 0.66, 0.08, -0.6, 0x2c3e3a); p.box(0.11, 0.012, 0.15, 0.66, 0.16, -0.6, 0x1e1e22);
-    for (const z of [-0.65, -0.55]) for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.04, 0.04, 0.008, 8).rotateZ(Math.PI / 2), 0.66 + s * 0.055, 0.07, z, 0x2a2a2e);
-    horse(p, 0.66, -0.42, -Math.PI / 2, 0x2a1e18, 0.03);
-    for (const s of [-1, 1]) p.box(0.006, 0.006, 0.14, 0.66 + s * 0.03, 0.12, -0.47, C.wood);
-    figure(p, 0.66, -0.58, 0x2a2a30, -Math.PI / 2, true, 0x1e1e22, 'idle', 0.11);
-  } else {
-    // bâtiment de verre et de béton, auvent d'acier sur poteaux, écran des départs, distributeur, vélos
-    p.box(1.1, 0.34, 0.44, -0.25, 0.03, -0.6, 0xe6e4de);
-    p.box(1.0, 0.22, 0.012, -0.25, 0.08, -0.375, C.glass, 0, true);
-    for (let k = 0; k < 6; k++) p.box(0.012, 0.22, 0.016, -0.73 + k * 0.19, 0.08, -0.37, 0x5d6878);
-    p.box(1.16, 0.03, 0.5, -0.25, 0.37, -0.6, 0x5d6878);
-    p.box(0.3, 0.06, 0.014, -0.25, 0.3, -0.37, 0x2e3c48); p.box(0.24, 0.02, 0.004, -0.25, 0.32, -0.36, 0x9de0ff, 0, true);
-    for (let i = 0; i < 5; i++) p.cyl(0.012, 0.012, 0.32, 6, -0.8 + i * 0.4, 0.11, -0.05, 0x8a96a2);
-    p.box(1.8, 0.016, 0.36, 0, 0.43, -0.03, 0xdde4ea);
-    p.box(1.8, 0.02, 0.02, 0, 0.42, 0.14, 0xf2c84b);
-    p.box(0.012, 0.16, 0.012, 0.3, 0.27, -0.05, 0x5d6878); p.box(0.2, 0.07, 0.014, 0.3, 0.32, -0.05, 0x2e3c48); p.box(0.16, 0.04, 0.004, 0.3, 0.33, -0.04, 0xffb84a, 0, true);
-    p.box(0.07, 0.16, 0.05, 0.62, 0.11, -0.14, 0xd8553c); p.box(0.04, 0.03, 0.006, 0.62, 0.21, -0.112, 0x9de0ff, 0, true);
-    for (const x of [-0.5, 0.0]) { p.box(0.2, 0.02, 0.05, x, 0.15, -0.14, 0x8a96a2); p.box(0.2, 0.06, 0.012, x, 0.17, -0.165, 0x8a96a2); }
-    for (let k = 0; k < 3; k++) { const x = 0.55 + k * 0.12; for (const d of [-0.04, 0.04]) p.add(new THREE.TorusGeometry(0.03, 0.006, 4, 10).rotateY(Math.PI / 2), x, 0.065, -0.78 + d, 0x3c3c40); p.box(0.006, 0.006, 0.08, x, 0.08, -0.78, [0xd8553c, 0x3c7fd8, 0x4fa860][k]); }
-    // horloge à double cadran pendue sous l'auvent ; panneaux solaires et ventilation sur le toit, jardinières le long du bâtiment
-    p.box(0.006, 0.04, 0.006, -0.2, 0.39, -0.05, 0x5d6878);
-    p.add(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 14).rotateX(Math.PI / 2), -0.2, 0.345, -0.05, 0x2e3c48);
-    for (const s of [-1, 1]) { p.add(new THREE.CylinderGeometry(0.038, 0.038, 0.004, 14).rotateX(Math.PI / 2), -0.2, 0.345, -0.05 + s * 0.016, C.white, 0, true); p.box(0.004, 0.03, 0.004, -0.2, 0.345, -0.05 + s * 0.019, 0x2a2a2a); p.box(0.022, 0.004, 0.004, -0.19, 0.345, -0.05 + s * 0.019, 0x2a2a2a); }
-    solar(p, -0.35, 0.4, -0.66, 5, 0.14, 0.12); hvac(p, 0.15, 0.4, -0.5, 0.12);
-    for (const x of [-0.62, 0.12]) planter(p, x, -0.3, 0.26, 0.06, 0.03);
-    // les voyageurs sur les quais : valises à roulettes, sac à dos, un enfant qui fait signe au train
-    const trav = (x: number, z: number, c: number, r: number, bag: number | null, pose: Pose = 'idle') => {
-      figure(p, x, z, c, r, false, 0x4a3426, pose, 0.1);
-      if (bag !== null) { p.box(0.04, 0.06, 0.025, x + 0.04 * Math.cos(r), 0.11, z - 0.04 * Math.sin(r), bag, r); p.box(0.004, 0.04, 0.004, x + 0.04 * Math.cos(r), 0.17, z - 0.04 * Math.sin(r), 0x3c3c40, r); }
-    };
-    trav(-0.68, 0.0, 0x3a6ab8, 0.2, 0xd84a3e); trav(-0.25, 0.06, 0x2a2a2e, 0, 0x3c3c40); trav(0.12, 0.02, 0xd8786c, 0.4, null);
-    trav(0.45, 0.06, 0x4fa860, -0.3, 0xf2c23a); trav(0.2, 0.08, 0xf2c23a, 0, null, 'cheer');
-    figure(p, -0.45, 0.68, 0x8a5a8a, Math.PI, false, 0xc8a070, 'idle', 0.1); figure(p, 0.62, 0.7, 0x3c3c48, Math.PI + 0.3, false, 0x2a2420, 'idle', 0.1);
-  }
 }
 
 /** Observatoire (1 × 1) : tour blanche à coupole d'argent qui tourne lentement, fente ouverte sur la lunette ; annexe et antenne */
@@ -13186,7 +13099,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'embassy': embassy(p, Math.max(2, age)); break;
     case 'tradepost': tradepostModel(p, extras ? 5 : Math.max(2, age), MAQUETTE_KIT, o.v); break;
     case 'terminal': if (size >= 3) terminalBig(p, Math.max(3, age)); else terminal(p, Math.max(3, age)); break;
-    case 'station': station(p, Math.max(3, age)); break;
+    case 'station': stationModel(p, extras ? 5 : Math.max(3, age), MAQUETTE_KIT, o.v); break;
     case 'lamp': lamp(p, age); break;
     case 'hedge': case 'fence': case 'flowerbed': case 'bench': case 'statue': case 'paving': case 'fountain': case 'pond': case 'coralpool': decorModel(p, kind, age, o.v, o.mask ?? 0, DECOR_KIT); break;
     case 'pier': if (age >= 1) pierModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); else pier(p, age, o); break;
@@ -13248,7 +13161,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'gate': rampartGate(p, age, o.mask ?? 0, DEF_KIT); break;
   }
   // (l'éolienne géante et la mine robotisée ont leurs néons à elles : pas d'enseigne qui flotterait devant la nacelle)
-  if (extras && !(kind === 'mill' && size >= 2) && kind !== 'mine' && kind !== 'oilwell' && kind !== 'lumber' && kind !== 'tradepost' && !(kind === 'harbor' && size === 3) && kind !== 'pier') futureExtras(p, kind, kind === 'forum' && size === 3 ? 2 : size);
+  if (extras && !(kind === 'mill' && size >= 2) && kind !== 'mine' && kind !== 'oilwell' && kind !== 'lumber' && kind !== 'tradepost' && kind !== 'station' && !(kind === 'harbor' && size === 3) && kind !== 'pier') futureExtras(p, kind, kind === 'forum' && size === 3 ? 2 : size);
   if (kind === 'school') schoolSignParts(p, age, own && civ === 'polynesiens');
   setTint(null);
   setSkinSwap(null);
