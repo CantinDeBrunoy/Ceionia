@@ -28,8 +28,8 @@ Ce n'est pas un réglage à part : c'est `World.difficulty === 'sandbox'`. Le mo
 - `World.unlimited` : `rulesOf(difficulty).unlimited ?? réglage « Ressources »` ; la table `DIFFICULTY.sandbox` vaut `unlimited: true`. Tout le code d'économie passe déjà par lui.
 
 **Lancement et âge de départ**
-- `ui.ts` › `showMenu` : la carte du mode `sandbox` contient les boutons `.ageBtn` ; l'âge choisi (`startAge`) est passé à `host.start(map, 'new', seed, difficulty, age)`.
-- `ui.ts` › `chooseDifficulty` : même choix (zone `.pickAges`, visible seulement si le bac à sable est coché) ; rend `{ d, age }`. `Game.newGame(difficulty, age)` écrit `carte|fresh|difficulté|âge` dans `sessionStorage` (clé `AUTOSTART`) avant de recharger la page.
+- `menu.ts` › `showMenu` : la carte du mode `sandbox` contient les boutons `.ageBtn` ; l'âge choisi (`startAge`) est passé à `host.start(map, 'new', seed, difficulty, age)`.
+- `parts.ts` › `chooseDifficulty` : même choix (zone `.pickAges`, visible seulement si le bac à sable est coché) ; rend `{ d, age }`. `Game.newGame(difficulty, age)` écrit `carte|fresh|difficulté|âge` dans `sessionStorage` (clé `AUTOSTART`) avant de recharger la page.
 - `main.ts` › `boot` relit cette clé et appelle `start(…, age)`, puis `new Game(map, mode, seed, difficulty, startAge)`. Le constructeur de `Game` règle `sim.age` (borné aux âges existants) quand `w.sandbox`, seulement pour une partie neuve.
 - `Sim.update` : les fondateurs (quatre habitants à la pose de la place) arrivent à tout âge au bac à sable, pas seulement à la Préhistoire.
 

@@ -62,5 +62,5 @@ Le bac à sable et Facile ne diffèrent que par `unlimited`. Les petits objectif
 
 ## Pour modifier
 - **Régler l'équilibre d'un mode** : changer la valeur dans `DIFFICULTY` ; relancer `npx vitest run tests/difficulty.test.ts` (plusieurs tests fixent des valeurs, ex. 1,25 et les prix) ; mettre à jour les textes de l'accueil (`RAW.points`, `summary`) et la traduction anglaise (`src/i18n/en/menu.ts`).
-- **Ajouter une difficulté** : `Difficulty`, `DIFFICULTIES`, entrée dans `DIFFICULTY`, `RAW` (`name`, `icon`, `tagline`, `points`, `summary`), traduction, carte d'accueil dans `ui.ts` (boucle sur `DIFFICULTIES`), `readDifficulty` si ancien format.
+- **Ajouter une difficulté** : `Difficulty`, `DIFFICULTIES`, entrée dans `DIFFICULTY`, `RAW` (`name`, `icon`, `tagline`, `points`, `summary`), traduction, carte d'accueil dans `menu.ts` (boucle sur `DIFFICULTIES`), `readDifficulty` si ancien format.
 - **Faire dépendre un nouveau système de la difficulté** : ajouter un champ dans `DifficultyRules` et le lire par `rulesOf(this.world.difficulty)`, jamais par un test sur le nom du mode.

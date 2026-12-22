@@ -688,7 +688,7 @@ body.under #selCard, body.photo #selCard { display: none; }
 #menu ~ .overlay > .modal button:hover { background: #fff; color: #1b2540; }
 #menu ~ .overlay > .modal button.active, #menu ~ .overlay > .modal button[data-r="1"] { border-color: transparent; background: linear-gradient(180deg, #4a87f3, #2a63dc); color: #fff; box-shadow: 0 6px 16px rgba(42, 99, 220, 0.35); }
 #menu ~ .overlay > .modal button.active:hover, #menu ~ .overlay > .modal button[data-r="1"]:hover { background: linear-gradient(180deg, #3f7ef0, #1f58cf); }
-/* les fenêtres peintes de l'accueil (options, âge de départ, confirmation ; menuPop dans ui.ts) : fond crème bordé d'or,
+/* les fenêtres peintes de l'accueil (options, âge de départ, confirmation ; menuPop dans ui/menu.ts) : fond crème bordé d'or,
    petites montagnes posées sur le bord du haut, paysage en bas (montagnes lointaines derrière la prairie), pilules crème
    et dorées ; les images sont dans public/menu/popup/ */
 #ui > .overlay > .cePop { --pInk: #262a48; --pInk2: #4f5470; position: relative; overflow: visible; max-height: none; margin: 56px auto 12px; padding: 22px 26px 0; border-radius: 30px; border: 2px solid #fff7e8; background: linear-gradient(180deg, #fcf6ee 0%, #f8ecdf 55%, #f4e3d2 100%); backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--pInk); box-shadow: 0 0 0 1.5px rgba(238, 190, 112, 0.75), 0 0 34px rgba(255, 196, 110, 0.5), 0 30px 70px rgba(40, 30, 70, 0.32); }
@@ -752,7 +752,7 @@ body.under #selCard, body.photo #selCard { display: none; }
 .agePick .ageBtn[aria-pressed="true"] .popIc { filter: brightness(0) opacity(0.78); }
 /* « Votre peuple » : deux grandes cartes illustrées (l'habitant en pied, ciel libre en haut pour le nom et sa phrase), à la
    hauteur de l'écran pour tenir en 1280 × 720 ; survol : la carte se lève et s'éclaire, choix : cadre d'or et coche, clavier :
-   anneau bleu (pickPeople dans ui.ts) */
+   anneau bleu (pickPeople dans ui/menu.ts) */
 #ui > .overlay > .cePop.civPick { width: min(760px, 100%); max-width: none; padding-bottom: 76px; text-align: center; }
 .civPick .civCards { display: flex; justify-content: center; gap: 24px; margin: 16px 0 18px; }
 #ui > .overlay > .cePop .civCard { position: relative; display: block; flex: none; height: min(440px, calc(100vh - 372px)); min-height: 250px; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; border-radius: 26px; border: 3px solid rgba(255, 255, 255, 0.95); background: #e8dcc8; box-shadow: 0 8px 22px rgba(80, 55, 30, 0.22); transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s, filter 0.18s; filter: saturate(0.82) brightness(0.97); }
