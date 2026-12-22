@@ -50,6 +50,7 @@ Ce qu'un joueur neuf télécharge avant de jouer (chantier du 10 déc. 2026, ava
 ### Le cache du navigateur
 `public/_headers` donne les règles de cache du site (Cloudflare les lit, itch.io non, qui a les siennes) :
 - `/assets/*` (le code) : gardé un an sans rien redemander. Le nom du fichier change à chaque version.
+- un fichier absent : une 404 `no-store`, donnée par le Worker (`missing`, `worker/index.ts`). **Ne pas remettre `not_found_handling` à `single-page-application`** : l'accueil, servi à la place du fichier absent, serait gardé un an sous le nom d'un fichier de code, et le jeu ne s'ouvrirait plus chez ce joueur (une 404 des fichiers statiques aussi, vérifié avec `wrangler dev` le 23 déc. 2026). Le cas arrive juste après une mise en ligne, quand un serveur a encore l'ancienne version.
 - les modèles, sons, images, films et polices : une heure sans rien redemander, puis un jour en montrant l'ancien pendant que le navigateur vérifie. Leur nom ne change pas : une image refaite peut mettre jusqu'à un jour à paraître chez un joueur qui revient. Pour la montrer tout de suite, lui donner un nouveau nom.
 - `index.html` n'a pas de règle : Cloudflare le fait revérifier à chaque visite, une nouvelle version se voit donc tout de suite.
 - Un nouveau dossier sous `public/` : ajouter sa ligne.

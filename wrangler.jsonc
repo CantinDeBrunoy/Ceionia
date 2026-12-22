@@ -1,15 +1,15 @@
 {
   "$schema": "https://unpkg.com/wrangler@4.147.0/config-schema.json",
   // Le build Vite du jeu, servi tel quel par Cloudflare Workers : https://ceionia.cantin-roquier.workers.dev
-  // Un petit Worker (worker/index.ts) ne répond qu'à la mesure d'audience (/api/ping) et au back-office (/bo) :
-  // tout le reste va droit aux fichiers statiques, sans passer par lui (voir docs/mesure-audience.md)
+  // Un petit Worker (worker/index.ts) ne répond qu'à la mesure d'audience (/api/ping), au back-office (/bo) et aux
+  // adresses sans fichier (une 404 jamais gardée, voir `missing`) : tout le reste va droit aux fichiers statiques, sans
+  // passer par lui (voir docs/mesure-audience.md)
   "name": "ceionia",
   "main": "worker/index.ts",
   "compatibility_date": "2026-10-01",
   "assets": {
     "directory": "./dist",
-    "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
+    "not_found_handling": "none",
     "run_worker_first": ["/api/*", "/bo", "/bo/*"]
   },
   // La base D1 de la mesure d'audience (créée le 26 nov. 2026, région Europe de l'Ouest ; voir docs/mesure-audience.md)

@@ -78,8 +78,9 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
 
 ## Côté serveur
 - `wrangler.jsonc` : `main: worker/index.ts`, et `assets.run_worker_first: ["/api/*", "/bo", "/bo/*"]`. Seules ces adresses
-  passent par le Worker. Tout le reste (le jeu) est servi directement par les fichiers statiques, avec
-  `not_found_handling: single-page-application` : le jeu ne ralentit pas et ne coûte pas d'appel au Worker.
+  passent par le Worker, et celles qui n'ont pas de fichier (`not_found_handling: none`, puis `missing` : une 404 jamais gardée,
+  ou le retour au jeu pour une page). Tout le reste (le jeu) est servi directement par les fichiers statiques : il ne ralentit
+  pas et ne coûte pas d'appel au Worker.
 - **Sans base** : tant que `d1_databases` n'est pas déclaré au premier niveau de `wrangler.jsonc`, le Worker accepte les
   signaux et les ignore (204), et `/bo` le dit. Le déploiement automatique marche donc avant la création de la base.
 - `recordPing` : un `SELECT` sur la partie, puis une transaction (`batch`) de trois `INSERT … ON CONFLICT` : le joueur, la

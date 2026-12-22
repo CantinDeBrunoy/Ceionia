@@ -1,6 +1,7 @@
 /**
  * Le Worker de Ceionia : la mesure d'audience (`POST /api/ping`) et son back-office (`/bo`). Tout le reste est servi par
- * les fichiers statiques de `dist` sans passer par ce code (`assets.run_worker_first` de wrangler.jsonc). Sans base D1
+ * les fichiers statiques de `dist` sans passer par ce code (`assets.run_worker_first` de wrangler.jsonc), sauf une adresse
+ * sans fichier (`assets.not_found_handling: none`), qui arrive ici (`missing`). Sans base D1
  * branchée, les signaux sont acceptés et ignorés, et `/bo` le dit : le jeu se déploie avant la base.
  * Voir docs/mesure-audience.md
  */
@@ -14,7 +15,6 @@ import type { D1Database, RateLimit } from './d1';
 export interface Env {
   /** la base (absente tant qu'elle n'est pas créée et déclarée dans wrangler.jsonc) */
   DB?: D1Database;
-  ASSETS?: { fetch(req: Request): Promise<Response> };
   /** l'application OAuth GitHub du back-office (secrets Wrangler) */
   GITHUB_CLIENT_ID?: string;
   GITHUB_CLIENT_SECRET?: string;
@@ -38,7 +38,8 @@ export interface Env {
 }
 
 /** le relevé des vues d'itch.io, juste après minuit UTC (wrangler.jsonc) ; l'autre tâche de la nuit est l'effacement */
-export const ITCH_CRON = '5 0 * * *';
+// (pas exportée : `wrangler dev` refuse de démarrer quand le fichier du Worker exporte un texte)
+const ITCH_CRON = '5 0 * * *';
 
 /** Relève le total des vues de la page itch.io et le garde ; faux si l'API ne répond pas ou ne connaît pas le jeu */
 export async function itchSnapshot(db: D1Database, key: string, now: number, get: (url: string, init: RequestInit) => Promise<Response> = (u, i) => fetch(u, i)): Promise<boolean> {
@@ -314,13 +315,23 @@ export async function backOffice(req: Request, env: Env, now = nowSec()): Promis
   }
 }
 
+/**
+ * Une adresse sans fichier. Jamais gardée par le navigateur : juste après une mise en ligne, un serveur de Cloudflare encore
+ * sur l'ancienne version ne connaît pas les nouveaux fichiers de code, et la règle « un an » de `public/_headers`
+ * retiendrait son erreur (elle vaut aussi pour l'accueil servi à la place, ou pour une 404 des fichiers statiques). Un
+ * joueur qui se trompe d'adresse est ramené au jeu
+ */
+export function missing(req: Request): Response {
+  const page = req.method === 'GET' && (req.headers.get('sec-fetch-mode') === 'navigate' || (req.headers.get('accept') ?? '').includes('text/html'));
+  return page ? empty(302, { location: '/', 'cache-control': 'no-store' }) : empty(404, { 'cache-control': 'no-store' });
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname === '/api/ping') return ping(req, env);
     if (url.pathname === '/bo' || url.pathname.startsWith('/bo/')) return backOffice(req, env);
-    // (ne devrait pas arriver : seules ces adresses passent par le Worker)
-    return env.ASSETS ? env.ASSETS.fetch(req) : empty(404);
+    return missing(req);
   },
   /** les tâches planifiées de chaque nuit : le relevé des vues d'itch.io (`ITCH_CRON`), et l'effacement de ce qui a plus de 13 mois */
   async scheduled(event: { cron?: string }, env: Env): Promise<void> {
