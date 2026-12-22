@@ -156,7 +156,7 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
       <div class="mPlay"><button class="mResume" hidden>${playIcon()}<span>${tr('Continuer')}</span></button><button class="mGo">${playIcon()}<span>${tr('Nouvelle partie')}</span>${CIV_OPEN && mahinaIsNew() ? newTag() : ''}</button></div>
       <p class="mSave" hidden></p>
       ${suggestIndonesianHere() ? ID_HINT : ''}
-      ${host.graphics.soft ? `<p class="mIdHint mSoft"><span>${tr('Votre navigateur n’utilise pas la carte graphique : le jeu va ramer. Activez « l’accélération matérielle » (ou « graphique ») dans ses paramètres, puis relancez-le.')}</span></p>` : ''}
+      ${host.graphics.soft ? `<p class="mSoft"><span>${tr('Votre navigateur n’utilise pas la carte graphique : le jeu va ramer. Activez « l’accélération matérielle » (ou « graphique ») dans ses paramètres, puis relancez-le.')}</span></p>` : ''}
     </div>
     <button class="mPrivacy" type="button">${tr('Confidentialité')}</button>
     <input type="file" id="mFile" accept="application/json,.json" style="display:none">`;

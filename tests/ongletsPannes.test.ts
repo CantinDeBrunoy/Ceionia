@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { saveSlot, loadSlot, claimSlot, slotTaken, isTabKey, setGuided, SaveData } from '../src/save/save';
 import { LoopGuard, STUCK, errorText } from '../src/core/loopGuard';
@@ -79,5 +80,14 @@ describe('la sorte de puce graphique', () => {
     expect(chip('ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe('weak');
     expect(chip('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe('strong');
     expect(softGpu('')).toBe(false);
+  });
+});
+
+describe('l’accueil sans carte graphique', () => {
+  it('l’avertissement n’a pas la classe de la proposition de l’indonésien (le menu y cherche ses deux boutons)', () => {
+    const menu = readFileSync('src/ui/menu.ts', 'utf8');
+    expect(menu.match(/class="[^"]*\bmSoft\b[^"]*"/g)).toEqual(['class="mSoft"']);
+    // la seule balise de la proposition est celle qui porte les boutons
+    expect(menu.match(/class="[^"]*\bmIdHint\b[^"]*"/g)).toHaveLength(1);
   });
 });
