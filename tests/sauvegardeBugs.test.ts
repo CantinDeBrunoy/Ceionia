@@ -110,7 +110,7 @@ describe('sauvegarde illisible', () => {
     expect(o.error).toBeTruthy();
     expect(asideSlot(3)).toBe('{"v":1,"map":3,"world":');
     // la sauvegarde automatique de la partie neuve ne l'écrase pas
-    saveSlot({ v: 1, map: 3, seed: 1, world: { n: 192, heights: [] }, age: 0, pop: 0, seasonT: 0, hour: 9, settings: {} as never, savedAt: 1 });
+    saveSlot({ v: 1, map: 3, seed: 1, world: { n: 192, heights: new Array(193 * 193).fill(0) }, age: 0, pop: 0, seasonT: 0, hour: 9, settings: {} as never, savedAt: 1 });
     expect(asideSlot(3)).toBe('{"v":1,"map":3,"world":');
   });
 
@@ -128,7 +128,7 @@ describe('sauvegarde illisible', () => {
   });
 
   it('une sauvegarde lisible se charge sans rien mettre de côté', () => {
-    const d = { v: 1, map: 3, seed: 1, world: { n: 192, heights: [] }, age: 0, pop: 0, seasonT: 0, hour: 9, settings: {}, savedAt: 1 };
+    const d = { v: 1, map: 3, seed: 1, world: { n: 192, heights: new Array(193 * 193).fill(0) }, age: 0, pop: 0, seasonT: 0, hour: 9, settings: {}, savedAt: 1 };
     store.set('village-lowpoly:v1:slot:3', JSON.stringify(d));
     expect(openSlot(3).save?.seed).toBe(1);
     expect(asideSlot(3)).toBeNull();

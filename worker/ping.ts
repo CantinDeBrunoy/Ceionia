@@ -72,6 +72,10 @@ export interface Ping {
   lent?: number;
   /** le réglage des graphismes ; `light` : « Auto » passé de lui-même en mode léger */
   gfx?: (typeof GFX)[number];
+  /** la sorte de puce graphique (`chipOf` de src/render/gpu.ts) : sans carte graphique, modeste, solide ; absente avant la version 0.1.10 */
+  puce?: (typeof CHIPS)[number];
+  /** le message d'une erreur du jeu, court ; le signal part tout de suite, une fois par erreur différente */
+  err?: string;
 }
 
 /** Le signal de visite : la page vient de s'ouvrir, avant le chargement et sans partie (joueur, langue, version, site d'où il vient) */
@@ -83,8 +87,8 @@ export interface Visit {
   f?: string;
 }
 
-/** taille maximale d'un signal, en octets (600 avant la version 0.0.16, qui ajoute le village et les expéditions) */
-export const MAX_BODY = 1000;
+/** taille maximale d'un signal, en octets (600 avant la version 0.0.16 : le village et les expéditions ; 1 000 avant la 0.1.10 : l'erreur) */
+export const MAX_BODY = 1300;
 /** secondes créditées au plus par signal (un signal par minute, un peu de marge pour un onglet lent) */
 export const MAX_SECONDS = 120;
 
@@ -147,6 +151,14 @@ export function cleanExp(v: unknown): Record<string, number[]> | null {
     if (++n >= EXP_MAX) break;
   }
   return n ? out : null;
+}
+/** les sortes de puce graphique, et la longueur du message d'une erreur (`ERR_CHARS` de src/audience.ts) */
+export const CHIPS = ['soft', 'weak', 'strong'] as const;
+export const ERR_CHARS = 120;
+/** Le message d'une erreur lu d'un signal, sur une ligne et sans chevron ; vide s'il est illisible */
+export function cleanErr(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  return [...v.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, ERR_CHARS).join('').trim();
 }
 const count = (v: unknown, max: number) => v === undefined || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max);
 /** images par seconde gardées au plus, et réglages des graphismes */
@@ -214,6 +226,10 @@ export function parsePing(text: string): Ping | Visit | string {
   // (la fluidité : illisible, laissée de côté)
   if (Number.isInteger(o.ips) && o.ips > 0 && o.ips <= FPS_MAX && Number.isInteger(o.lent) && o.lent >= 0 && o.lent <= 100) { ping.ips = o.ips; ping.lent = o.lent; }
   if (oneOf(GFX, o.gfx)) ping.gfx = o.gfx;
+  // (la puce et l'erreur : illisibles, laissées de côté)
+  if (oneOf(CHIPS, o.puce)) ping.puce = o.puce;
+  const err = cleanErr(o.err);
+  if (err) ping.err = err;
   return ping;
 }
 

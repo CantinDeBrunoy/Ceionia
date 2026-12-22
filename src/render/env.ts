@@ -193,6 +193,12 @@ export class Environment {
     sh.map = null;
   }
 
+  /**
+   * Des ombres ou pas (dernier palier des graphismes). Par leur force, pas par `shadowMap.enabled` : celui-ci referait
+   * compiler tous les shaders, un arrêt de plusieurs secondes sur la machine qui en a le moins besoin
+   */
+  setShadows(on: boolean) { this.sun.shadow.intensity = on ? 1 : 0; }
+
   update(dt: number, time: GameTime, s: SeasonState, focus: THREE.Vector3, gameDt: number, camDist = 60) {
     this.time += dt;
     // ---- météo

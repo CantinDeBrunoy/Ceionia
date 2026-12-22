@@ -5,7 +5,7 @@
  */
 import type { D1Database } from './d1';
 import { TEXTS, type Lang } from './boText';
-import { AGE_NAMES, parisDay, parisMidnight, TUTO_STEPS } from './ping';
+import { AGE_NAMES, CHIPS, parisDay, parisMidnight, TUTO_STEPS } from './ping';
 
 export interface PlayerRow {
   id: string;
@@ -68,6 +68,11 @@ export interface SessionRow {
   fps: number | null;
   fps_slow: number | null;
   gfx: string | null;
+  /** la sorte de puce graphique (`CHIPS`) ; null avant 0.1.10 */
+  chip: string | null;
+  /** erreurs du jeu pendant la partie, et le message de la dernière */
+  errors: number;
+  error: string | null;
 }
 export interface DayRow { day: string; players: number; seconds: number }
 
@@ -140,6 +145,10 @@ export interface Report {
    * lente à la plus fluide) : joueurs différents, parties, temps de jeu, et parties passées d'elles-mêmes en mode léger
    */
   fps: { players: number; sessions: number; seconds: number; light: number }[];
+  /** Par sorte de puce graphique (`CHIPS`, dans cet ordre), depuis la 0.1.10 : joueurs, parties, temps de jeu, images par seconde en moyenne (null : pas mesurées) */
+  chips: { chip: string; players: number; sessions: number; seconds: number; fps: number | null }[];
+  /** Les erreurs du jeu, par message (la dernière de chaque partie), les dix qui touchent le plus de joueurs */
+  errors: { error: string; players: number; sessions: number; version: string; last: number }[];
   /** joueurs par tranche de temps de jeu total (`BANDS`), hors ceux sans une minute de jeu (`players.idle`) */
   bands: number[];
   /**
@@ -217,7 +226,7 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
   // (sept jours de calendrier, aujourd'hui compris ; une heure de jeu en plus ou en moins au changement d'heure : sans effet)
   const week = midnight - 6 * 86400, first = dayBefore(today, 29);
   const itchFirst = dayBefore(utcDay(now), 29);
-  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd, src, fun, tk, ts, gd, bl, nm, bd, cv, co, fr, iv, ip] = await db.batch([
+  const [p, s, mp, ms, ages, days, list, ageTime, fp, fs, fd, src, fun, tk, ts, gd, bl, nm, bd, cv, co, fr, iv, ip, ch, er] = await db.batch([
     db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(last_at >= ?1), 0) AS today, COALESCE(SUM(last_at >= ?2), 0) AS week,
       COALESCE(SUM(seconds), 0) AS secs, COALESCE(SUM(seconds = 0), 0) AS idle FROM players`).bind(midnight, week),
     db.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(started_at >= ?1), 0) AS today, COALESCE(SUM(seconds), 0) AS secs FROM sessions').bind(midnight),
@@ -236,7 +245,7 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
       (SELECT GROUP_CONCAT(s.started_at) FROM sessions s WHERE s.player = p.id) AS starts
       FROM players p WHERE id = ?1`).bind(focus),
     db.prepare(`SELECT started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source, tuto, cond_met, cond_total, guided, cond_missing,
-      pop, buildings, wood, stone, pop_start, buildings_start, expeditions, civ, country, fps, fps_slow, gfx FROM sessions WHERE player = ?1
+      pop, buildings, wood, stone, pop_start, buildings_start, expeditions, civ, country, fps, fps_slow, gfx, chip, errors, error FROM sessions WHERE player = ?1
       ORDER BY started_at DESC LIMIT ?2`).bind(focus, PAGE),
     db.prepare(`SELECT d.player, d.seconds, p.isle FROM days d LEFT JOIN players p ON p.id = d.player WHERE d.day = ?1
       ORDER BY d.seconds DESC, d.player`).bind(day),
@@ -266,6 +275,10 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
     db.prepare('SELECT day, views FROM itch_views WHERE day >= ?1').bind(itchFirst),
     db.prepare(`SELECT date(first_at, 'unixepoch') AS day, COUNT(*) AS players FROM players WHERE source = 'itch' AND first_at >= ?1 GROUP BY 1`)
       .bind(Date.parse(`${itchFirst}T00:00:00Z`) / 1000),
+    db.prepare(`SELECT chip, COUNT(DISTINCT player) AS players, COUNT(*) AS sessions, COALESCE(SUM(seconds), 0) AS seconds, AVG(fps) AS fps FROM sessions WHERE chip IS NOT NULL GROUP BY chip`),
+    // (la version : celle de la partie la plus récente, SQLite la prend sur la ligne du MAX)
+    db.prepare(`SELECT error, COUNT(DISTINCT player) AS players, COUNT(*) AS sessions, version, MAX(last_at) AS last FROM sessions
+      WHERE error IS NOT NULL GROUP BY error ORDER BY players DESC, last DESC LIMIT 10`),
   ]);
   const one = <T>(r: { results: unknown[] }) => r.results[0] as T;
   const P = one<{ total: number; today: number; week: number; secs: number; idle: number }>(p);
@@ -327,6 +340,8 @@ export async function loadReport(db: D1Database, now: number, page = 0, focus = 
       const x = (fr.results as ({ band: number } & Report['fps'][number])[]).find((y) => y.band === i);
       return { players: x?.players ?? 0, sessions: x?.sessions ?? 0, seconds: x?.seconds ?? 0, light: x?.light ?? 0 };
     }),
+    chips: CHIPS.map((chip) => (ch.results as Report['chips']).find((x) => x.chip === chip) ?? { chip, players: 0, sessions: 0, seconds: 0, fps: null }),
+    errors: er.results as Report['errors'],
     bands: [...BANDS, 0].map((_, i) => one<Record<string, number>>(bd)[`b${i}`]),
     itch: itchDays(itchFirst, iv.results as { day: string; views: number | null }[], ip.results as { day: string; players: number }[]),
   };

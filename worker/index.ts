@@ -91,12 +91,13 @@ export async function recordPing(db: D1Database, ping: Ping, now: number, source
     // (le tutoriel : le dernier état reçu, et l'étape la plus loin atteinte ; les conditions de l'âge : les dernières reçues.
     // Un signal qui ne les porte pas, d'un build d'avant, garde les anciennes)
     // (la fluidité : la moyenne des signaux qui la portent ; le réglage des graphismes : le dernier)
+    // (la puce : la dernière reçue ; les erreurs : leur nombre, et le message de la dernière)
     // (la partie guidée : marquée dès qu'un de ses signaux le dit)
     // (le village : le dernier reçu, et celui du premier signal qui le portait ; les expéditions : les comptes reçus remplacent les leurs, les autres missions gardent
     // les anciens, `json_patch`)
     db.prepare(`INSERT INTO sessions (id, player, started_at, last_at, seconds, start_age, max_age, mode, difficulty, launch, version, isle, source, tuto, tuto_rank, cond_met, cond_total, guided, cond_missing,
-      pop, buildings, wood, stone, expeditions, pop_start, buildings_start, civ, country, fps, fps_slow, fps_n, gfx)
-      VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?18, ?19, ?23, ?24, ?25, ?26, ?27, ?28)
+      pop, buildings, wood, stone, expeditions, pop_start, buildings_start, civ, country, fps, fps_slow, fps_n, gfx, chip, errors, error)
+      VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?18, ?19, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31)
       ON CONFLICT (id) DO UPDATE SET last_at = excluded.last_at, seconds = seconds + excluded.seconds, max_age = MAX(max_age, excluded.max_age), mode = excluded.mode,
       isle = COALESCE(excluded.isle, isle), source = COALESCE(source, excluded.source), tuto = COALESCE(excluded.tuto, tuto),
       tuto_rank = MAX(COALESCE(tuto_rank, excluded.tuto_rank), COALESCE(excluded.tuto_rank, tuto_rank)),
@@ -106,11 +107,12 @@ export async function recordPing(db: D1Database, ping: Ping, now: number, source
       pop_start = COALESCE(pop_start, excluded.pop_start), buildings_start = COALESCE(buildings_start, excluded.buildings_start),
       fps = CASE WHEN excluded.fps IS NULL THEN fps ELSE (COALESCE(fps, 0) * fps_n + excluded.fps) / (fps_n + 1) END,
       fps_slow = CASE WHEN excluded.fps IS NULL THEN fps_slow ELSE (COALESCE(fps_slow, 0) * fps_n + excluded.fps_slow) / (fps_n + 1) END,
-      fps_n = fps_n + excluded.fps_n, gfx = COALESCE(excluded.gfx, gfx),
+      fps_n = fps_n + excluded.fps_n, gfx = COALESCE(excluded.gfx, gfx), chip = COALESCE(excluded.chip, chip),
+      errors = errors + excluded.errors, error = COALESCE(excluded.error, error),
       expeditions = CASE WHEN excluded.expeditions IS NULL THEN expeditions ELSE json_patch(COALESCE(expeditions, '{}'), excluded.expeditions) END`)
       .bind(ping.s, ping.p, now, sec, ping.a, ping.m, ping.d, ping.r ?? null, ping.b, ping.n ?? null, source, ping.u ?? null, tutoRank(ping.u), ping.c ?? null, ping.q ?? null, ping.g ? 1 : 0, ping.x ? JSON.stringify(ping.x) : null,
         ping.hab ?? null, ping.bat ?? null, ping.bois ?? null, ping.pierre ?? null, ping.exp ? JSON.stringify(ping.exp) : null, ping.v ?? null, country,
-        ping.ips ?? null, ping.lent ?? null, ping.ips ? 1 : 0, ping.gfx ?? null),
+        ping.ips ?? null, ping.lent ?? null, ping.ips ? 1 : 0, ping.gfx ?? null, ping.puce ?? null, ping.err ? 1 : 0, ping.err ?? null),
     db.prepare('INSERT INTO days (day, player, seconds) VALUES (?1, ?2, ?3) ON CONFLICT (day, player) DO UPDATE SET seconds = seconds + excluded.seconds')
       .bind(parisDay(now), ping.p, sec),
     // (le temps passé dans chaque âge, hors bac à sable : la répartition par âge du rapport)

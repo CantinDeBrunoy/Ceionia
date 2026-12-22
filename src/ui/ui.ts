@@ -91,7 +91,9 @@ export interface UIHost {
   audio: AudioEngine;
   cam: CameraRig;
   applySettings(): void;
-  saveNow(): void;
+  /** false : la partie n'a pas été écrite (navigateur qui refuse, ou partie prise par un autre onglet : `stopped`) */
+  saveNow(): boolean;
+  readonly stopped: boolean;
   exportSave(): void;
   importFile(f: File): void;
   newGame(difficulty: Difficulty, age?: number, guide?: Guide | null, civ?: Civ): void;
@@ -555,19 +557,19 @@ const qualitySay = (qual: Quality, light: boolean) => (qual === 'auto' && light
   : qual === 'auto' ? tr('S’ajuste tout seul : part du plus beau, baisse par paliers si le jeu saccade, et remonte quand tout redevient fluide.')
   : qual === 'high' ? tr('Tout au plus beau, avec le halo lumineux des lampes et des feux la nuit. Pour un ordinateur solide.')
   : qual === 'medium' ? tr('Sans halo de nuit. Ombres, détails au loin et particules un peu allégés.')
-  : tr('Le mode léger : sans halo ni brume, moins d’herbe et de bêtes, ombres et détails au loin réduits. Pour un petit ordinateur ou un portable sur batterie.'));
+  : tr('Le mode léger : sans halo ni brume, moins d’herbe et de bêtes, ombres et détails au loin réduits. Il s’allège encore si le jeu saccade. Pour un petit ordinateur ou un portable sur batterie.'));
 
 /** Le niveau de qualité choisi, en clair : une phrase, puis ce qu'il donne aspect par aspect (relu des réglages appliqués) */
 function qualityInfo(qual: Quality, g: UIHost['gfxShown']) {
   const p = g.p, pc = (x: number) => pctText(Math.round(Math.min(1, x) * 100));
   const say = qual === 'auto' && !g.light
     ? `${qualitySay(qual, false)} ${g.level ? tr('En ce moment : palier {n} sur {max}, l’image est allégée.', { n: g.level, max: g.max }) : tr('En ce moment : rien n’est allégé.')}`
-    : qualitySay(qual, g.light);
+    : `${qualitySay(qual, g.light)}${qual === 'low' && g.level ? ` ${tr('En ce moment : palier {n} sur {max}, l’image est allégée.', { n: g.level, max: g.max })}` : ''}`;
   const yes = (on: boolean) => `<b class="${on ? 'on' : 'off'}">${tr(on ? 'Oui' : 'Non')}</b>`;
   const items: [string, string][] = [
     [tr('Halo de nuit'), yes(g.glow)],
     [tr('Brume'), yes(p.mist)],
-    [tr('Ombres'), `<b>${tr(p.shadowSize >= 2048 ? 'Fines' : p.shadowSize >= 1536 ? 'Moyennes' : 'Grossières')}</b>`],
+    [tr('Ombres'), `<b>${tr(!p.shadows ? 'Aucune' : p.shadowSize >= 2048 ? 'Fines' : p.shadowSize >= 1536 ? 'Moyennes' : 'Grossières')}</b>`],
     [tr('Bêtes et habitants animés'), `<b>${tr('{p} de la distance', { p: pc(p.faunaDetail) })}</b>`],
     [tr('Arbres détaillés'), `<b>${tr('{p} de la distance', { p: pc(p.vegLod / 48) })}</b>`],
     [tr('Herbe et fleurs'), `<b>${pc(p.grass)}</b>`],
@@ -2642,6 +2644,14 @@ export class UI {
   /** Une annonce discrète : seulement dans la cloche */
   info(msg: string) { this.toast(msg, undefined, 'info'); }
 
+  /** « Sauvegarder » : vrai si la partie est écrite ; sinon le dit, et propose de la garder dans un fichier */
+  private saveAsked(): boolean {
+    const h = this.host;
+    if (h.saveNow()) return true;
+    if (!h.stopped) void confirmBox(this.root, tr('La sauvegarde a échoué : le navigateur refuse d’écrire. Gardez votre partie dans un fichier, pour ne rien perdre.'), tr('Garder dans un fichier')).then((ok) => { if (ok) h.exportSave(); });
+    return false;
+  }
+
   /** Un message ou une bannière est-il à l'écran ? (les aides et conseils se taisent alors) */
   popupShowing() { return this.notifs.showing || this.banners.showing(); }
 
@@ -4141,7 +4151,8 @@ export class UI {
     // sous les onglets : sauvegarder (le bouton le dit lui-même : la fenêtre ouverte retient les messages), ou
     // sauvegarder et revenir au menu principal (`toMenu` sauvegarde avant de recharger la page)
     q('#gSave2').onclick = () => {
-      h.saveNow(); h.audio.sfxClick();
+      h.audio.sfxClick();
+      if (!this.saveAsked()) return;
       const b = q('#gSave2');
       b.classList.add('done'); $('span', b).textContent = tr('Partie sauvegardée');
       window.setTimeout(() => { b.classList.remove('done'); $('span', b).textContent = tr('Sauvegarder'); }, 2000);
@@ -4317,11 +4328,11 @@ export class UI {
     rng('#sAmb', (v) => (a.ambVol = v));
     q('#mMusic').onclick = () => { a.muteMusic = !a.muteMusic; a.musicChosen = true; q('#mMusic').innerHTML = ic(a.muteMusic ? 'mute' : 'volume', 18); q('#mMusic').classList.toggle('active', a.muteMusic); h.applySettings(); };
     q('#mSfx').onclick = () => { a.muteSfx = !a.muteSfx; a.sfxChosen = true; q('#mSfx').innerHTML = ic(a.muteSfx ? 'mute' : 'volume', 18); q('#mSfx').classList.toggle('active', a.muteSfx); h.applySettings(); };
-    q('#gSave').onclick = () => { h.saveNow(); this.info('Partie sauvegardée'); };
+    q('#gSave').onclick = () => { if (this.saveAsked()) this.info('Partie sauvegardée'); };
     q('#gExport').onclick = () => h.exportSave();
     const fi = q<HTMLInputElement>('#fImport');
     q('#gImport').onclick = () => fi.click();
-    fi.onchange = () => { if (fi.files?.[0]) h.importFile(fi.files[0]); };
+    fi.onchange = () => { const x = fi.files?.[0]; if (x) h.importFile(x); fi.value = ''; };
     q('#gNew').onclick = async () => {
       const r = await chooseDifficulty(this.root, { current: h.world.difficulty, age: h.world.sandbox ? h.sim.age : 0, civ: h.world.civ, note: DIFF_TEXT.restartNote, ok: DIFF_TEXT.restart });
       if (!r) return;
@@ -4341,7 +4352,8 @@ export interface MenuHost {
   /** le volume de la musique (0 à 1) et sa coupure, réglés depuis les options de l'accueil (même réglage qu'en jeu) */
   music: { vol: number; muted: boolean; setVol(v: number): void; setMuted(on: boolean): void };
   /** le réglage des graphismes de cet ordinateur (le même qu'en jeu) ; `light` : « Auto » est passé de lui-même en mode léger */
-  graphics: { quality: Quality; light: boolean; set(q: Quality): void };
+  /** `soft` : le navigateur dessine sans carte graphique (`softGpu`), l'accueil le dit */
+  graphics: { quality: Quality; light: boolean; soft: boolean; set(q: Quality): void };
 }
 
 export function drawPreview(canvas: HTMLCanvasElement, heights: ArrayLike<number>) {
@@ -4379,7 +4391,7 @@ export function drawPreview(canvas: HTMLCanvasElement, heights: ArrayLike<number
  */
 const privacyCard = (home = false) => `<section class="credCard">
       <h4>${ic('heart', 18, 2)}${tr('Statistiques anonymes')}</h4>
-      <p>${tr('Pour savoir combien de personnes jouent, combien de temps et jusqu’à quel âge elles vont, le jeu envoie à son serveur un signal à l’ouverture de la page, puis, pendant une partie, un petit signal par minute de jeu : un numéro tiré au hasard, l’âge du village, le mode, la difficulté, la langue, la version du jeu, le nom de votre île, le peuple joué, l’étape du tutoriel, les conditions de l’âge suivant déjà remplies et celles qui manquent encore, la taille du village (habitants, bâtiments, bois et pierre en réserve), le compte de vos expéditions (lancées, réussies, ratées ou perdues) et la fluidité du jeu (images par seconde et réglage des graphismes). Jamais votre nom, ni d’empreinte du navigateur. Votre adresse IP sert un instant à bloquer les abus, elle n’est jamais enregistrée : le serveur n’en garde que le pays. Le numéro change au bout de 13 mois, et les chiffres de plus de 13 mois sont effacés. Ils servent seulement à améliorer le jeu. Les polices viennent aussi du serveur du jeu.')}</p>
+      <p>${tr('Pour savoir combien de personnes jouent, combien de temps et jusqu’à quel âge elles vont, le jeu envoie à son serveur un signal à l’ouverture de la page, puis, pendant une partie, un petit signal par minute de jeu : un numéro tiré au hasard, l’âge du village, le mode, la difficulté, la langue, la version du jeu, le nom de votre île, le peuple joué, l’étape du tutoriel, les conditions de l’âge suivant déjà remplies et celles qui manquent encore, la taille du village (habitants, bâtiments, bois et pierre en réserve), le compte de vos expéditions (lancées, réussies, ratées ou perdues), la fluidité du jeu (images par seconde, réglage des graphismes, puce graphique absente, modeste ou solide) et, si le jeu tombe en panne, le message de l’erreur. Jamais votre nom, ni d’empreinte du navigateur. Votre adresse IP sert un instant à bloquer les abus, elle n’est jamais enregistrée : le serveur n’en garde que le pays. Le numéro change au bout de 13 mois, et les chiffres de plus de 13 mois sont effacés. Ils servent seulement à améliorer le jeu. Les polices viennent aussi du serveur du jeu.')}</p>
       ${home ? `<div class="row"><label>${tr('Mesure d’audience')}</label><button id="pAudience" class="${audienceOff() ? '' : 'active'}">${tr(audienceOff() ? 'Désactivée' : 'Activée')}</button></div>
       <p class="hint">${tr('Un clic la coupe ou la rallume. En partie, le même bouton est dans Paramètres › Divers.')}</p>` : `<p>${tr('Vous pouvez refuser dans Paramètres › Divers.')}</p>`}
     </section>`;
@@ -4474,6 +4486,7 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
       <div class="mPlay"><button class="mResume" hidden>${playIcon()}<span>${tr('Continuer')}</span></button><button class="mGo">${playIcon()}<span>${tr('Nouvelle partie')}</span>${CIV_OPEN && mahinaIsNew() ? newTag() : ''}</button></div>
       <p class="mSave" hidden></p>
       ${suggestIndonesianHere() ? ID_HINT : ''}
+      ${host.graphics.soft ? `<p class="mIdHint mSoft"><span>${tr('Votre navigateur n’utilise pas la carte graphique : le jeu va ramer. Activez « l’accélération matérielle » (ou « graphique ») dans ses paramètres, puis relancez-le.')}</span></p>` : ''}
     </div>
     <button class="mPrivacy" type="button">${tr('Confidentialité')}</button>
     <input type="file" id="mFile" accept="application/json,.json" style="display:none">`;
@@ -4531,7 +4544,7 @@ export function showMenu(root: HTMLElement, host: MenuHost, map = MAPS[0].id): H
     b.ondblclick = () => { select(b.dataset.d as Difficulty); void play(); };
   });
   const f = $<HTMLInputElement>('#mFile', ov);
-  f.onchange = () => { if (f.files?.[0]) host.importFile(f.files[0]); };
+  f.onchange = () => { const x = f.files?.[0]; if (x) host.importFile(x); f.value = ''; };
   // les options : langue, musique, tutoriel, carte, import (les crédits sont dans les paramètres du jeu)
   $('.mGear', ov).onclick = () => {
     const { ov: m, close } = menuPop(root, 'menuOpts', 'options', tr('Options'), `
@@ -4607,7 +4620,7 @@ export function menuPop(root: HTMLElement, cls: string, icon: string, title: str
 }
 
 /** Confirmation sur l'accueil (une sauvegarde va être écrasée) : l'avertissement, le message, « Annuler » et `ok` */
-function menuConfirm(root: HTMLElement, message: string, ok: string): Promise<boolean> {
+export function menuConfirm(root: HTMLElement, message: string, ok: string): Promise<boolean> {
   return new Promise((resolve) => {
     let r = false;
     const { ov, close } = menuPop(root, 'menuConfirm', '', '',
@@ -4616,6 +4629,20 @@ function menuConfirm(root: HTMLElement, message: string, ok: string): Promise<bo
     $('.popMsg', ov).textContent = tr(message);
     ov.querySelectorAll<HTMLButtonElement>('[data-r]').forEach((b) => (b.onclick = () => { r = b.dataset.r === '1'; close(); }));
   });
+}
+
+/**
+ * Le jeu s'est arrêté (panne, partie ouverte dans un autre onglet, pas de 3D) : une fenêtre qu'on ne peut pas écarter, un titre,
+ * une phrase et ses boutons. Rien d'autre du jeu ne doit marcher pour qu'elle s'affiche
+ */
+export function haltPop(root: HTMLElement, title: string, text: string, acts: [string, () => void][]) {
+  // (les autres fenêtres s'en vont : la partie derrière ne répond plus)
+  root.querySelectorAll('.overlay').forEach((o) => o.remove());
+  const { ov } = modal(root, 'cePop menuConfirm haltPop', '', `${popIc('avertissement', 'popWarn')}<p class="popMsg"></p><p class="haltSay"></p><div class="popFoot">${acts.map(([l], i) => `<button data-i="${i}" data-r="${i === acts.length - 1 ? 1 : 0}">${l}</button>`).join('')}</div>`, undefined, true);
+  ov.style.zIndex = '90';
+  $('.popMsg', ov).textContent = title;
+  $('.haltSay', ov).textContent = text;
+  ov.querySelectorAll<HTMLButtonElement>('[data-i]').forEach((b) => (b.onclick = acts[+b.dataset.i!][1]));
 }
 
 /** La souris dessinée de la fenêtre des contrôles (le bouton gauche en or) */

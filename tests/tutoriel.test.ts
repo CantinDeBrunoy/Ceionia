@@ -154,7 +154,7 @@ describe('tutoriel : la partie guidée vit à part', () => {
     removeItem: (k: string) => void session.delete(k),
   };
   const MAP = 3, REAL = `village-lowpoly:v1:slot:${MAP}`, TUTO = 'village-lowpoly:v1:tutorial';
-  const save = (pop: number): SaveData => ({ v: 1, map: MAP, seed: 7, world: { n: mapDef(MAP)!.sizes[0], heights: [] }, age: 1, pop, seasonT: 0, hour: 8, settings: {} as SaveData['settings'], savedAt: 1 });
+  const save = (pop: number): SaveData => ({ v: 1, map: MAP, seed: 7, world: { n: mapDef(MAP)!.sizes[0], heights: new Array((mapDef(MAP)!.sizes[0] + 1) ** 2).fill(0) }, age: 1, pop, seasonT: 0, hour: 8, settings: {} as SaveData['settings'], savedAt: 1 });
 
   it('le vrai village n’est jamais écrit pendant la partie guidée, et se recharge intact', () => {
     store.clear(); session.clear(); setGuided(false);

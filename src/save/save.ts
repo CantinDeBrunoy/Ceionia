@@ -24,6 +24,8 @@ export interface Settings {
   quality?: Quality;
   /** réglage « Auto » : palier atteint à la dernière partie (on repart de là) */
   autoLevel?: number;
+  /** réglage « Réduite » : palier atteint à la dernière partie ; propre au navigateur, comme `autoLight` */
+  lowLevel?: number;
   /** réglage « Auto » : la partie ramait dès le départ, elle reste en mode léger (réglages de « Réduite ») ; absent : non. Propre au navigateur, jamais dans la sauvegarde (`settingsForSave`) */
   autoLight?: boolean;
   /** catastrophes naturelles : lave et incendies détruisent les bâtiments, le volcan se réveille de lui-même */
@@ -121,7 +123,31 @@ export function hasHome(map: number): boolean {
   try { return localStorage.getItem(SLOT(map)) !== null; } catch { return false; }
 }
 
+/**
+ * Un seul onglet écrit une partie. Deux onglets ouverts sur le même village : le plus ancien réécrivait le sien par-dessus le
+ * récent, toutes les 15 s ou en se fermant, sans un mot (audit du 22 déc. 2026). Le dernier onglet qui ouvre la partie la prend
+ * (`claimSlot`), les autres n'écrivent plus. L'identifiant ne vit qu'en mémoire : un onglet dupliqué (qui recopie
+ * `sessionStorage`) a le sien
+ */
+const TAB = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+const TAB_KEY = (map: number) => `village-lowpoly:v1:onglet:${guided ? GUIDED_SLOT : map}`;
+
+/** Cet onglet prend la partie de la carte : à faire avant de la lire ou de l'écrire */
+export function claimSlot(map: number) {
+  try { localStorage.setItem(TAB_KEY(map), TAB); } catch { /* (stockage bloqué : rien ne s'écrira non plus) */ }
+}
+
+/** Un autre onglet a-t-il pris cette partie depuis ? (personne d'inscrit : non) */
+export function slotTaken(map: number): boolean {
+  try { const t = localStorage.getItem(TAB_KEY(map)); return t !== null && t !== TAB; } catch { return false; }
+}
+
+/** La clé change quand un autre onglet prend la partie (événement `storage` de la fenêtre) */
+export const isTabKey = (key: string | null, map: number) => key === TAB_KEY(map);
+
+/** Écrit la partie ; false si le navigateur refuse, ou si un autre onglet l'a prise (`slotTaken`) */
 export function saveSlot(d: SaveData): boolean {
+  if (slotTaken(d.map)) return false;
   try { localStorage.setItem(KEY(d.map), JSON.stringify(d)); return true; } catch { return false; }
 }
 
@@ -195,6 +221,8 @@ export function validate(d: any): SaveData {
   const def = mapDef(d.map);
   if (!def) throw new Error(tr('Sauvegarde d’une carte qui n’existe plus (seul le continent reste)'));
   if (!def.sizes.includes(d.world.n)) throw new Error(tr('Sauvegarde d’une ancienne version (carte plus petite)'));
+  // (un relief tronqué : `World.fromJSON` le refuse, mais trop tard à l'import, qui avait déjà remplacé le village)
+  if (d.world.heights.length !== (d.world.n + 1) ** 2) throw new Error(tr('Fichier de sauvegarde invalide'));
   // l'âge et la population sont repris tels quels au chargement : un âge hors de la liste (fichier abîmé ou retouché) faisait
   // planter la partie juste après ; on les ramène dans leurs bornes (âge entier de la liste, population positive)
   const age = Number(d.age), pop = Number(d.pop);
@@ -205,6 +233,15 @@ export function validate(d: any): SaveData {
 
 export function exportSave(d: SaveData) {
   download(JSON.stringify(d), `ceionia-${new Date().toISOString().slice(0, 10)}.json`);
+}
+
+/** Télécharge la partie telle qu'elle est écrite dans le navigateur, sans la relire (le jeu ne s'ouvre plus) ; false s'il n'y en a pas */
+export function exportSlot(map: number): boolean {
+  let s: string | null = null;
+  try { s = localStorage.getItem(KEY(map)); } catch { /* stockage bloqué */ }
+  if (!s) return false;
+  download(s, `ceionia-${new Date().toISOString().slice(0, 10)}.json`);
+  return true;
 }
 
 /** Télécharge la sauvegarde mise de côté, telle quelle (pour la réparer ou l'envoyer) ; false s'il n'y en a pas */
@@ -256,20 +293,21 @@ export function loadSettings(): Partial<Settings> {
   try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch { return {}; }
 }
 /** Les réglages qui partent dans la sauvegarde : sans ce qui ne vaut que pour cet ordinateur (une partie exportée change de machine) */
-export function settingsForSave({ autoLight: _, ...s }: Settings): Settings { return s; }
-type Graphics = Pick<Settings, 'quality' | 'autoLevel' | 'autoLight'>;
+export function settingsForSave({ autoLight: _, lowLevel: _l, ...s }: Settings): Settings { return s; }
+type Graphics = Pick<Settings, 'quality' | 'autoLevel' | 'lowLevel' | 'autoLight'>;
 /**
  * Les graphismes d'une partie qui s'ouvre : ceux du navigateur, choisis pour cet ordinateur (en jeu ou dans les options de
  * l'accueil) ; ceux de la sauvegarde seulement si ce navigateur n'a jamais rien réglé, sans son mode léger
  */
 export function graphicsOf(local: Partial<Settings>, save: Partial<Settings> = {}): Partial<Graphics> {
   const s = local.quality ? local : save;
-  return { quality: s.quality, autoLevel: s.autoLevel, autoLight: local.quality ? local.autoLight : undefined };
+  return { quality: s.quality, autoLevel: s.autoLevel, lowLevel: local.quality ? local.lowLevel : undefined, autoLight: local.quality ? local.autoLight : undefined };
 }
 /** Les réglages après un choix de graphismes fait à l'accueil ; « Auto » repart de zéro : les premières secondes seront jugées de nouveau */
 export function withQuality(local: Partial<Settings>, quality: Quality): Partial<Settings> {
   const s = { ...local, quality };
   if (quality === 'auto') { delete s.autoLevel; delete s.autoLight; }
+  if (quality === 'low') delete s.lowLevel;
   return s;
 }
 export function saveSettings(s: Settings) {

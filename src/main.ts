@@ -71,7 +71,7 @@ import { Thumbs } from './render/thumbs';
 import { AgePrep } from './render/agePrep';
 import { ToolController, ToolId } from './build/tools';
 import { AudioEngine, soundSettings, VOL_V, type MusicScene } from './audio/audio';
-import { UI, showMenu, UIHost, chooseControls } from './ui/ui';
+import { UI, showMenu, UIHost, chooseControls, haltPop, menuConfirm } from './ui/ui';
 import { chooseBlason } from './ui/blason';
 import { setTeamBlason } from './render/teamPaint';
 import { Blason, CIV_BLASON, readIsleName } from './sim/blason';
@@ -166,11 +166,11 @@ import type { TroopKind } from './sim/army';
 import { roadView } from './sim/diploRoad';
 import type { People } from './world/archipelago';
 import { nextGoal } from './sim/objective';
-import { SaveData, Settings, Quality, saveSlot, loadSlot, openSlot, setAside, exportAside, clockOf, readClock, deleteSlot, exportSave, readSaveFile, loadSettings, saveSettings, settingsForSave, graphicsOf, withQuality, readCamSens, readSeasonsOff, guidedOn, setGuided, resumeGuided, hasHome } from './save/save';
+import { SaveData, Settings, Quality, saveSlot, claimSlot, slotTaken, isTabKey, exportSlot, loadSlot, openSlot, setAside, exportAside, clockOf, readClock, deleteSlot, exportSave, readSaveFile, loadSettings, saveSettings, settingsForSave, graphicsOf, withQuality, readCamSens, readSeasonsOff, guidedOn, setGuided, resumeGuided, hasHome } from './save/save';
 import { Difficulty, DEFAULT_DIFFICULTY, isDifficulty, rulesOf } from './sim/difficulty';
 import { EmptyLots } from './render/still';
 import { AdaptiveQuality, LightStart, FpsMeter, GfxParams, MAX_LEVEL, paramsAt } from './render/adaptive';
-import { weakGpu, probeRenderer } from './render/gpu';
+import { weakGpu, probeRenderer, chipOf, softGpu } from './render/gpu';
 import { LoadingScreen, MODELS_K, painted } from './ui/loading';
 import { whenIdle } from './ui/preload';
 import { VoyageStage } from './voyageStage';
@@ -179,6 +179,7 @@ import { openingDue } from './openingCine';
 import { OpeningFilm } from './ui/opening';
 import { VoyageFilm, clearFilmMark, readFilmMark } from './ui/voyage';
 import { WarmUp } from './render/warmup';
+import { LoopGuard, errorText } from './core/loopGuard';
 import { CompileJob, compilePaced, representatives, firstUseAll } from './render/precompile';
 import { frontPerks, campPerks, isZoneKind, FRONT_KINDS, allyZone, rivalZone, frontOpen } from './sim/concession';
 import { setModelAlly } from './render/models';
@@ -193,11 +194,20 @@ const coarse = window.matchMedia('(pointer: coarse)').matches || Math.min(screen
 if (coarse) document.body.classList.add('low-fx');
 
 // puce graphique modeste (intégrée, logicielle) : pas d'anticrénelage multi-échantillons, et le réglage « Auto » part plus bas
-const weak = weakGpu(probeRenderer(), navigator.hardwareConcurrency ?? 8);
+const GPU_NAME = probeRenderer();
+const weak = weakGpu(GPU_NAME, navigator.hardwareConcurrency ?? 8);
 /** palier de départ du réglage « Auto » : déjà allégé sur une puce graphique faible */
 const START_LEVEL = weak ? 2 : 0;
 const newAdaptive = () => { const a = new AdaptiveQuality(); a.level = START_LEVEL; return a; };
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !coarse && !weak, powerPreference: 'high-performance' });
+const renderer = (() => {
+  try { return new THREE.WebGLRenderer({ canvas, antialias: !coarse && !weak, powerPreference: 'high-performance' }); }
+  catch (e) {
+    // (sans 3D, la page restait vide, sans un mot)
+    haltPop(uiRoot, tr('Votre navigateur n’arrive pas à afficher la 3D'), tr('Activez « l’accélération matérielle » (ou « graphique ») dans les paramètres du navigateur, relancez-le, puis rouvrez le jeu.'),
+      [[tr('Recharger'), () => location.reload()]]);
+    throw e;
+  }
+})();
 // finesse de l'image plafonnée (1,5 pixel par point d'écran au plus) : voir `applyQuality`
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -225,6 +235,12 @@ const OLD_ISLE = import.meta.env.DEV && new URLSearchParams(location.search).has
 const AUTOSTART = 'village-lowpoly:autostart';
 /** Attente du retour de la carte graphique avant de recharger la partie (voir `Game.watchGpu`) */
 const GPU_WAIT = 4000;
+/** Une sauvegarde refusée est redite au joueur après ce temps (ms) */
+const SAVE_WARN = 5 * 60_000;
+/** Attente avant de recharger la page après un export : le navigateur commence le téléchargement (ms) */
+const EXPORT_WAIT = 800;
+/** La question posée avant qu'un fichier importé ne remplace le village du joueur */
+const IMPORT_ASK = () => tr('Le village du fichier va remplacer le vôtre. Le vôtre sera d’abord enregistré dans un fichier, pour pouvoir y revenir.');
 /** Secondes entre deux réglages de l'ambiance sonore */
 const AUDIO_STEP = 0.05;
 /** Pas de saison (120 par saison) entre deux balayages des teintes du sol : un toutes les 12 s à vitesse normale */
@@ -652,6 +668,8 @@ class Game implements UIHost {
    */
   constructor(mapId: number, mode: 'continue' | 'new', seed?: number, difficulty: Difficulty = DEFAULT_DIFFICULTY, startAge = 0, guide: Guide | null = null, civ: Civ = 'europe') {
     const w = this.world;
+    // cet onglet prend la partie : un autre, resté ouvert dessus, cesse de l'écrire
+    claimSlot(mapId);
     // une sauvegarde illisible est mise de côté (la partie neuve ne l'écrase pas) ; le joueur est prévenu au lancement
     const slot = openSlot(mapId), save = mode === 'continue' ? slot.save : null;
     this.launched = save ? 'continue' : 'new';
@@ -736,7 +754,7 @@ class Game implements UIHost {
     // (les graphismes : ceux de cet ordinateur, pas ceux de la sauvegarde)
     const gfx = graphicsOf(local, save?.settings);
     if (gfx.quality) this.quality = gfx.quality;
-    this.adaptive.level = Math.max(0, Math.min(MAX_LEVEL, Math.round(gfx.autoLevel ?? START_LEVEL)));
+    this.adaptive.level = Math.max(0, Math.min(MAX_LEVEL, Math.round((this.quality === 'low' ? gfx.lowLevel ?? 0 : gfx.autoLevel ?? START_LEVEL) || 0)));
     this.light = gfx.autoLight === true;
     this.autoRoads = settings.autoRoads ?? true;
     this.hideUpBadges = settings.hideUpBadges ?? false;
@@ -1150,11 +1168,12 @@ class Game implements UIHost {
     this.bindKeys();
     this.applyControls();
     audio.unlockOn(window);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) this.saveNow(); audio.pause(document.hidden); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.saveNow(); audio.pause(document.hidden || !this.running); });
     window.addEventListener('pagehide', () => { this.saveNow(); this.keepVoyage(); });
+    window.addEventListener('storage', (e) => { if (isTabKey(e.key, this.world.mapId) && slotTaken(this.world.mapId)) this.lostSlot(); });
     this.watchGpu();
     // changer de langue en jeu : on sauvegarde, la page recharge et reprend la partie dans la nouvelle langue
-    onLangChange(() => { this.saveNow(); sessionStorage.setItem(AUTOSTART, `${this.world.mapId}|continue`); this.running = false; location.reload(); });
+    onLangChange(() => this.leave(() => sessionStorage.setItem(AUTOSTART, `${this.world.mapId}|continue`)));
 
     this.refreshSeason(true);
     this.refreshHalos();
@@ -1277,7 +1296,7 @@ class Game implements UIHost {
     saveSettings(this.settings());
   }
   settings(): Settings {
-    return { dayLen: this.time.dayLen, seasonLen: this.time.seasonLen, speed: this.time.speed, musicVol: audio.musicVol, sfxVol: audio.sfxVol, ambVol: audio.ambVol, volV: VOL_V, music: !audio.muteMusic, musicChosen: audio.musicChosen, sfx: !audio.muteSfx, sfxChosen: audio.sfxChosen, quality: this.quality, autoLevel: this.adaptive.level, autoLight: this.light || undefined, disasters: this.world.disasters, autoRoads: this.autoRoads, unlimited: this.world.unlimitedSetting, hideUpBadges: this.hideUpBadges, hideGoals: this.hideGoals, noIntro: this.introOff, hideRain: !this.env.show.rain, hideSnow: !this.env.show.snow, hideFog: !this.env.show.fog, noFlood: !this.calam.enabled.flood, noQuake: !this.calam.enabled.quake, noMeteor: !this.calam.enabled.meteor, camSens: this.camSens, edgeScroll: this.edgeScroll, seasonsOff: this.time.offList() };
+    return { dayLen: this.time.dayLen, seasonLen: this.time.seasonLen, speed: this.time.speed, musicVol: audio.musicVol, sfxVol: audio.sfxVol, ambVol: audio.ambVol, volV: VOL_V, music: !audio.muteMusic, musicChosen: audio.musicChosen, sfx: !audio.muteSfx, sfxChosen: audio.sfxChosen, quality: this.quality, autoLevel: this.quality === 'low' ? undefined : this.adaptive.level, lowLevel: this.quality === 'low' ? this.adaptive.level : undefined, autoLight: this.light || undefined, disasters: this.world.disasters, autoRoads: this.autoRoads, unlimited: this.world.unlimitedSetting, hideUpBadges: this.hideUpBadges, hideGoals: this.hideGoals, noIntro: this.introOff, hideRain: !this.env.show.rain, hideSnow: !this.env.show.snow, hideFog: !this.env.show.fog, noFlood: !this.calam.enabled.flood, noQuake: !this.calam.enabled.quake, noMeteor: !this.calam.enabled.meteor, camSens: this.camSens, edgeScroll: this.edgeScroll, seasonsOff: this.time.offList() };
   }
   buildSave(): SaveData {
     this.world.war = this.war.save();
@@ -1287,8 +1306,8 @@ class Game implements UIHost {
   }
   /** La sauvegarde du lancement était illisible (la raison) : mise de côté, une partie neuve commence ; dit une fois au joueur */
   private loadError: string | null = null;
-  /** La dernière écriture a été refusée par le navigateur : on ne le redit qu'après une écriture réussie */
-  private saveFailed = false;
+  /** La dernière écriture a été refusée par le navigateur : quand on l'a dit (ms), redit toutes les `SAVE_WARN` ; -∞ : tout va bien */
+  private saveWarned = -Infinity;
   /**
    * La carte graphique qui décroche (pilote relancé, partage d'écran, mise en veille) : l'écran blanchit, puis le contexte
    * WebGL revient et three.js renvoie tout de lui-même. Les toiles des textures et de la mini-carte vivent en mémoire
@@ -1314,13 +1333,61 @@ class Game implements UIHost {
       this.ui.toast(tr('L’affichage s’est rétabli après un raté de la carte graphique.'));
     });
   }
-  saveNow() {
-    if (!this.running) return;
+  /** Écrit la partie ; false si elle ne l'a pas été (refusée par le navigateur, ou prise par un autre onglet) */
+  saveNow(): boolean {
+    if (!this.running) return false;
+    if (slotTaken(this.world.mapId)) { this.lostSlot(); return false; }
     // les équipes en route, avec la sauvegarde : un rechargement dans le même onglet (F5, langue, menu) les relance
     keepLateTeams(this.expeditions.teamNotes(), 'reload');
-    const ok = saveSlot(this.buildSave());
-    if (!ok && !this.saveFailed) this.ui.toast(tr('⚠️ Sauvegarde impossible : le navigateur refuse d’écrire (stockage plein ou bloqué). Exportez votre partie (Paramètres › Partie) pour ne rien perdre.'), undefined, 'danger');
-    this.saveFailed = !ok;
+    const ok = saveSlot(this.buildSave()), now = performance.now();
+    if (ok) this.saveWarned = -Infinity;
+    else if (now - this.saveWarned > SAVE_WARN) {
+      this.saveWarned = now;
+      this.ui.toast(tr('⚠️ Sauvegarde impossible : le navigateur refuse d’écrire (stockage plein ou bloqué). Cliquez ici pour garder votre partie dans un fichier.'), () => this.exportSave(), 'danger');
+    }
+    return ok;
+  }
+  /** La partie est arrêtée (un autre onglet l'a prise, une panne) : la page ne peut plus que se recharger */
+  get stopped() { return !this.running; }
+  /** Le lancement a échoué en route (`boot`) : rien ne tourne plus derrière le message */
+  giveUp() { this.running = false; }
+  /** Arrête la partie sur place, sans rien écrire */
+  private halt() {
+    this.running = false;
+    audio.pause(true);
+    this.audience?.stop();
+    document.getElementById('loadScreen')?.remove();
+  }
+  /** Un autre onglet a pris la partie (`claimSlot`) : celui-ci s'arrête, pour ne pas écraser ce que le joueur fait là-bas */
+  private lostSlot() {
+    if (!this.running) return;
+    this.halt();
+    haltPop(uiRoot, tr('Votre village est ouvert dans un autre onglet'), tr('Cet onglet s’est arrêté, pour ne pas écraser ce que vous faites dans l’autre.'),
+      [[tr('Reprendre ici'), () => { sessionStorage.setItem(AUTOSTART, `${this.world.mapId}|continue`); location.reload(); }]]);
+  }
+  private guard = new LoopGuard();
+  /**
+   * Une image a échoué : l'erreur va à la console et à la mesure d'audience, une fois chacune. Si aucune image n'aboutit plus,
+   * la partie s'arrête sans rien écrire (la dernière sauvegarde a moins d'une minute, l'état d'après la panne est douteux)
+   */
+  private trip(e: unknown) {
+    const t = this.guard.fail(e);
+    if (t.fresh) { console.error(e); this.audience?.bug(t.text); }
+    if (!t.stop) return;
+    this.halt();
+    const map = this.world.mapId;
+    haltPop(uiRoot, tr('Le jeu s’est arrêté'), tr('Une erreur l’empêche de continuer. La dernière sauvegarde de votre village est gardée. Rechargez la page pour le reprendre, ou gardez-le d’abord dans un fichier.'),
+      [[tr('Garder dans un fichier'), () => exportSlot(map)], [tr('Recharger'), () => { sessionStorage.setItem(AUTOSTART, `${map}|continue`); location.reload(); }]]);
+  }
+  /** Quitte la partie (accueil, langue) : sauvegarde, puis recharge la page. Sauvegarde refusée : le joueur décide */
+  private async leave(before: () => void) {
+    if (!this.saveNow()) {
+      if (this.stopped) return;
+      if (!(await this.ui.ask(tr('La sauvegarde a échoué : le navigateur refuse d’écrire. En quittant, vous perdez ce que vous avez fait depuis la dernière. Vous pouvez d’abord exporter votre partie (Paramètres › Partie).'), tr('Quitter sans sauvegarder')))) return;
+    }
+    this.running = false;
+    before();
+    location.reload();
   }
   /** Prévient le joueur que sa sauvegarde n'a pas pu être lue (une fois, au lancement) ; un clic la télécharge telle quelle */
   warnLoadError() {
@@ -1347,13 +1414,18 @@ class Game implements UIHost {
   exportSave() { exportSave(this.buildSave()); }
   async importFile(f: File) {
     try {
-      const d = await readSaveFile(f);
-      // (un village importé est un vrai village : la partie guidée s'arrête là)
+      const d = await readSaveFile(f), guide = guidedOn();
+      if (!(await this.ui.ask(IMPORT_ASK(), tr('Importer')))) return;
+      // (un village importé est un vrai village : la partie guidée s'arrête là, et c'est le vrai village qui est remplacé)
+      if (!guide) this.exportSave();
       setGuided(false);
-      saveSlot(d);
+      if (guide) exportSlot(d.map);
+      claimSlot(d.map);
+      if (!saveSlot(d)) { setGuided(guide); throw new Error(tr('le navigateur refuse d’écrire')); }
       sessionStorage.setItem(AUTOSTART, `${d.map}|continue`);
       this.running = false;
-      location.reload();
+      // (le temps que le fichier de l'ancien village parte)
+      setTimeout(() => location.reload(), EXPORT_WAIT);
     } catch (e) { this.ui.toast(tr('Import impossible : {why}', { why: (e as Error).message })); }
   }
   newGame(difficulty: Difficulty, age = 0, guide: Guide | null = null, civ: Civ = 'europe') {
@@ -1367,20 +1439,18 @@ class Game implements UIHost {
    * de la partie guidée. Le vrai village n'est plus ni lu ni écrit jusqu'au retour
    */
   guidedGame(difficulty: Difficulty) {
-    this.saveNow();
-    this.running = false;
-    setGuided(true);
-    deleteSlot(this.world.mapId);
-    sessionStorage.setItem(AUTOSTART, `${this.world.mapId}|fresh|${difficulty}|0|prologue`);
-    location.reload();
+    void this.leave(() => {
+      setGuided(true);
+      deleteSlot(this.world.mapId);
+      sessionStorage.setItem(AUTOSTART, `${this.world.mapId}|fresh|${difficulty}|0|prologue`);
+    });
   }
   /** « Retour à mon village » : la partie guidée est sauvegardée, puis le vrai village reprend tel quel (sans lui : l'accueil) */
   backHome() {
-    this.saveNow();
-    this.running = false;
-    setGuided(false);
-    if (hasHome(this.world.mapId)) sessionStorage.setItem(AUTOSTART, `${this.world.mapId}|continue`);
-    location.reload();
+    void this.leave(() => {
+      setGuided(false);
+      if (hasHome(this.world.mapId)) sessionStorage.setItem(AUTOSTART, `${this.world.mapId}|continue`);
+    });
   }
   hasHome() { return hasHome(this.world.mapId); }
   /** La mesure d'audience de la partie : le signal de lancement part, puis un par minute de jeu (voir `audience.ts`) */
@@ -1403,6 +1473,7 @@ class Game implements UIHost {
         for (const b of this.world.buildings.values()) if (KINDS[b.kind].cat !== 'deco') buildings++;
         return { pop: this.sim.pop, buildings, wood: this.world.wood, stone: this.world.stone };
       },
+      chip: () => chipOf(GPU_NAME, weak),
       speed: () => ({ gfx: this.quality === 'auto' && this.light ? 'light' : this.quality, ...this.fps.read() }),
       // (les missions de l'âge du village d'abord, puis des âges d'avant : si le signal est plein, ce sont elles qui comptent)
       expeditions: () => {
@@ -1411,8 +1482,11 @@ class Game implements UIHost {
         return Object.entries(this.world.exp.tries).sort((a, b) => rank(a[0]) - rank(b[0]));
       },
     }, this.launched);
+    // les erreurs hors de la boucle (un bouton, une fenêtre), celles du jeu seulement : pas celles d'une extension du navigateur
+    window.addEventListener('error', (e) => { if (e.filename?.startsWith(location.origin)) this.audience?.bug(errorText(e.error ?? e.message)); });
+    window.addEventListener('unhandledrejection', (e) => { if (e.reason instanceof Error && e.reason.stack?.includes(location.origin)) this.audience?.bug(errorText(e.reason)); });
   }
-  toMenu() { this.saveNow(); this.running = false; location.reload(); }
+  toMenu() { void this.leave(() => {}); }
   setPhoto(on: boolean) { document.body.classList.toggle('photo', on); }
   underZone() { return this.mode === 'under' ? UZ_NAMES[this.under.zoneAt(this.cam.target.x, this.cam.target.z)] : this.mode === 'hell' && this.hellMode ? `🔥 ${this.hellMode.zoneName(this.cam.target.z)}` : null; }
 
@@ -3430,6 +3504,8 @@ class Game implements UIHost {
   setQuality(q: Quality) {
     // (« Auto » choisi à la main : on repart comme au premier lancement, et les premières secondes sont jugées de nouveau)
     if (q === 'auto') { this.light = false; this.adaptive = newAdaptive(); this.lightStart = new LightStart(); }
+    // (« Réduite » part de ses réglages, et descend encore si le jeu saccade)
+    if (q === 'low') this.adaptive = new AdaptiveQuality();
     this.quality = q; this.applyQuality(); this.applySettings();
   }
   /** Ce que la qualité en cours donne vraiment (pour les réglages) : ses paramètres, le halo (absent sur écran tactile), la part de la finesse de l'écran, le palier de « Auto » */
@@ -4163,8 +4239,9 @@ class Game implements UIHost {
    */
   private applyQuality() {
     const q = this.quality;
-    // en « Auto », on part de la qualité haute (réduite sur un petit écran tactile) et le contrôleur descend par paliers
-    const p = this.gfx = q === 'auto' ? paramsAt(coarse || this.light ? 'low' : 'high', this.adaptive.level) : paramsAt(q, 0);
+    // en « Auto », on part de la qualité haute (réduite sur un petit écran tactile) et le contrôleur descend par paliers ; de
+    // même depuis « Réduite » choisie à la main (avant le 22 déc. 2026, elle ne baissait plus rien). Haute et Normale restent telles quelles
+    const p = this.gfx = q === 'auto' ? paramsAt(coarse || this.light ? 'low' : 'high', this.adaptive.level) : paramsAt(q, q === 'low' ? this.adaptive.level : 0);
     this.atmosphere.mistEnabled = p.mist;
     // brume des montagnes : moins de pas de marche en qualité normale, coupée avec la brume en qualité réduite
     this.atmosphere.mountainSteps = p.density >= 1 ? MTN_STEPS.high : MTN_STEPS.medium;
@@ -4173,6 +4250,7 @@ class Game implements UIHost {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? Math.max(p.pixelRatio, 1) : p.pixelRatio));
     this.glow?.setSize(innerWidth, innerHeight);
     this.env.setShadowSize(p.shadowSize);
+    this.env.setShadows(p.shadows);
     this.fauna.detail = p.faunaDetail;
     this.fauna.frugal = p.frugal;
     this.fauna.share = p.beasts;
@@ -4227,9 +4305,9 @@ class Game implements UIHost {
 
   /** Le réglage « Auto » juge chaque image : s'il change de palier, les réglages suivent (sans à-coup visible) */
   private adapt(frameMs: number, fair: boolean) {
-    if (this.quality !== 'auto') return;
+    if (this.quality !== 'auto' && this.quality !== 'low') return;
     // la partie rame dès ses premières secondes : le mode léger tout de suite (un réglage choisi à la main n'est jamais touché)
-    if (!this.light && !coarse && this.lightStart.watching && this.lightStart.step(frameMs, fair)) {
+    if (this.quality === 'auto' && !this.light && !coarse && this.lightStart.watching && this.lightStart.step(frameMs, fair)) {
       this.light = true;
       this.adaptive = newAdaptive();
       this.applyQuality();
@@ -4238,7 +4316,7 @@ class Game implements UIHost {
       return;
     }
     if (document.hidden) return;
-    const l = this.adaptive.step(frameMs);
+    const l = this.adaptive.step(frameMs, fair);
     if (l < 0) return;
     this.applyQuality();
     saveSettings(this.settings());
@@ -4543,7 +4621,7 @@ class Game implements UIHost {
     this.shadowPos.copy(sun.target.position); this.shadowExt = sun.shadow.camera.right;
     this.emptyLots.update(scene);
     renderer.shadowMap.autoUpdate = false;
-    renderer.shadowMap.needsUpdate = moved || !!under || ++this.shadowN % this.gfx.shadowEvery === 0;
+    renderer.shadowMap.needsUpdate = this.gfx.shadows && (moved || !!under || ++this.shadowN % this.gfx.shadowEvery === 0);
     if (!this.glow || !this.gfx.glow) { renderer.render(scene, this.cam.camera); return; }
     // le halo vient avec la nuit ; sous terre, il entoure cristaux, lave et torches
     const night = Math.min(1, Math.max(0, (this.env.night - 0.35) / 0.45));
@@ -4553,11 +4631,14 @@ class Game implements UIHost {
   private frame() {
     if (!this.running) return;
     requestAnimationFrame(() => this.frame());
-    const ms = this.advance();
-    this.renderer_render();
-    // les premières images, derrière l'écran de chargement : il se lève quand elles passent vite
-    if (this.warming?.feed(ms)) { this.warming = null; this.warmed?.(); this.warmed = null; }
-    else if (this.warming) this.warmStep?.(this.warming.progress);
+    try {
+      const ms = this.advance();
+      this.renderer_render();
+      // les premières images, derrière l'écran de chargement : il se lève quand elles passent vite
+      if (this.warming?.feed(ms)) { this.warming = null; this.warmed?.(); this.warmed = null; }
+      else if (this.warming) this.warmStep?.(this.warming.progress);
+      this.guard.ok();
+    } catch (e) { this.trip(e); }
   }
 
   /** Avance d'une image (temps, simulation, vues), sans la rendre ; rend le temps écoulé depuis la précédente (ms) */
@@ -4922,10 +5003,24 @@ async function boot() {
   const showModels = () => { const [d, t] = modelsAt; if (d < t) modelsOn?.step('Chargement des modèles…', (d / t) * MODELS_K, `${d}/${t}`); };
   const modelsReady = loadModels((done, total) => { modelsAt = [done, total]; showModels(); });
 
-  let started = false;
-  const start = async (map: number, mode: 'continue' | 'new', seed?: number, difficulty?: Difficulty, age?: number, guide: Guide | null = null, civ: Civ = 'europe') => {
+  let started = false, up = false;
+  const start = async (...a: Parameters<typeof launch>) => {
     if (started) return;
     started = true;
+    try { await launch(...a); } catch (e) {
+      console.error(e);
+      if (up) return;
+      // (le monde n'a pas pu se bâtir : l'écran de chargement restait là sans fin)
+      const game = (window as any).__game as Game | undefined, map = a[0];
+      game?.giveUp();
+      audio.pause(true);
+      document.getElementById('loadScreen')?.remove();
+      haltPop(uiRoot, tr('La partie n’a pas pu s’ouvrir'), hasHome(map)
+        ? tr('Votre village est toujours là. Rechargez la page pour réessayer. Si cela recommence, gardez-le dans un fichier.') : tr('Rechargez la page pour réessayer.'),
+      [...(hasHome(map) ? [[tr('Garder dans un fichier'), () => void exportSlot(map)] as [string, () => void]] : []), [tr('Recharger'), () => location.reload()]]);
+    }
+  };
+  const launch = async (map: number, mode: 'continue' | 'new', seed?: number, difficulty?: Difficulty, age?: number, guide: Guide | null = null, civ: Civ = 'europe') => {
     // les anciennes cartes (île, vallée, plateaux) n'existent plus : on joue sur le continent
     if (!mapDef(map)) map = CONTINENT;
     // l'écran de chargement couvre la vue (celui des modèles, s'il est encore là) ; on le laisse s'afficher avant de bâtir.
@@ -4966,6 +5061,7 @@ async function boot() {
     const film = ld.film;
     if (film instanceof OpeningFilm) game.openingStage.prepare(() => film.wasSkipped);
     ld.done();
+    up = true;
     game.warnLoadError();
     game.warnLostTeams();
     game.startAudience();
@@ -5000,7 +5096,16 @@ async function boot() {
   menu = showMenu(uiRoot, {
     start: (map, mode, seed, difficulty, age, guide, civ) => start(map, mode, seed, difficulty, age, guide, civ),
     importFile: async (f) => {
-      try { const d = await readSaveFile(f); saveSlot(d); void start(d.map, 'continue'); }
+      try {
+        const d = await readSaveFile(f);
+        if (hasHome(d.map)) {
+          if (!(await menuConfirm(uiRoot, IMPORT_ASK(), tr('Importer')))) return;
+          exportSlot(d.map);
+        }
+        claimSlot(d.map);
+        if (!saveSlot(d)) throw new Error(tr('le navigateur refuse d’écrire'));
+        void start(d.map, 'continue');
+      }
       catch (e) { alert(tr('Import impossible : {why}', { why: (e as Error).message })); }
     },
     music: {
@@ -5013,6 +5118,7 @@ async function boot() {
     graphics: {
       get quality() { return loadSettings().quality ?? 'auto'; },
       get light() { return loadSettings().autoLight === true; },
+      soft: softGpu(GPU_NAME),
       set: (q) => saveSettings(withQuality(loadSettings(), q) as Settings),
     },
   });

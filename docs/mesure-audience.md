@@ -18,7 +18,7 @@ premier signal (la visite) part à l'ouverture de la page, avant même l'accueil
 aucun aux visites suivantes.
 
 ## Ce qui est mesuré
-Un signal (`POST /api/ping`, texte JSON de 1 000 octets au plus, `MAX_BODY` ; 600 avant la version 0.0.16) contient :
+Un signal (`POST /api/ping`, texte JSON de 1 300 octets au plus, `MAX_BODY` ; 600 avant la version 0.0.16, 1 000 avant la 0.1.10) contient :
 
 | Champ | Sens |
 |---|---|
@@ -44,6 +44,8 @@ Un signal (`POST /api/ping`, texte JSON de 1 000 octets au plus, `MAX_BODY` ; 60
 | `exp` | les expéditions par mission, depuis le début du village (`ExpState.tries`, voir [expeditions.md](expeditions.md)) : `mammoth:2.0.1.1,berries:1.1.0.0` (lancées, réussies, ratées, perdues), seulement les missions déjà lancées, celles de l'âge du village d'abord, 300 caractères au plus (`EXP_CHARS`). Le serveur garde les entrées lisibles (`cleanExp` : identifiant court, quatre entiers de 0 à 9 999, 24 missions au plus, sans doublon) et laisse les autres de côté. Facultatif (depuis 0.0.16) |
 | `ips`, `lent` | la fluidité depuis le signal précédent : images par seconde en moyenne (1 à 500), et part (0 à 100) des images affichées à moins de 30 par seconde (`FpsMeter`, `src/render/adaptive.ts`). Ni chargement, ni fenêtre ouverte, ni cinématique, ni onglet caché (`Game.fairFrame`). Absents au lancement et tant que moins de 10 s sont jugées. Facultatifs (depuis 0.1.6, demande du 17 déc. 2026 : un joueur dont le portable ne tenait pas le jeu) : illisibles, ils sont laissés de côté sans refuser le signal |
 | `gfx` | le réglage des graphismes : `high`, `medium`, `low` (choisis à la main), `auto`, `light` (« Auto » passé de lui-même en mode léger, voir [rendu-modeles.md](rendu-modeles.md)). Facultatif, comme `ips` |
+| `puce` | la sorte de puce graphique (`chipOf`, `src/render/gpu.ts`), jamais son nom : `soft` (le navigateur dessine sans carte graphique, le jeu rame partout), `weak` (puce intégrée), `strong`. Facultatif (depuis 0.1.10, audit du 22 déc. 2026) |
+| `err` | le message d'une erreur du jeu, 120 caractères au plus, sur une ligne. Le signal part tout de suite (`Audience.bug`), une fois par erreur différente et cinq au plus par partie : erreurs de la boucle (`Game.trip`) et des boutons, celles du jeu seulement, pas d'une extension du navigateur. Facultatif (depuis 0.1.10), nettoyé par `cleanErr` |
 
 **Le signal de visite** (`k: 'visit'`, `sendVisit`, tout au début de `boot` dans `main.ts`, avant le chargement des modèles) ne porte
 que `p`, `l`, `b` et `f` : ni partie, ni âge, ni temps. Il compte les joueurs qui ouvrent la page, y compris ceux qui partent
@@ -148,6 +150,8 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   la migration).
 - `0013_images_par_seconde.sql` ajoute à `sessions` : `fps` et `fps_slow` (moyennes des signaux qui portaient `ips` et `lent`),
   `fps_n` (leur nombre, 0 par défaut) et `gfx` (le dernier réglage reçu). NULL : partie d'avant, ou trop courte.
+- `0015_puce_erreurs.sql` ajoute à `sessions` : `chip` (la dernière `puce` reçue), `errors` (nombre d'erreurs différentes, 0 par
+  défaut) et `error` (le message de la dernière). NULL : partie d'avant, ou sans erreur.
 - `itch_views` (`0014_vues_itch.sql`) : `day` (clé, jour UTC), `views` (les vues de la page itch.io ce jour-là ; NULL : pas
   relevées), `total` (le total relevé juste après ce jour ; NULL : jour recopié à la main). La migration recopie les jours du
   8 au 18 déc. 2026 du tableau de bord d'itch.io. Pas de donnée de joueur : la purge n'y touche pas.
@@ -237,6 +241,9 @@ depuis 13 mois (`KEEP_DAYS`, `worker/ping.ts`, `purge`). Au refus, l'identifiant
   « Le jeu est-il fluide ? » (`Report.fps`, `FPS_BANDS` : moins de 20, 20 à 30, 30 à 50, 50 images par seconde et plus) : par
   tranche, les joueurs, les parties, leur durée moyenne (ceux qui rament partent-ils plus tôt ?) et celles passées d'elles-mêmes
   en mode léger. La fiche d'un joueur donne les images par seconde de chaque partie.
+  « Sur quels ordinateurs ? » (`Report.chips`) : par sorte de puce, joueurs, parties, durée et images par seconde moyennes.
+  « Le jeu tombe-t-il en panne ? » (`Report.errors`) : les dix messages d'erreur qui touchent le plus de joueurs, avec la
+  version et la dernière fois.
 - **Progression** : l'âge le plus haut atteint, un carré par joueur à sa couleur (survol : son nom, clic : sa fiche) et « bac
   à sable seul » ; le temps passé dans chaque âge, une barre par âge, un morceau par joueur à la taille de son temps ; puis
   ce qui manque pour l'âge suivant (plus bas).
