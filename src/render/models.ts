@@ -27,6 +27,7 @@ import { aeroModel } from './aero';
 import { campusModel } from './campus';
 import { turbineModel, type TurbineKit } from './turbine';
 import { mineModel } from './mine';
+import { oilwellModel } from './oilwell';
 import { harborModel } from './harbor';
 import { pierModel } from './pier';
 import { racetrack } from './racetrack';
@@ -13046,71 +13047,6 @@ function pipeRun(p: Parts, pts: V3[], r: number, color: number) {
 }
 
 /**
- * Puits de pétrole (1 case) : chevalet de pompage sur son massif de béton, au-dessus d'une tache de brut. Le balancier jaune
- * hoche sa tête de cheval rouge, la manivelle et ses contrepoids tournent contre le réducteur et son moteur ; tête de puits et
- * ses vannes, conduite vers la petite citerne, fûts, lampadaire, et le pétrolier en casque jaune
- */
-function oilwell(p: Parts) {
-  sink(0.012);
-  const y0 = 0.012, steel = 0x5d6878, beam = 0xf2b23a, head = 0xd84a3e, iron = 0x3c3c40;
-  // la tache de brut autour de la tête de puits, le massif de béton et le longeron d'acier
-  p.add(new THREE.CircleGeometry(0.17, 10).rotateX(-Math.PI / 2).scale(1.4, 1, 1), 0.3, y0 + 0.002, 0.1, 0x1c1814);
-  p.box(0.84, 0.03, 0.32, -0.03, y0, 0, 0xbdb8ae);
-  p.box(0.8, 0.026, 0.1, -0.03, y0 + 0.03, 0, steel);
-  const base = y0 + 0.056;
-  // chevalet : deux montants en A et une jambe de force, le palier du balancier au sommet
-  const px = -0.02, legH = 0.46, top = base + legH * Math.cos(0.21);
-  for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.024, legH, 0.024).translate(0, legH / 2, 0), px, base, s * 0.095, steel, 0, false, 0, -s * 0.21);
-  p.add(new THREE.BoxGeometry(0.02, 0.48, 0.02).translate(0, 0.24, 0), px - 0.2, base, 0, steel, 0, false, -0.42);
-  p.box(0.05, 0.03, 0.07, px, top - 0.02, 0, iron);
-  // balancier : la poutre, sa tête de cheval (la bride, la barre et la tige polie qui plonge dans le puits), les bielles qui
-  // descendent vers la manivelle
-  const hx = 0.35, rx = -0.29, rod = hx + 0.05;
-  const B = swing([px, top + 0.012, 0], [0, 0, 1], 0.18, 0.32);
-  B.box(0.68, 0.045, 0.04, 0.03, -0.022, 0, beam);
-  B.box(0.66, 0.008, 0.044, 0.03, 0.02, 0, dark(beam, 0.8));
-  B.box(0.06, 0.025, 0.06, 0, -0.04, 0, iron);
-  B.add(new THREE.BoxGeometry(0.06, 0.24, 0.052), hx, -0.04, 0, head, 0, false, 0.12);
-  B.add(new THREE.CylinderGeometry(0.04, 0.04, 0.054, 10).rotateX(Math.PI / 2), hx + 0.028, -0.15, 0, head);
-  for (const s of [-1, 1]) B.box(0.005, 0.08, 0.005, rod, -0.27, s * 0.012, 0x2a2a2e);
-  B.box(0.05, 0.012, 0.034, rod, -0.282, 0, iron);
-  B.box(0.009, 0.2, 0.009, rod, -0.482, 0, 0xd8dde2);
-  B.box(0.08, 0.03, 0.1, rx, -0.03, 0, iron);
-  for (const s of [-1, 1]) B.box(0.014, 0.27, 0.012, rx, -0.3, s * 0.06, dark(steel, 0.9));
-  // réducteur (le carter rond de la grande roue) et son moteur électrique, carter de courroie, sur le longeron
-  const cx = rx + px, cy = base + 0.16;
-  p.box(0.12, 0.11, 0.1, cx, base, 0, steel);
-  p.add(new THREE.CylinderGeometry(0.05, 0.05, 0.1, 10).rotateX(Math.PI / 2), cx, cy, 0, dark(steel, 0.85));
-  p.add(new THREE.CylinderGeometry(0.035, 0.035, 0.09, 8).rotateZ(Math.PI / 2), cx - 0.13, base + 0.04, 0.06, 0x3a6ab8);
-  p.box(0.1, 0.07, 0.02, cx - 0.07, base + 0.02, 0.1, 0x9aa3ad);
-  // manivelle : deux bras et leurs contrepoids qui tournent (un tour par coup de balancier)
-  const T = turning([cx, cy, 0], [0, 0, 1], 0.32);
-  T.add(new THREE.CylinderGeometry(0.016, 0.016, 0.17, 8).rotateX(Math.PI / 2), 0, 0, 0, iron);
-  for (const s of [-1, 1]) {
-    T.box(0.04, 0.19, 0.014, 0, -0.1, s * 0.072, 0x8a8f96);
-    T.box(0.1, 0.05, 0.026, 0, -0.1, s * 0.072, 0x2a2a2e);
-    T.box(0.096, 0.012, 0.028, 0, -0.06, s * 0.072, beam);
-  }
-  // tête de puits : tubage, croix de vannes à volants rouges, manomètre ; conduite vers la citerne
-  const wx = px + rod;
-  p.cyl(0.03, 0.034, 0.04, 8, wx, base, 0, 0x8a8f96);
-  p.cyl(0.016, 0.016, 0.06, 8, wx, base + 0.04, 0, 0x9aa3ad);
-  p.add(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 6).rotateX(Math.PI / 2), wx, base + 0.075, 0, 0x9aa3ad);
-  for (const s of [-1, 1]) p.add(new THREE.TorusGeometry(0.016, 0.005, 4, 8), wx, base + 0.075, s * 0.052, 0xd84a3e);
-  p.sphere(0.012, wx - 0.03, base + 0.09, 0, C.white);
-  pipeRun(p, [[wx, base + 0.075, 0.05], [wx, base + 0.075, 0.2], [wx, y0 + 0.02, 0.24], [-0.15, y0 + 0.02, 0.24], [-0.24, y0 + 0.02, 0.33]], 0.01, 0x6a6e74);
-  // petite citerne de brut, son échelle
-  p.cyl(0.08, 0.08, 0.2, 12, -0.32, y0, 0.33, 0xeceae4);
-  p.cyl(0.082, 0.082, 0.022, 12, -0.32, y0 + 0.13, 0.33, 0x3a6ab8);
-  p.cyl(0.06, 0.082, 0.025, 12, -0.32, y0 + 0.2, 0.33, 0xd8d4cc);
-  p.box(0.012, 0.2, 0.03, -0.235, y0, 0.33, iron);
-  // fûts bleus et rouge, lampadaire, le pétrolier en combinaison orange et casque jaune
-  for (const [x, z, c] of [[0.06, 0.36, 0x3a6ab8], [0.13, 0.4, 0xd84a3e], [0.1, 0.3, 0x3a6ab8]] as number[][]) { p.cyl(0.028, 0.028, 0.075, 8, x, y0, z, c); p.cyl(0.029, 0.029, 0.006, 8, x, y0 + 0.07, z, dark(c, 0.7)); }
-  lampPost(p, 0.42, -0.4, 0.3);
-  figure(p, 0.25, 0.38, 0xf28a3c, -0.5, false, 0xf2c23a);
-}
-
-/**
  * Grand réservoir de stockage : cuve peinte (blanche par défaut) cerclée de couleur, toit en cône aplati et son garde-corps,
  * escalier qui tourne autour ; `stripes` : des bandes alternées (cuve blanche et rouge, comme un phare)
  */
@@ -14038,7 +13974,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'acropolis': acropolis(p, age); break;
     case 'forum': forum(p, Math.max(1, age)); break;
     case 'senate': senate(p, Math.max(1, age)); break;
-    case 'oilwell': oilwell(p); break;
+    case 'oilwell': oilwellModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); break;
     case 'refinery': if (age >= 4) refineryModern(p); else refineryIndustrial(p); break;
     case 'brickworks': brickworks(p, Math.max(3, age)); break;
     case 'arcology': arcology(p, o.v); break;
@@ -14053,7 +13989,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'gate': rampartGate(p, age, o.mask ?? 0, DEF_KIT); break;
   }
   // (l'éolienne géante et la mine robotisée ont leurs néons à elles : pas d'enseigne qui flotterait devant la nacelle)
-  if (extras && !(kind === 'mill' && size >= 2) && kind !== 'mine' && !(kind === 'harbor' && size === 3) && kind !== 'pier') futureExtras(p, kind, kind === 'forum' && size === 3 ? 2 : size);
+  if (extras && !(kind === 'mill' && size >= 2) && kind !== 'mine' && kind !== 'oilwell' && !(kind === 'harbor' && size === 3) && kind !== 'pier') futureExtras(p, kind, kind === 'forum' && size === 3 ? 2 : size);
   if (kind === 'school') schoolSignParts(p, age, own && civ === 'polynesiens');
   setTint(null);
   setSkinSwap(null);
