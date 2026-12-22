@@ -29,6 +29,7 @@ import { turbineModel, type TurbineKit } from './turbine';
 import { mineModel } from './mine';
 import { oilwellModel } from './oilwell';
 import { carworksModel } from './carworks';
+import { officeModel } from './office';
 import { harborModel } from './harbor';
 import { pierModel } from './pier';
 import { racetrack } from './racetrack';
@@ -850,36 +851,6 @@ function modernYard(p: Parts, o: ModelOpts, x0: number, x1: number, cx: number, 
   }
   p.box(w * 0.94, 0.07, 0.045, cx, 0.03, -0.47, 0x4f7a46);
   for (let k = 0; k < 4; k++) p.sphere(0.03, x0 + w * (0.15 + k * 0.23), 0.1, -0.47, dark(0x5a8a4e, 0.9 + h(k + 5) * 0.2), 0, 0.6);
-}
-
-/**
- * Immeuble de bureaux moderne : socle vitré du hall et son auvent, tour à mur-rideau (montants, bandeaux de planchers), arête
- * de couleur, enseigne et locaux techniques sur le toit, parvis avec jardinières, mâts et arceaux à vélos
- */
-function modernOffice(p: Parts, v: number) {
-  const glass = [0x6a8aa8, 0x5a8a8a, 0x7a8aa0][v % 3], band = 0xd8dce2, accent = [0xf28a3c, 0x2ab0b0, 0xd84a3e][v % 3], W = 0.68, D = 0.48, H = 0.84;
-  p.box(0.86, 0.012, 0.74, 0, 0, 0.06, 0xc4c0b8);
-  // hall vitré en rez-de-chaussée, auvent
-  p.box(W, 0.14, D, 0, 0.012, -0.02, 0x3a4048); p.box(W - 0.02, 0.12, D + 0.004, 0, 0.022, -0.02, 0xbfe0ee, 0, true);
-  for (let x = -W / 2 + 0.085; x < W / 2; x += 0.085) p.box(0.008, 0.12, D + 0.008, x, 0.022, -0.02, 0x3a4048);
-  p.box(0.3, 0.012, 0.12, 0, 0.15, D / 2 + 0.04, 0x3a4048); for (const s of [-1, 1]) p.box(0.008, 0.14, 0.008, s * 0.13, 0.012, D / 2 + 0.09, 0x8a8f96);
-  // la tour : verre, montants, bandeaux de planchers, l'arête de couleur
-  p.box(W, H - 0.15, D, 0, 0.15, -0.02, glass);
-  for (let y = 0.15; y < H; y += 0.1) p.box(W + 0.006, 0.014, D + 0.006, 0, y, -0.02, band);
-  for (let x = -W / 2 + 0.06; x < W / 2; x += 0.06) { p.box(0.006, H - 0.15, 0.006, x, 0.15, D / 2 - 0.018, band); p.box(0.006, H - 0.15, 0.006, x, 0.15, -D / 2 - 0.022, band); }
-  for (let z = -D / 2 + 0.04; z < D / 2; z += 0.06) for (const s of [-1, 1]) p.box(0.006, H - 0.15, 0.006, s * (W / 2 + 0.002), 0.15, z - 0.02, band);
-  for (let y = 0.2; y < H - 0.05; y += 0.1) for (let x = -W / 2 + 0.03; x < W / 2; x += 0.06) if (Math.abs(Math.round(x * 50) + Math.round(y * 30) + v) % 5 === 0) p.box(0.05, 0.06, 0.004, x, y, D / 2 - 0.016, 0xfff1c9, 0, true);
-  p.box(0.04, H - 0.15, 0.04, W / 2 - 0.02, 0.15, D / 2 - 0.04, accent);
-  // couronnement, enseigne, locaux techniques, antenne
-  p.box(W + 0.02, 0.04, D + 0.02, 0, H, -0.02, band);
-  p.box(0.3, 0.06, 0.012, -0.1, H + 0.04, D / 2 - 0.02, accent); for (let k = 0; k < 6; k++) p.box(0.03, 0.03, 0.004, -0.22 + k * 0.045, H + 0.055, D / 2 - 0.012, C.white, 0, true);
-  p.box(0.2, 0.08, 0.16, 0.16, H + 0.04, -0.1, 0xb8bcc2); for (let k = 0; k < 4; k++) p.box(0.004, 0.06, 0.162, 0.07 + k * 0.05, H + 0.05, -0.1, 0x8a8f96);
-  p.cyl(0.04, 0.04, 0.012, 10, 0.16, H + 0.12, -0.1, 0x5d6168);
-  p.cyl(0.005, 0.005, 0.24, 4, -0.24, H + 0.04, -0.14, 0x8a8f96); p.box(0.012, 0.012, 0.012, -0.24, H + 0.28, -0.14, 0xd84a3e, 0, true);
-  // parvis : jardinières, mâts, vélos
-  for (const s of [-1, 1]) { p.box(0.14, 0.05, 0.06, s * 0.3, 0.012, 0.36, 0x8a8f96); p.sphere(0.05, s * 0.3, 0.07, 0.36, 0x6fa85a, 0, 0.8); }
-  for (const x of [-0.12, 0, 0.12]) { p.cyl(0.004, 0.005, 0.36, 4, x, 0.012, 0.4, 0xc4cad2); p.box(0.004, 0.05, 0.07, x, 0.3, 0.435, TEAM_FLAG); }
-  for (let k = 0; k < 3; k++) p.add(new THREE.TorusGeometry(0.02, 0.003, 3, 8, Math.PI), 0.38 + k * 0.03, 0.012, 0.2, 0x8a8f96, Math.PI / 2);
 }
 
 /**
@@ -3102,7 +3073,7 @@ function workshop(p: Parts, age: number, o: ModelOpts) {
     p.cyl(0.06, 0.08, 0.75, 8, 0.3, 0.3, -0.18, C.darkbrick); p.cyl(0.07, 0.07, 0.04, 8, 0.3, 1.0, -0.18, C.darkstone);
     smoke(0.3, 1.06, -0.18, 2);
     for (const x of [-0.26, 0, 0.26]) p.box(0.14, 0.12, 0.02, x, 0.12, 0.33, C.win, 0, true);
-  } else modernOffice(p, o.v);
+  }
 }
 
 // ---------- Parcs et places : jardins à la française ----------
@@ -11458,49 +11429,6 @@ function futureHouse(p: Parts, o: ModelOpts) {
 }
 
 /**
- * Tour de bureaux futuriste (dessinée pour une case, agrandie sur ses quatre) : les étages de verre tournent un peu l'un sur
- * l'autre et la tour s'affine en vrillant, nez de dalle blancs ; hall vitré sous son auvent courbe, parvis planté ; au
- * sommet l'anneau lumineux, la flèche et son feu, l'enseigne holographique qui tourne, un drone qui fait sa ronde
- */
-function futureOffice(p: Parts, v: number, tier = 1) {
-  // le nombre d'étages suit le rang de la tour dans la ligne d'horizon
-  // (les plus basses gagnent des étages ; les gratte-ciel, déjà trois fois plus hauts que le bureau moderne, restent tels quels)
-  const n = [14, 17, 20, 22][tier] + (v % 3), glass = [0x5a8aa8, 0x4a8a9a, 0x6a88a8][v % 3], accent = [F.neon, F.pink, F.mint][v % 3];
-  p.box(0.94, 0.012, 0.86, 0, 0, 0.04, 0xd8dde2);
-  p.box(0.6, 0.13, 0.5, 0, 0.012, -0.02, F.smoke); p.box(0.58, 0.11, 0.504, 0, 0.022, -0.02, F.glass2, 0, true);
-  p.add(new THREE.CylinderGeometry(0.2, 0.2, 0.014, 14, 1, false, -Math.PI / 2, Math.PI), 0, 0.15, 0.23, F.white);
-  let y = 0.14;
-  for (let i = 0; i < n; i++) {
-    const s = 0.52 - (i / n) * 0.14, ry = i * 0.05;
-    p.box(s, 0.1, s, 0, y, -0.02, glass, ry);
-    p.box(s + 0.025, 0.018, s + 0.025, 0, y + 0.1, -0.02, F.white, ry);
-    for (let k = 0; k < 4; k++) {
-      const a = ry + k * Math.PI / 2;
-      lights(p, Math.sin(a) * (s / 2 + 0.003), -0.02 + Math.cos(a) * (s / 2 + 0.003), a, s / 2, y + 0.025, y + 0.05, 0.1, i * 3 + k + v);
-      // trois montants sombres par face, un étage sur deux (les planchers blancs marquent les autres)
-      if (i % 2 === 0) for (let j = 1; j < 4; j++) { const u = -s / 2 + (j * s) / 4; pane(p, 0.006, 0.1, Math.sin(a) * (s / 2 + 0.004) + Math.cos(a) * u, y, -0.02 + Math.cos(a) * (s / 2 + 0.004) - Math.sin(a) * u, F.dark, a, false); }
-    }
-    y += 0.118;
-  }
-  neonRing(p, 0.27, y + 0.01, 0, -0.02, accent, 0.008);
-  p.cyl(0.2, 0.26, 0.06, 4, 0, y, -0.02, F.white, false, n * 0.05 + Math.PI / 4);
-  p.cyl(0.006, 0.022, 0.42, 6, 0, y + 0.06, -0.02, F.steel); p.sphere(0.014, 0, y + 0.49, -0.02, 0xff4a3a);
-  holoSign(0, y + 0.16, -0.02, 1.1, accent);
-  circlingDrone(0, y * 0.62, -0.02, 0.44, 0.07);
-  // parvis : jardinières, arbres, bancs, arceaux
-  for (const s of [-1, 1]) { p.box(0.16, 0.05, 0.07, s * 0.33, 0.012, 0.36, F.pearl); p.sphere(0.05, s * 0.33, 0.08, 0.36, F.leaf, 0, 0.8); tree(p, s * 0.4, 0.2, 0.55, F.leaf); }
-  p.box(0.16, 0.02, 0.04, 0, 0.04, 0.4, F.white);
-  // le hall : montants, porte tambour et son liseré, bornes, dépose-minute et sa voiture volante posée, livreur
-  for (let k = 0; k < 7; k++) p.box(0.006, 0.11, 0.008, -0.27 + k * 0.09, 0.022, 0.233, F.white);
-  p.cyl(0.05, 0.05, 0.11, 10, 0, 0.022, 0.25, F.glass2, true); p.cyl(0.055, 0.055, 0.008, 10, 0, 0.13, 0.25, F.white); p.box(0.004, 0.11, 0.09, 0, 0.022, 0.25, F.steel);
-  for (const x of [-0.12, 0.12]) { p.cyl(0.01, 0.012, 0.05, 6, x, 0.012, 0.42, F.white); p.cyl(0.011, 0.011, 0.008, 6, x, 0.062, 0.42, accent, 'neon'); }
-  p.box(0.3, 0.004, 0.12, 0.28, 0.012, 0.18, 0x3a4250); p.box(0.3, 0.004, 0.006, 0.28, 0.017, 0.12, accent, 0, 'neon');
-  p.add(new THREE.SphereGeometry(0.06, 10, 6).scale(0.78, 0.42, 1.45), 0.28, 0.05, 0.18, F.white, Math.PI / 2);
-  p.add(new THREE.SphereGeometry(0.038, 8, 5).scale(1, 0.72, 1.5), 0.28, 0.07, 0.18, F.smoke, Math.PI / 2);
-  figure(p, 0.15, 0.26, 0xf2c23a, 1.4, false, 0x2a2420); p.box(0.03, 0.03, 0.03, 0.17, 0.05, 0.28, 0xd8b04a);
-}
-
-/**
  * Ferme hydroponique : dôme de verre aux arceaux blancs, tour de cultures en étagères sous leurs lampes roses, cuve d'eau,
  * caisses de récolte et le drone épandeur qui tourne au-dessus
  */
@@ -12792,7 +12720,7 @@ function futureBaths(p: Parts, v: number) {
 function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolean {
   switch (kind) {
     case 'house': futureHouse(p, o); return true;
-    case 'workshop': futureOffice(p, o.v, o.tier); return true;
+    case 'workshop': officeModel(p, 5, MAQUETTE_KIT, o.v, o.tier ?? 1); return true;
     case 'farm': futureFarm(p); return true;
     case 'well': futureWell(p); return true;
     case 'watertower': futureWatertower(p); return true;
@@ -13708,8 +13636,10 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   beamOut = null;
   vaneOut = null;
   // un modèle qui sera agrandi dessine ses personnages d'autant plus petits (voir lifeSize)
-  // (le moulin et l'éolienne façon maquette, dessinés pour 2 × 2, ne sont pas agrandis)
-  const up = kind === 'mill' && size >= 2 ? 1 : upOf(kind, size);
+  // (le moulin, l'éolienne et les bureaux façon maquette, dessinés pour 2 × 2, ne sont pas agrandis ; des bureaux restés à
+  // l'ancienne taille d'une case, `small`, sont réduits de moitié)
+  const office = kind === 'workshop' && age >= 4 && !own;
+  const up = office ? (size >= 2 ? 1 : 0.5) : kind === 'mill' && size >= 2 ? 1 : upOf(kind, size);
   lifeK = 1 / up;
   // à l'âge futuriste : le modèle dessiné pour lui, sinon celui de l'époque moderne, rehaussé (voir futureExtras)
   const zoned = bell ? (reaversBell(p, age, BELL_KIT), true) : own ? mahinaModel(p, kind, age, o, size, MAHINA_KIT) : zoneModel(p, kind, age, o.v, size);
@@ -13723,7 +13653,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'farm': farm(p, age); break;
     case 'pen': pen(p, age); break;
     case 'well': well(p, age); break;
-    case 'workshop': workshop(p, age, o); break;
+    case 'workshop': if (age >= 4) officeModel(p, 4, MAQUETTE_KIT, o.v); else workshop(p, age, o); break;
     case 'gather': if (size >= 3) gatherPlaza(p, age, o); else gather(p, age, o); break;
     case 'temple': temple(p, Math.max(1, age)); break;
     case 'mill': if (age >= 4 && size >= 2) turbineModel(p, extras ? 5 : 4, TURBINE_KIT, o.v); else if (size >= 2) windmillModel(p, Math.max(2, age), TURBINE_KIT, o.v); else mill(p, Math.max(2, age)); break;

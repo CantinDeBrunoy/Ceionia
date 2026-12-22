@@ -104,10 +104,10 @@ describe('rendu', () => {
 
 describe('personnages', () => {
   it('les personnages des bâtiments agrandis (temple, atelier, moulin) gardent la taille des habitants', () => {
-    // les techniciens de l'atelier futuriste : posé sur quatre cases, il est dessiné pour une puis agrandi, eux non
-    // (l'éolienne façon maquette, dessinée pour 2 × 2, n'est plus agrandie : turbine.ts)
+    // les visiteurs du dôme des arts : posé sur quatre cases, il est dessiné pour une puis agrandi, eux non
+    // (l'éolienne et les bureaux façon maquette, dessinés pour 2 × 2, ne sont plus agrandis : turbine.ts, office.ts)
     const top = (small: boolean) => {
-      const g = getModel('workshop', 5, { v: 0, L: false, R: false, F: true, small }).crowd!;
+      const g = getModel('temple', 5, { v: 0, L: false, R: false, F: true, small }).crowd!;
       g.computeBoundingBox();
       return g.boundingBox!.max.y;
     };
