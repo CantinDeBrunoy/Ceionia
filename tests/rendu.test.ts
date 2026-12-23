@@ -213,8 +213,8 @@ describe('maisons et tours', () => {
 
   it('les bâtiments « Night City » de l’âge futuriste restent sous le plafond (3 000 triangles par case, 4 500 en 2 × 2)', () => {
     const tris = (g: THREE.BufferGeometry | null | undefined) => (g ? g.attributes.position.count / 3 : 0);
-    const kinds: KindId[] = ['health', 'fire', 'police', 'barber', 'manor', 'theater', 'lab', 'baths', 'farm', 'temple', 'research', 'vfarm'];
-    // le campus numérique (school) et la taverne sont passés façon maquette, avec leur version de loin : leur plafond est dans
+    const kinds: KindId[] = ['health', 'fire', 'police', 'barber', 'manor', 'theater', 'lab', 'farm', 'temple', 'research', 'vfarm'];
+    // le campus numérique (school), la taverne et les bains sont passés façon maquette, avec leur version de loin : leur plafond est dans
     // maquette.test.ts
     for (const kind of kinds)
       for (let v = 0; v < 3; v++) {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Parts } from './parts';
+import { Parts, type Glow } from './parts';
 import { Fr, tubeW, person, type ModelKit, type V3, type PersonO, PI, SKIN, HAIR } from './frame';
 import { mahinaLook } from './figCiv';
 import { hash2 } from '../core/rng';
@@ -190,4 +190,107 @@ export function dog(f: Fr, x: number, z: number, ry: number, coat = 0x8a6a4a) {
   g.box(0.06, 0.025, 0.03, 0, 0, 0, coat); g.box(0.026, 0.026, 0.026, 0.035, 0.012, 0, coat);
   g.box(0.014, 0.012, 0.014, 0.054, 0.014, 0, dk(coat, 0.8)); g.box(0.03, 0.008, 0.008, -0.042, 0.006, 0.006, coat);
   for (const s of [-1, 1]) g.box(0.006, 0.014, 0.01, 0.032, 0.034, s * 0.009, dk(coat, 0.75));
+}
+
+/** Fleurs en touffe (jardinière, massif) */
+export function flowers(f: Fr, x: number, y: number, z: number, n: number, w: number, seed: number) {
+  const cols = [0xd84a3e, 0xf2c84b, 0xf2a6c8, 0xb07ad8, 0xffffff];
+  for (let k = 0; k < n; k++) f.ball(0.014, x - w / 2 + (k + 0.5) * (w / n), y, z + (H(k, seed) - 0.5) * 0.012, cols[Math.floor(H(k, seed + 1) * 5)]);
+}
+/** Parasol : mât et toile à huit pans (deux couleurs) */
+export function parasol(f: Fr, x: number, z: number, h: number, r: number, a: number, b: number, seg = 8) {
+  f.cyl(0.004, 0.004, h, 4, x, 0, z, 0xe8e4dc);
+  for (let k = 0; k < 8; k++) {
+    const g = new THREE.ConeGeometry(r, r * 0.35, seg, 1, true, (k * PI) / 4, PI / 4);
+    f.add(g, x, h + r * 0.17, z, k % 2 ? a : b);
+  }
+}
+/** Guirlande de lampions entre deux points (le fil, puis `n` lampions allumés la nuit) */
+export function garland(f: Fr, a: [number, number, number], b: [number, number, number], n: number, seed: number, sag = 0.04) {
+  const cols = [0xff6a4a, 0xffd24a, 0x7ae0ff, 0xff8ad8, 0x9aff7a];
+  let prev = a;
+  for (let k = 1; k <= n + 1; k++) {
+    const t = k / (n + 1), y = a[1] + (b[1] - a[1]) * t - Math.sin(t * PI) * sag;
+    const pt: [number, number, number] = [a[0] + (b[0] - a[0]) * t, y, a[2] + (b[2] - a[2]) * t];
+    f.tube(prev, pt, 0.0015, 0x3a3a3a, false, 3);
+    if (k <= n) f.ball(0.012, pt[0], pt[1] - 0.014, pt[2], cols[Math.floor(H(k, seed) * 5)], true);
+    prev = pt;
+  }
+}
+/** Lucarne : joues, fenêtre, petit toit à deux pans au faîtage perpendiculaire à la façade ; `z` : sa face avant */
+export function dormer(f: Fr, x: number, y: number, z: number, L: number, wall: number, roof: number, win: number) {
+  f.box(0.09, 0.09, L, x, y, z - L / 2, wall); f.box(0.052, 0.056, 0.004, x, y + 0.02, z + 0.002, win, true);
+  f.box(0.004, 0.056, 0.006, x, y + 0.02, z + 0.003, dk(wall, 0.55));
+  f.sub(x, z - L / 2 + 0.006, PI / 2).gable(L + 0.03, 0.05, 0.12, 0, y + 0.088, 0, roof);
+}
+/** Serveur au plateau levé : `load` dessine ce qu'il porte, dans son repère (le plateau est en x = 0,037, y = 0,216) */
+export function waiter(f: Fr, x: number, z: number, ry: number, body: number, legs: number, tray: number, load: (g: Fr) => void) {
+  const g = f.sub(x, z, ry);
+  person(g, 0, 0, 0, body, { arms: 'one', legs, hair: 0x2a2a2e });
+  g.box(0.05, 0.085, 0.004, 0, 0.012, 0.02, C.white);
+  g.cyl(0.036, 0.036, 0.005, 8, 0.037, 0.212, 0, tray); load(g);
+}
+/** De loin : un client réduit à deux blocs, le buste et la tête */
+export function blob(f: Fr, x: number, z: number, y: number, c: number) { f.box(0.075, 0.09, 0.05, x, y, z, c); f.box(0.034, 0.045, 0.034, x, y + 0.09, z, 0xc89870); }
+/** Barres de chaque lettre (g, d : montants gauche et droit, G et D : leur moitié haute, B : la moitié basse droite, h, m, b : traverses, q : la queue du Q) */
+const GLYPH: Record<string, string> = { A: 'gdhm', P: 'gDhm', Q: 'gdhbq', S: 'GBhmb', U: 'gdb' };
+/** Mot en tubes de néon, lettres de 0,06 × 0,08 à l'échelle `s`, centré en x, posé à la hauteur y ; une couleur sur deux */
+export function neonWord(f: Fr, word: string, x: number, y: number, z: number, s: number, c1: number, c2: number) {
+  [...word].forEach((l, i) => {
+    const x0 = x + (i - (word.length - 1) / 2) * 0.09 * s, c = i % 2 ? c2 : c1;
+    const bar = (dx: number, dy: number, w: number, h: number) => f.box(w * s, h * s, 0.01 * s, x0 + dx * s, y + dy * s, z, c, 'neon');
+    for (const k of GLYPH[l] ?? '') {
+      if (k === 'g' || k === 'd') bar(k === 'g' ? -0.025 : 0.025, 0, 0.01, 0.08);
+      else if (k === 'G' || k === 'D') bar(k === 'G' ? -0.025 : 0.025, 0.036, 0.01, 0.044);
+      else if (k === 'B') bar(0.025, 0, 0.01, 0.044);
+      else if (k === 'q') f.box(0.03 * s, 0.01 * s, 0.01 * s, x0 + 0.022 * s, y + 0.002 * s, z + 0.002, c, 'neon', -0.8);
+      else bar(0, k === 'h' ? 0.07 : k === 'm' ? 0.035 : 0, 0.05, 0.01);
+    }
+  });
+}
+/** Rang des faces d'un `BoxGeometry` : droite, gauche, dessus, dessous, devant, derrière */
+const FACES = 'rltbfd';
+/**
+ * Repère économe : le même que `Fr`, sans les faces que personne ne voit. Le dessous de ce qui est posé au sol (y = 0) et les
+ * bouts des tubes et des mâts fins disparaissent d'eux-mêmes ; `shell` et `plate` en retirent d'autres à la demande
+ */
+export class Lean extends Fr {
+  sub(x: number, z: number, ry = 0, k = 1): Lean { return new Lean(this.p, this.X(x, z), this.Z(x, z), this.ry + ry, this.k * k, this.base); }
+  on(q: Parts, pivot: V3): Lean { return new Lean(q, this.x0 - pivot[0], this.z0 - pivot[2], this.ry, this.k, this.base - pivot[1]); }
+  /** Boîte sans les faces `skip` (lettres de `FACES`) */
+  shell(skip: string, w: number, h: number, d: number, x: number, y: number, z: number, color: number, glow: Glow = false, rz = 0, ry = 0) {
+    const k = this.k, g = new THREE.BoxGeometry(w * k, h * k, d * k).translate(0, (h * k) / 2, 0), ix = Array.from(g.index!.array);
+    g.setIndex(ix.filter((_, i) => !skip.includes(FACES[Math.floor(i / 6)])));
+    this.p.add(g, this.X(x, z), this.base + y * k, this.Z(x, z), color, this.ry + ry, glow, rz);
+  }
+  /** Pièce plaquée sur une façade : le devant et le dessus seulement */
+  plate(w: number, h: number, d: number, x: number, y: number, z: number, color: number, glow: Glow = false, rz = 0, ry = 0) {
+    this.shell('rlbd', w, h, d, x, y, z, color, glow, rz, ry);
+  }
+  box(w: number, h: number, d: number, x: number, y: number, z: number, color: number, glow: Glow = false, rz = 0, ry = 0) {
+    this.shell(y <= 0.001 && !rz ? 'b' : '', w, h, d, x, y, z, color, glow, rz, ry);
+  }
+  /** Paroi ronde, sans dessus ni dessous */
+  wall(rt: number, rb: number, h: number, seg: number, x: number, y: number, z: number, color: number, glow: Glow = false) {
+    const k = this.k;
+    this.p.add(new THREE.CylinderGeometry(rt * k, rb * k, h * k, seg, 1, true).translate(0, (h * k) / 2, 0), this.X(x, z), this.base + y * k, this.Z(x, z), color, this.ry, glow);
+  }
+  cyl(rt: number, rb: number, h: number, seg: number, x: number, y: number, z: number, color: number, glow: Glow = false) {
+    if (rt > 0 && Math.max(rt, rb) <= 0.0125) this.wall(rt, rb, h, seg, x, y, z, color, glow);
+    else if (y > 0.001) super.cyl(rt, rb, h, seg, x, y, z, color, glow);
+    else this.cup(rt, rb, h, seg, x, y, z, color, glow);
+  }
+  /** Cylindre sans son fond */
+  cup(rt: number, rb: number, h: number, seg: number, x: number, y: number, z: number, color: number, glow: Glow = false) {
+    const k = this.k, g = new THREE.CylinderGeometry(rt * k, rb * k, h * k, seg).translate(0, (h * k) / 2, 0), ix = Array.from(g.index!.array);
+    // le fond est la dernière partie de la géométrie : un triangle par pan
+    g.setIndex(ix.slice(0, ix.length - seg * 3));
+    this.p.add(g, this.X(x, z), this.base + y * k, this.Z(x, z), color, this.ry, glow);
+  }
+  tube(a: V3, b: V3, r: number, color: number, glow: Glow = false, seg = 5) {
+    const A = new THREE.Vector3(...this.w(...a)), d = new THREE.Vector3(...this.w(...b)).sub(A), L = d.length();
+    if (L < 1e-4) return;
+    const g = new THREE.CylinderGeometry(r * this.k, r * this.k, L, seg, 1, true).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
+    this.p.add(g, A.x + d.x / 2, A.y + d.y / 2, A.z + d.z / 2, color, 0, glow);
+  }
 }

@@ -9,7 +9,7 @@
 | Premier lot (carrière, scierie, rucher, moulin, éolienne, mine, port, jetée, poste des gardes, aérodrome, campus) | dans `dev` |
 | 1. Travail et industrie (1a et 1b) | dans `dev` |
 | 2. Transports (1c) | dans `dev` |
-| 3. Commerces et loisirs | commencé, sur la branche `claude/xenodochial-mendel-9a8146` : la taverne est finie, la suite est `baths` |
+| 3. Commerces et loisirs | commencé, sur la branche `claude/xenodochial-mendel-9a8146` : la taverne et les bains sont finis, la suite est `barber` |
 | 4 à 11 | à faire |
 
 Rien de tout cela n'est en ligne.
@@ -21,6 +21,8 @@ Rien de tout cela n'est en ligne.
 
 ### Leçons des lots faits
 - Au plus une ou deux pièces qui se balancent (`K.sway`) par bâtiment : elles coûtent du processeur à chaque image. Les drapeaux restent immobiles.
+- Pas plus de quatre ou cinq fumées (`K.smoke`) par bâtiment : sept sur le spa se voyaient sur les pires images par seconde.
+- Dessiner avec `Lean` (`maquette.ts`) plutôt qu'avec `Fr` : il retire les faces cachées, 700 à 900 triangles rendus par modèle.
 - Un test de recoloriage mahina ne doit pas prendre un bâtiment façon maquette.
 - Le banc de mesure ne pose ni un bâtiment réservé à une île alliée, ni un bâtiment qui veut de l'eau. Le noter « pas mesuré » et avancer.
 - Lots 8 et 9 : ces modèles passent par `zoneModel` (`src/render/models/`), pas par le `switch` de `getModel`, avec un style par peuple. Leur nombre réel peut dépasser le compte.
@@ -36,11 +38,10 @@ Rien de tout cela n'est en ligne.
 
 Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'Antiquité qui utilisent des pièces `.glb` en ont plus que le chiffre écrit.
 
-### 3. Commerces et loisirs : 7 bâtiments, 25 modèles
+### 3. Commerces et loisirs : 6 bâtiments, 21 modèles
 
 | Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
 |---|---|---|---|
-| Étuves / Piscine municipale / Centre aquatique / Spa à bulles (`baths`) | 2×2 | Méd., Ind., Mod., Fut. | 4266, 2806, 3676, 2426 |
 | Échoppe du barbier / Barbier / Salon de barbier / Salon de coiffure / Salon robotisé (`barber`) | 1×1 | Ant., Méd., Ind., Mod., Fut. | 2190, 2148, 2052, 2760, 2136 |
 | Club alpin / Station de montagne / Station d’altitude (`alpine`) | 2×2 | Ind., Mod., Fut. | 2874, 2700, 3140 |
 | Théâtre de tréteaux / Opéra / Salle de spectacle / Salle immersive (`theater`) | 2×2 | Méd., Ind., Mod., Fut. | 4112, 4462, 4302, 3250 |

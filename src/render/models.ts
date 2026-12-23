@@ -36,6 +36,7 @@ import { shipyardModel } from './shipyard';
 import { heliportModel } from './heliport';
 import { stationModel } from './station';
 import { tavernModel } from './tavern';
+import { bathsModel } from './baths';
 import { maglevModel } from './maglev';
 import { airportModel } from './airport';
 import { pierModel } from './pier';
@@ -5759,211 +5760,80 @@ function apiary(p: Parts, age: number) {
 }
 
 /**
- * Thermes (2 × 2) : bassin romain fumant entre deux portiques, caldarium à coupole ; étuves à colombages et cuves de bois ;
- * bains publics de brique à verrière et haute cheminée ; centre aquatique vitré, bassin à lignes et toboggan
+ * Thermes de l'Antiquité (2 × 2) : bassin romain fumant entre deux portiques, caldarium à coupole (les âges suivants sont dans
+ * `baths.ts`)
  */
-function baths(p: Parts, age: number) {
-  if (age <= 1) {
-    const marble = 0xf2ead8;
-    sink(0.03);
-    for (let i = 0; i < 16; i++) p.box(0.2, 0.004, 0.2, -0.75 + (i % 4) * 0.5 + (Math.floor(i / 4) % 2) * 0.25, 0.03, -0.1 + Math.floor(i / 4) * 0.3, dark(0xe9e2d4, 0.93));
-    // natatio : margelle de marbre, fond de mosaïque, eau qui fume, marches
-    const pz = 0.34, pw = 0.86, pd = 0.54;
-    for (const s of [-1, 1]) { p.box(pw + 0.1, 0.07, 0.05, 0, 0.03, pz + s * (pd / 2 + 0.025), marble); p.box(0.05, 0.07, pd, s * (pw / 2 + 0.025), 0.03, pz, marble); }
-    p.box(pw, 0.01, pd, 0, 0.03, pz, 0x4f9fb4);
-    waterRect(p, 0, 0.093, pz, pw, pd);
-    for (const s of [-1, 1]) p.box(pw + 0.11, 0.012, 0.06, 0, 0.1, pz + s * (pd / 2 + 0.025), MARBLE);
-    for (const s of [-1, 1]) p.box(0.06, 0.012, pd, s * (pw / 2 + 0.025), 0.1, pz, MARBLE);
-    // jets des mufles de lion, à chaque bout du bassin
-    for (const s of [-1, 1]) {
-      p.box(0.04, 0.04, 0.03, s * (pw / 2 + 0.03), 0.11, pz, 0xc8a24a);
-      p.water(fallWater(new THREE.CylinderGeometry(0.004, 0.006, 0.08, 4).translate(0, -0.04, 0), 0, -0.08), s * (pw / 2 + 0.005), 0.13, pz, 0xd8f2fa, 0, -s * 1.1);
-      p.water(splashWater(0.04, 10), s * (pw / 2 - 0.066), 0.096, pz, waterTint(WATER, 0.066));
-    }
-    for (let k = 0; k < 2; k++) p.box(0.22, 0.02, 0.05, 0, 0.04 + k * 0.022, pz + pd / 2 - 0.03 - k * 0.04, marble);
-    smoke(-0.2, 0.12, pz, 0); smoke(0.22, 0.12, pz - 0.1, 0);
-    // portiques de part et d'autre, toits de tuiles penchés vers le bassin
-    for (const s of [-1, 1]) {
-      for (const z of [0.0, 0.25, 0.5, 0.75]) column(p, s * 0.62, z, 0.32, 0.03);
-      tiledShed(p, s * 0.68, 0.37, 0.38, 0.3, 0.92, s * 0.25, true);
-      p.box(0.24, 0.035, 0.07, s * 0.62, 0.03, 0.38, marble, Math.PI / 2);
-    }
-    // caldarium : murs de brique, corniche de marbre, toit de tuiles, coupole sur son tambour, porche à fronton
-    const bz = -0.6;
-    p.box(1.5, 0.42, 0.46, 0, 0.03, bz, C.brick);
-    stones(p, 0, bz + 0.23, 1.5, 0.03, 0.45, 0, dark(C.brick, 0.88), 0.45, 91);
-    p.box(1.54, 0.03, 0.5, 0, 0.42, bz, marble);
-    roof(p, 0, 0.45, bz, { w: 1.5, d: 0.46, h: 0.16, color: C.terracotta, wall: C.brick, tiles: true });
-    p.cyl(0.3, 0.3, 0.16, 16, 0, 0.45, bz, C.cream);
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; p.box(0.05, 0.08, 0.012, Math.sin(a) * 0.302, 0.48, bz + Math.cos(a) * 0.302, C.win, a, true); }
-    p.add(new THREE.SphereGeometry(0.3, 16, 7, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0.61, bz, 0xeadcc0);
-    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; p.add(new THREE.TorusGeometry(0.302, 0.008, 3, 8, Math.PI / 2).rotateY(a), 0, 0.61, bz, dark(0xeadcc0, 0.86)); }
-    p.cyl(0.05, 0.05, 0.03, 8, 0, 0.9, bz, C.stone);
-    windows(p, [-0.55, -0.32, 0.32, 0.55], 0.15, bz + 0.235, 0.07, 0.13, marble);
-    for (const s of [-1, 1]) column(p, s * 0.13, bz + 0.3, 0.3, 0.03, 0.028);
-    p.box(0.36, 0.035, 0.12, 0, 0.33, bz + 0.29, marble); p.gable(0.38, 0.08, 0.12, 0, 0.365, bz + 0.29, marble);
-    p.box(0.14, 0.22, 0.02, 0, 0.03, bz + 0.235, 0x6a4a3a);
-    p.box(0.08, 0.62, 0.08, 0.66, 0.03, -0.8, C.brick); smoke(0.66, 0.68, -0.8, 1);
-    // au dos du caldarium : fenêtres, la gueule rougeoyante du foyer (praefurnium) et son bois, amphores d'huile
-    dressBack(p, 1, 0, -0.6, 1.5, 0.46, 0.03, 0.45, 55, 2, 1);
-    p.box(0.1, 0.08, 0.012, 0.52, 0.03, -0.836, 0x3a2a22); p.box(0.07, 0.05, 0.006, 0.52, 0.035, -0.843, C.flame, 0, true);
-    for (const s of [-1, 1]) { if (attach(['a_statue'], 0, 0.13, s * 0.44, 0.74, Math.PI)) lift(0.03); cypress(p, s * 0.82, 0.82, 0.3); }
-    // bordure de mosaïque noire et blanche autour du bassin
-    for (let i = 0; i < 21; i++) for (const s of [-1, 1]) p.box(0.034, 0.004, 0.034, -0.48 + i * 0.048, 0.032, pz + s * (pd / 2 + 0.085), i % 2 ? 0x2f3a44 : 0xf2ead8);
-    // les baigneurs : têtes et épaules hors de l'eau, d'autres assis sur la margelle, les pieds dans le bassin
-    const skin = 0xe8b894, hair = [0x4a3426, 0x2a2420, 0x8a5a3a, 0xc8a070];
-    [[-0.25, 0.24], [0.06, 0.44], [0.28, 0.2], [-0.06, 0.16], [0.32, 0.46]].forEach(([x, z], i) => {
-      p.box(0.075, 0.02, 0.036, x, 0.088, z, skin); p.box(0.022, 0.012, 0.022, x, 0.106, z, skin);
-      p.sphere(0.02, x, 0.13, z, skin); p.sphere(0.02, x + 0.004, 0.141, z - 0.004, hair[i % 4], 0, 0.45);
-    });
-    for (const [x, c] of [[-0.3, C.white], [0.3, 0xd8a03a]] as [number, number][]) seated(p, x, 0.1, pz + pd / 2 + 0.01, Math.PI, c, hair[x > 0 ? 2 : 0]);
-    // sous les portiques : bancs de marbre et baigneurs qui bavardent ; lauriers-roses en pot
-    for (const s of [-1, 1]) {
-      p.box(0.06, 0.04, 0.52, s * 0.79, 0.03, 0.38, marble);
-      for (const [z, c, h] of [[0.2, C.white, 1], [0.48, s > 0 ? 0xc8a0d8 : 0x86c4b8, 3]] as [number, number, number][]) seated(p, s * 0.79, 0.07, z, -s * Math.PI / 2, c, hair[h]);
-      p.cyl(0.03, 0.024, 0.05, 7, s * 0.55, 0.03, -0.1, C.terracotta); p.sphere(0.05, s * 0.55, 0.12, -0.1, C.darkgreen, 0, 0.9);
-      for (let k = 0; k < 4; k++) p.sphere(0.012, s * 0.55 + Math.cos(k * 1.7) * 0.035, 0.14 + (k % 2) * 0.02, -0.1 + Math.sin(k * 1.7) * 0.035, 0xf2a6c8);
-    }
-    for (const [x, z, c, r] of [[0.16, 0.82, C.white, 2.6], [-0.2, 0.86, 0xd8786c, 0.4], [-0.4, -0.25, C.white, 1.2]] as number[][]) figure(p, x, z, c, r);
-    // le serviteur porte une amphore d'huile vers la chaufferie
-    figure(p, 0.5, -0.22, 0xb48a68, -1.2); p.sphere(0.026, 0.48, 0.22, -0.24, C.terracotta, 0, 1.4);
-    // la vasque au milieu du parvis
-    p.cyl(0.03, 0.04, 0.08, 8, 0, 0.03, 0.82, marble); p.cyl(0.1, 0.06, 0.03, 12, 0, 0.11, 0.82, marble);
-    waterPool(p, 0, 0.138, 0.82, 0.088, 12); waterJet(p, 0, 0.138, 0.82, 0.07, 0.088);
-    // la chaufferie : gueule du foyer qui rougeoie, bûches empilées ; amphores d'huile près de la porte
-    p.box(0.07, 0.06, 0.014, 0.66, 0.03, -0.755, C.flame, 0, true);
-    for (let k = 0; k < 7; k++) log(p, 0.18, 0.022, 0.8, 0.03 + (k > 3 ? 0.04 : 0), -0.64 + (k % 4) * 0.046 + (k > 3 ? 0.023 : 0));
-    for (const x of [-0.32, -0.26]) { p.sphere(0.03, x, 0.08, bz + 0.29, C.terracotta, 0, 1.5); p.cyl(0.01, 0.016, 0.04, 6, x, 0.12, bz + 0.29, C.terracotta); }
-  } else if (age === 2) {
-    sink(0.03);
-    // la maison des étuves : pierre au rez-de-chaussée, colombages, tuiles, cheminée qui fume
-    const bz = -0.58, W = 1.2, zf = bz + 0.25;
-    p.box(W, 0.26, 0.5, -0.2, 0.03, bz, C.stone);
-    stones(p, -0.2, zf, W, 0.03, 0.29, 0, C.stone, 0.6, 92);
-    p.box(W + 0.04, 0.24, 0.54, -0.2, 0.29, bz, C.cream);
-    timbers(p, -0.2, zf + 0.022, W + 0.04, 0.3, 0.53, 0, 7, (i) => i % 2 === 0);
-    roof(p, -0.2, 0.53, bz, { w: W + 0.04, d: 0.54, h: 0.32, color: 0x8a5a44, wall: C.cream, courses: true });
-    p.box(0.1, 0.36, 0.1, 0.18, 0.62, bz - 0.12, C.stone); smoke(0.18, 1.0, bz - 0.12, 1);
-    p.box(0.14, 0.2, 0.02, -0.2, 0.03, zf + 0.01, C.door);
-    windows(p, [-0.62, 0.22], 0.12, zf + 0.01, 0.08, 0.09); windows(p, [-0.6, -0.35, -0.05, 0.22], 0.36, zf + 0.032, 0.06, 0.08, C.darkwood);
-    // la cour : trois cuves de bois fumantes sous un auvent rayé
-    for (const [x, z] of [[-0.45, 0.28], [0, 0.42], [0.42, 0.24]]) {
-      p.cyl(0.13, 0.12, 0.1, 12, x, 0.03, z, C.wood);
-      for (const y of [0.05, 0.11]) p.cyl(0.133, 0.133, 0.01, 12, x, y, z, C.darkwood);
-      waterPool(p, x, 0.124 + 0.01, z, 0.115, 12);
-      p.add(new THREE.TorusGeometry(0.122, 0.012, 4, 14).rotateX(Math.PI / 2), x, 0.135, z, C.wood);
-      smoke(x, 0.16, z, 0);
-    }
-    for (const x of [-0.72, -0.2, 0.32]) p.box(0.022, 0.25, 0.022, x, 0.03, -0.1, C.darkwood);
-    for (let k = 0; k < 8; k++) p.add(new THREE.BoxGeometry(0.135, 0.012, 0.26), -0.72 + 0.068 + k * 0.13, 0.29, -0.2, k % 2 ? C.white : 0xc85a4e, 0, false, 0, 0.3);
-    for (let k = 0; k < 8; k++) for (const t of [-0.03, 0.03]) p.add(new THREE.ConeGeometry(0.03, 0.04, 3).rotateZ(Math.PI), -0.72 + 0.068 + k * 0.13 + t, 0.23, -0.07, k % 2 ? C.white : 0xc85a4e);
-    p.box(0.4, 0.03, 0.08, -0.46, 0.08, -0.22, C.wood); for (const s of [-1, 1]) p.box(0.02, 0.05, 0.06, -0.46 + s * 0.16, 0.03, -0.22, C.darkwood);
-    // bois de chauffe, seaux, linges qui sèchent
-    for (let k = 0; k < 6; k++) log(p, 0.22, 0.026, 0.62, 0.03 + (k > 3 ? 0.048 : 0), -0.25 + (k % 4) * 0.055, Math.PI / 2);
-    for (const x of [0.62, 0.76]) p.cyl(0.03, 0.025, 0.05, 7, x, 0.03, 0.82, C.wood);
-    for (const x of [-0.82, -0.3]) p.box(0.016, 0.3, 0.016, x, 0.03, 0.84, C.darkwood);
-    p.box(0.52, 0.006, 0.006, -0.56, 0.32, 0.84, 0xc9b48a);
-    for (const [x, c] of [[-0.7, C.white], [-0.56, 0xa8c8e8], [-0.42, C.white]] as [number, number][]) sway([x, 0.32, 0.84], [1, 0, 0], 0.3, 1.2).box(0.09, 0.1, 0.008, 0, -0.1, 0, c);
-    // la cour pavée, bordée d'herbe
-    for (let i = 0; i < 36; i++) p.box(0.13, 0.004, 0.09, -0.78 + (i % 9) * 0.19 + (Math.floor(i / 9) % 2) * 0.09, 0.03, -0.02 + Math.floor(i / 9) * 0.2, dark(0xd9cdb8, 0.86 + hash2(i, 5, 93) * 0.12));
-    for (let i = 0; i < 14; i++) p.sphere(0.02 + hash2(i, 1, 94) * 0.015, -0.86 + hash2(i, 2, 94) * 1.72, 0.03, i % 2 ? 0.88 : -0.86, i % 3 ? 0x8ab86a : 0x9fc87a, 0, 0.5);
-    // les baigneurs dans les cuves, une planche en travers où l'on sert à boire et à manger
-    const skin = 0xe8b894, hair = [0x4a3426, 0x8a5a3a, 0x2a2420, 0xc8a070];
-    [[-0.47, 0.28], [-0.04, 0.4], [0.05, 0.46], [0.42, 0.24]].forEach(([x, z], i) => {
-      p.box(0.06, 0.02, 0.035, x, 0.128, z, skin);
-      p.sphere(0.02, x, 0.168, z, skin); p.sphere(0.02, x + 0.003, 0.18, z - 0.004, hair[i % 4], 0, 0.45);
-    });
-    p.box(0.26, 0.008, 0.05, 0, 0.142, 0.43, C.wood); p.cyl(0.012, 0.01, 0.025, 6, -0.06, 0.15, 0.43, 0x8a5a3a); p.sphere(0.02, 0.07, 0.158, 0.43, 0xc89a5a, 0, 0.6);
-    // l'étuviste remplit une cuve, seau à la main
-    figure(p, 0.22, 0.4, 0x8a6a4a, -1.2); p.cyl(0.022, 0.018, 0.035, 7, 0.17, 0.09, 0.38, C.wood);
-    // la chaudière : four de pierre qui rougeoie, grand chaudron de cuivre qui fume
-    p.box(0.2, 0.1, 0.18, 0.72, 0.03, 0.12, C.stone); p.box(0.07, 0.05, 0.012, 0.72, 0.035, 0.216, C.flame, 0, true);
-    p.cyl(0.08, 0.07, 0.08, 10, 0.72, 0.13, 0.12, 0xc8743a); waterPool(p, 0.72, 0.205 + 0.006, 0.12, 0.07, 10); smoke(0.72, 0.24, 0.12, 0);
-    // le puits et son treuil pour remplir les cuves
-    p.cyl(0.07, 0.08, 0.07, 10, -0.76, 0.03, 0.5, C.stone); waterPool(p, -0.76, 0.09 + 0.006, 0.5, 0.058, 10, false);
-    for (const d of [-1, 1]) p.box(0.016, 0.16, 0.016, -0.76 + d * 0.07, 0.1, 0.5, C.darkwood);
-    p.add(new THREE.CylinderGeometry(0.014, 0.014, 0.15, 6).rotateZ(Math.PI / 2), -0.76, 0.24, 0.5, C.wood); p.cyl(0.018, 0.015, 0.03, 6, -0.76, 0.17, 0.5, C.wood);
-    // enseigne pendue au coin de la maison, lanterne près de la porte, jardinières fleuries sous les fenêtres
-    p.box(0.012, 0.012, 0.12, -0.78, 0.44, zf + 0.06, C.darkwood); { const f = sway([-0.78, 0.44, zf + 0.1], [1, 0, 0], 0.2, 0.7); f.box(0.1, 0.07, 0.008, 0, -0.08, 0, 0xe8d6b0); f.cyl(0.02, 0.018, 0.02, 8, 0, -0.06, 0.006, C.wood); }
-    p.box(0.03, 0.04, 0.03, -0.08, 0.2, zf + 0.03, 0xffe2a0, 0, true);
-    for (const x of [-0.6, -0.35, -0.05, 0.22]) { p.box(0.08, 0.02, 0.025, x, 0.345, zf + 0.045, C.wood); for (const d of [-0.025, 0, 0.025]) p.sphere(0.012, x + d, 0.37, zf + 0.045, d ? 0xd84a3e : 0xf2d24a); }
-    // ceux qui attendent leur tour sur le banc
-    seated(p, -0.56, 0.11, -0.22, 0, 0xb8443a, 0x4a3426); seated(p, -0.38, 0.11, -0.22, 0, 0x3a5a9a, 0x8a5a3a);
-  } else if (age === 3) {
-    sink(0.025);
-    // établissement de bains : brique, cordons blancs, hautes fenêtres, verrière sur le faîte, cheminée de la chaufferie
-    const bz = -0.5, W = 1.56, D = 0.6, H = 0.52, zf = bz + D / 2, brick = 0xb86a58;
-    p.box(W, H, D, 0, 0.025, bz, brick);
-    stones(p, 0, zf, W, 0.025, H + 0.025, 0, dark(brick, 0.86), 0.45, 93);
-    for (const y of [0.025, 0.28, H]) p.box(W + 0.02, 0.03, D + 0.02, 0, y, bz, C.cream);
-    roof(p, 0, H + 0.025, bz, { w: W, d: D, h: 0.2, color: C.slate, wall: brick, courses: true });
-    p.box(0.7, 0.07, 0.2, 0, H + 0.2, bz, C.glass, 0, true);
-    for (let k = 0; k < 8; k++) p.box(0.012, 0.075, 0.21, -0.33 + k * 0.094, H + 0.2, bz, C.metal);
-    p.box(0.72, 0.012, 0.012, 0, H + 0.275, bz, C.metal);
-    for (const y of [0.08, 0.33]) windows(p, [-0.62, -0.4, -0.18, 0.18, 0.4, 0.62], y, zf + 0.01, 0.08, 0.15, C.cream);
-    p.box(0.22, 0.26, 0.03, 0, 0.025, zf + 0.012, C.cream); p.box(0.16, 0.22, 0.02, 0, 0.025, zf + 0.025, 0x3f5a4a);
-    p.box(0.42, 0.06, 0.012, 0, 0.42, zf + 0.012, C.cream); for (let k = 0; k < 7; k++) p.box(0.035, 0.03, 0.006, -0.15 + k * 0.05, 0.435, zf + 0.02, 0x3c3530);
-    p.cyl(0.05, 0.05, 0.01, 12, 0, 0.54, zf + 0.01, C.white); p.add(new THREE.CylinderGeometry(0.045, 0.045, 0.012, 12).rotateX(Math.PI / 2), 0, 0.5, zf + 0.012, C.white);
-    p.cyl(0.06, 0.075, 1.1, 8, 0.66, 0.025, bz - 0.2, 0xa85e50); p.cyl(0.07, 0.07, 0.04, 8, 0.66, 1.1, bz - 0.2, C.darkstone); smoke(0.66, 1.16, bz - 0.2, 2);
-    // la piscine de plein air : margelle carrelée, lignes d'eau, nageurs, plongeoir de béton à deux plateformes, cabines rayées
-    const pz = 0.4, pw = 1.14, pd = 0.6, px = -0.06;
-    for (const s of [-1, 1]) { p.box(pw + 0.08, 0.05, 0.04, px, 0.025, pz + s * (pd / 2 + 0.02), C.white); p.box(0.04, 0.05, pd, px + s * (pw / 2 + 0.02), 0.025, pz, C.white); }
-    p.box(pw, 0.01, pd, px, 0.025, pz, 0x3f8fb8); waterRect(p, px, 0.068, pz, pw, pd, 0, true, 0x52aed0);
-    for (let k = 1; k < 4; k++) p.box(pw - 0.04, 0.006, 0.008, px, 0.066, pz - pd / 2 + (k * pd) / 4, k % 2 ? 0xd84a3e : C.white);
-    for (const [x, z, cap] of [[-0.42, pz - 0.22, 0xd84a3e], [-0.02, pz - 0.08, 0xf2c23a], [0.22, pz + 0.08, 0x3a6ab8], [-0.24, pz + 0.22, C.white]] as number[][]) { p.sphere(0.016, x, 0.07, z, 0xe8b894); p.sphere(0.017, x, 0.078, z, cap, 0, 0.6); }
-    for (const z of [pz - 0.08, pz + 0.08]) p.box(0.035, 0.46, 0.035, 0.7, 0.025, z, C.cream);
-    p.box(0.22, 0.02, 0.1, 0.6, 0.22, pz, C.cream); p.box(0.3, 0.02, 0.1, 0.56, 0.44, pz, C.cream);
-    for (const z of [pz - 0.045, pz + 0.045]) { p.box(0.006, 0.42, 0.006, 0.74, 0.025, z, C.metal); p.box(0.26, 0.006, 0.006, 0.6, 0.5, z, C.metal); }
-    for (let k = 0; k < 7; k++) p.box(0.006, 0.006, 0.09, 0.74, 0.06 + k * 0.06, pz, C.metal);
-    actor(p, 0.46, 0.46, pz, -Math.PI / 2, 0x3a6ab8);
-    for (let k = 0; k < 5; k++) { const z = 0.12 + k * 0.14; p.box(0.1, 0.18, 0.1, -0.82, 0.025, z, k % 2 ? 0x3a6ab8 : C.white); p.box(0.006, 0.12, 0.06, -0.768, 0.025, z, k % 2 ? C.white : 0x3a6ab8); }
-    for (const s of [-1, 1]) lampPost(p, s * 0.4, 0.86);
-  } else {
-    sink(0.025);
-    // le centre aquatique : grande façade vitrée, auvent, enseigne bleue
-    const bz = -0.56, W = 1.5, D = 0.52, H = 0.44, zf = bz + D / 2;
-    p.box(W, H, D, 0, 0.025, bz, C.white);
-    for (let k = 0; k < 9; k++) for (const y of [0.06, 0.25]) p.box(0.14, 0.16, 0.012, -0.6 + k * 0.15, y, zf + 0.004, C.glass, 0, true);
-    for (let k = 0; k < 10; k++) p.box(0.012, 0.38, 0.016, -0.675 + k * 0.15, 0.045, zf + 0.01, C.metal);
-    p.box(W + 0.1, 0.035, D + 0.14, 0, H + 0.025, bz + 0.04, C.white);
-    p.box(0.5, 0.07, 0.012, -0.3, H - 0.06, zf + 0.08, 0x3f8fd8); for (let k = 0; k < 4; k++) p.box(0.06, 0.012, 0.006, -0.45 + k * 0.1, H - 0.03, zf + 0.088, C.white);
-    // bassin extérieur : plage de dalles, lignes d'eau, échelle ; toboggan qui tourne en descendant depuis sa tour
-    const pz = 0.32, pw = 1.1, pd = 0.66;
-    for (const s of [-1, 1]) { p.box(pw + 0.08, 0.06, 0.04, 0, 0.025, pz + s * (pd / 2 + 0.02), C.white); p.box(0.04, 0.06, pd, s * (pw / 2 + 0.02), 0.025, pz, C.white); }
-    p.box(pw, 0.01, pd, 0, 0.025, pz, 0x3fa8c8); waterRect(p, 0, 0.078, pz, pw, pd, 0, true, 0x4cb6d8);
-    for (let k = 1; k < 5; k++) p.box(0.012, 0.004, pd - 0.06, -pw / 2 + k * (pw / 5), 0.079, pz, 0x2a5aa0);
-    for (const s of [-1, 1]) p.box(0.006, 0.08, 0.006, 0.4 + s * 0.03, 0.06, pz - pd / 2 + 0.01, C.metal);
-    for (const [x, z] of [[0.72, -0.12], [0.86, -0.12], [0.72, 0.02], [0.86, 0.02]]) p.box(0.02, 0.5, 0.02, x, 0.025, z, 0xf2c84b);
-    p.box(0.18, 0.02, 0.18, 0.79, 0.5, -0.05, 0xf2c84b);
-    for (let k = 0; k < 3; k++) p.add(new THREE.TorusGeometry(0.15, 0.03, 6, 12, Math.PI).rotateX(Math.PI / 2).rotateY(k * 1.3), 0.7, 0.42 - k * 0.13, 0.12 + k * 0.06, k % 2 ? 0x4fa3e0 : 0xf2785a);
-    // chaises longues, parasols, arbres
-    for (const x of [-0.6, -0.42, -0.24]) { p.add(new THREE.BoxGeometry(0.08, 0.012, 0.16), x, 0.05, 0.8, C.white, 0, false, 0, 0); p.add(new THREE.BoxGeometry(0.08, 0.012, 0.07), x, 0.08, 0.7, C.white, 0, false, 0, -0.7); }
-    for (const [x, c] of [[-0.51, 0xf2785a], [0.3, 0x4fa3e0]] as [number, number][]) { p.cyl(0.006, 0.006, 0.26, 4, x, 0.025, 0.8, C.metal); p.cone(0.13, 0.06, 8, x, 0.25, 0.8, c); }
-    tree(p, -0.82, 0.82, 1.2); tree(p, 0.84, 0.82, 1.1);
-    // le toit : panneaux solaires, centrales de traitement d'air ; l'entrée sous son auvent, porte tambour, vélos
-    solar(p, -0.32, H + 0.06, -0.64, 5, 0.14, 0.12);
-    hvac(p, 0.36, H + 0.06, -0.66, 0.16); hvac(p, 0.58, H + 0.06, -0.62, 0.12);
-    p.box(0.32, 0.016, 0.16, 0.35, 0.235, zf + 0.08, C.white); for (const s of [-1, 1]) p.box(0.012, 0.21, 0.012, 0.35 + s * 0.14, 0.025, zf + 0.15, C.metal);
-    p.cyl(0.06, 0.06, 0.17, 10, 0.35, 0.025, zf + 0.02, 0x9fc4dc, true); p.cyl(0.064, 0.064, 0.012, 10, 0.35, 0.195, zf + 0.02, C.metal);
-    for (let k = 0; k < 4; k++) bike(p, -0.72 + k * 0.06, -0.16, [0xd8553c, 0x3c7fd8, 0x4fa860, 0xf2c23a][k], 0, 0.025);
-    // plots de départ numérotés, nageurs dans leurs couloirs (bonnet de couleur, bras qui sortent de l'eau)
-    for (let k = 0; k < 5; k++) { const x = -0.44 + k * 0.22; p.box(0.06, 0.05, 0.05, x, 0.025, pz - pd / 2 - 0.03, C.white); p.box(0.05, 0.006, 0.04, x, 0.075, pz - pd / 2 - 0.03, 0x3f8fd8); }
-    for (const [x, z, c, d] of [[-0.44, 0.22, 0xd84a3e, 1], [-0.22, 0.46, 0xf2c23a, -1], [0, 0.12, C.white, 1], [0.22, 0.38, 0x4fa860, -1]]) {
-      p.box(0.03, 0.008, 0.07, x, 0.068, z, 0x2a3a6a); p.sphere(0.014, x, 0.08, z + d * 0.045, c);
-      p.add(new THREE.BoxGeometry(0.008, 0.008, 0.05), x + 0.02, 0.085, z + d * 0.06, 0xe8b894, 0, false, 0, d * 0.5);
-    }
-    // la chaise haute du maître-nageur, les douches, le kiosque à glaces ; les baigneurs
-    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.box(0.01, 0.2, 0.01, 0.66 + dx * 0.035, 0.025, 0.52 + dz * 0.035, C.white);
-    for (let y = 0.07; y < 0.2; y += 0.05) p.box(0.08, 0.006, 0.006, 0.66, y, 0.56, C.white);
-    p.box(0.09, 0.012, 0.09, 0.66, 0.225, 0.52, 0xd84a3e); seated(p, 0.66, 0.237, 0.52, -Math.PI / 2, 0xd84a3e, 0x8a5a3a);
-    for (const x of [-0.7, -0.63]) { p.cyl(0.006, 0.006, 0.24, 4, x, 0.025, -0.03, C.metal); p.box(0.04, 0.006, 0.012, x, 0.255, -0.015, C.metal); p.cyl(0.02, 0.02, 0.004, 8, x, 0.025, -0.01, 0x8a8f96); }
-    p.box(0.16, 0.14, 0.1, 0.58, 0.025, 0.78, C.white); p.box(0.14, 0.05, 0.006, 0.58, 0.075, 0.727, 0x9fc4dc, 0, true);
-    for (let k = 0; k < 4; k++) p.add(new THREE.BoxGeometry(0.04, 0.008, 0.08), 0.52 + k * 0.04, 0.17, 0.715, k % 2 ? C.white : 0xf28aa8, 0, false, 0, -0.4);
-    p.add(new THREE.ConeGeometry(0.02, 0.06, 6).rotateX(Math.PI), 0.58, 0.195, 0.79, 0xd8a060); p.sphere(0.024, 0.58, 0.24, 0.79, 0xf2a6c8);
-    seated(p, -0.6, 0.065, 0.79, 0, 0xf2c23a, 0x8a5a3a); seated(p, -0.24, 0.065, 0.79, 0, 0x3a6ab8);
-    figure(p, 0.66, 0.66, 0xf2785a, -0.3, false, 0x4a3426); figure(p, -0.1, 0.73, 0x3fa8c8, 3.4, false, 0x2a2420);
-    figure(p, 0.5, -0.12, 0xd84a3e, -2.6, false, 0xc8a070, 'cheer');
+function baths(p: Parts) {
+  const marble = 0xf2ead8;
+  sink(0.03);
+  for (let i = 0; i < 16; i++) p.box(0.2, 0.004, 0.2, -0.75 + (i % 4) * 0.5 + (Math.floor(i / 4) % 2) * 0.25, 0.03, -0.1 + Math.floor(i / 4) * 0.3, dark(0xe9e2d4, 0.93));
+  // natatio : margelle de marbre, fond de mosaïque, eau qui fume, marches
+  const pz = 0.34, pw = 0.86, pd = 0.54;
+  for (const s of [-1, 1]) { p.box(pw + 0.1, 0.07, 0.05, 0, 0.03, pz + s * (pd / 2 + 0.025), marble); p.box(0.05, 0.07, pd, s * (pw / 2 + 0.025), 0.03, pz, marble); }
+  p.box(pw, 0.01, pd, 0, 0.03, pz, 0x4f9fb4);
+  waterRect(p, 0, 0.093, pz, pw, pd);
+  for (const s of [-1, 1]) p.box(pw + 0.11, 0.012, 0.06, 0, 0.1, pz + s * (pd / 2 + 0.025), MARBLE);
+  for (const s of [-1, 1]) p.box(0.06, 0.012, pd, s * (pw / 2 + 0.025), 0.1, pz, MARBLE);
+  // jets des mufles de lion, à chaque bout du bassin
+  for (const s of [-1, 1]) {
+    p.box(0.04, 0.04, 0.03, s * (pw / 2 + 0.03), 0.11, pz, 0xc8a24a);
+    p.water(fallWater(new THREE.CylinderGeometry(0.004, 0.006, 0.08, 4).translate(0, -0.04, 0), 0, -0.08), s * (pw / 2 + 0.005), 0.13, pz, 0xd8f2fa, 0, -s * 1.1);
+    p.water(splashWater(0.04, 10), s * (pw / 2 - 0.066), 0.096, pz, waterTint(WATER, 0.066));
   }
+  for (let k = 0; k < 2; k++) p.box(0.22, 0.02, 0.05, 0, 0.04 + k * 0.022, pz + pd / 2 - 0.03 - k * 0.04, marble);
+  smoke(-0.2, 0.12, pz, 0); smoke(0.22, 0.12, pz - 0.1, 0);
+  // portiques de part et d'autre, toits de tuiles penchés vers le bassin
+  for (const s of [-1, 1]) {
+    for (const z of [0.0, 0.25, 0.5, 0.75]) column(p, s * 0.62, z, 0.32, 0.03);
+    tiledShed(p, s * 0.68, 0.37, 0.38, 0.3, 0.92, s * 0.25, true);
+    p.box(0.24, 0.035, 0.07, s * 0.62, 0.03, 0.38, marble, Math.PI / 2);
+  }
+  // caldarium : murs de brique, corniche de marbre, toit de tuiles, coupole sur son tambour, porche à fronton
+  const bz = -0.6;
+  p.box(1.5, 0.42, 0.46, 0, 0.03, bz, C.brick);
+  stones(p, 0, bz + 0.23, 1.5, 0.03, 0.45, 0, dark(C.brick, 0.88), 0.45, 91);
+  p.box(1.54, 0.03, 0.5, 0, 0.42, bz, marble);
+  roof(p, 0, 0.45, bz, { w: 1.5, d: 0.46, h: 0.16, color: C.terracotta, wall: C.brick, tiles: true });
+  p.cyl(0.3, 0.3, 0.16, 16, 0, 0.45, bz, C.cream);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; p.box(0.05, 0.08, 0.012, Math.sin(a) * 0.302, 0.48, bz + Math.cos(a) * 0.302, C.win, a, true); }
+  p.add(new THREE.SphereGeometry(0.3, 16, 7, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0.61, bz, 0xeadcc0);
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; p.add(new THREE.TorusGeometry(0.302, 0.008, 3, 8, Math.PI / 2).rotateY(a), 0, 0.61, bz, dark(0xeadcc0, 0.86)); }
+  p.cyl(0.05, 0.05, 0.03, 8, 0, 0.9, bz, C.stone);
+  windows(p, [-0.55, -0.32, 0.32, 0.55], 0.15, bz + 0.235, 0.07, 0.13, marble);
+  for (const s of [-1, 1]) column(p, s * 0.13, bz + 0.3, 0.3, 0.03, 0.028);
+  p.box(0.36, 0.035, 0.12, 0, 0.33, bz + 0.29, marble); p.gable(0.38, 0.08, 0.12, 0, 0.365, bz + 0.29, marble);
+  p.box(0.14, 0.22, 0.02, 0, 0.03, bz + 0.235, 0x6a4a3a);
+  p.box(0.08, 0.62, 0.08, 0.66, 0.03, -0.8, C.brick); smoke(0.66, 0.68, -0.8, 1);
+  // au dos du caldarium : fenêtres, la gueule rougeoyante du foyer (praefurnium) et son bois, amphores d'huile
+  dressBack(p, 1, 0, -0.6, 1.5, 0.46, 0.03, 0.45, 55, 2, 1);
+  p.box(0.1, 0.08, 0.012, 0.52, 0.03, -0.836, 0x3a2a22); p.box(0.07, 0.05, 0.006, 0.52, 0.035, -0.843, C.flame, 0, true);
+  for (const s of [-1, 1]) { if (attach(['a_statue'], 0, 0.13, s * 0.44, 0.74, Math.PI)) lift(0.03); cypress(p, s * 0.82, 0.82, 0.3); }
+  // bordure de mosaïque noire et blanche autour du bassin
+  for (let i = 0; i < 21; i++) for (const s of [-1, 1]) p.box(0.034, 0.004, 0.034, -0.48 + i * 0.048, 0.032, pz + s * (pd / 2 + 0.085), i % 2 ? 0x2f3a44 : 0xf2ead8);
+  // les baigneurs : têtes et épaules hors de l'eau, d'autres assis sur la margelle, les pieds dans le bassin
+  const skin = 0xe8b894, hair = [0x4a3426, 0x2a2420, 0x8a5a3a, 0xc8a070];
+  [[-0.25, 0.24], [0.06, 0.44], [0.28, 0.2], [-0.06, 0.16], [0.32, 0.46]].forEach(([x, z], i) => {
+    p.box(0.075, 0.02, 0.036, x, 0.088, z, skin); p.box(0.022, 0.012, 0.022, x, 0.106, z, skin);
+    p.sphere(0.02, x, 0.13, z, skin); p.sphere(0.02, x + 0.004, 0.141, z - 0.004, hair[i % 4], 0, 0.45);
+  });
+  for (const [x, c] of [[-0.3, C.white], [0.3, 0xd8a03a]] as [number, number][]) seated(p, x, 0.1, pz + pd / 2 + 0.01, Math.PI, c, hair[x > 0 ? 2 : 0]);
+  // sous les portiques : bancs de marbre et baigneurs qui bavardent ; lauriers-roses en pot
+  for (const s of [-1, 1]) {
+    p.box(0.06, 0.04, 0.52, s * 0.79, 0.03, 0.38, marble);
+    for (const [z, c, h] of [[0.2, C.white, 1], [0.48, s > 0 ? 0xc8a0d8 : 0x86c4b8, 3]] as [number, number, number][]) seated(p, s * 0.79, 0.07, z, -s * Math.PI / 2, c, hair[h]);
+    p.cyl(0.03, 0.024, 0.05, 7, s * 0.55, 0.03, -0.1, C.terracotta); p.sphere(0.05, s * 0.55, 0.12, -0.1, C.darkgreen, 0, 0.9);
+    for (let k = 0; k < 4; k++) p.sphere(0.012, s * 0.55 + Math.cos(k * 1.7) * 0.035, 0.14 + (k % 2) * 0.02, -0.1 + Math.sin(k * 1.7) * 0.035, 0xf2a6c8);
+  }
+  for (const [x, z, c, r] of [[0.16, 0.82, C.white, 2.6], [-0.2, 0.86, 0xd8786c, 0.4], [-0.4, -0.25, C.white, 1.2]] as number[][]) figure(p, x, z, c, r);
+  // le serviteur porte une amphore d'huile vers la chaufferie
+  figure(p, 0.5, -0.22, 0xb48a68, -1.2); p.sphere(0.026, 0.48, 0.22, -0.24, C.terracotta, 0, 1.4);
+  // la vasque au milieu du parvis
+  p.cyl(0.03, 0.04, 0.08, 8, 0, 0.03, 0.82, marble); p.cyl(0.1, 0.06, 0.03, 12, 0, 0.11, 0.82, marble);
+  waterPool(p, 0, 0.138, 0.82, 0.088, 12); waterJet(p, 0, 0.138, 0.82, 0.07, 0.088);
+  // la chaufferie : gueule du foyer qui rougeoie, bûches empilées ; amphores d'huile près de la porte
+  p.box(0.07, 0.06, 0.014, 0.66, 0.03, -0.755, C.flame, 0, true);
+  for (let k = 0; k < 7; k++) log(p, 0.18, 0.022, 0.8, 0.03 + (k > 3 ? 0.04 : 0), -0.64 + (k % 4) * 0.046 + (k > 3 ? 0.023 : 0));
+  for (const x of [-0.32, -0.26]) { p.sphere(0.03, x, 0.08, bz + 0.29, C.terracotta, 0, 1.5); p.cyl(0.01, 0.016, 0.04, 6, x, 0.12, bz + 0.29, C.terracotta); }
 }
 
 /** Grumes empilées en pyramide (couchées le long de x), sections claires aux bouts */
@@ -11815,39 +11685,6 @@ function futureLab(p: Parts, v: number) {
   cyberTree(p, -0.36, 0.36, accent);
 }
 
-/**
- * Thermes de la nuit (2 × 2) : bassins en gradins sous leurs anneaux de lumière, d'où monte la vapeur, pavillon de verre sombre
- * à toit planté, cascade, transats et baigneurs, enseigne verticale et palmiers
- */
-function futureBaths(p: Parts, v: number) {
-  const accent = CYBER[v % 4];
-  cyberGround(p, 0, 0, 1.92, 1.92, accent, 181 + v);
-  // le pavillon
-  p.box(1.4, 0.4, 0.5, -0.1, 0.012, -0.66, NC.glass);
-  for (const y of [0.1, 0.26]) p.box(1.38, 0.08, 0.006, -0.1, y, -0.408, NC.warm, 0, true);
-  p.box(1.44, 0.03, 0.54, -0.1, 0.412, -0.66, NC.dark); p.box(1.3, 0.02, 0.44, -0.1, 0.442, -0.66, F.leaf2);
-  for (let k = 0; k < 5; k++) p.sphere(0.04, -0.6 + k * 0.25, 0.48, -0.66, F.leaf, 0, 0.8);
-  p.box(1.44, 0.008, 0.006, -0.1, 0.418, -0.388, accent, 0, 'neon');
-  // l'hôtel des bains, deux gradins de verre sombre posés sur le pavillon, et son enseigne au sommet
-  const T = cyberTower(p, -0.45, 0.442, -0.7, 0.6, 0.38, 0.9, accent, 190 + v, 2);
-  holoBoard(p, -0.45, T.top, T.zc, 0.3, 0.14, CYBER[(v + 2) % 4], 0, v + 9);
-  // les bassins en gradins, leurs anneaux, la vapeur, la cascade de l'un à l'autre
-  for (const [x, z, r, y] of [[-0.45, -0.05, 0.3, 0.12], [0.3, 0.1, 0.34, 0.06], [-0.2, 0.55, 0.26, 0.03]]) {
-    p.cyl(r + 0.04, r + 0.05, y, 14, x, 0.012, z, NC.concrete);
-    waterPool(p, x, y + 0.016, z, r, 14);
-    neonRing(p, r + 0.03, y + 0.016, x, z, accent, 0.005);
-    smoke(x, y + 0.05, z, 1);
-  }
-  p.box(0.12, 0.08, 0.02, -0.2, 0.06, -0.05 + 0.27, 0xbfe8ff, 0, 'neon');
-  // les baigneurs, les transats, les palmiers
-  for (const [x, z] of [[-0.4, 0.0], [0.3, 0.1], [0.36, 0.0]]) p.sphere(0.022, x, 0.1, z, 0xe8b894);
-  for (const [x, z] of [[0.75, -0.2], [0.75, 0.05]]) { p.add(new THREE.BoxGeometry(0.08, 0.012, 0.18), x, 0.05, z, F.white, 0, false, 0, 0.0); p.box(0.08, 0.04, 0.012, x, 0.05, z - 0.09, F.white); }
-  seated(p, 0.75, 0.05, 0.05, 0, 0xff8ad8, 0x2a2420);
-  for (const [x, z] of [[0.8, 0.6], [-0.8, 0.3], [0.85, -0.3]]) palmTree(p, x, z, 0.36);
-  vSign(p, 0.6, 0.06, -0.5, 0.3, accent, 0, v + 31);
-  figure(p, 0.1, 0.75, F.white, 2.8, false, 0x2a2420);
-}
-
 /** Les bâtiments qui ont, à l'âge futuriste, un modèle à eux (les autres prennent celui de l'époque moderne, rehaussé) ; vrai s'il est dessiné */
 function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolean {
   switch (kind) {
@@ -11881,7 +11718,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'manor': futureManor(p, o.v); return true;
     case 'theater': futureTheater(p, o.v); return true;
     case 'lab': futureLab(p, o.v); return true;
-    case 'baths': futureBaths(p, o.v); return true;
+    case 'baths': bathsModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'zoo': zooBig(p, 5); return true;
     case 'circus': sink(0.012); circus(p, 5, CIRCUS_KIT); return true;
     case 'arena': sink(0.012); arena(p, 5, ARENA_KIT, !!o.bare); return true;
@@ -12805,7 +12642,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'fire': firehouse(p, age, o.v); break;
     case 'stable': stable(p, Math.max(1, age)); break;
     case 'apiary': if (age >= 1 && age <= 3) apiaryModel(p, age, MAQUETTE_KIT, o.v); else apiary(p, age); break;
-    case 'baths': baths(p, Math.max(1, age)); break;
+    case 'baths': if (age >= 2) bathsModel(p, age, MAQUETTE_KIT, o.v); else baths(p); break;
     case 'tavern': tavernModel(p, Math.max(2, age), MAQUETTE_KIT, o.v); break;
     case 'mine': mineModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); break;
     case 'observatory': observatory(p); break;

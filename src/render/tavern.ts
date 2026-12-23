@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Parts } from './parts';
 import { Fr, person, quad, type ModelKit, PI } from './frame';
-import { C, LEAF, IRON, H, dk, mason, slab, tiledRoof, lantern, sitter, horse, barrel, dog } from './maquette';
+import { C, LEAF, IRON, H, dk, mason, slab, tiledRoof, lantern, sitter, horse, barrel, dog, flowers, parasol, garland, dormer, waiter, blob } from './maquette';
 import { TEAM_FLAG } from './teamPaint';
 
 /**
@@ -25,11 +25,6 @@ import { TEAM_FLAG } from './teamPaint';
 const STONE = 0xb8ae9c, PLASTER = 0xf0e4c8, BEER = 0xe8b040, FOAM = 0xf8f4e8, PATH = 0xcdb08a, COBBLE = 0xa8a090;
 const MUGS = [0xc8a070, 0x9a7a5a, 0xb8b0a0];
 
-/** Fleurs en touffe (jardinière, massif) */
-function flowers(f: Fr, x: number, y: number, z: number, n: number, w: number, seed: number) {
-  const cols = [0xd84a3e, 0xf2c84b, 0xf2a6c8, 0xb07ad8, 0xffffff];
-  for (let k = 0; k < n; k++) f.ball(0.014, x - w / 2 + (k + 0.5) * (w / n), y, z + (H(k, seed) - 0.5) * 0.012, cols[Math.floor(H(k, seed + 1) * 5)]);
-}
 /** Table à tréteaux et ses deux bancs, le long de x local */
 function trestleTable(f: Fr, x: number, z: number, L: number) {
   f.box(L, 0.012, 0.09, x, 0.07, z, C.wood);
@@ -53,43 +48,6 @@ function chair(f: Fr, x: number, z: number, ry: number, c: number) {
   g.box(0.04, 0.006, 0.04, 0, 0.045, 0, c); g.box(0.04, 0.05, 0.006, 0, 0.05, -0.018, c);
   for (const s of [-1, 1]) for (const d of [-1, 1]) g.box(0.005, 0.045, 0.005, s * 0.016, 0, d * 0.016, dk(c, 0.75));
 }
-/** Parasol : mât et toile à huit pans (deux couleurs) */
-function parasol(f: Fr, x: number, z: number, h: number, r: number, a: number, b: number) {
-  f.cyl(0.004, 0.004, h, 4, x, 0, z, 0xe8e4dc);
-  for (let k = 0; k < 8; k++) {
-    const g = new THREE.ConeGeometry(r, r * 0.35, 8, 1, true, (k * PI) / 4, PI / 4);
-    f.add(g, x, h + r * 0.17, z, k % 2 ? a : b);
-  }
-}
-/** Guirlande de lampions entre deux points (le fil, puis `n` lampions allumés la nuit) */
-function garland(f: Fr, a: [number, number, number], b: [number, number, number], n: number, seed: number, sag = 0.04) {
-  const cols = [0xff6a4a, 0xffd24a, 0x7ae0ff, 0xff8ad8, 0x9aff7a];
-  let prev = a;
-  for (let k = 1; k <= n + 1; k++) {
-    const t = k / (n + 1), y = a[1] + (b[1] - a[1]) * t - Math.sin(t * PI) * sag;
-    const pt: [number, number, number] = [a[0] + (b[0] - a[0]) * t, y, a[2] + (b[2] - a[2]) * t];
-    f.tube(prev, pt, 0.0015, 0x3a3a3a, false, 3);
-    if (k <= n) f.ball(0.012, pt[0], pt[1] - 0.014, pt[2], cols[Math.floor(H(k, seed) * 5)], true);
-    prev = pt;
-  }
-}
-
-/** Lucarne : joues, fenêtre, petit toit à deux pans au faîtage perpendiculaire à la façade ; `z` : sa face avant */
-function dormer(f: Fr, x: number, y: number, z: number, L: number, wall: number, roof: number, win: number) {
-  f.box(0.09, 0.09, L, x, y, z - L / 2, wall); f.box(0.052, 0.056, 0.004, x, y + 0.02, z + 0.002, win, true);
-  f.box(0.004, 0.056, 0.006, x, y + 0.02, z + 0.003, dk(wall, 0.55));
-  f.sub(x, z - L / 2 + 0.006, PI / 2).gable(L + 0.03, 0.05, 0.12, 0, y + 0.088, 0, roof);
-}
-/** Serveur au plateau levé : `load` dessine ce qu'il porte, dans son repère (le plateau est en x = 0,037, y = 0,216) */
-function waiter(f: Fr, x: number, z: number, ry: number, body: number, legs: number, tray: number, load: (g: Fr) => void) {
-  const g = f.sub(x, z, ry);
-  person(g, 0, 0, 0, body, { arms: 'one', legs, hair: 0x2a2a2e });
-  g.box(0.05, 0.085, 0.004, 0, 0.012, 0.02, C.white);
-  g.cyl(0.036, 0.036, 0.005, 8, 0.037, 0.212, 0, tray); load(g);
-}
-
-/** De loin : un client réduit à deux blocs, le buste et la tête */
-function blob(f: Fr, x: number, z: number, y: number, c: number) { f.box(0.075, 0.09, 0.05, x, y, z, c); f.box(0.034, 0.045, 0.034, x, y + 0.09, z, 0xc89870); }
 
 /** Moyen Âge : la taverne à colombages */
 function age2(p: Parts, K: ModelKit, v: number) {
