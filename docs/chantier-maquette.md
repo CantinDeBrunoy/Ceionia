@@ -9,15 +9,10 @@
 | Premier lot (carrière, scierie, rucher, moulin, éolienne, mine, port, jetée, poste des gardes, aérodrome, campus) | dans `dev` |
 | 1. Travail et industrie (1a et 1b) | dans `dev` |
 | 2. Transports (1c) | dans `dev` |
-| 3. Commerces et loisirs | commencé : la taverne seulement, sur la branche `claude/xenodochial-mendel-9a8146` (`bf52e245`) |
+| 3. Commerces et loisirs | commencé, sur la branche `claude/xenodochial-mendel-9a8146` : la taverne est finie, la suite est `baths` |
 | 4 à 11 | à faire |
 
 Rien de tout cela n'est en ligne.
-
-### La taverne, là où elle s'est arrêtée
-- Fait : `src/render/tavern.ts`, quatre âges (2 à 5) dessinés, avec leur version de loin, branchés dans `getModel`. Pièces communes ajoutées à `maquette.ts` : `sitter` (client assis, qui trinque), `horse`, `barrel`, `dog`. Types verts et `tests/maquette.test.ts` vert (4 000 à 5 100 triangles).
-- Pas fait : la relecture de la planche, la seconde passe de détails, la nuit, les trois variantes, la version de loin regardée, l'essai en jeu, la mesure, la doc, la suite de tests entière.
-- Vu sur la première planche de jour : un morceau clair perce le toit de la taverne médiévale. Le bar à hologrammes est un pavillon bas alors que l'ancien était une tour : juger en jeu si la ligne d'horizon du futur y perd.
 
 ## Comment continuer
 - Un lot par session, 8 à 12 modèles au plus, sur le modèle fort. Un seul lot à la fois : tous touchent `models.ts`, `tests/maquette.test.ts` et `docs/rendu-modeles.md`. Fusionner avant de lancer le suivant.
@@ -41,11 +36,10 @@ Rien de tout cela n'est en ligne.
 
 Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'Antiquité qui utilisent des pièces `.glb` en ont plus que le chiffre écrit.
 
-### 3. Commerces et loisirs : 8 bâtiments, 29 modèles
+### 3. Commerces et loisirs : 7 bâtiments, 25 modèles
 
 | Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
 |---|---|---|---|
-| Taverne / Brasserie / Café / Bar à hologrammes (`tavern`) | 1×1 | Méd., Ind., Mod., Fut. | 2190, 1462, 2100, 2040 |
 | Étuves / Piscine municipale / Centre aquatique / Spa à bulles (`baths`) | 2×2 | Méd., Ind., Mod., Fut. | 4266, 2806, 3676, 2426 |
 | Échoppe du barbier / Barbier / Salon de barbier / Salon de coiffure / Salon robotisé (`barber`) | 1×1 | Ant., Méd., Ind., Mod., Fut. | 2190, 2148, 2052, 2760, 2136 |
 | Club alpin / Station de montagne / Station d’altitude (`alpine`) | 2×2 | Ind., Mod., Fut. | 2874, 2700, 3140 |

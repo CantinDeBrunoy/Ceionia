@@ -100,7 +100,7 @@ function roofLines(g: THREE.BufferGeometry, step: number): THREE.BufferGeometry 
 
 /**
  * Abords des modèles importés qui, seuls sur l'herbe, faisaient pauvres : margelle dallée, auge, seaux et porteuse d'eau au
- * puits ; caisses, tonneaux et chalands à l'étal du marché ; tables, chopes et buveurs devant la taverne ; épouvantail, gerbes,
+ * puits ; caisses, tonneaux et chalands à l'étal du marché ; épouvantail, gerbes,
  * poules et fermier à la petite ferme
  */
 function importedExtras(p: Parts, kind: KindId, age: number) {
@@ -118,15 +118,6 @@ function importedExtras(p: Parts, kind: KindId, age: number) {
     p.box(0.1, 0.06, 0.07, -0.42, 0, -0.38, C.wood); for (let k = 0; k < 2; k++) p.sphere(0.014, -0.44 + k * 0.03, 0.07, -0.38, C.white);
     figure(p, 0.15, 0.42, 0x3a5a9a, Math.PI); figure(p, -0.12, 0.44, 0xb8443a, Math.PI + 0.3);
     p.cyl(0.03, 0.022, 0.03, 8, -0.09, 0.08, 0.4, 0xc8a070);
-  } else if (kind === 'tavern' && age === 2) {
-    for (const [x, z] of [[-0.3, 0.32], [0.28, 0.36]]) {
-      p.box(0.18, 0.012, 0.09, x, 0.07, z, C.wood); for (const d of [-0.07, 0.07]) p.box(0.012, 0.07, 0.07, x + d, 0, z, C.darkwood);
-      for (const s of [-1, 1]) p.box(0.18, 0.012, 0.04, x, 0.045, z + s * 0.08, C.wood);
-      for (let k = 0; k < 2; k++) p.cyl(0.012, 0.012, 0.03, 6, x - 0.04 + k * 0.08, 0.082, z, 0x8a5a3a);
-    }
-    seated(p, -0.34, 0.06, 0.24, 0, 0x8a3a3a); seated(p, 0.3, 0.06, 0.45, Math.PI, 0x3a5a9a, 0x8a5a3a);
-    for (const [x, z] of [[0.42, -0.1], [0.42, 0.02]]) { p.cyl(0.04, 0.04, 0.09, 8, x, 0, z, 0x9a6a44); p.cyl(0.042, 0.042, 0.008, 8, x, 0.045, z, C.darkwood); }
-    p.box(0.03, 0.04, 0.03, -0.42, 0.24, 0.06, 0xffd68a, 0, true);
   } else if (kind === 'farm' && age === 1) {
     p.cyl(0.006, 0.008, 0.26, 4, 0.38, 0, 0.32, C.darkwood); p.box(0.14, 0.012, 0.012, 0.38, 0.2, 0.32, C.darkwood);
     p.box(0.04, 0.06, 0.03, 0.38, 0.15, 0.32, 0xc8a070); p.sphere(0.022, 0.38, 0.23, 0.32, 0xe8d6b0); p.cone(0.035, 0.03, 6, 0.38, 0.245, 0.32, 0xd8b860);
@@ -144,7 +135,7 @@ function importedModel(kind: KindId, age: number, v: number, size: number): Mode
   if (known) return known;
   let body = bakeFit(name, size * (FIT[kind] ?? 0.92), 0);
   if (!body) return null;
-  // autour des modèles importés posés seuls (le puits, l'étal du marché, la taverne, la petite ferme) : des abords dessinés
+  // autour des modèles importés posés seuls (le puits, l'étal du marché, la petite ferme) : des abords dessinés
   let glow: THREE.BufferGeometry | null = null;
   const ex = new Parts();
   importedExtras(ex, kind, age);
