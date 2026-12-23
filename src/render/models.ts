@@ -46,6 +46,7 @@ import { fireModel } from './fire';
 import { labModel } from './lab';
 // façon maquette, lot 5 : campagne
 import { stableModel } from './stable';
+import { penModel } from './pen';
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
 import { airportModel } from './airport';
@@ -345,19 +346,6 @@ const unRed = (to: number) => {
   return (c: THREE.Color) => { if (c.r > c.g * 1.6 && c.r > c.b * 1.6) { const l = c.r * 0.6 + 0.55; c.copy(t).multiplyScalar(Math.min(1.15, l)); } };
 };
 
-/** Le dessus du dernier modèle posé (faces tournées vers le ciel au-dessus de `minY`) prend une couleur, nuancée face à face */
-function recolorTop(minY: number, color: number) {
-  const g = attachOut[attachOut.length - 1], pos = g.attributes.position, col = g.attributes.color, c = new THREE.Color();
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
-  for (let t = 0; t < pos.count; t += 3) {
-    a.fromBufferAttribute(pos, t); b.fromBufferAttribute(pos, t + 1); d.fromBufferAttribute(pos, t + 2);
-    if ((a.y + b.y + d.y) / 3 < minY || b.clone().sub(a).cross(d.clone().sub(a)).normalize().y < 0.3) continue;
-    c.setHex(color).multiplyScalar(0.9 + ((t / 3) % 5) * 0.04);
-    for (let j = 0; j < 3; j++) col.setXYZ(t + j, c.r, c.g, c.b);
-  }
-}
-
-
 /** Soulève le dernier modèle posé (sur un dallage, un socle) */
 const lift = (h: number) => { attachOut[attachOut.length - 1].translate(0, h, 0); };
 
@@ -535,11 +523,6 @@ function cypress(p: Parts, x: number, z: number, h = 0.24) {
 /** Le bois orange vif du Survival Kit de Kenney devient un bois brun, patiné */
 const toWood = (c: THREE.Color) => {
   if (c.r > 0.35 && c.r > c.g * 1.25 && c.g > c.b * 1.3) { const l = 0.55 + c.r * 0.5; c.setRGB(0.42 * l, 0.27 * l, 0.16 * l); }
-};
-/** Poulailler rouge et blanc des fermes modernes, en bois brut pour les premiers âges */
-const toTimber = (c: THREE.Color) => {
-  if (c.r > c.g * 1.4) { const l = 0.6 + c.r * 0.4; c.setRGB(0.5 * l, 0.34 * l, 0.22 * l); }
-  else if (c.r > 0.8 && c.g > 0.8 && c.b > 0.8) c.setRGB(0.78, 0.66, 0.5);
 };
 /** Couchages : la natte verte devient une fourrure brune, le coussin une peau claire */
 const toFur = (c: THREE.Color) => {
@@ -2163,7 +2146,6 @@ function medievalHouse(p: Parts, o: ModelOpts, x0: number, x1: number, cx: numbe
     p.sphere(0.05, 0.36, 0.03, 0.33, C.darkgreen, 0, 0.8);
   }
 }
-
 /** Botte de foin ronde couchée */
 function bale(p: Parts, x: number, z: number, ry = 0) {
   p.add(new THREE.CylinderGeometry(0.075, 0.075, 0.1, 9).rotateX(Math.PI / 2), x, 0.075, z, C.gold, ry);
@@ -2179,117 +2161,6 @@ function fence(p: Parts, x0: number, z0: number, x1: number, z1: number) {
   for (let i = 0; i <= n; i++) p.box(0.022, 0.12, 0.022, x0 + ((x1 - x0) * i) / n, 0, z0 + ((z1 - z0) * i) / n, C.wood);
   const ry = -Math.atan2(z1 - z0, x1 - x0);
   for (const y of [0.04, 0.09]) p.box(len, 0.018, 0.012, (x0 + x1) / 2, y, (z0 + z1) / 2, C.wood, ry);
-}
-/** Enclos (2 × 2) : un pré clôturé, porte devant, abri au fond à gauche, auge et foin ; les bêtes vivent à part (PenView) */
-function pen(p: Parts, age: number) {
-  const R = 0.88, grass = age === 0 ? 0x9cb86a : 0x8cbf6c, mud = dark(C.dirt, 0.78);
-  sink(0.012);
-  // pré : touffes plus vertes ou jaunies, sentier piétiné de la porte à l'abri, boue et flaque autour de l'auge
-  for (const [x, z, r, k] of [[0.3, -0.12, 0.24, 1.1], [-0.38, 0.32, 0.2, 0.9], [0.6, 0.2, 0.16, 1.06], [-0.1, -0.3, 0.14, 0.94], [0.1, 0.5, 0.12, 1.12], [-0.6, -0.05, 0.13, 0.88], [0.66, -0.2, 0.1, 0.92], [-0.3, 0.7, 0.1, 1.08]] as number[][])
-    p.cyl(r, r * 0.92, 0.004, 9, x, 0.012, z, dark(grass, k));
-  p.box(0.26, 0.005, 1.05, -0.2, 0.012, 0.3, dark(C.dirt, 0.9), 0.32);
-  p.cyl(0.22, 0.2, 0.005, 10, 0.45, 0.012, 0.52, mud);
-  p.cyl(0.07, 0.065, 0.004, 8, 0.22, 0.017, 0.62, 0x6fa8c0);
-  // herbes folles et fleurs
-  // (à la Préhistoire, le sol du campement : boue piétinée, herbes, cailloux, os, plus légers)
-  if (age === 0) {
-    const busy = [[-0.5, -0.56, 0.3], [0.45, 0.56, 0.2], [-0.15, -0.5, 0.15], [0.55, -0.5, 0.15], [0, 0.62, 0.08], [-0.62, 0.12, 0.08]];
-    campGround(p, 630, busy, [0, 0.2], 0.8, 0.012);
-  }
-  for (let i = 0; i < (age === 0 ? 0 : 40); i++) {
-    const x = Math.sin(i * 2.39) * 0.74, z = Math.cos(i * 1.71 + i * 0.13) * 0.74;
-    if (x < -0.1 && z < -0.25) continue;
-    if (i % 5 === 0) p.sphere(0.014, x, 0.03, z, [0xf2e27a, 0xffffff, 0xd88ab8][i % 3]);
-    else p.cone(0.016, 0.06, 4, x, 0.012, z, dark(grass, 0.78));
-  }
-  // cailloux, seau
-  for (const [x, z, r] of [[0.68, -0.68, 0.03], [0.74, -0.6, 0.022], [-0.72, 0.68, 0.026]]) p.sphere(r, x, 0.015, z, C.stone, 0, 0.6);
-  p.cyl(0.035, 0.028, 0.06, 7, 0.24, 0.012, 0.48, age >= 3 ? C.metal : C.darkwood);
-  // clôture : branchages, piquets, pierre sèche au Moyen Âge, barrières blanches ensuite
-  const wall = age === 2, post = age >= 3 ? C.white : age === 0 ? C.darkwood : C.wood;
-  const side = (x0: number, z0: number, x1: number, z1: number) => {
-    const len = Math.hypot(x1 - x0, z1 - z0), ry = -Math.atan2(z1 - z0, x1 - x0);
-    if (wall) { p.box(len, 0.09, 0.07, (x0 + x1) / 2, 0, (z0 + z1) / 2, C.darkstone, ry); p.box(len, 0.03, 0.08, (x0 + x1) / 2, 0.09, (z0 + z1) / 2, C.stone, ry); return; }
-    if (age === 0) { branchFence(p, x0, z0, x1, z1, 680 + Math.round((x0 + z1) * 10), 0.17); return; }
-    const n = Math.max(1, Math.round(len / 0.2));
-    for (let i = 0; i <= n; i++) p.box(0.026, age === 0 ? 0.15 : 0.13, 0.026, x0 + ((x1 - x0) * i) / n, 0, z0 + ((z1 - z0) * i) / n, post);
-    for (const y of age === 0 ? [0.05, 0.1, 0.13] : [0.05, 0.1]) p.box(len, 0.018, 0.014, (x0 + x1) / 2, y, (z0 + z1) / 2, post, ry + (age === 0 ? (y - 0.09) * 0.4 : 0));
-  };
-  side(-R, -R, R, -R); side(R, -R, R, R); side(-R, -R, -R, R);
-  side(-R, R, -0.24, R); side(0.24, R, R, R);
-  // portail : deux battants ouverts vers l'extérieur ; dès l'Antiquité, un linteau et une lanterne qui luit la nuit
-  for (const s of [-1, 1]) {
-    p.box(0.035, age === 0 ? 0.2 : 0.24, 0.035, s * 0.25, 0, R, wall ? C.darkstone : post);
-    p.box(0.014, 0.1, 0.13, s * 0.27, 0.025, R + 0.07, wall ? C.wood : post, s * 0.35);
-    p.box(0.014, 0.018, 0.13, s * 0.27, 0.06, R + 0.07, wall ? C.darkwood : post, s * 0.35, false, s * 0.6);
-  }
-  if (age >= 1) {
-    p.box(0.56, 0.03, 0.045, 0, 0.24, R, wall ? C.darkstone : post);
-    p.box(0.012, 0.05, 0.012, 0.25, 0.19, R + 0.035, C.darkwood);
-    p.box(0.035, 0.045, 0.035, 0.25, 0.15, R + 0.035, C.flame, 0, true);
-  }
-  // abri : appentis de branchages, cabane de bois, écurie à colombages, grange ouverte
-  const sx = -0.5, sz = -0.56;
-  if (age === 2 && attach(['f_stable'], 0, 0.64, sx, sz - 0.04)) { /* écurie importée */ }
-  else if (age >= 3 && attach(['f_barn'], 0, 0.62, sx, sz - 0.02)) { /* grange importée */ }
-  else if (age === 0) {
-    // appentis de perches fourchues couvert de branchages et de peaux, paroi de clayonnage au fond, litière de fougères ;
-    // devant, le berger appuyé sur son bâton, le sol boueux piétiné par les bêtes, os et outre
-    for (const [x, z] of [[-0.2, 0.15], [0.2, 0.15], [-0.2, -0.15], [0.2, -0.15]]) { pole(p, 0.014, z > 0 ? 0.27 : 0.37, sx + x, sz + z, C.darkwood); p.add(new THREE.BoxGeometry(0.006, 0.05, 0.006), sx + x + 0.01, z > 0 ? 0.27 : 0.37, sz + z, C.darkwood, 0, false, 0.4); }
-    const tilt = Math.atan2(0.1, 0.3);
-    p.add(new THREE.BoxGeometry(0.5, 0.025, 0.44), sx, 0.315, sz, 0x6f8a4a, 0, false, 0, tilt);
-    for (let k = 0; k < 5; k++) p.add(new THREE.CylinderGeometry(0.008, 0.008, 0.48, 4).rotateZ(Math.PI / 2), sx, 0.338 + (k - 2) * 0.028, sz - (k - 2) * 0.085, k % 2 ? C.darkwood : 0x8a6a48, 0, false, 0, tilt);
-    for (const [x, z, w] of [[-0.08, -0.06, 0.2], [0.1, 0.06, 0.16]]) p.add(new THREE.BoxGeometry(w, 0.008, 0.16), sx + x, 0.345 - z * 0.33, sz + z, x < 0 ? C.hide : 0xa07a52, 0.1, false, 0, tilt);
-    for (let k = 0; k < 6; k++) p.box(0.014, 0.3, 0.012, sx - 0.18 + k * 0.07, 0, sz - 0.17, k % 2 ? 0x8a6a48 : C.darkwood);
-    for (const y of [0.08, 0.17, 0.26]) p.box(0.42, 0.012, 0.016, sx, y, sz - 0.17, 0x9a7a52);
-    p.box(0.36, 0.02, 0.24, sx, 0, sz, 0xb8a060);
-    caveFolk(p, 0.0, 0.62, Math.PI + 0.4, 1);
-    pole(p, 0.006, 0.26, 0.05, 0.6, C.wood, 0, -0.12);
-    trampled(p, 0.0, 0.66, 0.24, 681, 0.012); trampled(p, 0.3, 0.3, 0.26, 682, 0.012);
-    bonePile(p, -0.62, 0.12, 1.2, false);
-    waterSkin(p, -0.66, -0.2, 0.6);
-  } else if (age === 1 && attach(['f_hut'], 0, 0.54, sx, sz - 0.02, Math.PI / 2)) {
-    // toit de chaume et son faîtage de paille ; dessous la meule et les sacs de grain
-    recolorTop(0.16, C.thatch);
-    p.box(0.5, 0.03, 0.05, sx, 0.345, sz - 0.02, dark(C.thatch, 0.82));
-    stack(p, sx - 0.1, sz - 0.04, 0.55);
-    for (const [x, z] of [[0.14, -0.06], [0.2, 0.02], [0.17, -0.01]]) p.sphere(0.035, sx + x, 0.035, sz + z, 0xd9c4a0, 0, 1.15);
-    // devant : la mangeoire pleine de grain, le tas de bûches, la fourche contre le poteau, la lanterne sur son piquet
-    p.box(0.26, 0.06, 0.08, sx + 0.1, 0, sz + 0.25, C.darkwood); p.box(0.22, 0.012, 0.06, sx + 0.1, 0.05, sz + 0.25, C.gold);
-    for (let k = 0; k < 5; k++) log(p, 0.18, 0.022, sx - 0.17 + (k > 2 ? 0.0 : 0), k > 2 ? 0.038 : 0, sz + 0.23 + (k > 2 ? (k - 3) * 0.045 + 0.022 : k * 0.045));
-    p.box(0.012, 0.3, 0.012, sx + 0.34, 0, sz + 0.12, C.wood, 0, false, 0.25);
-    p.box(0.012, 0.008, 0.05, sx + 0.266, 0.29, sz + 0.12, C.metal);
-    for (const d of [-0.02, 0, 0.02]) p.box(0.006, 0.05, 0.006, sx + 0.266, 0.29, sz + 0.12 + d, C.metal);
-    p.box(0.016, 0.28, 0.016, sx + 0.3, 0, sz + 0.27, C.darkwood);
-    p.box(0.03, 0.04, 0.03, sx + 0.3, 0.28, sz + 0.27, C.flame, 0, true);
-    p.pyramid(0.045, 0.03, 0.045, sx + 0.3, 0.32, sz + 0.27, C.metal);
-  } else if (age <= 2) {
-    const wallC = age === 1 ? C.wood : C.stone;
-    p.box(0.52, 0.26, 0.36, sx, 0, sz, wallC);
-    roof(p, sx, 0.26, sz, { w: 0.52, d: 0.36, h: 0.18, color: age === 1 ? C.thatch : C.slate, wall: wallC, ov: 0.05 });
-    p.box(0.16, 0.18, 0.02, sx, 0, sz + 0.185, C.darkwood);
-  } else {
-    p.box(0.56, 0.34, 0.4, sx, 0, sz, 0xb4473c);
-    roof(p, sx, 0.34, sz, { w: 0.56, d: 0.4, h: 0.2, color: C.roofdark, wall: 0xb4473c, ov: 0.05 });
-    p.box(0.2, 0.24, 0.02, sx, 0, sz + 0.205, C.white);
-  }
-  // auge d'eau, râtelier à foin contre l'abri, foin et brins éparpillés
-  p.box(0.34, 0.07, 0.11, 0.45, 0, 0.56, C.darkwood); waterRect(p, 0.45, 0.065 + 0.01, 0.56, 0.3, 0.08, 0);
-  for (const x of [-0.24, -0.06]) p.box(0.022, 0.2, 0.022, x, 0, -0.5, C.darkwood);
-  p.box(0.22, 0.02, 0.1, -0.15, 0.08, -0.52, C.darkwood);
-  for (let i = 0; i < 6; i++) p.box(0.012, 0.12, 0.012, -0.24 + i * 0.036, 0.09, -0.47, C.wood, 0, false, 0.25);
-  p.box(0.18, 0.07, 0.06, -0.15, 0.1, -0.53, C.gold);
-  for (let i = 0; i < 7; i++) p.box(0.06, 0.004, 0.012, -0.15 + Math.sin(i * 1.9) * 0.14, 0.013, -0.38 + Math.cos(i * 2.3) * 0.08, C.gold, i * 0.9);
-  // le coin du fond à droite : foin, gerbes et, dès l'Antiquité, le poulailler (bois brut avant l'âge industriel)
-  if (age === 0) stack(p, 0.55, -0.5, 0.7);
-  else {
-    bale(p, 0.28, -0.6, 0.3); bale(p, 0.4, -0.44, 1.2);
-    if (!attach(['f_coop'], 0, 0.28, 0.62, -0.6, -Math.PI / 2, age < 3 ? toTimber : undefined)) stack(p, 0.66, -0.66, 0.55);
-  }
-  attach(['f_hay'], 0, 0.1, 0.12, -0.7); attach(['f_hay'], 0, 0.085, 0.2, -0.76, 1.3);
-  // un banc le long de la clôture, une barrique d'eau à partir du Moyen Âge
-  if (age >= 1) attach(['f_bench'], 0, 0.26, -0.7, 0.5, Math.PI / 2);
-  if (age >= 2) attach(['f_barrel'], 0, 0.1, 0.72, 0.22);
 }
 
 /** Charrette chargée de foin (orientée selon x) */
@@ -10678,6 +10549,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'research': research(p); return true;
     // façon maquette, lot 5 : campagne
     case 'stable': stableModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'pen': penModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'farm': futureFarm(p); return true;
     case 'vfarm': vfarm(p); return true;
     case 'watchtower': defTower(p, 5, DEF_KIT); return true;
@@ -11649,7 +11521,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'observatory': observatory(p); break;
     // façon maquette, lot 5 : campagne
     case 'stable': stableModel(p, Math.max(1, age), MAQUETTE_KIT, o.v); break;
-    case 'pen': pen(p, age); break;
+    case 'pen': penModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'farm': farm(p, age); break;
     case 'apiary': if (age >= 1 && age <= 3) apiaryModel(p, age, MAQUETTE_KIT, o.v); else apiary(p, age); break;
     case 'vfarm': vfarm(p); break;
