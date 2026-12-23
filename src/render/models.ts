@@ -38,6 +38,7 @@ import { stationModel } from './station';
 import { tavernModel } from './tavern';
 import { bathsModel } from './baths';
 // façon maquette, lot 3 : commerces et loisirs
+import { barberModel } from './barber';
 // façon maquette, lot 4 : services
 // façon maquette, lot 5 : campagne
 // façon maquette, transports et eau
@@ -6174,20 +6175,6 @@ function pier(p: Parts, age: number, o: ModelOpts) {
 
 const cache = new Map<string, Model>();
 
-/** Poteau du barbier : rayures rouges et bleues en hélice sur fond blanc, qui tournent sur elles-mêmes ; coiffes dorées, potence au mur */
-function barberPole(p: Parts, x: number, y: number, z: number, h: number) {
-  p.cyl(0.026, 0.026, 0.018, 8, x, y - 0.018, z, C.gold);
-  p.cyl(0.026, 0.026, 0.018, 8, x, y + h, z, C.gold);
-  p.sphere(0.02, x, y + h + 0.03, z, C.gold);
-  for (const t of [0.2, 0.8]) p.box(0.01, 0.01, 0.05, x, y + h * t, z - 0.03, C.metal);
-  const sp = spinner([x, y, z], [0, 1, 0], 1.8), n = Math.round(h / 0.009), dh = h / n;
-  sp.cyl(0.019, 0.019, h, 10, 0, 0, 0, C.white);
-  for (let i = 0; i < n; i++) for (const [c, o] of [[0xd84a3e, 0], [0x3c6ab8, Math.PI]] as [number, number][]) {
-    const a = i * 0.42 + o;
-    sp.box(0.014, dh + 0.003, 0.006, Math.sin(a) * 0.0195, i * dh, Math.cos(a) * 0.0195, c, a);
-  }
-}
-
 /** Petit personnage figé (client, barbier) : jambes, buste, tête et cheveux ; `sit` : assis ; `up` : posé plus haut (quai, estrade) */
 function figure(p: Parts, x: number, z: number, body: number, ry = 0, sit = false, hair = 0x4a3426, pose: Pose = 'idle', up = 0) {
   // dans un modèle agrandi : à la taille des habitants
@@ -6241,144 +6228,6 @@ function figure(p: Parts, x: number, z: number, body: number, ry = 0, sit = fals
       if (up) { q.box(0.016, 0.06, 0.018, ax, ysh, az, arm, ry); q.box(0.018, 0.018, 0.02, ax, ysh + 0.058, az, skin, ry); }
       else { q.box(0.016, 0.055, 0.018, ax, ysh - 0.055, az, arm, ry); q.box(0.018, 0.018, 0.02, ax, ysh - 0.07, az, skin, ry); }
     }, [ax, ysh, az], up ? fwd : right, run ? 0.75 : up ? 0.35 : talk && i === 1 ? 0.45 : 0.07, run ? fq : up ? fq * 1.4 : talk ? 0.9 + h : f, ph + (run ? (i ? 0 : Math.PI) : i * 0.9), bob);
-  }
-}
-
-/**
- * Coiffeur (1 case) : échoppe du barbier romain sous son auvent (le client assis sous son linge, le barbier au rasoir), boutique
- * du barbier-chirurgien à colombages et son bassin de cuivre pendu, salon de barbier en brique à vitrine et store rayé, salon
- * de coiffure vitré à l'enseigne de néon ; dès le Moyen Âge, le poteau rayé tourne à côté de la porte
- */
-function barber(p: Parts, age: number) {
-  sink(0.012);
-  if (age <= 1) {
-    p.box(0.62, 0.32, 0.42, 0, 0.012, -0.2, C.cream);
-    roof(p, 0, 0.332, -0.2, { w: 0.62, d: 0.42, h: 0.15, color: C.terracotta, wall: C.cream, tiles: true });
-    p.box(0.38, 0.24, 0.02, 0, 0.012, 0.012, 0x5a4434);
-    for (const x of [-0.25, 0.25]) column(p, x, 0.2, 0.26, 0.012, 0.018);
-    p.add(new THREE.BoxGeometry(0.58, 0.012, 0.24), 0, 0.27, 0.12, 0xd8c09a, 0, false, 0, 0.28);
-    for (let k = 0; k < 7; k++) p.add(new THREE.BoxGeometry(0.08, 0.012, 0.02), -0.24 + k * 0.08, 0.238, 0.235, k % 2 ? 0xd8c09a : 0xb8322c);
-    // sol de mosaïque en damier sous l'auvent
-    for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) p.box(0.078, 0.003, 0.068, -0.24 + i * 0.08, 0.012, 0.05 + j * 0.07, (i + j) % 2 ? 0x2f3a44 : 0xf2ead8);
-    // enseigne peinte au-dessus de l'entrée, miroir de bronze poli, étagère des rasoirs et des peignes
-    p.box(0.3, 0.04, 0.008, 0, 0.255, 0.016, 0xf2e2b8); for (let k = 0; k < 9; k++) p.box(0.018, 0.02, 0.004, -0.11 + k * 0.028, 0.265, 0.021, 0x8a3a2a);
-    p.add(new THREE.CylinderGeometry(0.035, 0.035, 0.006, 12).rotateX(Math.PI / 2), -0.25, 0.17, 0.016, C.gold); p.box(0.01, 0.05, 0.006, -0.25, 0.09, 0.016, dark(C.gold, 0.7));
-    p.box(0.1, 0.008, 0.03, 0.25, 0.15, 0.026, C.wood);
-    for (let k = 0; k < 4; k++) p.box(0.006, 0.03 + (k % 2) * 0.01, 0.01, 0.215 + k * 0.022, 0.158, 0.026, k % 2 ? C.metal : 0xe8dcc0);
-    // le client assis sur son tabouret, drapé de blanc ; le barbier lui rase la joue ; des mèches tombées par terre
-    p.cyl(0.03, 0.035, 0.07, 6, 0.04, 0.012, 0.13, C.wood);
-    figure(p, 0.04, 0.13, C.white, 0, true);
-    p.box(0.075, 0.06, 0.06, 0.04, 0.03, 0.15, C.white);
-    figure(p, -0.06, 0.12, 0xb8322c, Math.PI / 2);
-    p.box(0.028, 0.006, 0.008, -0.015, 0.16, 0.13, C.metal);
-    for (let i = 0; i < 10; i++) p.box(0.012, 0.002, 0.004, 0.04 + Math.cos(i * 2.2) * 0.07, 0.016, 0.13 + Math.sin(i * 2.2) * 0.05, 0x4a3426, i);
-    // brasero et chaudron d'eau chaude, bassin sur sa table
-    p.cyl(0.028, 0.018, 0.05, 6, 0.16, 0.012, 0.05, 0x3c3c40); p.cyl(0.024, 0.024, 0.006, 6, 0.16, 0.062, 0.05, C.flame, true);
-    p.cyl(0.02, 0.016, 0.028, 8, 0.16, 0.068, 0.05, dark(C.gold, 0.85));
-    p.box(0.08, 0.06, 0.06, 0.2, 0.012, 0.17, C.wood); p.cyl(0.03, 0.022, 0.02, 8, 0.2, 0.072, 0.17, C.gold);
-    // serviettes qui sèchent sur une corde tendue entre la colonne et le mur
-    p.box(0.004, 0.004, 0.19, -0.25, 0.225, 0.105, 0x9a8a70);
-    for (const [z, c] of [[0.06, C.white], [0.11, 0xd8c09a], [0.16, C.white]] as [number, number][]) p.box(0.008, 0.06, 0.04, -0.25, 0.165, z, c);
-    p.sphere(0.04, -0.36, 0.06, 0.28, C.terracotta, 0, 1.4); p.cyl(0.012, 0.02, 0.04, 6, -0.36, 0.1, 0.28, C.terracotta);
-    p.box(0.24, 0.02, 0.07, 0.3, 0.06, 0.36, C.stone); for (const d of [-0.09, 0.09]) p.box(0.04, 0.05, 0.06, 0.3 + d, 0.012, 0.36, C.darkstone);
-    figure(p, 0.3, 0.36, 0x6a8ac8, Math.PI, true);
-    // on attend son tour en refaisant le monde : un autre client assis, un voisin debout, le chien couché
-    figure(p, 0.22, 0.36, 0xd8a03a, Math.PI, true, 0x8a5a3a);
-    figure(p, 0.12, 0.42, 0x86c4b8, -Math.PI / 2);
-    p.box(0.07, 0.025, 0.03, -0.02, 0.012, 0.4, 0xa87a50); p.box(0.03, 0.03, 0.028, 0.03, 0.02, 0.4, 0xa87a50); p.box(0.012, 0.012, 0.03, -0.065, 0.02, 0.4, 0xa87a50);
-    // plantes en pot de part et d'autre de l'échoppe, cruche d'eau
-    for (const x of [-0.42, 0.42]) { p.cyl(0.03, 0.022, 0.05, 7, x, 0.012, 0.06, C.terracotta); p.sphere(0.045, x, 0.1, 0.06, C.darkgreen, 0, 0.9); }
-    p.cyl(0.018, 0.024, 0.05, 7, -0.3, 0.012, 0.32, C.terracotta); p.cyl(0.008, 0.012, 0.02, 6, -0.3, 0.062, 0.32, C.terracotta);
-  } else if (age === 2) {
-    p.box(0.6, 0.24, 0.44, 0, 0.012, -0.18, C.stone);
-    stones(p, 0, 0.042, 0.6, 0.012, 0.25, 0, C.darkstone, 0.55, 203);
-    p.box(0.64, 0.22, 0.48, 0, 0.252, -0.18, C.cream);
-    timbers(p, 0, 0.062, 0.64, 0.262, 0.47, 0, 4);
-    roof(p, 0, 0.472, -0.18, { w: 0.64, d: 0.48, h: 0.26, color: 0x7a5a4a, wall: C.cream, courses: true });
-    windows(p, [-0.17], 0.08, 0.052, 0.12, 0.1); windows(p, [-0.18, 0.18], 0.31, 0.072, 0.07, 0.08);
-    p.box(0.1, 0.19, 0.02, 0.13, 0.012, 0.052, C.door);
-    // enseigne : le bassin de cuivre pendu à sa potence
-    p.box(0.012, 0.012, 0.16, 0.26, 0.42, 0.13, C.darkwood);
-    {
-      const f = sway([0.26, 0.42, 0.19], [0, 0, 1], 0.22, 0.7);
-      for (const d of [-0.03, 0.03]) f.box(0.003, 0.04, 0.003, d, -0.04, 0, 0x3c3c40);
-      f.add(new THREE.CylinderGeometry(0.045, 0.045, 0.008, 12).rotateX(Math.PI / 2), 0, -0.08, 0, C.gold);
-      f.add(new THREE.CylinderGeometry(0.018, 0.018, 0.01, 8).rotateX(Math.PI / 2), 0, -0.105, 0, dark(C.gold, 0.8));
-    }
-    barberPole(p, -0.3, 0.04, 0.1, 0.22);
-    p.box(0.22, 0.02, 0.07, -0.05, 0.06, 0.32, C.wood); for (const d of [-0.08, 0.08]) p.box(0.02, 0.05, 0.06, -0.05 + d, 0.012, 0.32, C.darkwood);
-    p.cyl(0.035, 0.03, 0.05, 8, 0.36, 0.012, 0.3, C.darkwood); waterPool(p, 0.36, 0.06 + 0.004, 0.3, 0.031, 8, false);
-  } else if (age === 3) {
-    const brick = 0xb4685c;
-    p.box(0.66, 0.48, 0.46, 0, 0.012, -0.18, brick);
-    stones(p, 0, 0.052, 0.66, 0.012, 0.49, 0, dark(brick, 0.86), 0.45, 204);
-    for (const y of [0.26, 0.48]) p.box(0.68, 0.025, 0.48, 0, y, -0.18, C.cream);
-    roof(p, 0, 0.49, -0.18, { w: 0.66, d: 0.46, h: 0.16, color: C.slate, wall: brick, courses: true });
-    // devanture de bois peint : vitrine, porte vitrée, bandeau aux lettres d'or
-    p.box(0.5, 0.24, 0.012, -0.03, 0.012, 0.056, 0x2f4a3e);
-    p.box(0.3, 0.16, 0.012, -0.09, 0.05, 0.064, C.glass, 0, true);
-    p.box(0.08, 0.19, 0.012, 0.15, 0.012, 0.064, C.glass, 0, true);
-    p.box(0.52, 0.04, 0.016, -0.03, 0.225, 0.064, 0x2f4a3e); for (let k = 0; k < 7; k++) p.box(0.025, 0.02, 0.006, -0.18 + k * 0.045, 0.234, 0.074, C.gold);
-    windows(p, [-0.18, 0.18], 0.31, 0.052, 0.08, 0.11, C.cream);
-    for (let k = 0; k < 7; k++) p.add(new THREE.BoxGeometry(0.075, 0.01, 0.13), -0.255 + k * 0.075, 0.25, 0.12, k % 2 ? C.white : 0xc85a4e, 0, false, 0, 0.45);
-    barberPole(p, 0.28, 0.05, 0.08, 0.18);
-    p.box(0.22, 0.02, 0.07, -0.1, 0.06, 0.3, C.darkwood); for (const d of [-0.08, 0.08]) p.box(0.02, 0.05, 0.06, -0.1 + d, 0.012, 0.3, 0x3c3c40);
-    figure(p, -0.1, 0.3, 0x5a6a8a, Math.PI, true, 0x2a2a2e);
-    p.cyl(0.035, 0.03, 0.06, 7, 0.36, 0.012, 0.3, C.terracotta); p.sphere(0.045, 0.36, 0.1, 0.3, C.darkgreen, 0, 0.9);
-  } else {
-    const wall = 0xf1d4cc, trim = 0xffffff;
-    p.box(0.66, 0.56, 0.46, 0, 0.012, -0.18, wall);
-    p.box(0.68, 0.03, 0.48, 0, 0.572, -0.18, trim);
-    p.box(0.68, 0.02, 0.48, 0, 0.3, -0.18, trim);
-    // grande vitrine : miroirs et fauteuils éclairés derrière, montants fins, porte vitrée
-    p.box(0.54, 0.24, 0.012, -0.03, 0.03, 0.056, C.glass, 0, true);
-    for (const x of [-0.3, -0.12, 0.06, 0.24]) p.box(0.012, 0.25, 0.016, x, 0.025, 0.062, 0xd8d6d0);
-    // enseigne de néon : les ciseaux (deux anneaux, deux lames croisées) et le bandeau
-    p.box(0.46, 0.06, 0.012, -0.03, 0.31, 0.058, 0x3a3440);
-    for (const x of [-0.2, -0.15]) p.add(new THREE.TorusGeometry(0.016, 0.004, 4, 10), x, 0.34, 0.068, 0xff7ab8, 0, true);
-    for (const r of [0.6, -0.6]) p.add(new THREE.BoxGeometry(0.07, 0.006, 0.004), -0.12, 0.34, 0.068, 0xff7ab8, 0, true, r);
-    for (let k = 0; k < 5; k++) p.box(0.03, 0.022, 0.004, -0.02 + k * 0.045, 0.325, 0.066, 0x9ae8ff, 0, true);
-    windows(p, [-0.2, 0.0, 0.2], 0.38, 0.052, 0.1, 0.13, trim);
-    barberPole(p, 0.3, 0.06, 0.08, 0.2);
-    // banc, plantes, trottinette
-    p.box(0.22, 0.02, 0.07, -0.12, 0.06, 0.3, C.white); for (const d of [-0.08, 0.08]) p.box(0.02, 0.05, 0.06, -0.12 + d, 0.012, 0.3, C.metal);
-    for (const x of [-0.4, 0.4]) { p.cyl(0.035, 0.03, 0.07, 7, x, 0.012, 0.14, 0xe8e4dc); p.sphere(0.05, x, 0.12, 0.14, C.darkgreen, 0, 1.1); }
-    p.box(0.012, 0.012, 0.12, 0.2, 0.02, 0.34, 0x3c7fd8); p.box(0.008, 0.12, 0.008, 0.2, 0.02, 0.4, 0x3c3c40); p.box(0.06, 0.008, 0.008, 0.2, 0.14, 0.4, 0x3c3c40);
-    // porte vitrée et sa poignée, store droit au-dessus de la vitrine, lambrequin
-    p.box(0.15, 0.235, 0.006, 0.15, 0.025, 0.065, 0x7a9aac); p.box(0.006, 0.05, 0.008, 0.09, 0.12, 0.07, C.metal);
-    p.add(new THREE.BoxGeometry(0.58, 0.01, 0.12), -0.03, 0.282, 0.115, 0x3a3440, 0, false, 0, 0.25); p.box(0.58, 0.026, 0.006, -0.03, 0.255, 0.173, 0x3a3440);
-    for (let k = 0; k < 8; k++) p.box(0.03, 0.004, 0.004, -0.27 + k * 0.07, 0.268, 0.177, 0xf1d4cc);
-    // l'étage : garde-corps devant les fenêtres, jardinières fleuries ; climatiseur au flanc, parabole et ventilation sur le toit
-    for (const x of [-0.2, 0.0, 0.2]) {
-      p.box(0.14, 0.006, 0.006, x, 0.43, 0.082, 0x3c3c40); for (let k = 0; k < 5; k++) p.box(0.004, 0.05, 0.004, x - 0.06 + k * 0.03, 0.38, 0.082, 0x3c3c40);
-      p.box(0.12, 0.02, 0.025, x, 0.432, 0.09, 0xe8e4dc); for (let k = 0; k < 4; k++) p.sphere(0.012, x - 0.045 + k * 0.03, 0.458, 0.09, [0xff7ab8, C.white, 0xd84a3e, 0xf2c23a][k], 0, 0.8);
-    }
-    p.box(0.04, 0.06, 0.09, 0.35, 0.36, -0.22, 0xe8eaee); p.add(new THREE.CylinderGeometry(0.022, 0.022, 0.004, 10).rotateZ(Math.PI / 2), 0.372, 0.39, -0.22, 0x5d6168);
-    hvac(p, 0.14, 0.602, -0.3, 0.12);
-    p.cyl(0.004, 0.006, 0.06, 4, -0.2, 0.602, -0.34, C.metal); p.add(new THREE.SphereGeometry(0.045, 10, 4, 0, Math.PI * 2, 0, Math.PI / 3).rotateX(0.9), -0.2, 0.66, -0.33, C.white);
-    // chevalet des tarifs sur le trottoir, la coiffeuse sur le pas de la porte, le client qui attend sur le banc
-    for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.07, 0.1, 0.006).translate(0, 0.05, 0), 0.02, 0.012, 0.2 + s * 0.012, 0x2e3438, 0, false, 0, -s * 0.22);
-    for (let k = 0; k < 3; k++) p.box(0.04, 0.004, 0.004, 0.02, 0.05 + k * 0.022, 0.228, C.white);
-    figure(p, 0.15, 0.12, 0x2a2a2e, 0.4, false, 0xd8a03a);
-    seated(p, -0.16, 0.08, 0.3, 0, 0x6a8a4a, 0x4a3426);
-  }
-  // le dos et les côtés de l'échoppe : fenêtres, descentes d'eau, lierre
-  if (age <= 1) dressBack(p, 1, 0, -0.2, 0.62, 0.42, 0.012, 0.33, 41, 2, 0.5);
-  else if (age === 2) dressBack(p, 2, 0, -0.18, 0.6, 0.44, 0.012, 0.25, 42, 2, 0.5);
-  else dressBack(p, age, 0, -0.18, 0.66, 0.46, 0.012, age === 3 ? 0.49 : 0.572, 43, age === 3 ? 2 : -1, 0.5);
-  // devant l'échoppe : pavés (puis dalles, puis carrelage), clients qui attendent, pots de fleurs, un vélo à l'âge moderne
-  if (age === 2) {
-    cobbles(p, -0.46, 0.08, 0.46, 0.46, 0xc8bba2, 0.012, 201, 0.07, 0.05);
-    figure(p, 0.3, 0.3, 0x6a8a4a, -2.4); figure(p, 0.18, 0.4, 0x8a5a8a, 2.6, false, 0xc8a070);
-    for (const x of [-0.4, 0.42]) { p.cyl(0.03, 0.022, 0.05, 7, x, 0.012, 0.1, C.terracotta); p.sphere(0.04, x, 0.09, 0.1, C.darkgreen, 0, 0.9); }
-  } else if (age >= 3) {
-    cobbles(p, -0.46, 0.1, 0.46, 0.46, age >= 4 ? 0xd8d4cc : 0xc0bcb4, 0.012, 202, 0.14, 0.11);
-    figure(p, 0.28, 0.36, age >= 4 ? 0xd8786c : 0x3c3c48, Math.PI, false, 0x4a3426);
-    if (age === 3) lampPost(p, -0.4, 0.4, 0.32);
-    else {
-      for (const s of [-1, 1]) p.add(new THREE.TorusGeometry(0.035, 0.006, 4, 12), -0.3 + s * 0.045, 0.047, 0.36, 0x2a2a2e, Math.PI / 2);
-      p.box(0.1, 0.006, 0.006, -0.3, 0.07, 0.36, 0xd84a3e, Math.PI / 2);
-    }
   }
 }
 
@@ -11529,45 +11378,6 @@ function futurePolice(p: Parts, v: number) {
 }
 
 /**
- * Salon de coiffure de la nuit (1 case, vitrine vers +z) : vitrine allumée, fauteuil et miroir holographique, le coiffeur et
- * sa cliente ; les grands ciseaux de néon rose en enseigne, le poteau rayé lumineux qui tourne, un étage de verre sombre,
- * l'enseigne verticale et les plantes de la devanture
- */
-function futureBarber(p: Parts, v: number) {
-  const accent = [NC.pink, NC.cyan, NC.violet][v % 3];
-  cyberGround(p, 0, 0, 0.94, 0.94, accent, 121 + v);
-  p.box(0.72, 0.3, 0.5, 0, 0.012, -0.14, NC.concrete);
-  p.box(0.66, 0.24, 0.01, 0, 0.03, 0.115, 0x9ad8ff, 0, true);
-  for (const x of [-0.22, 0.22]) p.box(0.012, 0.25, 0.014, x, 0.03, 0.118, NC.dark);
-  // fauteuil, miroir holographique, coiffeur et cliente derrière la vitrine
-  p.box(0.08, 0.05, 0.08, -0.1, 0.012, 0.05, NC.dark); p.box(0.08, 0.06, 0.016, -0.1, 0.062, 0.012, NC.dark);
-  seated(p, -0.1, 0.06, 0.05, Math.PI, 0xf4f6f8, 0xc8a070);
-  figure(p, 0.04, 0.04, NC.dark, -2.4, false, 0xff8ad8);
-  p.box(0.12, 0.16, 0.006, -0.1, 0.08, -0.15, accent, 0, 'neon'); p.box(0.1, 0.14, 0.008, -0.1, 0.09, -0.148, 0xd8f4ff, 0, 'neon');
-  // l'enseigne : les ciseaux de néon au-dessus de la vitrine
-  p.box(0.74, 0.1, 0.03, 0, 0.3, 0.1, NC.dark);
-  for (const s of [-1, 1]) {
-    p.add(new THREE.BoxGeometry(0.16, 0.012, 0.012), 0.02, 0.35, 0.12, accent, 0, 'neon', s * 0.45);
-    p.add(new THREE.TorusGeometry(0.022, 0.005, 4, 10), -0.08, 0.35 + s * 0.035, 0.12, accent, 0, 'neon');
-  }
-  for (const x of [0.14, 0.2, 0.26]) p.box(0.04, 0.012, 0.012, x, 0.33 + (x - 0.2) * 0.2, 0.12, 0xffffff, 0, 'neon');
-  // le poteau rayé lumineux qui tourne
-  for (const y of [0.062, 0.26]) p.cyl(0.026, 0.026, 0.018, 8, 0.3, y, 0.16, NC.steel);
-  p.box(0.01, 0.01, 0.04, 0.3, 0.16, 0.13, NC.steel);
-  const sp = turning([0.3, 0.08, 0.16], [0, 1, 0], 0.5);
-  sp.cyl(0.019, 0.019, 0.18, 8, 0, 0, 0, 0xf4f6f8, 'neon');
-  for (let i = 0; i < 6; i++) sp.add(new THREE.BoxGeometry(0.042, 0.012, 0.042), 0, 0.02 + i * 0.028, 0, i % 2 ? NC.blue : NC.red, 0, 'neon', 0.5);
-  // l'étage de verre sombre, l'enseigne verticale, la devanture plantée
-  const T = cyberTower(p, 0, 0.312, -0.18, 0.66, 0.4, 1.2, accent, 130 + v, 2);
-  holoBoard(p, 0, T.top, T.zc, 0.28, 0.14, CYBER[(v + 1) % 4], 0, v + 5);
-  vSign(p, -0.37, 0.36, 0.0, 0.7, CYBER[(v + 2) % 4], -Math.PI / 2, v + 17);
-  for (const x of [-0.36, 0.38]) cyberTree(p, x, 0.34, accent, 0.8);
-  p.add(new THREE.BoxGeometry(0.76, 0.012, 0.16), 0, 0.27, 0.22, NC.light, 0, false, 0, -0.15);
-  lightRain(p, 0, 0.255, 0.3, 0.7, 0, accent, v + 1);
-  figure(p, 0.15, 0.38, 0x3a6ab8, 2.8, false, 0x2a2420);
-}
-
-/**
  * Villa sur le toit de la ville (2 × 2, vers +z) : trois dalles claires en porte-à-faux qui tournent l'une sur l'autre,
  * baies de verre sombre allumées la nuit, liserés de néon sous chaque dalle, piscine à débordement sur la terrasse haute,
  * palmiers et jardin, voiture volante sur son aire, holo de bienvenue ; mur d'enceinte lumineux
@@ -11720,7 +11530,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'racetrack': sink(0.012); racetrack(p, 5, ARENA_KIT); return true;
     case 'powerplant': sink(0.012); powerplant(p, 5, ARENA_KIT); return true;
     // façon maquette, lot 3 : commerces et loisirs
-    case 'barber': futureBarber(p, o.v); return true;
+    case 'barber': barberModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'theater': futureTheater(p, o.v); return true;
     case 'arena': sink(0.012); arena(p, 5, ARENA_KIT, !!o.bare); return true;
     // façon maquette, lot 4 : services
@@ -12679,7 +12489,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'spaceport': spaceport(p); break;
     case 'maglev': maglevModel(p, MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 3 : commerces et loisirs
-    case 'barber': barber(p, Math.max(1, age)); break;
+    case 'barber': barberModel(p, Math.max(1, age), MAQUETTE_KIT, o.v); break;
     case 'alpine': alpine(p, Math.max(3, age)); break;
     case 'theater': theater(p, Math.max(1, age)); break;
     case 'arena': sink(0.012); arena(p, Math.max(1, age), ARENA_KIT, !!o.bare); break;
