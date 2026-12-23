@@ -2,21 +2,22 @@
 
 > Demandé par l'auteur le 20 déc. 2026 : refaire les bâtiments les plus pauvres, plus détaillés, avec une scène de travail vivante. Inspiration Foundation, rien de copié. La recette est dans la skill `batiment-maquette`, le fonctionnement dans [rendu-modeles.md](rendu-modeles.md) (« Les bâtiments façon maquette »). Ce fichier dit seulement où en est le chantier. Le supprimer quand tout est refait.
 
-## Où ça en est (23 déc. 2026)
+## Où ça en est (24 déc. 2026)
 
 | Lot | État |
 |---|---|
 | Premier lot (carrière, scierie, rucher, moulin, éolienne, mine, port, jetée, poste des gardes, aérodrome, campus) | dans `dev` |
 | 1. Travail et industrie (1a et 1b) | dans `dev` |
 | 2. Transports (1c) | dans `dev` |
-| 3. Commerces et loisirs | en cours, branche `claude/xenodochial-mendel-9a8146` : la taverne et les bains sont finis. Première petite main : `barber`, `tennis`, `basket`. Ensuite `alpine`, `theater`, `arena` |
-| 4. Services | en cours. Première petite main : `police`, `fire`, `lab`. Ensuite `health`, `school`, `research`, `observatory` |
-| 5. Campagne | en cours. Première petite main : `stable`, `pen`. Ensuite `farm`, `apiary`, `vfarm` |
+| 3. Commerces et loisirs | en cours, branche `claude/xenodochial-mendel-9a8146` : la taverne, les bains et le barbier sont fusionnés. En cours : `tennis`, `basket`. Ensuite `alpine`, `theater`, `arena` |
+| 4. Services | la police est fusionnée. En cours : `fire`, `lab`. Ensuite `health`, `school`, `research`, `observatory` |
+| 5. Campagne | l'écurie est fusionnée. En cours : `pen`. Ensuite `farm`, `apiary`, `vfarm` |
 | 6 à 11 | à faire |
 
-Rien de tout cela n'est en ligne.
+Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
 ## Comment continuer
+- Accord de l'auteur du 24 déc. : le manager fusionne chaque bâtiment vérifié dans `claude/xenodochial-mendel-9a8146`, sans redemander. Ni dans `dev`, ni en ligne.
 - 8 à 12 modèles au plus par session, puis une session neuve, sur le modèle fort.
 - Trois petites mains à la fois depuis le 23 déc. (demande de l'auteur, pour aller plus vite), chacune sur son lot et sa branche, coupée de `claude/xenodochial-mendel-9a8146` où le manager les fusionne. Pour ne pas se gêner :
   - les fichiers communs sont rangés par lot : imports et aiguillages de `models.ts` (« façon maquette, lot N »), liste de `tests/maquette.test.ts`, rubriques « Lot N » de `docs/rendu-modeles.md`. Chacune n'écrit que dans son lot ;
@@ -44,22 +45,20 @@ Rien de tout cela n'est en ligne.
 
 Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'Antiquité qui utilisent des pièces `.glb` en ont plus que le chiffre écrit.
 
-### 3. Commerces et loisirs : 6 bâtiments, 21 modèles
+### 3. Commerces et loisirs : 5 bâtiments, 16 modèles
 
 | Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
 |---|---|---|---|
-| Échoppe du barbier / Barbier / Salon de barbier / Salon de coiffure / Salon robotisé (`barber`) | 1×1 | Ant., Méd., Ind., Mod., Fut. | 2190, 2148, 2052, 2760, 2136 |
 | Club alpin / Station de montagne / Station d’altitude (`alpine`) | 2×2 | Ind., Mod., Fut. | 2874, 2700, 3140 |
 | Théâtre de tréteaux / Opéra / Salle de spectacle / Salle immersive (`theater`) | 2×2 | Méd., Ind., Mod., Fut. | 4112, 4462, 4302, 3250 |
 | Champ de joute / Arène de lutte / Palais de la boxe / Arène des robots (`arena`) | 3×3 | Méd., Ind., Mod., Fut. | 5288, 5320, 5322, 4914 |
 | Court de tennis (`tennis`) | 1×1 | Ind., Mod., Fut. | 2156, 2216, 2456 |
 | Terrain de basket (`basket`) | 1×1 | Mod., Fut. | 2252, 2492 |
 
-### 4. Services : 7 bâtiments, 22 modèles
+### 4. Services : 6 bâtiments, 18 modèles
 
 | Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
 |---|---|---|---|
-| Maison du guet / Poste de police / Commissariat / Centrale de sécurité (`police`) | 2×2 | Méd., Ind., Mod., Fut. | 2858, 3964, 4240, 3624 |
 | Guetteurs / Tour de guet / Caserne de pompiers / Centre de secours / Base de drones de secours (`fire`) | 2×2 | Préh., Méd., Ind., Mod., Fut. | 3657, 3480, 4278, 4080, 3488 |
 | Laboratoire / Centre de recherche / Laboratoire de biotech (`lab`) | 1×1 | Ind., Mod., Fut. | 1382, 2654, 1460 |
 | Camp du guérisseur / Hôtel-Dieu / Hôpital / Centre hospitalier / Clinique du futur (`health`) | 2×2 | Préh., Méd., Ind., Mod., Fut. | 3222, 4820, 4238, 4476, 4044 |
@@ -67,11 +66,10 @@ Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'
 | Institut de recherche (`research`) | 2×2 | Fut. | 3594 |
 | Observatoire / Radiotélescope (`observatory`) | 1×1 | Mod., Fut. | 2866, 3106 |
 
-### 5. Campagne : 5 bâtiments, 20 modèles
+### 5. Campagne : 4 bâtiments, 15 modèles
 
 | Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
 |---|---|---|---|
-| Écurie / Haras / Centre équestre (`stable`) | 2×2 | Ant., Méd., Ind., Mod., Fut. | 3646, 3670, 3306, 3904, 4344 |
 | Enclos de branchages / Enclos / Bergerie / Étable / Ferme d’élevage / Éco-élevage (`pen`) | 2×2 | Préh., Ant., Méd., Ind., Mod., Fut. | 4233, 1872, 1416, 1872, 1872, 2312 |
 | Séchoir à grains / Ferme / Grange / Ferme à silo / Serre / Ferme hydroponique (`farm`) | 1×1 | Préh., Ant., Méd., Ind., Mod., Fut. | 1899, 436, 1896, 2704, 2042, 2416 |
 | Miellerie / Rucher connecté (`apiary`) | 1×1 | Mod., Fut. | 2723, 2963 |
