@@ -11420,6 +11420,9 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     : `${kind}|${age}|${o.v % 3}|${size}${age >= 5 && kind === 'workshop' ? `|${o.tier ?? ''}` : ''}${isRampart(kind) || isLinear(kind) ? `|m${o.mask ?? 0}` : ''}${o.bare ? '|bare' : ''}${ZONE_STYLED.has(kind) ? `|${modelAlly}${septiZone() ? 's' : ''}` : ''}${kind === 'garrisonHouse' ? `|v${o.v % 12}` : ''}`);
   let m = cache.get(key);
   if (m) return m;
+  // le jeu tire six variantes, mais la clé n'en garde que trois : dessiner avec la même, sinon le premier posé (v = 3 à 5)
+  // décide pour les autres, avec des pièces blanches si le modèle lit `[a, b, c][v]`
+  if (kind !== 'house' && kind !== 'garrisonHouse' && o.v > 2) o = { ...o, v: o.v % 3 };
   const p = new Parts();
   // un autre peuple que l'Europe : son modèle propre s'il l'a dessiné, sinon le modèle commun à sa palette (pas dans les
   // zones de l'allié, qui gardent son style)
