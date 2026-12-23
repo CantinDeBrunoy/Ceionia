@@ -14,7 +14,7 @@ const tris = (g: THREE.BufferGeometry | null | undefined) => (g ? g.attributes.p
 // (800 par case) : 12 500
 const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1, 2, 3, 4, 5], 1], ['lumber', [1, 2, 3, 4, 5], 1], ['apiary', [1, 2, 3], 1], ['mill', [2, 3, 4, 5], 2, 7000], ['mine', [2, 3, 4, 5], 2], ['police', [1], 2], ['aerodrome', [3, 4, 5], 3, 9500], ['school', [5], 2], ['oilwell', [3, 4, 5], 1], ['carworks', [3, 4], 2], ['workshop', [4, 5], 2], ['tradepost', [2, 3, 4, 5], 2], ['shipyard', [2, 3, 4, 5], 3, 9500], ['heliport', [4, 5], 2], ['station', [3, 4, 5], 2], ['maglev', [5], 2], ['airport', [4, 5], 4, 12500],
   // lot 3 : commerces et loisirs
-  ['tavern', [2, 3, 4, 5], 1], ['baths', [2, 3, 4, 5], 2], ['barber', [1, 2, 3, 4, 5], 1], ['tennis', [3, 4, 5], 1],
+  ['tavern', [2, 3, 4, 5], 1], ['baths', [2, 3, 4, 5], 2], ['barber', [1, 2, 3, 4, 5], 1], ['tennis', [3, 4, 5], 1], ['basket', [4, 5], 1],
   // lot 4 : services
   // lot 5 : campagne
   // ports

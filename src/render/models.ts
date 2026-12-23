@@ -40,6 +40,7 @@ import { bathsModel } from './baths';
 // façon maquette, lot 3 : commerces et loisirs
 import { barberModel } from './barber';
 import { tennisModel } from './tennis';
+import { basketModel } from './basket';
 // façon maquette, lot 4 : services
 // façon maquette, lot 5 : campagne
 // façon maquette, transports et eau
@@ -7981,9 +7982,6 @@ function airport(p: Parts) {
   for (const x of [-1.35, 1.35]) tree(p, x, -1.35, 0.9);
 }
 
-/** Petit sportif figé : jambes, maillot (couleur), tête */
-function athlete(p: Parts, x: number, z: number, shirt: number, ry = 0) { figure(p, x, z, shirt, ry, false, 0x4a3426, 'run'); }
-
 /** Projecteur d'éclairage sur son mât (époque moderne), la rampe tournée vers le centre */
 function floodlight(p: Parts, x: number, z: number, h = 0.7) {
   p.cyl(0.012, 0.016, h, 5, x, 0.012, z, 0x9aa3ad);
@@ -8199,33 +8197,6 @@ function stadiumFoot(p: Parts, age: number) {
     p.cyl(0.005, 0.006, 0.42, 5, x, y0, z, 0xbcc4cc); sway([x, 0.42, z], [0, 1, 0], 0.45, 1.2).box(0.1, 0.06, 0.004, 0.05, 0, 0, TEAM_FLAG);
   });
   ([[-0.2, 1.1, 0xd84a3e, 0.3], [0.1, 1.15, 0x3a6ab8, 2.5], [0.55, 1.12, 0xf2c23a, 1], [-0.6, 1.14, 0x4fa860, 0.4], [-1.2, 1.2, 0x3a6ab8, 1], [1.15, 1.1, 0xf4f2ee, 2]] as number[][]).forEach(([x, z, c, r]) => figure(p, x, z, c, r));
-}
-
-/** Terrain de basket (1 case) : bitume peint, lignes et raquettes, deux paniers, grillage, joueurs, ballon */
-function basket(p: Parts) {
-  p.box(0.98, 0.012, 0.98, 0, 0, 0, 0x6f747a);
-  p.box(0.84, 0.006, 0.56, 0, 0.012, 0, 0xd8743a);
-  for (const sx of [-1, 1]) { p.box(0.2, 0.007, 0.2, sx * 0.32, 0.012, 0, 0x3a6ab8); ellipseRing(p, 0.18, 0.18, 0.02, 0.003, C.white, sx * 0.42, 0); }
-  p.box(0.006, 0.006, 0.56, 0, 0.02, 0, C.white); ellipseRing(p, 0.07, 0.07, 0.02, 0.003, C.white);
-  for (const sx of [-1, 1]) {
-    p.box(0.014, 0.3, 0.014, sx * 0.47, 0.012, 0, 0x3c3c40); p.box(0.04, 0.012, 0.012, sx * 0.45, 0.3, 0, 0x3c3c40);
-    p.box(0.008, 0.08, 0.12, sx * 0.43, 0.27, 0, C.white);
-    p.add(new THREE.TorusGeometry(0.022, 0.004, 4, 10).rotateX(Math.PI / 2), sx * 0.4, 0.27, 0, 0xf2783a);
-  }
-  for (const [x, z] of [[-0.48, -0.48], [0.48, -0.48], [-0.48, 0.48], [0.48, 0.48]]) p.box(0.01, 0.2, 0.01, x, 0.012, z, 0x5d6878);
-  for (const z of [-0.48, 0.48]) p.box(0.96, 0.15, 0.004, 0, 0.05, z, 0x8a8f96);
-  [[-0.15, 0.1, 0xf2c23a], [0.1, -0.12, 0xd84a3e], [0.25, 0.1, 0xf2c23a], [-0.3, -0.1, 0xd84a3e]].forEach(([x, z, c], i) => athlete(p, x, z, c, i % 2 ? -1.2 : 1.2));
-  p.sphere(0.014, 0.12, 0.2, -0.1, 0xd8743a);
-  // fresque de couleurs vives sur le grillage du fond, projecteurs aux angles
-  [[-0.36, 0.1, 0.12, 0xf2c23a], [-0.2, 0.08, 0.16, 0x3c7fd8], [-0.02, 0.11, 0.1, 0xd84a3e], [0.14, 0.07, 0.18, 0x4fa860], [0.32, 0.1, 0.14, 0xb45ad8]].forEach(([x, y, w, c]) => p.box(w, 0.08, 0.006, x, y, -0.476, c));
-  for (const [x, y] of [[-0.28, 0.12], [-0.1, 0.1], [0.06, 0.13], [0.24, 0.09]]) p.sphere(0.022, x, y, -0.473, C.white, 0, 0.4);
-  floodlight(p, -0.47, -0.47, 0.42); floodlight(p, 0.47, 0.47, 0.42);
-  // le long de la ligne de touche : banc des remplaçants, gourdes, sac de sport, ballon de rechange ; une petite foule assise
-  bench(p, -0.18, 0.4, Math.PI); bench(p, 0.12, 0.4, Math.PI);
-  seated(p, -0.22, 0.064, 0.4, Math.PI, 0xd84a3e); seated(p, -0.14, 0.064, 0.4, Math.PI, 0xd84a3e, 0x8a5a3a); seated(p, 0.12, 0.064, 0.4, Math.PI, 0xf2c23a, 0x2a2420);
-  for (const x of [0.24, 0.27]) { p.cyl(0.008, 0.008, 0.035, 6, x, 0.012, 0.36, x < 0.26 ? 0x3c7fd8 : 0x4fa860); p.cyl(0.005, 0.005, 0.008, 6, x, 0.047, 0.36, C.white); }
-  p.box(0.08, 0.04, 0.035, 0.36, 0.012, 0.4, 0x2a2a2e); p.box(0.08, 0.008, 0.008, 0.36, 0.052, 0.4, 0xd84a3e);
-  p.sphere(0.014, 0.4, 0.026, 0.33, 0xd8743a);
 }
 
 /**
@@ -11482,6 +11453,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     // façon maquette, lot 3 : commerces et loisirs
     case 'barber': barberModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'tennis': tennisModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'basket': basketModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'theater': futureTheater(p, o.v); return true;
     case 'arena': sink(0.012); arena(p, 5, ARENA_KIT, !!o.bare); return true;
     // façon maquette, lot 4 : services
@@ -12445,7 +12417,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'theater': theater(p, Math.max(1, age)); break;
     case 'arena': sink(0.012); arena(p, Math.max(1, age), ARENA_KIT, !!o.bare); break;
     case 'tennis': tennisModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); break;
-    case 'basket': basket(p); break;
+    case 'basket': basketModel(p, Math.max(4, age), MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 4 : services
     case 'police': if (age <= 1 && size >= 2) guardPostModel(p, MAQUETTE_KIT, o.v); else police(p, Math.max(1, age)); break;
     case 'fire': firehouse(p, age, o.v); break;

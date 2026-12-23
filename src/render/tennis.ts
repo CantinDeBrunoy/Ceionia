@@ -60,8 +60,11 @@ const hit = (left: boolean, c: number): Pick<FolkO, 'L' | 'R' | 'work'> => {
   const s = left ? -1 : 1, h: V3 = [s * 0.07, 0.135, 0.03];
   return { ...(left ? { L: h } : { R: h }), work: { s: s as -1 | 1, amp: 0.95, freq: FREQ, phase: -PI / 2, axis: [0, 1, 0], tool: racket(c, s) } };
 };
-/** Spectateur assis, léger (une quarantaine de triangles), dont la tête suit la balle ; `up` : les bras en l'air */
-function viewer(K: ModelKit, f: Lean, x: number, z: number, ry: number, y: number, body: number, o: { legs?: number; hair?: number; hat?: PersonO['hat']; hatColor?: number; long?: boolean; up?: boolean; still?: boolean } = {}): Lean {
+/**
+ * Spectateur assis, léger (une quarantaine de triangles), dont la tête suit la balle, ou bat la mesure à la fréquence `beat` ;
+ * `up` : les bras en l'air
+ */
+export function viewer(K: ModelKit, f: Lean, x: number, z: number, ry: number, y: number, body: number, o: { legs?: number; hair?: number; hat?: PersonO['hat']; hatColor?: number; long?: boolean; up?: boolean; still?: boolean; beat?: number } = {}): Lean {
   const m = mahinaLook(f.X(x, z), f.Z(x, z), body, o.hair, o.legs), h = Math.round(x * 50) + Math.round(z * 70) * 3 + Math.round(y * 90), g = f.sub(x, z, ry);
   const skin = m?.skin ?? SKIN[Math.floor(H(h, 1) * 4)], hair = m?.hair ?? o.hair ?? HAIR[Math.floor(H(h, 2) * 4)], legs = m?.legs ?? o.legs ?? 0x4a4a56;
   g.shell('bd', 0.048, 0.022, 0.052, 0, y, 0.024, legs); g.shell('tbd', 0.044, 0.038, 0.018, 0, y - 0.038, 0.042, legs);
@@ -69,7 +72,8 @@ function viewer(K: ModelKit, f: Lean, x: number, z: number, ry: number, y: numbe
   if (o.up) for (const s of [-1, 1]) { g.tube([s * 0.03, y + 0.075, 0], [s * 0.05, y + 0.14, 0.012], 0.011, m?.arm ?? body, false, 4); g.box(0.016, 0.016, 0.016, s * 0.05, y + 0.136, 0.012, skin); }
   else g.shell('bd', 0.07, 0.016, 0.036, 0, y + 0.04, 0.024, m?.arm ?? body);
   const head = (q: Lean) => { q.shell('tb', 0.032, 0.034, 0.032, 0, y + 0.082, 0, skin); q.shell('b', 0.035, 0.013, 0.035, 0, y + 0.112, 0, hair); if (o.long) q.shell('b', 0.036, 0.05, 0.012, 0, y + 0.068, -0.018, hair); hatOn(q, y + 0.122, o, m); };
-  if (K.fan && !o.still) { const e = eyes(f.ry + ry); K.fan((q) => head(g.on(q, [0, 0, 0])), g.w(0, y + 0.08, 0), [0, 1, 0], e.amp, e.freq, 0); } else head(g);
+  if (K.fan && o.beat) K.fan((q) => head(g.on(q, [0, 0, 0])), g.w(0, y + 0.08, 0), [Math.cos(g.ry), 0, -Math.sin(g.ry)], 0.16, o.beat, 0);
+  else if (K.fan && !o.still) { const e = eyes(f.ry + ry); K.fan((q) => head(g.on(q, [0, 0, 0])), g.w(0, y + 0.08, 0), [0, 1, 0], e.amp, e.freq, 0); } else head(g);
   return g;
 }
 /** Couture d'une balle de tennis, de rayon `r` */
