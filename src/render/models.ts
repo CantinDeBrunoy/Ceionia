@@ -40,6 +40,7 @@ import { bathsModel } from './baths';
 // façon maquette, lot 4 : services
 import { policeModel } from './police';
 import { fireModel } from './fire';
+import { labModel } from './lab';
 // façon maquette, lot 5 : campagne
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
@@ -8506,16 +8507,6 @@ function bike(p: Parts, x: number, z: number, color: number, ry = 0, y = 0.012) 
   p.box(0.036, 0.005, 0.005, x + s * 0.035, y + 0.07, z + c * 0.035, 0x3c3c40, ry);
 }
 
-/** Jardinière de béton (w × d) posée à la hauteur y : sa terre et ses arbustes ronds */
-function planter(p: Parts, x: number, z: number, w: number, d: number, y = 0.012) {
-  p.box(w, 0.05, d, x, y, z, 0x9a968e); p.box(w - 0.016, 0.004, d - 0.016, x, y + 0.05, z, 0x6a5040);
-  const n = Math.max(1, Math.round(Math.max(w, d) / 0.075)), along = w >= d;
-  for (let i = 0; i < n; i++) {
-    const u = -0.5 + (i + 0.5) / n;
-    p.sphere(Math.min(w, d) * 0.42, x + (along ? u * w : 0), y + 0.07, z + (along ? 0 : u * d), dark(0x6fa85a, 0.88 + hash2(i, n, 43) * 0.22), 0, 0.8);
-  }
-}
-
 /**
  * Temple grec de marbre posé à la hauteur y : soubassement à trois degrés, péristyle (nx colonnes sur les longs côtés, le long
  * de x ; nz en façade), cella, entablement à triglyphes, frontons et toit de tuiles ; faîtage le long de x
@@ -9534,92 +9525,6 @@ function funfairBig(p: Parts, age: number) {
     [-0.25, 1.15, 0x8a5a3a, 0.4, 'idle'], [0.38, 1.12, 0xd8786c, -0.5, 'cheer'],
   ];
   for (const [x, z, c, r, pose] of folk) figure(p, x, z, c, r, false, 0x4a3426, pose);
-}
-
-/**
- * Laboratoire (1 case) : maison de brique à toit mansardé et serre de verre, bobine de Tesla sur son socle qui crépite,
- * paratonnerre, table aux fioles colorées et le savant en blouse ; centre de recherche vitré à l'époque moderne, son antenne
- * parabolique qui tourne, panneaux solaires
- */
-function lab(p: Parts, age: number) {
-  sink(0.012);
-  const y0 = 0.012;
-  if (age >= 4) {
-    // centre de recherche : deux niveaux vitrés derrière des brise-soleil blancs, nez de plancher, aileron de couleur, auvent
-    // d'entrée et son enseigne lumineuse ; sur le toit, panneaux solaires, cheminées d'extraction, ventilation et mât d'antenne
-    // à feu rouge ; l'antenne parabolique qui tourne, la cuve d'azote givrée et sa conduite ; devant, le parvis dallé, la
-    // double hélice de l'ADN, un arbre, un banc, des vélos, les chercheurs en blouse et un visiteur
-    const wall = 0xe8eaee, fin = 0x2ab0b0;
-    p.box(0.98, 0.006, 0.46, 0, 0.006, 0.25, 0xd8d4cc);
-    for (let k = 0; k < 7; k++) p.box(0.004, 0.003, 0.46, -0.42 + k * 0.14, 0.012, 0.25, 0xc4c0b8);
-    p.box(0.62, 0.4, 0.4, -0.1, y0, -0.18, wall);
-    p.box(0.6, 0.3, 0.012, -0.1, 0.06, 0.024, C.glass, 0, true); for (let k = 0; k <= 6; k++) p.box(0.012, 0.3, 0.016, -0.4 + k * 0.1, 0.06, 0.026, 0xd8dde2);
-    dressBack(p, 4, -0.1, -0.18, 0.62, 0.4, y0, y0 + 0.4, 81, 2, 0.5);
-    p.box(0.64, 0.05, 0.016, -0.1, y0, 0.024, 0x6a7078);
-    p.box(0.64, 0.022, 0.04, -0.1, 0.2, 0.034, 0xf4f6f8);
-    for (const y of [0.25, 0.285, 0.32]) p.box(0.6, 0.008, 0.045, -0.1, y, 0.058, C.white);
-    p.box(0.035, 0.43, 0.05, 0.195, y0, 0.03, fin);
-    // entrée : porte vitrée éclairée, auvent en porte-à-faux, enseigne et ses lettres
-    p.box(0.1, 0.13, 0.008, -0.25, y0 + 0.04, 0.034, 0x9fc4dc, 0, true);
-    p.box(0.24, 0.014, 0.13, -0.25, 0.175, 0.095, 0xf4f6f8);
-    p.box(0.22, 0.035, 0.008, -0.25, 0.19, 0.162, 0x2a3a4a); for (let k = 0; k < 3; k++) p.box(0.03, 0.022, 0.004, -0.29 + k * 0.04, 0.197, 0.168, 0x9de0ff, 0, true);
-    // toit : acrotère bleu, panneaux solaires, cheminées d'extraction, ventilation, antenne
-    p.box(0.64, 0.025, 0.42, -0.1, 0.41, -0.18, 0x5a5d62);
-    for (let k = 0; k < 3; k++) p.add(new THREE.BoxGeometry(0.16, 0.012, 0.12), -0.3 + k * 0.18, 0.46, -0.2, 0x2c3e5a, 0, false, 0, 0.35);
-    for (let k = 0; k < 3; k++) for (let j = 1; j < 4; j++) p.add(new THREE.BoxGeometry(0.004, 0.013, 0.12), -0.38 + k * 0.18 + j * 0.04, 0.46, -0.2, 0x8a9ab8, 0, false, 0, 0.35);
-    for (const x of [-0.06, 0.04]) { p.cyl(0.014, 0.014, 0.16, 6, x, 0.435, -0.34, 0xc4cad2); p.cyl(0.022, 0.022, 0.012, 6, x, 0.595, -0.34, 0x5d6168); }
-    hvac(p, -0.32, 0.435, -0.34, 0.1);
-    p.cyl(0.004, 0.006, 0.22, 4, 0.15, 0.435, -0.04, 0x9aa3ad); p.box(0.012, 0.012, 0.012, 0.15, 0.655, -0.04, 0xff4a3a, 0, true);
-    // antenne parabolique sur son fût, qui tourne lentement
-    p.cyl(0.02, 0.03, 0.2, 6, 0.32, y0, -0.25, 0xd8dde2);
-    p.cyl(0.075, 0.075, 0.02, 10, 0.32, 0.2, -0.25, 0x9aa3ad);
-    const D = turning([0.32, 0.21, -0.25], [0, 1, 0], 0.05);
-    D.add(new THREE.SphereGeometry(0.12, 12, 4, 0, Math.PI * 2, 0, 1.1).rotateX(-1.1), 0, 0.06, 0, C.white); D.cyl(0.006, 0.006, 0.12, 4, 0, 0.06, 0.06, 0x9aa3ad);
-    // cuve d'azote givrée sur ses pieds, conduite jusqu'au mur
-    for (const [dx, dz] of [[-0.03, -0.03], [0.03, -0.03], [-0.03, 0.03], [0.03, 0.03]]) p.box(0.008, 0.04, 0.008, 0.4 + dx, y0, 0.0 + dz, 0x8a8f96);
-    p.cyl(0.045, 0.045, 0.2, 10, 0.4, y0 + 0.04, 0.0, 0xf4f6f8); p.sphere(0.045, 0.4, y0 + 0.24, 0.0, 0xf4f6f8, 1, 0.5);
-    for (const y of [0.1, 0.18]) p.cyl(0.047, 0.047, 0.01, 10, 0.4, y, 0.0, 0xc4d4e0);
-    p.box(0.19, 0.012, 0.012, 0.305, 0.17, 0.0, 0x9aa3ad); p.box(0.03, 0.03, 0.006, 0.4, 0.13, 0.046, 0xf2c23a);
-    // la double hélice de l'ADN sur son socle : deux brins de perles, leurs barreaux blancs
-    p.cyl(0.05, 0.055, 0.03, 10, 0.3, y0, 0.3, 0xb8bcc4);
-    for (let k = 0; k < 9; k++) {
-      const a = k * 0.7, y = y0 + 0.05 + k * 0.028, cx = Math.cos(a) * 0.032, cz = Math.sin(a) * 0.032;
-      p.sphere(0.011, 0.3 + cx, y, 0.3 + cz, 0x3a8ad8); p.sphere(0.011, 0.3 - cx, y, 0.3 - cz, 0xd84a8a);
-      p.box(0.064, 0.004, 0.004, 0.3, y, 0.3, C.white, -a);
-    }
-    // parvis : arbre, jardinière, banc, vélos ; les chercheurs en blouse (l'un tient son bloc-notes) et un visiteur qui entre
-    tree(p, -0.4, 0.3, 0.8); planter(p, 0.0, 0.1, 0.2, 0.05);
-    bench(p, -0.18, 0.42, 0);
-    bike(p, 0.08, 0.38, 0xd8553c); bike(p, 0.15, 0.38, 0x3c7fd8);
-    figure(p, 0.13, 0.22, C.white, 3); p.box(0.03, 0.04, 0.006, 0.12, 0.1, 0.19, 0x3c4a54);
-    figure(p, 0.42, 0.18, C.white, -2.2, false, 0x8a5a3a);
-    figure(p, -0.25, 0.2, 0x3a6ab8, Math.PI, false, 0x2a2420);
-    return;
-  }
-  const brick = 0xa85e50;
-  p.box(0.5, 0.3, 0.36, -0.12, y0, -0.2, brick);
-  stones(p, -0.12, -0.02, 0.5, y0, 0.3, 0, dark(brick, 0.86), 0.4, 395);
-  windows(p, [-0.3, -0.12, 0.06], 0.1, -0.012, 0.07, 0.12, 0xe2d8c4);
-  p.box(0.08, 0.15, 0.012, -0.12, y0, -0.014, 0x4a3a30);
-  // toit mansardé d'ardoise, ses lucarnes, le paratonnerre
-  p.add(new THREE.CylinderGeometry(0.2, 0.3, 0.12, 4, 1).rotateY(Math.PI / 4).scale(1.18, 1, 0.85), -0.12, 0.37, -0.2, C.slate);
-  for (const x of [-0.24, 0]) { p.box(0.06, 0.06, 0.04, x, 0.36, -0.03, 0xe2d8c4); p.box(0.04, 0.04, 0.004, x, 0.37, -0.01, C.win, 0, true); }
-  p.cyl(0.004, 0.004, 0.18, 4, 0.0, 0.43, -0.25, 0x9aa3ad); p.sphere(0.012, 0.0, 0.61, -0.25, C.gold);
-  // serre de verre accolée
-  p.box(0.2, 0.2, 0.3, 0.27, y0, -0.24, C.glass, 0, true);
-  for (let k = 0; k <= 4; k++) p.box(0.204, 0.204, 0.008, 0.27, y0, -0.39 + k * 0.075, 0x3c4a44);
-  p.gable(0.2, 0.08, 0.3, 0.27, 0.212, -0.24, C.glass, Math.PI / 2);
-  for (let k = 0; k < 4; k++) p.sphere(0.03, 0.22 + (k % 2) * 0.1, 0.06, -0.33 + k * 0.06, 0x4f8a44, 0, 0.9);
-  // bobine de Tesla qui crépite (éclairs figés qui luisent) sur son socle de pierre
-  p.box(0.12, 0.05, 0.12, 0.28, y0, 0.22, C.stone);
-  p.cyl(0.028, 0.028, 0.2, 10, 0.28, 0.06, 0.22, 0xc87a3a); for (let k = 0; k < 8; k++) p.cyl(0.031, 0.031, 0.006, 10, 0.28, 0.07 + k * 0.022, 0.22, 0xe8a060);
-  p.add(new THREE.TorusGeometry(0.045, 0.016, 6, 14).rotateX(Math.PI / 2), 0.28, 0.28, 0.22, 0xc4cad2);
-  for (const [a, l] of [[0.4, 0.09], [2.4, 0.07], [4.2, 0.1]]) { p.add(new THREE.BoxGeometry(l, 0.006, 0.006), 0.28 + Math.cos(a) * 0.07, 0.29, 0.22 + Math.sin(a) * 0.07, 0xb8e0ff, -a, true, 0.4); }
-  // table aux fioles colorées, le savant en blouse blanche, l'enseigne
-  p.box(0.18, 0.012, 0.08, -0.2, 0.08, 0.22, C.wood); for (const s of [-1, 1]) p.box(0.012, 0.07, 0.06, -0.2 + s * 0.08, y0, 0.22, C.darkwood);
-  for (const [dx, c] of [[-0.06, 0x7aff8a], [-0.02, 0xd86aff], [0.03, 0xffb84a], [0.07, 0x6ac8ff]] as number[][]) { p.cyl(0.012, 0.016, 0.03, 6, -0.2 + dx, 0.092, 0.22, c); p.cyl(0.004, 0.004, 0.02, 4, -0.2 + dx, 0.122, 0.22, 0xe8f2f6); }
-  figure(p, -0.2, 0.33, C.white, Math.PI);
-  p.box(0.22, 0.05, 0.01, -0.12, 0.25, -0.012, 0x2c3e4a); for (let k = 0; k < 6; k++) p.box(0.022, 0.025, 0.004, -0.2 + k * 0.032, 0.262, -0.005, C.gold);
 }
 
 /**
@@ -11098,35 +11003,6 @@ function futureTheater(p: Parts, v: number) {
   steamVent(p, 0.5, 0.012, -0.7 + 0.86);
 }
 
-/**
- * Laboratoire de la nuit (1 case) : tour hexagonale de verre sombre, ses colonnes de liquide lumineux, la serre de culture
- * rose, la parabole et son feu ; chercheurs en blouse
- */
-function futureLab(p: Parts, v: number) {
-  const accent = [NC.cyan, 0x5affb0, NC.violet][v % 3];
-  cyberGround(p, 0, 0, 0.94, 0.94, accent, 161 + v);
-  // la tour, près de deux fois plus haute que l'étage du laboratoire moderne ; à mi-hauteur, la salle blanche en surplomb
-  const LH = 1.6;
-  p.cyl(0.24, 0.26, LH, 6, -0.08, 0.012, -0.12, NC.glass);
-  for (let y = 0.15; y < LH; y += 0.15) p.cyl(0.255, 0.255, 0.014, 6, -0.08, y, -0.12, NC.slab);
-  for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; p.box(0.01, LH, 0.01, -0.08 + Math.cos(a) * 0.25, 0.012, -0.12 + Math.sin(a) * 0.25, accent, 0, 'neon'); }
-  cyberLights(p, -0.08, -0.12 + 0.218, 0, 0.11, 0.08, LH - 0.04, 0.15, 170 + v);
-  p.box(0.26, 0.2, 0.3, 0.2, 0.92, -0.14, NC.dark); p.box(0.004, 0.08, 0.26, 0.332, 0.98, -0.14, accent, 0, 'neon');
-  p.box(0.24, 0.006, 0.006, 0.2, 0.92, 0.012, accent, 0, 'neon'); p.box(0.006, 0.006, 0.28, 0.33, 0.92, -0.14, accent, 0, 'neon');
-  // les colonnes de liquide
-  for (const x of [0.25, 0.34]) { p.cyl(0.03, 0.03, 0.4, 8, x, 0.012, 0.0, 0x3cc4e8, 'neon'); p.cyl(0.034, 0.034, 0.02, 8, x, 0.412, 0.0, NC.steel); p.cyl(0.034, 0.034, 0.02, 8, x, 0.012, 0.0, NC.steel); }
-  // la serre rose
-  p.box(0.26, 0.14, 0.2, 0.26, 0.012, -0.3, 0xd0ece4); p.box(0.24, 0.006, 0.18, 0.26, 0.13, -0.3, NC.pink, 0, 'neon');
-  // toit : parabole et feu
-  p.cyl(0.2, 0.22, 0.03, 6, -0.08, LH + 0.012, -0.12, NC.dark);
-  p.cyl(0.008, 0.012, 0.12, 5, -0.08, LH + 0.04, -0.12, NC.steel);
-  p.add(new THREE.SphereGeometry(0.1, 10, 4, 0, Math.PI * 2, 0, Math.PI / 3).rotateX(Math.PI).rotateX(-0.8), -0.08, LH + 0.22, -0.12, F.white, 0.6);
-  p.sphere(0.012, -0.08, LH + 0.3, -0.12, 0xff4a3a);
-  vSign(p, -0.33, 0.25, 0.0, 0.7, accent, -Math.PI / 2, v + 29);
-  figure(p, 0.15, 0.3, F.white, 2.6, false, 0x2a2420); figure(p, 0.3, 0.26, F.white, -2.2, false, 0xc8a070);
-  cyberTree(p, -0.36, 0.36, accent);
-}
-
 /** Les bâtiments qui ont, à l'âge futuriste, un modèle à eux (les autres prennent celui de l'époque moderne, rehaussé) ; vrai s'il est dessiné */
 function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolean {
   switch (kind) {
@@ -11164,7 +11040,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     // façon maquette, lot 4 : services
     case 'police': onParcel(p, size, (K) => policeModel(p, 5, K, o.v)); return true;
     case 'fire': onParcel(p, size, (K) => fireModel(p, 5, K, o.v)); return true;
-    case 'lab': futureLab(p, o.v); return true;
+    case 'lab': labModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'health': if (size < 2) return false; futureHealth(p, o.v); return true;
     case 'school': if (size < 2) return false; campusModel(p, MAQUETTE_KIT, o.v); return true;
     case 'research': research(p); return true;
@@ -12133,7 +12009,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     // façon maquette, lot 4 : services
     case 'police': onParcel(p, size, (K) => (age <= 1 ? guardPostModel(p, K, o.v) : policeModel(p, age, K, o.v))); break;
     case 'fire': onParcel(p, size, (K) => (age === 1 ? firehouse(p) : fireModel(p, age, K, o.v))); break;
-    case 'lab': lab(p, Math.max(3, age)); break;
+    case 'lab': labModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'health': health(p, age); break;
     case 'school': school(p, age); break;
     case 'research': research(p); break;

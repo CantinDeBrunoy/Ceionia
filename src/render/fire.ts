@@ -26,14 +26,14 @@ const WHITE = 0xf4f2ee, LIT = 0xffe2a0, RED = 0xd8382c, NAVY = 0x2c3654, BRASS =
 // ---------- Pièces des cinq âges ----------
 
 /** Flammes : une langue haute au milieu, de plus petites autour, allumées la nuit */
-function flames(f: Lean, x: number, y: number, z: number, s: number, n = 4, seed = 1) {
+export function flames(f: Lean, x: number, y: number, z: number, s: number, n = 4, seed = 1) {
   for (let k = 0; k < n; k++) {
     const a = k * 2.4 + seed, r = k ? 0.05 * s : 0, h = (k ? 0.08 + H(k, seed) * 0.07 : 0.2) * s;
     f.wall(0, (k ? 0.028 : 0.05) * s, h, 5, x + Math.sin(a) * r, y, z + Math.cos(a) * r, [0xffc24a, 0xff8a3a, 0xffa84a, 0xf2662e][k % 4], true);
   }
 }
 /** Branche ou perche qui s'amincit, de `a` (rayon `r0`) à `b` (rayon `r1`) */
-function limb(f: Lean, a: V3, b: V3, r0: number, r1: number, c: number, seg = 6) {
+export function limb(f: Lean, a: V3, b: V3, r0: number, r1: number, c: number, seg = 6) {
   const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A);
   f.add(new THREE.CylinderGeometry(r1, r0, d.length(), seg, 1, true).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())), A.x + d.x / 2, A.y + d.y / 2, A.z + d.z / 2, c);
 }
@@ -49,18 +49,18 @@ function pool(f: Lean, x: number, y: number, z: number, r: number, seg = 8, calm
   f.p.water(discWater(r, seg, calm ? 0.03 : 0), f.X(x, z), f.base + y, f.Z(x, z), WATER, f.ry);
 }
 /** Caillou à huit faces */
-function pebble(f: Fr, x: number, y: number, z: number, r: number, c: number, sy = 0.7) { f.add(new THREE.OctahedronGeometry(r, 0).scale(1, sy, 1), x, y, z, c, false, 0, 0, x * 9 + z * 5); }
+export function pebble(f: Fr, x: number, y: number, z: number, r: number, c: number, sy = 0.7) { f.add(new THREE.OctahedronGeometry(r, 0).scale(1, sy, 1), x, y, z, c, false, 0, 0, x * 9 + z * 5); }
 /** Casque : bombe, bord, et son cimier s'il en a un */
-function helm(g: Lean, y: number, c: number, crest = false) {
+export function helm(g: Lean, y: number, c: number, crest = false) {
   g.cup(0.02, 0.03, 0.026, 7, 0, y + 0.17, 0, c); g.shell('b', 0.056, 0.006, 0.068, 0, y + 0.165, 0.002, dk(c, 0.86)); if (crest) g.shell('b', 0.007, 0.016, 0.042, 0, y + 0.188, 0, c);
 }
 /** Enseigne : les lettres de `neonWord` réduites à leur face et leur dessus */
 class Sign extends Lean {
   box(w: number, h: number, d: number, x: number, y: number, z: number, color: number, glow: Glow = false, rz = 0, ry = 0) { this.plate(w, h, d, x, y, z, color, glow, rz, ry); }
 }
-const sign = (f: Lean) => new Sign(f.p, f.x0, f.z0, f.ry, f.k, f.base);
+export const sign = (f: Lean) => new Sign(f.p, f.x0, f.z0, f.ry, f.k, f.base);
 /** Repère posé à la hauteur `h` (un pont, un dos, une plateforme) */
-const up = (f: Lean, h: number) => f.on(f.p, [0, -h, 0]);
+export const up = (f: Lean, h: number) => f.on(f.p, [0, -h, 0]);
 
 // ---------- Préhistoire : les guetteurs ----------
 
@@ -224,7 +224,7 @@ function brave(f: Lean, x: number, z: number, ry: number, o: PersonO & { coat?: 
   const g = f.sub(x, z, ry), y = o.y ?? 0; g.shell('tb', 0.058, 0.01, 0.038, 0, y + 0.078, 0, RED); helm(g, y, o.helm ?? BRASS, true); g.plate(0.008, 0.045, 0.004, 0, y + 0.088, 0.018, BRASS);
 }
 /** Fenêtre de façade à croisée, son appui et son linteau, sur la paroi en z local */
-function sash(f: Lean, x: number, y: number, z: number, w: number, h: number, lit: number, trim: number) {
+export function sash(f: Lean, x: number, y: number, z: number, w: number, h: number, lit: number, trim: number) {
   f.plate(w, h, 0.006, x, y, z, lit, true); f.plate(0.006, h, 0.009, x, y, z, trim); f.plate(w, 0.006, 0.009, x, y + h * 0.55, z, trim); f.plate(w + 0.03, 0.014, 0.022, x, y - 0.014, z, trim); f.plate(w + 0.024, 0.018, 0.014, x, y + h, z, trim);
 }
 function age3(p: Parts, K: ModelKit, v: number) {
