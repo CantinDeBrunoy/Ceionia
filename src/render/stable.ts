@@ -20,7 +20,7 @@ const COATS = [0x8a5232, 0xa8683a, 0xa8a49c, 0x3a3230, 0xc89a62, 0xe8e2d6];
 const MANES = [0x2a2018, 0xd8b070, 0x5a5650, 0x1e1a18, 0x3a2a1e, 0xd0c8b8];
 
 /** Membre pendu à son pivot (le haut), incliné de `a` vers l'avant : sans dessus ni dessous */
-function limb(w: number, h: number, d: number, a = 0) {
+export function limb(w: number, h: number, d: number, a = 0) {
   const g = new THREE.BoxGeometry(w, h, d);
   g.setIndex(Array.from(g.index!.array).filter((_, i) => { const k = Math.floor(i / 6); return k !== 2 && k !== 3; }));
   return g.translate(0, -h / 2, 0).rotateZ(a);
@@ -65,19 +65,19 @@ function peek(f: Lean, x: number, y: number, z: number, c: number, turn = 0) {
   for (const s of [-1, 1]) g.add(new THREE.ConeGeometry(0.009, 0.026, 3), s * 0.012, y + 0.084, 0.048, coat);
 }
 /** Dessine `draw` à plat, puis le bascule de `rz` autour du pied du repère, posé en (x, y, z) et tourné de `ry` (cheval cabré, qui saute) ; `neon` : tout en lumière */
-function tilted(f: Lean, x: number, y: number, z: number, ry: number, rz: number, draw: (g: Lean) => void, neon = false) {
+export function tilted(f: Lean, x: number, y: number, z: number, ry: number, rz: number, draw: (g: Lean) => void, neon = false) {
   const q = new Parts(), k = f.k; draw(new Lean(q, 0, 0, 0, 1, 0));
   const m = new THREE.Matrix4().compose(new THREE.Vector3(...f.w(x, y, z)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, f.ry + ry, rz, 'YXZ')), new THREE.Vector3(k, k, k));
   for (const g of q.body) { if (neon) g.setAttribute('aLight', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(2.5), 1)); (neon ? f.p.glow : f.p.body).push(g.applyMatrix4(m)); }
   for (const g of q.glow) f.p.glow.push(g.applyMatrix4(m));
 }
 /** Roue dressée dans le plan x-y local : jante, rais, moyeu */
-function wheel(f: Lean, x: number, y: number, z: number, r: number, c: number, spokes = 3) {
+export function wheel(f: Lean, x: number, y: number, z: number, r: number, c: number, spokes = 3) {
   f.add(new THREE.TorusGeometry(r, r * 0.13, 3, 10), x, y, z, c);
   for (let k = 0; k < spokes; k++) f.add(limb(r * 0.14, r * 2, r * 0.14).translate(0, r, 0).rotateZ((k * PI) / spokes), x, y, z, dk(c, 1.25));
 }
 /** Sol de terre battue ou de sable aux bords irréguliers (presque un rectangle), sans dalle : une nappe à plat */
-function ground(f: Lean, x: number, z: number, rx: number, rz: number, c: number, seed: number, y = 0, n = 26, e = 5) {
+export function ground(f: Lean, x: number, z: number, rx: number, rz: number, c: number, seed: number, y = 0, n = 26, e = 5) {
   const s = new THREE.Shape();
   for (let k = 0; k < n; k++) {
     const a = (k / n) * PI * 2, u = Math.cos(a), w = Math.sin(a), r = Math.pow(Math.pow(Math.abs(u), e) + Math.pow(Math.abs(w), e), -1 / e) * (0.94 + H(k, seed) * 0.06);
@@ -90,11 +90,11 @@ function hoofs(f: Lean, c: number, seed: number, n = 9) {
   for (let k = 0; k < n; k++) ground(f, -0.62 + H(k, seed) * 1.24, -0.14 + H(k, seed + 1) * 0.84, 0.05 + H(k, seed + 2) * 0.08, 0.035 + H(k, seed + 3) * 0.05, dk(c, 0.86 + H(k, seed + 4) * 0.2), seed + k, 0.0025, 6, 2);
 }
 /** Touffes d'herbe qui reprennent au pied des lisses et des murs */
-function tufts(f: Lean, pts: [number, number][], c = 0x739a50) {
+export function tufts(f: Lean, pts: [number, number][], c = 0x739a50) {
   pts.forEach(([x, z], k) => { for (let i = 0; i < 3; i++) f.add(new THREE.ConeGeometry(0.011, 0.045 + H(k, i) * 0.03, 3, 1, true), x + (i - 1) * 0.02, 0.022, z + (H(k, i + 5) - 0.5) * 0.03, dk(c, 0.85 + H(k, i + 9) * 0.35), false, (i - 1) * -0.25); });
 }
 /** Lisses d'un paddock le long d'une ligne : `n` poteaux, une barre à chaque hauteur de `ys` */
-function rails(f: Lean, x0: number, z0: number, x1: number, z1: number, c: number, n: number, h: number, ys: number[], w = 0.024) {
+export function rails(f: Lean, x0: number, z0: number, x1: number, z1: number, c: number, n: number, h: number, ys: number[], w = 0.024) {
   const L = Math.hypot(x1 - x0, z1 - z0), ry = -Math.atan2(z1 - z0, x1 - x0);
   for (let k = 0; k <= n; k++) f.box(w, h, w, x0 + ((x1 - x0) * k) / n, 0, z0 + ((z1 - z0) * k) / n, c, false, 0, ry);
   for (const y of ys) f.shell('rl', L, 0.018, 0.012, (x0 + x1) / 2, y, (z0 + z1) / 2, c, false, 0, ry);
@@ -114,7 +114,7 @@ function stall(f: Lean, x: number, z: number, w: number, h: number, door: number
   if (coat !== undefined) peek(f, x, 0.022 + h * 0.5, z, coat, (H(Math.round(x * 100), 7) - 0.5) * 0.7);
 }
 /** Botte de paille carrée, ses deux liens */
-function bale(f: Lean, x: number, y: number, z: number, ry: number, k = 1) {
+export function bale(f: Lean, x: number, y: number, z: number, ry: number, k = 1) {
   const g = f.sub(x, z, ry); g.shell(y < 0.01 ? 'b' : '', 0.1 * k, 0.055 * k, 0.06 * k, 0, y, 0, HAY); for (const s of [-1, 1]) g.shell('rlb', 0.005, 0.057 * k, 0.062 * k, s * 0.026 * k, y, 0, dk(HAY, 0.72));
 }
 /** Râtelier de foin contre la lisse de gauche (x = -0,8, z de 0,1 à 0,46) */
@@ -125,7 +125,7 @@ function hayrack(f: Lean, wood: number, dark: number) {
   f.shell('b', 0.02, 0.014, 0.36, -0.735, 0.195, 0.29, dark); f.shell('b', 0.05, 0.014, 0.36, -0.785, 0.07, 0.29, dark);
 }
 /** Eau d'un abreuvoir, calme */
-function water(f: Lean, x: number, y: number, z: number, w: number, d: number, ry = 0) { f.p.water(rectWater(w, d, 0.03), f.X(x, z), f.base + y, f.Z(x, z), WATER, f.ry + ry); }
+export function water(f: Lean, x: number, y: number, z: number, w: number, d: number, ry = 0) { f.p.water(rectWater(w, d, 0.03), f.X(x, z), f.base + y, f.Z(x, z), WATER, f.ry + ry); }
 /** De loin : un cheval en trois blocs, tourné de ry */
 function farNag(f0: Lean, x: number, z: number, ry: number, c: number, y = 0) {
   const f = f0.sub(x, z, ry), coat = COATS[c]; f.shell('b', 0.2, 0.09, 0.075, -0.01, y + 0.1, 0, coat); f.shell('bl', 0.14, 0.05, 0.045, 0.14, y + 0.19, 0, coat, false, -0.2);
@@ -137,14 +137,14 @@ function farRails(f: Lean, c: number, y: number, zb: number, zf = 0.84) {
 }
 
 /** Dalles ou pavés épars dans le rectangle [x0, x1] × [z0, z1] */
-function paving(f: Lean, x0: number, x1: number, z0: number, z1: number, nx: number, nz: number, c: number, seed: number) {
+export function paving(f: Lean, x0: number, x1: number, z0: number, z1: number, nx: number, nz: number, c: number, seed: number) {
   const w = (x1 - x0) / nx, d = (z1 - z0) / nz;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (H(i + j * nx, seed) > 0.22) f.add(new THREE.PlaneGeometry(w * 0.84, d * 0.78).rotateX(-PI / 2), x0 + (i + 0.5 + (j % 2) * 0.35) * w, 0.004, z0 + (j + 0.5) * d, dk(c, 0.88 + H(i + j * nx, seed + 1) * 0.18));
 }
 /** Pièce plaquée sur un mur du fond (tourné vers -z) */
-function backPlate(f: Lean, w: number, h: number, x: number, y: number, z: number, c: number, glow = false) { f.shell('rlbf', w, h, 0.006, x, y, z - 0.002, c, glow); }
+export function backPlate(f: Lean, w: number, h: number, x: number, y: number, z: number, c: number, glow = false) { f.shell('rlbf', w, h, 0.006, x, y, z - 0.002, c, glow); }
 /** Fenêtre du mur du fond : vitre allumée, encadrement, meneau */
-function backWin(f: Lean, x: number, y: number, z: number, w: number, h: number, frame: number, lit = LIT) { backPlate(f, w + 0.024, h + 0.024, x, y - 0.012, z, frame); backPlate(f, w, h, x, y, z - 0.003, lit, true); backPlate(f, 0.006, h, x, y, z - 0.005, frame); }
+export function backWin(f: Lean, x: number, y: number, z: number, w: number, h: number, frame: number, lit = LIT) { backPlate(f, w + 0.024, h + 0.024, x, y - 0.012, z, frame); backPlate(f, w, h, x, y, z - 0.003, lit, true); backPlate(f, 0.006, h, x, y, z - 0.005, frame); }
 
 /** Colonne trapue : base, fût, chapiteau */
 function column(f: Lean, x: number, z: number, h: number, c: number, band: number) {
@@ -462,7 +462,7 @@ function far4(q: Parts, A: number, WOOD: number) {
 }
 
 /** Anneau de piste en l'air : dessus, joues, liserés de néon */
-function skyRing(f: Lean, x: number, y: number, z: number, r0: number, r1: number, top: number, side: number, n1: number, n2: number, seg: number) {
+export function skyRing(f: Lean, x: number, y: number, z: number, r0: number, r1: number, top: number, side: number, n1: number, n2: number, seg: number) {
   f.add(new THREE.RingGeometry(r0, r1, seg).rotateX(-PI / 2), x, y, z, top); f.wall(r1, r1 - 0.03, 0.045, seg, x, y - 0.045, z, side); f.add(new THREE.RingGeometry(r0, r1 - 0.03, seg).rotateX(PI / 2), x, y - 0.045, z, dk(side, 0.8));
   { const g = new THREE.CylinderGeometry(r0, r0, 0.045, seg, 1, true), ix = Array.from(g.index!.array); for (let k = 0; k < ix.length; k += 3) [ix[k], ix[k + 1]] = [ix[k + 1], ix[k]]; g.setIndex(ix); f.add(g, x, y - 0.0225, z, side); }
   f.wall(r1 + 0.004, r1 + 0.004, 0.011, seg, x, y - 0.008, z, n1, 'neon'); f.add(new THREE.RingGeometry(r0, r0 + 0.012, seg).rotateX(-PI / 2), x, y + 0.002, z, n2, 'neon');
