@@ -39,6 +39,7 @@ import { tavernModel } from './tavern';
 import { bathsModel } from './baths';
 // façon maquette, lot 3 : commerces et loisirs
 import { barberModel } from './barber';
+import { tennisModel } from './tennis';
 // façon maquette, lot 4 : services
 // façon maquette, lot 5 : campagne
 // façon maquette, transports et eau
@@ -8228,57 +8229,6 @@ function basket(p: Parts) {
 }
 
 /**
- * Court de tennis (1 case) : terre battue à l'âge industriel (abords de gazon, haie, spectateurs en canotier sous l'ombrelle),
- * court en dur bleu ensuite (projecteurs) ; lignes, filet et poteaux, chaise d'arbitre, grillage ajouré au fond, bancs,
- * joueurs et leurs raquettes, balle
- */
-function tennis(p: Parts, age: number) {
-  const modern = age >= 4;
-  sink(0.012);
-  p.box(0.92, 0.006, 0.62, 0, 0.012, 0, modern ? 0x4f9a5a : 0xc8784a);
-  p.box(0.86, 0.006, 0.44, 0, 0.014, 0, modern ? 0x3a6ab8 : 0xd8845a);
-  const L = (w: number, d: number, x: number, z: number) => p.box(w, 0.004, d, x, 0.02, z, C.white);
-  L(0.86, 0.008, 0, -0.22); L(0.86, 0.008, 0, 0.22); L(0.86, 0.008, 0, -0.17); L(0.86, 0.008, 0, 0.17); L(0.008, 0.44, -0.43, 0); L(0.008, 0.44, 0.43, 0);
-  L(0.008, 0.34, -0.22, 0); L(0.008, 0.34, 0.22, 0); L(0.44, 0.008, 0, 0);
-  // filet : mailles sombres, bande blanche, poteaux
-  p.box(0.006, 0.055, 0.5, 0, 0.018, 0, 0x2a2a2e); p.box(0.008, 0.01, 0.5, 0, 0.072, 0, C.white);
-  for (const z of [-0.26, 0.26]) p.cyl(0.008, 0.008, 0.075, 5, 0, 0.012, z, 0x3c4a44);
-  // chaise d'arbitre haute, et l'arbitre
-  for (const [dx, dz] of [[-0.02, -0.02], [0.02, -0.02], [-0.02, 0.02], [0.02, 0.02]]) p.box(0.008, 0.16, 0.008, dx, 0.012, 0.34 + dz, modern ? 0x4a5560 : C.darkwood);
-  p.box(0.06, 0.012, 0.06, 0, 0.17, 0.34, modern ? 0x3a6ab8 : C.wood); figure(p, 0, 0.34, modern ? 0x2a2a2e : C.white, Math.PI, true);
-  // grillage ajouré au fond des deux côtés : poteaux, lisses, fils, toile brise-vent basse
-  for (const x of [-0.47, 0.47]) {
-    for (let k = 0; k <= 8; k++) p.box(0.01, 0.24, 0.01, x, 0.012, -0.46 + k * 0.115, 0x3c4a44);
-    for (const y of [0.25, 0.17, 0.1]) p.box(0.006, 0.006, 0.93, x, y, 0, 0x5d6878);
-    for (let k = 0; k < 24; k++) p.box(0.003, 0.24, 0.003, x, 0.012, -0.45 + k * 0.039, 0x7a8a96);
-    p.box(0.004, 0.08, 0.92, x, 0.012, 0, modern ? 0x2e5a3e : 0x3e6a4a);
-  }
-  // le long des côtés : bancs, sac de balles, et à l'âge industriel une haie et deux spectateurs sous l'ombrelle
-  for (const s of [-1, 1]) { p.box(0.16, 0.012, 0.04, s * 0.22, 0.05, 0.43, modern ? 0xf4f2ee : C.wood); for (const d of [-0.06, 0.06]) p.box(0.01, 0.04, 0.03, s * 0.22 + d, 0.012, 0.43, 0x3c3c40); }
-  p.box(0.04, 0.03, 0.03, 0.12, 0.012, 0.43, 0xf2c23a);
-  if (!modern) {
-    hedge(p, 0, -0.45, 0.9, 0.04, 0.06, 0.012);
-    figure(p, -0.3, -0.38, 0xe8e2d4, 0, true); figure(p, -0.22, -0.38, 0xc8a0d8, 0, true);
-    p.cyl(0.003, 0.003, 0.2, 3, -0.26, 0.012, -0.36, 0x3a3030); p.cone(0.07, 0.04, 8, -0.26, 0.2, -0.36, 0xf2e6f0);
-    for (const x of [-0.3, -0.22]) p.cyl(0.024, 0.024, 0.006, 8, x, 0.2, -0.38, 0xe8d8a0);
-  } else for (const z of [-0.47, 0.47]) for (const x of [-0.45, 0.45]) floodlight(p, x, z, 0.36);
-  // les joueurs, raquette en main, la balle en l'air
-  const racket = (x: number, z: number, s: number) => { p.box(0.006, 0.006, 0.05, x + s * 0.03, 0.1, z, 0x5a4636); p.add(new THREE.TorusGeometry(0.018, 0.004, 3, 8).rotateY(Math.PI / 2), x + s * 0.03, 0.1, z + s * 0.04, modern ? 0x2a2a2e : 0xb08968); };
-  figure(p, -0.32, -0.08, C.white, Math.PI / 2); racket(-0.32, -0.08, 1);
-  figure(p, 0.3, 0.1, modern ? 0xf2c23a : C.white, -Math.PI / 2); racket(0.3, 0.1, -1);
-  p.sphere(0.009, -0.1, 0.16, 0.0, 0xd8f040);
-  if (modern) {
-    // spectateurs sur les bancs, chariot à balles, glacière, serviette ; tableau des scores au grillage
-    seated(p, -0.26, 0.062, 0.43, Math.PI, 0x3a6ab8); seated(p, -0.18, 0.062, 0.43, Math.PI, 0xf2a6c8, 0x8a5a3a); seated(p, 0.26, 0.062, 0.43, Math.PI, 0x4fa860, 0x2a2420);
-    p.box(0.05, 0.05, 0.04, 0.38, 0.03, 0.4, 0x8a8f96); for (let k = 0; k < 6; k++) p.sphere(0.008, 0.365 + (k % 3) * 0.015, 0.08, 0.39 + Math.floor(k / 3) * 0.02, 0xd8f040);
-    for (const d of [-0.02, 0.02]) p.box(0.004, 0.03, 0.004, 0.38 + d, 0.012, 0.4, 0x5d6878);
-    p.box(0.05, 0.035, 0.035, -0.38, 0.012, 0.42, 0x3c7fd8); p.box(0.05, 0.008, 0.035, -0.38, 0.047, 0.42, C.white);
-    p.box(0.06, 0.004, 0.03, 0.19, 0.063, 0.43, C.white, 0.3);
-    p.box(0.012, 0.1, 0.16, -0.465, 0.17, -0.3, 0x2a2a2e); for (let k = 0; k < 4; k++) p.box(0.004, 0.03, 0.025, -0.457, 0.2, -0.36 + k * 0.04, k < 2 ? 0xffd27a : 0x9de0ff, 0, true);
-  }
-}
-
-/**
  * Parc aquatique (2 × 2) : grand bassin, rivière à bouées, tour aux toboggans géants qui serpentent jusqu'à l'eau, bassin à
  * vagues et sa plage, transats et parasols, palmiers, baigneurs et bouées
  */
@@ -11531,6 +11481,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'powerplant': sink(0.012); powerplant(p, 5, ARENA_KIT); return true;
     // façon maquette, lot 3 : commerces et loisirs
     case 'barber': barberModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'tennis': tennisModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'theater': futureTheater(p, o.v); return true;
     case 'arena': sink(0.012); arena(p, 5, ARENA_KIT, !!o.bare); return true;
     // façon maquette, lot 4 : services
@@ -12493,7 +12444,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'alpine': alpine(p, Math.max(3, age)); break;
     case 'theater': theater(p, Math.max(1, age)); break;
     case 'arena': sink(0.012); arena(p, Math.max(1, age), ARENA_KIT, !!o.bare); break;
-    case 'tennis': tennis(p, Math.max(3, age)); break;
+    case 'tennis': tennisModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); break;
     case 'basket': basket(p); break;
     // façon maquette, lot 4 : services
     case 'police': if (age <= 1 && size >= 2) guardPostModel(p, MAQUETTE_KIT, o.v); else police(p, Math.max(1, age)); break;
