@@ -34,12 +34,14 @@ export interface FolkO {
   /** foulée : écart des pieds, le pied droit devant */
   step?: number;
   /** le bras animé : côté, amplitude, fréquence, phase, axe (repère du personnage), et ce qu'il tient */
+  /** la tête suit quelque chose des yeux (une balle) : amplitude, fréquence, phase autour de la verticale */
+  look?: { amp: number; freq: number; phase?: number };
   work?: { s: -1 | 1; amp: number; freq: number; phase?: number; axis?: V3; tool?: (h: Lean, hand: V3) => void };
 }
 function limb(g: Lean, s: number, t: number, hand: V3, arm: number, skin: number) {
   g.tube([s * 0.035, t + 0.062, 0], hand, 0.0112, arm, false, 4); g.box(0.017, 0.017, 0.018, hand[0], hand[1] - 0.0085, hand[2], skin);
 }
-function hatOn(g: Lean, y: number, o: FolkO, m: FigLook | null) {
+export function hatOn(g: Lean, y: number, o: FolkO, m: FigLook | null) {
   let hat = o.hat, c = o.hatColor ?? 0x2a2a30;
   if (m && hat && mahinaHatOf(hat) !== 'keep') { hat = 'brim'; c = PAPALE; }
   if (hat === 'top') { g.cup(0.021, 0.02, 0.045, 7, 0, y, 0, c); g.cyl(0.032, 0.032, 0.005, 8, 0, y, 0, c); }
@@ -65,10 +67,14 @@ export function folk(K: ModelKit, f: Lean, x: number, z: number, ry: number, bod
   if (m?.wrap != null && !o.sit && o.skirt === undefined) g.shell('b', 0.058, m.long ? 0.05 : 0.032, 0.038, 0, y + (m.long ? 0.022 : 0.042), 0, m.wrap);
   g.shell('b', 0.055, 0.07, 0.035, 0, t, 0, torso);
   if (o.apron !== undefined) g.plate(0.046, 0.1, 0.004, 0, t - 0.045, 0.0195, o.apron);
-  g.shell('tb', 0.032, 0.034, 0.032, 0, t + 0.07, 0, skin);
-  if (o.bald) g.shell('b', 0.032, 0.006, 0.032, 0, t + 0.102, 0, skin); else g.shell('b', 0.035, 0.013, 0.035, 0, t + 0.1, 0, hair);
-  if (o.long && !o.bald) g.shell('b', 0.036, 0.052, 0.012, 0, t + 0.056, -0.018, hair);
-  if (o.beard) g.shell('d', o.beard[2] ?? 0.03, o.beard[1], 0.014, 0, t + 0.084 - o.beard[1], 0.019, o.beard[0]);
+  const head = (q: Lean) => {
+    q.shell('tb', 0.032, 0.034, 0.032, 0, t + 0.07, 0, skin);
+    if (o.bald) q.shell('b', 0.032, 0.006, 0.032, 0, t + 0.102, 0, skin); else q.shell('b', 0.035, 0.013, 0.035, 0, t + 0.1, 0, hair);
+    if (o.long && !o.bald) q.shell('b', 0.036, 0.052, 0.012, 0, t + 0.056, -0.018, hair);
+    if (o.beard) q.shell('d', o.beard[2] ?? 0.03, o.beard[1], 0.014, 0, t + 0.084 - o.beard[1], 0.019, o.beard[0]);
+    hatOn(q, t + 0.11, o, m);
+  };
+  if (o.look && K.fan) K.fan((q) => head(g.on(q, [0, 0, 0])), g.w(0, t + 0.07, 0), [0, 1, 0], o.look.amp, o.look.freq, o.look.phase ?? 0); else head(g);
   for (const s of [-1, 1] as const) {
     const hand = (s < 0 ? o.L : o.R) ?? [s * 0.042, t - 0.006, 0.004];
     if (o.work?.s !== s) { limb(g, s, t, hand, arm, skin); continue; }
@@ -76,7 +82,6 @@ export function folk(K: ModelKit, f: Lean, x: number, z: number, ry: number, bod
     const draw = (q: Parts) => { const k = g.on(q, [0, 0, 0]); limb(k, s, t, hand, arm, skin); w.tool?.(k, hand); };
     if (K.fan) K.fan(draw, g.w(s * 0.035, t + 0.062, 0), [a[0] * c + a[2] * n, a[1], -a[0] * n + a[2] * c], w.amp, w.freq, w.phase ?? 0); else draw(g.p);
   }
-  hatOn(g, t + 0.11, o, m);
   return g;
 }
 
@@ -121,7 +126,7 @@ function pavers(f: Fr, x0: number, x1: number, z0: number, z1: number, nx: numbe
   }
 }
 /** Boîtes réduites à leur devant et leur dessus : pour une enseigne peinte sur un bandeau */
-class Flat extends Lean {
+export class Flat extends Lean {
   box(w: number, h: number, d: number, x: number, y: number, z: number, color: number, glow: Glow = false, rz = 0, ry = 0) { this.shell('bd', w, h, d, x, y, z, color, glow, rz, ry); }
 }
 /** Rangs de tuiles creuses sur un toit à deux pans de `tiledRoof` (faîtage le long de x) */
@@ -501,7 +506,7 @@ function far4(q: Parts, WALL: number, POP: number, COMB: number) {
 }
 
 /** Rectangle aux coins ronds, face vers +z, épais de `d`, centré */
-function pill(w: number, h: number, d: number, r: number, seg = 2): THREE.BufferGeometry {
+export function pill(w: number, h: number, d: number, r: number, seg = 2): THREE.BufferGeometry {
   const s = new THREE.Shape(), a = w / 2, b = h / 2;
   s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.absarc(a - r, -b + r, r, -PI / 2, 0, false); s.lineTo(a, b - r); s.absarc(a - r, b - r, r, 0, PI / 2, false); s.lineTo(-a + r, b); s.absarc(-a + r, b - r, r, PI / 2, PI, false); s.lineTo(-a, -b + r); s.absarc(-a + r, -b + r, r, PI, PI * 1.5, false);
   return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: seg }).translate(0, 0, -d / 2);
