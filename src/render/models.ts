@@ -39,6 +39,7 @@ import { tavernModel } from './tavern';
 import { bathsModel } from './baths';
 // façon maquette, lot 3 : commerces et loisirs
 // façon maquette, lot 4 : services
+import { policeModel } from './police';
 // façon maquette, lot 5 : campagne
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
@@ -6382,216 +6383,6 @@ function barber(p: Parts, age: number) {
   }
 }
 
-/** Voiture de police garée : caisse blanche à bandeaux bleus, vitres, rampe de gyrophares (qui luit la nuit), roues */
-function policeCar(p: Parts, x: number, z: number, ry: number) {
-  const c = Math.cos(ry), s = Math.sin(ry), P = (u: number, w: number): [number, number] => [x + u * c + w * s, z - u * s + w * c];
-  const at = (u: number, w: number, fn: (px: number, pz: number) => void) => { const [px, pz] = P(u, w); fn(px, pz); };
-  at(0, 0, (px, pz) => { p.box(0.15, 0.06, 0.28, px, 0.045, pz, 0xf4f2ee, ry); p.box(0.152, 0.02, 0.282, px, 0.06, pz, 0x2c4a9a, ry); });
-  at(0, -0.02, (px, pz) => { p.box(0.13, 0.05, 0.14, px, 0.105, pz, 0x9fc4dc, ry); p.box(0.134, 0.01, 0.144, px, 0.155, pz, 0xf4f2ee, ry); });
-  at(0.03, -0.02, (px, pz) => p.box(0.04, 0.018, 0.03, px, 0.165, pz, 0x3a7aff, ry, true));
-  at(-0.03, -0.02, (px, pz) => p.box(0.04, 0.018, 0.03, px, 0.165, pz, 0xff3a3a, ry, true));
-  for (const [u, w] of [[-0.075, 0.09], [0.075, 0.09], [-0.075, -0.09], [0.075, -0.09]]) at(u, w, (px, pz) => p.add(new THREE.CylinderGeometry(0.035, 0.035, 0.025, 8).rotateZ(Math.PI / 2), px, 0.035, pz, 0x2e2a2c, ry));
-}
-
-/**
- * Police (2 × 2) : poste des gardes romain (portique, enseigne rouge, râtelier de lances et de boucliers, brasero, garde),
- * maison du guet au Moyen Âge (tour crénelée et sa lanterne, logis à colombages, pilori, hallebardes, guetteur), poste de
- * police de brique de l'âge industriel (lanterne bleue au-dessus de la porte, plaque, drapeau, fourgon et son cheval,
- * agent en képi), commissariat moderne (bandeau bleu, enseigne lumineuse, entrée vitrée, antenne, parking et voitures de
- * patrouille, barrière, guérite)
- */
-function police(p: Parts, age: number) {
-  sink(0.012);
-  if (age <= 1) {
-    p.box(1.1, 0.4, 0.6, -0.15, 0.012, -0.5, C.cream);
-    stones(p, -0.15, -0.2, 1.1, 0.012, 0.12, 0, C.stone, 0.6, 221);
-    roof(p, -0.15, 0.412, -0.5, { w: 1.1, d: 0.6, h: 0.2, color: C.terracotta, wall: C.cream, tiles: true });
-    // portique : colonnes et toit de tuiles, porte, enseigne rouge à frange d'or
-    for (const x of [-0.6, -0.3, 0.0, 0.3]) column(p, x, -0.05, 0.34, 0.012, 0.024);
-    p.box(1.0, 0.04, 0.3, -0.15, 0.352, -0.12, C.cream);
-    p.add(new THREE.BoxGeometry(1.06, 0.03, 0.34), -0.15, 0.4, -0.12, C.terracotta, 0, false, 0, 0.2);
-    p.box(0.14, 0.24, 0.02, -0.15, 0.012, -0.195, C.door);
-    p.cyl(0.008, 0.008, 0.62, 5, 0.6, 0.012, 0.05, C.wood); p.box(0.012, 0.012, 0.16, 0.6, 0.6, 0.05, C.wood);
-    { const f = sway([0.6, 0.6, 0.05], [0, 0, 1], 0.18, 0.8); f.box(0.006, 0.16, 0.13, 0, -0.17, 0, TEAM_BANNER); f.box(0.007, 0.012, 0.13, 0, -0.022, 0, TEAM_B); }
-    // râtelier : lances et boucliers rouges à l'umbo d'or
-    p.box(0.4, 0.02, 0.02, -0.6, 0.25, 0.2, C.darkwood); for (const d of [-0.18, 0.18]) p.box(0.02, 0.26, 0.02, -0.6 + d, 0.012, 0.2, C.darkwood);
-    for (let k = 0; k < 5; k++) { p.cyl(0.005, 0.005, 0.36, 4, -0.76 + k * 0.08, 0.012, 0.22, C.wood); p.cone(0.012, 0.04, 4, -0.76 + k * 0.08, 0.372, 0.22, C.metal); }
-    for (const x of [-0.7, -0.5]) { p.box(0.08, 0.13, 0.014, x, 0.03, 0.25, 0xb8322c); p.sphere(0.014, x, 0.095, 0.26, C.gold); }
-    // brasero, garde à la lance, banc
-    p.cyl(0.04, 0.025, 0.1, 6, 0.25, 0.012, 0.12, 0x5a4a40); p.box(0.04, 0.04, 0.04, 0.25, 0.11, 0.12, C.flame, 0, true); smoke(0.25, 0.16, 0.12, 1);
-    figure(p, 0.1, 0.05, 0xb8322c, 0);
-    p.cyl(0.005, 0.005, 0.3, 4, 0.14, 0.012, 0.07, C.wood); p.cone(0.01, 0.035, 4, 0.14, 0.312, 0.07, C.metal);
-    p.box(0.3, 0.02, 0.08, 0.45, 0.06, 0.5, C.stone); for (const d of [-0.12, 0.12]) p.box(0.04, 0.05, 0.07, 0.45 + d, 0.012, 0.5, C.darkstone);
-  } else if (age === 2) {
-    // tour du guet : moellons, créneaux, lanterne en haut, cloche sous son auvent
-    p.box(0.42, 0.9, 0.42, 0.5, 0.012, -0.5, C.stone);
-    stones(p, 0.5, -0.29, 0.42, 0.012, 0.91, 0, C.darkstone, 0.55, 222);
-    for (let i = 0; i < 4; i++) for (const [dx, dz] of [[-0.18 + i * 0.12, -0.19], [-0.18 + i * 0.12, 0.19], [-0.19, -0.18 + i * 0.12], [0.19, -0.18 + i * 0.12]]) p.box(0.06, 0.07, 0.06, 0.5 + dx, 0.912, -0.5 + dz, C.stone);
-    p.box(0.04, 0.05, 0.04, 0.5, 0.95, -0.5, C.flame, 0, true);
-    windows(p, [0.5], 0.55, -0.288, 0.05, 0.1, C.stone);
-    // logis à colombages, porte, fenêtres
-    p.box(0.8, 0.26, 0.56, -0.25, 0.012, -0.48, C.stone);
-    p.box(0.84, 0.24, 0.6, -0.25, 0.272, -0.48, C.cream);
-    timbers(p, -0.25, -0.178, 0.84, 0.282, 0.51, 0, 5);
-    roof(p, -0.25, 0.512, -0.48, { w: 0.84, d: 0.6, h: 0.28, color: C.slate, wall: C.cream, courses: true });
-    p.box(0.12, 0.2, 0.02, -0.25, 0.012, -0.195, C.door);
-    windows(p, [-0.5, 0.0], 0.08, -0.192, 0.08, 0.09); windows(p, [-0.5, -0.25, 0.0], 0.33, -0.172, 0.07, 0.08);
-    p.box(0.012, 0.012, 0.1, -0.08, 0.24, -0.16, C.darkwood); p.box(0.03, 0.045, 0.03, -0.08, 0.19, -0.11, C.flame, 0, true);
-    // pilori : poteau et planche percée, sur sa marche de pierre
-    p.box(0.18, 0.03, 0.18, -0.45, 0.012, 0.35, C.darkstone);
-    p.box(0.03, 0.3, 0.03, -0.45, 0.042, 0.35, C.darkwood);
-    p.box(0.18, 0.05, 0.025, -0.45, 0.24, 0.35, C.wood);
-    for (const x of [-0.06, 0, 0.06]) p.box(0.022, 0.022, 0.03, -0.45 + x, 0.254, 0.35, 0x3c3028);
-    // râtelier de hallebardes, guetteur, tonneau
-    p.box(0.3, 0.02, 0.02, 0.15, 0.25, 0.1, C.darkwood);
-    for (let k = 0; k < 4; k++) { const x = 0.04 + k * 0.07; p.cyl(0.005, 0.005, 0.4, 4, x, 0.012, 0.12, C.wood); p.box(0.03, 0.04, 0.006, x + 0.01, 0.36, 0.12, C.metal); }
-    figure(p, -0.05, 0.0, 0x3c4a6a, 0);
-    p.cyl(0.005, 0.005, 0.32, 4, -0.02, 0.012, 0.02, C.wood); p.box(0.03, 0.035, 0.006, -0.01, 0.29, 0.02, C.metal);
-    p.cyl(0.04, 0.04, 0.09, 8, 0.6, 0.012, 0.3, 0x9a6a44); for (const y of [0.03, 0.07]) p.cyl(0.042, 0.042, 0.008, 8, 0.6, y, 0.3, 0x6f5640);
-    // la cour pavée, close d'un muret de pierre (portail sur la rue, deux lanternes), herbe au pied du muret
-    cobbles(p, -0.84, -0.14, 0.84, 0.84, 0xc8bba2, 0.012, 51);
-    for (const sd of [-1, 1]) {
-      p.box(0.05, 0.1, 0.98, sd * 0.88, 0.012, 0.38, C.stone); p.box(0.07, 0.02, 1.0, sd * 0.88, 0.112, 0.38, C.darkstone);
-      p.box(0.72, 0.1, 0.05, sd * 0.53, 0.012, 0.88, C.stone); p.box(0.74, 0.02, 0.07, sd * 0.53, 0.112, 0.88, C.darkstone);
-      p.box(0.08, 0.2, 0.08, sd * 0.17, 0.012, 0.88, C.stone); p.box(0.04, 0.05, 0.04, sd * 0.17, 0.212, 0.88, 0xffe2a0, 0, true);
-    }
-    verge(p, 34, 52, 0.017, (x, z) => Math.abs(x) < 0.82 && z < 0.82 && z > -0.1);
-    // abreuvoir et cheval du guet à l'attache, botte de paille, caisses, second garde à la porte
-    p.box(0.24, 0.06, 0.1, 0.55, 0.012, 0.66, C.stone); waterRect(p, 0.55, 0.068 + 0.006, 0.66, 0.2, 0.07, 0);
-    p.box(0.06, 0.07, 0.17, 0.55, 0.09, 0.52, 0x7a5a48); p.box(0.04, 0.07, 0.05, 0.55, 0.14, 0.62, 0x7a5a48);
-    for (const [dx, dz] of [[-0.02, -0.06], [0.02, -0.06], [-0.02, 0.06], [0.02, 0.06]]) p.box(0.014, 0.08, 0.014, 0.55 + dx, 0.012, 0.52 + dz, 0x5a4234);
-    p.cone(0.09, 0.1, 7, 0.76, 0.012, 0.1, 0xe0c060);
-    for (const [x, z] of [[-0.74, 0.0], [-0.66, 0.06]]) p.box(0.08, 0.07, 0.08, x, 0.012, z, C.wood);
-    figure(p, 0.08, 0.78, 0x3c4a6a, Math.PI); p.cyl(0.005, 0.005, 0.32, 4, 0.12, 0.012, 0.78, C.wood); p.box(0.03, 0.035, 0.006, 0.13, 0.29, 0.78, C.metal);
-  } else if (age === 3) {
-    // poste de police : brique sur deux niveaux, bandeaux de pierre, toit d'ardoise, perron, lanterne bleue, plaque
-    const brick = 0xb4685c;
-    p.box(1.2, 0.62, 0.62, -0.1, 0.012, -0.5, brick);
-    stones(p, -0.1, -0.19, 1.2, 0.012, 0.63, 0, dark(brick, 0.86), 0.45, 223);
-    for (const y of [0.31, 0.6]) p.box(1.22, 0.025, 0.64, -0.1, y, -0.5, C.cream);
-    roof(p, -0.1, 0.632, -0.5, { w: 1.2, d: 0.62, h: 0.2, color: C.slate, wall: brick, courses: true });
-    windows(p, [-0.55, -0.35, 0.15, 0.35], 0.1, -0.178, 0.08, 0.12, C.cream); windows(p, [-0.55, -0.35, -0.1, 0.15, 0.35], 0.38, -0.178, 0.08, 0.12, C.cream);
-    p.box(0.16, 0.24, 0.02, -0.1, 0.05, -0.18, 0x2c3e6a);
-    for (let k = 0; k < 3; k++) p.box(0.3 - k * 0.05, 0.02, 0.06 - k * 0.012, -0.1, 0.012 + k * 0.02, -0.15 + k * 0.006, C.stone);
-    p.box(0.012, 0.012, 0.08, -0.1, 0.33, -0.15, 0x3c3c40); p.box(0.05, 0.06, 0.05, -0.1, 0.28, -0.11, 0x6aa8ff, 0, true); p.box(0.06, 0.012, 0.06, -0.1, 0.34, -0.11, 0x3c3c40);
-    p.box(0.22, 0.05, 0.012, -0.1, 0.32, -0.172, 0x2c3e6a); for (let k = 0; k < 6; k++) p.box(0.022, 0.024, 0.006, -0.18 + k * 0.032, 0.333, -0.164, 0xf4f2ee);
-    // drapeau tricolore, fourgon de police et son cheval, agent en képi, réverbère
-    p.cyl(0.006, 0.008, 0.9, 5, 0.62, 0.012, -0.12, C.metal);
-    { const f = sway([0.62, 0, -0.12], [0, 1, 0], 0.4, 1.1); f.box(0.004, 0.1, 0.15, 0, 0.78, 0.075, TEAM_FLAG); }
-    p.box(0.2, 0.16, 0.32, 0.5, 0.06, 0.4, 0x2c3e6a); p.box(0.21, 0.02, 0.33, 0.5, 0.22, 0.4, 0x1e2a48);
-    for (const z of [0.3, 0.5]) for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 10).rotateZ(Math.PI / 2), 0.5 + s * 0.11, 0.06, z, 0x7a6355);
-    p.box(0.006, 0.04, 0.12, 0.6, 0.12, 0.4, 0xf4f2ee);
-    horse(p, 0.5, 0.68, -Math.PI / 2, 0x5a3e2e);
-    for (const s of [-1, 1]) p.box(0.008, 0.008, 0.2, 0.5 + s * 0.03, 0.1, 0.62, C.wood);
-    p.box(0.08, 0.012, 0.06, 0.5, 0.22, 0.55, 0x1e2a48); figure(p, 0.5, 0.55, 0x2c3e6a, Math.PI, true, 0x1e2a48, 'idle', 0.16);
-    figure(p, 0.15, -0.06, 0x2c3e6a, 0, false, 0x1e2a48);
-    p.cyl(0.018, 0.016, 0.02, 8, 0.15, 0.185, -0.06, 0x1e2a48); p.cyl(0.0185, 0.0185, 0.006, 8, 0.15, 0.205, -0.06, 0xd84a3e);
-    lampPost(p, -0.6, 0.0, 0.38);
-    // cheminées et lucarnes du toit, horloge au-dessus de la porte, cellule aux barreaux sur le pignon, chaînes d'angle
-    for (const x of [-0.55, 0.35]) { p.box(0.08, 0.2, 0.08, x, 0.72, -0.62, 0xa85e50); p.box(0.095, 0.025, 0.095, x, 0.92, -0.62, C.cream); smoke(x, 0.95, -0.62, 0); }
-    for (const x of [-0.35, 0.15]) {
-      p.box(0.1, 0.14, 0.08, x, 0.68, -0.36, brick); p.gable(0.12, 0.06, 0.1, x, 0.82, -0.36, C.slate, Math.PI / 2);
-      p.add(slab(0.06, 0.07, 0.01, F_PZ), x, 0.77, -0.317, C.win, 0, true);
-    }
-    p.add(new THREE.CircleGeometry(0.04, 10), -0.1, 0.48, -0.17, C.white); p.add(new THREE.RingGeometry(0.04, 0.048, 10), -0.1, 0.48, -0.169, 0x3c3c40);
-    p.box(0.004, 0.03, 0.004, -0.1, 0.48, -0.167, 0x1e1e22); p.box(0.022, 0.004, 0.004, -0.09, 0.48, -0.167, 0x1e1e22);
-    p.add(slab(0.01, 0.08, 0.1, F_NX), -0.705, 0.22, -0.6, 0x2a2a30);
-    for (let k = 0; k < 4; k++) p.add(slab(0.008, 0.08, 0.008, F_NX | F_PZ | F_NZ), -0.71, 0.22, -0.635 + k * 0.023, 0x8a8f96);
-    for (const x of [-0.7, 0.5]) quoins(p, x, -0.19, 0.012, 0.6, x < 0 ? -1 : 1, 1);
-    // tableau des avis de recherche, banc de l'agent, bicyclette contre le mur, borne et perron pavé
-    p.box(0.16, 0.12, 0.012, 0.36, 0.1, -0.17, 0x5a3e2e);
-    for (const [dx, dy, c] of [[-0.04, 0.03, 0xf2ead2], [0.03, 0.04, 0xe8dcc0], [-0.02, -0.03, 0xf2ead2], [0.045, -0.025, 0xd8c8a8]] as [number, number, number][]) p.add(slab(0.045, 0.05, 0.004, F_PZ), 0.36 + dx, 0.16 + dy, -0.162, c);
-    bench(p, -0.38, -0.12, 0);
-    bike(p, 0.0, -0.13, 0x1e1e22, Math.PI / 2, 0.012);
-    p.box(1.2, 0.008, 0.2, -0.1, 0.012, -0.06, 0xb8b0a2);
-    for (let x = -0.68; x < 0.5; x += 0.12) p.add(slab(0.006, 0.002, 0.2, F_PY), x, 0.021, -0.06, 0x8a867c);
-  } else {
-    // commissariat : bloc blanc à bandeaux vitrés, bandeau bleu, enseigne lumineuse, entrée vitrée sous auvent, antenne
-    const wall = 0xeceae6, blue = 0x2c4a9a;
-    p.box(1.3, 0.56, 0.62, -0.15, 0.012, -0.55, wall);
-    for (const y of [0.1, 0.34]) p.box(1.24, 0.12, 0.012, -0.15, y, -0.237, C.glass, 0, true);
-    for (let x = -0.76; x <= 0.46; x += 0.1) for (const y of [0.1, 0.34]) p.box(0.01, 0.12, 0.018, x, y, -0.234, 0xd8dde2);
-    p.box(1.32, 0.06, 0.64, -0.15, 0.5, -0.55, blue);
-    p.box(1.34, 0.02, 0.66, -0.15, 0.572, -0.55, 0xd8d6d0);
-    p.box(0.5, 0.07, 0.012, -0.15, 0.505, -0.226, 0x1e3070); for (let k = 0; k < 6; k++) p.box(0.05, 0.04, 0.006, -0.3 + k * 0.06, 0.52, -0.218, 0xf4f8ff, 0, true);
-    p.box(0.24, 0.22, 0.02, -0.15, 0.012, -0.226, 0x86c4d8, 0, true);
-    p.box(0.4, 0.025, 0.24, -0.15, 0.25, -0.12, wall); for (const x of [-0.32, 0.02]) p.cyl(0.012, 0.012, 0.24, 5, x, 0.012, -0.02, C.metal);
-    p.box(0.402, 0.02, 0.242, -0.15, 0.24, -0.12, blue);
-    // toit : groupes de ventilation, antenne et ses haubans
-    for (const x of [-0.6, -0.35]) { p.box(0.14, 0.07, 0.12, x, 0.59, -0.65, 0xb8bcc2); p.cyl(0.035, 0.035, 0.012, 8, x, 0.66, -0.65, 0x5d6878); }
-    p.cyl(0.008, 0.012, 0.7, 5, 0.35, 0.59, -0.7, 0x9aa3ad); for (let y = 0.75; y < 1.25; y += 0.15) p.box(0.06, 0.006, 0.006, 0.35, y, -0.7, 0x9aa3ad);
-    p.box(0.02, 0.02, 0.02, 0.35, 1.29, -0.7, 0xff4a3a, 0, true);
-    // drapeau, parking et voitures de patrouille, barrière rouge et blanche, guérite, bornes, banc
-    p.cyl(0.006, 0.008, 0.9, 5, 0.7, 0.012, -0.12, C.metal);
-    { const f = sway([0.7, 0, -0.12], [0, 1, 0], 0.4, 1.1); f.box(0.004, 0.1, 0.15, 0, 0.78, 0.075, TEAM_FLAG); }
-    p.box(1.0, 0.012, 0.6, 0.25, 0.012, 0.42, 0x6f747a);
-    for (let x = -0.15; x <= 0.7; x += 0.24) p.box(0.012, 0.004, 0.32, x, 0.025, 0.5, C.white);
-    policeCar(p, -0.03, 0.5, 0); policeCar(p, 0.21, 0.5, 0); p.box(0.15, 0.08, 0.3, 0.45, 0.04, 0.5, 0x3c4a6a); p.box(0.13, 0.05, 0.14, 0.45, 0.12, 0.48, 0x9fc4dc);
-    p.box(0.12, 0.2, 0.12, -0.55, 0.012, 0.6, wall); p.box(0.13, 0.02, 0.13, -0.55, 0.212, 0.6, blue); p.box(0.1, 0.06, 0.012, -0.55, 0.11, 0.66, C.glass, 0, true);
-    p.box(0.03, 0.1, 0.03, -0.45, 0.012, 0.78, 0x3c3c40);
-    for (let k = 0; k < 5; k++) p.box(0.06, 0.016, 0.016, -0.42 + k * 0.06, 0.09, 0.78, k % 2 ? 0xf4f2ee : 0xd84a3e);
-    for (const x of [-0.85, -0.75, 0.82]) p.cyl(0.012, 0.012, 0.06, 6, x, 0.012, 0.0, 0x5d6878);
-    p.box(0.2, 0.02, 0.06, -0.7, 0.07, -0.12, C.wood); for (const d of [-0.07, 0.07]) p.box(0.016, 0.04, 0.05, -0.7 + d, 0.03, -0.12, 0x5d6878);
-    hedge(p, -0.75, 0.3, 0.3, 0.08, 0.06);
-    // marches de l'entrée, jardinière sous les vitrages, panneaux solaires sur le toit, caméras aux angles
-    for (let k = 0; k < 2; k++) p.box(0.34 - k * 0.06, 0.016, 0.07 - k * 0.025, -0.15, 0.012 + k * 0.016, -0.2 - k * 0.012, 0xd8d6d0);
-    planter(p, 0.3, -0.19, 0.3, 0.06);
-    solar(p, 0.0, 0.592, -0.45, 3, 0.14, 0.1);
-    for (const x of [-0.79, 0.49]) { p.box(0.01, 0.01, 0.04, x, 0.47, -0.22, 0x5d6878); p.box(0.025, 0.02, 0.04, x, 0.455, -0.19, C.white, 0.4); }
-    // l'agent à l'entrée, le planton près de la guérite, deux agents qui causent près des voitures, le maître-chien et son chien
-    const cop = (x: number, z: number, r: number) => figure(p, x, z, 0x2c3e6a, r, false, 0x1e2a48);
-    cop(-0.02, -0.06, 0.3); cop(-0.42, 0.66, 0.2); cop(0.1, 0.24, 2.6); cop(0.22, 0.2, -2.2); cop(-0.62, 0.16, 1.4);
-    p.box(0.035, 0.035, 0.08, -0.54, 0.05, 0.16, 0x5a3e2e); p.box(0.025, 0.03, 0.04, -0.54, 0.075, 0.21, 0x3e2a20);
-    for (const [dx, dz] of [[-0.01, -0.03], [0.01, -0.03], [-0.01, 0.03], [0.01, 0.03]]) p.box(0.008, 0.04, 0.008, -0.54 + dx, 0.012, 0.16 + dz, 0x3e2a20);
-    p.add(new THREE.BoxGeometry(0.006, 0.006, 0.04), -0.54, 0.09, 0.11, 0x5a3e2e, 0, false, 0, 0.6);
-    // la moto de patrouille, sa sacoche et son feu bleu
-    for (const d of [-0.05, 0.05]) p.add(new THREE.TorusGeometry(0.026, 0.01, 4, 10).rotateY(Math.PI / 2), 0.64, 0.038, 0.5 + d, 0x1e1e22);
-    p.box(0.04, 0.04, 0.1, 0.64, 0.05, 0.5, C.white); p.box(0.042, 0.016, 0.06, 0.64, 0.07, 0.49, 0x2c4a9a);
-    p.add(new THREE.BoxGeometry(0.05, 0.04, 0.006), 0.64, 0.11, 0.545, 0x9fc4dc, 0, false, 0, -0.4); p.box(0.012, 0.012, 0.012, 0.64, 0.105, 0.44, 0x3a7aff, 0, true);
-    // le totem lumineux sur la rue, un arbre au coin
-    p.box(0.07, 0.32, 0.035, 0.86, 0.012, 0.8, 0x2c4a9a); for (let k = 0; k < 6; k++) p.box(0.04, 0.026, 0.004, 0.86, 0.29 - k * 0.04, 0.82, 0xf4f8ff, 0, true);
-    tree(p, -0.86, 0.84, 0.9);
-    // les brise-soleil bleus de la façade, les appliques de l'entrée, les réverbères du parking, la parabole du toit
-    for (let x = -0.76; x <= 0.46; x += 0.3) p.box(0.02, 0.44, 0.05, x, 0.04, -0.215, blue);
-    for (const s of [-1, 1]) { p.box(0.02, 0.03, 0.02, -0.15 + s * 0.15, 0.17, -0.22, 0x3c3c40); p.box(0.016, 0.02, 0.012, -0.15 + s * 0.15, 0.172, -0.21, 0xfff1c9, 0, true); }
-    lampPost(p, -0.18, 0.3, 0.34); lampPost(p, 0.72, 0.3, 0.34);
-    p.cyl(0.006, 0.01, 0.06, 5, -0.8, 0.59, -0.4, 0x9aa3ad);
-    p.add(new THREE.CylinderGeometry(0.07, 0.02, 0.03, 12).rotateX(-0.8), -0.8, 0.67, -0.38, C.white);
-    // la fourgonnette au hayon ouvert, l'agent qui y range les barrières ; les vélos de patrouille au râtelier ; un
-    // stagiaire qui promène un plateau de cafés
-    p.box(0.15, 0.13, 0.3, -0.3, 0.04, 0.5, 0xf4f2ee); p.box(0.152, 0.03, 0.3, -0.3, 0.1, 0.5, blue); p.box(0.13, 0.05, 0.06, -0.3, 0.13, 0.66, 0x9fc4dc);
-    p.add(new THREE.BoxGeometry(0.14, 0.008, 0.08), -0.3, 0.18, 0.31, 0xf4f2ee, 0, false, 0, 0); p.box(0.13, 0.1, 0.004, -0.3, 0.06, 0.352, 0x2a2a2e);
-    for (const z of [0.4, 0.62]) p.add(new THREE.CylinderGeometry(0.03, 0.03, 0.17, 8).rotateZ(Math.PI / 2), -0.3, 0.04, z, 0x3c3c40);
-    p.box(0.06, 0.012, 0.006, -0.32, 0.18, 0.67, 0x3a7aff, 0, true);
-    figure(p, -0.3, 0.25, 0x2c3e6a, 0, false, 0x1e2a48);
-    for (let k = 0; k < 2; k++) bike(p, -0.88, 0.1 + k * 0.07, 0x2c4a9a, Math.PI / 2);
-    figure(p, -0.3, 0.0, 0xd8d0c0, 1.1, false, 0x8a5a3a);
-    p.box(0.05, 0.006, 0.03, -0.27, 0.11, 0.01, C.wood); for (const d of [-0.012, 0.012]) p.cyl(0.006, 0.005, 0.014, 5, -0.27 + d, 0.116, 0.01, C.white);
-  }
-  // le dos et les flancs du poste : fenêtres, descentes d'eau, cour de service ; la tour du guet percée de toutes parts
-  if (age <= 1) dressBack(p, 1, -0.15, -0.5, 1.1, 0.6, 0.012, 0.412, 51, 2, 1);
-  else if (age === 2) {
-    dressBack(p, 2, -0.25, -0.48, 0.8, 0.56, 0.012, 0.27, 52, -1, 1);
-    wallWindows(p, 0.5, -0.712, 0.3, 0.55, Math.PI, 1, 0.05, 0.1, C.stone);
-    wallWindows(p, 0.712, -0.5, 0.3, 0.55, Math.PI / 2, 1, 0.05, 0.1, C.stone);
-  } else if (age === 3) dressBack(p, 3, -0.1, -0.5, 1.2, 0.62, 0.012, 0.62, 53, 1, 1);
-  else dressBack(p, 4, -0.15, -0.55, 1.3, 0.62, 0.012, 0.5, 55, 0, 1);
-  // abords : dalles de la cour, mannequin d'exercice et garde en ronde (Antiquité) ; trottoir, réverbères, colonne Morris et
-  // passants devant le poste (âge industriel)
-  if (age === 1) {
-    cobbles(p, -0.86, 0.12, 0.86, 0.88, 0xd9cdb6, 0.012, 211, 0.16, 0.12);
-    p.box(0.02, 0.3, 0.02, -0.25, 0.012, 0.62, C.darkwood); p.box(0.18, 0.02, 0.02, -0.25, 0.24, 0.62, C.darkwood);
-    p.cyl(0.04, 0.045, 0.12, 7, -0.25, 0.12, 0.62, 0xd8c49a); p.sphere(0.03, -0.25, 0.27, 0.62, 0xd8c49a);
-    figure(p, 0.05, 0.72, 0xb8322c, Math.PI / 2); p.cyl(0.005, 0.005, 0.3, 4, 0.09, 0.012, 0.74, C.wood); p.cone(0.01, 0.035, 4, 0.09, 0.312, 0.74, C.metal);
-    for (const [x, z] of [[0.84, 0.84], [-0.84, 0.84]]) cypress(p, x, z, 0.28);
-  } else if (age === 3) {
-    cobbles(p, -0.86, 0.04, 0.86, 0.86, 0xc0bcb4, 0.012, 213, 0.18, 0.14);
-    for (const x of [-0.7, 0.7]) lampPost(p, x, 0.8, 0.36);
-    p.cyl(0.05, 0.05, 0.22, 10, -0.5, 0.012, 0.6, 0x3f6a4a); p.cyl(0.052, 0.052, 0.12, 10, -0.5, 0.06, 0.6, 0xf2e2b8); p.sphere(0.052, -0.5, 0.24, 0.6, 0x3f6a4a, 0, 0.6);
-    figure(p, -0.2, 0.7, 0x5a4a3a, 0.4); figure(p, -0.3, 0.45, 0x3c3c48, 2.8);
-  }
-}
-
 /** Anneau elliptique couché (lignes d'une piste, bordures) : demi-axes rx, rz, épaisseur w, à la hauteur y */
 function ellipseRing(p: Parts, rx: number, rz: number, y: number, w: number, color: number, x = 0, z = 0) {
   p.add(new THREE.TorusGeometry(1, w, 3, 48).rotateX(Math.PI / 2).scale(rx, 1, rz), x, y, z, color);
@@ -11483,52 +11274,6 @@ function futureFire(p: Parts, v: number) {
 }
 
 /**
- * Commissariat de la nuit (2 × 2, entrée vers +z) : tour de verre aux arêtes bleues et rouges en gradins, socle aux larges
- * marches cerclées de bleu, insigne holographique qui tourne, aire des patrouilles volantes et leurs rampes de gyrophares,
- * patrouille qui fait sa ronde, projecteurs, enseigne verticale ; robot d'accueil, agents, barrières lumineuses
- */
-function futurePolice(p: Parts, v: number) {
-  const blue = NC.blue, red = NC.red;
-  cyberGround(p, 0, 0, 1.92, 1.92, blue, 81 + v);
-  // le socle et ses marches
-  p.box(1.2, 0.3, 0.8, -0.3, 0.012, -0.36, NC.glass2);
-  for (const y of [0.08, 0.2]) p.box(1.18, 0.06, 0.006, -0.3, y, 0.044, 0x9ad8ff, 0, true);
-  p.box(1.24, 0.02, 0.84, -0.3, 0.31, -0.36, NC.dark);
-  p.box(1.24, 0.008, 0.006, -0.3, 0.316, 0.062, blue, 0, 'neon');
-  for (let k = 0; k < 3; k++) { p.box(0.5 - k * 0.06, 0.02, 0.06, -0.3, 0.012 + k * 0.02, 0.12 - k * 0.04, NC.concrete); p.box(0.5 - k * 0.06, 0.004, 0.004, -0.3, 0.032 + k * 0.02, 0.15 - k * 0.04, blue, 0, 'neon'); }
-  p.box(0.24, 0.22, 0.01, -0.3, 0.07, 0.046, 0x0e1014);
-  const TH = 2.6, T = cyberTower(p, -0.42, 0.33, -0.48, 0.72, 0.56, TH, v % 2 ? red : blue, 90 + v);
-  for (const s of [-1, 1]) p.box(0.01, TH * 0.48, 0.01, -0.42 + s * 0.36, 0.33, -0.48 - 0.28, v % 2 ? blue : red, 0, 'neon');
-  // l'insigne holographique (bouclier hexagonal et son étoile d'or) qui tourne au sommet
-  const q = turning([-0.42, T.top + 0.3, T.zc], [0, 1, 0], 0.09);
-  q.add(new THREE.CylinderGeometry(0.12, 0.12, 0.012, 6).rotateX(Math.PI / 2), 0, 0, 0, blue, 0, 'neon');
-  q.add(new THREE.CylinderGeometry(0.06, 0.06, 0.016, 5).rotateX(Math.PI / 2), 0, 0, 0, NC.amber, 0, 'neon');
-  q.add(new THREE.TorusGeometry(0.15, 0.004, 4, 6), 0, 0, 0, 0xffffff, 0, 'neon');
-  p.cyl(0.04, 0.06, 0.06, 8, -0.42, T.top, T.zc, NC.steel);
-  vSign(p, -0.3 + 0.6 + 0.006, 0.36, -0.15, 1.0, blue, Math.PI / 2, v + 11);
-  // l'aire des patrouilles volantes : dalle, balises, deux voitures noires et blanches à leurs rampes de gyrophares
-  const ax = 0.56, az = -0.45;
-  p.box(0.7, 0.18, 0.9, ax, 0.012, az, NC.glass);
-  p.box(0.72, 0.02, 0.92, ax, 0.19, az, NC.dark);
-  for (let k = 0; k < 6; k++) p.box(0.02, 0.01, 0.02, ax - 0.33 + (k % 2) * 0.66, 0.21, az - 0.4 + Math.floor(k / 2) * 0.4, k % 2 ? blue : red, 0, 'neon');
-  for (const [z, r] of [[-0.62, 0.2], [-0.25, -0.15]]) {
-    flyCar(p, ax, 0.22, az + z + 0.45, r, 0x1e2a44);
-    p.box(0.05, 0.012, 0.016, ax + Math.sin(r) * 0.0, 0.335, az + z + 0.45, red, r, 'neon');
-    p.box(0.05, 0.012, 0.016, ax + Math.sin(r) * 0.0, 0.335, az + z + 0.43, blue, r, 'neon');
-  }
-  { const a = turning([-0.1, 1.9, -0.2], [0, 1, 0], 0.05); flyCar(a, 0.75, 0, 0, Math.PI, 0x1e2a44, 2, 0.25); a.box(0.05, 0.012, 0.03, 0.75, 0.115, 0, red, 0, 'neon'); }
-  // projecteurs du toit
-  for (const s of [-1, 1]) { const x = -0.42 + s * 0.3; p.cyl(0.012, 0.016, 0.05, 6, x, 0.33, 0.0, NC.steel); p.add(new THREE.CylinderGeometry(0.026, 0.018, 0.05, 8).rotateX(-0.9), x, 0.4, 0.0, NC.dark); p.add(new THREE.CircleGeometry(0.022, 8).rotateX(-0.9 + Math.PI / 2), x, 0.41, 0.022, 0xeaf4ff, 0, 'neon'); }
-  // le parvis : barrières lumineuses, robot d'accueil, agents, borne, arbres en bacs
-  for (const x of [0.2, 0.42, 0.64]) { p.box(0.016, 0.06, 0.016, x, 0.012, 0.3, NC.steel); p.box(0.2, 0.012, 0.01, x + 0.11, 0.05, 0.3, x === 0.42 ? blue : 0xf4f6f8, 0, 'neon'); }
-  p.cyl(0.022, 0.03, 0.09, 8, -0.05, 0.012, 0.3, F.white); p.sphere(0.028, -0.05, 0.12, 0.3, F.white); p.box(0.034, 0.008, 0.006, -0.05, 0.122, 0.327, blue, 0, 'neon');
-  figure(p, -0.55, 0.35, 0x1e2a44, 0.3, false, 0x2a2420); figure(p, -0.42, 0.42, 0x1e2a44, -2.6, false, 0x8a5a3a);
-  figure(p, 0.1, 0.6, NC.pink, 2.2, false, 0x2a2420);
-  for (const x of [-0.85, -0.55, 0.85]) cyberTree(p, x, 0.78, blue);
-  steamVent(p, 0.2, 0.33, -0.66);
-}
-
-/**
  * Salon de coiffure de la nuit (1 case, vitrine vers +z) : vitrine allumée, fauteuil et miroir holographique, le coiffeur et
  * sa cliente ; les grands ciseaux de néon rose en enseigne, le poteau rayé lumineux qui tourne, un étage de verre sombre,
  * l'enseigne verticale et les plantes de la devanture
@@ -11724,7 +11469,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'theater': futureTheater(p, o.v); return true;
     case 'arena': sink(0.012); arena(p, 5, ARENA_KIT, !!o.bare); return true;
     // façon maquette, lot 4 : services
-    case 'police': futurePolice(p, o.v); return true;
+    case 'police': onParcel(p, size, (K) => policeModel(p, 5, K, o.v)); return true;
     case 'fire': futureFire(p, o.v); return true;
     case 'lab': futureLab(p, o.v); return true;
     case 'health': if (size < 2) return false; futureHealth(p, o.v); return true;
@@ -12514,6 +12259,13 @@ const CIRCUS_KIT: CircusKit = { sway, turn: turning, smoke };
 const ARENA_KIT: ArenaKit = { sway, turn: turning, smoke, swing, fan: animPart };
 /** La carrière (`quarry.ts`) : les aides des modèles hors de ce fichier, et sa version de loin */
 const MAQUETTE_KIT: ModelKit = { ...ARENA_KIT, far: farParts };
+/**
+ * Un poste dessiné pour 2 × 2, à sa taille ; resté sur une seule case dans une ancienne sauvegarde (`small`, faute de place pour
+ * grandir), le même réduit de moitié, sans version de loin
+ */
+function onParcel(p: Parts, size: number, draw: (K: ModelKit) => void) {
+  if (size >= 2) draw(MAQUETTE_KIT); else placed(p, 0, 0, 0, 0.5, () => draw({ ...MAQUETTE_KIT, far: undefined }));
+}
 /** L'éolienne (`turbine.ts`) : en plus, la nacelle qui se tourne face au vent et le rotor */
 const TURBINE_KIT: TurbineKit = { ...MAQUETTE_KIT, vane, spin: spinner };
 /** Les aides des modèles des zones des îles (chantier C) : la tête de pont (`models/frontline.ts`) et la concession (`models/concession.ts`) */
@@ -12686,7 +12438,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'tennis': tennis(p, Math.max(3, age)); break;
     case 'basket': basket(p); break;
     // façon maquette, lot 4 : services
-    case 'police': if (age <= 1 && size >= 2) guardPostModel(p, MAQUETTE_KIT, o.v); else police(p, Math.max(1, age)); break;
+    case 'police': onParcel(p, size, (K) => (age <= 1 ? guardPostModel(p, K, o.v) : policeModel(p, age, K, o.v))); break;
     case 'fire': firehouse(p, age, o.v); break;
     case 'lab': lab(p, Math.max(3, age)); break;
     case 'health': health(p, age); break;
