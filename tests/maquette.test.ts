@@ -17,6 +17,7 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   ['tavern', [2, 3, 4, 5], 1], ['baths', [2, 3, 4, 5], 2],
   // lot 4 : services
   // lot 5 : campagne
+  ['stable', [1, 2, 3, 4, 5], 2],
   // ports
   ['harbor', [1, 2, 3, 4, 5], 3, 9500, 1.4], ['pier', [1, 2, 3, 4, 5], 1, 6500, 0.35]];
 

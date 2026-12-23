@@ -40,6 +40,7 @@ import { bathsModel } from './baths';
 // façon maquette, lot 3 : commerces et loisirs
 // façon maquette, lot 4 : services
 // façon maquette, lot 5 : campagne
+import { stableModel } from './stable';
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
 import { airportModel } from './airport';
@@ -5572,108 +5573,6 @@ function bees(x: number, y: number, z: number, n = 12) {
     const a = i * 2.39, r = 0.1 + (i % 4) * 0.06, h = Math.sin(i * 1.7) * 0.07;
     b.sphere(0.013, Math.cos(a) * r, h, Math.sin(a) * r, 0xf0c040);
     b.box(0.006, 0.014, 0.014, Math.cos(a) * r, h - 0.007, Math.sin(a) * r, 0x3c3028);
-  }
-}
-
-/** Clôture de paddock : piquets et lisses entre deux points */
-function rails(p: Parts, x0: number, z0: number, x1: number, z1: number, color: number, n = 2) {
-  const len = Math.hypot(x1 - x0, z1 - z0), ry = -Math.atan2(z1 - z0, x1 - x0), k = Math.max(1, Math.round(len / 0.22));
-  for (let i = 0; i <= k; i++) p.box(0.026, 0.16, 0.026, x0 + ((x1 - x0) * i) / k, 0, z0 + ((z1 - z0) * i) / k, color);
-  for (let j = 0; j < n; j++) p.box(len, 0.018, 0.014, (x0 + x1) / 2, 0.06 + j * (0.08 / Math.max(1, n - 1)), (z0 + z1) / 2, color, ry);
-}
-
-/**
- * Écurie (2 × 2) : la longue bâtisse des stalles au fond, et devant le paddock où vivent les chevaux ramenés (voir PenView) :
- * auge, râtelier, selle sur la lisse, obstacles au centre équestre
- */
-function stable(p: Parts, age: number) {
-  const R = 0.88, grass = 0x8cbf6c, sand = age >= 4 ? 0xe8d6ad : dark(C.dirt, 0.96);
-  sink(0.012);
-  p.box(1.7, 0.006, 1.1, 0, 0.012, 0.32, sand);
-  for (let i = 0; i < 10; i++) {
-    const r = 0.04 + hash2(i, 1, 71) * 0.06;
-    p.cyl(r, r + 0.01, 0.003, 7, -0.72 + hash2(i, 2, 71) * 1.44, 0.018, -0.12 + hash2(i, 3, 71) * 0.86, dark(sand, 0.88 + hash2(i, 4, 71) * 0.16));
-  }
-  for (let i = 0; i < 22; i++) p.cone(0.016, 0.06, 4, -0.86 + i * 0.082, 0.012, -0.86 + (i % 3) * 0.02, dark(grass, 0.78));
-  // paddock : lisses de bois, blanches au haras ; portail entrouvert
-  const post = age >= 3 ? C.white : C.wood, nr = age === 1 ? 2 : 3;
-  rails(p, -R, -0.26, -R, R, post, nr); rails(p, R, -0.26, R, R, post, nr);
-  rails(p, -R, R, -0.24, R, post, nr); rails(p, 0.24, R, R, R, post, nr);
-  for (const s of [-1, 1]) p.box(0.04, 0.24, 0.04, s * 0.24, 0, R, age >= 3 ? C.white : C.darkwood);
-  // le battant, ouvert vers l'intérieur autour de son gond
-  const ga = 1.2, gl = 0.44, gc = Math.cos(ga), gs = Math.sin(ga);
-  for (const y of [0.06, 0.14]) p.box(gl, 0.018, 0.014, 0.24 - (gl / 2) * gc, y, R - (gl / 2) * gs, post, -ga);
-  for (const t of [0.02, gl - 0.02]) p.box(0.02, 0.12, 0.02, 0.24 - t * gc, 0.04, R - t * gs, post);
-  p.add(new THREE.BoxGeometry(Math.hypot(gl, 0.08) * 0.95, 0.014, 0.012), 0.24 - (gl / 2) * gc, 0.1, R - (gl / 2) * gs, post, -ga, false, 0.18);
-  // la bâtisse : soubassement, murs selon l'âge, portes de stalles, toit
-  const H = [0, 0.34, 0.42, 0.4, 0.38][age], bz = -0.56, W = 1.5, D = 0.5, zf = bz + D / 2;
-  const wall = age === 1 ? C.wood : age === 2 ? C.cream : age === 3 ? C.brick : 0xc9a27a;
-  const roofC = age === 1 ? C.thatch : age === 2 ? 0x8a5a44 : age === 3 ? C.slate : 0x5d6878;
-  p.box(W + 0.04, 0.05, D + 0.04, 0, 0, bz, age >= 3 ? C.darkstone : C.stone);
-  p.box(W, H - 0.05, D, 0, 0.05, bz, wall);
-  if (age === 1 || age === 4) {
-    // planches à couvre-joints
-    for (let u = -W / 2 + 0.03; u < W / 2; u += 0.05) for (const s of [-1, 1]) p.box(0.012, H - 0.05, 0.008, u, 0.05, bz + s * (D / 2 + 0.003), dark(wall, 0.84));
-  } else if (age === 2) {
-    stones(p, 0, zf, W, 0.05, 0.27, 0, C.stone, 0.75, 81);
-    p.box(W + 0.02, 0.02, D + 0.02, 0, 0.26, bz, C.darkwood);
-    timbers(p, 0, zf + 0.002, W, 0.27, H, 0, 10, (i) => i % 3 !== 1);
-    for (const s of [-1, 1]) timbers(p, s * (W / 2 + 0.002), bz, D, 0.27, H, s * Math.PI / 2, 3);
-  } else {
-    stones(p, 0, zf, W, 0.05, H, 0, dark(C.brick, 0.9), 0.4, 82);
-    for (const s of [-1, 1]) quoins(p, s * W / 2, zf, 0.05, H, s, 1);
-    p.box(W + 0.03, 0.025, D + 0.03, 0, H - 0.03, bz, C.white);
-  }
-  roof(p, 0, H, bz, { w: W, d: D, h: 0.26, color: roofC, wall, len: W + 0.12, ov: 0.08, courses: true });
-  dressBack(p, age, 0, bz, W, D, 0.05, H, 66, 2, 1);
-  const door = age === 3 ? 0x3f7a5a : age === 4 ? 0x5a6470 : C.darkwood, frame = age >= 3 ? C.white : dark(C.wood, 0.75);
-  for (const x of [-0.6, -0.3, 0.3, 0.6]) {
-    // porte de stalle en deux : le bas fermé en croix, le haut ouvert sur la pénombre, une barre de fer
-    p.box(0.19, 0.23, 0.012, x, 0.04, zf + 0.002, frame);
-    p.box(0.16, 0.2, 0.012, x, 0.05, zf + 0.005, 0x2e2620);
-    p.box(0.16, 0.1, 0.014, x, 0.05, zf + 0.009, door);
-    for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.17, 0.01, 0.006), x, 0.1, zf + 0.017, frame, 0, false, s * 0.55);
-    for (const d of [-0.04, 0, 0.04]) p.box(0.006, 0.09, 0.006, x + d, 0.155, zf + 0.008, C.metal);
-  }
-  // porte de l'allée, fer à cheval, lanternes
-  p.box(0.24, 0.29, 0.012, 0, 0.04, zf + 0.002, frame);
-  p.box(0.21, 0.26, 0.016, 0, 0.05, zf + 0.006, door);
-  p.box(0.006, 0.26, 0.02, 0, 0.05, zf + 0.008, frame);
-  p.add(new THREE.TorusGeometry(0.026, 0.007, 4, 10, Math.PI * 1.5).rotateZ(Math.PI * 0.75), 0, 0.31, zf + 0.012, C.gold);
-  for (const s of [-1, 1]) { p.box(0.012, 0.012, 0.04, s * 0.15, 0.27, zf + 0.02, C.darkwood); p.box(0.03, 0.04, 0.03, s * 0.15, 0.22, zf + 0.035, C.flame, 0, true); }
-  if (age === 1) p.box(W + 0.14, 0.035, 0.07, 0, H + 0.26, bz, dark(C.thatch, 0.82));
-  if (age >= 2 && age <= 3) {
-    // lanternon d'aération sur le faîte, horloge au haras, girouette
-    p.box(0.13, 0.12, 0.13, 0, H + 0.24, bz, age === 3 ? C.white : C.wood);
-    for (const s of [-1, 1]) p.box(0.006, 0.08, 0.1, s * 0.068, H + 0.26, bz, 0x3c3530);
-    p.pyramid(0.19, 0.11, 0.19, 0, H + 0.36, bz, roofC);
-    if (age === 3) { p.cyl(0.04, 0.04, 0.01, 12, 0, H + 0.3, bz + 0.07, C.white); p.add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 12).rotateX(Math.PI / 2), 0, H + 0.3, bz + 0.07, C.white); p.box(0.004, 0.025, 0.004, 0, H + 0.3, bz + 0.078, 0x3c3530); }
-    p.box(0.008, 0.1, 0.008, 0, H + 0.47, bz, C.darkwood); p.box(0.09, 0.03, 0.006, 0, H + 0.53, bz, 0x3c3530);
-  }
-  if (age === 4) {
-    // panneaux solaires sur le pan avant, bandeau de fenêtres hautes
-    const a = Math.atan2(0.26, D / 2);
-    for (const x of [-0.5, -0.25, 0.25, 0.5]) p.add(new THREE.BoxGeometry(0.2, 0.012, 0.16), x, H + 0.155, bz + 0.12, 0x2c3e66, 0, false, 0, a);
-    windows(p, [-0.45, -0.15, 0.15, 0.45], 0.27, zf + 0.01, 0.09, 0.05, C.white);
-  }
-  // auge, râtelier à foin contre la lisse, selle sur la barrière, montoir, bottes
-  const trough = age === 1 ? C.darkwood : age === 2 ? C.stone : C.metal;
-  p.box(0.34, 0.07, 0.11, 0.6, 0.012, 0.66, trough); waterRect(p, 0.6, 0.075 + 0.01, 0.66, 0.3, 0.08, 0);
-  for (const z of [0.14, 0.44]) p.box(0.022, 0.22, 0.022, -0.8, 0.012, z, C.darkwood);
-  p.box(0.06, 0.02, 0.32, -0.8, 0.2, 0.29, C.darkwood);
-  for (let i = 0; i < 6; i++) p.box(0.012, 0.13, 0.012, -0.78, 0.08, 0.16 + i * 0.05, C.wood, 0, false, -0.3);
-  p.box(0.07, 0.1, 0.26, -0.79, 0.1, 0.29, C.gold);
-  p.box(0.09, 0.035, 0.07, -0.55, 0.15, R, 0x7a4a2e); p.box(0.07, 0.012, 0.08, -0.55, 0.185, R, 0x5e3a24);
-  for (const s of [-1, 1]) p.box(0.008, 0.06, 0.008, -0.55 + s * 0.035, 0.09, R + 0.03, C.metal);
-  if (age >= 2) { p.box(0.1, 0.05, 0.1, 0.26, 0.012, zf + 0.09, C.stone); p.box(0.1, 0.05, 0.05, 0.26, 0.06, zf + 0.065, C.stone); }
-  bale(p, -0.62, -0.2, 0.2); bale(p, 0.72, -0.2, 1.5);
-  if (age === 4) {
-    // obstacles du manège : chandeliers blancs, barres rayées, bacs de fleurs
-    for (const [x, z, ry] of [[-0.42, 0.44, 0], [0.22, 0.1, 0.6]] as number[][]) {
-      for (const s of [-1, 1]) p.box(0.03, 0.16, 0.03, x + Math.cos(ry) * s * 0.15, 0.012, z - Math.sin(ry) * s * 0.15, C.white, ry);
-      for (let k = 0; k < 4; k++) p.box(0.075, 0.018, 0.018, x + Math.cos(ry) * (-0.11 + k * 0.075), 0.11, z - Math.sin(ry) * (-0.11 + k * 0.075), k % 2 ? C.white : 0xd84a3e, ry);
-      for (const s of [-1, 1]) { p.box(0.06, 0.03, 0.04, x + Math.cos(ry) * s * 0.2, 0.012, z - Math.sin(ry) * s * 0.2, C.darkgreen, ry); p.sphere(0.014, x + Math.cos(ry) * s * 0.2, 0.05, z - Math.sin(ry) * s * 0.2, C.pink); }
-    }
   }
 }
 
@@ -11731,6 +11630,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'school': if (size < 2) return false; campusModel(p, MAQUETTE_KIT, o.v); return true;
     case 'research': research(p); return true;
     // façon maquette, lot 5 : campagne
+    case 'stable': stableModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'farm': futureFarm(p); return true;
     case 'vfarm': vfarm(p); return true;
     case 'watchtower': defTower(p, 5, DEF_KIT); return true;
@@ -12694,7 +12594,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'research': research(p); break;
     case 'observatory': observatory(p); break;
     // façon maquette, lot 5 : campagne
-    case 'stable': stable(p, Math.max(1, age)); break;
+    case 'stable': stableModel(p, Math.max(1, age), MAQUETTE_KIT, o.v); break;
     case 'pen': pen(p, age); break;
     case 'farm': farm(p, age); break;
     case 'apiary': if (age >= 1 && age <= 3) apiaryModel(p, age, MAQUETTE_KIT, o.v); else apiary(p, age); break;
