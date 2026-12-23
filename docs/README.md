@@ -9,6 +9,7 @@ Le `README.md` à la racine décrit le jeu côté joueur (contenu, bâtiments, c
 ## Les décisions
 - [decisions.md](decisions.md) : les idées écartées et les décisions qui ne tiennent pas à un seul système, avec leur raison. À lire avant de proposer quelque chose de nouveau.
 - [versions.md](versions.md) : ce que chaque mise en ligne a apporté, une ligne par version.
+- [chantier-maquette.md](chantier-maquette.md) : les bâtiments « maquette » déjà refaits, la liste de ceux qui restent, et où le chantier s'est arrêté.
 
 ## Les systèmes
 
