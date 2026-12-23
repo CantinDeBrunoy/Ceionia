@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { getModel } from '../src/render/models';
-import type { KindId } from '../src/build/catalog';
+import { KINDS, KIND_ORDER, type KindId } from '../src/build/catalog';
 
 /**
  * Les bâtiments refaits façon maquette (chantier du 20 déc. 2026) : plus riches que le plafond d'une case (3 000 triangles),
@@ -13,10 +13,20 @@ const tris = (g: THREE.BufferGeometry | null | undefined) => (g ? g.attributes.p
 // Le moulin compte ses ailes (`rotor`, environ 460 triangles) : 7 000. L'aéroport, 4 × 4, était à 7 400-7 900 triangles
 // (800 par case) : 12 500
 const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1, 2, 3, 4, 5], 1], ['lumber', [1, 2, 3, 4, 5], 1], ['apiary', [1, 2, 3], 1], ['mill', [2, 3, 4, 5], 2, 7000], ['mine', [2, 3, 4, 5], 2], ['police', [1], 2], ['aerodrome', [3, 4, 5], 3, 9500], ['school', [5], 2], ['oilwell', [3, 4, 5], 1], ['carworks', [3, 4], 2], ['workshop', [4, 5], 2], ['tradepost', [2, 3, 4, 5], 2], ['shipyard', [2, 3, 4, 5], 3, 9500], ['heliport', [4, 5], 2], ['station', [3, 4, 5], 2], ['maglev', [5], 2], ['airport', [4, 5], 4, 12500],
+  // lot 3 : commerces et loisirs
   ['tavern', [2, 3, 4, 5], 1], ['baths', [2, 3, 4, 5], 2],
+  // lot 4 : services
+  // lot 5 : campagne
+  // ports
   ['harbor', [1, 2, 3, 4, 5], 3, 9500, 1.4], ['pier', [1, 2, 3, 4, 5], 1, 6500, 0.35]];
 
 describe('bâtiments façon maquette', () => {
+  it('tout modèle qui a une version de loin est dans la liste ci-dessus, donc sous son plafond', () => {
+    for (const kind of KIND_ORDER)
+      for (let age = KINDS[kind].minAge; age < 6; age++)
+        if (getModel(kind, age, { v: 0, L: false, R: false, F: true }).far) expect(MAQUETTE.some(([k, ages]) => k === kind && ages.includes(age)), `${kind} à l’âge ${age}`).toBe(true);
+  });
+
   for (const [kind, ages, size, cap = 6500, over = 0] of MAQUETTE)
     it(`${kind} : sous ${cap} triangles de près, une version de loin légère, sur sa parcelle`, () => {
       for (const age of ages)

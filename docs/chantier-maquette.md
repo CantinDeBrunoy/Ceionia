@@ -9,13 +9,19 @@
 | Premier lot (carrière, scierie, rucher, moulin, éolienne, mine, port, jetée, poste des gardes, aérodrome, campus) | dans `dev` |
 | 1. Travail et industrie (1a et 1b) | dans `dev` |
 | 2. Transports (1c) | dans `dev` |
-| 3. Commerces et loisirs | commencé, sur la branche `claude/xenodochial-mendel-9a8146` : la taverne et les bains sont finis, la suite est `barber` |
-| 4 à 11 | à faire |
+| 3. Commerces et loisirs | en cours, branche `claude/xenodochial-mendel-9a8146` : la taverne et les bains sont finis. Première petite main : `barber`, `tennis`, `basket`. Ensuite `alpine`, `theater`, `arena` |
+| 4. Services | en cours. Première petite main : `police`, `fire`, `lab`. Ensuite `health`, `school`, `research`, `observatory` |
+| 5. Campagne | en cours. Première petite main : `stable`, `pen`. Ensuite `farm`, `apiary`, `vfarm` |
+| 6 à 11 | à faire |
 
 Rien de tout cela n'est en ligne.
 
 ## Comment continuer
-- Un lot par session, 8 à 12 modèles au plus, sur le modèle fort. Un seul lot à la fois : tous touchent `models.ts`, `tests/maquette.test.ts` et `docs/rendu-modeles.md`. Fusionner avant de lancer le suivant.
+- 8 à 12 modèles au plus par session, puis une session neuve, sur le modèle fort.
+- Trois petites mains à la fois depuis le 23 déc. (demande de l'auteur, pour aller plus vite), chacune sur son lot et sa branche, coupée de `claude/xenodochial-mendel-9a8146` où le manager les fusionne. Pour ne pas se gêner :
+  - les fichiers communs sont rangés par lot : imports et aiguillages de `models.ts` (« façon maquette, lot N »), liste de `tests/maquette.test.ts`, rubriques « Lot N » de `docs/rendu-modeles.md`. Chacune n'écrit que dans son lot ;
+  - `maquette.ts` ne change pas pendant un lot : une pièce nouvelle reste dans le fichier du bâtiment, le manager la remonte ensuite si elle resservira. `neonWord` a maintenant toutes les lettres et les chiffres, en néon ou peintes ;
+  - ce fichier et `CLAUDE.md` sont tenus par le manager, qui mesure aussi les images par seconde à la fusion.
 - L'auteur a dit « n'attends pas mon go » (confirmé le 22 déc.) : la session choisit seule une version par âge et montre le résultat. Les lots s'enchaînent jusqu'à son « stop ».
 - Un commit par bâtiment, doc comprise.
 

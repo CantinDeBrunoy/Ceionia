@@ -122,7 +122,7 @@ describe('personnages', () => {
       for (let v = 0; v < 3; v++) {
         const m = getModel('gather', age, { v, L: false, R: false, F: true });
         const n = tris(m.body) + tris(m.glow) + tris(m.crowd) + (m.sways ?? []).reduce((s, w) => s + tris(w.geo) + tris(w.glow), 0);
-        expect(n, `place à l’âge ${age}`).toBeLessThan(CAP[3]);
+        if (!m.far) expect(n, `place à l’âge ${age}`).toBeLessThan(CAP[3]);
         // elle s'étend bien sur toute sa parcelle (pas un modèle d'une case au milieu de trois)
         m.body.computeBoundingBox();
         const bb = m.body.boundingBox!;
@@ -185,7 +185,7 @@ describe('maisons et tours', () => {
       for (let v = 0; v < (kind === 'house' && age === 0 ? 6 : 3); v++) {
         const m = getModel(kind, age, { v, L: false, R: false, F: true });
         const n = tris(m.body) + tris(m.glow) + tris(m.crowd) + tris(m.rotor?.geo) + (m.sways ?? []).reduce((s, w) => s + tris(w.geo) + tris(w.glow), 0);
-        expect(n, `${kind} à l’âge ${age}, variante ${v}`).toBeLessThan(CAP[KINDS[kind].size]);
+        if (!m.far) expect(n, `${kind} à l’âge ${age}, variante ${v}`).toBeLessThan(CAP[KINDS[kind].size]);
       }
   });
 
@@ -214,13 +214,11 @@ describe('maisons et tours', () => {
   it('les bâtiments « Night City » de l’âge futuriste restent sous le plafond (3 000 triangles par case, 4 500 en 2 × 2)', () => {
     const tris = (g: THREE.BufferGeometry | null | undefined) => (g ? g.attributes.position.count / 3 : 0);
     const kinds: KindId[] = ['health', 'fire', 'police', 'barber', 'manor', 'theater', 'lab', 'farm', 'temple', 'research', 'vfarm'];
-    // le campus numérique (school), la taverne et les bains sont passés façon maquette, avec leur version de loin : leur plafond est dans
-    // maquette.test.ts
     for (const kind of kinds)
       for (let v = 0; v < 3; v++) {
         const m = getModel(kind, 5, { v, L: false, R: false, F: true });
         const n = tris(m.body) + tris(m.glow) + tris(m.crowd) + tris(m.rotor?.geo) + (m.sways ?? []).reduce((s, w) => s + tris(w.geo) + tris(w.glow), 0);
-        expect(n, `${kind}, variante ${v}`).toBeLessThan(CAP[KINDS[kind].size]);
+        if (!m.far) expect(n, `${kind}, variante ${v}`).toBeLessThan(CAP[KINDS[kind].size]);
       }
   });
 
@@ -233,7 +231,7 @@ describe('maisons et tours', () => {
       for (let v = 0; v < 6; v++) for (const F of [true, false]) {
         const m = getModel(kind, age, { v, L: false, R: false, F });
         const n = tris(m.body) + tris(m.glow) + tris(m.crowd) + tris(m.rotor?.geo) + (m.sways ?? []).reduce((s, w) => s + tris(w.geo) + tris(w.glow), 0);
-        expect(n, `${kind} à l’âge ${age}, variante ${v}`).toBeLessThan(CAP[KINDS[kind].size]);
+        if (!m.far) expect(n, `${kind} à l’âge ${age}, variante ${v}`).toBeLessThan(CAP[KINDS[kind].size]);
       }
   });
 
@@ -252,7 +250,7 @@ describe('maisons et tours', () => {
       const m = getModel('senate', age, { v: 0, L: false, R: false, F: true });
       const n = tris(m.body) + tris(m.glow) + tris(m.crowd) + (m.sways ?? []).reduce((s, w) => s + tris(w.geo) + tris(w.glow), 0);
       // à l'Antiquité, le plafond des 2 × 2 ; ensuite, le palais et son jardin restent sous celui d'une 3 × 3 et demie
-      expect(n, `âge ${age}`).toBeLessThan(age === 1 ? CAP[2] : 7500);
+      if (!m.far) expect(n, `âge ${age}`).toBeLessThan(age === 1 ? CAP[2] : 7500);
     }
   });
 
@@ -261,7 +259,7 @@ describe('maisons et tours', () => {
     for (let age = 3; age < 6; age++) {
       const m = getModel('watertower', age, { v: 0, L: false, R: false, F: true });
       const n = tris(m.body) + tris(m.glow) + tris(m.crowd) + (m.sways ?? []).reduce((s, w) => s + tris(w.geo) + tris(w.glow), 0);
-      expect(n, `âge ${age}`).toBeLessThan(4000);
+      if (!m.far) expect(n, `âge ${age}`).toBeLessThan(4000);
     }
   });
 

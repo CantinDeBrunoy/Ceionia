@@ -232,18 +232,35 @@ export function waiter(f: Fr, x: number, z: number, ry: number, body: number, le
 }
 /** De loin : un client réduit à deux blocs, le buste et la tête */
 export function blob(f: Fr, x: number, z: number, y: number, c: number) { f.box(0.075, 0.09, 0.05, x, y, z, c); f.box(0.034, 0.045, 0.034, x, y + 0.09, z, 0xc89870); }
-/** Barres de chaque lettre (g, d : montants gauche et droit, G et D : leur moitié haute, B : la moitié basse droite, h, m, b : traverses, q : la queue du Q) */
-const GLYPH: Record<string, string> = { A: 'gdhm', P: 'gDhm', Q: 'gdhbq', S: 'GBhmb', U: 'gdb' };
-/** Mot en tubes de néon, lettres de 0,06 × 0,08 à l'échelle `s`, centré en x, posé à la hauteur y ; une couleur sur deux */
-export function neonWord(f: Fr, word: string, x: number, y: number, z: number, s: number, c1: number, c2: number) {
+/**
+ * Barres de chaque lettre. Montants : g et d à gauche et à droite, G et D leur moitié haute, L et B leur moitié basse, v au milieu,
+ * w sa moitié basse. Traverses : h, m, b. Obliques : / et \\ d'un coin à l'autre, 1 et 2 les branches hautes du M et du Y,
+ * 3 et 4 les branches basses du W, r la jambe du R, q la queue du Q
+ */
+const GLYPH: Record<string, string> = {
+  A: 'gdhm', B: 'gDhmbB', C: 'ghb', D: 'gdhb', E: 'ghmb', F: 'ghm', G: 'ghbB-', H: 'gdm', I: 'v', J: 'dbL', K: 'g+r', L: 'gb', M: 'gd12', N: 'gd\\',
+  O: 'gdhb', P: 'gDhm', Q: 'gdhbq', R: 'gDhmr', S: 'GBhmb', T: 'hv', U: 'gdb', V: '78', W: 'gd34', X: '/\\', Y: '12w', Z: 'hb/',
+  0: 'gdhb/', 1: 'v', 2: 'DLhmb', 3: 'dhmb', 4: 'Gdm', 5: 'GBhmb', 6: 'gBhmb', 7: 'hd', 8: 'gdhmb', 9: 'Gdhmb',
+};
+/** Oblique d'une lettre : milieu en x et en y, longueur, inclinaison */
+const SLANT: Record<string, [number, number, number, number]> = {
+  '/': [0, 0.04, 0.085, -0.56], '\\': [0, 0.04, 0.085, 0.56], 1: [-0.0125, 0.06, 0.044, 0.56], 2: [0.0125, 0.06, 0.044, -0.56], 3: [-0.0125, 0.02, 0.044, -0.56],
+  4: [0.0125, 0.02, 0.044, 0.56], 7: [-0.0125, 0.04, 0.084, 0.3], 8: [0.0125, 0.04, 0.084, -0.3], r: [0.006, 0.019, 0.052, 0.82], '+': [0.006, 0.058, 0.052, -0.82],
+};
+/** Mot en lettres de 0,06 × 0,08 à l'échelle `s`, centré en x, posé à la hauteur y ; une couleur sur deux. En tubes de néon, ou peint (`glow` à faux) */
+export function neonWord(f: Fr, word: string, x: number, y: number, z: number, s: number, c1: number, c2: number, glow: Glow = 'neon') {
   [...word].forEach((l, i) => {
     const x0 = x + (i - (word.length - 1) / 2) * 0.09 * s, c = i % 2 ? c2 : c1;
-    const bar = (dx: number, dy: number, w: number, h: number) => f.box(w * s, h * s, 0.01 * s, x0 + dx * s, y + dy * s, z, c, 'neon');
+    const bar = (dx: number, dy: number, w: number, h: number) => f.box(w * s, h * s, 0.01 * s, x0 + dx * s, y + dy * s, z, c, glow);
     for (const k of GLYPH[l] ?? '') {
-      if (k === 'g' || k === 'd') bar(k === 'g' ? -0.025 : 0.025, 0, 0.01, 0.08);
+      const o = SLANT[k];
+      if (o) f.box(0.01 * s, o[2] * s, 0.01 * s, x0 + (o[0] + Math.sin(o[3]) * o[2] / 2) * s, y + (o[1] - Math.cos(o[3]) * o[2] / 2) * s, z, c, glow, o[3]);
+      else if (k === 'g' || k === 'd' || k === 'v') bar(k === 'g' ? -0.025 : k === 'd' ? 0.025 : 0, 0, 0.01, 0.08);
       else if (k === 'G' || k === 'D') bar(k === 'G' ? -0.025 : 0.025, 0.036, 0.01, 0.044);
-      else if (k === 'B') bar(0.025, 0, 0.01, 0.044);
-      else if (k === 'q') f.box(0.03 * s, 0.01 * s, 0.01 * s, x0 + 0.022 * s, y + 0.002 * s, z + 0.002, c, 'neon', -0.8);
+      else if (k === 'L' || k === 'B') bar(k === 'L' ? -0.025 : 0.025, 0, 0.01, 0.044);
+      else if (k === 'w') bar(0, 0, 0.01, 0.044);
+      else if (k === '-') bar(0.0125, 0.035, 0.025, 0.01);
+      else if (k === 'q') f.box(0.03 * s, 0.01 * s, 0.01 * s, x0 + 0.022 * s, y + 0.002 * s, z + 0.002, c, glow, -0.8);
       else bar(0, k === 'h' ? 0.07 : k === 'm' ? 0.035 : 0, 0.05, 0.01);
     }
   });

@@ -122,18 +122,18 @@ describe('les Mahina : les modèles', () => {
   });
 
   it('une sorte pas encore dessinée prend le modèle européen à la palette des Mahina, en cache à part', () => {
-    // le court de tennis de l'Industriel, qu'aucune vague ne dessine (il passe une fois recoloré). Pas un bâtiment façon
+    // le stade d'athlétisme de l'Industriel, qu'aucune vague ne dessine (il passe une fois recoloré). Pas un bâtiment façon
     // maquette : leurs ouvriers prennent la tenue mahina, qui n'a pas le même nombre de pièces
-    const eu = getModel('tennis', 3, opts);
+    const eu = getModel('stadium', 3, opts);
     setCiv('polynesiens');
-    const ma = getModel('tennis', 3, opts);
+    const ma = getModel('stadium', 3, opts);
     expect(ma).not.toBe(eu);
     expect(ma.body.attributes.position.count).toBe(eu.body.attributes.position.count);
     expect(colors(ma)).not.toEqual(colors(eu));
     // le turquoise européen des toits a disparu
     expect([...colors(ma)]).not.toContain(0x86c4b8);
     setCiv('europe');
-    expect(getModel('tennis', 3, opts)).toBe(eu);
+    expect(getModel('stadium', 3, opts)).toBe(eu);
   });
 
   it('chaque sorte à chaque âge se construit chez les Mahina ; les paires dessinées ont leur modèle propre, sous le budget', () => {
