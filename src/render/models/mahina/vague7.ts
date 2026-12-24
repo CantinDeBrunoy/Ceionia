@@ -7,7 +7,7 @@ import { TEAM_B, TEAM_BANNER, TEAM_FLAG } from '../../teamPaint';
 import { WALL_E, WALL_N, WALL_S, WALL_W, gateAlongX } from '../../hellBase';
 import { NODE_FLIP_X, NODE_FLIP_Z, TOWER_R, TOWER_SHIFT, WALK, rampartNode, type NodeKind } from '../../ramparts';
 import { Fr, K, LAMP, P0, P1, P2, P3, P4, P5, TARO, WATER, bush, carvedPost, cloth, cocos, dark, fareRoof, ironRoof, nacreShell, paepae, sand, shell, solarSail, stadium, stilts, tapa, torch, umu, vaa } from './kit';
-import { PA, kumara, palisade, terrace, whare } from './pa';
+import { PA, palisade, terrace, whare } from './pa';
 import { bike, breadfruit, car, coralGarden, dog, flowerBed, gourds, hen, kid, pig, rolledMats, shellLamp, stonePath, waterTank } from './vie';
 
 /**
@@ -599,31 +599,6 @@ function watchtower1(F: Fr) {
   for (const s of [-1, 1]) torch(F.sub(s * 0.26, 0, 0.26), 0, 0, 0.36);
   banner(F.sub(0, 1.08, 0), 0.28, 0.28, 0.5);
   stonePath(F, [[0, 0.5], [0.05, 0.42]], seed, P0.basaltL, 0.05);
-}
-
-/** Pā : la plate-forme de combat haute sur sa butte (pūwhara), son petit toit ouvert, sa palissade */
-function watchtower2(F: Fr) {
-  const seed = 7201, top = 0.44;
-  terrace(F, 0, 0, 0.526, 0.526, top, seed, false);
-  for (let k = 0; k < 3; k++) F.add(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 5).rotateZ(PI / 2), 0, top * (0.2 + k * 0.32), 0.3 + 0.03 - k * 0.03, P0.postD);
-  palisade(F.sub(0, top, 0), [[-0.24, 0.24], [-0.24, -0.24], [0.24, -0.24], [0.24, 0.24], [0.08, 0.24]], 0.2, 0.05, 5);
-  // les quatre hauts poteaux rouges, le plancher, le garde-corps, le petit toit de roseaux ouvert
-  for (const [x, z] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) {
-    F.cyl(0.02, 0.024, 1.05 - top + 0.12, 5, x, top, z, P1.carved);
-    for (let k = 0; k < 3; k++) F.cyl(0.026, 0.026, 0.012, 5, x, top + 0.12 + k * 0.16, z, k % 2 ? PA.red : P2.lashBlack);
-  }
-  for (const s of [-1, 1]) for (const t of [-1, 1]) pole(F, [s * 0.18, top, t * 0.18], [-s * 0.18, top + 0.5, t * 0.18], 0.008, P0.postD);
-  F.box(0.5, 0.03, 0.5, 0, 1.035, 0, PA.plank);
-  for (let i = 0; i < 6; i++) F.box(0.008, 0.032, 0.5, -0.21 + i * 0.084, 1.036, 0, PA.plankD);
-  for (const [x, z, r] of [[0, 0.24, 0], [0, -0.24, 0], [0.24, 0, PI / 2], [-0.24, 0, PI / 2]] as V3[]) { F.box(0.5, 0.012, 0.012, x, 1.17, z, P0.postD, r); F.box(0.5, 0.04, 0.008, x, 1.065, z, PA.red, r); }
-  whare(F.sub(0, 1.065, -0.05), 0, 0, { wd: 0.42, d: 0.36, h: 0.17, open: true, eyes: false });
-  // le guetteur et sa lance, le gong de bois, la trompe, la bannière ; au pied, la fosse à kūmara
-  guard(F, 0.06, 0.2, 0.2, cloth(2, 2), 0.32, 1.065);
-  F.box(0.14, 0.03, 0.03, -0.12, 1.12, 0.2, P1.carved);
-  F.add(new THREE.CylinderGeometry(0.012, 0.02, 0.2, 5).rotateZ(PI / 2), -0.1, 1.08, -0.18, P1.carvedD);
-  banner(F.sub(0, 1.065, 0), -0.22, 0.22, 0.4, PA.red);
-  kumara(F, 0.16, 0.36, 2, 1, seed);
-  F.box(0.12, 0.02, 0.08, -0.18, 0, 0.38, P0.basalt);
 }
 
 // ---------- La caserne ----------
@@ -1221,7 +1196,7 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
   terminal: { 3: (F, o) => terminal3(F, o.v % 3) },
   station: { 3: (F, o) => station3(F, o.v % 3), 4: (F, o) => station4(F, o.v % 3), 5: (F, o) => station5(F, o.v % 3) },
   maglev: { 5: (F, o) => maglev5(F, o.v % 3) },
-  watchtower: { 1: watchtower1, 2: watchtower2 },
+  watchtower: { 1: watchtower1 },
   barracks: { 1: barracks1, 2: barracks2 },
   wall: { 1: (F, o) => rampWall(F.p, 1, o.mask ?? 0), 2: (F, o) => rampWall(F.p, 2, o.mask ?? 0) },
   gate: { 1: (F, o) => rampGate(F.p, 1, o.mask ?? 0), 2: (F, o) => rampGate(F.p, 2, o.mask ?? 0) },

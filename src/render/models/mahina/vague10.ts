@@ -444,41 +444,6 @@ export function rampGate(p: Parts, mask: number, age = 3) {
   for (const g of sub.glow) p.glow.push(g.rotateY(-PI / 2));
 }
 
-/** Tour de garde : tour carrée de chaux sur basalte, plate-forme qui déborde (WALK : 1,18), toit de tôle arrondi, cloche */
-function watchtower3(F: Fr) {
-  const seed = 10301, top = WALK[3].tower[1];
-  F.box(0.96, 0.012, 0.96, 0, 0, 0, P1.coralD);
-  F.box(0.56, 0.1, 0.56, 0, 0, 0, P0.basalt);
-  F.box(0.5, top - 0.13, 0.5, 0, 0.1, 0, P3.lime);
-  for (const y of [0.42, 0.8]) F.box(0.51, 0.018, 0.51, 0, y, 0, P3.limeD);
-  for (let i = 0; i < 6; i++) F.box(0.08, 0.05, 0.004, -0.15 + (i % 3) * 0.15, 0.2 + Math.floor(i / 3) * 0.4 + hash2(i, 1, seed) * 0.1, 0.252, P3.limeD);
-  for (const [y, a] of [[0.5, 0], [0.5, PI / 2], [0.88, 0], [0.88, -PI / 2]] as [number, number][]) { const G = F.sub(0, 0, 0, a); win(G, 0, y, 0.252, P3.paintGreen, 0.06, 0.12); }
-  F.box(0.12, 0.24, 0.016, 0, 0.1, 0.254, P1.carvedD);
-  F.box(0.16, 0.02, 0.02, 0, 0.34, 0.256, PA.red);
-  tapa(F, 0, top - 0.09, 0.254, 0.48, 0.032);
-  for (const s of [-1, 1]) carvedPost(F, s * 0.14, 0.34, 0.36, 0.016);
-  // la plate-forme, ses consoles, le garde-corps de fer, le toit de tôle sur poteaux, la cloche
-  F.box(0.64, 0.03, 0.64, 0, top - 0.03, 0, P0.post);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) pole(F, [s * 0.24, top - 0.2, t * 0.24], [s * 0.31, top - 0.03, t * 0.31], 0.012, P0.postD);
-  F.add(new THREE.TorusGeometry(0.42, 0.005, 3, 4).rotateX(PI / 2).rotateY(PI / 4), 0, top + 0.09, 0, P2.lashBlack);
-  for (let i = 0; i < 16; i++) { const a = Math.floor(i / 4) * (PI / 2), u = -0.24 + (i % 4) * 0.16; F.box(0.006, 0.09, 0.006, Math.cos(a) * u - Math.sin(a) * 0.3, top, Math.sin(a) * u + Math.cos(a) * 0.3, P2.lashBlack); }
-  for (const [x, z] of [[-0.26, -0.26], [0.26, -0.26], [-0.26, 0.26], [0.26, 0.26]]) carvedPost(F.sub(0, top, 0), x, z, 0.3, 0.012, false);
-  ironRoof(F.sub(0, top + 0.3, 0), 0.1, 0.38, 0.26, P3.paintRust);
-  F.cyl(0.004, 0.006, 0.12, 4, 0, top + 0.56, 0, P2.lashBlack); F.sphere(0.014, 0, top + 0.68, 0, OIL);
-  F.box(0.2, 0.012, 0.012, 0, top + 0.26, -0.1, P0.postD);
-  F.add(new THREE.CylinderGeometry(0.02, 0.04, 0.06, 7), 0, top + 0.21, -0.1, OIL);
-  F.fig(0.08, 0.14, P3.paintBlue, 0.3, false, 'idle', top);
-  flag(F.sub(0, top, 0), -0.26, 0.26, 0.5);
-  // au pied : le râtelier, les caisses de munitions, la guérite, le réverbère, le cocotier
-  for (let k = 0; k < 4; k++) F.box(0.008, 0.24, 0.008, 0.33 + k * 0.03, 0, -0.1, P2.lashBlack);
-  F.box(0.14, 0.012, 0.02, 0.37, 0.18, -0.1, P0.post);
-  crate(F, 0.36, 0.1, 0.06, 0.3); crate(F, 0.4, 0.17, 0.05, -0.2, P3.paintGreen);
-  gasLamp(F, -0.36, 0.36, 0.3);
-  palm(F, -0.4, -0.36, 0.62);
-  stonePath(F, [[0, 0.46], [0.02, 0.32]], seed, P1.coral, 0.05);
-  F.fig(-0.2, 0.38, cloth(3, 2), 2.4);
-}
-
 // ---------- L'Industriel, les petits (1 × 1) ----------
 
 /** Taverne : le fale ouvert du kava sous son grand toit de palmes, la cuisine de chaux et sa cheminée, les lanternes */
@@ -2087,32 +2052,6 @@ function gate5(G: Fr, S: Sway) {
   for (const x of [-0.18, 0, 0.18]) G.box(0.006, 0.007, 0.5, x, 0, 0.06, P5.neon2, 0, true);
 }
 
-/** Tour de guet du Futuriste : un fût effilé de nacre tressée à lamelles dressées sur son embase (la sentinelle de WALK s'y tient), la nacelle-lentille au sommet, la voile en pince de crabe, l'anneau d'étoiles */
-function watchtower5(F: Fr) {
-  const seed = 10701, Y = WALK[5].tower[1];
-  F.box(0.96, 0.012, 0.96, 0, 0, 0, P1.coralD);
-  F.box(0.62, Y - 0.012, 0.62, 0, 0.012, 0, P0.basalt);
-  F.box(0.64, 0.01, 0.64, 0, Y - 0.01, 0, P5.shellD);
-  // le fût effilé, ses lamelles dressées, ses bandes de verre perle, la porte de lumière
-  F.cyl(0.12, 0.18, 1.0, 10, 0, Y, 0, P5.weave);
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * PI * 2 + PI / 8; pole(F, [Math.sin(a) * 0.184, Y, Math.cos(a) * 0.184], [Math.sin(a) * 0.124, Y + 1.0, Math.cos(a) * 0.124], 0.009, k % 2 ? P5.shell : P5.shellD); }
-  for (const y of [0.42, 0.78]) { const r = 0.18 - (y / 1.0) * 0.06 + 0.004; F.cyl(r, r, 0.04, 10, 0, Y + y, 0, P5.pearlGlass, true); }
-  F.box(0.08, 0.2, 0.02, 0, Y, 0.172, P5.neon2, 0, true);
-  // la nacelle-lentille, son garde-corps de néon, le guetteur, la voile, l'anneau d'étoiles, le feu
-  nacreShell(F, 0, Y + 1.0, 0, 0, 0.22, 0.14, P5.shell);
-  F.add(new THREE.TorusGeometry(0.17, 0.005, 3, 12).rotateX(PI / 2), 0, Y + 1.2, 0, P5.neon, 0, 'neon');
-  F.fig(0.06, 0.08, P1.nightBlue, 0.6, false, 'idle', Y + 1.12);
-  bigSail(F, -0.04, Y + 1.12, -0.04, 0.6, 0.38, 0.7);
-  starRing(F, 0, Y + 1.15, 0, 0.2, 0.006);
-  F.sphere(0.022, 0, Y + 1.2, -0.12, P5.neon2, 1, true);
-  // au pied : les lanternes, le drone de guet, les coraux, le cocotier, le drapeau
-  for (const [x, z] of [[-0.42, 0.42], [0.42, -0.42]]) shellLamp(F, x, z, 0.3);
-  F.box(0.07, 0.02, 0.07, -0.22, Y + 0.0, -0.22, P1.nightBlue); for (const s of [-1, 1]) F.box(0.12, 0.003, 0.012, -0.22, Y + 0.022, -0.22, P5.shellD, (s * PI) / 4);
-  coralGarden(F, 0.4, 0.4, 0.07, seed, 5);
-  palm(F, -0.42, -0.4, 0.56);
-  flag(F.sub(0, Y, 0), -0.26, 0.26, 0.5, P5.shellD);
-}
-
 RAMP[3] = { arm: arm3, node: node3, gate: gate3, jamb: P3.limeD, lintel: P3.paintGreen, deck: P0.post, rail: P3.lime, glow: false };
 RAMP[5] = { arm: arm5, node: node5, gate: gate5, jamb: P5.shellD, lintel: P5.neon, deck: P5.shellD, rail: P5.neon, glow: 'neon' };
 
@@ -2137,7 +2076,6 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
   acropolis: { 3: (F, o) => acropolis(F, 3, o), 4: (F, o) => acropolis(F, 4, o), 5: (F, o) => acropolis(F, 5, o) },
   triumph: { 4: (F, o) => triumph(F, 4, o), 5: (F, o) => triumph(F, 5, o) },
   terminal: { 4: (F, o) => terminal(F, 4, o), 5: (F, o) => terminal5(F, o.v % 3) },
-  watchtower: { 3: watchtower3, 5: watchtower5 },
   wall: { 3: (F, o) => rampWall(F.p, o.mask ?? 0), 5: (F, o) => rampWall(F.p, o.mask ?? 0, 5) },
   gate: { 3: (F, o) => rampGate(F.p, o.mask ?? 0), 5: (F, o) => rampGate(F.p, o.mask ?? 0, 5) },
   alpine: { 3: (F, o) => alpine3(F, o.v % 3) },
@@ -2147,7 +2085,7 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
 
 /** La taille pour laquelle chaque sorte est dessinée (une ancienne restée plus petite garde le modèle commun recoloré) */
 const SIZE: Partial<Record<KindId, number>> = {
-  tavern: 1, barber: 1, lab: 1, watchtower: 1, wall: 1, gate: 1, fountain: 1,
+  tavern: 1, barber: 1, lab: 1, wall: 1, gate: 1, fountain: 1,
   police: 2, fire: 2, stable: 2, barracks: 2, tradepost: 2, pen: 2, baths: 2, cemetery: 2, theater: 2, senate: 2, embassy: 2,
   acropolis: 3, triumph: 2, terminal: 3, alpine: 2, statue: 1, watertower: 1,
 };
