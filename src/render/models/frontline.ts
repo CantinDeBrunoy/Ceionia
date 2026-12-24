@@ -6,7 +6,8 @@ import { hash2 } from '../../core/rng';
 /**
  * La tête de pont sur l'île rivale (campagne de guerre du nouveau monde) : nos bâtiments, à nos couleurs, au style de notre
  * village à l'âge donné. Infirmerie de campagne et forge du front, le fort (3 × 3, le bâtiment phare), la batterie côtière,
- * puis la ville de garnison : caserne, hôpital militaire, foyer du soldat, maisons des sous-officiers, héliport, station radar.
+ * puis la ville de garnison : hôpital militaire, foyer du soldat, maisons des sous-officiers, héliport, station radar (la
+ * caserne, façon maquette, est dans `garrison.ts`).
  * Même plan partout : origine au centre de l'emprise, 1 = une case, porte vers +z, sol à y = 0,012 (le moteur descend le
  * modèle d'autant, `sink(0.012)`) ; pas de dalle pleine, le vrai sol se voit entre les détails. Drapeaux, écus, brassards et
  * liserés au blason du joueur (sentinelles de `teamPaint.ts`). Les aides du moteur (pièces qui se balancent ou tournent, fumée,
@@ -33,7 +34,7 @@ const lt = (c: number, k: number) => new THREE.Color(c).lerp(new THREE.Color(0xf
 const IRON = 0x3c4046, STEEL = 0x474d55, GUN = 0x2f3338, OLIVE = 0x5a6444, OLIVE_D = 0x3c4630, KHAKI = 0xb8a878, CANVAS = 0xe6dcc4;
 const WHITE = 0xf2f0ea, REDX = 0xc8302c, GLASS = 0xa8d4ec, WARM = 0xffe2a0, FLAME = 0xff9a3a, GOLD = 0xe8c66a, SKIN = 0xe8b894;
 const WOOD = 0xb08968, DWOOD = 0x7a6355, LEAF = 0x6fa85a, LEAF_D = 0x4f8a4e, CONC = 0xb8b8b2, CONC_D = 0x8e9196, CONC_L = 0xd0d0ca;
-const BRICK = 0xa8502e, BRICK_D = 0x8a3e24, TIN = 0x7c858c, ASPH = 0x5d6168;
+const BRICK = 0xa8502e, BRICK_D = 0x8a3e24, TIN = 0x7c858c;
 const FWALL = 0xe4ebf1, FDARK = 0x4a5664, NEON = 0x5ae0ff, NEON_G = 0x5aff9a, FGLASS = 0x8fd4f4;
 const GREY_LEGS = 0x4a4a40;
 
@@ -1456,10 +1457,6 @@ export function coastBattery(p: Parts, age: number, kit: FrontKit) {
   else batteryFuture(f, kit);
 }
 
-/* ------------------------------------------------------------------------------------------------------------------ */
-/* CASERNE DE LA GARNISON (2 × 2)                                                                                      */
-/* ------------------------------------------------------------------------------------------------------------------ */
-
 /** Guérite rayée à nos couleurs : caisson, toit, lucarne, rayures */
 function sentry(f: Fr, u: number, v: number, ry: number, fut = false) {
   const g = f.sub(u, v, ry);
@@ -1467,93 +1464,6 @@ function sentry(f: Fr, u: number, v: number, ry: number, fut = false) {
   for (let i = 0; i < 3; i++) g.box(0.104, 0.03, 0.104, 0, 0.02 + i * 0.06, 0, fut ? NEON : TEAM_A, fut ? 'neon' : false);
   g.pyramid(0.14, 0.06, 0.14, 0, 0.2, 0, fut ? FDARK : 0x5d6168);
   g.box(0.06, 0.12, 0.004, 0, 0.03, 0.052, 0x2a2e32); g.box(0.05, 0.03, 0.004, 0, 0.15, 0.052, GLASS, true);
-}
-
-/** Moderne : le bâtiment de béton à deux niveaux, la cour d'exercice, la section en rang devant le sergent, le mât */
-function barracksModernG(f: Fr, kit: FrontKit) {
-  const W = 1.5, D = 0.46, h = 0.44, frame = 0x5d6168;
-  // le bâtiment : socle, béton à joints, bandeaux, deux rangs de fenêtres, entrée sous marquise, perron, toit-terrasse
-  const b = f.sub(0, -0.62);
-  b.box(W + 0.04, 0.03, D + 0.04, 0, 0, 0, CONC_D); b.box(W, h, D, 0, 0.03, 0, 0xc8c4b8);
-  for (let i = 1; i < 10; i++) b.box(0.006, h, D + 0.006, -W / 2 + (i * W) / 10, 0.03, 0, 0xb4b0a4);
-  b.box(W + 0.02, 0.016, D + 0.02, 0, 0.24, 0, CONC_L); b.box(W + 0.04, 0.03, D + 0.04, 0, h + 0.03, 0, CONC_L);
-  const us = [-0.62, -0.46, -0.3, -0.14, 0.14, 0.3, 0.46, 0.62];
-  winRow(b, us, 0.09, D / 2 + 0.004, 0.09, 0.1, frame, GLASS, 101); winRow(b, us, 0.3, D / 2 + 0.004, 0.09, 0.1, frame, GLASS, 102);
-  winRow(b, [0, ...us.filter((u) => Math.abs(u) > 0.2)], 0.3, D / 2 + 0.004, 0.09, 0.1, frame, GLASS, 103, false);
-  door(b, 0, D / 2 + 0.006, 0.14, 0.18, 0x3a4a5a, frame, 0.03, false);
-  b.tilt(0.3, 0.014, 0.14, 0, 0.23, D / 2 + 0.07, CONC_L, 0.06); for (const s of [-1, 1]) b.box(0.014, 0.2, 0.014, s * 0.13, 0.03, D / 2 + 0.13, frame);
-  for (let k = 0; k < 2; k++) b.box(0.34 - k * 0.06, 0.015, 0.06, 0, k * 0.015, D / 2 + 0.03 + k * 0.03, CONC_D);
-  b.box(0.2, 0.04, 0.008, 0, 0.255, D / 2 + 0.006, OLIVE_D); b.box(0.05, 0.034, 0.004, -0.06, 0.258, D / 2 + 0.011, TEAM_EMBLEM); for (let i = 0; i < 3; i++) b.box(0.02, 0.016, 0.004, 0.0 + i * 0.03, 0.265, D / 2 + 0.011, 0xfff1c9, true);
-  for (const u of [-W / 2 + 0.02, W / 2 - 0.02]) b.box(0.012, h, 0.012, u, 0.03, D / 2 + 0.008, 0x6a6e72);
-  const wt = b.sub(0.5, -0.06, 0, h + 0.06);
-  for (const [a, c] of [[-0.05, -0.05], [0.05, -0.05], [-0.05, 0.05], [0.05, 0.05]]) wt.box(0.01, 0.1, 0.01, a, 0, c, STEEL);
-  wt.cyl(0.08, 0.08, 0.1, 10, 0, 0.1, 0, 0xd8d8d0); wt.cone(0.085, 0.04, 10, 0, 0.2, 0, 0x8a8f96);
-  b.cyl(0.006, 0.008, 0.3, 4, -0.5, h + 0.06, -0.08, STEEL); b.ball(0.01, -0.5, h + 0.37, -0.08, 0xff4a4a, true);
-  for (const u of [-0.2, 0.1]) { b.box(0.1, 0.06, 0.08, u, h + 0.06, 0.02, 0xd8d8d0); b.cyl(0.025, 0.025, 0.008, 8, u, h + 0.12, 0.02, 0x3c4048); }
-  // la cour d'exercice : bitume en dalles, lignes blanches, la section en deux rangs face au sergent
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) f.box(0.27, 0.005, 0.2, -0.56 + i * 0.28, 0, -0.18 + j * 0.21, dk(ASPH, 0.92 + 0.12 * H(i * 3 + j, 104)));
-  for (const v of [-0.08, 0.4]) f.box(1.1, 0.003, 0.012, 0, 0.005, v, 0xe8e8e0);
-  for (let i = 0; i < 4; i++) f.box(0.012, 0.003, 0.08, -0.36 + i * 0.24, 0.005, 0.16, 0xe8e8e0);
-  for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) trooper(f, -0.27 + i * 0.18, 0.24 + r * 0.13, PI, OLIVE, OLIVE_D, { legs: OLIVE_D, rifle: true });
-  trooper(f, 0.0, 0.0, 0, OLIVE, team(TEAM_A, 0.8), { legs: OLIVE_D, band: true });
-  // le mât et son massif, la guérite, la barrière, la jeep, le parcours (pneus, barre fixe), bancs et réverbères
-  const fm = f.sub(-0.76, 0.12);
-  fm.cyl(0.09, 0.1, 0.03, 8, 0, 0, 0, CONC_D); for (let i = 0; i < 6; i++) fm.sphere(0.022, Math.sin(i) * 0.065, 0.035, Math.cos(i) * 0.065, [0xd84a5a, 0xf2d25a, 0xe8e4f0][i % 3]);
-  mast(fm, kit, 0, 0, 0.86, 0.26, 0.15);
-  sentry(f, 0.82, 0.82, -PI / 2);
-  f.box(0.03, 0.08, 0.03, 0.62, 0, 0.9, STEEL); for (let i = 0; i < 5; i++) f.box(0.06, 0.012, 0.012, 0.56 - i * 0.06, 0.07, 0.9, i % 2 ? REDX : WHITE);
-  jeep(f, 0.7, 0.4, -0.3);
-  for (let i = 0; i < 4; i++) f.cyl(0.035, 0.035, 0.024, 10, -0.5 + i * 0.08, 0, 0.72 + (i % 2) * 0.04, 0x24262a);
-  for (const s of [-1, 1]) f.box(0.012, 0.2, 0.012, -0.05 + s * 0.08, 0, 0.78, STEEL); f.box(0.17, 0.008, 0.008, -0.05, 0.2, 0.78, STEEL);
-  folk(f, kit, 0.08, 0.82, 0.6, OLIVE, OLIVE_D, false, 'run'); folk(f, kit, -0.25, 0.86, 1.4, OLIVE, OLIVE_D, false, 'run');
-  for (const u of [-0.42, 0.42]) { f.box(0.16, 0.012, 0.05, u, 0.04, -0.3, WOOD); f.box(0.16, 0.04, 0.01, u, 0.05, -0.322, WOOD); for (const d of [-0.06, 0.06]) f.box(0.01, 0.04, 0.044, u + d, 0, -0.3, STEEL); }
-  lamp(f, -0.6, 0.55, 4, 0.34, 0); lamp(f, 0.6, -0.3, 4, 0.34, PI);
-  tree(f, -0.9, 0.5, 1.0); tree(f, -0.9, 0.9, 0.8, 0x5f9a50); tree(f, 0.9, -0.1, 0.9); bush(f, 0.35, 0.9, 0.045); bush(f, -0.92, -0.2, 0.045);
-  tufts(f, 14, 431, 0.95, [[-0.8, -0.9, 0.8, -0.34], [-0.7, -0.3, 0.75, 0.5], [0.45, 0.2, 0.95, 0.95], [-0.62, 0.6, 0.1, 0.95]]);
-}
-
-/** Futuriste : la caserne de composite à baies lumineuses, la cour à hologramme d'exercice, la section en armure blanche */
-function barracksFutureG(f: Fr, kit: FrontKit) {
-  const W = 1.5, D = 0.46, h = 0.44;
-  const b = f.sub(0, -0.62);
-  b.box(W + 0.06, 0.04, D + 0.06, 0, 0, 0, FDARK); b.box(W, h, D, 0, 0.04, 0, FWALL);
-  for (const s of [-1, 1]) b.cyl(D / 2, D / 2, h, 12, s * W / 2, 0.04, 0, FWALL);
-  for (const y of [0.1, 0.28]) { b.box(W - 0.1, 0.1, 0.008, 0, y, D / 2 + 0.002, FGLASS, 'neon'); for (let i = 0; i < 9; i++) b.box(0.01, 0.1, 0.012, -W / 2 + 0.05 + (i * (W - 0.1)) / 8, y, D / 2 + 0.004, FDARK); }
-  for (const y of [0.24, h + 0.02]) b.box(W, 0.01, 0.008, 0, y, D / 2 + 0.004, NEON, 'neon');
-  b.box(0.2, 0.2, 0.012, 0, 0.04, D / 2 + 0.006, 0x1a2a3a); b.box(0.004, 0.2, 0.016, 0, 0.04, D / 2 + 0.008, NEON, 'neon');
-  b.box(0.3, 0.1, 0.012, 0, 0.3, D / 2 + 0.01, FDARK); b.box(0.08, 0.07, 0.004, -0.08, 0.315, D / 2 + 0.017, TEAM_EMBLEM); b.box(0.12, 0.012, 0.004, 0.06, 0.34, D / 2 + 0.017, NEON, 'neon');
-  b.box(W - 0.1, 0.04, D - 0.08, 0, h + 0.04, 0, 0xd8e2ea);
-  for (const u of [-0.45, -0.15, 0.15]) { b.add(new THREE.BoxGeometry(0.24, 0.008, 0.16).rotateX(-0.3), u, h + 0.1, -0.02, 0x2a4a8a); b.add(new THREE.BoxGeometry(0.24, 0.004, 0.008).rotateX(-0.3), u, h + 0.106, -0.02, NEON, 'neon'); }
-  b.cyl(0.01, 0.014, 0.3, 6, 0.5, h + 0.08, -0.04, FDARK); b.ball(0.018, 0.5, h + 0.4, -0.04, 0xff4a4a, 'neon');
-  // la cour : carreaux clairs, bornes lumineuses, cercle de lumière, hologramme du plan de bataille
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) f.box(0.27, 0.005, 0.2, -0.56 + i * 0.28, 0, -0.18 + j * 0.21, dk(0xc8d4dc, 0.9 + 0.12 * H(i * 3 + j, 105)));
-  f.add(new THREE.TorusGeometry(0.22, 0.008, 3, 20).rotateX(PI / 2), 0.0, 0.008, 0.3, NEON, 'neon');
-  f.cyl(0.04, 0.05, 0.03, 8, 0.0, 0, 0.0, FDARK); f.box(0.24, 0.14, 0.004, 0.0, 0.08, 0.0, 0x7ac8f0, 'neon'); for (let i = 0; i < 3; i++) f.box(0.05, 0.03, 0.006, -0.06 + i * 0.06, 0.12 + 0.02 * (i % 2), 0.002, i === 1 ? 0xff6a6a : NEON, 'neon');
-  for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) trooper(f, -0.27 + i * 0.18, 0.26 + r * 0.13, PI, FWALL, team(TEAM_A, 0.9), { legs: 0x9aa8b8, rifle: true });
-  trooper(f, 0.16, 0.06, 0.6, FWALL, TEAM_A, { legs: 0x9aa8b8 });
-  // le mât, la guérite, le transport flottant, les robots, les bancs, les arbres
-  mast(f, kit, -0.76, 0.12, 0.86, 0.26, 0.15, FWALL, NEON);
-  f.cyl(0.08, 0.09, 0.03, 10, -0.76, 0, 0.12, FDARK); f.add(new THREE.TorusGeometry(0.085, 0.004, 3, 12).rotateX(PI / 2), -0.76, 0.032, 0.12, NEON, 'neon');
-  sentry(f, 0.82, 0.82, -PI / 2, true);
-  const hv = kit.sway(f.w(0.62, 0.1, 0.42), [1, 0, 0], 0.025, 0.4), q = new Fr(hv, 0, 0, -0.3, 0);
-  q.box(0.14, 0.05, 0.26, 0, -0.025, 0, FWALL); q.add(new THREE.SphereGeometry(0.05, 8, 4).scale(1.2, 0.5, 1.3), 0, 0.02, 0.05, FGLASS, 'neon'); q.box(0.144, 0.008, 0.2, 0, -0.03, -0.02, NEON, 'neon');
-  for (const s of [-1, 1]) { q.cyl(0.03, 0.03, 0.01, 8, s * 0.07, -0.04, 0.08, NEON, 'neon'); q.cyl(0.03, 0.03, 0.01, 8, s * 0.07, -0.04, -0.08, NEON, 'neon'); q.box(0.003, 0.03, 0.04, s * 0.072, -0.02, -0.06, TEAM_EMBLEM); }
-  robot(f, -0.5, 0.7, 0.5); robot(f, 0.4, 0.75, -0.6, FWALL, 0xff5a5a);
-  folk(f, kit, 0.08, 0.82, 0.6, FWALL, team(TEAM_A, 0.9), false, 'run'); folk(f, kit, -0.25, 0.86, 1.4, FWALL, team(TEAM_A, 0.9), false, 'run');
-  for (const u of [-0.42, 0.42]) { f.box(0.16, 0.012, 0.05, u, 0.04, -0.3, FWALL); f.box(0.12, 0.04, 0.04, u, 0, -0.3, FDARK); f.box(0.162, 0.004, 0.052, u, 0.036, -0.3, NEON, 'neon'); }
-  lamp(f, -0.6, 0.55, 5, 0.36); lamp(f, 0.6, -0.3, 5, 0.36);
-  tree(f, -0.9, 0.5, 1.0, 0x5ab87a); tree(f, -0.9, 0.9, 0.8, 0x5ab87a); tree(f, 0.9, -0.1, 0.9, 0x5ab87a); bush(f, 0.3, 0.92, 0.045, 0x5ac88a);
-  // seconde passe : les haies d'exercice lumineuses, le portique d'armes à énergie
-  for (let i = 0; i < 3; i++) { const u = -0.35 + i * 0.18; for (const s of [-1, 1]) f.box(0.012, 0.08, 0.012, u + s * 0.06, 0, 0.62, FDARK); f.box(0.12, 0.008, 0.008, u, 0.07, 0.62, NEON, 'neon'); }
-  for (let i = 0; i < 5; i++) { f.box(0.012, 0.22, 0.014, 0.62 + i * 0.05, 0.02, -0.3, FDARK); f.box(0.008, 0.2, 0.01, 0.62 + i * 0.05, 0.03, -0.298, NEON, 'neon'); } f.box(0.28, 0.012, 0.03, 0.72, 0.1, -0.3, FDARK);
-  tufts(f, 12, 441, 0.95, [[-0.8, -0.9, 0.8, -0.34], [-0.7, -0.3, 0.75, 0.55], [0.45, 0.2, 0.95, 0.95], [-0.62, 0.6, 0.1, 0.95]], false);
-}
-
-/** La caserne en dur de la ville de garnison (2 × 2), moderne (4) ou futuriste (5) */
-export function garrisonBarracks(p: Parts, age: number, kit: FrontKit) {
-  const f = new Fr(p, 0, 0);
-  if (age <= 4) barracksModernG(f, kit);
-  else barracksFutureG(f, kit);
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */

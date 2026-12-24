@@ -35,7 +35,6 @@ const MODELS: [string, number, number[], (age: number) => (p: Parts, kit: FrontK
   ['fort', 6, [3, 4, 5], (a) => (p, k) => front.fortModel(p, a, k)],
   ['fort ancien', 3, [3, 4, 5], (a) => (p, k) => front.fortModel(p, a, k, 3)],
   ['batterie', 2, [3, 4, 5], (a) => (p, k) => front.coastBattery(p, a, k)],
-  ['caserne', 2, [4, 5], (a) => (p, k) => front.garrisonBarracks(p, a, k)],
   ['hôpital', 2, [4, 5], (a) => (p, k) => front.milHospital(p, a, k)],
   ['foyer', 2, [4, 5], (a) => (p, k) => front.soldierClub(p, a, k)],
   ...[0, 1, 2, 3, 4, 5].map((v) => [`maison ${v}`, 1, [4, 5], (a: number) => (p: Parts, k: FrontKit) => front.garrisonHouse(p, a, v, k)] as [string, number, number[], (age: number) => (p: Parts, kit: FrontKit) => void]),
