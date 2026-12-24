@@ -60,6 +60,7 @@ import { vfarmModel } from './vfarm';
 // façon maquette, lots 6c et 7 : fusion, arcologie, eau
 import { wellModel } from './well';
 import { watertowerModel } from './watertower';
+import { fusionModel } from './fusion';
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
 import { airportModel } from './airport';
@@ -8228,44 +8229,6 @@ function arcology(p: Parts, v: number) {
   for (const [x, z, c, r] of [[1.25, 1.2, 0x9fe8f0, 0.4], [-1.2, 1.25, 0xd8c8f4, 2.3], [0.3, 1.38, 0xf4f6f8, -0.3], [-0.4, 1.36, 0xa8f0d0, 1.2]] as number[][]) figure(p, x, z, c, r);
 }
 
-/**
- * Centrale à fusion (3 × 3) : le tokamak dans sa halle ouverte, l'enceinte en anneau percée de hublots où brille le plasma,
- * les bobines aimantées qui l'enserrent ; deux tours de refroidissement qui fument, le poste de commande, les pylônes
- */
-function fusion(p: Parts) {
-  p.box(2.92, 0.012, 2.92, 0, 0, 0, 0xc8ccd0);
-  const tx = -0.35, tz = -0.2, R = 0.62;
-  // la halle : socle, colonnes, toit en anneau
-  p.cyl(1.0, 1.04, 0.12, 20, tx, 0.012, tz, F.pearl);
-  for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; p.cyl(0.03, 0.03, 0.78, 6, tx + Math.cos(a) * 0.96, 0.13, tz + Math.sin(a) * 0.96, F.white); }
-  p.add(new THREE.TorusGeometry(0.96, 0.07, 4, 24).rotateX(Math.PI / 2).scale(1, 0.6, 1), tx, 0.92, tz, F.white);
-  neonRing(p, 0.96, 0.88, tx, tz, F.pink, 0.008);
-  // l'enceinte en anneau, par tronçons, le plasma qui brille entre eux ; les bobines
-  const ty = 0.42;
-  p.add(new THREE.TorusGeometry(R, 0.07, 8, 40).rotateX(Math.PI / 2), tx, ty, tz, F.pink, 0, 'neon');
-  for (let k = 0; k < 8; k++) {
-    const a = (k / 8) * Math.PI * 2;
-    p.add(new THREE.TorusGeometry(R, 0.15, 8, 6, (Math.PI * 2) / 8 * 0.72).rotateX(Math.PI / 2), tx, ty, tz, 0xd8dce2, -a);
-    const b = a + (Math.PI * 2) / 8 * 0.86;
-    p.add(new THREE.TorusGeometry(0.2, 0.03, 4, 12), tx + Math.cos(b) * R, ty, tz + Math.sin(b) * R, 0x3a6ab8, -b);
-  }
-  p.cyl(0.24, 0.3, 0.5, 12, tx, 0.13, tz, F.steel); p.cyl(0.12, 0.12, 0.08, 10, tx, 0.63, tz, F.dark);
-  // tours de refroidissement et leur vapeur
-  for (const [x, z] of [[1.05, -0.85], [1.05, 0.05]]) {
-    p.cyl(0.22, 0.3, 0.9, 14, x, 0.012, z, 0xe8eaec);
-    p.cyl(0.235, 0.22, 0.12, 14, x, 0.91, z, 0xd8dce0);
-    p.cyl(0.302, 0.302, 0.03, 14, x, 0.1, z, 0xc4c8cc);
-    smoke(x, 1.05, z, 0);
-  }
-  // poste de commande, transformateurs, pylônes et lignes
-  p.box(0.8, 0.3, 0.36, -0.3, 0.012, 1.05, F.white); p.box(0.76, 0.12, 0.364, -0.3, 0.12, 1.05, F.glass, 0, true);
-  p.box(0.82, 0.03, 0.38, -0.3, 0.31, 1.05, F.pearl); holoSign(-0.3, 0.42, 1.05, 1, F.pink);
-  for (let k = 0; k < 3; k++) { p.box(0.14, 0.14, 0.12, 0.55 + k * 0.2, 0.012, 1.05, 0x8a929c); for (let j = 0; j < 3; j++) p.cyl(0.008, 0.008, 0.06, 5, 0.51 + k * 0.2 + j * 0.04, 0.15, 1.05, 0xd8c8a8); }
-  for (const z of [0.55, 1.25]) { p.box(0.03, 0.9, 0.03, 1.35, 0.012, z, F.steel); p.box(0.3, 0.02, 0.02, 1.35, 0.85, z, F.steel); }
-  for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.004, 0.004, 0.7, 3).rotateX(Math.PI / 2), 1.35 + s * 0.14, 0.84, 0.9, 0x3c3c40);
-  for (const [x, z, c, r] of [[0.2, 1.35, 0xf4f6f8, 0.5], [-0.7, 1.35, 0x9fe8f0, -0.4]] as number[][]) figure(p, x, z, c, r);
-}
-
 /** Où se dresse la fusée sur le pas de tir du cosmodrome (repère du modèle) : la scène de lancement l'y pose */
 export const SPACEPAD: [number, number, number] = [-0.85, 0.13, -0.75];
 
@@ -8741,7 +8704,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     // façon maquette, lot 6b : place et monuments
     case 'gather': if (size >= 3) gatherPlaza(p, 5, o); else futureGather(p, o); return true;
     // façon maquette, lots 6c et 7 : fusion, arcologie, eau
-    case 'fusion': fusion(p); return true;
+    case 'fusion': fusionModel(p, MAQUETTE_KIT, o.v); return true;
     case 'arcology': arcology(p, o.v); return true;
     case 'well': wellModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'watertower': watertowerModel(p, 5, MAQUETTE_KIT, o.v); return true;
@@ -9721,7 +9684,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'triumph': triumph(p, Math.max(2, age)); break;
     case 'gather': if (size >= 3) gatherPlaza(p, age, o); else gather(p, age, o); break;
     // façon maquette, lots 6c et 7 : fusion, arcologie, eau
-    case 'fusion': fusion(p); break;
+    case 'fusion': fusionModel(p, MAQUETTE_KIT, o.v); break;
     case 'arcology': arcology(p, o.v); break;
     case 'well': wellModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'watertower': watertowerModel(p, age, MAQUETTE_KIT, o.v); break;

@@ -35,7 +35,7 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   // lot 6a : temple, ambassade, manoir
   // lot 6b : place et monuments
   // lots 6c et 7 : fusion, arcologie, eau
-  ['well', [0, 1, 2, 3, 4, 5], 1, 3000], ['watertower', [3, 4, 5], 1],
+  ['well', [0, 1, 2, 3, 4, 5], 1, 3000], ['watertower', [3, 4, 5], 1], ['fusion', [5], 3, 9500],
   // ports
   ['harbor', [1, 2, 3, 4, 5], 3, 9500, 1.4], ['pier', [1, 2, 3, 4, 5], 1, 6500, 0.35]];
 
