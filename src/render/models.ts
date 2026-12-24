@@ -88,6 +88,9 @@ import { allyBarracksModel } from './allybarracks';
 import { allyShipyardModel } from './allyshipyard';
 import { allyHospitalModel } from './allyhospital';
 // façon maquette, lot 9b : alliés, le commerce et les Jeux
+import { merchantPortModel } from './merchantport';
+import { exchangeHallModel } from './exchange';
+import { gamesSiteModel } from './gamessite';
 // façon maquette, lot 9c : alliés, l'école et la science
 // façon maquette, lot 10 : la Préhistoire restante
 // façon maquette, transports et eau
@@ -99,7 +102,7 @@ import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
 import { rod, shipHull } from './models/orientShips';
 import { garrisonHouse, type FrontKit } from './models/frontline';
-import { merchantPort, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, setConcessionSepti, type ConcessionKit } from './models/concession';
+import { commonSchool, dispensary, researchCenter, setConcessionSepti, type ConcessionKit } from './models/concession';
 import type { People } from '../world/archipelago';
 import { currentCiv, civDone, setCiv } from '../civ';
 import { mahinaLook, setFigureAge, skinSwapOf } from './figCiv';
@@ -8570,9 +8573,9 @@ function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[
     case 'allyShipyard': allyShipyardModel(p, age, a, K, v); return true;
     case 'allyHospital': allyHospitalModel(p, age, a, K, v); return true;
     // façon maquette, lot 9b : alliés, le commerce et les Jeux
-    case 'merchantPort': sink(0.012); merchantPort(p, age, a, K); return true;
-    case 'exchangeHall': sink(0.012); exchangeHall(p, age, a, K); return true;
-    case 'gamesSite': sink(0.012); gamesSite(p, age, a, K); return true;
+    case 'merchantPort': merchantPortModel(p, age, a, K, v); return true;
+    case 'exchangeHall': exchangeHallModel(p, age, a, K, v); return true;
+    case 'gamesSite': gamesSiteModel(p, age, a, K, v); return true;
     // façon maquette, lot 9c : alliés, l'école et la science
     case 'commonSchool': sink(0.012); commonSchool(p, age, a, K); return true;
     case 'dispensary': sink(0.012); dispensary(p, age, a, K); return true;

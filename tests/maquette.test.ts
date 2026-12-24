@@ -53,6 +53,9 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   // lot 9a : alliés, la guerre
   ['allyBarracks', [2, 3, 4, 5], 2], ['allyShipyard', [2, 3, 4, 5], 2], ['allyHospital', [2, 3, 4, 5], 2],
   // lot 9b : alliés, le commerce et les Jeux
+  ['merchantPort', [3, 4, 5], 3, 9500],
+  ['exchangeHall', [3, 4, 5], 2],
+  ['gamesSite', [4, 5], 3, 9500],
   // lot 9c : alliés, l'école et la science
   // lot 10 : la Préhistoire restante
   // ports
