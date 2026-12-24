@@ -63,7 +63,7 @@ function mast(f: Lean, a: V3, b: V3, r: number, who: number, o: { nacre?: boolea
   if (who === 1) f.ball(r * 1.1, b[0], b[1], b[2], GOLD); else if (who === 0) f.add(new THREE.OctahedronGeometry(r * 1.25).scale(0.8, 1.5, 0.8), b[0], b[1] + r, b[2], o.nacre ? P5.neon : P2.lashRed, o.nacre ? 'neon' : false); else f.add(new THREE.CylinderGeometry(0, r * 2.2, r * 1.6, 6, 1), b[0], b[1] + r * 0.6, b[2], dark(JADE, 0.8));
 }
 /** Drapeau de peuple, en pointe, au vent. 4 à 8 triangles */
-function flag(f: Lean, x: number, y: number, z: number, ry: number, who: number, s = 1) { const g = up(f.sub(x, z, ry, s), y / s), c = [P1.nightBlue, SABLE, JADE][who]; facet(g, [[0, 0.1, 0], [0, 0, 0], [0.19, 0.045, 0.02]], c, true); facet(g, [[0.03, 0.062, 0.006], [0.03, 0.038, 0.006], [0.09, 0.05, 0.012]], [P0.tapa, CREAM, GOLD][who], true); }
+export function flag(f: Lean, x: number, y: number, z: number, ry: number, who: number, s = 1) { const g = up(f.sub(x, z, ry, s), y / s), c = [P1.nightBlue, SABLE, JADE][who]; facet(g, [[0, 0.1, 0], [0, 0, 0], [0.19, 0.045, 0.02]], c, true); facet(g, [[0.03, 0.062, 0.006], [0.03, 0.038, 0.006], [0.09, 0.05, 0.012]], [P0.tapa, CREAM, GOLD][who], true); }
 
 // ---------- Âge 2 : les mâts plantés ----------
 
