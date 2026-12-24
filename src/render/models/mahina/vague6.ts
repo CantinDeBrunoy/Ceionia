@@ -4,24 +4,24 @@ import type { ModelOpts } from '../../models';
 import { hash2 } from '../../../core/rng';
 import { TEAM_B, TEAM_BANNER, TEAM_FLAG } from '../../teamPaint';
 import { WATER_SURF, fallWater, rectWater, sheetWater, splashWater, waterSeed } from '../../buildingWater';
-import { COCO, Fr, K, LAMP, P0, P1, P2, P3, P4, bush, carvedPost, cloth, cocos, dark, drum, fareRoof, paepae, sand, shell, stadium, tapa, tapaFrame, torch, umu } from './kit';
+import { COCO, Fr, K, LAMP, P0, P1, P2, P4, bush, carvedPost, cloth, cocos, dark, drum, fareRoof, paepae, sand, shell, stadium, tapa, tapaFrame, torch, umu } from './kit';
 import { PA, doubleCanoe as paCanoe, kumara, palisade, pataka, terrace, whare } from './pa';
-import { bench, bike, breadfruit, clothesLine, dog, gourds as ipu, hen, kavaBowl, kid, pig, rolledMats, shellLamp, stall, stonePath, streetLamp } from './vie';
+import { bike, breadfruit, clothesLine, dog, gourds as ipu, hen, kavaBowl, kid, pig, rolledMats, shellLamp, stall, stonePath } from './vie';
 
 /**
  * Vague 6 des Mahina : les loisirs et la vie publique. La place des chants et la maison des danses (théâtre), la conque de
  * spectacle du Moderne, le terrain de lutte et l'arène des champions, les bassins d'eau douce et les bains de source
  * (thermes), la plateforme des chefs (acropole, la même aux deux âges), le marché du rivage, sa halle du pā et les halles de
- * fer (forum), le fare des conteurs (taverne), le tertre et le paepae des ancêtres (cimetière, sobres), le trilithe de la
- * victoire et son arc de chaux (monument de la victoire). Origine au centre du lot, façade vers +z. Le forum est dessiné
- * pour 2 × 2 (le jeu l'agrandit en 3 × 3), le théâtre, les thermes, le cimetière et le monument aussi ; l'arène et
+ * fer (forum), le fare des conteurs (taverne). Le cimetière et le trilithe de la victoire, à la norme de détail, sont dans
+ * `maquette/`. Origine au centre du lot, façade vers +z. Le forum est dessiné
+ * pour 2 × 2 (le jeu l'agrandit en 3 × 3), le théâtre et les thermes aussi ; l'arène et
  * l'acropole pour 3 × 3, la taverne pour une case. Paires et noms : `src/civ-mahina/vague6.ts`
  */
 
+const POOL = 0x4f8fa8, HOT = 0x7fb0bc, SINTER = 0xeee4d8, SINTER_P = 0xe2c8bc;
 const SKIN = 0xe8b894, HAIR = 0x2a221e, GRASS = 0x7a9a52, TRUNK = 0x6a5a4a;
 /** les dalles de la place des chants (le gris clair du dallage des Mahina, `mahina/vague14.ts`) */
 const PLAZA = 0xa49c8e, PLAZA_L = 0xb8af9e, PLAZA_D = 0x8a8376;
-const STONE = 0xb4aa94, POOL = 0x4f8fa8, HOT = 0x7fb0bc, SINTER = 0xeee4d8, SINTER_P = 0xe2c8bc, PLUMERIA = 0x7a6a5a;
 
 // ---------- Petites pièces de la vague ----------
 
@@ -106,11 +106,6 @@ function fan(F: Fr, u: number, v: number, w: number, ry: number, c: number, up =
   if (up) for (const s of [-1, 1]) G.box(0.012, 0.05, 0.014, s * 0.031, 0.066, 0, c);
 }
 
-/** Pierre dressée effilée à quatre faces, usée : largeur wd, épaisseur d au pied, un peu plus fine en haut */
-function monolith(F: Fr, u: number, v: number, w: number, wd: number, d: number, h: number, c: number, ry = 0, taper = 0.82) {
-  F.add(new THREE.CylinderGeometry(0.7071 * taper, 0.7071, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0).scale(wd, h, d), u, v, w, c, ry);
-}
-
 /** Bananier : son faux tronc, ses grandes feuilles qui retombent, un régime */
 function banana(F: Fr, u: number, w: number, h: number, seed: number) {
   F.cyl(0.014, 0.022, h, 5, u, 0, w, 0x7a8a4a);
@@ -177,17 +172,6 @@ function banyan(F: Fr, u: number, w: number, h: number, seed: number) {
 function ti(F: Fr, u: number, w: number, h = 0.16, red = true) {
   F.cyl(0.004, 0.005, h, 3, u, 0, w, 0x6a5a48);
   for (let k = 0; k < 5; k++) F.add(new THREE.ConeGeometry(0.012, 0.06, 3).translate(0, 0.03, 0), u, h - 0.01, w, k % 2 ? (red ? 0x7a2a3a : 0x4f8a3e) : (red ? 0x9a3a48 : 0x5fa84a), k * 1.26, false, 0.7);
-}
-
-/** Frangipanier : branches grises en fourche, bouquets de feuilles au bout, fleurs blanches au cœur jaune */
-function plumeria(F: Fr, u: number, w: number, h: number, seed: number) {
-  F.cyl(0.018, 0.026, h * 0.4, 5, u, 0, w, PLUMERIA);
-  for (let k = 0; k < 4; k++) {
-    const a = k * 1.57 + seed, x = u + Math.cos(a) * 0.12, z = w + Math.sin(a) * 0.12, y = h * (0.8 + hash2(k, 1, seed) * 0.2);
-    pole(F, [u, h * 0.38, w], [x, y, z], 0.011, PLUMERIA);
-    F.add(new THREE.IcosahedronGeometry(0.07, 0).scale(1, 0.55, 1), x, y + 0.02, z, k % 2 ? 0x4f8a3e : 0x5e9a46);
-    for (let j = 0; j < 2; j++) F.box(0.02, 0.012, 0.02, x + (j ? 0.03 : -0.02), y + 0.05, z + (j ? -0.01 : 0.02), j ? 0xf8f4ea : 0xf2d870);
-  }
 }
 
 /** Natte d'ombre à plat sur quatre poteaux, en bandes de pandanus de teintes inégales (un auvent de marché) */
@@ -921,232 +905,7 @@ function tavern2(F: Fr) {
 
 // ---------- Cimetière ----------
 
-function cemetery0(F: Fr) {
-  const seed = 7501;
-  sand(F, seed, 5, 0.86);
-  for (let i = 0; i < 7; i++) F.add(new THREE.CircleGeometry(0.16 + hash2(i, 1, seed) * 0.12, 7).rotateX(-Math.PI / 2), (hash2(i, 2, seed) - 0.5) * 1.7, 0.004, (hash2(i, 3, seed) - 0.5) * 1.7, GRASS);
-  // le tertre des ancêtres, sobre : la butte herbue cerclée de pierres dressées et d'un rang de galets de corail blanc, la
-  // haute pierre de l'ancêtre au sommet ; les petits tertres des familles, l'arbre à fer qui veille, les cordylines du
-  // chemin, l'étal des offrandes, ceux qui viennent se recueillir
-  const mz = -0.2;
-  F.add(new THREE.IcosahedronGeometry(1, 1).scale(0.5, 0.17, 0.38), 0, 0, mz, GRASS);
-  F.add(new THREE.CircleGeometry(0.56, 14).rotateX(-Math.PI / 2).scale(1, 1, 0.78), 0, 0.005, mz, 0x8a7458);
-  for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; F.box(0.022, 0.012, 0.018, Math.sin(a) * 0.58, 0.004, mz + Math.cos(a) * 0.45, 0xf2eee4, a); }
-  for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, back = Math.cos(a) < 0 ? 1 : 0, h = 0.08 + hash2(i, 4, seed) * 0.06 + back * 0.08; F.box(0.045, h, 0.035, Math.sin(a) * 0.66, 0, mz + Math.cos(a) * 0.52, i % 2 ? P0.basalt : P0.basaltL, a); }
-  F.box(0.07, 0.3, 0.05, 0, 0.12, mz - 0.06, P0.basaltL);
-  for (const [x, z] of [[-0.18, mz + 0.04], [0.2, mz], [0.04, mz + 0.16]] as [number, number][]) for (let k = 0; k < 3; k++) F.sphere(0.022 - k * 0.005, x, 0.12 + k * 0.025, z, k % 2 ? P0.basalt : P0.basaltL, 0.8);
-  for (let k = 0; k < 6; k++) F.sphere(0.012, -0.05 + k * 0.02, 0.17, mz + 0.06, k % 2 ? 0xf4f0e8 : 0xd8484a);
-  // les petits tertres des familles, leur pierre, leurs coquillages et leurs fleurs
-  for (const [x, z] of [[-0.62, 0.34], [0.6, 0.4], [-0.66, -0.66]] as [number, number][]) {
-    F.add(new THREE.IcosahedronGeometry(1, 0).scale(0.15, 0.05, 0.11), x, 0, z, dark(GRASS, 0.9));
-    F.box(0.04, 0.12, 0.03, x, 0, z - 0.08, P0.basaltL);
-    for (let k = 0; k < 4; k++) F.sphere(0.01, x - 0.06 + k * 0.04, 0.012, z + 0.1, k % 2 ? 0xf4f0e8 : 0xe8d0c0);
-    F.sphere(0.012, x, 0.05, z, 0xd8484a);
-  }
-  // l'arbre à fer (toa), haut et sombre, ses touffes qui pendent
-  const ax = 0.66, az = -0.66;
-  F.cyl(0.016, 0.03, 0.96, 5, ax, 0, az, TRUNK);
-  for (let k = 0; k < 4; k++) pole(F, [ax, 0.3 + k * 0.14, az], [ax + Math.cos(k * 1.7) * 0.14, 0.4 + k * 0.14, az + Math.sin(k * 1.7) * 0.1], 0.006, TRUNK, 3);
-  for (let k = 0; k < 11; k++) { const a = k * 1.7, y = 0.36 + k * 0.055, d = 0.15 - k * 0.009; F.add(new THREE.IcosahedronGeometry(0.05 - k * 0.0015, 0).scale(0.9, 2.1, 0.9), ax + Math.cos(a) * d, y, az + Math.sin(a) * d * 0.8, k % 3 === 0 ? 0x2e4a30 : k % 2 ? 0x3a5a36 : 0x4a6a40, a); }
-  breadfruit(F, -0.82, 0.84, 0.46, 2);
-  // le chemin, les cordylines qui le bordent, l'étal des offrandes, la torche
-  stonePath(F, [[0, 0.98], [0, 0.34]], seed, P0.basaltL, 0.09);
-  for (let k = 0; k < 4; k++) for (const s of [-1, 1]) ti(F, s * 0.14, 0.42 + k * 0.16, 0.14 + (k % 2) * 0.03, true);
-  const ox = 0.34, oz = 0.28;
-  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) F.cyl(0.005, 0.006, 0.12, 4, ox + a * 0.05, 0, oz + b * 0.04, P0.postD);
-  F.box(0.13, 0.01, 0.11, ox, 0.12, oz, P0.post);
-  F.sphere(0.02, ox - 0.02, 0.14, oz, 0x9ab84a); F.sphere(0.018, ox + 0.03, 0.14, oz, COCO); F.box(0.03, 0.02, 0.03, ox, 0.13, oz + 0.03, 0xe8d050);
-  torch(F, -0.3, 0.3, 0.3);
-  // ceux qui viennent se recueillir : deux assis devant la butte, une qui apporte des fleurs
-  F.fig(-0.1, 0.22, cloth(0, 1), Math.PI, true, 'idle', -0.05);
-  F.fig(0.1, 0.24, cloth(0, 3), Math.PI, true, 'idle', -0.05);
-  F.fig(0.04, 0.62, cloth(0, 2), Math.PI);
-  F.sphere(0.014, 0.04, 0.13, 0.58, 0xf4f0e8);
-  F.palm(0.92, 0.9, 0.7);
-  // seconde passe : deux tertres de plus, l'abri de nattes au-dessus de ceux qui veillent, d'autres qui arrivent, les offrandes
-  for (const [x, z] of [[0.66, 0.0], [-0.7, -0.08]] as [number, number][]) {
-    F.add(new THREE.IcosahedronGeometry(1, 0).scale(0.13, 0.045, 0.1), x, 0, z, dark(GRASS, 0.86));
-    F.box(0.036, 0.1, 0.03, x, 0, z - 0.07, P0.basalt);
-    for (let k = 0; k < 3; k++) F.sphere(0.01, x - 0.04 + k * 0.04, 0.012, z + 0.09, 0xf4f0e8);
-  }
-  matAwning(F, 0, 0.24, 0.38, 0.22, 0.2, 0);
-  F.fig(-0.3, 0.52, cloth(0, 4), Math.PI - 0.4);
-  F.fig(-0.24, 0.64, cloth(0, 0), Math.PI - 0.3);
-  kid(F, -0.4, 0.64, cloth(0, 3), Math.PI - 0.5, 'idle');
-  for (let k = 0; k < 5; k++) F.add(new THREE.ConeGeometry(0.012, 0.03, 5).rotateZ(Math.PI / 2), -0.12 + k * 0.06, 0.1, mz + 0.24 + (k % 2) * 0.02, 0xf2e8d8, k);
-  F.box(0.12, 0.004, 0.08, 0.16, 0.06, mz + 0.18, P0.tapa, 0.3);
-  ipu(F, 0.42, 0.42, 2, seed);
-  bush(F, -0.9, 0.2, 0.8, 0xf4f0e8); bush(F, 0.4, -0.86, 0.8, 0xd8484a);
-}
-
-/** Tombe des Mahina : paepae de basalte couvert de galets de corail blanc, pierre dressée au chevet, coquillages, fleurs */
-function grave(F: Fr, u: number, w: number, ry: number, seed: number, cloth2 = false) {
-  const G = F.sub(u, 0, w, ry);
-  G.box(0.3, 0.06, 0.18, 0, 0, 0, P0.basalt);
-  for (let k = 0; k < 4; k++) G.box(0.07, 0.04, 0.008, -0.11 + k * 0.074, 0.008, 0.091, hash2(k, 1, seed) > 0.5 ? P0.basaltL : dark(P0.basalt, 0.85));
-  G.box(0.28, 0.012, 0.16, 0, 0.06, 0, 0xf2eee4);
-  for (let k = 0; k < 5; k++) G.box(0.014, 0.008, 0.012, -0.1 + k * 0.05, 0.072, -0.04 + hash2(k, 2, seed) * 0.08, 0xdcd4c4);
-  G.box(0.07, 0.13, 0.024, -0.11, 0.06, 0, P0.basaltL);
-  for (let k = 0; k < 2; k++) G.box(0.014, 0.01, 0.018, 0.14, 0.066, -0.04 + k * 0.08, k % 2 ? 0xf4f0e8 : 0xe8d0c0);
-  G.sphere(0.013, 0.02, 0.08, 0.02, hash2(3, 3, seed) > 0.5 ? 0xd8484a : 0xf2d870);
-  if (cloth2) { G.box(0.12, 0.004, 0.17, 0.05, 0.073, 0, P0.tapa); G.box(0.012, 0.005, 0.17, 0.02, 0.074, 0, P0.tapaBrown); G.box(0.012, 0.005, 0.17, 0.08, 0.074, 0, P0.tapaBlack); }
-}
-
-function cemetery1(F: Fr) {
-  const seed = 7601;
-  sand(F, seed, 5, 0.86, P1.coral);
-  // le paepae des ancêtres : un enclos de pierres sèches, sa porte entre deux poteaux sculptés, les tombes couvertes de
-  // galets de corail blanc, la plate-forme de la famille du chef au fond (dalles de corail taillées, comme les tombeaux
-  // royaux), les frangipaniers, les cordylines, ceux qui apportent des fleurs
-  for (const [x0, z0, x1, z1] of [[-0.92, -0.92, 0.92, -0.92], [-0.92, -0.92, -0.92, 0.92], [0.92, -0.92, 0.92, 0.92], [-0.92, 0.92, -0.2, 0.92], [0.2, 0.92, 0.92, 0.92]]) {
-    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.round(len / 0.18), ry = Math.atan2(-(z1 - z0), x1 - x0);
-    for (let k = 0; k < n; k++) {
-      const t = (k + 0.5) / n, h = 0.07 + hash2(k, Math.round(x0 * 10 + z0 * 7), seed) * 0.03;
-      F.box(len / n - 0.006, h, 0.07, x0 + (x1 - x0) * t, 0, z0 + (z1 - z0) * t, k % 2 ? P0.basalt : P0.basaltL, ry);
-      F.box((len / n) * 0.6, 0.02, 0.05, x0 + (x1 - x0) * t, h, z0 + (z1 - z0) * t, P0.basaltL, ry);
-    }
-  }
-  for (const s of [-1, 1]) carvedPost(F, s * 0.17, 0.94, 0.42, 0.02);
-  // la plate-forme de la famille du chef : deux gradins de dalles de corail, la pierre dressée, le tapa posé dessus
-  slabTier(F, 0, 0, -0.5, 0.66, 0.46, 0.1, seed, P1.coral, P1.coralD, 0xf2eee4);
-  slabTier(F, 0, 0.1, -0.54, 0.42, 0.28, 0.08, seed + 1, P1.coral, P1.coralD, 0xf2eee4);
-  F.box(0.09, 0.22, 0.04, 0, 0.18, -0.6, P0.basaltL);
-  F.box(0.2, 0.004, 0.14, 0, 0.181, -0.48, P0.tapa);
-  tapa(F, 0, 0.185, -0.41, 0.2, 0.012);
-  for (let k = 0; k < 5; k++) F.sphere(0.012, -0.08 + k * 0.04, 0.19, -0.5, k % 2 ? 0xf4f0e8 : 0xd8484a);
-  // les tombes des familles
-  const graves: [number, number, number][] = [[-0.56, -0.12, 0], [-0.56, 0.2, 0], [0.56, -0.14, Math.PI], [0.56, 0.18, Math.PI], [-0.5, 0.56, 0.1], [0.54, 0.56, Math.PI - 0.1]];
-  graves.forEach(([x, z, r], i) => grave(F, x, z, r, seed + i, i === 1 || i === 4));
-  // le chemin de corail, les cordylines, les frangipaniers
-  stonePath(F, [[0, 0.98], [0, -0.22]], seed, 0xf2eee4, 0.09);
-  for (let k = 0; k < 3; k++) for (const s of [-1, 1]) ti(F, s * 0.16, 0.08 + k * 0.26, 0.15, (k + s) % 2 === 0);
-  plumeria(F, -0.68, -0.66, 0.62, 1);
-  plumeria(F, 0.7, -0.64, 0.58, 3);
-  plumeria(F, 0.74, 0.82, 0.5, 5);
-  // ceux qui se recueillent : une à genoux qui pose des fleurs, deux debout, une torche
-  F.fig(-0.36, 0.2, cloth(1, 1), -Math.PI / 2, true, 'idle', -0.05);
-  F.sphere(0.012, -0.44, 0.08, 0.2, 0xf4f0e8);
-  F.fig(0.08, 0.04, cloth(1, 3), Math.PI);
-  F.fig(-0.08, 0.06, cloth(1, 0), Math.PI);
-  torch(F, 0.3, 0.7, 0.3);
-  bush(F, -0.76, 0.82, 0.9, 0xf4f0e8);
-}
-
 // ---------- Monument de la victoire ----------
-
-function triumph2(F: Fr) {
-  const seed = 7701;
-  sand(F, seed, 6, 0.86);
-  // le trilithe de la victoire : deux hautes pierres de corail dressées, le linteau posé dans leurs encoches, sur un
-  // paepae ; l'allée passe dessous. Autour, les trophées de la guerre gagnée aux côtés de l'allié (étraves sculptées, massues
-  // et pagaies), les bannières du blason, le haka et les tambours
-  paepae(F, 0, -0.2, 1.16, 0.52, 0.06, seed, P1.coral, true);
-  const T = F.sub(0, 0.06, 0), sz = -0.2;
-  for (const s of [-1, 1]) {
-    monolith(T, s * 0.37, 0, sz, 0.24, 0.32, 0.86, STONE, s * 0.04, 0.78);
-    // les taches de lichen gris-vert et jaune, les éclats plus clairs de la pierre
-    for (let k = 0; k < 6; k++) { const h = hash2(k, s + 2, seed), y = 0.08 + k * 0.13, f = 1 - 0.22 * (y / 0.86); T.box((0.05 + h * 0.05) * f, 0.04 + h * 0.05, 0.004, s * 0.37 + (h - 0.5) * 0.1 * f, y, sz + 0.16 * f + 0.003, [0x8a9a5a, 0xc8b860, dark(STONE, 0.84), 0xd0c8b4][k % 4]); }
-    T.box(0.19, 0.04, 0.12, s * 0.37, 0.86, sz, dark(STONE, 0.86));
-  }
-  T.box(1.02, 0.14, 0.22, 0, 0.84, sz, P1.coral);
-  for (let k = 0; k < 6; k++) T.box(0.1, 0.06, 0.004, -0.4 + k * 0.16, 0.88, sz + 0.112, k % 2 ? dark(P1.coral, 0.86) : P1.coralD);
-  for (let k = 0; k < 8; k++) T.sphere(0.012, -0.32 + k * 0.09, 0.8, sz + 0.16, k % 2 ? 0xf4f0e8 : 0xd8484a);
-  stonePath(F, [[0, 0.98], [0, -0.96]], seed, P0.basaltL, 0.1);
-  // les trophées : deux hautes étraves sculptées rouges, le râtelier des massues et des pagaies prises
-  for (const s of [-1, 1]) {
-    const G = F.sub(s * 0.66, 0, 0.08, s * 0.3);
-    G.box(0.05, 0.52, 0.1, 0, 0, 0, PA.red);
-    for (let k = 0; k < 3; k++) { G.add(new THREE.TorusGeometry(0.03, 0.008, 3, 8), 0, 0.12 + k * 0.14, 0.052, PA.redD); G.add(new THREE.CircleGeometry(0.006, 5), 0, 0.12 + k * 0.14, 0.056, P1.nacre); }
-    G.sphere(0.03, 0, 0.55, 0, PA.redD, 1.2);
-  }
-  const R = F.sub(-0.68, 0, -0.62, 0.2);
-  for (const s of [-1, 1]) R.box(0.014, 0.22, 0.014, s * 0.14, 0, 0, P1.carved);
-  R.box(0.3, 0.012, 0.016, 0, 0.2, 0, P1.carvedD);
-  for (let k = 0; k < 5; k++) R.add(new THREE.BoxGeometry(0.024, 0.22, 0.008).translate(0, 0.11, 0), -0.1 + k * 0.05, 0, 0.012, k % 2 ? P1.carvedD : P0.post, 0, false, 0, 0.2);
-  for (const s of [-1, 1]) R.add(new THREE.BoxGeometry(0.02, 0.26, 0.006).translate(0, 0.13, 0), s * 0.06, 0, 0.03, P0.post, 0, false, s * 0.5);
-  // les bannières aux couleurs du blason, les tambours, le haka, ceux qui regardent
-  banner(F, -0.86, -0.4, 1.08);
-  banner(F, 0.86, -0.4, 1.08, TEAM_FLAG);
-  for (const s of [-1, 1]) { drum(F, s * 0.52, 0.32, 0.12); F.fig(s * 0.6, 0.38, cloth(2, s + 2), -s * 0.8, true, 'idle', -0.05); }
-  for (const [x, z] of [[-0.24, 0.4], [-0.08, 0.46], [0.08, 0.46], [0.24, 0.4], [-0.16, 0.56], [0.16, 0.56]] as [number, number][]) F.fig(x, z, cloth(2, x * 20 + z * 10), 0, false, 'cheer');
-  for (const [x, z] of [[-0.4, 0.84], [0.42, 0.82], [0.62, 0.66]] as [number, number][]) F.fig(x, z, cloth(2, x * 10 + 4), Math.PI);
-  kid(F, -0.62, 0.7, cloth(2, 1), 2.6, 'cheer');
-  // la palissade aux coins du fond, les torches, les cordylines, le palmier
-  palisade(F, [[-0.95, -0.2], [-0.95, -0.95], [-0.42, -0.95]], 0.24, 0.1, 5);
-  palisade(F, [[0.42, -0.95], [0.95, -0.95], [0.95, -0.2]], 0.24, 0.1, 5);
-  for (const s of [-1, 1]) torch(F, s * 0.24, 0.1, 0.3);
-  for (const [x, z] of [[-0.86, 0.3], [0.88, 0.26], [-0.3, -0.62], [0.32, -0.62]] as [number, number][]) ti(F, x, z, 0.15, x < 0);
-  F.palm(0.9, 0.92, 0.72);
-}
-
-/** Ancre de fer dressée sur son socle : la verge, les deux bras, le jas, l'organeau */
-function anchor(F: Fr, u: number, w: number, ry: number) {
-  const G = F.sub(u, 0, w, ry);
-  G.box(0.14, 0.05, 0.1, 0, 0, 0, P3.limeD);
-  G.box(0.012, 0.22, 0.012, 0, 0.05, 0, 0x3a3836);
-  G.add(new THREE.TorusGeometry(0.06, 0.008, 3, 8, Math.PI).rotateZ(Math.PI), 0, 0.11, 0, 0x3a3836);
-  G.add(new THREE.TorusGeometry(0.018, 0.005, 3, 6), 0, 0.29, 0, 0x3a3836);
-  G.box(0.1, 0.01, 0.01, 0, 0.24, 0, 0x3a3836);
-}
-
-function triumph3(F: Fr) {
-  const seed = 7801;
-  F.box(1.96, 0.008, 1.96, 0, 0, 0, P3.limeD);
-  // l'arc de la victoire de l'âge de la vapeur : le trilithe refait en chaux de corail, ses encoches gardées, piliers à
-  // panneaux sculptés, linteau et attique à frises de tapa, croissant de lune de nacre au sommet ; l'avenue passe dessous,
-  // massifs bordés de chaux et grilles de fer, réverbères, drapeaux, ancre et hélice du vapeur en trophées
-  F.box(0.42, 0.006, 1.96, 0, 0.008, 0, 0x8a8478);
-  for (const s of [-1, 1]) F.box(0.02, 0.02, 1.96, s * 0.22, 0.008, 0, P3.lime);
-  for (let k = 0; k < 8; k++) F.box(0.03, 0.002, 0.1, 0, 0.014, -0.84 + k * 0.24, 0xf4f0e8);
-  for (const s of [-1, 1]) {
-    const x = s * 0.36;
-    // le socle de basalte, le monolithe de chaux effilé, ses ligatures de sennit, son panneau sculpté
-    F.box(0.36, 0.14, 0.42, x, 0.008, 0, P0.basalt);
-    F.box(0.38, 0.02, 0.44, x, 0.148, 0, P0.basaltL);
-    for (let k = 0; k < 5; k++) F.box(0.07, 0.05, 0.004, x - 0.14 + k * 0.07, 0.05, 0.212, k % 2 ? P0.basaltL : dark(P0.basalt, 0.84));
-    monolith(F, x, 0.168, 0, 0.26, 0.32, 0.7, P3.lime);
-    for (const f of [0.08, 0.14, 0.86]) { const k = 1 - 0.18 * f; F.box(0.26 * k + 0.012, 0.022, 0.32 * k + 0.012, x, 0.168 + 0.7 * f, 0, P0.sennit); }
-    for (const t of [-1, 1]) {
-      F.box(0.12, 0.34, 0.008, x, 0.3, t * 0.152, P1.carved);
-      for (let k = 0; k < 4; k++) F.add(new THREE.CircleGeometry(0.008, 5), x, 0.34 + k * 0.08, t * 0.158, P1.nacre, t < 0 ? Math.PI : 0);
-    }
-    F.box(0.22, 0.03, 0.26, x, 0.868, 0, P3.limeD);
-  }
-  // le linteau qui déborde comme celui du trilithe, sa grande frise de tapa
-  F.box(1.24, 0.17, 0.3, 0, 0.898, 0, P3.lime);
-  F.box(1.2, 0.012, 0.28, 0, 0.886, 0, dark(P3.limeD, 0.9));
-  for (const t of [-1, 1]) {
-    F.box(1.04, 0.13, 0.006, 0, 0.918, t * 0.152, P0.tapa);
-    tapa(F, 0, 0.93, t * 0.156, 1.0, 0.05, t < 0 ? Math.PI : 0);
-    tapa(F, 0, 0.99, t * 0.156, 1.0, 0.03, t < 0 ? Math.PI : 0, 1);
-  }
-  // le croissant de lune de nacre sur son bloc de basalte
-  F.box(0.16, 0.08, 0.12, 0, 1.068, 0, P0.basalt);
-  F.add(new THREE.TorusGeometry(0.1, 0.022, 4, 10, Math.PI * 1.2).rotateZ(Math.PI * 0.9), 0, 1.25, 0, P1.nacre);
-  // les grilles de fer et les massifs de part et d'autre de l'avenue
-  for (const s of [-1, 1]) {
-    bed(F, s * 0.64, 0.52, 0.42, 0.3, seed + s, P3.lime);
-    bed(F, s * 0.64, -0.52, 0.42, 0.3, seed + s + 4, P3.lime);
-    for (let k = 0; k < 8; k++) F.box(0.004, 0.08, 0.004, s * 0.43 + s * k * 0.06, 0, 0.7, 0x2a2826);
-    F.box(0.44, 0.006, 0.006, s * 0.64, 0.07, 0.7, 0x2a2826);
-  }
-  // les drapeaux, l'ancre et l'hélice du vapeur, les réverbères, les bancs
-  banner(F, -0.86, -0.1, 1.1);
-  banner(F, 0.86, -0.1, 1.1, TEAM_FLAG);
-  anchor(F, -0.72, 0.1, 0.3);
-  const H = F.sub(0.72, 0, 0.1);
-  H.box(0.14, 0.05, 0.1, 0, 0, 0, P3.limeD);
-  H.cyl(0.024, 0.024, 0.04, 6, 0, 0.13, 0, 0x8a6a3a);
-  for (let k = 0; k < 3; k++) H.add(new THREE.BoxGeometry(0.05, 0.1, 0.006).translate(0, 0.05, 0), 0, 0.15, 0.02, 0xa07a3a, 0, false, (k / 3) * Math.PI * 2);
-  for (const [x, z] of [[-0.3, 0.6], [0.3, 0.6], [-0.3, -0.6], [0.3, -0.6]] as [number, number][]) streetLamp(F, x, z, 0.32);
-  bench(F, -0.62, 0.86, Math.PI); bench(F, 0.62, 0.86, Math.PI);
-  // les promeneurs, l'enfant, les vélos, les palmiers
-  for (const [x, z, r] of [[-0.08, 0.5, Math.PI], [0.1, 0.62, Math.PI - 0.2], [0.06, -0.48, 0.1], [-0.6, 0.94, 0]] as [number, number, number][]) F.fig(x, z, cloth(3, x * 10 + z * 5), r);
-  kid(F, 0.1, 0.84, cloth(3, 2), Math.PI);
-  bike(F, 0.86, 0.6, P3.paintBlue, 1.6);
-  F.palm(-0.92, -0.9, 0.8); F.palm(0.92, -0.9, 0.74);
-  dog(F, -0.2, -0.8, 0.6, 0xc8a070, false);
-}
 
 // ---------- L'aiguillage de la vague ----------
 
@@ -1175,14 +934,6 @@ export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: numbe
     case 'tavern':
       if (age !== 2) return false;
       tavern2(F);
-      return true;
-    case 'cemetery':
-      if (size < 2 || age > 1) return false;
-      if (age === 0) cemetery0(F); else cemetery1(F);
-      return true;
-    case 'triumph':
-      if (size < 2 || age < 2 || age > 3) return false;
-      if (age === 2) triumph2(F); else triumph3(F);
       return true;
   }
   return false;

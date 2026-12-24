@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { KindId } from '../../../build/catalog';
 import type { ModelOpts } from '../../models';
-import { Fr, K, P0, P1, P2, P3, P4, P5, bush, cloth, cocos, dark, hullRoof, ironRoof, nacreShell, sand, stadium, stilts, tapa, tapaFrame, torch, umu } from './kit';
-import { car, clothesLine, coralGarden, gourds, rolledMats, shellLamp, waterTank, bike } from './vie';
+import { Fr, K, P0, P1, P2, P3, P4, P5, bush, cocos, dark, hullRoof, ironRoof, nacreShell, sand, stadium, stilts, tapa, tapaFrame, torch, umu } from './kit';
+import { car, clothesLine, coralGarden, gourds, shellLamp, waterTank } from './vie';
 import { PA, palisade, whare } from './pa';
 import { GRASS, barrel, crate, flag, gasLamp, limeBlock, limeWall, modernLamp, sacks, seat, shadeSail, starRing, veranda } from './vague10';
 import { concreteBlock, container, glassBand, tires } from './vague13';
@@ -373,33 +373,6 @@ function solarAt4(F: Fr, u: number, v: number, w: number) { const [x, z] = F.at(
 
 // ---------- La maison de la garnison (1 × 1, douze variantes) ----------
 
-const HOUSE_ROOFS = [P3.paintBlue, 0xd8786c, P3.paintGreen, 0xe0b04a, P4.concrete, P4.glulam];
-function house(F: Fr, a: number, v: number) {
-  const seed = 1760 + v, flip = v % 2 ? -1 : 1, roof = a >= 5 ? [P5.shell, P5.weave, 0xe8dcf0][v % 3] : HOUSE_ROOFS[v % HOUSE_ROOFS.length];
-  ground(F, 0.5, a, seed);
-  if (a === 4) {
-    const T = concreteBlock(F, 0.02 * flip, -0.12, 0.5, 0.34, 0.24, { door: 0.1 * flip, frieze: v % 3 !== 1 });
-    hullRoof(T, 0, 0, 0, 0.16, 0.22, 0.12, roof, dark(roof, 0.82));
-    F.box(0.5, 0.012, 0.12, 0.02 * flip, 0.04, 0.12, P4.glulam);
-    for (const s of [-1, 1]) F.box(0.012, 0.18, 0.012, 0.02 * flip + s * 0.23, 0.05, 0.17, P4.glulamD);
-    F.box(0.52, 0.01, 0.14, 0.02 * flip, 0.23, 0.13, dark(roof, 0.9));
-  } else {
-    stilts(F, 0.0, -0.1, 0.16, 0.13, 0.1, P5.shellD, 0.01);
-    nacreShell(F, 0.0, 0.09, -0.1, 0.16, 0.19, 0.22, roof);
-    F.box(0.08, 0.12, 0.01, 0.0, 0.1, 0.09, P5.neon2, 0, true);
-    F.box(0.14, 0.01, 0.12, 0.0, 0.09, 0.16, P5.shellD);
-  }
-  // la vie du soldat chez lui : le linge à sécher, le vélo, le banc, la pirogue ou la planche, les fleurs, l'enfant
-  const k = v % 4;
-  if (k === 0) clothesLine(F, -0.2 * flip, 0.32, 0, 0.26, [P1.nightBlue, P3.lime, 0xd8786c]);
-  else if (k === 1) { bike(F, 0.3 * flip, 0.3, [P3.paintBlue, 0xd8786c][v % 2], 0.3); seat(F, -0.24 * flip, 0.3, 0, a >= 5 ? P5.shell : P4.glulam, 0.16); }
-  else if (k === 2) { F.fig(-0.25 * flip, 0.3, P1.nightBlue, 0.5); F.fig(-0.15 * flip, 0.34, cloth(a, v), -2.4); }
-  else rolledMats(F, 0.28 * flip, 0.3, 0.3, 2);
-  bush(F, 0.36 * flip, -0.36, 0.9, v % 3 ? 0xd8484a : 0xf4f0e8);
-  if (v % 3 !== 2) F.palm(-0.36 * flip, -0.34, 0.5 + (v % 4) * 0.04);
-  lamp(F, 0.38 * flip, 0.38, a, 0.24);
-}
-
 // ---------- L'héliport (2 × 2) ----------
 
 // ---------- La station radar (2 × 2) ----------
@@ -414,7 +387,6 @@ export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: numbe
     case 'fort': if (a < 3 || size !== 6) return false; fort(F, a); return true;
     case 'garrison': if (a !== 4) return false; garrison(F, a); return true;
     case 'milHospital': if (a !== 4) return false; hospital(F, a); return true;
-    case 'garrisonHouse': if (a < 4) return false; house(F, a, o.v ?? 0); return true;
   }
   return false;
 }

@@ -7,7 +7,7 @@ import { TEAM_FLAG } from '../../teamPaint';
 import { WALL_E, WALL_N, WALL_S, WALL_W, gateAlongX } from '../../hellBase';
 import { NODE_FLIP_X, NODE_FLIP_Z, TOWER_R, TOWER_SHIFT, WALK, rampartNode, type NodeKind } from '../../ramparts';
 import { Fr, K, LAMP, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, cocos, dark, fareRoof, ironRoof, paepae, sand, shell, solarSail, stadium, tapa, taroPatch } from './kit';
-import { bench, bike, car, clothesLine, coralGarden, dog, flowerBed, gourds, hen, kavaBowl, kid, pig, rolledMats, shellLamp, stall, stonePath, surfboards, waterTank } from './vie';
+import { bench, bike, clothesLine, coralGarden, dog, flowerBed, gourds, hen, kavaBowl, kid, pig, rolledMats, shellLamp, stall, stonePath, surfboards, waterTank } from './vie';
 import { PA, doubleCanoe, palisade, pataka, terrace, whare } from './pa';
 import { draw as drawV6 } from './vague6';
 import { draw as drawV7 } from './vague7';
@@ -17,7 +17,7 @@ import { draw as drawV7 } from './vague7';
  * d'ardoise ou de tuiles à pignon, pierre de taille, colombages, tours sombres aux néons magenta et cyan) ont leur modèle
  * propre. D'abord tout l'Industriel : chaux de corail sur socle de basalte, tôle peinte à nervures et toits arrondis aux
  * deux bouts, vérandas sur poteaux sculptés, frises de tapa, cocotiers et arbres à pain ; les remparts et leur porte s'y
- * raccordent comme ceux de la vague 7. Puis la gare centrale reprise au Moderne et au Futuriste, les coques nacrées du
+ * raccordent comme ceux de la vague 7. Ce qui est depuis passé à la norme de détail est dans `maquette/`. Puis la gare centrale reprise au Moderne et au Futuriste, les coques nacrées du
  * Futuriste (taverne, barbier, police, pompiers, laboratoire, théâtre, thermes), et ce qui jurait encore aux trois premiers
  * âges (écurie, barbier, fontaine, comptoir, ambassade). Origine au centre du lot, façade vers +z. Paires et noms :
  * `src/civ-mahina/vague10.ts`
@@ -520,103 +520,6 @@ export const LEAF2 = 0x4a8a3e;
 
 // ---------- L'Industriel, les grands (2 × 2) ----------
 
-/** Gendarmerie : long corps de chaux à véranda, tour de guet carrée au milieu, le violon aux barreaux, la cour close */
-function police3(F: Fr, v: number) {
-  const seed = 10350 + v, roof = P3.paintBlue;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, GRASS);
-  F.box(1.5, 0.006, 0.7, 0, 0.012, 0.2, P1.coralD);
-  // le long corps, sa véranda, son toit de tôle bleu, l'enseigne
-  const T = limeBlock(F, -0.1, -0.5, 1.2, 0.4, 0.32, { shutter: roof, wins: [-0.44, -0.2, 0.2, 0.44], door: 0, side: 1 });
-  ironRoof(T, 0.9, 0.25, 0.2, roof);
-  veranda(F, -0.1, -0.3, 1.2, 0.16, 0.22, P3.paintRust, 6);
-  sign(F, -0.1, 0.3, -0.29, 0.36, P1.nightBlue);
-  // la tour de guet carrée au milieu, à travers le toit : ses fenêtres, sa galerie, son toit arrondi, l'horloge, le mât
-  const W = F.sub(-0.1, 0, -0.56);
-  W.box(0.26, 0.86, 0.26, 0, 0.05, 0, P3.lime);
-  W.box(0.28, 0.02, 0.28, 0, 0.6, 0, P3.limeD);
-  for (const a of [0, PI / 2, -PI / 2]) win(W.sub(0, 0, 0, a), 0, 0.66, 0.132, roof, 0.06, 0.12);
-  W.add(new THREE.CylinderGeometry(0.045, 0.045, 0.01, 12).rotateX(PI / 2), 0, 0.5, 0.134, 0xf6f0e0, 0, true);
-  W.box(0.004, 0.03, 0.004, 0, 0.5, 0.14, BARS);
-  tapa(W, 0, 0.86, 0.134, 0.24, 0.028);
-  W.box(0.34, 0.016, 0.34, 0, 0.91, 0, P0.post);
-  W.add(new THREE.TorusGeometry(0.16, 0.004, 3, 8).rotateX(PI / 2), 0, 0.98, 0, P2.lashBlack);
-  for (const [x, z] of [[-0.13, -0.13], [0.13, -0.13], [-0.13, 0.13], [0.13, 0.13]]) W.box(0.014, 0.14, 0.014, x, 0.926, z, P1.carved);
-  ironRoof(W.sub(0, 1.066, 0), 0.02, 0.2, 0.16, roof);
-  W.fig(0.06, 0.06, P1.nightBlue, 0.4, false, 'idle', 0.926);
-  flag(F, 0.5, 0.2, 0.9);
-  // le violon : petit bloc à barreaux, son toit de tôle, la cour grillagée
-  const V = limeBlock(F, 0.68, -0.5, 0.34, 0.3, 0.24, { shutter: P2.lashBlack, frieze: false });
-  ironRoof(V, 0.14, 0.18, 0.13, P3.paintRust);
-  for (const x of [0.58, 0.7, 0.8]) for (let k = 0; k < 4; k++) F.box(0.004, 0.09, 0.004, x - 0.02 + k * 0.013, 0.14, -0.348, BARS);
-  // la cour : le mur bas de chaux, les piliers de l'entrée et leurs réverbères, le tableau des avis, la cloche
-  limeWall(F, [-0.92, 0.9], [-0.18, 0.9], 0.1); limeWall(F, [0.18, 0.9], [0.92, 0.9], 0.1);
-  for (const s of [-1, 1]) F.box(0.04, 0.1, 1.1, s * 0.92, 0, 0.35, P3.lime);
-  for (const s of [-1, 1]) gasLamp(F, s * 0.18, 0.92, 0.32);
-  F.box(0.2, 0.14, 0.012, -0.5, 0.12, 0.18, P0.post); F.box(0.22, 0.012, 0.03, -0.5, 0.26, 0.18, P3.paintRust);
-  for (let k = 0; k < 4; k++) F.box(0.04, 0.05, 0.004, -0.56 + (k % 2) * 0.1, 0.14 + Math.floor(k / 2) * 0.06, 0.188, k % 3 ? P0.tapa : P3.lime);
-  for (const s of [-1, 1]) F.cyl(0.008, 0.008, 0.12, 4, -0.5 + s * 0.09, 0, 0.18, P0.postD);
-  carvedPost(F, 0.3, 0.1, 0.4, 0.014, false); F.box(0.1, 0.012, 0.012, 0.34, 0.4, 0.1, P0.postD); F.add(new THREE.CylinderGeometry(0.018, 0.034, 0.05, 7), 0.38, 0.34, 0.1, OIL);
-  // les gendarmes en vareuse bleue, le cheval à l'anneau, le vélo, l'homme qu'on amène, les gens qui attendent
-  for (const [x, z, r] of [[-0.2, 0.3, 0.2], [0.1, 0.5, PI], [0.18, 0.5, 2.6]] as V3[]) F.fig(x, z, P1.nightBlue, r);
-  F.fig(0.04, 0.56, cloth(3, 3), 0.3);
-  bike(F, -0.62, 0.36, P1.nightBlue, 1.5);
-  F.fig(-0.72, 0.6, cloth(3, 2), PI / 2);
-  flowerBed(F, 0.5, 0.78, 0.4, 0.08, seed + 1, P3.limeD);
-  for (const [x, z, h] of [[-0.86, -0.86, 0.78], [0.82, 0.74, 0.6]] as V3[]) palm(F, x, z, h);
-}
-
-/** Pompiers : la remise des pompes aux grandes portes, la haute tour de séchage des tuyaux, la pompe à bras, la chaîne des seaux */
-function fire3(F: Fr, v: number) {
-  const roof = P3.paintRust;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, GRASS);
-  F.box(1.0, 0.006, 0.9, -0.2, 0.012, 0.3, P1.coralD);
-  // la remise : corps de chaux, deux grandes portes cintrées peintes, le clocheton de l'alarme au faîte
-  const T = limeBlock(F, -0.2, -0.46, 0.96, 0.5, 0.36, { shutter: P2.lashRed, side: 2 });
-  ironRoof(T, 0.7, 0.3, 0.22, roof);
-  for (const x of [-0.42, 0.02]) {
-    F.box(0.3, 0.26, 0.016, x, 0.05, -0.205, P2.lashRed);
-    F.add(new THREE.CylinderGeometry(0.15, 0.15, 0.018, 10, 1, false, -PI / 2, PI).rotateX(PI / 2), x, 0.31, -0.205, P2.lashRed);
-    F.box(0.006, 0.36, 0.02, x, 0.05, -0.2, dark(P2.lashRed, 0.6));
-    for (const y of [0.14, 0.24]) F.box(0.3, 0.01, 0.02, x, y, -0.2, P3.lime);
-    F.add(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 10, 1, false, -PI / 2, PI).rotateX(PI / 2), x, 0.31, -0.21, P3.limeD);
-  }
-  sign(F, -0.2, 0.46, -0.205, 0.5, P2.lashRed);
-  const B = F.sub(-0.2, 0.68, -0.46);
-  for (const [x, z] of [[-0.06, -0.06], [0.06, -0.06], [-0.06, 0.06], [0.06, 0.06]]) B.cyl(0.006, 0.006, 0.12, 4, x, 0, z, P3.lime);
-  B.add(new THREE.CylinderGeometry(0.022, 0.04, 0.05, 7), 0, 0.04, 0, OIL);
-  ironRoof(B.sub(0, 0.12, 0), 0.02, 0.1, 0.09, roof);
-  // la tour des tuyaux : quatre poteaux sculptés liés, trois paliers, l'échelle, les tuyaux qui sèchent, son toit arrondi
-  const H = F.sub(0.6, 0.012, -0.5);
-  for (const [x, z] of [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]]) carvedPost(H, x, z, 1.3, 0.016, false);
-  for (const y of [0.42, 0.84, 1.26]) { H.box(0.3, 0.02, 0.3, 0, y, 0, P0.post); for (const [x, z, r] of [[0, 0.13, 0], [0, -0.13, 0], [0.13, 0, PI / 2], [-0.13, 0, PI / 2]] as V3[]) H.box(0.26, 0.008, 0.008, x, y - 0.12, z, P0.sennit, r); }
-  for (let k = 0; k < 4; k++) pole(H, [-0.12, k * 0.3, 0.13], [0.12, k * 0.3 + 0.3, 0.13], 0.006, P0.postD);
-  for (const x of [-0.05, 0.0, 0.05]) H.box(0.014, 0.7, 0.006, x, 0.52, -0.135, x ? 0xc8b88a : 0xb8a878);
-  ironRoof(H.sub(0, 1.46, 0), 0.04, 0.22, 0.18, roof);
-  H.fig(0.04, 0.04, P2.lashRed, 0.6, false, 'idle', 1.28);
-  H.cyl(0.004, 0.006, 0.1, 4, 0, 1.64, 0, P2.lashBlack); H.sphere(0.014, 0, 1.74, 0, OIL);
-  // la pompe à bras rouge sur ses roues, son balancier, les tuyaux roulés, la citerne
-  const P = F.sub(-0.3, 0, 0.36, 0.3);
-  P.box(0.3, 0.08, 0.14, 0, 0.06, 0, P2.lashRed);
-  P.cyl(0.04, 0.04, 0.1, 7, 0, 0.14, 0, OIL);
-  P.box(0.36, 0.012, 0.012, 0, 0.26, 0, P0.postD);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) P.add(new THREE.CylinderGeometry(0.05, 0.05, 0.01, 10).rotateX(PI / 2), s * 0.1, 0.05, t * 0.08, BARS);
-  for (const s of [-1, 1]) P.fig(s * 0.2, 0.0, P2.lashRed, s > 0 ? -PI / 2 : PI / 2);
-  for (let k = 0; k < 3; k++) F.add(new THREE.TorusGeometry(0.04, 0.014, 4, 8).rotateX(PI / 2), 0.1 + k * 0.1, 0.014, 0.08, 0xc8b88a);
-  waterTank(F, 0.8, 0.1, P3.paintGreen, 1.2);
-  // la chaîne des seaux jusqu'au bassin, l'exercice ; le bassin de chaux, les seaux pendus
-  F.box(0.3, 0.06, 0.2, 0.62, 0.012, 0.66, P3.lime); F.box(0.26, 0.004, 0.16, 0.62, 0.074, 0.66, WATER);
-  for (let k = 0; k < 4; k++) { F.fig(0.44 - k * 0.14, 0.62 - k * 0.04, P2.lashRed, -1.3 + k * 0.1); F.cyl(0.016, 0.012, 0.03, 6, 0.4 - k * 0.14, 0.1, 0.66 - k * 0.04, P3.iron); }
-  for (let k = 0; k < 6; k++) F.cyl(0.016, 0.012, 0.03, 6, -0.68 + k * 0.05, 0.3, -0.19, P3.iron);
-  F.box(0.32, 0.012, 0.02, -0.56, 0.33, -0.19, P0.postD);
-  // l'avertisseur d'incendie au coin, les réverbères, la borne, les cocotiers, les enfants qui regardent
-  carvedPost(F, 0.18, 0.84, 0.34, 0.012, false); F.box(0.06, 0.08, 0.04, 0.18, 0.26, 0.86, P2.lashRed);
-  for (const x of [-0.72, 0.32]) gasLamp(F, x, 0.86, 0.32);
-  F.cyl(0.02, 0.024, 0.08, 6, -0.86, 0, 0.5, P2.lashRed);
-  kid(F, -0.62, 0.66, cloth(3, 2), -0.4, 'cheer'); kid(F, -0.5, 0.74, cloth(3, 4), -0.2, 'idle');
-  for (const [x, z, h] of [[-0.86, -0.86, 0.74], [-0.86, -0.2, 0.62], [0.88, 0.86, 0.7]] as V3[]) palm(F, x, z, h);
-  dog(F, -0.3, 0.7, 1.0, 0xe8e0d0);
-}
-
 /** Caserne : les deux longs bâtiments de chaux en équerre, leurs vérandas, la place d'armes de corail et l'exercice, le grand mât */
 function barracks3(F: Fr, v: number) {
   const roof = P3.paintGreen;
@@ -725,36 +628,6 @@ function baths3(F: Fr, v: number) {
   stall(F, 0.74, 0.86, -0.8, 0xf4f0e8, P2.lashRed, cloth(3, 1));
   for (const [x, z, h] of [[-0.88, -0.86, 0.8], [0.88, -0.86, 0.72], [-0.9, 0.62, 0.66]] as V3[]) palm(F, x, z, h);
   for (const x of [-0.5, 0.5]) gasLamp(F, x, -0.24, 0.3);
-}
-
-/** Cimetière : tombes de chaux sous leurs petits toits de tôle, tertres de galets blancs, frangipaniers, l'enclos et sa porte */
-function cemetery3(F: Fr, v: number) {
-  const seed = 10440 + v;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, GRASS);
-  // l'enclos de chaux, la porte entre deux piliers et sa frise, l'allée de corail
-  limeWall(F, [-0.9, 0.9], [-0.16, 0.9], 0.12); limeWall(F, [0.16, 0.9], [0.9, 0.9], 0.12);
-  limeWall(F, [-0.9, 0.9], [-0.9, -0.9], 0.12, false); limeWall(F, [0.9, 0.9], [0.9, -0.9], 0.12, false); limeWall(F, [-0.9, -0.9], [0.9, -0.9], 0.12, false);
-  F.box(0.4, 0.06, 0.06, 0, 0.22, 0.9, P3.lime); tapa(F, 0, 0.23, 0.932, 0.38, 0.03);
-  for (const s of [-1, 1]) F.box(0.08, 0.28, 0.08, s * 0.18, 0, 0.9, P3.lime);
-  F.box(0.24, 0.006, 1.6, 0, 0.012, 0.06, P1.coralD);
-  // les tombes de la famille : dalle de chaux, tertre de galets blancs, les plus grandes sous un petit toit de tôle sur poteaux
-  let roofs = 0;
-  for (let i = 0; i < 12; i++) {
-    const s = i % 2 ? 1 : -1, row = Math.floor(i / 2), x = s * (0.32 + (row % 2) * 0.24), z = -0.64 + (row % 3) * 0.44 + (row > 2 ? 0.2 : 0), G = F.sub(x, 0.012, z);
-    if (row > 4) continue;
-    G.box(0.18, 0.05, 0.28, 0, 0, 0, P3.lime);
-    G.box(0.16, 0.03, 0.26, 0, 0.05, 0, 0xf4f0e8);
-    for (let k = 0; k < 2; k++) G.sphere(0.03, 0, 0.07, -0.05 + k * 0.1, 0xf8f6f0, 0.45);
-    G.box(0.1, 0.12, 0.02, 0, 0.05, -0.13, P3.lime);
-    if (roofs < 3 && hash2(i, 1, seed) > 0.4 && ++roofs) { for (const [a, b] of [[-0.09, -0.15], [0.09, -0.15], [-0.09, 0.15], [0.09, 0.15]]) G.box(0.01, 0.18, 0.01, a, 0.05, b, P1.carved); ironRoof(G.sub(0, 0.23, 0), 0.16, 0.13, 0.08, [P3.paintRust, P3.paintGreen, P3.paintBlue][i % 3]); }
-    for (let k = 0; k < 2; k++) G.sphere(0.012, -0.03 + k * 0.06, 0.1, 0.1, [0xd8484a, 0xf4d88a][k]);
-  }
-  // les frangipaniers, les tī, la famille qui fleurit une tombe, la veilleuse, le banc
-  for (const [x, z] of [[-0.68, -0.2], [0.66, 0.1], [0.64, -0.7]]) plumeria(F, x, z, 0.4, x * 10);
-  F.fig(-0.12, 0.3, cloth(3, 1), -PI / 2); F.fig(-0.12, 0.42, cloth(3, 2), -PI / 2); kid(F, -0.06, 0.52, cloth(3, 3), -1.2, 'idle');
-  seat(F, 0.7, 0.62, -PI / 2, P3.paintGreen, 0.2); F.fig(0.72, 0.62, cloth(3, 4), -PI / 2, true);
-  for (const x of [-0.12, 0.12]) gasLamp(F, x, 0.7, 0.26);
-  palm(F, 0.8, 0.8, 0.6); palm(F, -0.8, -0.8, 0.7);
 }
 
 /** Théâtre : la salle de chaux au grand toit de tôle arrondi, sa façade à galerie de fer ouvragé, la marquise, l'affiche, la foule */
@@ -870,13 +743,6 @@ function acropolis(F: Fr, age: number, o: ModelOpts) {
   if (age >= 3) { for (const [x, z, r] of [[-0.8, 1.36, 0.4], [0.7, 1.3, -0.4], [1.0, 1.4, 2.8]] as V3[]) F.fig(x, z, cloth(age, x * 20), r); }
   if (age === 4) { seat(F, -1.0, 1.36, PI, P4.glulam, 0.26); seat(F, 1.0, 1.36, PI, P4.glulam, 0.26); bike(F, 1.3, 0.2, cloth(4, 2), 1.4); }
   if (age === 5) { for (const s of [-1, 1]) { F.add(new THREE.TorusGeometry(0.16, 0.008, 3, 16).rotateX(PI / 2), s * 1.2, 0.02, 1.2, P5.neon, 0, 'neon'); coralGarden(F, s * 1.2, 1.2, 0.12, 9 + s, 7); } solarSail(F, -1.32, 0, -0.9, 0.7, 0.6); }
-}
-
-/** Trilithe de la victoire, gardé au Moderne et au Futuriste : celui de l'Industriel (vague 6), et l'éclairage de l'âge */
-function triumph(F: Fr, age: number, o: ModelOpts) {
-  drawV6(F, 'triumph', 3, o, 2);
-  if (age === 4) { for (const s of [-1, 1]) modernLamp(F, s * 0.86, 0.86, 0.4); car(F, 0.8, -0.86, 0, P3.paintBlue); }
-  else { for (const s of [-1, 1]) shellLamp(F, s * 0.86, 0.86, 0.34); F.add(new THREE.TorusGeometry(0.12, 0.006, 3, 12).rotateX(PI / 2), -0.7, 0.02, -0.8, P5.neon, 0, 'neon'); solarSail(F, 0.86, 0, -0.86, 0.6, -0.5); }
 }
 
 
@@ -1353,18 +1219,14 @@ RAMP[5] = { arm: arm5, node: node5, gate: gate5, jamb: P5.shellD, lintel: P5.neo
 const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) => void>>>> = {
   tavern: { 3: (F, o) => tavern3(F, o.v % 3), 4: (F, o) => tavern4(F, o.v % 3) },
   barber: { 3: (F, o) => barber3(F, o.v % 3) },
-  police: { 3: (F, o) => police3(F, o.v % 3) },
-  fire: { 3: (F, o) => fire3(F, o.v % 3) },
   barracks: { 3: (F, o) => barracks3(F, o.v % 3) },
   tradepost: { 3: (F, o) => tradepost3(F, o.v % 3), 2: (F, o) => tradepost2(F, o.v % 3) },
   baths: { 3: (F, o) => baths3(F, o.v % 3) },
-  cemetery: { 3: (F, o) => cemetery3(F, o.v % 3) },
   theater: { 3: (F, o) => theater3(F, o.v % 3) },
   senate: { 5: (F, o) => senate5(F, o.v % 3) },
   embassy: { 3: (F, o) => embassy3(F, o.v % 3), 2: (F, o) => embassy2(F, o.v % 3) },
   fountain: { 3: (F, o) => fountain3(F, o.v % 3), 1: (F, o) => fountain1(F, o.v % 3), 2: (F, o) => fountain2(F, o.v % 3) },
   acropolis: { 3: (F, o) => acropolis(F, 3, o), 4: (F, o) => acropolis(F, 4, o), 5: (F, o) => acropolis(F, 5, o) },
-  triumph: { 4: (F, o) => triumph(F, 4, o), 5: (F, o) => triumph(F, 5, o) },
   terminal: { 4: (F, o) => terminal(F, 4, o) },
   wall: { 3: (F, o) => rampWall(F.p, o.mask ?? 0), 5: (F, o) => rampWall(F.p, o.mask ?? 0, 5) },
   gate: { 3: (F, o) => rampGate(F.p, o.mask ?? 0), 5: (F, o) => rampGate(F.p, o.mask ?? 0, 5) },
@@ -1375,8 +1237,7 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
 /** La taille pour laquelle chaque sorte est dessinée (une ancienne restée plus petite garde le modèle commun recoloré) */
 const SIZE: Partial<Record<KindId, number>> = {
   tavern: 1, barber: 1, lab: 1, wall: 1, gate: 1, fountain: 1,
-  police: 2, fire: 2, stable: 2, barracks: 2, tradepost: 2, pen: 2, baths: 2, cemetery: 2, theater: 2, senate: 2, embassy: 2,
-  acropolis: 3, triumph: 2, terminal: 3, alpine: 2, statue: 1,
+  barracks: 2, tradepost: 2, baths: 2, theater: 2, senate: 2, embassy: 2, acropolis: 3, terminal: 3, alpine: 2, statue: 1,
 };
 
 /** Dessine la paire si elle est de cette vague */

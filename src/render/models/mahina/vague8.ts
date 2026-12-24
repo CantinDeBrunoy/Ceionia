@@ -9,15 +9,13 @@ import { commonSchoolModel } from '../../commonschool';
 import { Fr, K, P0, P1, P2, P3, TARO, cloth, cocos, dark, fareRoof, ironRoof, paepae, sand, tapa } from './kit';
 import { PA } from './pa';
 import { gourds, hen, kavaBowl, kid } from './vie';
-import { draw as drawV6 } from './vague6';
 
 /**
  * Vague 8 des Mahina : les décorations et les finitions. La torche de frondes, la torche de bambou et la lampe de bancoulier
  * (lampe), la palissade de bambou, le muret de basalte et la clôture de roseaux du pā (clôture, qui se raccordent par leur
  * masque comme les européennes), la pierre dressée, le poteau sculpté et la sculpture de pierre (statue, des gardiens sobres,
  * jamais grimaçants), le bassin d'eau douce repris de l'étang des jardins jadéens, sans pont en arc (mare), et notre aile de
- * l'école commune (le même modèle aux trois âges, la moitié de l'allié garde son style). La relecture du commun reprend
- * aussi le paepae des ancêtres (vague 6) pour le cimetière des pā. Origine au centre de la case,
+ * l'école commune (le même modèle aux trois âges, la moitié de l'allié garde son style). Origine au centre de la case,
  * façade vers +z. Paires et noms : `src/civ-mahina/vague8.ts`
  */
 
@@ -474,10 +472,6 @@ export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: numbe
       if (age !== 1) return false;
       pond1(F, v);
       return true;
-    case 'cemetery':
-      // (relecture du commun : la chapelle et ses croix européennes n'ont rien à faire aux pā, avant les missions de
-      // l'Industriel ; le paepae des ancêtres de l'Antiquité reste celui des pā)
-      return age === 2 && drawV6(F, kind, 1, o, size);
     case 'commonSchool': {
       const z = K.zone?.();
       if (age < 3 || size < 2 || !z) return false;

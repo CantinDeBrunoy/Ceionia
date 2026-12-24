@@ -3,18 +3,17 @@ import type { KindId } from '../../../build/catalog';
 import type { ModelOpts } from '../../models';
 import { hash2 } from '../../../core/rng';
 import { TEAM_FLAG } from '../../teamPaint';
-import { COCO, Fr, K, LAMP, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, cocos, dark, drum, fareBody, fareRoof, hullRoof, ironRoof, nacreShell, paepae, sand, shell, solarSail, stadium, stilts, tapa, tapaFrame, torch, umu, vaa } from './kit';
-import { PA, doubleCanoe as paCanoe, palisade, pataka, whare } from './pa';
-import { bike, breadfruit, canoeOnTrestles, coralGarden, dog, flowerBed, gourds as ipu, hen, kid, pig, rolledMats, shellLamp, surfboards } from './vie';
+import { Fr, K, LAMP, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, dark, drum, fareBody, hullRoof, ironRoof, nacreShell, paepae, shell, stilts, tapa, torch } from './kit';
+import { doubleCanoe as paCanoe } from './pa';
+import { bike, canoeOnTrestles, coralGarden, dog, flowerBed, kid, shellLamp, surfboards } from './vie';
 
 /**
- * Vague 3 des Mahina : les passages d'âge et les monuments. Le lieu de soins (du camp du guérisseur à la clinique des
- * cités-récifs, sauf le Moderne, recoloré) et la résidence du grand chef qu'on garde à travers les âges (palais du roi, puis
- * musée des voyages). L'école et le moulin, à la norme de détail, sont dans `maquette/`. Toutes en 2 × 2 : origine au centre
+ * Vague 3 des Mahina : la résidence du grand chef qu'on garde à travers les âges (palais du roi, puis musée des
+ * voyages). Le lieu de soins, l'école et le moulin, à la norme de détail, sont dans `maquette/`. En 2 × 2 : origine au centre
  * du lot, façade vers +z, le lot va de -1 à 1. Paires et noms : `src/civ-mahina/vague3.ts`
  */
 
-const SKIN = 0x8e5e40, SOIL = 0x5a4632, OIL = 0xd8b04a;
+const OIL = 0xd8b04a;
 
 // ---------- Petites pièces de la vague ----------
 
@@ -24,54 +23,6 @@ function ti(F: Fr, u: number, w: number, h = 0.14, red = true) {
   const c = red ? 0x6e2c3a : 0x4f8a3e;
   F.add(new THREE.ConeGeometry(0.03, 0.06, 5), u, h - 0.01, w, c);
   F.add(new THREE.ConeGeometry(0.024, 0.04, 5).rotateX(Math.PI), u, h - 0.012, w, dark(c, 0.8));
-}
-
-/** Carré de plantes qui soignent : bordure de pierres, terre sombre, cordylines, noni à fruits pâles, touffes d'herbes */
-function herbBed(F: Fr, u: number, w: number, wd: number, d: number, seed: number, edge = P0.basalt) {
-  F.box(wd, 0.025, d, u, 0, w, edge);
-  F.box(wd - 0.03, 0.006, d - 0.03, u, 0.025, w, SOIL);
-  const nx = Math.max(2, Math.round(wd / 0.1)), nz = Math.max(1, Math.round(d / 0.1));
-  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-    const x = u - wd / 2 + ((i + 0.5) * wd) / nx, z = w - d / 2 + ((j + 0.5) * d) / nz, k = (i + j * 2 + seed) % 4;
-    const G = F.sub(0, 0.03, 0);
-    if (k === 0) ti(G, x, z, 0.1 + hash2(i, j, seed) * 0.05, (i + j) % 2 === 0);
-    else if (k === 1) { G.sphere(0.03, x, 0.02, z, 0x4f8a3e, 0.8); G.sphere(0.01, x + 0.02, 0.035, z + 0.01, 0xd8d27a); }
-    else G.add(new THREE.ConeGeometry(0.022, 0.04, 4), x, 0.02, z, k === 2 ? 0x6fa35a : 0x8fbf6a, i + j);
-  }
-}
-
-/** Un malade allongé sur sa natte, sous une étoffe de tapa (couché le long de l'axe local x, tourné de ry) */
-function patient(F: Fr, u: number, w: number, ry: number, c: number, v = 0) {
-  const G = F.sub(u, v, w, ry);
-  G.box(0.17, 0.004, 0.08, 0, 0, 0, P1.mat);
-  G.box(0.11, 0.026, 0.05, -0.012, 0.004, 0, c);
-  G.box(0.1, 0.004, 0.052, -0.012, 0.03, 0, dark(c, 0.85));
-  G.sphere(0.02, 0.062, 0.022, 0, SKIN);
-  G.box(0.03, 0.01, 0.04, 0.07, 0.004, 0, P0.tapa);
-}
-
-/** Planche à piler et son pilon de basalte, la pâte des remèdes ; le bol de bois sculpté (kumete) à côté */
-function pounder(F: Fr, u: number, w: number, ry = 0) {
-  const G = F.sub(u, 0, w, ry);
-  G.box(0.14, 0.014, 0.07, 0, 0, 0, P0.post);
-  G.sphere(0.022, 0.02, 0.016, 0, 0x9ab06a, 0.5);
-  G.cyl(0.011, 0.02, 0.045, 6, -0.03, 0.014, 0.0, P0.basalt);
-  G.sphere(0.014, -0.03, 0.06, 0, P0.basalt);
-  kumete(G, 0.1, 0.02, 0x8fbf6a);
-}
-
-function kumete(F: Fr, u: number, w: number, fill: number, r = 0.032) {
-  F.cyl(r, r * 0.65, 0.024, 7, u, 0, w, P1.carved);
-  F.cyl(r * 0.88, r * 0.88, 0.003, 7, u, 0.023, w, fill);
-}
-
-/** Calebasses et tubes de bambou alignés (eau, huile, remèdes) */
-function gourds(F: Fr, u: number, w: number, n: number, fill = 0xc8a060) {
-  for (let i = 0; i < n; i++) {
-    const x = u + (i - (n - 1) / 2) * 0.05;
-    if (i % 2) { F.cyl(0.012, 0.012, 0.09 + (i % 3) * 0.02, 5, x, 0, w, P0.bamboo); F.cyl(0.013, 0.013, 0.006, 5, x, 0.04, w, P0.postD); }
-    else { F.sphere(0.024, x, 0.022, w, fill, 1.1); F.cyl(0.007, 0.009, 0.03, 4, x, 0.045, w, fill); }
-  }
 }
 
 /** Réverbère de l'âge de la vapeur : fût noir, lanterne qui luit la nuit, chapeau */
@@ -104,15 +55,6 @@ function flag(F: Fr, u: number, w: number, h = 0.8, pole = P3.lime) {
   sw.box(0.18, 0.11, 0.004, 0.09, -0.11, 0, TEAM_FLAG);
 }
 
-/** Corde à linge : deux perches, la corde, les draps qui ondulent */
-function laundry(F: Fr, u: number, w: number, ry: number, c = P3.lime) {
-  const G = F.sub(u, 0, w, ry);
-  for (const s of [-1, 1]) G.cyl(0.006, 0.008, 0.22, 4, s * 0.16, 0, 0, P0.postD);
-  G.rod(0.002, 0.32, 0, 0.21, 0, P0.sennit);
-  const [x, z] = F.at(u, w), R = F.ry + ry, sw = K.sway([x, F.y + 0.21, z], [Math.cos(R), 0, -Math.sin(R)], 0.15, 0.9);
-  for (let k = 0; k < 3; k++) { const d = -0.1 + k * 0.1; sw.add(new THREE.BoxGeometry(0.08, 0.1, 0.004).translate(0, -0.05, 0), d * Math.cos(R), 0, -d * Math.sin(R), k === 1 ? P0.tapa : c, R); }
-}
-
 /** Banc de bois peint ou de lattes, son dossier */
 function bench(F: Fr, u: number, w: number, ry: number, c: number) {
   const G = F.sub(u, 0, w, ry);
@@ -122,296 +64,6 @@ function bench(F: Fr, u: number, w: number, ry: number, c: number) {
 }
 
 // ---------- Le lieu de soins ----------
-
-function health0(F: Fr) {
-  const seed = 3000;
-  sand(F, seed, 9, 0.82);
-  // le fare de palmes jusqu'au sol, où l'on garde les malades la nuit
-  // la hutte à vapeur des remèdes, à la place d'une maison : dôme bas de nattes sur ses arceaux, l'entrée, les pierres
-  // chaudes devant, la vapeur
-  F.add(new THREE.SphereGeometry(0.2, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.3, 0.8, 1), -0.5, 0, -0.56, P1.mat);
-  for (let k = 0; k < 4; k++) { const dx = (k - 1.5) * 0.12, f = Math.sqrt(1 - (dx / 0.26) ** 2); F.add(new THREE.TorusGeometry(0.2 * f, 0.006, 3, 8, Math.PI).scale(1, 0.8, 1), -0.5 + dx, 0, -0.56, P0.postD, Math.PI / 2); }
-  F.box(0.08, 0.09, 0.02, -0.5, 0, -0.37, 0x2e2420);
-  for (let i = 0; i < 5; i++) F.sphere(0.022, -0.62 + i * 0.05, 0.006, -0.28, i % 2 ? P0.basalt : P0.basaltL, 0.7);
-  F.smoke(-0.5, 0.17, -0.56, 1);
-  // l'abri ouvert du guérisseur : poteaux, natte, malade allongé qu'il masse, l'autre assise qui attend
-  const S = F.sub(0.38, 0, -0.38);
-  for (const [a, b] of stadium(0.3, 0.25, 2)) S.cyl(0.011, 0.012, 0.2, 5, a, 0, b, P0.post);
-  S.add(new THREE.CircleGeometry(0.26, 9).rotateX(-Math.PI / 2).scale(1.5, 1, 1), 0, 0.006, 0, P1.mat);
-  fareRoof(S, 0, 0.2, 0, 0.3, 0.34, 0.32);
-  patient(S, -0.1, 0.02, 0.1, P0.tapa);
-  S.fig(-0.1, -0.1, cloth(0, 2), 0.1, true);
-  patient(S, 0.16, -0.04, -0.2, P0.tapaBrown);
-  S.fig(0.2, 0.14, cloth(0, 4), Math.PI * 0.9, true);
-  kumete(S, 0.02, 0.12, 0x8fbf6a);
-  // le feu des tisanes : la pierre chaude, le bol de coco qui fume ; le four de terre
-  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; F.sphere(0.022, -0.08 + Math.cos(a) * 0.07, 0.006, 0.1 + Math.sin(a) * 0.07, i % 2 ? P0.basalt : P0.basaltL, 0.6); }
-  F.box(0.05, 0.02, 0.05, -0.08, 0.004, 0.1, 0xff8a2a, 0.4, true);
-  F.flame(-0.08, 0.02, 0.1, 0.8);
-  F.sphere(0.025, -0.08, 0.05, 0.1, COCO, 0.7);
-  F.smoke(-0.08, 0.1, 0.1, 0);
-  umu(F, -0.82, -0.1);
-  // le jardin des remèdes, clos de bambou ; la femme qui pile les feuilles ; le séchoir des herbes
-  herbBed(F, 0.5, 0.52, 0.66, 0.46, seed);
-  for (let i = 0; i < 8; i++) F.cyl(0.007, 0.007, 0.1 + (i % 2) * 0.02, 4, 0.14 + i * 0.1, 0, 0.8, P0.bamboo);
-  F.rod(0.005, 0.72, 0.5, 0.07, 0.8, P0.postD);
-  pounder(F, -0.3, 0.42, 0.2);
-  F.fig(-0.32, 0.52, cloth(0, 1), Math.PI, true);
-  { const [x, z] = F.at(-0.72, 0.4); K.dryingRack(F.p, x, z, 0.4, false); }
-  for (let k = 0; k < 5; k++) F.add(new THREE.ConeGeometry(0.02, 0.07, 4).rotateZ(Math.PI), -0.82 + k * 0.05, 0.24, 0.4, [0x8fbf6a, 0x6fa35a, 0x6e2c3a][k % 3]);
-  // la vie : un enfant qui apporte des feuilles, l'étoffe qui sèche, les cocos, les palmiers
-  F.fig(0.0, 0.72, cloth(0, 3), -0.4, false, 'run');
-  K.wickerBasket(F.p, ...F.at(0.08, 0.62), 0x6fa35a, 0.8);
-  tapaFrame(F, -0.75, 0.78, 0.3);
-  cocos(F, 0.82, -0.05, 6);
-  F.palm(-0.88, -0.75, 0.72);
-  F.palm(0.86, -0.82, 0.62);
-  F.palm(0.88, 0.2, 0.55);
-  bush(F, -0.5, 0.8, 1.1, 0xf4f0e8);
-  // (seconde passe) les pierres plates du chemin entre le fare et l'abri, la natte où sèchent les feuilles cueillies,
-  // la haie de cordylines le long du fare, la conque qui appelle le guérisseur
-  for (let i = 0; i < 6; i++) F.add(new THREE.CircleGeometry(0.04, 6).rotateX(-Math.PI / 2), -0.36 + i * 0.1, 0.008, -0.16 + Math.sin(i) * 0.04, i % 2 ? P0.basaltL : P0.basalt, i);
-  F.box(0.24, 0.004, 0.14, 0.1, 0.004, 0.36, P1.mat, 0.3);
-  for (let k = 0; k < 8; k++) F.add(new THREE.CircleGeometry(0.018, 4).rotateX(-Math.PI / 2).scale(1.6, 1, 0.7), 0.02 + (k % 4) * 0.05, 0.009, 0.33 + Math.floor(k / 4) * 0.06, k % 3 ? 0x6fa35a : 0x6e2c3a, 0.3 + k);
-  for (let i = 0; i < 3; i++) ti(F, -0.86 + i * 0.12, -0.32, 0.12 + (i % 2) * 0.04, i % 2 === 0);
-  F.add(new THREE.ConeGeometry(0.022, 0.07, 5).rotateZ(Math.PI / 2), -0.62, 0.02, -0.24, P1.nacre, 0.4);
-  // (passe de vie) le cochon qui fouille près des noix
-  pig(F, 0.6, 0.1, 2.0);
-}
-
-function health1(F: Fr) {
-  const seed = 3010;
-  sand(F, seed, 6, 0.85);
-  // pas de fare ovale comme la maison : le long appentis des malades, ouvert devant, son toit plat de palmes qui penche
-  // vers l'avant sur ses poteaux sculptés, la frise de tapa, les malades sur leurs nattes, la guérisseuse qui pile
-  const G = F.sub(-0.22, 0, -0.5);
-  G.box(0.86, 0.006, 0.46, 0, 0, 0, P1.mat);
-  for (let k = 0; k < 4; k++) { const x = -0.4 + k * 0.2667; carvedPost(G, x, -0.22, 0.34, 0.012, false); G.cyl(0.01, 0.012, 0.22, 5, x, 0, 0.22, P0.post); }
-  G.add(new THREE.BoxGeometry(0.96, 0.03, 0.56), 0, 0.28, 0, P0.thatch, 0, false, 0, 0.22);
-  G.add(new THREE.BoxGeometry(0.98, 0.03, 0.04), 0, 0.2, 0.27, P0.thatchD);
-  G.box(0.86, 0.2, 0.012, 0, 0.02, -0.225, P1.mat);
-  tapa(G, 0, 0.17, 0.238, 0.6, 0.026);
-  for (const [x, r, c] of [[-0.26, 0.1, P0.tapa], [-0.04, -0.1, P0.tapaBrown], [0.2, 0.1, P0.tapa]] as [number, number, number][]) patient(G, x, -0.06, Math.PI / 2 + r, c, 0.006);
-  G.fig(0.34, 0.06, cloth(1, 2), Math.PI / 2, true);
-  pounder(G, 0.02, 0.16, -0.3);
-  G.fig(0.1, 0.24, cloth(1, 4), Math.PI, true);
-  F.box(0.5, 0.05, 0.5, 0.64, 0, -0.5, P0.basalt);
-  F.box(0.42, 0.004, 0.42, 0.64, 0.05, -0.5, WATER);
-  for (let i = 0; i < 8; i++) F.box(0.06, 0.03, 0.05, 0.43 + i * 0.06, 0.05, -0.25, i % 2 ? P0.basaltL : P0.basalt);
-  F.fig(0.7, -0.22, cloth(1, 1), Math.PI, true, 'idle', 0.05);
-  F.sphere(0.06, 0.82, 0.05, -0.72, P0.basaltL, 0.5);
-  // les carrés de remèdes devant, les séchoirs, la cuisine
-  herbBed(F, -0.5, 0.48, 0.6, 0.36, seed);
-  herbBed(F, 0.2, 0.48, 0.6, 0.36, seed + 1);
-  F.box(0.12, 0.004, 0.86, -0.15, 0.002, 0.48, P1.coral);
-  { const [x, z] = F.at(0.7, 0.05); K.dryingRack(F.p, x, z, Math.PI / 2, false); }
-  for (let k = 0; k < 4; k++) F.add(new THREE.ConeGeometry(0.02, 0.07, 4).rotateZ(Math.PI), 0.7, 0.24, -0.04 + k * 0.05, [0x8fbf6a, 0x6e2c3a, 0x6fa35a][k % 3]);
-  umu(F, -0.85, -0.05);
-  gourds(F, 0.62, 0.86, 5);
-  // les torches de l'entrée, les palmiers, l'étoffe qui sèche, la porteuse d'eau
-  for (const s of [-1, 1]) torch(F, -0.22 + s * 0.2, 0.0, 0.3);
-  F.fig(0.45, 0.82, cloth(1, 3), -2.2);
-  tapaFrame(F, -0.85, 0.85, 0.5);
-  F.palm(-0.9, -0.85, 0.75);
-  F.palm(-0.92, 0.3, 0.62);
-  F.palm(0.9, -0.92, 0.55);
-  // (seconde passe) le banc de pierre au bord du bassin, les pas japonais jusqu'à l'eau, la haie de cordylines du
-  // paepae, le grand bol sur son pied, l'hibiscus au coin
-  F.box(0.22, 0.04, 0.06, 0.64, 0, -0.14, P0.basaltL);
-  for (let i = 0; i < 4; i++) F.add(new THREE.CircleGeometry(0.04, 6).rotateX(-Math.PI / 2), 0.34 + i * 0.09, 0.008, -0.04 - i * 0.05, i % 2 ? P1.coral : P1.coralD, i);
-  for (let i = 0; i < 6; i++) ti(F, -0.82 + i * 0.1, -0.92, 0.12 + (i % 2) * 0.04, i % 2 === 1);
-  F.cyl(0.012, 0.02, 0.06, 5, -0.62, 0, -0.14, P1.carvedD);
-  kumete(F.sub(0, 0.06, 0), -0.62, -0.14, WATER, 0.045);
-  bush(F, 0.86, 0.48, 1.2);
-  bush(F, 0.62, 0.62, 0.9, 0xf4f0e8);
-  // (passe de vie) le chien couché
-  dog(F, 0.0, 0.2, 0.4, 0x8a6a4a, true);
-  // la hutte à vapeur des remèdes : le dôme de nattes sur ses arceaux, l'entrée, les pierres chaudes, la vapeur
-  F.add(new THREE.SphereGeometry(0.17, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.2, 0.9, 1), -0.5, 0, 0.06, P1.mat);
-  for (let k = 0; k < 3; k++) { const dx = (k - 1) * 0.11, f = Math.sqrt(1 - (dx / 0.21) ** 2); F.add(new THREE.TorusGeometry(0.17 * f, 0.006, 3, 8, Math.PI).scale(1, 0.9, 1), -0.5 + dx, 0, 0.06, P0.postD, Math.PI / 2); }
-  F.box(0.07, 0.08, 0.02, -0.5, 0, 0.23, 0x2e2420);
-  for (let i = 0; i < 4; i++) F.sphere(0.02, -0.58 + i * 0.05, 0.006, 0.28, i % 2 ? P0.basalt : P0.basaltL, 0.7);
-  F.smoke(-0.5, 0.15, 0.06, 1);
-}
-
-function health2(F: Fr) {
-  const seed = 3020;
-  sand(F, seed, 5, 0.85);
-  // le lieu du guérisseur, sans maison : le grand bassin d'eau chaude cerclé de basalte, sa vapeur, ceux qui s'y baignent
-  const cx = -0.34, cz = -0.3;
-  for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; F.sphere(0.04, cx + Math.cos(a) * 0.4, 0.01, cz + Math.sin(a) * 0.3, i % 2 ? P0.basalt : P0.basaltL, 0.7); }
-  F.add(new THREE.CircleGeometry(0.38, 16).rotateX(-Math.PI / 2).scale(1, 1, 0.76), cx, 0.018, cz, 0x6aa8a0);
-  F.add(new THREE.CircleGeometry(0.2, 12).rotateX(-Math.PI / 2).scale(1, 1, 0.76), cx + 0.06, 0.02, cz - 0.04, 0x8cc4b8);
-  for (const [a, b] of [[-0.1, 0.06], [0.14, -0.1], [-0.2, -0.12]] as [number, number][]) F.smoke(cx + a, 0.03, cz + b, 1);
-  for (const [a, b, r] of [[-0.16, 0.12, 2.6], [0.18, 0.08, -2.2], [0.02, -0.16, 0.2]] as [number, number, number][]) F.fig(cx + a, cz + b, cloth(2, a * 9), r, true, 'idle', -0.04);
-  F.box(0.16, 0.03, 0.08, cx, 0, cz + 0.33, P0.basaltL);
-  // l'abri ouvert des malades à côté : le pignon sur ses poteaux, les nattes, deux malades sous leur tapa, la guérisseuse
-  const H = F.sub(0.46, 0, -0.44);
-  whare(H, 0, 0, { wd: 0.46, d: 0.62, h: 0.3, open: true, eyes: false, roof: PA.reedD });
-  H.box(0.42, 0.006, 0.58, 0, 0, 0, P1.mat);
-  patient(H, -0.09, -0.08, Math.PI / 2, P0.tapa, 0.006);
-  patient(H, 0.09, -0.08, Math.PI / 2, P0.tapaBrown, 0.006);
-  patient(H, 0.0, 0.14, 0, P0.tapa, 0.006);
-  H.fig(0.14, 0.2, cloth(2, 1), Math.PI, true, 'idle', 0.006);
-  kumete(H, -0.12, 0.2, 0x8fbf6a);
-  rolledMats(H, 0.12, -0.24, 0, 3);
-  // la palissade basse derrière, le grenier aux herbes sur son poteau, le séchoir des plantes
-  palisade(F, [[-0.95, -0.95], [0.95, -0.95]], 0.17, 0.1, 6);
-  pataka(F, 0.84, 0.0, -0.4, 0.9);
-  // le haut séchoir des herbes : trois longues perches liées en haut, les bottes de plantes pendues à trois hauteurs
-  const T = F.sub(-0.8, 0, 0.16), top: [number, number, number] = [0, 0.74, 0];
-  for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.5; pole(T, [Math.cos(a) * 0.14, 0, Math.sin(a) * 0.14], top, 0.009, P0.postD); }
-  T.box(0.026, 0.03, 0.026, 0, 0.72, 0, P0.sennit);
-  for (let k = 0; k < 6; k++) { const a = k * 1.05, r = 0.03 + (k % 3) * 0.025; T.add(new THREE.ConeGeometry(0.02, 0.07, 4).rotateZ(Math.PI), Math.cos(a) * r, 0.62 - (k % 3) * 0.16, Math.sin(a) * r, [0x8fbf6a, 0x6e2c3a, 0x6fa35a][k % 3]); }
-  // le jardin des plantes qui soignent, la guérisseuse qui pile les remèdes, les calebasses, le chemin vers le bassin
-  herbBed(F, 0.36, 0.42, 0.6, 0.24, seed);
-  herbBed(F, 0.36, 0.72, 0.6, 0.24, seed + 2, P0.basaltL);
-  pounder(F, -0.4, 0.42, 0.2);
-  F.fig(-0.42, 0.52, cloth(2, 4), Math.PI, true);
-  ipu(F, -0.62, 0.46, 3, seed);
-  for (let i = 0; i < 5; i++) F.add(new THREE.CircleGeometry(0.04, 6).rotateX(-Math.PI / 2), -0.2 + i * 0.02, 0.008, 0.16 + i * 0.12, i % 2 ? P0.basaltL : P0.basalt, i);
-  for (let i = 0; i < 5; i++) ti(F, -0.86 + i * 0.1, 0.84, 0.12 + (i % 2) * 0.04, i % 2 === 0);
-  F.fig(0.0, 0.86, cloth(2, 3), 2.8);
-  hen(F, 0.12, 0.2, 1.2);
-  dog(F, -0.1, 0.32, 0.6, 0xc8a070, true);
-  umu(F, 0.86, -0.42);
-  F.palm(-0.92, -0.86, 0.72);
-  breadfruit(F, -0.86, 0.6, 0.4, 2);
-  bush(F, 0.88, 0.88, 1);
-}
-
-function health3(F: Fr, v: number) {
-  // les toits de tôle peints en bleu, pour qu'il ne se confonde pas avec les maisons aux toits rouille
-  const ROOF_W = P3.paintBlue;
-  const seed = 3030, paint = [P3.paintGreen, P3.limeD, P3.paintRust][v % 3];
-  // le parvis de corail ; l'hôpital en pavillons autour d'une cour plantée, comme on les bâtissait sous les tropiques
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, P1.coral);
-  paepae(F, 0, -0.68, 0.74, 0.5, 0.05, seed, P1.coral, false);
-  // le pavillon d'entrée au fond : chaux de corail, frise de tapa, toit de tôle arrondi, l'enseigne à la croix
-  const G = F.sub(0, 0.05, -0.7);
-  G.box(0.6, 0.36, 0.36, 0, 0, 0, P3.lime);
-  G.box(0.62, 0.035, 0.38, 0, 0, 0, P3.limeD);
-  tapa(G, 0, 0.32, 0.183, 0.56, 0.028);
-  ironRoof(G.sub(0, 0.36, 0), 0.3, 0.27, 0.26, ROOF_W);
-  for (const x of [-0.2, 0.2]) for (const y of [0.05, 0.19]) {
-    G.box(0.07, 0.1, 0.01, x, y, 0.181, P3.win, 0, true);
-    for (const t of [-1, 1]) G.box(0.03, 0.1, 0.008, x + t * 0.052, y, 0.183, P3.paintGreen);
-  }
-  G.box(0.12, 0.2, 0.012, 0, 0, 0.182, P1.carvedD);
-  G.box(0.16, 0.09, 0.008, 0, 0.22, 0.186, P3.paintBlue);
-  G.box(0.07, 0.018, 0.004, 0, 0.256, 0.191, P3.lime); G.box(0.018, 0.07, 0.004, 0, 0.23, 0.191, P3.lime);
-  G.box(0.3, 0.05, 0.1, 0, -0.05, 0.25, P1.coralD);
-  // les deux salles des malades, de part et d'autre de la cour, leurs vérandas sur poteaux sculptés tournées vers elle
-  for (const s of [-1, 1]) {
-    const W = F.sub(s * 0.62, 0.012, -0.12, Math.PI / 2), ws = -s;
-    W.box(0.92, 0.04, 0.32, 0, 0, 0, P1.coralD);
-    W.box(0.86, 0.24, 0.26, 0, 0.04, 0, P3.lime);
-    tapa(W, 0, 0.24, ws * 0.131, 0.84, 0.024, ws < 0 ? Math.PI : 0);
-    ironRoof(W.sub(0, 0.28, 0), 0.6, 0.22, 0.2, ROOF_W);
-    for (let k = 0; k < 4; k++) {
-      const x = -0.3 + k * 0.2;
-      for (const t of [-1, 1]) W.box(0.07, 0.1, 0.01, x, 0.11, t * 0.131, P3.win, 0, true);
-      W.box(0.022, 0.1, 0.006, x + 0.05, 0.11, ws * 0.134, P3.paintGreen);
-    }
-    W.box(0.86, 0.012, 0.12, 0, 0.04, ws * 0.19, P0.post);
-    for (let k = 0; k < 3; k++) carvedPost(W.sub(0, 0.04, 0), -0.4 + k * 0.4, ws * 0.245, 0.2, 0.009, false);
-    W.add(new THREE.BoxGeometry(0.9, 0.01, 0.15).translate(0, 0, 0.075), 0, 0.26, ws * 0.13, paint, ws < 0 ? Math.PI : 0, false, 0, 0.3);
-    W.fig(-0.2, ws * 0.18, P3.lime, ws < 0 ? Math.PI : 0, true, 'idle', 0.05);
-    W.fig(0.2, ws * 0.2, cloth(3, s + 2), ws < 0 ? Math.PI * 0.9 : 0.1, true, 'idle', 0.05);
-    // la galerie couverte qui mène au pavillon d'entrée
-    F.box(0.18, 0.012, 0.12, s * 0.39, 0.012, -0.6, P0.post);
-    for (const x of [0.32, 0.46]) for (const z of [-0.66, -0.54]) F.box(0.012, 0.2, 0.012, s * x, 0.012, z, P3.lime);
-    F.box(0.2, 0.01, 0.16, s * 0.39, 0.21, -0.6, paint);
-  }
-  // la cour : allée de corail, la citerne de pluie au milieu, massifs d'hibiscus et de tiaré, bancs, réverbères
-  F.box(0.14, 0.004, 1.2, 0, 0.012, 0.3, P1.coralD);
-  for (const s of [-1, 1]) {
-    F.box(0.22, 0.01, 0.5, s * 0.2, 0.012, 0.12, 0x7fae5e);
-    bush(F, s * 0.2, 0.0, 1); bush(F, s * 0.2, 0.24, 1, 0xe0a040);
-    bench(F, s * 0.2, 0.48, -s * Math.PI / 2, P3.paintGreen);
-    gasLamp(F, s * 0.12, 0.66);
-  }
-  F.cyl(0.06, 0.07, 0.04, 8, 0, 0.012, -0.28, P1.coralD);
-  F.cyl(0.05, 0.05, 0.004, 8, 0, 0.052, -0.28, WATER);
-  // les soignantes en blanc, un malade qu'on mène, la civière à bras, le mât au drapeau de l'île, la grille de devant
-  F.fig(0.04, 0.2, P3.lime, 2.6);
-  F.fig(-0.04, 0.42, P3.lime, 0.1);
-  F.fig(0.06, 0.46, cloth(3, 3), 0.1);
-  F.fig(-0.2, 0.6, cloth(3, 1), -1.5, true);
-  const C = F.sub(0.36, 0, 0.78, 0.3);
-  C.box(0.2, 0.012, 0.07, 0, 0.06, 0, P3.lime); for (const s of [-1, 1]) C.rod(0.005, 0.28, 0, 0.06, s * 0.035, P0.post);
-  for (const s of [-1, 1]) C.add(new THREE.CylinderGeometry(0.05, 0.05, 0.01, 8).rotateX(Math.PI / 2), 0.04, 0.05, s * 0.05, P2.lashBlack);
-  flag(F, -0.36, 0.84);
-  for (let i = 0; i < 14; i++) { const x = -0.92 + i * 0.142; if (Math.abs(x) < 0.12) continue; F.box(i % 3 === 0 ? 0.035 : 0.01, i % 3 === 0 ? 0.12 : 0.09, i % 3 === 0 ? 0.035 : 0.01, x, 0.012, 0.94, i % 3 === 0 ? P3.lime : P2.lashBlack); }
-  for (const s of [-1, 1]) F.box(0.8, 0.01, 0.01, s * 0.52, 0.08, 0.94, P2.lashBlack);
-  // derrière : la citerne de tôle, le linge qui sèche, le four qui fume ; les palmiers
-  F.cyl(0.08, 0.08, 0.2, 8, 0.66, 0, -0.84, P3.iron);
-  for (const h of [0.06, 0.13]) F.cyl(0.082, 0.082, 0.006, 8, 0.66, h, -0.84, dark(P3.iron, 0.8));
-  laundry(F, -0.62, -0.86, 0.1);
-  umu(F, 0.88, -0.6);
-  F.palm(-0.92, -0.92, 0.74);
-  F.palm(0.92, -0.92, 0.66);
-  F.palm(-0.92, 0.66, 0.6);
-}
-
-function health5(F: Fr) {
-  // le socle nacré, les bassins de soins à l'eau perle, les jardins d'algues en gradins
-  F.box(1.96, 0.03, 1.96, 0, 0, 0, P5.shellD);
-  F.box(1.84, 0.004, 0.7, 0, 0.03, 0.5, WATER);
-  for (const s of [-1, 1]) shell(F, s * 0.62, 0.03, -0.62, 0.2, [[0.26, 0], [0.26, 0.05]], P5.weave, { segs: 4, cap: 'top' });
-  for (const s of [-1, 1]) shell(F, s * 0.62, 0.08, -0.62, 0.2, [[0.24, 0], [0.24, 0.016]], P5.algae, { segs: 4 });
-  // le pavillon central : coque nacrée sur ses pilotis, sa bande de verre qui luit, son anneau de néon
-  stilts(F, 0, -0.32, 0.46, 0.22, 0.28, P5.shellD, 0.014);
-  nacreShell(F, 0, 0.3, -0.32, 0.46, 0.32, 0.36);
-  // au-dessus, la lentille de verre perle et le haut mât à la croix de lumière, qu'on voit de loin
-  shell(F, 0, 0.62, -0.32, 0.3, [[0.3, 0], [0.22, 0.08], [0, 0.12]], P5.pearlGlass, { segs: 6, glow: true });
-  F.cyl(0.008, 0.012, 0.5, 4, 0, 0.72, -0.32, P5.shellD);
-  F.box(0.16, 0.04, 0.012, 0, 1.1, -0.32, P5.neon2, 0, 'neon'); F.box(0.04, 0.16, 0.012, 0, 1.04, -0.32, P5.neon2, 0, 'neon');
-  for (let k = 0; k < 2; k++) F.add(new THREE.TorusGeometry(0.1 - k * 0.03, 0.004, 3, 12).rotateX(Math.PI / 2), 0, 0.88 + k * 0.1, -0.32, P5.neon, 0, 'neon');
-  F.add(new THREE.TorusGeometry(0.42, 0.007, 3, 22).rotateX(Math.PI / 2).scale(1.5, 1, 1), 0, 0.27, -0.32, P5.neon, 0, 'neon');
-  // l'enseigne : la croix de lumière nacrée sur son disque, au-dessus de l'entrée
-  F.add(new THREE.CircleGeometry(0.07, 10), 0, 0.56, 0.005, P5.pearlGlass, 0, true);
-  F.box(0.08, 0.02, 0.006, 0, 0.55, 0.008, P5.neon2, 0, 'neon'); F.box(0.02, 0.08, 0.006, 0, 0.52, 0.008, P5.neon2, 0, 'neon');
-  F.box(0.16, 0.012, 0.36, 0, 0.29, 0.06, P5.pearlGlass, 0, true);
-  // deux nacelles de repos au-dessus des bassins, reliées par des passerelles de verre perle
-  for (const s of [-1, 1]) {
-    stilts(F, s * 0.62, 0.42, 0.08, 0.13, 0.2, P5.shellD, 0.01);
-    nacreShell(F, s * 0.62, 0.2, 0.42, 0.08, 0.17, 0.2, P5.weave, { ry: 0.4 * s });
-    F.box(0.34, 0.016, 0.07, s * 0.36, 0.28, 0.08, P5.pearlGlass, s * 0.6, true);
-    F.add(new THREE.TorusGeometry(0.2, 0.005, 3, 14).rotateX(Math.PI / 2), s * 0.62, 0.034, 0.42, P5.neon, 0, 'neon');
-    solarSail(F, s * 0.85, 0.03, -0.88, 0.62, s * 0.5);
-  }
-  // les baigneurs dans les bassins, les soignants, les promeneurs, les palmiers en jardinières
-  for (const [x, z] of [[-0.3, 0.62], [0.28, 0.7], [-0.82, 0.74]] as [number, number][]) F.fig(x, z, cloth(5, x * 9), 0.4, true, 'idle', 0.0);
-  F.fig(0.0, 0.22, P5.shell, 0, false, 'idle', 0.03);
-  F.fig(0.12, 0.18, cloth(5, 3), -0.6, false, 'idle', 0.03);
-  for (const s of [-1, 1]) { F.fig(s * 0.62, -0.62, cloth(5, s + 2), s, true, 'idle', 0.096); }
-  for (const [x, z] of [[-0.9, 0.06], [0.9, 0.06]] as [number, number][]) { F.cyl(0.07, 0.06, 0.06, 7, x, 0.03, z, P5.shell); F.palm(x, z, 0.62); }
-  for (const s of [-1, 1]) { F.cyl(0.006, 0.008, 0.32, 4, s * 0.3, 0.03, 0.18, P5.shellD); F.sphere(0.02, s * 0.3, 0.36, 0.18, P5.neon2, 1, 'neon'); }
-  // (seconde passe) les jardins de remèdes sur les gradins (cordylines, noni, algues), les lanternes de nacre qui
-  // flottent sur les bassins, la margelle-promenade, la voile d'ombre au-dessus des baigneurs, la navette
-  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2, x = s * 0.62 + Math.cos(a) * 0.2, z = -0.62 + Math.sin(a) * 0.12;
-    if (i % 2) ti(F.sub(0, 0.096, 0), x, z, 0.1, i % 4 === 1); else F.add(new THREE.ConeGeometry(0.024, 0.05, 4), x, 0.096, z, P5.algae, i);
-  }
-  for (let i = 0; i < 6; i++) { const h = (k: number) => hash2(i, k, 3050); F.sphere(0.018, -0.8 + h(1) * 1.6, 0.05, 0.22 + h(2) * 0.56, P5.neon2, 0.6, 'neon'); }
-  F.box(1.88, 0.02, 0.04, 0, 0.03, 0.87, P5.shell);
-  F.box(0.04, 0.02, 0.7, -0.92, 0.03, 0.5, P5.shell);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.3, 0, -0.1, 0.3, 0, -0.1, 0, 0.04, 0.24, -0.3, 0, -0.1, 0, 0.04, 0.24, 0.3, 0, -0.1], 3));
-  F.add(g, 0.0, 0.46, 0.62, P5.weave);
-  for (const [x, z] of [[-0.3, 0.52], [0.3, 0.52], [0, 0.86]] as [number, number][]) F.cyl(0.005, 0.006, 0.46, 4, x, 0.03, z, P5.shellD);
-  vaa(F.sub(0, 0.034, 0), 0.6, 0.72, 0.4, 0.26, P5.shellD);
-  // (passe de vie) les jardins de coraux dans les bassins, les lanternes de nacre sur la margelle, les planches de surf,
-  // les enfants sur le ponton, le massif de fleurs derrière le pavillon
-  const D = F.sub(0, 0.03, 0);
-  coralGarden(D, -0.12, 0.5, 0.12, 3051, 7);
-  coralGarden(D, 0.32, 0.3, 0.1, 3052, 6);
-  for (const x of [-0.7, -0.25, 0.25, 0.7]) shellLamp(D, x, 0.9, 0.24);
-  surfboards(D, 0.72, 0.06, 0, 3);
-  kid(D, -0.5, 0.08, cloth(5, 1), 0.4, 'run'); kid(D, -0.62, 0.1, cloth(5, 3), -1.2, 'cheer');
-  flowerBed(D, 0, -0.84, 0.36, 0.12, 3053, P5.shell);
-}
 
 // ---------- L'école ----------
 
@@ -769,10 +421,6 @@ function pole(F: Fr, a: [number, number, number], b: [number, number, number], r
 export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: number): boolean {
   if (size < 2) return false;
   switch (kind) {
-    case 'health':
-      if (age === 4) return false;
-      [health0, health1, health2, (G: Fr) => health3(G, o.v), () => false, health5][age](F);
-      return true;
     case 'landmark':
       if (age < 2) return false;
       [landmark2, (G: Fr) => landmark3(G, o.v), landmark4, landmark5][age - 2](F);

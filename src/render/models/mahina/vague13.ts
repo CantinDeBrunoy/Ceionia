@@ -5,20 +5,17 @@ import { hash2 } from '../../../core/rng';
 import { TEAM_FLAG } from '../../teamPaint';
 import { WALL_E, WALL_N } from '../../hellBase';
 import { WALK, type NodeKind } from '../../ramparts';
-import { Fr, K, LEAF, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, dark, hullRoof, ironRoof, nacreShell, shell, solarSail, stadium, stilts, tapa, torch, vaa } from './kit';
-import { bike, car, canoeOnTrestles, clothesLine, coralGarden, dog, flowerBed, gourds, hen, kavaBowl, kid, pig, rolledMats, shellLamp, stonePath, surfboards } from './vie';
-import { PA, doubleCanoe, palisade, pataka, terrace, whare } from './pa';
+import { Fr, K, LEAF, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, dark, hullRoof, ironRoof, nacreShell, shell, solarSail, stadium, stilts, tapa, torch } from './kit';
+import { bike, car, canoeOnTrestles, clothesLine, coralGarden, dog, flowerBed, gourds, hen, kid, pig, rolledMats, shellLamp, stonePath, surfboards } from './vie';
+import { PA, palisade, pataka, terrace, whare } from './pa';
 import { spar } from '../civShips';
 import { gull, headland } from './vague4';
-import {
-  BARS, GRASS, LEAF2, RAMP, type Sway, banner, barrel, bigSail, butterfly, chimney, crate, dronePad, flag, gasLamp, leaf, limeBlock, limeWall,
-  modernLamp, palm, pole, rampGate, rampWall, sacks, seat, shadeSail, sign, slatRoof, starRing, treeFern, vault,
-} from './vague10';
+import { BARS, GRASS, LEAF2, RAMP, type Sway, barrel, bigSail, butterfly, chimney, crate, dronePad, flag, gasLamp, leaf, limeBlock, limeWall, modernLamp, palm, pole, rampGate, rampWall, sacks, seat, shadeSail, sign, slatRoof, starRing, treeFern, vault } from './vague10';
 
 /**
  * Vague 13 des Mahina : « le commun encore recoloré » (décision de l'auteur du 11 déc. 2026 : on le redessine avant d'ouvrir
  * le peuple). Ce qui gardait, recoloré, le dessin européen faute d'être jugé criard : l'usine automobile et la raffinerie
- * (âges 3 à 5), la concorde (2 à 5), la mine du Médiéval, le port, le phare et les remparts du Moderne, la tour de
+ * (âges 3 à 5), la concorde (2 à 5, depuis dans `maquette/`), la mine du Médiéval, le port, le phare et les remparts du Moderne, la tour de
  * l'ambassade (4), la caserne du Futuriste, le refuge et le château d'eau (4 et 5), la statue du Moderne. Mêmes emprises,
  * mêmes raccords (le port garde le plan de la vague 4, les remparts ceux de `ramparts.ts`), seuls les dessins changent.
  * Le Moderne : béton blanc, côtes de bois lamellé dressées (Tjibaou), toits en coque, brise-soleil, grands motifs de tapa.
@@ -181,15 +178,6 @@ function cascade(F: Fr, u: number, w: number, h: number, seed: number) {
 function cordylines(F: Fr, u: number, w: number, len: number, seed: number, ry = 0) {
   const G = F.sub(u, 0, w, ry), n = Math.max(2, Math.round(len / 0.07));
   for (let k = 0; k < n; k++) { const x = -len / 2 + ((k + 0.5) * len) / n, h = 0.07 + hash2(k, 1, seed) * 0.05; G.add(new THREE.ConeGeometry(0.03, h, 4, 1, true).rotateX(PI).translate(0, h / 2, 0), x, 0, 0, k % 2 ? 0x8a2a3a : LEAF2, k); }
-}
-
-/** Claie du pā : plancher sur quatre poteaux, nattes et paniers rangés dessous, petit toit de palmes en appentis */
-function granaryRack(F: Fr, u: number, w: number) {
-  const G = F.sub(u, 0, w);
-  for (const [a, b] of [[-0.08, -0.05], [0.08, -0.05], [-0.08, 0.05], [0.08, 0.05]]) G.box(0.016, 0.2, 0.016, a, 0, b, P0.postD);
-  G.box(0.2, 0.012, 0.14, 0, 0.1, 0, PA.plank);
-  G.add(new THREE.BoxGeometry(0.24, 0.012, 0.18), 0, 0.22, 0, P0.thatch, 0, false, 0.25);
-  rolledMats(G, -0.02, 0.0, 0, 2); gourds(G.sub(0, 0.112, 0), 0.04, 0, 2, 3);
 }
 
 // ---------- L'usine automobile (carworks) ----------
@@ -491,39 +479,6 @@ function refinery5(F: Fr, v: number) {
 }
 
 // ---------- La concorde (concord) ----------
-
-/** Médiéval (pā) : le cercle de la paix, sur sa terrasse, huit poteaux sculptés liés d'une corde de fibre, la pierre au bol de kava au milieu, les deux chefs qui se font face, les pirogues des deux peuples */
-function concord2(F: Fr, v: number) {
-  const seed = 13900 + v;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, PA.grass);
-  terrace(F, 0, -0.08, 1.4, 1.3, 0.08, seed);
-  const T = F.sub(0, 0.08, 0);
-  // le cercle de poteaux sculptés, la corde liée de noir et de rouge qui les joint, les nœuds de tapa
-  const R = 0.44, Z = -0.12;
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * PI * 2 + PI / 8; carvedPost(T, Math.sin(a) * R, Z + Math.cos(a) * R, 0.38 + (k % 2) * 0.06, 0.02, k % 2 === 1); }
-  for (let k = 0; k < 8; k++) { const a0 = (k / 8) * PI * 2 + PI / 8, a1 = ((k + 1) / 8) * PI * 2 + PI / 8; pole(T, [Math.sin(a0) * R, 0.3, Z + Math.cos(a0) * R], [Math.sin(a1) * R, 0.27, Z + Math.cos(a1) * R], 0.006, k % 2 ? P2.lashRed : P2.lashBlack, 3); }
-  // la grande pierre plate, le bol de kava, les deux chefs debout qui échangent la coupe, l'assemblée assise
-  T.cyl(0.14, 0.16, 0.05, 8, 0, 0, Z, P0.basalt); T.cyl(0.13, 0.13, 0.008, 8, 0, 0.05, Z, P0.basaltL);
-  kavaBowl(T.sub(0, 0.05, 0), 0, Z, 0, 2);
-  T.fig(-0.12, Z + 0.02, P2.lashRed, PI / 2); T.fig(0.12, Z + 0.02, P1.nightBlue, -PI / 2);
-  for (let k = 0; k < 5; k++) { const a = (k / 5) * PI * 2 + 0.3; T.fig(Math.sin(a) * 0.3, Z + Math.cos(a) * 0.3, cloth(2, k), a + PI, true); }
-  // les deux pagaies plantées en croix devant la pierre, les présents : nattes, cocos, gourdes
-  for (const s of [-1, 1]) { T.add(new THREE.BoxGeometry(0.012, 0.34, 0.006).translate(0, 0.17, 0), s * 0.02, 0, Z + 0.22, P1.carved, 0, false, s * 0.4); T.add(new THREE.BoxGeometry(0.04, 0.1, 0.006).translate(0, 0.05, 0), s * 0.02 + s * 0.13 * 0.39, 0.24, Z + 0.22, P1.carvedD, 0, false, s * 0.4); }
-  rolledMats(T, -0.3, 0.38, 0.3, 3); gourds(T, 0.26, 0.4, 3, seed);
-  // la grande maison des hôtes au fond, les bannières des deux peuples, la palissade des angles, les torches
-  whare(T, -0.42, -0.5, { wd: 0.4, d: 0.3, h: 0.14, porch: 0.07 });
-  granaryRack(T, 0.48, -0.5);
-  for (const [x, z, c] of [[-0.62, 0.36, P2.lashRed], [0.62, 0.36, P1.nightBlue], [-0.62, -0.1, P0.tapa], [0.62, -0.1, P1.ochre]] as number[][]) banner(T, x, z, 0.46, c);
-  palisade(T, [[-0.66, -0.1], [-0.66, -0.64], [-0.1, -0.64]], 0.16, 0.08, 5);
-  for (const x of [-0.22, 0.22]) torch(T, x, 0.56, 0.28);
-  // au pied de la terrasse : les pirogues doubles des visiteurs tirées sur le sable, les rameurs, les enfants
-  F.box(1.9, 0.006, 0.34, 0, 0.012, 0.8, P0.sand);
-  doubleCanoe(F, -0.5, 0.82, 0.1, 0.62, { sail: true });
-  vaa(F, 0.5, 0.84, -0.12, 0.4, P1.carved);
-  F.fig(0.1, 0.78, cloth(2, 1), 2.6); kid(F, 0.24, 0.7, cloth(2, 2), -2.2, 'cheer');
-  palm(F, -0.9, 0.5, 0.62); palm(F, 0.9, 0.55, 0.58); palm(F, 0.9, -0.9, 0.56);
-  bush(F, -0.88, -0.88, 1); bush(F, 0.78, 0.2, 0.8, 0xf4f0e8);
-}
 
 // ---------- La mine du Médiéval (mine) ----------
 
@@ -892,7 +847,6 @@ RAMP[4] = { arm: arm4, node: node4, gate: gate4, jamb: P4.concreteD, lintel: P1.
 const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) => void>>>> = {
   carworks: { 3: (F, o) => carworks3(F, o.v % 3), 4: (F, o) => carworks4(F, o.v % 3), 5: (F, o) => carworks5(F, o.v % 3) },
   refinery: { 3: (F, o) => refinery3(F, o.v % 3), 4: (F, o) => refinery4(F, o.v % 3), 5: (F, o) => refinery5(F, o.v % 3) },
-  concord: { 2: (F, o) => concord2(F, o.v % 3) },
   mine: { 2: (F, o) => mine2(F, o.v % 3) },
   lighthouse: { 4: (F, o) => lighthouse4(F, o.v % 3) },
   wall: { 4: (F, o) => rampWall(F.p, o.mask ?? 0, 4) },
@@ -905,7 +859,7 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
 
 /** La taille pour laquelle chaque sorte est dessinée (une ancienne restée plus petite garde le modèle commun recoloré) */
 const SIZE: Partial<Record<KindId, number>> = {
-  carworks: 2, refinery: 3, concord: 2, mine: 2, lighthouse: 2, wall: 1, gate: 1, embassy: 2, barracks: 2, alpine: 2, statue: 1,
+  carworks: 2, refinery: 3, mine: 2, lighthouse: 2, wall: 1, gate: 1, embassy: 2, barracks: 2, alpine: 2, statue: 1,
 };
 
 /** Dessine la paire si elle est de cette vague */
