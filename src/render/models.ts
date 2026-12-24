@@ -40,6 +40,7 @@ import { bathsModel } from './baths';
 import { barberModel } from './barber';
 import { tennisModel } from './tennis';
 import { basketModel } from './basket';
+import { alpineModel } from './alpineclub';
 // façon maquette, lot 4 : services
 import { policeModel } from './police';
 import { fireModel } from './fire';
@@ -7843,115 +7844,6 @@ function funfair(p: Parts, age: number) {
 /** Gare du bas du télésiège sur la station de montagne (repère du bâtiment) : le moyeu de sa grande roue */
 export const ALPINE_LIFT: [number, number, number] = [0.55, 0.36, 0.45];
 
-/**
- * Club alpin (2 × 2, en montagne) : chalet de pierre et de bois, pignon en façade sous un grand toit débordant, balcon
- * fleuri de géraniums, cheminée qui fume, mât aux couleurs du club, râtelier de skis de bois, cordes et piolets, poteau
- * indicateur jaune, terrasse, luge et bois de chauffe. À l'époque moderne, station de montagne : chalet-restaurant vitré et
- * sa terrasse aux transats, gare du bas du télésiège dont la grande roue tourne, skis de toutes les couleurs, dameuse,
- * panneau des pistes, manche à air
- */
-function alpine(p: Parts, age: number) {
-  sink(0.012);
-  for (let i = 0; i < 10; i++) p.sphere(0.03 + hash2(i, 5, 212) * 0.04, -0.9 + hash2(i, 6, 212) * 1.8, 0.012, -0.9 + hash2(i, 7, 212) * 0.3 + (i % 2) * 1.5, C.darkstone, 0, 0.6);
-  // poteau indicateur jaune des sentiers, sa marque blanche et rouge
-  p.cyl(0.012, 0.014, 0.4, 5, 0.78, 0.012, 0.66, C.metal);
-  [[0.35, 0.4], [0.29, -0.6], [0.23, 2.2]].forEach(([y, r]) => {
-    p.add(new THREE.BoxGeometry(0.16, 0.04, 0.008).translate(0.08, 0, 0), 0.78, y, 0.66, 0xf2c23a, r);
-    p.add(new THREE.BoxGeometry(0.03, 0.012, 0.009).translate(0.13, 0, 0), 0.78, y + 0.004, 0.66, 0xd84a3e, r);
-  });
-  if (age <= 3) {
-    const wood = 0xa0704a, roofC = 0x6a564a, bw = 0.94, bd = 0.64, cx = -0.2, cz = -0.4, fz = cz + bd / 2;
-    p.box(bw, 0.22, bd, cx, 0.012, cz, C.stone);
-    stones(p, cx, fz, bw, 0.012, 0.23, 0, C.darkstone, 0.55, 211);
-    p.box(bw + 0.02, 0.3, bd + 0.02, cx, 0.232, cz, wood);
-    for (let y = 0.26; y < 0.53; y += 0.045) p.box(bw + 0.026, 0.008, bd + 0.026, cx, y, cz, dark(wood, 0.82));
-    roof(p, cx, 0.532, cz, { w: bd + 0.02, d: bw + 0.02, h: 0.34, ry: Math.PI / 2, color: roofC, wall: wood, ov: 0.13, len: bd + 0.26, courses: true });
-    // pignon : fenêtres à volets verts, œil-de-bœuf, balcon de planches découpées et ses géraniums
-    windows(p, [cx - 0.22, cx, cx + 0.22], 0.3, fz + 0.012, 0.08, 0.1, C.cream);
-    for (const x of [cx - 0.22, cx, cx + 0.22]) for (const d of [-1, 1]) p.box(0.03, 0.11, 0.01, x + d * 0.06, 0.295, fz + 0.016, 0x3f7a5a);
-    p.add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 10).rotateX(Math.PI / 2), cx, 0.66, fz + 0.012, C.win, 0, true);
-    p.box(bw - 0.06, 0.02, 0.14, cx, 0.255, fz + 0.07, wood);
-    for (let k = 0; k <= 16; k++) p.box(0.018, 0.08, 0.008, cx - (bw - 0.08) / 2 + (k * (bw - 0.08)) / 16, 0.275, fz + 0.135, dark(wood, 0.9));
-    p.box(bw - 0.06, 0.014, 0.012, cx, 0.355, fz + 0.135, dark(wood, 0.8));
-    for (let k = 0; k < 3; k++) { const x = cx - 0.3 + k * 0.3; p.box(0.16, 0.03, 0.035, x, 0.37, fz + 0.14, C.terracotta); for (let j = 0; j < 4; j++) p.sphere(0.014, x - 0.055 + j * 0.037, 0.405, fz + 0.145, j % 2 ? 0xd84a3e : 0x5f9a4a, 0, 0.8); }
-    // rez-de-chaussée : porte, fenêtres, cordes lovées et piolets au mur, cheminée
-    p.box(0.12, 0.19, 0.02, cx, 0.012, fz + 0.002, C.door);
-    windows(p, [cx - 0.3, cx + 0.3], 0.06, fz + 0.012, 0.08, 0.09, C.stone);
-    for (const z of [cz - 0.15, cz + 0.05]) p.add(new THREE.TorusGeometry(0.035, 0.008, 4, 10).rotateY(Math.PI / 2), cx + bw / 2 + 0.012, 0.15, z, z > cz ? 0xd84a3e : 0x3c7fd8);
-    for (const d of [-0.04, 0.04]) { p.box(0.008, 0.12, 0.008, cx + bw / 2 + 0.014, 0.05, cz + 0.2 + d, C.darkwood); p.box(0.008, 0.008, 0.04, cx + bw / 2 + 0.014, 0.165, cz + 0.2 + d, C.metal); }
-    p.box(0.08, 0.24, 0.08, cx + 0.22, 0.6, cz - 0.15, C.stone); smoke(cx + 0.22, 0.86, cz - 0.15, 1);
-    // mât du club (bleu et or), râtelier de skis de bois, luge, bois de chauffe, terrasse
-    p.cyl(0.008, 0.01, 0.82, 5, 0.6, 0.012, -0.7, C.metal);
-    p.box(0.004, 0.09, 0.15, 0.6, 0.72, -0.62, TEAM_FLAG);
-    p.box(0.3, 0.014, 0.02, 0.4, 0.2, 0.02, C.darkwood); for (const d of [-0.14, 0.14]) p.box(0.016, 0.21, 0.016, 0.4 + d, 0.012, 0.02, C.darkwood);
-    for (let k = 0; k < 5; k++) p.add(new THREE.BoxGeometry(0.018, 0.34, 0.006), 0.29 + k * 0.055, 0.17, 0.05, k % 2 ? C.wood : dark(C.wood, 0.85), 0, false, 0, -0.18);
-    p.box(0.07, 0.02, 0.18, -0.62, 0.04, 0.3, C.wood); for (const d of [-0.03, 0.03]) p.box(0.008, 0.035, 0.2, -0.62 + d, 0.012, 0.3, C.darkwood);
-    logPile(p, -0.78, -0.55, 3, 0.28, Math.PI / 2);
-    p.box(0.6, 0.025, 0.36, 0.2, 0.012, 0.5, C.wood);
-    p.box(0.2, 0.02, 0.1, 0.2, 0.1, 0.5, C.darkwood); for (const s of [-1, 1]) p.box(0.2, 0.02, 0.05, 0.2, 0.065, 0.5 + s * 0.1, C.wood);
-    p.cyl(0.006, 0.006, 0.3, 4, 0.2, 0.037, 0.5, C.metal); p.cone(0.14, 0.06, 8, 0.2, 0.3, 0.5, 0xd84a3e);
-  } else {
-    // chalet-restaurant : socle de pierre, bardage, grande façade vitrée, toit à faible pente qui déborde, enseigne
-    const cx = -0.3, cz = -0.42, bw = 1.0, bd = 0.7, fz = cz + bd / 2;
-    p.box(bw, 0.16, bd, cx, 0.012, cz, C.stone);
-    stones(p, cx, fz, bw, 0.012, 0.17, 0, C.darkstone, 0.55, 213);
-    p.box(bw, 0.34, bd, cx, 0.172, cz, 0x8a6446);
-    for (let x = -bw / 2 + 0.03; x < bw / 2; x += 0.06) p.box(0.008, 0.34, bd + 0.008, cx + x, 0.172, cz, dark(0x8a6446, 0.85));
-    p.box(bw - 0.12, 0.26, 0.012, cx, 0.2, fz + 0.004, C.glass, 0, true);
-    for (let k = 0; k <= 6; k++) p.box(0.012, 0.27, 0.018, cx - (bw - 0.12) / 2 + (k * (bw - 0.12)) / 6, 0.195, fz + 0.008, 0x3c3c40);
-    p.add(new THREE.BoxGeometry(bw + 0.14, 0.035, bd + 0.16), cx, 0.54, cz, 0x9aa0a8, 0, false, 0, -0.12);
-    p.add(new THREE.BoxGeometry(bw + 0.15, 0.012, 0.03), cx, 0.512, fz + 0.075, 0x6a6f78, 0, false, 0, -0.12);
-    p.box(0.44, 0.05, 0.012, cx, 0.47, fz + 0.012, 0x3c3c40); for (let k = 0; k < 7; k++) p.box(0.04, 0.026, 0.006, cx - 0.15 + k * 0.05, 0.482, fz + 0.02, 0xffe8b0, 0, true);
-    // terrasse de bois, transats rayés et parasols
-    p.box(bw, 0.03, 0.34, cx, 0.012, fz + 0.2, C.wood);
-    for (const [x, c] of [[-0.65, 0xd84a3e], [-0.45, 0x3c7fd8], [-0.25, 0xf2c23a], [-0.05, 0x4fa860]] as [number, number][]) {
-      p.add(new THREE.BoxGeometry(0.07, 0.012, 0.16), x, 0.07, fz + 0.24, c, 0, false, 0, -0.25);
-      p.add(new THREE.BoxGeometry(0.07, 0.012, 0.08), x, 0.1, fz + 0.14, c, 0, false, 0, 0.9);
-      for (const d of [-0.03, 0.03]) p.box(0.006, 0.05, 0.006, x + d, 0.042, fz + 0.3, C.metal);
-    }
-    for (const x of [-0.55, -0.15]) { p.cyl(0.006, 0.006, 0.3, 4, x, 0.042, fz + 0.3, C.metal); p.cone(0.12, 0.05, 8, x, 0.33, fz + 0.3, x < -0.3 ? 0xf2785a : 0x8cc4e8); }
-    // gare du bas du télésiège : dalle, piliers rouges, toit, moteur et grande roue horizontale qui tourne
-    const [lx, ly, lz] = ALPINE_LIFT;
-    p.box(0.52, 0.03, 0.52, lx, 0.012, lz, 0xb8b4ac);
-    for (const [dx, dz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) p.box(0.03, ly + 0.06, 0.03, lx + dx, 0.042, lz + dz, 0xd04a3e);
-    p.box(0.48, 0.03, 0.48, lx, ly + 0.1, lz, 0xd04a3e);
-    p.box(0.12, 0.06, 0.12, lx, ly + 0.04, lz, 0x5d6878);
-    p.box(0.3, 0.012, 0.08, lx, 0.15, lz + 0.24, 0x8a8f96);
-    const wh = spinner([lx, ly, lz], [0, 1, 0], 3.3);
-    wh.add(new THREE.TorusGeometry(0.13, 0.012, 4, 20).rotateX(Math.PI / 2), 0, 0, 0, 0x3c3c40);
-    for (let k = 0; k < 4; k++) wh.add(new THREE.BoxGeometry(0.26, 0.008, 0.008), 0, 0, 0, 0x8a8f96, (k * Math.PI) / 4);
-    // skis de toutes les couleurs sur leur râtelier, dameuse rouge, panneau des pistes, manche à air
-    p.box(0.34, 0.014, 0.02, 0.05, 0.2, 0.25, C.metal); for (const d of [-0.16, 0.16]) p.box(0.016, 0.21, 0.016, 0.05 + d, 0.012, 0.25, C.metal);
-    [0xd84a3e, 0x3c7fd8, 0xf2c23a, 0x4fa860, 0xb45ad8, 0xff7ab8].forEach((c, k) => p.add(new THREE.BoxGeometry(0.018, 0.34, 0.006), -0.08 + k * 0.05, 0.17, 0.28, c, 0, false, 0, -0.18));
-    p.box(0.22, 0.1, 0.34, -0.55, 0.05, 0.55, 0xd84a3e); p.box(0.18, 0.08, 0.14, -0.55, 0.15, 0.5, 0xcfe2f0);
-    for (const s of [-1, 1]) p.box(0.06, 0.07, 0.4, -0.55 + s * 0.13, 0.012, 0.55, 0x3c3c40);
-    p.box(0.34, 0.08, 0.03, -0.55, 0.02, 0.76, 0xe8e4dc);
-    p.cyl(0.01, 0.01, 0.34, 5, 0.85, 0.012, 0.2, C.metal);
-    [0x4fa860, 0x3c7fd8, 0xd84a3e, 0x2a2a2e].forEach((c, k) => p.add(new THREE.CylinderGeometry(0.026, 0.026, 0.008, 10).rotateX(Math.PI / 2), 0.85, 0.32 - k * 0.06, 0.212, c));
-    p.cyl(0.005, 0.005, 0.5, 4, -0.85, 0.012, -0.1, 0x9aa3ad);
-    p.add(new THREE.ConeGeometry(0.025, 0.1, 6).rotateZ(Math.PI / 2), -0.8, 0.48, -0.1, 0xf28a3c);
-    // cheminée de pierre qui fume
-    p.box(0.1, 0.2, 0.1, cx - 0.3, 0.46, cz - 0.15, C.stone); p.box(0.12, 0.02, 0.12, cx - 0.3, 0.66, cz - 0.15, C.darkstone); smoke(cx - 0.3, 0.7, cz - 0.15, 1);
-    // le loueur de skis : chalet-kiosque, guichet éclairé et son comptoir, store orange, skis et planches contre le mur, un client
-    p.box(0.18, 0.18, 0.3, 0.8, 0.012, -0.36, 0xa0704a); p.box(0.22, 0.02, 0.34, 0.8, 0.192, -0.36, 0x6a564a);
-    p.box(0.006, 0.07, 0.14, 0.712, 0.1, -0.42, 0xffe8b0, 0, true); p.box(0.04, 0.012, 0.16, 0.69, 0.09, -0.42, C.wood);
-    p.add(new THREE.BoxGeometry(0.08, 0.008, 0.18), 0.67, 0.18, -0.42, 0xf28a3c, 0, false, 0.4);
-    [0x3c7fd8, 0xd84a3e, 0x2a2a2e, 0x4fa860].forEach((c, k) => p.add(new THREE.BoxGeometry(0.006, 0.2, k % 2 ? 0.04 : 0.018).translate(0, 0.1, 0), 0.69, 0.012, -0.3 + k * 0.026, c, 0, false, -0.08));
-    figure(p, 0.6, -0.44, 0xf28a3c, Math.PI / 2, false, 0x2a2420);
-    // la dameuse a sa motoneige ; les promeneurs qui attendent le télésiège, bâtons en main
-    p.box(0.07, 0.04, 0.14, -0.28, 0.03, 0.62, 0xf2c23a); p.box(0.05, 0.03, 0.06, -0.28, 0.07, 0.6, 0x2a2a2e);
-    p.add(new THREE.BoxGeometry(0.05, 0.04, 0.006), -0.28, 0.09, 0.68, 0x9fc4dc, 0, false, 0, -0.5);
-    for (const s of [-1, 1]) p.box(0.008, 0.008, 0.16, -0.28 + s * 0.03, 0.012, 0.62, 0x3c3c40);
-    for (const [x, z, c, r] of [[0.36, 0.8, 0xd84a3e, Math.PI], [0.5, 0.82, 0x3c7fd8, Math.PI - 0.2], [0.64, 0.8, 0xf2c23a, Math.PI + 0.2]]) {
-      figure(p, x, z, c, r, false, 0xf2f2ee);
-      for (const d of [-0.04, 0.04]) p.add(new THREE.CylinderGeometry(0.002, 0.002, 0.12, 3).translate(0, 0.06, 0), x + d, 0.012, z + 0.01, 0x8a8f96, 0, false, -d * 3);
-    }
-    // les clients au soleil sur la terrasse, le serveur et son plateau
-    for (const x of [-0.65, -0.25]) seated(p, x, 0.09, fz + 0.24, 0, [0xb45ad8, 0x4fa860][x < -0.4 ? 0 : 1], 0x8a5a3a);
-    figure(p, -0.36, fz + 0.12, C.white, 0.6, false, 0x2a2420); p.box(0.06, 0.004, 0.06, -0.33, 0.13, fz + 0.14, C.metal);
-  }
-}
-
 /** Personnage debout à la hauteur y (sur une scène, une tribune) : longue robe, tête ou masque */
 function actor(p: Parts, x: number, y: number, z: number, ry: number, robe: number, head = 0xe8b894) {
   if (lifeK !== 1 && !lifeIn) { lifeSize(p, x, y, z, () => actor(p, x, y, z, ry, robe, head)); return; }
@@ -10538,6 +10430,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'barber': barberModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'tennis': tennisModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'basket': basketModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'alpine': alpineModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'theater': futureTheater(p, o.v); return true;
     case 'arena': sink(0.012); arena(p, 5, ARENA_KIT, !!o.bare); return true;
     // façon maquette, lot 4 : services
@@ -11509,7 +11402,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'maglev': maglevModel(p, MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 3 : commerces et loisirs
     case 'barber': barberModel(p, Math.max(1, age), MAQUETTE_KIT, o.v); break;
-    case 'alpine': alpine(p, Math.max(3, age)); break;
+    case 'alpine': alpineModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); break;
     case 'theater': theater(p, Math.max(1, age)); break;
     case 'arena': sink(0.012); arena(p, Math.max(1, age), ARENA_KIT, !!o.bare); break;
     case 'tennis': tennisModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); break;
