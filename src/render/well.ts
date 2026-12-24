@@ -73,7 +73,7 @@ function frog(f0: Lean, x: number, y: number, z: number, ry: number, k: number, 
 // ---------- Préhistoire : la source et sa bascule ----------
 
 /** Petit mammouth qui boit, tourné vers +z local */
-function calf(f0: Lean, x: number, z: number, ry: number, c = 0x94684a) {
+export function calf(f0: Lean, x: number, z: number, ry: number, c = 0x94684a) {
   const f = f0.sub(x, z, ry, 1.18), d = dk(c, 0.72);
   f.ball(0.054, 0, 0.08, -0.012, c, false, 1, 0.95, 1.2); f.ball(0.042, 0, 0.124, 0.064, dk(c, 1.16)); f.ball(0.026, 0, 0.165, 0.052, d); f.ball(0.024, 0, 0.13, -0.026, d, false, 1.3, 0.8, 1.6);
   for (const s of [-1, 1]) { for (const u of [-0.046, 0.026]) f.shell('tb', 0.03, 0.05, 0.03, s * 0.026, 0, u, d); f.add(new THREE.CircleGeometry(0.028, 5).rotateY(s * 0.5), s * 0.05, 0.12, 0.07, d); f.add(new THREE.CircleGeometry(0.028, 5).rotateY(PI + s * 0.5), s * 0.05, 0.12, 0.068, d); f.plate(0.009, 0.01, 0.004, s * 0.018, 0.128, 0.098, 0x20160e); f.tube([s * 0.022, 0.1, 0.094], [s * 0.034, 0.078, 0.126], 0.0065, 0xfaf2dc, false, 4); f.tube([s * 0.034, 0.078, 0.126], [s * 0.022, 0.094, 0.158], 0.005, 0xfaf2dc, false, 4); }

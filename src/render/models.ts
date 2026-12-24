@@ -61,6 +61,7 @@ import { vfarmModel } from './vfarm';
 import { wellModel } from './well';
 import { watertowerModel } from './watertower';
 import { fusionModel } from './fusion';
+import { arcologyModel } from './arcology';
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
 import { airportModel } from './airport';
@@ -8173,62 +8174,6 @@ function futureTemple(p: Parts) {
   for (const [x, z, c, r] of [[-0.1, 0.42, 0xf4f6f8, 0.3], [0.2, 0.4, 0x3a6ab8, 2.8], [0.05, 0.14, 0xff8ad8, 1.4]] as number[][]) figure(p, x, z, c, r);
 }
 
-/**
- * Arcologie (3 × 3) : trois gradins de verre en couronnes, chacun bordé de blanc et planté sur sa terrasse ; au centre la
- * grande tour aux nervures blanches, ses jardins suspendus, l'anneau lumineux et la flèche ; deux tours sœurs reliées par des
- * passerelles ; l'anneau du maglev à mi-hauteur sur ses pylônes, où file une rame ; des drones tout autour
- */
-function arcology(p: Parts, v: number) {
-  const accent = NEONS[v % 4];
-  p.box(2.92, 0.012, 2.92, 0, 0, 0, 0xd8dde2);
-  for (let i = 0; i < 3; i++) {
-    const r = 1.3 - i * 0.27, y = 0.012 + i * 0.26;
-    p.cyl(r, r, 0.22, 20, 0, y, 0, F.glass);
-    for (let k = 0; k < 20; k++) if ((k + i * 3) % 4 === 0) { const a = (k / 20) * Math.PI * 2; p.box(0.08, 0.06, 0.006, Math.cos(a) * (r + 0.003), y + 0.08, Math.sin(a) * (r + 0.003), F.warm, Math.PI / 2 - a, true); }
-    p.cyl(r + 0.03, r + 0.03, 0.04, 20, 0, y + 0.22, 0, F.white);
-    p.cyl(r - 0.03, r - 0.03, 0.012, 20, 0, y + 0.26, 0, F.leaf2);
-    for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2 + i; p.sphere(0.05, Math.cos(a) * (r - 0.1), y + 0.3, Math.sin(a) * (r - 0.1), k % 2 ? F.leaf : F.leaf2, 0, 0.8); }
-  }
-  // la grande tour, l'icône de l'âge : elle domine de loin les gratte-ciel d'habitation (3,9 au plus, flèche comprise moins de 5)
-  const H = 6.0, R = 0.4, y0 = 0.8;
-  p.cyl(R * 0.82, R, H - y0, 14, 0, y0, 0, F.glass);
-  for (let y = y0 + 0.2; y < H; y += 0.2) p.cyl(R - (y - y0) / (H - y0) * R * 0.18 + 0.012, R - (y - y0) / (H - y0) * R * 0.18 + 0.012, 0.016, 14, 0, y, 0, F.white);
-  for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; p.add(new THREE.BoxGeometry(0.05, H - y0, 0.1).translate(0, (H - y0) / 2, 0), Math.cos(a) * (R * 0.92), y0, Math.sin(a) * (R * 0.92), F.white, Math.PI / 2 - a); }
-  for (let k = 0; k < 14; k++) for (let y = y0 + 0.1; y < H - 0.1; y += 0.2) if ((k * 5 + Math.round(y * 10) * 3 + v) % 6 < 2) { const a = (k / 14) * Math.PI * 2 + 0.2, rr = R - (y - y0) / (H - y0) * R * 0.18 + 0.002; pane(p, 0.06, 0.07, Math.cos(a) * rr, y, Math.sin(a) * rr, F.warm, Math.PI / 2 - a, true); }
-  for (const y of [2.0, 3.4, 4.8]) {
-    p.cyl(R + 0.12, R + 0.1, 0.04, 14, 0, y, 0, F.white);
-    for (let k = 0; k < 8; k++) { const a = k * 0.785 + y; p.sphere(k % 3 ? 0.04 : 0.06, Math.cos(a) * (R + 0.04), y + 0.07, Math.sin(a) * (R + 0.04), k % 2 ? F.leaf : F.leaf2, 0, 1.1); }
-  }
-  p.cyl(0.18, R * 0.82 + 0.02, 0.18, 14, 0, H, 0, F.white);
-  neonRing(p, R * 0.82 + 0.03, H + 0.02, 0, 0, accent, 0.012);
-  p.cyl(0.01, 0.04, 0.8, 6, 0, H + 0.18, 0, F.steel); p.sphere(0.022, 0, H + 1.0, 0, 0xff4a3a);
-  // les tours sœurs et leurs passerelles
-  for (const [x, z, h] of [[-0.72, -0.45, 3.6], [0.66, 0.54, 2.9]]) {
-    p.cyl(0.18, 0.2, h - 0.53, 10, x, 0.53, z, F.glass);
-    for (let y = 0.72; y < h; y += 0.18) p.cyl(0.215, 0.215, 0.014, 10, x, y, z, F.white);
-    p.cyl(0.22, 0.2, 0.08, 10, x, h, z, F.white); skyGarden(p, x, h + 0.08, z, 0.15, x);
-    const yb = h * 0.62, len = Math.hypot(x, z) - R - 0.15, a = Math.atan2(x, z);
-    p.add(new THREE.BoxGeometry(0.1, 0.08, len).translate(0, 0, len / 2), Math.sin(a) * R, yb, Math.cos(a) * R, F.white, a);
-    p.add(new THREE.BoxGeometry(0.104, 0.04, len).translate(0, 0, len / 2), Math.sin(a) * R, yb + 0.02, Math.cos(a) * R, F.glass2, a, true);
-  }
-  // l'anneau du maglev, ses pylônes et sa rame
-  const RM = 1.12, YM = 1.35;
-  p.add(new THREE.TorusGeometry(RM, 0.03, 4, 40).rotateX(Math.PI / 2).scale(1, 0.6, 1), 0, YM, 0, F.white);
-  neonRing(p, RM, YM - 0.02, 0, 0, F.neon, 0.006);
-  for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + 0.3; p.cyl(0.025, 0.04, YM - 0.27, 6, Math.cos(a) * RM, 0.27, Math.sin(a) * RM, F.white); }
-  const train = turning([0, YM + 0.04, 0], [0, 1, 0], 0.09);
-  for (let k = 0; k < 3; k++) {
-    const a = k * 0.13, x = Math.cos(a) * RM, z = Math.sin(a) * RM;
-    train.add(new THREE.SphereGeometry(0.05, 8, 4).scale(1, 0.7, k === 0 ? 2.8 : 2.4), x, 0.02, z, F.white, -a);
-    train.add(new THREE.BoxGeometry(0.09, 0.02, 0.18), x, 0.03, z, F.smoke, -a);
-    train.add(new THREE.BoxGeometry(0.1, 0.006, 0.2), x, -0.005, z, F.neon, -a, 'neon');
-  }
-  circlingDrone(0, 3.9, 0, 1.2, 0.05, true);
-  circlingDrone(0, 5.0, 0, 0.75, -0.07);
-  holoSign(0.66, 3.22, 0.54, 1.3, accent);
-  for (const [x, z, c, r] of [[1.25, 1.2, 0x9fe8f0, 0.4], [-1.2, 1.25, 0xd8c8f4, 2.3], [0.3, 1.38, 0xf4f6f8, -0.3], [-0.4, 1.36, 0xa8f0d0, 1.2]] as number[][]) figure(p, x, z, c, r);
-}
-
 /** Où se dresse la fusée sur le pas de tir du cosmodrome (repère du modèle) : la scène de lancement l'y pose */
 export const SPACEPAD: [number, number, number] = [-0.85, 0.13, -0.75];
 
@@ -8705,7 +8650,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'gather': if (size >= 3) gatherPlaza(p, 5, o); else futureGather(p, o); return true;
     // façon maquette, lots 6c et 7 : fusion, arcologie, eau
     case 'fusion': fusionModel(p, MAQUETTE_KIT, o.v); return true;
-    case 'arcology': arcology(p, o.v); return true;
+    case 'arcology': arcologyModel(p, MAQUETTE_KIT, o.v); return true;
     case 'well': wellModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'watertower': watertowerModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // défense
@@ -9685,7 +9630,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'gather': if (size >= 3) gatherPlaza(p, age, o); else gather(p, age, o); break;
     // façon maquette, lots 6c et 7 : fusion, arcologie, eau
     case 'fusion': fusionModel(p, MAQUETTE_KIT, o.v); break;
-    case 'arcology': arcology(p, o.v); break;
+    case 'arcology': arcologyModel(p, MAQUETTE_KIT, o.v); break;
     case 'well': wellModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'watertower': watertowerModel(p, age, MAQUETTE_KIT, o.v); break;
     // défense
