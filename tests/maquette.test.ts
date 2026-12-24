@@ -62,7 +62,7 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   // lot 10 : la Préhistoire restante
   ['workshop', [0], 2], ['lumber', [0], 1], ['quarry', [0], 1], ['apiary', [0], 1], ['pier', [0], 1, 6500, 0.35],
   // lot 11 : les maisons (de une à trois cents dans un village : plafond bas, version de loin très légère)
-  ['house', [0, 2], 1, 3200],
+  ['house', [0, 1, 2], 1, 3200],
   // ports
   ['harbor', [1, 2, 3, 4, 5], 3, 9500, 1.4], ['pier', [1, 2, 3, 4, 5], 1, 6500, 0.35]];
 
@@ -111,13 +111,13 @@ describe('bâtiments façon maquette', () => {
 
   /** Les maisons façon maquette : par âge, la hauteur au-dessus de laquelle il n'y a que le toit, et celle du toit au bord de la case */
   // (la hauteur des toits au bord de la case, là où deux maisons se touchent ; 0 : la hutte ne touche pas ses voisines)
-  const HOUSES: [age: number, above: number, top: number][] = [[0, 0.55, 0], [2, 0.55, 1]];
-  for (const [age, above, height] of HOUSES)
+  const HOUSES: [age: number, above: number, top: (v: number) => number][] = [[0, 0.55, () => 0], [1, 0.4, (v) => [0.48, 0.64, 0.51][v % 3]], [2, 0.55, () => 1]];
+  for (const [age, above, tall] of HOUSES)
     it(`les maisons de l’âge ${age} se rejoignent, de près comme de loin, et restent légères dans tous leurs voisinages, avec et sans scène`, () => {
       const reach = (g: THREE.BufferGeometry, side: number) => { const a = g.attributes.position; let m = -9; for (let i = 0; i < a.count; i++) if (a.getY(i) > above) m = Math.max(m, side * a.getX(i)); return m; };
       const top = (g: THREE.BufferGeometry, side: number) => { const a = g.attributes.position; let m = 0; for (let i = 0; i < a.count; i++) if (Math.abs(a.getX(i) - side * 0.5) < 1e-3) m = Math.max(m, a.getY(i)); return m; };
       for (const scene of [false, true]) for (let v = 0; v < 6; v++) for (let row = 0; row < (age === 2 ? 4 : 1); row++) for (const L of [false, true]) for (const R of [false, true]) for (const F of [false, true]) {
-        const m = getModel('house', age, { v, L, R, F, row, scene }), id = `variante ${v}, bloc ${row}, ${+L}${+R}${+F}${scene ? ', scène' : ''}`;
+        const m = getModel('house', age, { v, L, R, F, row, scene }), height = tall(v), id = `variante ${v}, bloc ${row}, ${+L}${+R}${+F}${scene ? ', scène' : ''}`;
         expect(tris(m.body) + tris(m.glow), id).toBeLessThan(3200);
         expect(tris(m.far!.body) + tris(m.far!.glow), `${id}, de loin`).toBeLessThanOrEqual(250);
         expect(m.sways ?? [], id).toHaveLength(0); expect(m.crowd ?? null, id).toBeNull(); expect(m.smoke.length / 4, id).toBeLessThanOrEqual(1);

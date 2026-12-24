@@ -29,8 +29,12 @@ export class Pitch {
     readonly r0: number, readonly r1: number, readonly free: (s: number) => boolean, readonly t = 0.035) {
     this.ang = Math.atan2(rh, hd); this.sa = Math.sin(this.ang); this.ca = Math.cos(this.ang); this.sl = Math.hypot(rh, hd) + ov;
   }
+  /** Les pans dessinés : les deux, ou celui de la rue seul (un appentis, dont `zc` est le mur du fond) */
+  sides = [1, -1];
+  /** Vrai si la voisine accolée peut être plus basse : la tranche mitoyenne est alors fermée elle aussi, un peu sous les tuiles */
+  step = false;
   /** Le même toit dessiné ailleurs (la version de loin), ramené dans la case */
-  to(f: Lean) { return new Pitch(f, this.y, this.rh, this.hd, this.zc, this.ov, Math.max(this.r0, -0.5), Math.min(this.r1, 0.5), this.free, this.t); }
+  to(f: Lean) { const q = new Pitch(f, this.y, this.rh, this.hd, this.zc, this.ov, Math.max(this.r0, -0.5), Math.min(this.r1, 0.5), this.free, this.t); q.sides = this.sides; q.step = this.step; return q; }
   /** Point du toit : pan `s` (1 sur la rue), à `u` le long du faîte, `t` en descendant depuis lui, `n` au-dessus du pan */
   on(s: number, u: number, t: number, n: number): V3 { return [u, this.y + this.rh - t * this.sa + n * this.ca, this.zc + s * (t * this.ca + n * this.sa)]; }
   /** Pièce plate posée sur un pan, de t0 (en haut) à t1 */
@@ -44,7 +48,7 @@ export class Pitch {
    */
   shingles(rows: number, pw: number, c: number, patch: (s: number, j: number, i: number) => number | undefined = () => undefined) {
     const { f, r0, r1, sl, t } = this, rl = sl / rows, n = Math.ceil(1 / pw) + 1;
-    for (const s of [1, -1]) for (let j = 0; j < rows; j++) {
+    for (const s of this.sides) for (let j = 0; j < rows; j++) {
       for (let i = 0, u = -0.5 + (j % 2 ? pw * 0.52 : 0); i < n; i++, u += pw) {
         const a = i ? Math.max(u, r0) : r0, b = Math.min(i === n - 1 || u + pw > r1 - 0.03 ? r1 : u + pw, r1);
         if (b - a < 0.005) continue;
@@ -57,13 +61,22 @@ export class Pitch {
       else { const q = [this.on(s, r0, sl - 0.004, 0), this.on(s, r1, sl - 0.004, 0), this.on(s, r1, sl - 0.004, t + 0.0095), this.on(s, r0, sl - 0.004, t + 0.0095)]; facet(f, s > 0 ? q : q.reverse(), dk(c, 0.7)); }
     }
   }
+  /** Tuiles romaines : des rangs plats, et les files de tuiles rondes qui descendent le pan ; `ante` : les antéfixes, palmettes dressées au bout des files sur la rue */
+  tiles(rows: number, c: number, ante?: number, files = 18) {
+    this.shingles(rows, 2 / files, c); const { f, r0, r1, sl, t } = this, n0 = t + 0.006, n1 = t + 0.026, h = 0.012;
+    for (const s of this.sides) for (let i = 0; i < files + 2; i++) {
+      const u = -0.5 + (i - 0.5) / files, k = dk(c, 0.86 + H(i, 41 + s) * 0.26); if (u < r0 + h || u > r1 - h) continue;
+      for (const e of [-1, 1]) { const q = [this.on(s, u + e * h, sl, n0), this.on(s, u, sl, n1), this.on(s, u, 0.04, n1), this.on(s, u + e * h, 0.04, n0)]; facet(f, s * e < 0 ? q : q.reverse(), e * s > 0 ? k : dk(k, 0.9)); }
+      if (ante !== undefined && s > 0) facet(f, [this.on(s, u - 0.014, sl + 0.003, t - 0.012), this.on(s, u + 0.014, sl + 0.003, t - 0.012), this.on(s, u + 0.014, sl + 0.003, n1 - 0.006), this.on(s, u, sl + 0.003, n1 + 0.014), this.on(s, u - 0.014, sl + 0.003, n1 - 0.006)], ante);
+    }
+  }
   /** Le dessous des pans, et la planche de rive aux bouts libres */
   edges(c: number, under = dk(c, 0.72)) {
     const { f, r0, r1, sl, t } = this;
-    for (const s of [1, -1]) {
+    for (const s of this.sides) {
       const un = [this.on(s, r0, 0, 0), this.on(s, r1, 0, 0), this.on(s, r1, sl, 0), this.on(s, r0, sl, 0)]; facet(f, s > 0 ? un : un.reverse(), under);
-      for (const e of [-1, 1]) if (this.free(e)) {
-        const k = (e < 0 ? r0 : r1) + e * 0.0008, q = [this.on(s, k, sl + 0.006, -0.006), this.on(s, k, 0, -0.006), this.on(s, k, 0, t + 0.014), this.on(s, k, sl + 0.006, t + 0.014)];
+      for (const e of [-1, 1]) if (this.free(e) || this.step) {
+        const o = this.free(e), k = (e < 0 ? r0 : r1) + (o ? e * 0.0008 : 0), a = o ? sl + 0.006 : sl - 0.004, b = o ? t + 0.014 : t - 0.002, l = o ? -0.006 : 0, q = [this.on(s, k, a, l), this.on(s, k, 0, l), this.on(s, k, 0, b), this.on(s, k, a, b)];
         facet(f, s * e > 0 ? q : q.reverse(), c);
       }
     }
@@ -72,14 +85,14 @@ export class Pitch {
   ridge(c: number, end: number, r = 0.03) {
     const { f, r0, r1, zc } = this, y = this.y + this.rh;
     for (let k = 0; k < 4; k++) f.add(new THREE.CylinderGeometry(r, r, (r1 - r0) / 4, 5, 1, true, -PI / 2, PI).rotateX(-PI / 2).rotateY(PI / 2), r0 + ((k + 0.5) * (r1 - r0)) / 4, y + 0.01, zc, dk(c, k % 2 ? 0.7 : 0.8));
-    for (const s of [-1, 1]) if (this.free(s)) { const e = (s < 0 ? r0 : r1) + s * 0.0008, k = r * 1.4, q: V3[] = [[e, y - 0.006, zc], [e, y + r, zc - s * k], [e, y + r + 0.012, zc], [e, y + r, zc + s * k]]; facet(f, q, end); }
+    for (const s of [-1, 1]) if (this.free(s) || this.step) { const e = (s < 0 ? r0 : r1) + (this.free(s) ? s * 0.0008 : 0), k = r * 1.4, q: V3[] = [[e, y - 0.006, zc], [e, y + r, zc - s * k], [e, y + r + 0.012, zc], [e, y + r, zc + s * k]]; facet(f, q, end); }
   }
   /** De loin : `n` bandes par pan, leur rive, et le faîte */
   plain(c: number, edge: number, n = 3) {
     const { f, r0, r1, sl, t } = this;
-    for (const s of [1, -1]) {
+    for (const s of this.sides) {
       for (let k = 0; k < n; k++) this.flat(s, r0, r1, (k * sl) / n - (k ? 0.012 : 0), ((k + 1) * sl) / n - (k === n - 1 ? 0.012 : 0), t - 0.004, t + 0.012, dk(c, [0.9, 1.0, 0.94][k % 3]));
-      for (const e of [-1, 1]) if (this.free(e)) { const u = e < 0 ? r0 : r1, q = [this.on(s, u, sl - 0.012, 0), this.on(s, u, 0, 0), this.on(s, u, 0, t), this.on(s, u, sl - 0.012, t)]; facet(f, s * e > 0 ? q : q.reverse(), edge); }
+      for (const e of [-1, 1]) if (this.free(e) || this.step) { const u = e < 0 ? r0 : r1, q = [this.on(s, u, sl - 0.012, 0), this.on(s, u, 0, 0), this.on(s, u, 0, t), this.on(s, u, sl - 0.012, t)]; facet(f, s * e > 0 ? q : q.reverse(), edge); }
     }
     f.shell('bd', r1 - r0, 0.03, 0.055, (r0 + r1) / 2, this.y + this.rh + 0.008, this.zc, dk(c, 0.76));
   }
