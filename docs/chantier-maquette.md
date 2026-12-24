@@ -9,11 +9,11 @@
 | Premier lot (carrière, scierie, rucher, moulin, éolienne, mine, port, jetée, poste des gardes, aérodrome, campus) | dans `dev` |
 | 1. Travail et industrie (1a et 1b) | dans `dev` |
 | 2. Transports (1c) | dans `dev` |
-| 3. Commerces et loisirs | en cours, branche `claude/xenodochial-mendel-9a8146` : la taverne, les bains, le barbier, le tennis et le basket sont fusionnés. En cours : `alpine`, `theater`, `arena` (dernière vague du lot) |
+| 3. Commerces et loisirs | fini et fusionné dans `claude/xenodochial-mendel-9a8146` (taverne, bains, barbier, tennis, basket, club alpin, théâtre, arène) |
 | 4. Services | fini et fusionné (police, pompiers, laboratoire, santé, école, laboratoire quantique, observatoire) |
 | 5. Campagne | fini et fusionné (écurie, enclos, ferme, rucher, ferme verticale) |
-| 6. Prestige | 6a en cours : `temple`, `embassy`, `manor`. 6b en cours : `senate`, `concord`, `triumph`, `gather`. Ensuite 6c, avec le lot 7 : `fusion`, `arcology`, `well`, `watertower` |
-| 7 à 11 | à faire |
+| 6. Prestige | 6a en cours : `temple`, `embassy`, `manor`. 6b en cours : `senate`, `concord`, `triumph`, `gather`. 6c en cours, avec le lot 7 : `well`, `watertower`, `fusion`, `arcology` |
+| 8 à 11 | à faire |
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
@@ -49,14 +49,6 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 ## Ce qui reste
 
 Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'Antiquité qui utilisent des pièces `.glb` en ont plus que le chiffre écrit.
-
-### 3. Commerces et loisirs : 3 bâtiments, 11 modèles
-
-| Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
-|---|---|---|---|
-| Club alpin / Station de montagne / Station d’altitude (`alpine`) | 2×2 | Ind., Mod., Fut. | 2874, 2700, 3140 |
-| Théâtre de tréteaux / Opéra / Salle de spectacle / Salle immersive (`theater`) | 2×2 | Méd., Ind., Mod., Fut. | 4112, 4462, 4302, 3250 |
-| Champ de joute / Arène de lutte / Palais de la boxe / Arène des robots (`arena`) | 3×3 | Méd., Ind., Mod., Fut. | 5288, 5320, 5322, 4914 |
 
 ### 6. Lieux de prestige : 9 bâtiments, 25 modèles
 

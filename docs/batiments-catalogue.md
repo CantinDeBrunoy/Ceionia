@@ -53,7 +53,7 @@
 ## Liens avec les autres systèmes
 - Besoins et population : [besoins-population.md](besoins-population.md) (`Sim.recalc` additionne les tableaux par âge).
 - Prix et production : [economie-ressources.md](economie-ressources.md) (`YIELD`, `BRICK_PRICE`).
-- Arène (`arena`, 3 × 3, dès l'Antiquité, débloquée par l'expédition `pugilat`) : Colisée, champ de joute, arène de lutte, palais de la boxe, arène des robots ; modèle dans `render/arena.ts`. Elle remplace les anciens jardins (outil retiré, `VEG_GARDEN` effacé au chargement, voir [sauvegarde.md](sauvegarde.md)).
+- Arène (`arena`, 3 × 3, dès l'Antiquité, débloquée par l'expédition `pugilat`) : Colisée, champ de joute, arène de lutte, palais de la boxe, arène des robots ; modèle dans `render/arena.ts` (le Colisée et les champions) et `render/champions.ts` (les quatre âges suivants, façon maquette). Elle remplace les anciens jardins (outil retiré, `VEG_GARDEN` effacé au chargement, voir [sauvegarde.md](sauvegarde.md)).
 - Remparts : [remparts.md](remparts.md) (`wall`, `gate`, `isRampart`).
 - Modèles 3D : [rendu-modeles.md](rendu-modeles.md) (`getModel(kind, age, opts)`).
 - Âges et missions : [ages.md](ages.md), [expeditions.md](expeditions.md).
