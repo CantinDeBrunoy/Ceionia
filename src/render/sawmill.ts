@@ -7,7 +7,7 @@ import { C, GRASS, GRASSD, LEAF, IRON, ROPE, H, dk, beam, mason, tiledRoof, ox, 
 /**
  * La scierie, façon maquette (chantier des bâtiments détaillés, 20 déc. 2026), âges 1 à 3 : la fosse des scieurs de long
  * sous l'appentis (Antiquité), la scie à cadre menée par un manège à bœuf (Moyen Âge), la scierie à vapeur et sa scie
- * circulaire (âge industriel). La Préhistoire et l'âge moderne gardent leur modèle (models.ts). Une case : de -0,5 à 0,5,
+ * circulaire (âge industriel). La Préhistoire est dans `beaverwood.ts`. Une case : de -0,5 à 0,5,
  * façade vers +z
  */
 const BARK = 0x7a5636, BARKD = 0x664630, END = 0xd8b88a, PLANK = 0xe8c890, DUSTW = 0xe0c48a, EARTH = 0xb39d7a, PIT = 0x4a3a2a;
@@ -632,7 +632,7 @@ function far(q: Parts, age: number, v: number) {
   }
 }
 
-/** La scierie des âges 1 à 5 (la Préhistoire garde son abri de bûcheron) et sa version de loin si le kit la prend */
+/** La scierie des âges 1 à 5 (la Préhistoire : `beaverwood.ts`) et sa version de loin si le kit la prend */
 export function sawmillModel(p: Parts, age: number, K: ModelKit, v = 0) {
   const a = Math.min(5, Math.max(1, age)), vv = ((v % 3) + 3) % 3;
   if (a === 1) age1(p, K, vv); else if (a === 2) age2(p, K, vv); else if (a === 3) age3(p, K, vv); else if (a === 4) age4(p, K, vv); else age5(p, K, vv);

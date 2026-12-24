@@ -9,8 +9,8 @@ const NAMES = ['cow', 'deer', 'stag',
   'ship_wreck', 'dolphin', 'whale', 'manta', 'clownfish', 'yellow_tang', 'fish', 'coral_set', 'seaweed',
   // biomes : essences, plantes d'eau et faune sauvage
   'palm', 'palm2', 'palm3', 'cactus', 'cactus2', 'cactus_flowers', 'willow', 'dead_tree', 'lilypad',
-  // arbres des forêts tempérées (Ultimate Nature) : bouleau, arbre commun, arbre rond, bouleau nu, sapins, sapin enneigé
-  'birch', 'tree_common', 'tree_round', 'birch_bare', 'pines', 'pine_snow',
+  // arbre rond des forêts tempérées (Ultimate Nature)
+  'tree_round',
   'fox', 'wolf', 'horse', 'llama',
   // Animated Animal Pack de Quaternius (celui de la biche, du cerf et du renard) : cheval bai et cheval blanc, alpaga
   // (`llama`), vache, shiba (`dog`) et husky
@@ -20,18 +20,15 @@ const NAMES = ['cow', 'deer', 'stag',
   // monde souterrain : cristaux, toiles et créatures
   'crystal', 'crystal2', 'mineral', 'cobweb', 'zombie', 'skeleton', 'spider', 'slime', 'mushnub', 'ghost',
   // (les bâtiments des packs KayKit et Kenney, trop « jouets » à côté des autres, ont laissé la place aux modèles dessinés)
-  // Préhistoire (CC0) : puits de Quaternius ; tente, feu de camp, couchage, établi, meule, abri et bloc de pierre du
-  // Survival Kit de Kenney ; seau et rondins de Quaternius
-  'p_well', 'p_tent', 'p_campfire', 'p_bedroll', 'p_stone', 'p_workbench', 'p_grind', 'p_roof', 'p_bucket', 'p_logs',
+  // Préhistoire (CC0) : seau de Quaternius (le reste est dessiné, façon maquette)
+  'p_bucket',
   // Antiquité : temple grec (Ashtom, CC-BY), amphore (Bruno Oliveira, CC-BY), vases (Paul Spooner, CC-BY), jarre et cruche
-  // (MilkAndBanana, reyshapes, CC0) ; place à fontaine, étals de marché et petites fermes de Quaternius (CC0)
-  'a_temple', 'a_amphora', 'a_vases', 'a_pot', 'a_jug', 'a_plaza', 'a_stall', 'a_stall2', 'a_farm', 'a_farm2',
-  // enclos (Quaternius, CC0) : écurie à colombages, grange ouverte, poulailler, gerbes de foin, barrique, banc ; chien de berger
-  'f_stable', 'f_barn', 'f_coop', 'f_hay', 'f_barrel', 'f_bench', 'dog',
+  // (MilkAndBanana, reyshapes, CC0) ; place à fontaine et étal de marché de Quaternius (CC0)
+  'a_temple', 'a_amphora', 'a_vases', 'a_pot', 'a_jug', 'a_plaza', 'a_stall',
+  // enclos (Quaternius, CC0) : barrique, chien de berger
+  'f_barrel', 'dog',
   // poste des vigiles et académie (Quaternius, CC0) : tour de pierre au toit de tuiles, statue sur son socle
   'a_tower', 'a_statue',
-  // abri ouvert sur poteaux de l'enclos antique (Quaternius, CC0)
-  'f_hut',
 ] as const;
 /**
  * Bêtes de la basse-cour dessinées par le jeu (`beasts.ts`), dans le style de l'Animated Animal Pack : elles répondent aux

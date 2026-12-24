@@ -10,7 +10,7 @@ import { lampPost } from './police';
  * Le rucher, façon maquette (chantier des bâtiments détaillés, 20 et 24 déc. 2026), âges 1 à 5 : le mur à ruches d'argile du jardin
  * antique (lanternes, lampes d'argile et brasero pour la nuit), l'abri à paniers de paille et la cabane du miel au Moyen Âge, les ruches à cadres et la miellerie de brique de l'âge
  * industriel ; à l'époque moderne la miellerie, son pot géant et deux ruches peintes ; au futur le grand rayon dont chaque
- * alvéole a sa scène. La Préhistoire garde son modèle (models.ts). Pas de dalle : les ruches sont dans le pré.
+ * alvéole a sa scène. La Préhistoire est dans `honeythief.ts`. Pas de dalle : les ruches sont dans le pré.
  * Le fil des deux derniers âges : l'ours, qui fait la queue avec son pot vide, puis prend son bain de miel.
  * Une case : de -0,5 à 0,5, façade vers +z
  */
@@ -446,7 +446,7 @@ function far5(q: Parts, v: number) {
   blob(f, 0, 0.385, 0, 0x4aa08a); blob(f, -0.1, 0.35, 0, 0xe85a4a);
 }
 
-/** Le rucher des âges 1 à 5 (la Préhistoire garde son modèle) et sa version de loin si le kit la prend */
+/** Le rucher des âges 1 à 5 (la Préhistoire : `honeythief.ts`) et sa version de loin si le kit la prend */
 export function apiaryModel(p: Parts, age: number, K: ModelKit, v = 0) {
   const a = Math.min(5, Math.max(1, age)), vv = ((v % 3) + 3) % 3;
   [age1, age2, age3, age4, age5][a - 1](p, K, vv);

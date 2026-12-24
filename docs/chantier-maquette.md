@@ -16,8 +16,9 @@
 | 7. Eau | fini et fusionné (puits, château d'eau) |
 | 8. Militaire | fini et fusionné (tours de garde et du camp, caserne, batterie, ville de garnison, infirmerie, forge et fort de la tête de pont) |
 | 9. Alliés et bâtiments communs | fini et fusionné (caserne, chantier naval et hôpital alliés, port marchand, halle, stade des Jeux, école commune, dispensaire, centre de recherche), 28 modèles |
-| 10. Préhistoire restante, 11. Maisons | en cours (24 déc.), le lot 11 commence par la seule maison à colombages, à mesurer avant la suite |
-| 12. Mahina (Polynésiens) | **12a fini et fusionné** (24 déc., production et pièces communes, dix modèles). 12b à 12g finis et fusionnés le même jour : 74 des 77 modèles. 12h (les maisons) attend le lot 11. Le reste des Mahina est découpé en lots 13a à 13m : 13a (la mer) en cours. Compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
+| 10. Préhistoire restante | fini et fusionné (tailleur de silex, bûcheron, pierrier, ruches, coin de pêche) |
+| 11. Maisons | la maison à colombages est finie et fusionnée. Les autres âges attendent sa mesure d'images par seconde |
+| 12. Mahina (Polynésiens) | **12a fini et fusionné** (24 déc., production et pièces communes, dix modèles). 12b à 12g finis et fusionnés le même jour : 74 des 77 modèles. 12h (les maisons) attend le lot 11. Le reste des Mahina est découpé en lots 13a à 13m : 13a (coin de pêche et port, dix modèles) fini et fusionné. Compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
@@ -63,16 +64,6 @@ Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'
 ### 9. Alliés et bâtiments communs : fini le 24 déc. 2026
 
 Les 28 modèles sont refaits en trois lots (9a, 9b, 9c), dans les trois styles d'allié (Sablais, Jadéens, Septi) : voir `docs/rendu-modeles.md`. Reste à mesurer les images par seconde.
-
-### 10. Préhistoire restante : 5 bâtiments, 5 modèles
-
-| Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
-|---|---|---|---|
-| Tailleur de silex (`workshop`) | 2×2 | Préh. | 82 |
-| Abri de bûcheron (`lumber`) | 1×1 | Préh. | 2615 |
-| Pierrier (`quarry`) | 1×1 | Préh. | 2480 |
-| Ruches de troncs (`apiary`) | 1×1 | Préh. | 2377 |
-| Coin de pêche (`pier`) | 1×1 | Préh. | 1607 |
 
 ### 11. Maisons (à part) : 2 bâtiments, 8 modèles
 

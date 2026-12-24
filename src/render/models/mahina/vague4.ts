@@ -4,10 +4,10 @@ import type { ModelOpts } from '../../models';
 import { Parts } from '../../parts';
 import { hash2 } from '../../../core/rng';
 import { TEAM_FLAG } from '../../teamPaint';
-import { Fr, K, LAMP, LEAF, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, cocos, dark, fareRoof, hullRoof, ironRoof, nacreShell, paepae, sand, shell, solarSail, stadium, stilts, tapa, tapaFrame, torch, umu, vaa } from './kit';
+import { Fr, K, LAMP, LEAF, P0, P1, P2, P3, P4, P5, bush, carvedPost, cloth, cocos, dark, fareRoof, hullRoof, ironRoof, nacreShell, paepae, sand, shell, solarSail, stadium, stilts, tapa, tapaFrame, torch, umu, vaa } from './kit';
 import { PA, doubleCanoe, palisade, pataka, terrace, whare } from './pa';
 import { bike, canoeOnTrestles, coralGarden, dog, fishNet, fishRack, gourds, hen, kid, pig, rolledMats, shellLamp, stall, streetLamp, waterTank } from './vie';
-import { doubleHull, outrigger, spar } from '../civShips';
+import { doubleHull, spar } from '../civShips';
 
 /**
  * Vague 4 des Mahina, la mer : le coin de pêche et ses suites (ponton des pirogues, parc à poissons de pierre, port de pêche,
@@ -23,7 +23,7 @@ import { doubleHull, outrigger, spar } from '../civShips';
 // ---------- Petites pièces de la mer ----------
 
 /** Un navire de civShips.ts posé dans le repère, tourné de ry et mis à l'échelle s (une coque sur sa cale, un navire à quai) */
-export function shipAt(F: Fr, u: number, v: number, w: number, ry: number, s: number, draw: (G: Fr) => void) {
+function shipAt(F: Fr, u: number, v: number, w: number, ry: number, s: number, draw: (G: Fr) => void) {
   const tmp = new Parts();
   draw(new Fr(tmp));
   const [x, z] = F.at(u, w);
@@ -33,7 +33,7 @@ export function shipAt(F: Fr, u: number, v: number, w: number, ry: number, s: nu
 }
 
 /** Un poisson couché (ou pendu, `hang`) : corps aplati, queue, nageoire */
-export function fish(F: Fr, u: number, v: number, w: number, c: number, ry = 0, s = 1, hang = false) {
+function fish(F: Fr, u: number, v: number, w: number, c: number, ry = 0, s = 1, hang = false) {
   const G = F.sub(u, v, w, ry);
   if (hang) {
     G.add(new THREE.IcosahedronGeometry(0.022 * s, 0).scale(0.45, 1.45, 0.8), 0, 0, 0, c);
@@ -96,7 +96,7 @@ function barrel(F: Fr, u: number, w: number, c = 0x8a5a3a) {
 }
 
 /** Bitte d'amarrage de fer et son cordage */
-export function bollard(F: Fr, u: number, w: number, y = 0) {
+function bollard(F: Fr, u: number, w: number, y = 0) {
   F.cyl(0.018, 0.022, 0.05, 6, u, y, w, 0x2a2c30);
   F.cyl(0.024, 0.024, 0.01, 6, u, y + 0.05, w, 0x2a2c30);
   F.add(new THREE.TorusGeometry(0.024, 0.006, 3, 7).rotateX(Math.PI / 2), u, y + 0.03, w, P0.sennit);
@@ -109,25 +109,6 @@ function beacon(F: Fr, u: number, w: number, h = 0.16) {
   F.cyl(0.05, 0.04, 0.04, 7, u, h, w, P0.postD);
   F.flame(u, h + 0.04, w, 1.1);
   F.smoke(u, h + 0.14, w, 1);
-}
-
-/** Grue à vapeur de l'Industriel, sur ses rails : socle, cabine de chaux au toit de tôle, chaudière, flèche, filet de coprah */
-function steamCrane(F: Fr, u: number, w: number, ry: number, paint = P3.paintRust) {
-  const G = F.sub(u, 0, w, ry);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) G.cyl(0.018, 0.018, 0.016, 6, s * 0.07, 0.012, t * 0.06, 0x2a2c30);
-  G.box(0.18, 0.03, 0.16, 0, 0.02, 0, 0x3a3c40);
-  G.box(0.14, 0.11, 0.12, -0.02, 0.05, 0, P3.lime);
-  G.add(new THREE.CylinderGeometry(0.075, 0.075, 0.15, 8, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).scale(1, 0.35, 1), -0.02, 0.16, 0, paint);
-  G.box(0.004, 0.03, 0.05, 0.051, 0.1, 0, P3.win, 0, true);
-  G.cyl(0.012, 0.014, 0.12, 6, -0.07, 0.16, 0.03, 0x2a2826);
-  G.smoke(-0.07, 0.29, 0.03, 2);
-  spar(G, [0.04, 0.08, 0], [0.42, 0.36, 0], 0.012, paint);
-  spar(G, [0.04, 0.08, 0.025], [0.42, 0.36, 0.0], 0.006, dark(paint, 0.8));
-  for (let k = 1; k < 5; k++) spar(G, [0.04 + k * 0.076, 0.08 + k * 0.056, 0], [0.04 + k * 0.076, 0.08 + k * 0.056, 0.025], 0.003, dark(paint, 0.8));
-  spar(G, [-0.06, 0.2, 0], [0.42, 0.36, 0], 0.002, 0x3a3230, 3);
-  spar(G, [0.42, 0.36, 0], [0.42, 0.16, 0], 0.0018, 0x3a3230, 3);
-  G.sphere(0.04, 0.42, 0.12, 0, 0x8a7a5a, 0.9);
-  for (let k = 0; k < 3; k++) G.add(new THREE.IcosahedronGeometry(0.016, 0).scale(1.3, 0.7, 1), 0.41 + (k - 1) * 0.02, 0.15, (k % 2) * 0.01, P3.copra);
 }
 
 /** Rails de l'Industriel le long de x, traverses */
@@ -173,494 +154,7 @@ function scaffold(F: Fr, x: number, half: number, z0: number, z1: number, h: num
 
 // ---------- Le coin de pêche et ses suites (pier) ----------
 
-/** Préhistoire : la plage, le piège de pierres en pointe dans l'eau, la pirogue tirée au sec, le séchoir, le four de terre */
-function pier0(F: Fr, o: ModelOpts) {
-  const seed = 410 + o.v;
-  K.trampled(F.p, -0.05, -0.1, 0.34, seed);
-  sand(F.sub(0, 0, -0.08), seed, 6, 0.34);
-  // le piège à poissons de pierres sèches, en pointe vers le large : le poisson entre à marée haute et reste
-  stoneLine(F, [[-0.38, 0.46], [-0.02, 0.94], [0.36, 0.48]], 0.05, 0.034, seed);
-  stoneLine(F, [[-0.02, 0.94], [-0.02, 0.8]], 0.05, 0.026, seed + 3);
-  for (let k = 0; k < 5; k++) fish(F, -0.12 + k * 0.06, -0.01, 0.7 + (k % 2) * 0.06, FISH[k], k * 1.3, 0.9);
-  // le pêcheur au harpon dans le piège, celle qui ramène la nasse
-  F.fig(0.06, 0.68, cloth(0, 2), Math.PI * 0.9, false, 'run');
-  spar(F, [0.08, 0.06, 0.67], [0.14, 0.26, 0.6], 0.003, P0.postD);
-  F.fig(-0.2, 0.52, cloth(0, 1), 0.4);
-  F.cyl(0.03, 0.04, 0.06, 6, -0.16, 0.03, 0.55, P0.bamboo);
-  // la pirogue à balancier tirée sur le sable, sa pagaie, les rouleaux de bois pour la tirer
-  vaa(F, -0.22, 0.26, -0.5, 0.38);
-  for (const [x, z] of [[-0.05, 0.36], [-0.36, 0.12]]) F.rod(0.012, 0.12, x, 0.012, z, P0.post, 1.1);
-  // le séchoir à poissons, le four de terre qui fume, les noix de coco, les calebasses
-  fishRack(F, 0.24, -0.3, 0.4);
-  fishRack(F, 0.3, -0.06, -0.9);
-  umu(F, -0.24, -0.28);
-  cocos(F, 0.36, 0.18, 6);
-  gourds(F, -0.36, -0.04, 3, seed);
-  // la femme qui vide les poissons sur une pierre plate, son panier ; l'enfant qui court ; le filet qui sèche
-  F.cyl(0.05, 0.055, 0.02, 7, 0.06, 0, 0.02, P0.basaltL);
-  for (let k = 0; k < 3; k++) fish(F, 0.04 + k * 0.025, 0.02, 0.02, FISH[k + 1], 0.4, 0.7);
-  F.fig(0.06, -0.08, cloth(0, 3), 0, true);
-  basket(F, 0.14, -0.06);
-  basket(F, -0.04, 0.16, 0.8);
-  kid(F, 0.18, 0.28, cloth(0, 4), 2.4);
-  fishNet(F, -0.1, -0.4, 0, 0.24);
-  // les coquillages sur la grève, les palmiers, un buisson
-  for (let k = 0; k < 9; k++) F.sphere(0.008, -0.4 + hash2(k, 2, seed) * 0.8, 0.003, 0.1 + hash2(k, 3, seed) * 0.3, k % 3 ? 0xf0e6dc : 0xe8b8a8, 0.6);
-  F.palm(0.4, -0.4, 0.58);
-  F.palm(-0.42, -0.36, 0.5);
-  bush(F, 0.42, 0.06, 0.8, 0xf4f0e8);
-  // le poste du guetteur : trois perches liées au bord de l'eau, sa petite plate-forme, celui qui guette les bancs de poissons
-  const tx = 0.38, tz = 0.34, ty = 0.42;
-  for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.3; spar(F, [tx + Math.cos(a) * 0.09, 0, tz + Math.sin(a) * 0.09], [tx, ty + 0.1, tz], 0.008, P0.post, 5); }
-  F.cyl(0.014, 0.014, 0.02, 5, tx, ty + 0.06, tz, P0.sennit);
-  F.box(0.1, 0.01, 0.1, tx, ty, tz, P0.bamboo);
-  F.fig(tx, tz, cloth(0, 0), Math.PI * 0.75, false, 'idle', ty + 0.01);
-  for (let k = 0; k < 3; k++) F.box(0.003, 0.012 - k * 0.003, 0.025, tx, ty + 0.1 - k * 0.004, tz - 0.012 - k * 0.025, k % 2 ? P0.tapa : P0.tapaBrown);
-  // les mouettes qui guettent
-  gull(F, 0.32, 0.0, 0.58, 1.2);
-  gull(F, -0.3, 0.38, 0.8, -0.6, true);
-}
-
-/** Antiquité : le ponton des pirogues, plate-forme de basalte et jetée de rondins sur pieux, deux va'a amarrés, abri à pirogues */
-function pier1(F: Fr, o: ModelOpts) {
-  const seed = 420 + o.v;
-  // la plate-forme de basalte au bord de l'eau, sa frise de tapa, l'escalier
-  paepae(F, 0, -0.2, 0.8, 0.5, 0.05, seed, P1.coral, false);
-  tapa(F, 0, 0.012, 0.052, 0.76, 0.024);
-  // la jetée de rondins : cinq troncs couchés sur leurs traverses, les pieux, les ligatures
-  const jw = 0.26;
-  for (let k = 0; k < 5; k++) F.add(new THREE.CylinderGeometry(0.026, 0.026, 0.82, 6).rotateX(Math.PI / 2), -jw / 2 + 0.026 + k * 0.052, 0.03, 0.46, k % 2 ? P0.post : dark(P0.post, 0.9));
-  for (const z of [0.12, 0.42, 0.72]) { F.box(jw + 0.06, 0.02, 0.04, 0, 0.0, z, P0.postD); for (const s of [-1, 1]) { pile(F, s * (jw / 2 + 0.02), z, 0.02); F.cyl(0.02, 0.02, 0.01, 5, s * (jw / 2 + 0.02), 0.015, z, P2.lashRed); } }
-  // le poteau sculpté au bout de la jetée, son fanion de tapa, la torche
-  carvedPost(F, jw / 2 - 0.02, 0.84, 0.34, 0.016);
-  F.box(0.004, 0.04, 0.07, jw / 2 - 0.02, 0.28, 0.8, P0.tapa);
-  F.box(0.005, 0.012, 0.07, jw / 2 - 0.02, 0.29, 0.8, P0.tapaBrown);
-  torch(F, -jw / 2 + 0.02, 0.1, 0.3);
-  // les deux va'a amarrés le long de la jetée, et leur amarre
-  vaa(F, -jw / 2 - 0.11, 0.5, Math.PI / 2, 0.42);
-  vaa(F, jw / 2 + 0.11, 0.42, -Math.PI / 2, 0.36, P1.carved);
-  spar(F, [-jw / 2, 0.04, 0.36], [-jw / 2 - 0.1, 0.05, 0.36], 0.002, P0.sennit, 3);
-  // l'abri à pirogues sur la plate-forme : quatre poteaux, son toit de palmes, la pirogue sur ses tréteaux dessous
-  const G = F.sub(-0.2, 0.05, -0.24);
-  for (const [a, b] of [[-0.16, -0.1], [0.16, -0.1], [-0.16, 0.1], [0.16, 0.1]]) G.cyl(0.01, 0.012, 0.17, 5, a, 0, b, P0.post);
-  fareRoof(G, 0, 0.17, 0, 0.26, 0.15, 0.18, { segs: 4 });
-  canoeOnTrestles(G, 0, 0, 0, 0.3);
-  // la case aux filets, à droite : nattes roulées, filets, nasses, le pêcheur qui ravaude
-  rolledMats(F, 0.26, -0.3, 0.3);
-  fishNet(F, 0.25, -0.1, 0.2, 0.22);
-  for (const [x, z] of [[0.34, 0.0], [0.38, -0.06]]) { F.cyl(0.02, 0.026, 0.04, 6, x, 0.05, z, P0.bamboo); F.cyl(0.008, 0.02, 0.01, 6, x, 0.09, z, dark(P0.bamboo, 0.8)); }
-  F.fig(0.18, 0.0, cloth(1, 2), -0.8, true);
-  // sur la jetée : le pêcheur assis à la ligne, la femme et son panier, les poissons du jour sur une feuille de bananier
-  F.fig(0.04, 0.74, cloth(1, 0), 0, true, 'idle', 0.05);
-  spar(F, [0.05, 0.12, 0.78], [0.1, 0.24, 0.98], 0.002, P0.postD, 3);
-  spar(F, [0.1, 0.24, 0.98], [0.1, -0.02, 1.0], 0.0008, 0xd8d0c0, 3);
-  F.fig(-0.06, 0.3, cloth(1, 3), Math.PI * 0.2, false, 'idle', 0.05);
-  basket(F.sub(0, 0.056, 0), -0.02, 0.36);
-  F.box(0.12, 0.003, 0.06, 0.06, 0.058, 0.22, LEAF);
-  for (let k = 0; k < 4; k++) fish(F, 0.03 + k * 0.022, 0.06, 0.22, FISH[k], 1.5, 0.7);
-  // les cocotiers, les hibiscus, le poulet, la mouette sur le poteau
-  F.palm(0.42, -0.42, 0.6);
-  bush(F, -0.42, 0.06, 0.9);
-  hen(F, 0.36, 0.14, 0.4);
-  gull(F, jw / 2 - 0.02, 0.4, 0.84, 1);
-}
-
-/** Médiéval (pā) : le parc à poissons de pierre dans le lagon, la maison des pêcheurs sur sa terrasse, palissade, pātaka */
-function pier2(F: Fr, o: ModelOpts) {
-  const seed = 430 + o.v;
-  terrace(F, 0, -0.26, 0.86, 0.42, 0.06, seed, false);
-  const T = F.sub(0, 0.06, 0);
-  whare(T, -0.12, -0.3, { wd: 0.3, d: 0.32, h: 0.12, porch: 0.07 });
-  pataka(T, 0.27, -0.32, -0.3, 0.7);
-  palisade(T, [[-0.42, -0.46], [0.42, -0.46]], 0.15, 0.05, 6);
-  // l'enclos de pierre dans l'eau : deux murets et le fond, l'entrée vers le large, le chemin de dalles dessus
-  const walls: [number, number][][] = [[[-0.34, 0.06], [-0.34, 0.86], [-0.06, 0.96]], [[0.34, 0.06], [0.34, 0.86], [0.08, 0.96]]];
-  for (const pts of walls) {
-    for (let i = 0; i + 1 < pts.length; i++) {
-      const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0);
-      F.add(new THREE.BoxGeometry(0.08, 0.1, L + 0.04), (x0 + x1) / 2, -0.06, (z0 + z1) / 2, P0.basalt, a);
-      F.add(new THREE.BoxGeometry(0.06, 0.012, L + 0.03), (x0 + x1) / 2, 0.04, (z0 + z1) / 2, P0.basaltL, a);
-      const n = Math.round(L / 0.07);
-      for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; F.add(new THREE.PlaneGeometry(0.064, 0.008).rotateX(-Math.PI / 2), x0 + (x1 - x0) * t, 0.0465, z0 + (z1 - z0) * t, dark(P0.basaltL, 0.8), a); }
-    }
-  }
-  stoneLine(F, [[-0.32, 0.86], [0.32, 0.86]], 0.07, 0.022, seed, -0.03);
-  // l'eau calme de l'enclos, les poissons qui y tournent, la nasse au milieu
-  F.box(0.6, 0.004, 0.76, 0, -0.012, 0.48, WATER);
-  for (let k = 0; k < 4; k++) fish(F, -0.24 + hash2(k, 1, seed) * 0.48, -0.006, 0.2 + hash2(k, 2, seed) * 0.6, FISH[k % 6], hash2(k, 3, seed) * 6, 0.8);
-  F.cyl(0.03, 0.04, 0.05, 6, 0.08, -0.01, 0.56, P0.bamboo);
-  // les pêcheurs : deux sur les murets avec leur filet tendu entre eux, un dans l'eau à la nasse
-  F.fig(-0.34, 0.5, cloth(2, 1), Math.PI / 2, false, 'idle', 0.046);
-  F.fig(0.34, 0.5, cloth(2, 2), -Math.PI / 2, false, 'idle', 0.046);
-  F.add(new THREE.PlaneGeometry(0.6, 0.06), 0, 0.06, 0.52, 0x4a4238);
-  for (let k = 0; k < 4; k++) F.sphere(0.007, -0.24 + k * 0.16, 0.09, 0.52, 0xece4d2);
-  F.fig(0.14, 0.64, cloth(2, 0), Math.PI, false, 'run');
-  // la pirogue amarrée à l'entrée, le poteau rouge du parc, les torches
-  vaa(F, -0.02, 1.02, 0, 0.36, P1.carved);
-  F.cyl(0.014, 0.016, 0.3, 5, -0.34, 0.04, 0.88, PA.red);
-  F.sphere(0.02, -0.34, 0.36, 0.88, PA.redD, 1.2);
-  torch(F, 0.34, 0.08, 0.26);
-  // sur la terrasse : le séchoir, le four de terre, les paniers, le chien
-  fishRack(T, 0.1, -0.12, 0.2);
-  umu(T, 0.3, -0.06);
-  basket(T, -0.34, -0.1);
-  dog(T, -0.3, -0.42, 1.2, 0xc8a070, true);
-  // la grève entre la terrasse et l'eau : filets, pirogue sur tréteaux, porteuse
-  fishNet(F, 0.18, 0.0, 0.1, 0.2);
-  canoeOnTrestles(F, -0.16, 0.02, 0, 0.28, P1.carved);
-  F.fig(0.0, 0.08, cloth(2, 3), Math.PI * 0.8);
-  gull(F, 0.34, 0.05, 0.88, 2);
-}
-
-/** Industriel : le port de pêche, wharf de planches peintes, hangar de chaux au toit de tôle, le va'a à quai, les barils */
-function pier3(F: Fr, o: ModelOpts) {
-  const seed = 440 + o.v, paint = [P3.paintGreen, P3.paintRust, P3.paintBlue][o.v % 3];
-  K.trampled(F.p, 0.1, -0.05, 0.3, seed);
-  // le wharf de planches sur pieux, qui s'avance, son garde-corps, l'échelle
-  const jw = 0.34;
-  for (let z = 0.06, k = 0; z < 0.86; z += 0.06, k++) F.box(jw, 0.02, 0.055, 0, 0.0, z, k % 3 === 1 ? dark(P0.post, 0.88) : P0.post);
-  for (const z of [0.12, 0.46, 0.8]) for (const s of [-1, 1]) pile(F, s * (jw / 2 - 0.01), z, 0.0, dark(paint, 0.7));
-  for (const z of [0.3, 0.6]) for (let k = 0; k < 2; k++) F.box(0.006, 0.08, 0.006, jw / 2 - 0.006, 0.02, z + k * 0.12, P3.lime);
-  F.box(0.006, 0.006, 0.42, jw / 2 - 0.006, 0.1, 0.51, P3.lime);
-  for (let k = 0; k < 4; k++) F.box(0.05, 0.006, 0.008, -jw / 2 + 0.03, -0.12 + k * 0.04, 0.86, P0.postD);
-  for (const z of [0.36, 0.7]) bollard(F, -jw / 2 + 0.02, z, 0.02);
-  // la lanterne du bout du wharf, qui luit la nuit
-  streetLamp(F.sub(0, 0.02, 0), jw / 2 - 0.03, 0.84, 0.28);
-  // le hangar de chaux et son toit de tôle arrondi peint, sa frise de tapa, ses fenêtres, la porte coulissante
-  const G = F.sub(0, 0.0, -0.26);
-  G.box(0.62, 0.03, 0.36, 0, 0, 0, P0.basaltL);
-  G.box(0.56, 0.2, 0.3, 0, 0.03, 0, P3.lime);
-  tapa(G, 0, 0.2, 0.152, 0.54, 0.022);
-  ironRoof(G.sub(0, 0.23, 0), 0.32, 0.2, 0.2, paint);
-  G.box(0.14, 0.15, 0.01, -0.12, 0.03, 0.152, paint);
-  G.box(0.004, 0.15, 0.012, -0.12, 0.03, 0.153, dark(paint, 0.7));
-  for (const x of [0.1, 0.2]) { G.box(0.06, 0.07, 0.01, x, 0.09, 0.152, P3.win, 0, true); G.box(0.064, 0.008, 0.012, x, 0.088, 0.153, P3.lime); }
-  for (const s of [-1, 1]) G.box(0.01, 0.06, 0.06, s * 0.281, 0.1, 0, P3.win, 0, true);
-  G.cyl(0.006, 0.006, 0.2, 4, 0.27, 0.03, 0.16, dark(paint, 0.8));
-  // l'enseigne au poisson peint au-dessus de la porte
-  G.box(0.14, 0.04, 0.008, -0.12, 0.19, 0.156, P0.post);
-  fish(G.sub(0, 0, 0.162), -0.12, 0.196, 0, 0x6a8ab8, 0, 0.9, false);
-  // le va'a de pêche amarré à quai, sa voile ; le canot à l'échelle
-  shipAt(F, -jw / 2 - 0.12, 0.0, 0.56, 0, 0.62, (S) => outrigger(S, 'fish'));
-  // sur le wharf : barils de saumure, caisses de poissons, filet sur le garde-corps, le mareyeur, le pêcheur qui débarque
-  barrel(F, 0.08, 0.2); barrel(F, 0.12, 0.25, 0x6a4a3a);
-  for (const [x, z, n] of [[-0.06, 0.5, 2], [0.04, 0.54, 1]] as number[][]) { F.box(0.1, 0.04, 0.07, x, 0.02, z, P0.post); for (let k = 0; k < n; k++) fish(F, x - 0.025 + k * 0.025, 0.06, z, FISH[k + 1], 1.5, 0.7); }
-  F.fig(-0.02, 0.38, cloth(3, 1), Math.PI * 0.2, false, 'idle', 0.02);
-  F.fig(0.06, 0.7, cloth(3, 2), Math.PI, false, 'run', 0.02);
-  // derrière : la citerne, le séchoir, le vélo du mareyeur, le linge ; le cocotier
-  waterTank(F, 0.36, -0.36, paint, 0.9);
-  F.palm(-0.42, -0.42, 0.56);
-}
-
-/** Futuriste : le port aquacole, pavillon de nacre sur pilotis, cages à poissons flottantes cerclées de néon, jardins d'algues */
-function pier5(F: Fr, o: ModelOpts) {
-  const seed = 450 + o.v;
-  // la passerelle de lattes de nacre sur ses pilotis, ses rambardes lumineuses
-  for (let z = 0.0, k = 0; z < 0.86; z += 0.07, k++) F.box(0.2, 0.014, 0.064, 0, 0.0, z + 0.035, k % 2 ? P5.shell : P5.shellD);
-  for (const z of [0.1, 0.45, 0.8]) for (const s of [-1, 1]) pile(F, s * 0.09, z, 0.0, P5.shellD, 0.012);
-  for (const s of [-1, 1]) F.box(0.006, 0.006, 0.84, s * 0.1, 0.06, 0.42, P5.neon, 0, 'neon');
-  for (const s of [-1, 1]) for (let k = 0; k < 5; k++) F.cyl(0.003, 0.003, 0.06, 4, s * 0.1, 0.0, 0.04 + k * 0.2, P5.shellD);
-  // les cages : anneaux flottants, filets, poissons qui luisent, le liseré violet
-  for (const [x, z, r] of [[-0.3, 0.5, 0.15], [0.3, 0.58, 0.14], [-0.22, 0.86, 0.11], [0.26, 0.9, 0.1]] as number[][]) {
-    F.add(new THREE.TorusGeometry(r, 0.014, 4, 10).rotateX(Math.PI / 2), x, 0.01, z, P5.shell);
-    F.add(new THREE.TorusGeometry(r, 0.004, 3, 10).rotateX(Math.PI / 2), x, 0.026, z, P5.neon, 0, 'neon');
-    F.add(new THREE.CylinderGeometry(r * 0.96, r * 0.8, 0.12, 10, 1, true), x, -0.05, z, 0x4a5a5a);
-    for (let k = 0; k < 3; k++) { const a = k * 1.7 + x * 10; fish(F, x + Math.cos(a) * r * 0.5, -0.002, z + Math.sin(a) * r * 0.5, FISH[k], a + 1.5, 0.7); }
-    for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2; F.cyl(0.004, 0.004, 0.05, 4, x + Math.cos(a) * r, 0.01, z + Math.sin(a) * r, P5.shellD); }
-  }
-  // le pavillon de nacre sur pilotis, au fond : coque tressée, verre perle, voile solaire ; le jardin d'algues dessous
-  stilts(F, 0, -0.26, 0.2, 0.14, 0.12, P5.shellD, 0.008);
-  F.box(0.5, 0.02, 0.32, 0, 0.12, -0.26, P5.shellD);
-  nacreShell(F, 0, 0.14, -0.26, 0.22, 0.14, 0.18);
-  solarSail(F, 0.2, 0.32, -0.3, 0.3, 0.6);
-  F.box(0.08, 0.1, 0.006, 0, 0.14, -0.1, P5.pearlGlass, 0, true);
-  for (let k = 0; k < 7; k++) F.cyl(0.004, 0.004, 0.08 + hash2(k, 1, seed) * 0.04, 3, -0.3 + k * 0.1, 0, -0.36 + (k % 2) * 0.04, P5.algae);
-  for (let k = 0; k < 5; k++) F.sphere(0.016, -0.28 + k * 0.14, 0.09, -0.34, k % 2 ? P5.algae : dark(P5.algae, 0.8), 0.7);
-  // le jardin de coraux au pied, les lanternes en coquille, le drone qui nourrit les poissons
-  coralGarden(F, -0.32, 0.12, 0.1, seed, 7);
-  coralGarden(F, 0.34, 0.16, 0.08, seed + 1, 6);
-  shellLamp(F, 0.1, 0.02, 0.26); shellLamp(F, -0.1, 0.62, 0.22);
-  F.box(0.05, 0.01, 0.05, 0.3, 0.32, 0.58, P5.shellD);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) F.cyl(0.012, 0.012, 0.003, 8, 0.3 + s * 0.03, 0.33, 0.58 + t * 0.03, P5.neon, 'neon');
-  // les aquaculteurs : sur la passerelle, au filet ; la visiteuse ; les mouettes
-  F.fig(0.04, 0.5, cloth(5, 1), -1.4, false, 'idle', 0.014);
-  F.fig(-0.04, 0.2, cloth(5, 0), Math.PI * 0.9, false, 'idle', 0.014);
-  F.fig(0.28, -0.08, cloth(5, 2), 0.4);
-  gull(F, 0.3, 0.04, 0.44, 0.7); gull(F, -0.2, 0.5, 0.72, 2, true);
-}
-
 // ---------- Le port (harbor) ----------
-
-/** Le terre-plein du port : dalle, murs de quai et de soutènement qui descendent dans le bassin, faces des assises */
-export function quayGround(F: Fr, ground: number, wall: number, course: number, seed: number, joints = true) {
-  F.box(2.96, 0.02, 2.96, 0, 0, 0, ground);
-  F.box(2.96, 1.3, 0.1, 0, -1.28, 1.45, wall);
-  for (const s of [-1, 1]) F.box(0.08, 1.3, 2.96, s * 1.44, -1.28, 0, wall);
-  F.box(2.96, 1.3, 0.08, 0, -1.28, -1.44, wall);
-  // les assises du mur de quai, en blocs de deux tons
-  for (let r = 0; r < 4; r++) for (let k = 0; k < 12; k++) {
-    const h = hash2(k, r, seed), x = -1.36 + k * 0.248 + (r % 2 ? 0.12 : 0);
-    if (x > 1.42) continue;
-    F.add(new THREE.PlaneGeometry(0.236, 0.1), x, -0.06 - r * 0.115, 1.5015, h > 0.5 ? course : dark(course, 0.86));
-  }
-  if (joints) for (let k = 1; k < 10; k++) F.add(new THREE.PlaneGeometry(2.9, 0.008).rotateX(-Math.PI / 2), 0, 0.0205, -1.48 + k * 0.296, dark(ground, 0.88));
-}
-
-/** Antiquité : le mouillage des pirogues, quai de basalte, jetée et son feu, maisons des pirogues, la vie du rivage */
-function harbor1(F: Fr, o: ModelOpts) {
-  const seed = 510 + o.v, y0 = 0.02;
-  quayGround(F, P0.sand, P0.basaltL, 0x86807a, seed, false);
-  sand(F.sub(0, y0, 0), seed, 9, 1.3, dark(P0.sand, 0.94));
-  for (let k = 0; k < 6; k++) F.add(new THREE.CircleGeometry(0.16 + hash2(k, 1, seed) * 0.12, 7).rotateX(-Math.PI / 2), -1.2 + hash2(k, 2, seed) * 2.4, y0 + 0.004, -1.3 + hash2(k, 3, seed) * 0.5, LEAF);
-  // la margelle de corail le long du quai, les poteaux d'amarrage sculptés et leurs cordes, l'escalier d'eau
-  F.box(2.98, 0.04, 0.16, 0, y0, 1.42, P1.coral);
-  for (let x = -1.4; x <= 1.41; x += 0.2) F.box(0.006, 0.041, 0.162, x, y0, 1.42, P1.coralD);
-  for (let x = -1.2; x <= 0.8; x += 1.0) { carvedPost(F.sub(0, y0 + 0.04, 0), x, 1.38, 0.12, 0.014); coil(F.sub(0, y0 + 0.04, 0), x + 0.07, 1.38, 0.8); }
-  for (let k = 0; k < 6; k++) F.box(0.28, 0.06, 0.07, -0.25, -0.04 - k * 0.07, 1.39 + k * 0.025, dark(P0.basaltL, 0.95 - k * 0.03));
-  // la jetée de basalte, son dallage de corail, ses bittes de pierre, et au bout le feu sur son cairn
-  const jx = 1.28, jz0 = 1.5, jz1 = 2.85;
-  F.box(0.32, 1.32, jz1 - jz0, jx, -1.3, (jz0 + jz1) / 2, P0.basalt);
-  for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) F.add(new THREE.PlaneGeometry(0.21, 0.1).rotateY(-Math.PI / 2), jx - 0.1615, -0.06 - r * 0.115, jz0 + 0.12 + k * 0.22 + (r % 2 ? 0.1 : 0), hash2(k, r, seed) > 0.5 ? P0.basaltL : dark(P0.basaltL, 0.86));
-  F.box(0.34, 0.035, jz1 - jz0, jx, y0, (jz0 + jz1) / 2, P1.coral);
-  for (let z = jz0 + 0.2; z < jz1 - 0.3; z += 0.36) F.cyl(0.022, 0.028, 0.06, 6, jx - 0.13, y0 + 0.035, z, P0.basaltL);
-  coil(F.sub(0, y0 + 0.035, 0), jx - 0.06, jz0 + 0.2, 0.7);
-  beacon(F.sub(0, y0 + 0.035, 0), jx, jz1 - 0.15, 0.16);
-  carvedPost(F.sub(0, y0 + 0.035, 0), jx + 0.1, jz1 - 0.34, 0.3, 0.016);
-  F.box(0.004, 0.05, 0.09, jx + 0.1, y0 + 0.26, jz1 - 0.39, P0.tapa);
-  // la maison des pirogues (fare va'a) : long toit de palmes sur poteaux, la pirogue double dessous ; à côté, deux va'a sur leurs tréteaux, à l'ombre d'un auvent de nattes
-  const H = F.sub(-0.75, y0, -0.75);
-  for (const [a, b] of stadium(0.9, 0.3, 2)) H.cyl(0.016, 0.018, 0.22, 5, a, 0, b, P0.post);
-  fareRoof(H, 0, 0.22, 0, 0.9, 0.38, 0.32, { segs: 3, fringe: false });
-  doubleCanoe(F.sub(0, y0, 0), -0.75, -0.75, 0, 0.9, { sail: false });
-  canoeOnTrestles(F.sub(0, y0, 0), 0.45, -0.88, 0, 0.36);
-  canoeOnTrestles(F.sub(0, y0, 0), 0.45, -1.04, 0, 0.32, P1.carved);
-  for (const [a, b] of [[0.2, -1.2], [0.7, -1.2], [0.2, -0.72], [0.7, -0.72]]) F.cyl(0.01, 0.012, 0.2, 4, a, y0, b, P0.postD);
-  F.box(0.56, 0.008, 0.54, 0.45, y0 + 0.2, -0.96, P1.mat, 0, false, 0.08);
-  // le magasin sur paepae, à droite : fare de nattes, tapa, poteaux sculptés
-  paepae(F.sub(0, y0, 0), 1.0, -0.3, 0.6, 0.44, 0.06, seed, P1.coral);
-  const S = F.sub(1.0, y0 + 0.06, -0.32);
-  shell(S, 0, 0, 0, 0.24, [[0.12, 0], [0.12, 0.13]], P1.mat, { segs: 4 });
-  fareRoof(S, 0, 0.13, 0, 0.24, 0.2, 0.24, { segs: 3, fringe: false, ridge: false });
-  S.box(0.08, 0.11, 0.01, 0, 0, 0.12, P1.carvedD);
-  tapa(S, 0, 0.1, 0.125, 0.2, 0.02);
-  carvedPost(S, 0.24, 0.18, 0.2, 0.012);
-  // le quai : la double pirogue qui décharge (voir le navire du port), les marchandises, les porteurs
-  for (const [x, z] of [[-0.9, 1.0], [-0.72, 1.12], [0.2, 0.95]] as number[][]) { bale(F.sub(0, y0, 0), x, z, hash2(x * 10, 1, seed), P0.tapa); bale(F.sub(0, y0 + 0.05, 0), x + 0.01, z, 0.3, P1.mat, 0.8); }
-  cocos(F.sub(0, y0, 0), -0.4, 1.1, 5);
-  cocos(F.sub(0, y0, 0), 0.52, 1.0, 4);
-  for (const [x, z] of [[-0.2, 1.05], [-0.12, 1.12], [0.0, 1.06], [0.65, 0.4]] as number[][]) { basket(F.sub(0, y0, 0), x, z, 1.1); F.sphere(0.014, x, y0 + 0.035, z, 0x6a8a3a); }
-  rolledMats(F.sub(0, y0, 0), 0.4, 1.18, 0.2, 3);
-  const Q = F.sub(0, y0, 0);
-  Q.fig(-0.55, 1.15, cloth(1, 0), Math.PI, false, 'run');
-  Q.fig(-0.3, 0.8, cloth(1, 1), 0.4, false, 'run');
-  Q.fig(0.1, 1.2, cloth(1, 2), -2.6);
-  Q.fig(0.62, 0.85, cloth(1, 3), Math.PI * 0.7);
-  Q.fig(-1.15, 0.2, cloth(1, 4), 0.8, true);
-  Q.fig(-1.0, 0.28, cloth(1, 0), -2.2, true);
-  // le tambour qui annonce l'arrivée, son joueur ; les nattes de voile qu'on tresse ; le séchoir de tapa ; les torches
-  for (const x of [-0.05, 0.08]) { Q.cyl(0.035, 0.028, 0.12, 7, x, 0, 0.55, P1.carved); Q.cyl(0.038, 0.038, 0.008, 7, x, 0.12, 0.55, P0.tapa); }
-  Q.fig(0.02, 0.44, cloth(1, 2), 0);
-  sailOnGround(Q, -1.05, 0.55, 0.4);
-  tapaFrame(Q, 0.95, 0.3, 0.3);
-  tapaFrame(Q, 1.2, 0.36, -0.2);
-  for (const x of [-1.3, -0.5, 0.4, 1.05]) torch(Q, x, 1.3, 0.26);
-  // le four de terre, les cochons, les cocotiers aux coins, un arbre à pain
-  umu(Q, -0.2, 0.1);
-  pig(Q, -0.38, 0.2, 0.8);
-  F.sub(0, y0, 0).palm(-1.3, -1.3, 0.8);
-  F.sub(0, y0, 0).palm(1.3, -1.3, 0.7);
-  gull(Q, jx - 0.13, 0.1, jz0 + 0.56, 1); gull(Q, -0.6, 0.7, 1.9, 0.5, true); gull(Q, 0.3, 0.8, 2.3, 2.1, true);
-}
-
-/** Médiéval (pā) : le port des pirogues doubles, quai de pieux, terrasses, grande maison des pirogues, pātaka, porte sculptée */
-function harbor2(F: Fr, o: ModelOpts) {
-  const seed = 520 + o.v, y0 = 0.02;
-  quayGround(F, PA.grass, P2.earth, P0.basaltL, seed, false);
-  sand(F.sub(0, y0, 0.6), seed, 8, 1.2, P2.earth);
-  // le quai : un rang de gros pieux devant le mur de terre, leur lisse, la plate-forme de planches
-  for (let x = -1.44, k = 0; x <= 1.0; x += 0.1, k++) F.cyl(0.03, 0.034, 1.34, 5, x, -1.3, 1.52, k % 2 ? PA.plank : PA.plankD);
-  F.box(2.6, 0.02, 0.04, -0.2, y0 + 0.02, 1.54, PA.plankD);
-  F.box(2.96, 0.03, 0.22, 0, y0, 1.38, PA.plank);
-  for (let x = -1.4; x <= 1.41; x += 0.2) F.box(0.006, 0.031, 0.222, x, y0, 1.38, PA.plankD);
-  for (let x = -1.2; x <= 0.8; x += 0.4) { F.cyl(0.022, 0.026, 0.14, 5, x, y0, 1.46, PA.red); F.sphere(0.024, x, y0 + 0.15, 1.46, PA.redD, 1.1); }
-  // la jetée de rondins sur pieux, et au bout la tour de guet de perches et son feu
-  const jx = 1.28, jz0 = 1.5, jz1 = 2.85;
-  for (let k = 0; k < 6; k++) F.add(new THREE.CylinderGeometry(0.026, 0.026, jz1 - jz0, 6).rotateX(Math.PI / 2), jx - 0.13 + k * 0.052, y0 + 0.01, (jz0 + jz1) / 2, k % 2 ? PA.plank : PA.plankD);
-  for (let z = jz0 + 0.1; z < jz1; z += 0.32) for (const s of [-1, 1]) { pile(F, jx + s * 0.16, z, y0 + 0.01); F.cyl(0.02, 0.02, 0.01, 5, jx + s * 0.16, y0 + 0.02, z, P2.lashBlack); }
-  const W = F.sub(jx, y0 + 0.03, jz1 - 0.16);
-  for (const [a, b] of [[-0.06, -0.06], [0.06, -0.06], [-0.06, 0.06], [0.06, 0.06]]) spar(W, [a * 1.6, 0, b * 1.6], [a * 0.8, 0.42, b * 0.8], 0.008, P0.post);
-  for (const y of [0.15, 0.3]) for (const [a, b, c2, d] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) { const k = 0.06 * (1.6 - y * 1.9); spar(W, [a * k, y, b * k], [c2 * k, y, d * k], 0.004, P2.lashRed); }
-  W.box(0.14, 0.012, 0.14, 0, 0.42, 0, PA.plankD);
-  W.cyl(0.035, 0.03, 0.03, 6, 0, 0.432, 0, P0.basalt);
-  W.flame(0, 0.47, 0, 0.9);
-  W.smoke(0, 0.56, 0, 1);
-  W.fig(0.04, 0.03, cloth(2, 1), 0.4, false, 'idle', 0.43);
-  // les terrasses du fond, la palissade et ses têtes rouges, la porte sculptée qui mène au quai
-  terrace(F.sub(0, y0, 0), -0.55, -0.85, 1.5, 0.9, 0.08, seed, true);
-  terrace(F.sub(0, y0, 0), 0.9, -0.9, 0.9, 0.8, 0.1, seed + 1, true);
-  palisade(F.sub(0, y0, 0), [[-1.4, 0.0], [-1.4, -1.4], [1.4, -1.4], [1.4, -0.4]], 0.2, 0.14, 4);
-  const gate = F.sub(-0.55, y0, -0.32);
-  for (const s of [-1, 1]) { gate.box(0.04, 0.3, 0.03, s * 0.14, 0, 0, PA.red); for (let k = 1; k < 4; k++) gate.add(new THREE.CircleGeometry(0.006, 5), s * 0.14, k * 0.07, 0.016, P1.nacre); }
-  gate.box(0.36, 0.05, 0.03, 0, 0.3, 0, PA.red);
-  gate.sphere(0.024, 0, 0.37, 0, PA.redD, 1.1);
-  // la grande maison des pirogues (whare waka), ouverte, la pirogue double dessous ; la seconde, plus petite
-  const A = F.sub(0, y0 + 0.08, 0);
-  whare(A, -0.6, -0.9, { wd: 1.05, d: 0.7, h: 0.2, open: true, ry: Math.PI / 2 });
-  doubleCanoe(A, -0.6, -0.9, 0, 0.86, { sail: false });
-  const B = F.sub(0, y0 + 0.1, 0);
-  pataka(B, 0.75, -1.0, 0, 1.2);
-  // le quai : la pirogue double qui décharge (le navire du port), les kūmara, les poissons, la voile qu'on coud, les gens
-  const Q = F.sub(0, y0, 0);
-  for (const [x, z] of [[-0.95, 1.08], [-0.8, 1.15], [-0.65, 1.05]] as number[][]) { basket(Q, x, z, 1.2); for (let k = 0; k < 2; k++) Q.sphere(0.012, x + k * 0.01, 0.04, z, P2.earth); }
-  for (const [x, z] of [[0.2, 1.1], [0.32, 1.02]] as number[][]) bale(Q, x, z, 0.4, P1.mat);
-  rolledMats(Q, 0.55, 1.2, 0, 3);
-  for (let k = 0; k < 3; k++) fish(Q, -0.2 + k * 0.05, 0.004, 1.15, FISH[k], 1.4);
-  sailOnGround(Q, 0.0, 0.5, -0.3, 1.2);
-  fishNet(Q, 0.9, 0.36, -0.3, 0.26);
-  Q.fig(-0.85, 1.25, cloth(2, 0), Math.PI, false, 'run');
-  Q.fig(-0.45, 0.9, cloth(2, 1), 0.6, false, 'run');
-  Q.fig(0.3, 1.25, cloth(2, 2), -2.2);
-  Q.fig(-0.55, -0.15, cloth(2, 3), 0);
-  Q.fig(-0.3, 0.3, cloth(2, 4), 1.2);
-  Q.fig(0.7, 0.7, cloth(2, 1), -0.7, true);
-  // la conque d'appel sur son poteau, les bannières aux couleurs, les torches, le four, le chien, les cochons
-  for (const x of [-0.85, 0.55]) { Q.cyl(0.008, 0.01, 0.36, 4, x, 0, 0.75, P0.postD); Q.box(0.004, 0.1, 0.06, x, 0.24, 0.72, TEAM_FLAG); }
-  for (const x of [-1.3, 0.9]) torch(Q, x, 1.3, 0.28);
-  umu(Q, 0.35, 0.7);
-  pig(Q, 1.1, 0.75, 1.0);
-  F.sub(0, y0, 0).palm(1.3, 0.2, 0.7);
-  F.sub(0, y0, 0).palm(-1.25, 0.6, 0.66);
-  gull(Q, jx - 0.1, 0.06, jz0 + 0.5, 1);
-}
-
-/** Industriel : le port de commerce, quai de chaux de corail, entrepôts au toit de tôle, grue à vapeur, rails et coprah */
-function harbor3(F: Fr, o: ModelOpts) {
-  const seed = 530 + o.v, y0 = 0.02;
-  quayGround(F, 0xc8c0ae, P3.limeD, P3.lime, seed);
-  // la margelle de basalte, les bittes de fer, les défenses de corde, l'échelle
-  F.box(2.98, 0.04, 0.14, 0, y0, 1.43, P0.basaltL);
-  for (let x = -1.25; x <= 0.9; x += 0.45) bollard(F, x, 1.4, y0 + 0.04);
-  for (let x = -1.0; x <= 0.8; x += 0.6) F.add(new THREE.CylinderGeometry(0.02, 0.02, 0.1, 6), x, -0.06, 1.52, P0.sennit);
-  for (let k = 0; k < 6; k++) F.box(0.06, 0.006, 0.01, 0.25, -0.2 + k * 0.04, 1.505, 0x2a2c30);
-  // le wharf de planches sur pieux peints, sa lanterne au bout
-  const jx = 1.28, jz0 = 1.5, jz1 = 2.85;
-  for (let z = jz0, k = 0; z < jz1; z += 0.06, k++) F.box(0.34, 0.02, 0.055, jx, y0, z + 0.03, k % 3 === 1 ? dark(P0.post, 0.88) : P0.post);
-  for (let z = jz0 + 0.1; z < jz1; z += 0.34) for (const s of [-1, 1]) pile(F, jx + s * 0.15, z, y0, P3.paintGreen);
-  for (let z = jz0 + 0.3; z < jz1 - 0.2; z += 0.5) bollard(F, jx - 0.12, z, y0 + 0.02);
-  F.box(0.006, 0.006, jz1 - jz0, jx + 0.165, y0 + 0.1, (jz0 + jz1) / 2, P3.lime);
-  for (let z = jz0 + 0.05; z < jz1; z += 0.2) F.box(0.006, 0.08, 0.006, jx + 0.165, y0 + 0.02, z, P3.lime);
-  streetLamp(F.sub(0, y0 + 0.02, 0), jx + 0.1, jz1 - 0.06, 0.34);
-  F.cyl(0.03, 0.03, 0.06, 6, jx, y0 + 0.02, jz1 - 0.12, P3.paintRust);
-  // le grand entrepôt de chaux, son toit de tôle arrondi, ses portes peintes, sa frise de tapa, ses fenêtres
-  const E = F.sub(-0.45, y0, -0.92);
-  E.box(1.6, 0.03, 0.6, 0, 0, 0, P0.basaltL);
-  E.box(1.5, 0.34, 0.5, 0, 0.03, 0, P3.lime);
-  tapa(E, 0, 0.32, 0.252, 1.48, 0.026);
-  ironRoof(E.sub(0, 0.37, 0), 1.1, 0.32, 0.3, P3.paintRust);
-  for (const x of [-0.5, 0, 0.5]) { E.box(0.24, 0.24, 0.012, x, 0.03, 0.252, P3.paintGreen); E.box(0.006, 0.24, 0.014, x, 0.03, 0.253, dark(P3.paintGreen, 0.7)); for (const s of [-1, 1]) E.box(0.24, 0.008, 0.014, x, 0.1 + s * 0.06, 0.253, dark(P3.paintGreen, 0.8), 0, false, s * 0.6); }
-  for (const x of [-0.25, 0.25]) E.box(0.08, 0.1, 0.01, x, 0.17, 0.252, P3.win, 0, true);
-  for (const s of [-1, 1]) for (const z of [-0.12, 0.12]) E.box(0.01, 0.1, 0.08, s * 0.751, 0.16, z, P3.win, 0, true);
-  E.box(0.5, 0.06, 0.01, 0, 0.3, 0.256, P3.paintBlue);
-  // le hangar à coprah, à droite, et sa véranda ; la douane et son mât au pavillon
-  const H = F.sub(0.92, y0, -0.85);
-  H.box(0.7, 0.03, 0.7, 0, 0, 0, P0.basaltL);
-  H.box(0.6, 0.26, 0.4, 0, 0.03, -0.08, P3.lime);
-  ironRoof(H.sub(0, 0.29, -0.08), 0.38, 0.24, 0.24, P3.paintGreen);
-  H.box(0.64, 0.012, 0.16, 0, 0.03, 0.2, P0.post);
-  for (const x of [-0.27, -0.09, 0.09, 0.27]) carvedPost(H, x, 0.27, 0.22, 0.01, false);
-  H.add(new THREE.BoxGeometry(0.66, 0.01, 0.2).translate(0, 0, 0.1), 0, 0.25, 0.12, P3.paintGreen, 0, false, 0, 0.3);
-  for (const x of [-0.18, 0.18]) H.box(0.08, 0.1, 0.01, x, 0.1, 0.121, P3.win, 0, true);
-  H.box(0.1, 0.17, 0.012, 0, 0.03, 0.121, P1.carvedD);
-  H.cyl(0.008, 0.01, 0.6, 5, 0.38, 0.03, 0.3, 0xe8e4dc);
-  H.box(0.004, 0.08, 0.13, 0.38, 0.5, 0.235, TEAM_FLAG);
-  sacks(H, -0.2, 0.25, 5); sacks(H, 0.18, 0.3, 4, 0.3);
-  // les rails le long du quai, la grue à vapeur et son filet de coprah, les wagonnets
-  rails(F.sub(0, y0, 0), -0.1, 1.05, 2.7);
-  steamCrane(F.sub(0, y0, 0), -0.3, 1.05, Math.PI * 0.35);
-  wagon(F.sub(0, y0, 0), 0.5, 1.05); wagon(F.sub(0, y0, 0), 0.72, 1.05, false);
-  // les sacs, les tonneaux, le tas de charbon, les caisses, la bascule ; les dockers, le commis, les passants
-  const Q = F.sub(0, y0, 0);
-  sacks(Q, -0.95, 0.55, 5); sacks(Q, -0.75, 0.62, 5, 0.4); sacks(Q, 0.2, 0.55, 4, -0.3);
-  for (const [x, z] of [[-1.2, 0.85], [-1.15, 0.95], [-1.27, 0.95], [1.1, 0.4]] as number[][]) barrel(Q, x, z);
-  for (let k = 0; k < 10; k++) Q.sphere(0.03 + (k % 3) * 0.01, 0.55 + (k % 4) * 0.05, 0.01 + Math.floor(k / 4) * 0.03, 0.4 + (k % 3) * 0.04, 0x2a2826, 0.8);
-  for (const [x, z] of [[-0.3, 0.45], [-0.2, 0.5]] as number[][]) { Q.box(0.1, 0.08, 0.1, x, 0, z, P0.post); Q.box(0.102, 0.008, 0.102, x, 0.04, z, P0.postD); }
-  Q.box(0.08, 0.02, 0.08, 0.0, 0, 0.3, 0x3a3c40); Q.cyl(0.004, 0.004, 0.12, 4, 0.03, 0.02, 0.3, 0x3a3c40);
-  Q.fig(-0.9, 1.25, cloth(3, 0), Math.PI, false, 'run');
-  Q.fig(-0.55, 1.2, cloth(3, 1), 0.3, false, 'run');
-  Q.fig(0.05, 0.4, cloth(3, 2), 2.4);
-  Q.fig(0.4, 1.25, cloth(3, 3), -0.7);
-  Q.fig(0.85, -0.3, cloth(3, 4), 0.2);
-  Q.fig(-0.2, -0.3, cloth(3, 1), Math.PI * 0.8);
-  bike(Q, 1.25, -0.2, P3.paintRust, 1.2);
-  // les réverbères, la citerne, les cocotiers, le banc des anciens
-  for (const x of [-1.1, -0.1, 0.9]) streetLamp(Q, x, 0.78, 0.3);
-  waterTank(Q, -1.28, -0.35, P3.paintGreen, 1.1);
-  F.sub(0, y0, 0).palm(-1.32, 0.2, 0.62);
-  F.sub(0, y0, 0).palm(1.34, 0.25, 0.7);
-  Q.box(0.2, 0.02, 0.05, -1.05, 0.06, 0.2, P0.post); for (const s of [-1, 1]) Q.box(0.02, 0.06, 0.05, -1.05 + s * 0.08, 0, 0.2, P0.postD);
-  Q.fig(-1.1, 0.24, cloth(3, 2), Math.PI, true, 'idle', 0.0);
-  gull(Q, jx - 0.12, 0.08, jz0 + 0.3, 1.1); gull(Q, 0.3, 0.9, 2.0, 0.4, true);
-}
-
-/** Futuriste : le port-récif, quai de nacre, entrepôts en coques tressées, portique de côtes, capsules, compas d'étoiles */
-function harbor5(F: Fr, o: ModelOpts) {
-  const seed = 550 + o.v, y0 = 0.02;
-  quayGround(F, P5.shellD, P5.shellD, P5.shell, seed);
-  // le bord du quai : bandeau de nacre, liseré violet, défenses tressées
-  F.box(2.98, 0.04, 0.14, 0, y0, 1.43, P5.shell);
-  F.box(2.98, 0.008, 0.01, 0, y0 + 0.032, 1.505, P5.neon, 0, 'neon');
-  for (let x = -1.2; x <= 0.9; x += 0.42) { F.add(new THREE.CapsuleGeometry(0.02, 0.06, 2, 6), x, -0.06, 1.52, P5.weave); F.cyl(0.014, 0.02, 0.05, 6, x, y0 + 0.04, 1.4, P5.shellD); }
-  // la jetée flottante de lattes de nacre, et au bout le compas d'étoiles : piliers et anneau de néon
-  const jx = 1.28, jz0 = 1.5, jz1 = 2.85;
-  for (let z = jz0, k = 0; z < jz1; z += 0.08, k++) F.box(0.32, 0.02, 0.074, jx, y0, z + 0.04, k % 2 ? P5.shell : P5.weave);
-  for (let z = jz0 + 0.1; z < jz1; z += 0.4) for (const s of [-1, 1]) pile(F, jx + s * 0.14, z, y0, P5.shellD, 0.012);
-  for (const s of [-1, 1]) F.box(0.006, 0.006, jz1 - jz0, jx + s * 0.16, y0 + 0.05, (jz0 + jz1) / 2, P5.neon, 0, 'neon');
-  const C = F.sub(jx, y0 + 0.02, jz1 - 0.16);
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; C.cyl(0.008, 0.01, 0.16 + (k % 2) * 0.06, 5, Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12, P5.shell); }
-  C.add(new THREE.TorusGeometry(0.12, 0.005, 3, 18).rotateX(Math.PI / 2), 0, 0.17, 0, P5.neon, 0, 'neon');
-  C.add(new THREE.TorusGeometry(0.06, 0.004, 3, 12).rotateX(Math.PI / 2), 0, 0.26, 0, P5.neon2, 0, 'neon');
-  C.cyl(0.01, 0.014, 0.3, 5, 0, 0, 0, P5.shellD);
-  C.sphere(0.02, 0, 0.32, 0, P5.neon2, 1, 'neon');
-  // les trois entrepôts en coques tressées sur pilotis courts, leurs voiles solaires, le jardin d'algues en gradins
-  for (const [x, z, m, R] of [[-0.85, -0.95, 0.5, 0.3], [0.05, -1.0, 0.4, 0.26], [0.85, -0.9, 0.36, 0.28]] as number[][]) {
-    stilts(F.sub(0, y0, 0), x, z, m, R * 0.85, 0.06, P5.shellD, 0.012);
-    nacreShell(F.sub(0, y0 + 0.06, 0), x, 0, z, m, R, 0.36);
-    F.box(0.16, 0.14, 0.01, x, y0 + 0.07, z + R * 0.98, P5.pearlGlass, 0, true);
-    solarSail(F.sub(0, y0, 0), x + m / 2 + 0.1, 0.1, z - 0.1, 0.42, 0.4);
-  }
-  for (let r = 0; r < 3; r++) { F.box(0.9 - r * 0.2, 0.03, 0.16, -0.3, y0 + r * 0.03, -0.42 - r * 0.06, P5.shellD); for (let k = 0; k < 7 - r * 2; k++) F.sphere(0.022, -0.7 + r * 0.1 + k * 0.13, y0 + 0.04 + r * 0.03, -0.42 - r * 0.06, k % 2 ? P5.algae : dark(P5.algae, 0.8), 0.7); }
-  // le portique de côtes tressées au-dessus du quai, la nacelle qui glisse, la capsule qui pend
-  const G = F.sub(-0.4, y0, 1.05);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) spar(G, [s * 0.55, 0, t * 0.22], [s * 0.45, 0.56, t * 0.06], 0.018, P5.shell, 6);
-  for (const s of [-1, 1]) spar(G, [-0.5, 0.56, s * 0.06], [0.5, 0.56, s * 0.06], 0.016, P5.shell, 6);
-  for (const s of [-1, 1]) G.box(1.0, 0.006, 0.006, 0, 0.58, s * 0.07, P5.neon, 0, 'neon');
-  for (let k = 0; k < 5; k++) G.add(new THREE.TorusGeometry(0.03, 0.004, 3, 8).rotateY(Math.PI / 2), -0.4 + k * 0.2, 0.56, 0, P5.shellD);
-  G.box(0.1, 0.04, 0.16, 0.1, 0.5, 0, P5.shellD);
-  spar(G, [0.1, 0.5, 0], [0.1, 0.24, 0], 0.003, 0x3a3e48, 3);
-  G.add(new THREE.CapsuleGeometry(0.05, 0.12, 3, 8).rotateZ(Math.PI / 2), 0.1, 0.19, 0, P5.weave);
-  G.box(0.004, 0.02, 0.1, 0.18, 0.18, 0, P5.neon, 0, 'neon');
-  // les capsules de la cargaison en rangs, tressées et nacrées
-  const Q = F.sub(0, y0, 0);
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { Q.add(new THREE.CapsuleGeometry(0.045, 0.1, 3, 8).rotateZ(Math.PI / 2), 0.35 + i * 0.2, 0.05 + j * 0.09, 0.45, (i + j) % 2 ? P5.weave : P5.shell); Q.box(0.004, 0.016, 0.06, 0.35 + i * 0.2 + 0.1, 0.04 + j * 0.09, 0.45, P5.neon, 0, 'neon'); }
-  for (let i = 0; i < 3; i++) Q.add(new THREE.CapsuleGeometry(0.045, 0.1, 3, 8).rotateZ(Math.PI / 2), -1.1 + i * 0.2, 0.05, 0.55, i % 2 ? P5.weave : P5.shell);
-  // les jardins de coraux, les lanternes en coquille, le drone, les gens
-  coralGarden(Q, -0.2, 0.2, 0.16, seed, 9);
-  coralGarden(Q, 1.1, 0.0, 0.12, seed + 2, 7);
-  for (const x of [-1.25, -0.4, 0.5, 1.2]) shellLamp(Q, x, 1.26, 0.28);
-  for (const x of [-1.25, 0.0, 1.25]) shellLamp(Q, x, -0.2, 0.24);
-  Q.box(0.06, 0.012, 0.06, 0.6, 0.62, 0.8, P5.shellD);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) Q.cyl(0.016, 0.016, 0.003, 8, 0.6 + s * 0.04, 0.63, 0.8 + t * 0.04, P5.neon, 'neon');
-  Q.fig(-0.6, 1.2, cloth(5, 0), Math.PI, false, 'run');
-  Q.fig(-0.1, 0.8, cloth(5, 1), 0.4);
-  Q.fig(0.7, 0.75, cloth(5, 2), -2.4);
-  Q.fig(-1.0, 0.2, cloth(5, 3), 0.8);
-  Q.fig(0.3, -0.3, cloth(5, 4), Math.PI * 0.6);
-  kid(Q, -0.9, 0.35, cloth(5, 1), 2.2);
-  bush(Q, 1.3, 0.9, 1, 0xf4f0e8); bush(Q, -1.32, -0.3, 1.1);
-  F.sub(0, y0, 0).palm(-1.3, -1.32, 0.7);
-  F.sub(0, y0, 0).palm(1.32, -0.3, 0.66);
-  gull(Q, jx - 0.1, 0.05, jz0 + 0.4, 1); gull(Q, -0.2, 0.9, 2.2, 0.6, true);
-}
 
 // ---------- Le port resté en 2 × 2 (harbor d'une vieille partie) ----------
 
@@ -1224,8 +718,6 @@ function fishmarket5(F: Fr, o: ModelOpts) {
 
 /** Les âges de chaque sorte de la vague 4 ; une case vide : le modèle européen recoloré (bible, section 8) */
 const DRAW: Partial<Record<KindId, ((F: Fr, o: ModelOpts) => void)[]>> = {
-  pier: [pier0, pier1, pier2, pier3, undefined!, pier5],
-  harbor: [undefined!, harbor1, harbor2, harbor3, undefined!, harbor5],
   shipyard: [undefined!, undefined!, shipyard2],
   lighthouse: [undefined!, undefined!, lighthouse2, lighthouse3, undefined!, lighthouse5],
   fishmarket: [undefined!, undefined!, fishmarket2, fishmarket3, undefined!, fishmarket5],

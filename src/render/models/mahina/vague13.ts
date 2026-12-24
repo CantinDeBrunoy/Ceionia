@@ -9,7 +9,7 @@ import { Fr, K, LEAF, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, da
 import { bike, car, canoeOnTrestles, clothesLine, coralGarden, dog, flowerBed, gourds, hen, kavaBowl, kid, pig, rolledMats, shellLamp, stonePath, surfboards } from './vie';
 import { PA, doubleCanoe, palisade, pataka, terrace, whare } from './pa';
 import { spar } from '../civShips';
-import { bollard, gull, headland, pile, quayGround } from './vague4';
+import { gull, headland } from './vague4';
 import {
   BARS, GRASS, LEAF2, RAMP, type Sway, banner, barrel, bigSail, butterfly, chimney, crate, dronePad, flag, gasLamp, leaf, limeBlock, limeWall,
   modernLamp, palm, pole, rampGate, rampWall, sacks, seat, shadeSail, sign, slatRoof, starRing, treeFern, vault,
@@ -573,79 +573,6 @@ function mine2(F: Fr, v: number) {
 
 // ---------- Le port du Moderne (harbor) ----------
 
-/** Moderne : le port à conteneurs, quai de béton, portique bleu de nuit à bande de tapa sur ses rails, piles de conteneurs, le terminal sous son toit en coque et ses côtes, la jetée et son feu (plan du port de la vague 4) */
-function harbor4(F: Fr, v: number) {
-  const seed = 540 + v, y0 = 0.02;
-  quayGround(F, CONC, P4.concreteD, P4.concrete, seed);
-  // la margelle de béton, les défenses de pneus noirs, les bittes, l'échelle
-  F.box(2.98, 0.04, 0.14, 0, y0, 1.43, P4.concrete);
-  F.box(2.98, 0.01, 0.01, 0, y0 + 0.04, 1.5, 0xe0b04a);
-  for (let x = -1.25; x <= 0.9; x += 0.45) bollard(F, x, 1.4, y0 + 0.04);
-  for (let x = -1.1; x <= 0.9; x += 0.4) F.add(new THREE.TorusGeometry(0.03, 0.012, 4, 8), x, -0.06, 1.52, TIRE);
-  for (let k = 0; k < 6; k++) F.box(0.06, 0.006, 0.01, 0.25, -0.2 + k * 0.04, 1.505, 0x2a2c30);
-  // la jetée de béton sur pieux, ses garde-corps, son feu vert au bout
-  const jx = 1.28, jz0 = 1.5, jz1 = 2.85;
-  F.box(0.32, 0.03, jz1 - jz0, jx, y0 - 0.01, (jz0 + jz1) / 2, P4.concreteD);
-  for (let z = jz0 + 0.1; z < jz1; z += 0.34) for (const s of [-1, 1]) pile(F, jx + s * 0.14, z, y0, P4.concreteD, 0.018);
-  for (const s of [-1, 1]) F.box(0.006, 0.006, jz1 - jz0, jx + s * 0.155, y0 + 0.09, (jz0 + jz1) / 2, P4.steel);
-  for (let z = jz0 + 0.05; z < jz1; z += 0.3) for (const s of [-1, 1]) F.box(0.006, 0.07, 0.006, jx + s * 0.155, y0 + 0.02, z, P4.steel);
-  F.cyl(0.04, 0.05, 0.26, 6, jx, y0 + 0.02, jz1 - 0.1, P4.concrete); tapaRing(F, jx, y0 + 0.2, jz1 - 0.1, 0.042, 10, 0.012);
-  F.cyl(0.03, 0.03, 0.05, 6, jx, y0 + 0.28, jz1 - 0.1, 0x6ad08a, true);
-  for (let z = jz0 + 0.3; z < jz1 - 0.2; z += 0.5) modernLamp(F.sub(0, y0 + 0.02, 0), jx - 0.12, z, 0.3);
-  // le portique à conteneurs sur ses rails : quatre jambes bleu de nuit, poutre, flèche au-dessus de l'eau, cabine, le conteneur qui monte
-  for (const s of [-1, 1]) F.box(2.0, 0.008, 0.01, -0.3, y0, 1.0 + s * 0.24, P4.steel);
-  const G = F.sub(-0.45, y0, 1.0);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) { G.box(0.05, 0.9, 0.05, s * 0.22, 0, t * 0.24, P1.nightBlue); G.box(0.08, 0.04, 0.08, s * 0.22, 0, t * 0.24, 0x2a2c30); }
-  for (const t of [-1, 1]) pole(G, [-0.22, 0.1, t * 0.24], [0.22, 0.6, t * 0.24], 0.008, P1.nightBlue);
-  for (const s of [-1, 1]) G.box(0.06, 0.06, 0.54, s * 0.22, 0.9, 0, P1.nightBlue);
-  G.box(0.5, 0.08, 1.8, 0, 0.96, 0.6, P4.concrete);
-  tapa(G.sub(0, 0, 0, PI / 2), 0, 0.97, 0.252, 1.7, 0.06);
-  tapa(G.sub(0, 0, 0, -PI / 2), 0, 0.97, 0.252, 1.7, 0.06);
-  for (const t of [-1, 1]) pole(G, [0.0, 1.32, -0.1], [t * 0.2, 1.04, t > 0 ? 1.4 : -0.2], 0.005, BARS, 3);
-  G.box(0.08, 0.3, 0.08, 0, 1.04, -0.1, P1.nightBlue);
-  G.box(0.14, 0.08, 0.12, 0.12, 0.86, 0.9, P4.concrete); G.box(0.02, 0.06, 0.1, 0.19, 0.87, 0.9, P4.glass, 0, true);
-  G.box(0.12, 0.02, 0.16, 0, 0.92, 1.3, 0x3a3c40);
-  for (const s of [-1, 1]) spar(G, [s * 0.04, 0.92, 1.3], [s * 0.04, 0.5, 1.3], 0.002, BARS, 3);
-  container(G, 0, 0.4, 1.3, 0xe0b04a, PI / 2);
-  // les piles de conteneurs aux couleurs du port, les cavaliers qui les portent
-  const CC = [P3.paintRust, P1.nightBlue, P3.paintGreen, 0xe0b04a, P4.concrete, P3.paintBlue, 0xd8786c];
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const n = 1 + Math.floor(hash2(i, j, seed) * 3); for (let h = 0; h < n; h++) container(F, 0.0 + i * 0.3, y0 + h * 0.1, -0.05 + j * 0.13, CC[(i * 3 + j + h) % CC.length]); }
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) container(F, -1.15 + i * 0.3, y0, 0.42 + j * 0.13, CC[(i + j * 2 + 3) % CC.length]);
-  const S = F.sub(0.15, y0, 0.48);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) S.box(0.016, 0.26, 0.016, s * 0.14, 0, t * 0.07, P4.concrete);
-  for (const t of [-1, 1]) S.box(0.3, 0.03, 0.02, 0, 0.26, t * 0.07, 0xe0b04a);
-  S.box(0.06, 0.05, 0.08, 0.1, 0.27, 0, P4.glass, 0, true);
-  container(S, 0, 0.1, 0, P3.paintRust);
-  // le terminal : béton blanc, vitres, grand motif de tapa, toit en coque de lattes, côtes dressées au pignon, la tour de contrôle
-  const E = concreteBlock(F, -0.6, -0.95, 1.2, 0.5, 0.32, { door: 0.3, side: true });
-  hullRoof(E, 0, 0, 0, 0.68, 0.32, 0.22, P4.glulam, P4.glulamD);
-  tapaPanel(F, -0.85, 0.06, -0.694, 0.5, 0.1);
-  staves(F, -1.24, -0.95, 0.32, 0.62, -PI * 0.92, -PI * 0.08, 8);
-  F.box(0.16, 0.6, 0.16, 0.2, y0, -1.1, P4.concrete); F.box(0.24, 0.12, 0.24, 0.2, y0 + 0.6, -1.1, P4.glass, 0, true); F.box(0.28, 0.02, 0.28, 0.2, y0 + 0.72, -1.1, P4.concreteD);
-  hullRoof(F, 0.2, y0 + 0.74, -1.1, 0.0, 0.16, 0.08, P4.glulam, P4.glulamD);
-  F.cyl(0.004, 0.004, 0.2, 3, 0.26, y0 + 0.8, -1.12, P4.steel); F.box(0.08, 0.01, 0.02, 0.26, y0 + 0.96, -1.12, P4.steel);
-  // le hangar des marchandises, son toit à un pan de lattes et ses panneaux solaires
-  const H = concreteBlock(F, 0.95, -0.9, 0.7, 0.6, 0.3, { frieze: true });
-  slatRoof(H, 0, 0, 0, 0.74, 0.64, 0.08);
-  solarAt(H, 0, 0.1, 0.0, 4, 0.14, 0.1);
-  for (const x of [-0.18, 0.18]) { F.box(0.24, 0.2, 0.012, 0.95 + x, y0 + 0.04, -0.594, P4.steel); for (let k = 0; k < 5; k++) F.box(0.24, 0.004, 0.014, 0.95 + x, y0 + 0.06 + k * 0.035, -0.592, dark(P4.steel, 0.78)); }
-  // le camion qui attend son conteneur, les dockers aux casques jaunes, les voitures, les vélos
-  const Tr = F.sub(-0.4, y0, 0.25, 0);
-  Tr.box(0.1, 0.09, 0.1, 0.2, 0.02, 0, 0xf4f0e8); Tr.box(0.02, 0.04, 0.09, 0.25, 0.06, 0, P4.glass, 0, true); Tr.box(0.3, 0.02, 0.1, -0.02, 0.03, 0, 0x3a3c40);
-  container(Tr, -0.02, 0.05, 0, P3.paintGreen);
-  for (const s of [-1, 1]) for (const t of [-0.1, 0.06, 0.2]) Tr.add(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 6).rotateX(PI / 2), t, 0.02, s * 0.052, TIRE);
-  const Q = F.sub(0, y0, 0);
-  for (const [x, z, k, r] of [[-0.7, 1.25, 0, PI], [-0.1, 1.2, 1, 0.3], [0.5, 1.25, 2, -0.7], [-0.9, 0.2, 3, 0.8], [0.7, -0.5, 4, 0.2]] as number[][]) { Q.fig(x, z, cloth(4, k), r); Q.sphere(0.018, x, 0.2, z, 0xe0b04a, 0.6); }
-  Q.fig(-0.3, -0.6, cloth(4, 2), 0.2); Q.fig(-0.2, -0.62, cloth(4, 5), -0.4);
-  car(Q, -1.2, -0.3, 0, P1.nightBlue);
-  for (const x of [-1.1, -0.1, 0.9]) modernLamp(Q, x, 0.78, 0.36);
-  // les cocotiers, les cordylines, le drapeau du port, les mouettes
-  F.sub(0, y0, 0).palm(-1.32, -0.5, 0.66); F.sub(0, y0, 0).palm(1.34, 0.25, 0.7);
-  cordylines(Q, -0.6, -0.62, 0.8, seed);
-  flag(Q, 1.32, -1.3, 0.8, P4.steel);
-  gull(Q, jx - 0.12, 0.08, jz0 + 0.3, 1.1); gull(Q, 0.3, 1.2, 2.0, 0.4, true); gull(Q, -0.45, 1.0, 1.4, 2.0);
-}
-
 // ---------- Le phare du Moderne (lighthouse) ----------
 
 /** Moderne : la tour de béton blanc à bandes bleu de nuit et dents de tapa, les côtes de bois lamellé dressées autour de son pied, la lanterne sous un petit toit en coque, le radar, la maison du gardien au toit papillon */
@@ -967,7 +894,6 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
   refinery: { 3: (F, o) => refinery3(F, o.v % 3), 4: (F, o) => refinery4(F, o.v % 3), 5: (F, o) => refinery5(F, o.v % 3) },
   concord: { 2: (F, o) => concord2(F, o.v % 3) },
   mine: { 2: (F, o) => mine2(F, o.v % 3) },
-  harbor: { 4: (F, o) => harbor4(F, o.v % 3) },
   lighthouse: { 4: (F, o) => lighthouse4(F, o.v % 3) },
   wall: { 4: (F, o) => rampWall(F.p, o.mask ?? 0, 4) },
   gate: { 4: (F, o) => rampGate(F.p, o.mask ?? 0, 4) },
@@ -979,7 +905,7 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
 
 /** La taille pour laquelle chaque sorte est dessinée (une ancienne restée plus petite garde le modèle commun recoloré) */
 const SIZE: Partial<Record<KindId, number>> = {
-  carworks: 2, refinery: 3, concord: 2, mine: 2, harbor: 3, lighthouse: 2, wall: 1, gate: 1, embassy: 2, barracks: 2, alpine: 2, statue: 1,
+  carworks: 2, refinery: 3, concord: 2, mine: 2, lighthouse: 2, wall: 1, gate: 1, embassy: 2, barracks: 2, alpine: 2, statue: 1,
 };
 
 /** Dessine la paire si elle est de cette vague */

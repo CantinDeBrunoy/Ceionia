@@ -365,7 +365,7 @@ function quarryFar(q: Parts, age: number, v: number) {
   }
 }
 
-/** La carrière des âges 1 à 4 (la Préhistoire garde son pierrier, dans models.ts) et sa version de loin si le kit la prend */
+/** La carrière des âges 1 à 4 (la Préhistoire : `sleepingrock.ts`) et sa version de loin si le kit la prend */
 export function quarryModel(p: Parts, age: number, K: ModelKit, v = 0) {
   const a = Math.min(4, Math.max(1, age)), vv = ((v % 3) + 3) % 3;
   quarryNear(p, a, K, vv);

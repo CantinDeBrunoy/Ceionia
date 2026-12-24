@@ -5,7 +5,7 @@ import { C, IRON, LEAF, ROPE, H, dk, tiledRoof, lantern, brazier, CREW } from '.
 
 /**
  * La jetée de pêche (1 × 1) façon maquette (chantier des bâtiments détaillés, 20 déc. 2026), de l'Antiquité au futur ; le
- * radeau de la Préhistoire garde `pier` de models.ts. La façade (+z) donne sur l'eau : le platelage sur pilotis (0,3 de large,
+ * radeau de la Préhistoire est dans `bigfish.ts`. La façade (+z) donne sur l'eau : le platelage sur pilotis (0,3 de large,
  * de z = 0,02 à 0,78) ne change pas, et ses deux places de pêcheurs restent libres (`DECK_SPOTS` d'agents.ts : (-0,03 ; 0,66)
  * et (0,06 ; 0,46)). La berge (z < 0) porte la scène de l'âge.
  * Antiquité : cabane enduite à tuiles, barque à l'œil peint, pots à poulpes, garum. Moyen Âge : cabane à colombages et chaume,
