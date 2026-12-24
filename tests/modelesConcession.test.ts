@@ -12,7 +12,7 @@ const ALLIED: KindId[] = ['allyBarracks', 'allyShipyard', 'allyHospital', 'merch
 
 describe('modèles de la concession', () => {
   for (const kind of ALLIED)
-    it(`${kind} : sans NaN, sur sa parcelle, sans dalle pleine, chez les trois alliés`, () => {
+    it(`${kind} : sans NaN, sur sa parcelle, sans dalle verte, chez les trois alliés`, () => {
       const size = KINDS[kind].size;
       for (const ally of ['orient', 'asie', 'septi']) {
         setModelAlly(ally === 'orient' ? 'orient' : 'asie');
@@ -30,16 +30,17 @@ describe('modèles de la concession', () => {
             }
             expect(nan, label).toBe(false);
             expect(out, label).toBeLessThan(0.16);
-            // pas de socle plat : aucun grand triangle tourné vers le ciel au ras du sol
-            const pos = m.body.attributes.position, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-            let big = 0;
+            // pas de dalle verte sous le bâtiment (retour de l'auteur, nov. 2026) : une cour pavée ou en terre battue est un sol
+            // utile, un grand triangle vert au ras du sol est un socle
+            const pos = m.body.attributes.position, col = m.body.attributes.color, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+            let green = 0;
             for (let t = 0; t + 2 < pos.count; t += 3) {
               a.fromBufferAttribute(pos, t); b.fromBufferAttribute(pos, t + 1); c.fromBufferAttribute(pos, t + 2);
-              if ((a.y + b.y + c.y) / 3 > 0.03) continue;
+              if ((a.y + b.y + c.y) / 3 > 0.03 || col.getY(t) < 1.15 * Math.max(col.getX(t), col.getZ(t))) continue;
               const n = b.clone().sub(a).cross(c.clone().sub(a));
-              if (n.y > 0) big = Math.max(big, n.length() / 2 / (size * size));
+              if (n.y > 0) green = Math.max(green, n.length() / 2 / (size * size));
             }
-            expect(big, label).toBeLessThan(0.03);
+            expect(green, label).toBeLessThan(0.03);
           }
         } finally { setModelAlly(null); setTale(null); }
       }

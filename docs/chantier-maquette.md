@@ -15,8 +15,9 @@
 | 6. Prestige | fini et fusionné (temple, ambassade, manoir, Sénat, Concorde, obélisque, place, centrale à fusion, arcologie) |
 | 7. Eau | fini et fusionné (puits, château d'eau) |
 | 8. Militaire | fini et fusionné (tours de garde et du camp, caserne, batterie, ville de garnison, infirmerie, forge et fort de la tête de pont) |
-| 9 à 11 | à faire |
-| 12. Mahina (Polynésiens) | **12a fini et fusionné** (24 déc., production et pièces communes, dix modèles). 12b à 12g finis et fusionnés le même jour : 74 des 77 modèles. 12h (les maisons) attend le lot 11. Compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
+| 9. Alliés et bâtiments communs | fini et fusionné (caserne, chantier naval et hôpital alliés, port marchand, halle, stade des Jeux, école commune, dispensaire, centre de recherche), 28 modèles |
+| 10. Préhistoire restante, 11. Maisons | en cours (24 déc.), le lot 11 commence par la seule maison à colombages, à mesurer avant la suite |
+| 12. Mahina (Polynésiens) | **12a fini et fusionné** (24 déc., production et pièces communes, dix modèles). 12b à 12g finis et fusionnés le même jour : 74 des 77 modèles. 12h (les maisons) attend le lot 11. Le reste des Mahina est découpé en lots 13a à 13m : 13a (la mer) en cours. Compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
@@ -59,21 +60,9 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 
 Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'Antiquité qui utilisent des pièces `.glb` en ont plus que le chiffre écrit.
 
-### 9. Alliés et bâtiments communs : 9 bâtiments, 28 modèles
+### 9. Alliés et bâtiments communs : fini le 24 déc. 2026
 
-| Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
-|---|---|---|---|
-| Caserne alliée (`allyBarracks`) | 2×2 | Méd., Ind., Mod., Fut. | 4020, 4274, 3306, 3418 |
-| Chantier naval allié (`allyShipyard`) | 2×2 | Méd., Ind., Mod., Fut. | 3598, 3326, 2780, 2816 |
-| Hôpital allié (`allyHospital`) | 2×2 | Méd., Ind., Mod., Fut. | 3632, 3692, 3042, 3480 |
-| Port marchand partagé (`merchantPort`) | 3×3 | Ind., Mod., Fut. | 6186, 5224, 5590 |
-| Halle des échanges / Bourse des îles (`exchangeHall`) | 2×2 | Ind., Mod., Fut. | 4332, 4000, 4188 |
-| École commune (`commonSchool`) | 2×2 | Ind., Mod., Fut. | 3822, 3800, 4016 |
-| Dispensaire (`dispensary`) | 2×2 | Ind., Mod., Fut. | 3306, 3284, 3556 |
-| Centre de recherche commun (`researchCenter`) | 2×2 | Mod., Fut. | 2856, 3116 |
-| Site des Jeux des îles (`gamesSite`) | 3×3 | Mod., Fut. | 5048, 4576 |
-
-En trois lots, tous en cours depuis le 24 déc. à 17 h : **9a** la guerre (caserne, chantier naval, hôpital, 12 modèles), **9b** le commerce et les Jeux (port, halle, site des Jeux, 8), **9c** l'école et la science (école, dispensaire, recherche, 8). Un modèle se dessine dans les trois styles d'allié (Sablais, Jadéens, Septi) avec les aides de `src/render/models/concession.ts`. `tests/maquette.test.ts` les vérifie pour les trois.
+Les 28 modèles sont refaits en trois lots (9a, 9b, 9c), dans les trois styles d'allié (Sablais, Jadéens, Septi) : voir `docs/rendu-modeles.md`. Reste à mesurer les images par seconde.
 
 ### 10. Préhistoire restante : 5 bâtiments, 5 modèles
 
