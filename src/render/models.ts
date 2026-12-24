@@ -4987,83 +4987,39 @@ function skep(p: Parts, x: number, y: number, z: number, r = 0.06) {
   p.box(0.024, 0.014, 0.01, x, y, z + r - 0.004, 0x2a2018);
 }
 
-/** Ruche à cadres : pieds, corps, hausse, toit de tôle, planche d'envol */
-function boxHive(p: Parts, x: number, z: number, body: number, ry = 0) {
-  const c = Math.cos(ry), s = Math.sin(ry), at = (u: number, v: number): [number, number] => [x + u * c + v * s, z - u * s + v * c];
-  for (const u of [-0.045, 0.045]) { const [a, b] = at(u, 0); p.box(0.02, 0.05, 0.14, a, 0, b, C.darkwood, ry); }
-  p.box(0.13, 0.1, 0.15, x, 0.05, z, body, ry);
-  p.box(0.13, 0.055, 0.15, x, 0.15, z, dark(body, 0.9), ry);
-  p.box(0.15, 0.02, 0.17, x, 0.205, z, C.metal, ry);
-  const [ex, ez] = at(0, 0.077), [lx, lz] = at(0, 0.09);
-  p.box(0.08, 0.012, 0.006, ex, 0.06, ez, 0x2a2018, ry);
-  p.box(0.1, 0.008, 0.03, lx, 0.052, lz, C.wood, ry);
-}
-
-/** Rucher (1 × 1) de la Préhistoire et des âges modernes : des ruches dans un pré fleuri, et leurs abeilles qui tournent autour.
- * L'Antiquité, le Moyen Âge et l'âge industriel sont façon maquette (apiary.ts) */
-function apiary(p: Parts, age: number) {
-  const grass = age === 0 ? 0x9cb86a : 0x8cbf6c, FL = [0xf2e27a, 0xffffff, 0xd88ab8, 0xb9a6e6, 0xf29a6a];
-  // aux premiers âges, pas de disque d'herbe : les fleurs poussent dans le pré, entre fougères et taches de terre
-  if (age >= 2) sink(0.012);
-  else workGround(p, 647 + age, [[-0.2, -0.12, 0.12], [0.05, -0.22, 0.12], [0.25, -0.06, 0.12], [0, -0.2, age ? 0.36 : 0], [0.36, 0.17, 0.08], [0.24, 0.22, 0.08], [-0.32, 0.28, 0.1]], { patches: 4, ferns: 3, stumps: age ? 0 : 1, pebbles: 3 });
+/** Rucher (1 × 1) de la Préhistoire : des troncs creux dans un pré fleuri, et leurs abeilles qui tournent autour.
+ * Les âges suivants sont façon maquette (apiary.ts) */
+function apiary(p: Parts) {
+  const grass = 0x9cb86a, FL = [0xf2e27a, 0xffffff, 0xd88ab8, 0xb9a6e6, 0xf29a6a];
+  // pas de disque d'herbe : les fleurs poussent dans le pré, entre fougères et taches de terre
+  workGround(p, 647, [[-0.2, -0.12, 0.12], [0.05, -0.22, 0.12], [0.25, -0.06, 0.12], [0, -0.2, 0], [0.36, 0.17, 0.08], [0.24, 0.22, 0.08], [-0.32, 0.28, 0.1]], { patches: 4, ferns: 3, stumps: 1, pebbles: 3 });
   for (let i = 0; i < 30; i++) {
     const a = i * 2.4, r = 0.2 + (i % 7) * 0.035, x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (z < 0.05 && Math.abs(x) < 0.34 && r < 0.36) continue;
     p.cone(0.012, 0.05, 4, x, 0.012, z, dark(grass, 0.8));
     p.sphere(0.014, x, 0.06, z, FL[i % 5]);
   }
-  if (age === 0) {
-    // troncs creux posés sur des pierres plates, couverts d'une lauze
-    for (const [x, z] of [[-0.2, -0.12], [0.05, -0.22], [0.25, -0.06]]) {
-      p.cyl(0.09, 0.1, 0.03, 7, x, 0, z, C.stone);
-      p.cyl(0.065, 0.07, 0.22, 8, x, 0.03, z, C.darkwood);
-      for (const y of [0.08, 0.17]) p.cyl(0.072, 0.072, 0.012, 8, x, y, z, dark(C.darkwood, 0.8));
-      p.cyl(0.085, 0.08, 0.025, 7, x, 0.25, z, C.darkstone);
-      p.box(0.025, 0.02, 0.01, x, 0.1, z + 0.066, 0x2a2018);
-    }
-    log(p, 0.3, 0.035, -0.12, 0, 0.22, 0.4);
-    p.cyl(0.04, 0.035, 0.05, 7, 0.2, 0.012, 0.2, C.brown); p.cyl(0.03, 0.03, 0.006, 7, 0.2, 0.06, 0.2, C.gold);
-    bees(0.03, 0.2, -0.12);
-    // le chemin piétiné, la récolteuse et sa torche d'herbes qui enfume les abeilles, rayons de miel sur une pierre plate,
-    // coupe-vent de branchages derrière les troncs
-    trampled(p, 0.1, 0.32, 0.14, 630, 0);
-    caveFolk(p, 0.36, 0.17, -2.7, 4);
-    p.add(new THREE.CylinderGeometry(0.008, 0.012, 0.09, 5), 0.31, 0.13, 0.13, 0xb89a5a, 0, false, 0.6, 0.3);
-    p.sphere(0.012, 0.285, 0.17, 0.115, 0xff8a3a); smoke(0.28, 0.19, 0.11, 0);
-    p.cyl(0.07, 0.075, 0.018, 7, -0.32, 0.012, 0.28, C.stone);
-    for (const [x, z, r] of [[-0.34, 0.27, 0.3], [-0.29, 0.3, -0.4], [-0.33, 0.31, 1.2]]) p.add(new THREE.BoxGeometry(0.05, 0.012, 0.035), x, 0.034, z, 0xe8b040, r);
-    for (let k = 0; k < 4; k++) p.sphere(0.006, -0.36 + k * 0.025, 0.044, 0.28, 0xf2c860);
-    branchFence(p, -0.32, -0.38, 0.36, -0.36, 631, 0.11);
-  } else {
-    // ruches de toutes les couleurs dans la prairie, petite miellerie au bardage de bois et son enseigne
-    [[-0.28, 0.06, 0xf2c84b, 0.3], [-0.06, 0.16, 0x8cc4e8, 0.1], [0.16, 0.2, 0x9fd8b8, -0.1], [0.32, 0.06, 0xf0a8b8, -0.3]].forEach(([x, z, c, r]) => boxHive(p, x, z, c, r));
-    p.box(0.38, 0.26, 0.24, -0.04, 0.012, -0.3, C.white);
-    for (let u = -0.17; u < 0.16; u += 0.04) p.box(0.012, 0.26, 0.006, -0.04 + u, 0.012, -0.177, C.wood);
-    p.box(0.42, 0.025, 0.28, -0.04, 0.27, -0.3, 0x5d6878);
-    p.box(0.08, 0.16, 0.012, 0.06, 0.012, -0.172, C.glass, 0, true);
-    windows(p, [-0.13], 0.12, -0.172, 0.08, 0.07, C.white);
-    p.add(new THREE.CylinderGeometry(0.04, 0.04, 0.012, 6).rotateX(Math.PI / 2), -0.04, 0.225, -0.17, C.gold);
-    bees(0.02, 0.22, 0.1);
-    // la miellerie : toit végétalisé et son panneau solaire, store rayé au-dessus de la porte
-    p.box(0.38, 0.012, 0.24, -0.04, 0.295, -0.3, 0x7aa85a); for (let k = 0; k < 5; k++) p.sphere(0.02, -0.18 + k * 0.07, 0.305, -0.3 + (k % 2 ? 0.05 : -0.04), k % 2 ? 0xd8c84a : 0x8ab86a, 0, 0.5);
-    solar(p, 0.08, 0.307, -0.36, 1, 0.12, 0.09);
-    for (let k = 0; k < 4; k++) p.add(new THREE.BoxGeometry(0.03, 0.008, 0.08), 0.015 + k * 0.03, 0.2, -0.13, k % 2 ? C.white : 0xf2c84b, 0, false, 0, 0.45);
-    // l'étal du miel : table, pots dorés à couvercle blanc, parasol jaune ; la cliente
-    p.box(0.16, 0.012, 0.08, 0.32, 0.08, -0.22, C.wood); for (const d of [-0.065, 0.065]) p.box(0.012, 0.07, 0.07, 0.32 + d, 0.012, -0.22, C.darkwood);
-    for (let k = 0; k < 6; k++) { const x = 0.26 + (k % 3) * 0.05, z = -0.24 + Math.floor(k / 3) * 0.04; p.cyl(0.012, 0.012, 0.024, 7, x, 0.092, z, 0xe8a83a); p.cyl(0.013, 0.013, 0.006, 7, x, 0.116, z, C.white); }
-    p.cyl(0.004, 0.004, 0.28, 4, 0.4, 0.012, -0.26, C.metal); p.cone(0.11, 0.045, 8, 0.4, 0.29, -0.26, 0xf2c84b);
-    figure(p, 0.32, -0.1, 0xb45ad8, Math.PI, false, 0x8a5a3a);
-    // l'apiculteur en combinaison blanche et chapeau à voile sort un cadre de ruche, son enfumoir à ses pieds
-    figure(p, -0.06, 0.32, C.white, Math.PI, false, 0xf2f2e8);
-    p.box(0.05, 0.04, 0.006, -0.06, 0.1, 0.28, 0xd8a03a); p.box(0.056, 0.006, 0.008, -0.06, 0.14, 0.28, C.wood);
-    p.cyl(0.014, 0.014, 0.04, 7, 0.02, 0.012, 0.34, C.metal); p.cone(0.014, 0.02, 7, 0.02, 0.052, 0.34, C.metal);
-    // lavandes au fond, abreuvoir des abeilles, l'enseigne sur son poteau
-    for (const [x, z] of [[-0.38, -0.08], [-0.36, -0.18], [-0.31, -0.27], [-0.4, 0.02]]) { p.sphere(0.035, x, 0.04, z, 0x8a9a6a, 0, 0.8); for (let k = 0; k < 5; k++) p.cone(0.006, 0.05, 4, x + Math.cos(k * 1.3) * 0.022, 0.05, z + Math.sin(k * 1.3) * 0.022, 0x9a7ad8); }
-    p.cyl(0.04, 0.045, 0.03, 9, 0.22, 0.012, 0.36, C.stone); waterPool(p, 0.22, 0.04 + 0.004, 0.36, 0.033, 9, false);
-    for (let k = 0; k < 3; k++) p.sphere(0.008, 0.21 + k * 0.012, 0.045, 0.35 + (k % 2) * 0.015, C.darkstone);
-    p.box(0.012, 0.2, 0.012, -0.3, 0.012, 0.36, C.darkwood); p.box(0.13, 0.06, 0.012, -0.3, 0.16, 0.37, C.wood);
-    for (let k = 0; k < 4; k++) p.box(0.02, 0.026, 0.004, -0.345 + k * 0.03, 0.177, 0.378, 0x8a5a2a);
+  // troncs creux posés sur des pierres plates, couverts d'une lauze
+  for (const [x, z] of [[-0.2, -0.12], [0.05, -0.22], [0.25, -0.06]]) {
+    p.cyl(0.09, 0.1, 0.03, 7, x, 0, z, C.stone);
+    p.cyl(0.065, 0.07, 0.22, 8, x, 0.03, z, C.darkwood);
+    for (const y of [0.08, 0.17]) p.cyl(0.072, 0.072, 0.012, 8, x, y, z, dark(C.darkwood, 0.8));
+    p.cyl(0.085, 0.08, 0.025, 7, x, 0.25, z, C.darkstone);
+    p.box(0.025, 0.02, 0.01, x, 0.1, z + 0.066, 0x2a2018);
   }
+  log(p, 0.3, 0.035, -0.12, 0, 0.22, 0.4);
+  p.cyl(0.04, 0.035, 0.05, 7, 0.2, 0.012, 0.2, C.brown); p.cyl(0.03, 0.03, 0.006, 7, 0.2, 0.06, 0.2, C.gold);
+  bees(0.03, 0.2, -0.12);
+  // le chemin piétiné, la récolteuse et sa torche d'herbes qui enfume les abeilles, rayons de miel sur une pierre plate,
+  // coupe-vent de branchages derrière les troncs
+  trampled(p, 0.1, 0.32, 0.14, 630, 0);
+  caveFolk(p, 0.36, 0.17, -2.7, 4);
+  p.add(new THREE.CylinderGeometry(0.008, 0.012, 0.09, 5), 0.31, 0.13, 0.13, 0xb89a5a, 0, false, 0.6, 0.3);
+  p.sphere(0.012, 0.285, 0.17, 0.115, 0xff8a3a); smoke(0.28, 0.19, 0.11, 0);
+  p.cyl(0.07, 0.075, 0.018, 7, -0.32, 0.012, 0.28, C.stone);
+  for (const [x, z, r] of [[-0.34, 0.27, 0.3], [-0.29, 0.3, -0.4], [-0.33, 0.31, 1.2]]) p.add(new THREE.BoxGeometry(0.05, 0.012, 0.035), x, 0.034, z, 0xe8b040, r);
+  for (let k = 0; k < 4; k++) p.sphere(0.006, -0.36 + k * 0.025, 0.044, 0.28, 0xf2c860);
+  branchFence(p, -0.32, -0.38, 0.36, -0.36, 631, 0.11);
 }
 
 /**
@@ -10286,6 +10242,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'stable': stableModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'pen': penModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'farm': farmModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'apiary': apiaryModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'vfarm': vfarm(p); return true;
     case 'watchtower': defTower(p, 5, DEF_KIT); return true;
     case 'barracks': defBarracks(p, 5, DEF_KIT); return true;
@@ -11261,7 +11218,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'stable': stableModel(p, Math.max(1, age), MAQUETTE_KIT, o.v); break;
     case 'pen': penModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'farm': farmModel(p, age, MAQUETTE_KIT, o.v); break;
-    case 'apiary': if (age >= 1 && age <= 3) apiaryModel(p, age, MAQUETTE_KIT, o.v); else apiary(p, age); break;
+    case 'apiary': if (age >= 1) apiaryModel(p, age, MAQUETTE_KIT, o.v); else apiary(p); break;
     case 'vfarm': vfarm(p); break;
     case 'watchtower': defTower(p, age, DEF_KIT); break;
     case 'barracks': defBarracks(p, age, DEF_KIT); break;
