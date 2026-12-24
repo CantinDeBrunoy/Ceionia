@@ -138,7 +138,7 @@ function conch(g: Lean, len: number, lip: number) {
 
 const FL = [0xffd25a, 0xffb03a, 0xff8a3a, 0xf2662e, 0xd84a26];
 /** Boyau le long de P ([x, y, z, rayon]) : langue de feu, tuyau. `col` : couleur et lueur de chaque tronçon. 2 × `n` triangles par tronçon */
-function snake(f: Lean, P: [number, number, number, number][], col: (k: number) => [number, Glow], n = 6) {
+export function snake(f: Lean, P: [number, number, number, number][], col: (k: number) => [number, Glow], n = 6) {
   const V = P.map(([x, y, z]) => new THREE.Vector3(x, y, z)), Z = new THREE.Vector3(0, 0, 1), R = P.map(([, , , r], k) => {
     const d = V[Math.min(P.length - 1, k + 1)].clone().sub(V[Math.max(0, k - 1)]).normalize(), u = d.clone().cross(Z).normalize(), w = d.clone().cross(u);
     return Array.from({ length: n }, (_, i): V3 => { const a = (i / n) * PI * 2, c = Math.cos(a) * r, s = Math.sin(a) * r; return [V[k].x + u.x * c + w.x * s, V[k].y + u.y * c + w.y * s, V[k].z + u.z * c + w.z * s]; });
@@ -268,7 +268,7 @@ function blowhole(p: Parts, K: ModelKit, v: number) {
 /** La tour : son centre, la hauteur de son plancher ; la cuisine à son pied */
 const TW = { x: -0.12, z: -0.36, h: 0.96 }, KIT = { x: 0.42, z: 0.06 };
 /** Les deux pentes d'un toit de palmes à pignons, le faîte le long de x, ses planches de rive rouges qui se croisent */
-function gableRoof(f: Lean, x: number, y: number, z: number, w: number, d: number, h: number, c: number, far = false) {
+export function gableRoof(f: Lean, x: number, y: number, z: number, w: number, d: number, h: number, c: number, far = false) {
   const g = up(f.sub(x, z), y); for (const s of [-1, 1]) { const E: V3[] = [[-w / 2, 0, (s * d) / 2], [w / 2, 0, (s * d) / 2], [w / 2, h, 0], [-w / 2, h, 0]]; if (far) { facet(g, E, s > 0 ? c : dark(c, 0.86), true); continue; }
     const n = 4; for (let k = 0; k < n; k++) { const a = k / n, b = (k + 1) / n + 0.05, at = (u: number, t: number, o: number): V3 => [u, h * t + o, (s * d * (1 - t)) / 2 + s * o * 0.6]; facet(g, [at(-w / 2, a, 0.012), at(w / 2, a, 0.012), at(w / 2, Math.min(1, b), 0), at(-w / 2, Math.min(1, b), 0)], k % 2 ? c : dark(c, 0.9), true); }
     for (const u of [-1, 1]) { g.tube([(u * w) / 2, -0.012, s * (d / 2 + 0.012)], [(u * w) / 2, h + 0.045, -s * 0.026], 0.0095, P2.lashRed, false, 4); g.box(0.012, 0.022, 0.022, (u * w) / 2, -0.02, s * (d / 2 + 0.01), P2.lashBlack); } }
@@ -286,7 +286,7 @@ function tower(f: Lean, th: number, far = false) {
   gableRoof(g, 0, h + 0.25, 0, 0.4, 0.38, 0.17, th);
 }
 /** Pieux pointus d'une palissade, et sa lisse liée de rouge */
-function stakes(f: Lean, L: Leaves, a: [number, number], b: [number, number], h: number, seed: number) {
+export function stakes(f: Lean, L: Leaves, a: [number, number], b: [number, number], h: number, seed: number) {
   const n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.082); for (let k = 0; k <= n; k++) { const t = k / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, q = h * (0.85 + H(k, seed) * 0.3), c = [P2.palisade, dark(P2.palisade, 0.86), 0x8a7050][k % 3]; L.stem(c, [x, 0, z], [x + (H(k, seed + 1) - 0.5) * 0.02, q, z], 0.016); L.mound(c, x + (H(k, seed + 1) - 0.5) * 0.02, q, z, 0.016, 0.03, 3); } for (const y of [0.42, 0.78]) f.tube([a[0], h * y, a[1]], [b[0], h * y, b[1]], 0.0065, P2.lashRed, false, 3);
 }
 /** La main en visière d'un figurant de `folk` : place de la main droite, et le trait d'ombre */
