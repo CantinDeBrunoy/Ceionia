@@ -46,6 +46,7 @@ import { fireModel } from './fire';
 import { labModel } from './lab';
 import { healthModel } from './health';
 import { schoolModel } from './school';
+import { researchModel } from './research';
 // façon maquette, lot 5 : campagne
 import { stableModel } from './stable';
 import { penModel } from './pen';
@@ -9674,50 +9675,6 @@ function spaceport(p: Parts) {
 }
 
 /**
- * Institut de recherche : anneau blanc des laboratoires autour d'une sphère de verre sur sa tige, où tourne l'ordinateur
- * quantique dans ses anneaux de lumière ; parabole, pelouse, chercheurs
- */
-function research(p: Parts) {
-  p.box(1.9, 0.012, 1.9, 0, 0, 0, 0xd8dde2);
-  p.cyl(0.5, 0.5, 0.012, 16, 0, 0.012, 0, 0x8fcf7e);
-  p.add(new THREE.TorusGeometry(0.62, 0.14, 6, 28).rotateX(Math.PI / 2).scale(1, 0.9, 1), 0, 0.16, 0, F.white);
-  p.add(new THREE.TorusGeometry(0.62, 0.142, 6, 28, Math.PI * 2).rotateX(Math.PI / 2).scale(1, 0.32, 1), 0, 0.16, 0, F.glass, 0, true);
-  neonRing(p, 0.62, 0.29, 0, 0, F.neon, 0.008);
-  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; p.box(0.12, 0.012, 0.5, Math.cos(a) * 0.3, 0.012, Math.sin(a) * 0.3, F.pearl, Math.PI / 2 - a); }
-  // la sphère, hissée deux fois plus haut sur sa tige de verre où monte l'ascenseur
-  const SY = 1.6;
-  p.cyl(0.04, 0.07, SY - 0.22, 8, 0, 0.012, 0, F.white);
-  p.cyl(0.06, 0.06, SY - 0.5, 8, 0, 0.3, 0, 0x8ac8e8, true);
-  for (let y = 0.5; y < SY - 0.3; y += 0.3) neonRing(p, 0.065, y, 0, 0, F.neon, 0.004, 12);
-  p.sphere(0.26, 0, SY, 0, 0xd0ece4, 1);
-  const q = turning([0, SY, 0], [0, 1, 0], 0.15);
-  q.add(new THREE.TorusGeometry(0.33, 0.008, 4, 28), 0, 0, 0, F.neon, 0, 'neon');
-  q.add(new THREE.TorusGeometry(0.33, 0.008, 4, 28), 0, 0, 0, F.pink, Math.PI / 2, 'neon');
-  q.add(new THREE.TorusGeometry(0.36, 0.006, 4, 28).rotateX(Math.PI / 2), 0, 0, 0, F.mint, 0, 'neon');
-  for (let k = 0; k < 3; k++) q.sphere(0.025, Math.cos(k * 2.094) * 0.36, 0, Math.sin(k * 2.094) * 0.36, F.white);
-  p.cyl(0.012, 0.02, 0.3, 6, 0.75, 0.012, -0.7, F.steel);
-  p.add(new THREE.SphereGeometry(0.16, 10, 4, 0, Math.PI * 2, 0, Math.PI / 3).rotateX(Math.PI).rotateX(-0.9), 0.75, 0.42, -0.7, F.white, 0.8);
-  for (const s of [-1, 1]) tree(p, s * 0.75, 0.72, 0.7, F.leaf);
-  for (const [x, z, c, r] of [[0.3, 0.8, 0xf4f6f8, 0.4], [-0.25, 0.85, 0xf4f6f8, 2.8]] as number[][]) figure(p, x, z, c, r);
-  // l'anneau : montants blancs sur son bandeau de verre, quatre entrées sous leurs auvents
-  for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; p.box(0.01, 0.12, 0.02, Math.cos(a) * 0.765, 0.1, Math.sin(a) * 0.765, F.white, Math.PI / 2 - a); }
-  for (let k = 0; k < 4; k++) {
-    const a = k * Math.PI / 2 + Math.PI / 4, x = Math.cos(a) * 0.8, z = Math.sin(a) * 0.8;
-    p.box(0.16, 0.012, 0.1, x, 0.2, z, F.white, Math.PI / 2 - a); p.box(0.08, 0.12, 0.012, Math.cos(a) * 0.772, 0.03, Math.sin(a) * 0.772, F.smoke, Math.PI / 2 - a);
-    p.box(0.1, 0.004, 0.012, Math.cos(a) * 0.79, 0.16, Math.sin(a) * 0.79, F.neon, Math.PI / 2 - a, 'neon');
-  }
-  // la cour : allées en croix, bassin, bancs, arbres ; dehors, les allées vers les entrées, bornes, vélos, robots livreurs
-  for (let k = 0; k < 4; k++) {
-    const a = k * Math.PI / 2 + Math.PI / 4;
-    for (let d = 0.84; d < 0.95; d += 0.05) p.box(0.1, 0.004, 0.04, Math.cos(a) * d, 0.012, Math.sin(a) * d, F.pearl, Math.PI / 2 - a);
-    p.cyl(0.008, 0.01, 0.06, 6, Math.cos(a + 0.2) * 0.9, 0.012, Math.sin(a + 0.2) * 0.9, F.white); p.cyl(0.009, 0.009, 0.01, 6, Math.cos(a + 0.2) * 0.9, 0.072, Math.sin(a + 0.2) * 0.9, F.neon, 'neon');
-  }
-  for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5; tree(p, Math.cos(a) * 0.32, Math.sin(a) * 0.32, 0.45, F.leaf2); p.box(0.1, 0.02, 0.035, Math.cos(a + 1) * 0.36, 0.03, Math.sin(a + 1) * 0.36, F.white, Math.PI / 2 - a - 1); }
-  for (const [x, z] of [[0.55, 0.62], [-0.6, -0.55]]) { p.box(0.05, 0.04, 0.06, x, 0.012, z, F.white); p.box(0.03, 0.006, 0.03, x, 0.054, z, F.neon, 0, 'neon'); for (const s of [-1, 1]) p.cyl(0.012, 0.012, 0.01, 6, x + s * 0.03, 0.012, z, F.dark); }
-  for (let k = 0; k < 3; k++) bike(p, -0.7 + k * 0.06, 0.62, [0x3c7fd8, 0xd84a3e, 0xf2c23a][k], 0.3);
-}
-
-/**
  * Voiture volante (vers +z) : coque en goutte, verrière fumée, aileron, ceinture lumineuse, réacteurs arrière, patins qui
  * brillent dessous ; `stage` 0 = châssis nu et sa batterie, 1 = coque brute, 2 = finie ; `rz` l'incline dans les virages
  */
@@ -10111,7 +10068,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'lab': labModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'health': onParcel(p, size, (K) => healthModel(p, 5, K, o.v)); return true;
     case 'school': if (size < 2) return false; campusModel(p, MAQUETTE_KIT, o.v); return true;
-    case 'research': research(p); return true;
+    case 'research': researchModel(p, MAQUETTE_KIT, o.v); return true;
     // façon maquette, lot 5 : campagne
     case 'stable': stableModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'pen': penModel(p, 5, MAQUETTE_KIT, o.v); return true;
@@ -11085,7 +11042,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'lab': labModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'health': onParcel(p, size, (K) => (age === 1 ? health(p) : healthModel(p, age, K, o.v))); break;
     case 'school': onParcel(p, size, (K) => (age === 0 || age === 3 ? schoolModel(p, age, K, o.v) : school(p, age))); break;
-    case 'research': research(p); break;
+    case 'research': researchModel(p, MAQUETTE_KIT, o.v); break;
     case 'observatory': observatory(p); break;
     // façon maquette, lot 5 : campagne
     case 'stable': stableModel(p, Math.max(1, age), MAQUETTE_KIT, o.v); break;
