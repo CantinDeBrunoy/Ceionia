@@ -57,6 +57,7 @@ import { vfarmModel } from './vfarm';
 // façon maquette, lot 6b : place et monuments
 import { senateModel } from './senate';
 import { concordModel } from './concord';
+import { triumphModel } from './triumph';
 // façon maquette, lots 6c et 7 : fusion, arcologie, eau
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
@@ -3505,16 +3506,14 @@ function mill(p: Parts, age: number) {
 }
 
 /**
- * Le monument de la victoire (2 × 2, la guerre des deux îles gagnée aux côtés de notre allié), sur une esplanade pavée que
- * traverse l'avenue. Au Médiéval, un obélisque de pierre claire gravé de frises, à bague et pyramidion dorés, sur un socle à
- * degrés orné de couronnes de laurier ; à ses pieds les trophées pris à l'ennemi (boucliers rouges, lances, un casque sur sa
- * hampe), deux gardes, des cyprès et des massifs. Dès l'Industriel, il devient un arc de triomphe : deux piles à colonnes
- * engagées et reliefs sculptés, la voûte à caissons, la clé ornée d'une couronne, l'attique et sa frise dorée sous un char
- * attelé de quatre chevaux, des statues aux angles ; réverbères le long de l'avenue, bancs et promeneurs. À l'époque moderne,
- * la flamme du souvenir brûle sous l'arche, cerclée de bornes et d'une chaîne, et les visiteurs la photographient
+ * L'arc de triomphe (2 × 2, la guerre des deux îles gagnée aux côtés de notre allié), dès l'Industriel (l'obélisque du Moyen
+ * Âge est dans triumph.ts), sur une esplanade pavée que traverse l'avenue : deux piles à colonnes engagées et reliefs
+ * sculptés, la voûte à caissons, la clé ornée d'une couronne, l'attique et sa frise dorée sous un char attelé de quatre
+ * chevaux, des statues aux angles ; réverbères le long de l'avenue, bancs et promeneurs. À l'époque moderne, la flamme du
+ * souvenir brûle sous l'arche, cerclée de bornes et d'une chaîne, et les visiteurs la photographient
  */
 function triumph(p: Parts, age: number) {
-  const STONE = 0xeee6d4, PALE = 0xf7f1e4, SHADE = dark(0xeee6d4, 0.8), FOE = 0xc0392e, OURS = TEAM_A, ALLY = 0x2aa8a0, LAUREL = 0x5f8f4a;
+  const STONE = 0xeee6d4, PALE = 0xf7f1e4, SHADE = dark(0xeee6d4, 0.8), OURS = TEAM_A, ALLY = 0x2aa8a0, LAUREL = 0x5f8f4a;
   sink(0.012);
   // l'esplanade pavée, sa bordure, et l'avenue d'avant en arrière
   p.box(1.42, 0.012, 1.42, 0, 0.002, 0, dark(STONE, 0.86));
@@ -3532,99 +3531,64 @@ function triumph(p: Parts, age: number) {
     p.add(new THREE.TorusGeometry(r, r * 0.28, 4, 12), x, y, z, LAUREL, ry);
     p.box(r * 0.5, r * 0.5, r * 0.3, x, y - r - r * 0.1, z, C.gold, ry);
   };
-  if (age < 3) {
-    // le socle à trois degrés, ses couronnes de laurier, la plaque gravée
-    p.box(0.66, 0.05, 0.66, 0, 0.012, 0, STONE);
-    p.box(0.5, 0.05, 0.5, 0, 0.062, 0, PALE);
-    p.box(0.36, 0.13, 0.36, 0, 0.112, 0, STONE);
-    p.box(0.38, 0.02, 0.38, 0, 0.242, 0, SHADE);
-    for (const [ry, dx, dz] of [[0, 0, 1], [Math.PI / 2, 1, 0], [0, 0, -1], [Math.PI / 2, -1, 0]] as [number, number, number][]) wreath(dx * 0.183, 0.18, dz * 0.183, 0.035, ry);
-    p.box(0.16, 0.05, 0.006, 0, 0.12, 0.182, C.gold);
-    // l'obélisque effilé : sa bague dorée, ses frises gravées sur les quatre faces, son pyramidion
-    p.add(new THREE.CylinderGeometry(0.085, 0.13, 0.95, 4).rotateY(Math.PI / 4).translate(0, 0.475, 0), 0, 0.262, 0, PALE);
-    p.box(0.19, 0.025, 0.19, 0, 0.262, 0, C.gold);
-    for (let k = 0; k < 5; k++) {
-      const y = 0.38 + k * 0.15, half = 0.13 - (0.045 * (y - 0.262)) / 0.95;
-      for (const [ry, dx, dz] of [[0, 0, 1], [Math.PI / 2, 1, 0], [0, 0, -1], [Math.PI / 2, -1, 0]] as [number, number, number][]) {
-        p.box(half * 0.9, 0.008, 0.004, dx * half * 0.99, y, dz * half * 0.99, SHADE, ry);
-        p.box(0.012, 0.05, 0.004, dx * half * 0.99, y + 0.02, dz * half * 0.99, SHADE, ry);
-      }
-    }
-    p.pyramid(0.12, 0.1, 0.12, 0, 1.212, 0, C.gold);
-    p.sphere(0.012, 0, 1.32, 0, C.gold);
-    // les trophées pris à l'ennemi : des tas de boucliers rouges, deux lances croisées derrière chacun
-    for (const [x, z, r] of [[-0.42, 0.24, 0.3], [0.42, 0.24, -0.3], [-0.42, -0.32, -0.4], [0.42, -0.32, 0.4]] as [number, number, number][]) {
-      for (let k = 0; k < 3; k++) p.add(new THREE.CylinderGeometry(0.055, 0.055, 0.012, 10).rotateX(Math.PI / 2 - 0.35), x + k * 0.045 - 0.045, 0.07 + k * 0.012, z, k % 2 ? FOE : 0xa83226, r);
-      for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.005, 0.005, 0.32, 4), x, 0.16, z - 0.05, C.darkwood, r, false, s * 0.5);
-    }
-    // un trophée d'armes : un casque et une cuirasse ennemis sur leur hampe
-    p.cyl(0.006, 0.008, 0.36, 5, 0.3, 0.012, 0.42, C.darkwood);
-    p.box(0.07, 0.08, 0.04, 0.3, 0.24, 0.42, FOE); p.sphere(0.03, 0.3, 0.35, 0.42, 0x9aa3ad, 0, 0.9); p.box(0.08, 0.008, 0.008, 0.3, 0.31, 0.42, C.darkwood);
-    // les cyprès de part et d'autre, deux gardes à l'entrée de l'avenue
-    for (const s of [-1, 1]) for (const z of [-0.5, 0.5]) cypress(p, s * 0.62, z, 0.26);
-    figure(p, -0.27, 0.66, OURS, 0); figure(p, 0.27, 0.66, OURS, 0);
-    for (const s of [-1, 1]) p.cyl(0.004, 0.004, 0.2, 4, s * 0.27 + s * 0.035, 0.012, 0.66, C.darkwood);
-    figure(p, 0.5, -0.1, ALLY, -2.2); figure(p, 0.58, -0.02, C.butter, -2.6, false, 0x6a4a2a);
-  } else {
-    // l'arc : deux piles, chacune avec ses colonnes engagées, ses reliefs, sa corniche
-    const W = 0.34, H = 0.62, D = 0.42, GAP = 0.32, spring = 0.07 + H * 0.62;
-    for (const s of [-1, 1]) {
-      const x = s * (GAP / 2 + W / 2);
-      p.box(W + 0.05, 0.05, D + 0.05, x, 0.012, 0, STONE);
-      p.box(W, H, D, x, 0.062, 0, PALE);
-      for (const fz of [-1, 1]) {
-        for (const cx of [-0.11, 0.11]) p.add(new THREE.CylinderGeometry(0.022, 0.025, H - 0.06, 8, 1, false, 0, Math.PI).rotateY(fz > 0 ? 0 : Math.PI), x + cx, 0.062 + (H - 0.06) / 2, fz * (D / 2), PALE);
-        // les reliefs : un cadre et ses personnages en léger relief
-        p.box(0.16, 0.2, 0.006, x, 0.16, fz * (D / 2 + 0.002), SHADE);
-        for (let k = 0; k < 3; k++) { p.box(0.022, 0.07, 0.008, x - 0.05 + k * 0.05, 0.19, fz * (D / 2 + 0.005), PALE); p.sphere(0.012, x - 0.05 + k * 0.05, 0.27, fz * (D / 2 + 0.006), PALE); }
-        p.box(0.16, 0.05, 0.006, x, 0.42, fz * (D / 2 + 0.002), SHADE);
-        wreath(x, 0.445, fz * (D / 2 + 0.008), 0.018);
-      }
-      p.box(W + 0.02, 0.022, D + 0.02, x, spring, 0, STONE);
-    }
-    // la voûte : l'arche, ses caissons, sa clé couronnée
-    p.add(new THREE.TorusGeometry(GAP / 2, 0.045, 6, 12, Math.PI).scale(1, 1, D / 0.09), 0, spring, 0, PALE);
-    p.box(GAP, 0.12, D, 0, 0.062 + H - 0.12, 0, PALE);
-    for (let k = 0; k < 3; k++) p.box(GAP * 0.7, 0.003, 0.08, 0, spring + GAP / 2 - 0.01, -0.13 + k * 0.13, SHADE);
-    for (const fz of [-1, 1]) { p.box(0.05, 0.07, 0.01, 0, spring + GAP / 2 - 0.03, fz * (D / 2 + 0.003), STONE); wreath(0, spring + GAP / 2 + 0.06, fz * (D / 2 + 0.01), 0.03); }
-    // l'attique : sa frise dorée, son inscription, sa corniche
-    const top = 0.062 + H;
-    p.box(GAP + W * 2 + 0.07, 0.04, D + 0.07, 0, top, 0, STONE);
-    p.box(GAP + W * 2, 0.17, D, 0, top + 0.04, 0, PALE);
+  // l'arc : deux piles, chacune avec ses colonnes engagées, ses reliefs, sa corniche
+  const W = 0.34, H = 0.62, D = 0.42, GAP = 0.32, spring = 0.07 + H * 0.62;
+  for (const s of [-1, 1]) {
+    const x = s * (GAP / 2 + W / 2);
+    p.box(W + 0.05, 0.05, D + 0.05, x, 0.012, 0, STONE);
+    p.box(W, H, D, x, 0.062, 0, PALE);
     for (const fz of [-1, 1]) {
-      p.box(GAP + W * 2 - 0.1, 0.05, 0.006, 0, top + 0.09, fz * (D / 2 + 0.002), C.gold);
-      for (let k = 0; k < 9; k++) p.box(0.04, 0.012, 0.004, -0.4 + k * 0.1, top + 0.105, fz * (D / 2 + 0.006), SHADE);
+      for (const cx of [-0.11, 0.11]) p.add(new THREE.CylinderGeometry(0.022, 0.025, H - 0.06, 8, 1, false, 0, Math.PI).rotateY(fz > 0 ? 0 : Math.PI), x + cx, 0.062 + (H - 0.06) / 2, fz * (D / 2), PALE);
+      // les reliefs : un cadre et ses personnages en léger relief
+      p.box(0.16, 0.2, 0.006, x, 0.16, fz * (D / 2 + 0.002), SHADE);
+      for (let k = 0; k < 3; k++) { p.box(0.022, 0.07, 0.008, x - 0.05 + k * 0.05, 0.19, fz * (D / 2 + 0.005), PALE); p.sphere(0.012, x - 0.05 + k * 0.05, 0.27, fz * (D / 2 + 0.006), PALE); }
+      p.box(0.16, 0.05, 0.006, x, 0.42, fz * (D / 2 + 0.002), SHADE);
+      wreath(x, 0.445, fz * (D / 2 + 0.008), 0.018);
     }
-    p.box(GAP + W * 2 + 0.05, 0.025, D + 0.05, 0, top + 0.21, 0, STONE);
-    // le char de la victoire et ses quatre chevaux, tout d'or ; une statue à chaque angle de l'attique
-    const q = top + 0.235;
-    p.box(0.12, 0.06, 0.1, 0, q, -0.04, C.gold);
-    for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 10).rotateZ(Math.PI / 2), s * 0.065, q + 0.03, -0.06, C.gold);
-    for (let k = 0; k < 4; k++) {
-      const hx = -0.09 + k * 0.06;
-      p.box(0.026, 0.055, 0.1, hx, q + 0.025, 0.08, C.gold);
-      p.box(0.02, 0.045, 0.03, hx, q + 0.075, 0.14, C.gold, 0, false, -0.5);
-      for (const lz of [0.04, 0.12]) p.box(0.008, 0.04, 0.008, hx, q - 0.012, lz, C.gold);
-    }
-    p.box(0.025, 0.1, 0.025, 0, q + 0.06, -0.06, C.gold); p.sphere(0.016, 0, q + 0.17, -0.06, C.gold);
-    for (const sx of [-1, 1]) for (const fz of [-1, 1]) { p.box(0.05, 0.03, 0.05, sx * 0.47, q - 0.01, fz * 0.17, STONE); p.box(0.022, 0.08, 0.022, sx * 0.47, q + 0.02, fz * 0.17, PALE); p.sphere(0.014, sx * 0.47, q + 0.11, fz * 0.17, PALE); }
-    // à l'époque moderne : la flamme du souvenir sous l'arche, ses bornes et sa chaîne ; des visiteurs qui la photographient
-    if (age >= 4) {
-      p.cyl(0.075, 0.085, 0.025, 10, 0, 0.012, 0, 0x6a6a72);
-      p.cone(0.04, 0.12, 6, 0, 0.037, 0, C.flame, true); p.cone(0.022, 0.08, 5, 0.01, 0.04, 0.01, 0xffe08a, true);
-      for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3; p.cyl(0.008, 0.01, 0.06, 6, Math.cos(a) * 0.13, 0.012, Math.sin(a) * 0.13, 0x3a3a40); }
-      p.add(new THREE.TorusGeometry(0.13, 0.003, 3, 18).rotateX(Math.PI / 2), 0, 0.06, 0, 0x3a3a40);
-      figure(p, 0.12, 0.42, C.red, Math.PI); figure(p, -0.1, 0.46, C.sky, Math.PI, false, 0xc8a060);
-      p.box(0.02, 0.014, 0.01, 0.12, 0.2, 0.395, 0x2a2a30);
-    } else {
-      figure(p, 0.1, 0.4, OURS, Math.PI); figure(p, -0.12, -0.42, ALLY, 0);
-    }
-    // l'avenue bordée de réverbères, des bancs et des promeneurs
-    for (const s of [-1, 1]) for (const z of [-0.6, 0.6]) lampPost(p, s * 0.26, z);
-    for (const s of [-1, 1]) bench(p, s * 0.55, 0.58, 0);
-    figure(p, 0.55, 0.62, C.lav, Math.PI, true); figure(p, -0.6, -0.3, C.mint, 1.2);
-    for (const s of [-1, 1]) for (const z of [-0.45, 0.45]) tree(p, s * 0.68, z, 0.9);
+    p.box(W + 0.02, 0.022, D + 0.02, x, spring, 0, STONE);
   }
+  // la voûte : l'arche, ses caissons, sa clé couronnée
+  p.add(new THREE.TorusGeometry(GAP / 2, 0.045, 6, 12, Math.PI).scale(1, 1, D / 0.09), 0, spring, 0, PALE);
+  p.box(GAP, 0.12, D, 0, 0.062 + H - 0.12, 0, PALE);
+  for (let k = 0; k < 3; k++) p.box(GAP * 0.7, 0.003, 0.08, 0, spring + GAP / 2 - 0.01, -0.13 + k * 0.13, SHADE);
+  for (const fz of [-1, 1]) { p.box(0.05, 0.07, 0.01, 0, spring + GAP / 2 - 0.03, fz * (D / 2 + 0.003), STONE); wreath(0, spring + GAP / 2 + 0.06, fz * (D / 2 + 0.01), 0.03); }
+  // l'attique : sa frise dorée, son inscription, sa corniche
+  const top = 0.062 + H;
+  p.box(GAP + W * 2 + 0.07, 0.04, D + 0.07, 0, top, 0, STONE);
+  p.box(GAP + W * 2, 0.17, D, 0, top + 0.04, 0, PALE);
+  for (const fz of [-1, 1]) {
+    p.box(GAP + W * 2 - 0.1, 0.05, 0.006, 0, top + 0.09, fz * (D / 2 + 0.002), C.gold);
+    for (let k = 0; k < 9; k++) p.box(0.04, 0.012, 0.004, -0.4 + k * 0.1, top + 0.105, fz * (D / 2 + 0.006), SHADE);
+  }
+  p.box(GAP + W * 2 + 0.05, 0.025, D + 0.05, 0, top + 0.21, 0, STONE);
+  // le char de la victoire et ses quatre chevaux, tout d'or ; une statue à chaque angle de l'attique
+  const q = top + 0.235;
+  p.box(0.12, 0.06, 0.1, 0, q, -0.04, C.gold);
+  for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 10).rotateZ(Math.PI / 2), s * 0.065, q + 0.03, -0.06, C.gold);
+  for (let k = 0; k < 4; k++) {
+    const hx = -0.09 + k * 0.06;
+    p.box(0.026, 0.055, 0.1, hx, q + 0.025, 0.08, C.gold);
+    p.box(0.02, 0.045, 0.03, hx, q + 0.075, 0.14, C.gold, 0, false, -0.5);
+    for (const lz of [0.04, 0.12]) p.box(0.008, 0.04, 0.008, hx, q - 0.012, lz, C.gold);
+  }
+  p.box(0.025, 0.1, 0.025, 0, q + 0.06, -0.06, C.gold); p.sphere(0.016, 0, q + 0.17, -0.06, C.gold);
+  for (const sx of [-1, 1]) for (const fz of [-1, 1]) { p.box(0.05, 0.03, 0.05, sx * 0.47, q - 0.01, fz * 0.17, STONE); p.box(0.022, 0.08, 0.022, sx * 0.47, q + 0.02, fz * 0.17, PALE); p.sphere(0.014, sx * 0.47, q + 0.11, fz * 0.17, PALE); }
+  // à l'époque moderne : la flamme du souvenir sous l'arche, ses bornes et sa chaîne ; des visiteurs qui la photographient
+  if (age >= 4) {
+    p.cyl(0.075, 0.085, 0.025, 10, 0, 0.012, 0, 0x6a6a72);
+    p.cone(0.04, 0.12, 6, 0, 0.037, 0, C.flame, true); p.cone(0.022, 0.08, 5, 0.01, 0.04, 0.01, 0xffe08a, true);
+    for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3; p.cyl(0.008, 0.01, 0.06, 6, Math.cos(a) * 0.13, 0.012, Math.sin(a) * 0.13, 0x3a3a40); }
+    p.add(new THREE.TorusGeometry(0.13, 0.003, 3, 18).rotateX(Math.PI / 2), 0, 0.06, 0, 0x3a3a40);
+    figure(p, 0.12, 0.42, C.red, Math.PI); figure(p, -0.1, 0.46, C.sky, Math.PI, false, 0xc8a060);
+    p.box(0.02, 0.014, 0.01, 0.12, 0.2, 0.395, 0x2a2a30);
+  } else {
+    figure(p, 0.1, 0.4, OURS, Math.PI); figure(p, -0.12, -0.42, ALLY, 0);
+  }
+  // l'avenue bordée de réverbères, des bancs et des promeneurs
+  for (const s of [-1, 1]) for (const z of [-0.6, 0.6]) lampPost(p, s * 0.26, z);
+  for (const s of [-1, 1]) bench(p, s * 0.55, 0.58, 0);
+  figure(p, 0.55, 0.62, C.lav, Math.PI, true); figure(p, -0.6, -0.3, C.mint, 1.2);
+  for (const s of [-1, 1]) for (const z of [-0.45, 0.45]) tree(p, s * 0.68, z, 0.9);
   // les bannières de notre village et de l'allié aux quatre coins de l'esplanade
   for (const [x, z, col] of [[-0.68, 0.84, OURS], [0.68, 0.84, ALLY], [-0.68, -0.84, ALLY], [0.68, -0.84, OURS]] as [number, number, number][]) {
     p.cyl(0.007, 0.009, 0.62, 5, x, 0.012, z, C.metal);
@@ -10527,7 +10491,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     // façon maquette, lot 6b : place et monuments
     case 'senate': if (age <= 1) senateModel(p, MAQUETTE_KIT, o.v); else senate(p, age); break;
     case 'concord': concordModel(p, Math.max(2, age), MAQUETTE_KIT, o.v); break;
-    case 'triumph': triumph(p, Math.max(2, age)); break;
+    case 'triumph': if (age <= 2) triumphModel(p, MAQUETTE_KIT, o.v); else triumph(p, age); break;
     case 'gather': if (size >= 3) gatherPlaza(p, age, o); else gather(p, age, o); break;
     // façon maquette, lots 6c et 7 : fusion, arcologie, eau
     case 'fusion': fusion(p); break;
