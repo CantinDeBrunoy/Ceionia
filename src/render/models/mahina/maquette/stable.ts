@@ -4,18 +4,21 @@ import type { Parts } from '../../../parts';
 import type { ModelKit, V3 } from '../../../frame';
 import { Lean, H, dog, neonWord } from '../../../maquette';
 import { folk } from '../../../barber';
-import { bale, limb, rails, wheel } from '../../../stable';
+import { bale, limb, rails, tilted, wheel } from '../../../stable';
 import { rectWater } from '../../../buildingWater';
 import { TEAM_FLAG } from '../../../teamPaint';
-import { P0, P1, P3, P4, P5, cloth, dark } from '../kit';
-import { basket, carvedPost, cocotier, facet, fern, hen, nacreShell, paepae, pod, smokeAt, soil, soup, starRing, tapaBand, tinRoof, up } from '../pieces';
+import { P0, P1, P2, P3, P4, P5, cloth, dark } from '../kit';
+import { basket, carvedPost, chips, clawSail, cocoLamp, cocotier, facet, fern, gourd, hen, nacreShell, paepae, palmRoof, pig, pod, smokeAt, soil, soup, starRing, stone, tapaBand, tinRoof, torch, up } from '../pieces';
 import { BLACK, BRASS, COPPER, WOOD, disc, gasLamp, kid, lamp4, lamp5, rope, still } from './frontForge';
 import { hang, post, spin } from './workshop';
 
 /**
- * L'écurie des Mahina (2 × 2) façon maquette (lot 12e, 24 déc. 2026), âges 3 à 5. Le paddock du milieu reste libre pour les
+ * L'écurie des Mahina (2 × 2) façon maquette (lots 12e et 13b, 24 déc. 2026), âges 1 à 5. Le paddock du milieu reste libre pour les
  * chevaux ramenés (`paddockFree`, pens.ts : |x| < 0,7, z de -0,1 à 0,74), et le portail du milieu de l'avant ouvert : les
  * scènes sont au fond, dans le coin de devant à droite et contre le râtelier de gauche.
+ * - Le Temps des Marae, l'escalier du chef : le cheval est trop haut, on a bâti un escalier trois fois plus haut que lui. Le
+ *   chef est au sommet, un pied dans le vide, le cheval est allé brouter.
+ * - Les Grands Voyages, la pirogue double à chevaux : un pont, une voile et toute la famille posés sur deux chevaux.
  * - L'Âge de la Vapeur, le cheval-vapeur : le cheval de cuivre de l'ingénieur tire à la corde contre le poney de l'écurie. Il
  *   patine, il fume, il recule. Le poney broute, et il gagne.
  * - Le Temps des Lagons, le grand chapeau : le toit du ranch est un chapeau de paniolo, son ruban de fleurs, son lasso de
@@ -194,4 +197,107 @@ function carousel(p: Parts, K: ModelKit, v: number) {
   farSteed(q, 0.6, -0.4, PI / 2 + 0.25, 5); farSteed(q, 0.76, -0.24, PI / 2 + 0.7, 0); farSteed(q, -0.64, -0.18, 0.15, 4, 0, 0.7); fence(q, P5.shellD, 0.18, [0.165], 0, true); q.box(0.3, 0.09, 0.13, 0.62, 0, 0.66, P5.shellD); q.box(0.1, 0.12, 0.34, -0.82, 0.09, 0.29, HAY); q.box(0.2, 0.1, 0.09, 0.62, 0, 0.95, tint); q.box(0.22, 0.02, 0.09, 0.62, 0.26, 0.95, P5.neon2); for (const [x, z, c] of [[-0.38, -0.2, 0x8a7ab8], [-0.5, 0.94, 0xe0a0a8], [0.8, 0.94, cloth(5, 4)]]) post(q, x, z, c); cocotier(q, 0.86, -0.86, 0.82, 4, { lean: 0.05, ry: 0.6, crown: 0.09, far: true });
 }
 
-export const MODELS: MahinaMaquettes = { stable: { size: 2, ages: { 3: steam, 4: ranch, 5: carousel } } };
+// ---------- Le Temps des Marae : l'escalier du chef (lot 13b) ----------
+
+/** Collier de fleurs à l'encolure d'un `steed` posé au même endroit, debout ou qui broute */
+function lei(f: Lean, x: number, z: number, ry: number, k: number, graze = false) {
+  const g = f.sub(x, z, ry, k), a = graze ? 2.15 : 0.6, dx = Math.sin(a), dy = Math.cos(a);
+  for (let i = 0; i < 9; i++) { const t = (i / 9) * PI * 2, u = Math.cos(t) * 0.029; g.add(new THREE.OctahedronGeometry(0.0078), 0.05 + dx * 0.036 + dy * u, 0.118 + dy * 0.036 - dx * u, Math.sin(t) * 0.024, i % 2 ? 0xf4e6c4 : i % 3 ? 0xd8484a : 0xf0b83a); }
+}
+
+/** Le haut de l'escalier (repère de l'écurie) : son pied, son sommet, sa hauteur, sa ligne en z */
+const ST = { x0: -0.02, x1: 0.56, x2: 0.73, h: 0.68, z: -0.27, w: 0.2 };
+
+/** L'escalier de bambou : marches, limons, poteaux croisés, main courante de corde, les ligatures rouges */
+function stairs(f: Lean, far = false) {
+  const { x0, x1, x2, h, z, w } = ST, n = 11, at = (t: number): V3 => [x0 + (x1 - x0) * t, h * t, z];
+  if (far) { for (const s of [-1, 1]) facet(f, [[x0, 0, z + (s * w) / 2], [x1, 0, z + (s * w) / 2], [x1, h, z + (s * w) / 2], [x0, 0.05, z + (s * w) / 2]], dark(P0.bamboo, 0.8), true); facet(f, [[x0, 0.05, z + w / 2], [x1, h, z + w / 2], [x1, h, z - w / 2], [x0, 0.05, z - w / 2]], P0.bamboo, true); f.box(x2 - x1, 0.03, w, (x1 + x2) / 2, h - 0.03, z, P0.bamboo); return; }
+  for (let k = 1; k <= n; k++) { const [x, y] = at(k / n); f.box(0.068, 0.012, w, x - 0.02, y - 0.012, z, k % 2 ? P0.bamboo : dark(P0.bamboo, 1.12)); }
+  f.box(x2 - x1 + 0.03, 0.016, w + 0.02, (x1 + x2) / 2, h - 0.016, z, dark(P0.bamboo, 1.08)); tapaBand(f, (x1 + x2) / 2, h - 0.05, z + w / 2 + 0.012, x2 - x1 + 0.03, 0.036);
+  for (const s of [-1, 1]) { const u = z + (s * w) / 2; f.tube([x0 - 0.03, 0.0, u], [x1, h - 0.03, u], 0.013, P0.post, false, 5);
+    for (const [x, top] of [[0.14, 0.18], [0.35, 0.42], [x1, h], [x2 - 0.01, h]]) { f.wall(0.012, 0.014, top - 0.01, 5, x, 0, u, P0.bamboo); f.wall(0.017, 0.017, 0.02, 5, x, top - 0.05, u, P2.lashRed); } f.tube([0.35, 0.02, u], [x1, h * 0.62, u], 0.008, P0.bamboo, false, 4); f.tube([x1, 0.02, u], [0.35, 0.38, u], 0.008, P0.bamboo, false, 4); f.tube([x1, h * 0.55, u], [x2 - 0.01, 0.04, u], 0.008, P0.bamboo, false, 4);
+    for (const t of [0.12, 0.42, 0.72, 1]) { const [x, y] = at(t); f.wall(0.006, 0.006, 0.12, 4, x, y, u, P0.postD); } for (const [a, b] of [[0.12, 0.42], [0.42, 0.72], [0.72, 1]]) { const p = at(a), q = at(b); rope(f, [p[0], p[1] + 0.115, u], [q[0], q[1] + 0.115, u], 0.018, 0.0035); } }
+  for (const s of [-1, 1]) f.tube([x1, 0.3, z - (s * w) / 2], [x1, 0.52, z + (s * w) / 2], 0.007, P0.bamboo, false, 4);
+}
+
+function mount(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), th = [P0.thatch, dark(P0.thatch, 0.88), P0.thatchL][v], cape = [0xc8402e, 0xe0a42c, 0xb0683a][v], capeB = [0xe8b43a, 0xc8402e, 0xf0dcb0][v], ground = [EARTH, dark(EARTH, 0.93), dark(EARTH, 1.06)][v], s0 = still(K);
+  soil(f, [[0, 0.3, 0.64], [-0.48, 0.4, 0.42], [0.46, 0.4, 0.44], [0.1, -0.2, 0.5], [-0.56, -0.6, 0.34], [0.52, -0.55, 0.36]], ground, 1501);
+  // la longue écurie de palmes : ses poteaux sculptés, ses stalles de nattes, trois têtes qui regardent en l'air
+  { const X = -0.5, Z = -0.68; f.shell('b', 0.8, 0.03, 0.44, X, 0, Z, P0.basaltL); f.shell('tb', 0.74, 0.24, 0.02, X, 0.03, Z - 0.17, P1.mat); for (const s of [-1, 1]) f.shell('tb', 0.02, 0.24, 0.34, X + s * 0.37, 0.03, Z, P1.mat); f.plate(0.7, 0.2, 0.004, X, 0.04, Z - 0.155, 0xffc870, true);
+    for (let k = 0; k < 4; k++) { const x = X - 0.36 + k * 0.24; carvedPost(f, x, 0.03, Z + 0.17, 0.25, 0.017, { c: P1.carved, top: false }); f.box(0.014, 0.17, 0.32, x, 0.03, Z, dark(P1.mat, 0.8)); } for (let k = 0; k < 3; k++) { const x = X - 0.24 + k * 0.24; f.box(0.21, 0.09, 0.016, x, 0.03, Z + 0.165, k % 2 ? P1.mat : dark(P1.mat, 0.9)); tapaBand(f, x, 0.09, Z + 0.1745, 0.21, 0.03, { kind: 'losanges' }); head(f, x, 0.115, Z + 0.13, [1, 3, 4][(k + v) % 3], [0.6, 0.35, 0.15][k]); }
+    palmRoof(f, X, 0.27, Z, 0.42, 0.28, 0.24, { c: th, rows: 5, segs: 6 }); for (const x of [X - 0.24, X + 0.24]) cocoLamp(f, x, 0.2, Z + 0.24, 0.1); }
+  // le grand escalier, trois fois trop haut ; la traîne du chef descend les marches, deux petits la portent
+  stairs(f); { const y = ST.h, z = ST.z, P = (x: number, h: number, s: number): V3 => [x, h, z + s * 0.05], run: [number, number][] = [[0.75, y + 0.13], [0.69, y + 0.05], [0.58, y + 0.02], [0.4, 0.55], [0.24, 0.42]]; for (let k = 0; k + 1 < run.length; k++) facet(f, [P(run[k][0], run[k][1], 1), P(run[k][0], run[k][1], -1), P(run[k + 1][0], run[k + 1][1], -1.2), P(run[k + 1][0], run[k + 1][1], 1.2)], k % 2 ? capeB : cape, true);
+    for (const [t, s, c] of [[0.42, 1, 0], [0.33, -1, 2]] as const) kid(K, f, ST.x0 + (ST.x1 - ST.x0) * t, z + s * 0.045, PI / 2, cloth(1, c), { y: y * t, L: [-0.02, y * t + 0.15, 0.05], R: [0.02, y * t + 0.15, 0.05] });
+    // le chef, un pied dans le vide, la main tendue vers une selle qui n'est plus là
+    const h = folk(s0, f, 0.755, z, PI / 2, cape, { y, L: [-0.09, y + 0.19, 0.02], R: [0.05, y + 0.14, 0.09], step: 0.075 }); for (let k = 0; k < 7; k++) { const a = (k / 7) * PI * 2; h.ball(0.009, Math.cos(a) * 0.023, y + 0.178, Math.sin(a) * 0.023, k % 2 ? 0x8ab446 : 0xf0dcb0); } h.shell('b', 0.075, 0.06, 0.046, 0, y + 0.1, -0.006, capeB); }
+  // en bas on accourt avec une natte ; le sonneur de conque, lui, n'a rien vu et sonne le départ
+  { const y = 0.13; facet(f, [[0.8, y, -0.17], [0.96, y, -0.17], [0.96, y, -0.36], [0.8, y, -0.36]], P1.mat, true); facet(f, [[0.85, y + 0.003, -0.22], [0.91, y + 0.003, -0.22], [0.91, y + 0.003, -0.31], [0.85, y + 0.003, -0.31]], P2.lashRed); folk(K, f, 0.87, -0.42, 0.15, cloth(1, 3), { step: 0.045, L: [-0.06, y, 0.07], R: [0.06, y, 0.07] }); folk(K, f, 0.88, -0.1, PI + 0.1, cloth(1, 1), { step: 0.045, L: [-0.06, y, 0.07], R: [0.06, y, 0.07] }); }
+  { const h = folk(K, f, 0.2, -0.46, 0.6, cloth(1, 4), { L: [-0.02, 0.17, 0.05], R: [0.012, 0.18, 0.06] }); h.add(new THREE.ConeGeometry(0.022, 0.075, 6).rotateX(-PI / 2 - 0.3), 0.004, 0.2, 0.08, P1.nacre); }
+  // le cheval, tout harnaché de fleurs, est allé brouter plus loin
+  steed(f, 0.84, 0.2, -PI / 2, [0, 5, 4][v], { pose: 'graze', saddle: cape, k: 1.75 }); lei(f, 0.84, 0.2, -PI / 2, 1.75, true); fern(f, 0.86, 0.44, 0.055, 9, 0x7ab04a); fern(f, 0.8, 0.41, 0.045, 11, 0x6aa040);
+  // le bâtisseur, fier, devant son plan peint : l'escalier est grand, le cheval tout petit ; ses bambous de reste, son herminette
+  { const B = f.sub(0.9, -0.62, -0.55); for (const s of [-1, 1]) B.tube([s * 0.09, 0, -0.03], [s * 0.075, 0.27, 0], 0.008, P0.bamboo, false, 4); B.box(0.2, 0.15, 0.008, 0, 0.1, 0, P0.tapa); for (let k = 0; k < 4; k++) B.plate(0.028, 0.022 * (k + 1), 0.002, -0.066 + k * 0.028, 0.115, 0.006, 0x4a3220); B.plate(0.026, 0.014, 0.002, 0.07, 0.122, 0.006, 0xa8452c); B.plate(0.008, 0.01, 0.002, 0.086, 0.132, 0.006, 0xa8452c); for (const u of [0.061, 0.079]) B.plate(0.004, 0.009, 0.002, u, 0.114, 0.006, 0xa8452c); B.box(0.22, 0.012, 0.014, 0, 0.25, 0, P0.postD); }
+  folk(K, f, 0.68, -0.6, 0.5, cloth(1, 0), { hair: 0xe8e4dc, L: [-0.055, 0.09, 0.0], R: [0.07, 0.16, 0.03], look: { amp: 0.3, freq: 0.7 } });
+  for (let k = 0; k < 5; k++) f.tube([0.12 + (k % 3) * 0.026, 0.014 + (k > 2 ? 0.022 : 0), -0.94 + (k % 2) * 0.02], [0.62 + (k % 3) * 0.02, 0.014 + (k > 2 ? 0.022 : 0), -0.9 - (k % 3) * 0.028], 0.012, k % 2 ? P0.bamboo : dark(P0.bamboo, 0.88), false, 5); chips(f, 0.4, -0.74, 0.1, 9, 0xe0c890, 1503); chips(f, 0.18, -0.7, 0.07, 6, 0xe0c890, 1504);
+  for (const [x, z, c] of [[0.0, -0.8, 0x8aa84a], [0.02, -0.7, 0xe0b04a]]) basket(f, x, 0, z, 0.045, c); bale(f, -0.12, 0, -0.95, 0.1, 1.2); dog(f, 0.1, -0.16, 0.9, 0xb88a5a); hen(f, -0.2, -0.3, 0.6, 0xc8683a); hen(f, -0.28, -0.24, 2.2, 0xe8dcc8);
+  // sous l'escalier, le collier de fleurs du départ sèche sur une perche ; deux bannières de tapa tiennent la rampe
+  { const { x1, h, z, w } = ST; for (const s of [-1, 1]) { f.tube([x1, h, z + (s * w) / 2], [x1, h + 0.27, z + (s * w) / 2], 0.007, P0.bamboo, false, 4); } facet(f, [[x1, h + 0.265, z - w / 2], [x1, h + 0.265, z + w / 2], [x1 - 0.012, h + 0.18, z + w / 2], [x1 - 0.02, h + 0.15, z], [x1 - 0.012, h + 0.18, z - w / 2]], capeB, true); for (let k = 0; k < 3; k++) facet(f, [[x1 + 0.003, h + 0.255, z - 0.06 + k * 0.045], [x1 + 0.003, h + 0.255, z - 0.03 + k * 0.045], [x1 - 0.006, h + 0.21, z - 0.045 + k * 0.045]], cape, true); for (let k = 0; k < 9; k++) f.ball(0.009, x1 + 0.02 + k * 0.016, h - 0.075 - Math.sin((k / 8) * PI) * 0.04, z + w / 2 + 0.016, k % 2 ? 0xf0dcb0 : 0xd8484a); }
+  // la nuit, deux torches encadrent le chef et des lampes de coco bordent la montée
+  for (const s of [-1, 1]) { f.tube([ST.x2 - 0.01, ST.h - 0.02, ST.z + (s * ST.w) / 2], [ST.x2 - 0.01, ST.h + 0.15, ST.z + (s * ST.w) / 2], 0.007, P0.bamboo, false, 4); f.wall(0.016, 0.009, 0.022, 5, ST.x2 - 0.01, ST.h + 0.145, ST.z + (s * ST.w) / 2, P0.postD); f.cone(0.016, 0.05, 5, ST.x2 - 0.01, ST.h + 0.16, ST.z + (s * ST.w) / 2, P0.fire, true); }
+  for (const t of [0.12, 0.42, 0.72]) cocoLamp(f, ST.x0 + (ST.x1 - ST.x0) * t, ST.h * t + 0.12, ST.z + ST.w / 2);
+  // celui qui mesure à la corde à nœuds : il fallait commencer par là
+  folk(K, f, -0.76, -0.06, 1.0, cloth(1, v), { L: [-0.05, 0.12, 0.05], R: [0.05, 0.18, 0.04] }); { const g = f.sub(-0.76, -0.06, 1.0); g.tube([-0.05, 0.12, 0.055], [0.05, 0.18, 0.045], 0.0035, P0.sennit, false, 3); for (let k = 0; k < 4; k++) g.ball(0.007, -0.04 + k * 0.027, 0.126 + k * 0.016, 0.053 - k * 0.002, P2.lashRed); }
+  // le paddock de bambou, l'auge et le râtelier à leur place, la haie des curieux, les torches
+  fence(f, P0.bamboo, 0.18, [0.07, 0.14], -0.1); trough(f, P1.carved, P1.carvedD); hayrack(f, P0.postD); for (const s of [-1, 1]) carvedPost(f, s * 0.26, 0, 0.9, 0.4, 0.024, { c: P1.carved });
+  for (const [x, k, r] of [[0.42, 2, PI], [0.56, 0, PI + 0.2]]) folk(K, f, x, 0.95, r, cloth(1, k), { long: !k, L: [-0.05, k ? 0.21 : 0.12, 0.03], R: [0.05, 0.21, 0.03] }); kid(K, f, -0.44, 0.95, PI - 0.6, cloth(1, 3), { L: [-0.04, 0.12, 0.04], R: [0.05, 0.19, 0.05], work: { s: 1, amp: 0.3, freq: 2 } });
+  cocotier(f, -0.93, -0.2, 0.98, 4, { ry: 0.2, crown: 0.26 }); torch(f, 0.36, 0, -0.42, 0.34); torch(f, -0.34, 0, 0.95, 0.32); torch(f, 0.95, 0, 0.95, 0.32); fern(f, -0.95, 0.95, 0.06, 4); fern(f, 0.3, -0.85, 0.09, 5); fern(f, 0.92, -0.88, 0.08, 7);  gourd(f, -0.05, 0, -0.42, 1.3); gourd(f, -0.0, 0, -0.45, 1, 0xc89048);
+  if (!K.far) return;
+  const q = new Lean(K.far()); soil(q, [[0, 0.3, 0.7], [0, -0.35, 0.64]], ground, 1501); { const X = -0.5, Z = -0.68; q.shell('b', 0.76, 0.26, 0.36, X, 0, Z, P1.mat); q.plate(0.66, 0.12, 0.006, X, 0.1, Z + 0.184, 0xffc870, true); for (let k = 0; k < 3; k++) q.box(0.05, 0.11, 0.12, X - 0.24 + k * 0.24, 0.12, Z + 0.2, COATS[[1, 3, 4][(k + v) % 3]]); palmRoof(q, X, 0.27, Z, 0.42, 0.28, 0.24, { c: th, far: true }); }
+  stairs(q, true); facet(q, [[0.72, ST.h + 0.06, ST.z + 0.05], [0.72, ST.h + 0.06, ST.z - 0.05], [0.24, 0.42, ST.z - 0.06], [0.24, 0.42, ST.z + 0.06]], cape, true); post(q, 0.76, ST.z, cape, ST.h); for (const t of [0.42, 0.33]) q.shell('b', 0.045, 0.14, 0.045, ST.x0 + (ST.x1 - ST.x0) * t, ST.h * t, ST.z, cloth(1, 2)); q.shell('b', 0.16, 0.01, 0.19, 0.88, 0.125, -0.265, P1.mat); post(q, 0.87, -0.42, cloth(1, 3)); post(q, 0.88, -0.1, cloth(1, 1)); for (const s of [-1, 1]) q.box(0.026, 0.045, 0.026, ST.x2 - 0.01, ST.h + 0.16, ST.z + (s * ST.w) / 2, P0.fire, true); farSteed(q, 0.84, 0.2, -PI / 2, [0, 5, 4][v], 0, 1.3); post(q, 0.68, -0.6, cloth(1, 0)); q.sub(0.9, -0.62, -0.55).box(0.2, 0.15, 0.012, 0, 0.1, 0, P0.tapa);
+  fence(q, P0.bamboo, 0.18, [0.07, 0.14], -0.1, true); q.shell('b', 0.3, 0.09, 0.13, 0.62, 0, 0.66, P1.carved); q.shell('b', 0.09, 0.17, 0.32, -0.82, 0, 0.29, HAY); cocotier(q, -0.9, -0.2, 0.98, 4, { ry: 0.2, crown: 0.18, far: true });
+}
+
+// ---------- Les Grands Voyages : la pirogue double à chevaux (lot 13b) ----------
+
+function voyage(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), th = [P0.thatch, dark(P0.thatch, 0.88), P0.thatchL][v], sail = [P2.sail, 0xe0a42c, 0xc8603a][v], sail2 = [P2.lashRed, P2.lashRed, 0xe8d8b4][v], ground = [EARTH, dark(EARTH, 0.93), dark(EARTH, 1.06)][v], [c1, c2] = [[0, 5], [2, 1], [4, 3]][v], s0 = still(K);
+  soil(f, [[0, 0.3, 0.64], [-0.48, 0.4, 0.42], [0.46, 0.4, 0.44], [0.2, -0.3, 0.54], [-0.62, -0.6, 0.32], [0.6, -0.55, 0.36]], ground, 1511);
+  // l'écurie : la maison au pignon rouge, ses deux stalles, une tête qui dit adieu
+  { const E = f.sub(-0.62, -0.63); E.box(0.6, 0.03, 0.56, 0, 0, 0, P0.basaltL); const B = up(E, 0.03); B.shell('b', 0.5, 0.21, 0.4, 0, 0, -0.04, P1.carved); { const r = B.sub(0, 0, PI / 2); r.gable(0.54, 0.25, 0.62, 0, 0.21, 0, th); for (const s of [-1, 1]) { B.tube([s * 0.33, 0.205, 0.275], [-s * 0.035, 0.49, 0.275], 0.017, P2.lashRed, false, 5); carvedPost(B, s * 0.23, 0, 0.22, 0.23, 0.02, { c: P2.lashRed, top: false }); } } tapaBand(B, 0, 0.215, 0.24, 0.44, 0.036); facet(B, [[-0.16, 0.265, 0.273], [0.16, 0.265, 0.273], [0, 0.42, 0.273]], dark(P1.carved, 0.8)); B.ball(0.03, 0, 0.32, 0.275, P1.nacre, false, 1, 1, 0.4); B.tube([0, 0.45, 0.275], [0, 0.56, 0.275], 0.012, P2.lashRed, false, 5);
+    for (const [i, x] of [[0, -0.11], [1, 0.11]]) { B.plate(0.17, 0.17, 0.006, x, 0.01, 0.162, 0xffc870, true); B.box(0.18, 0.09, 0.016, x, 0, 0.175, i ? P2.palisade : dark(P2.palisade, 0.88)); if (i) head(B, x, 0.09, 0.15, 3, 0.7); } for (let k = 0; k < 5; k++) B.box(0.012, 0.18, 0.012, 0, k * 0.0, 0.17, P2.lashRed); cocoLamp(B, 0.29, 0.13, 0.26, 0.09); }
+  // les deux chevaux, côte à côte, qu'on a pris pour deux coques ; celui de devant regarde ailleurs, l'autre broute
+  const DX = 0.4, DY = 0.285, Z1 = -0.33, Z2 = -0.56, ZM = (Z1 + Z2) / 2; steed(f, DX, Z1, 0, c1, { k: 1.95 }); steed(f, DX - 0.02, Z2, 0.12, c2, { k: 1.95 }); { const g = f.sub(DX, Z1, 0, 1.95); for (const y of [0.05, 0.075]) g.box(0.03, 0.007, 0.062, 0.0, y + 0.03, 0, P2.lashRed); }
+  // le pont lié de sennit, posé sur leurs dos : les traverses, les planches, les proues sculptées, le bordage peint
+  { const D = up(f.sub(DX, ZM), DY); for (const x of [-0.32, -0.13, 0.04]) { D.tube([x, -0.012, -0.24], [x, -0.012, 0.24], 0.013, P0.postD, false, 5); for (const z of [-0.115, 0.115]) D.wall(0.02, 0.02, 0.03, 6, x, -0.03, z, P0.sennit); } for (let k = 0; k < 7; k++) D.box(0.5, 0.014, 0.056, -0.17, 0, -0.18 + k * 0.06, k % 2 ? P0.post : dark(P0.post, 0.88));
+    for (const s of [-1, 1]) { D.box(0.5, 0.045, 0.012, -0.17, 0.0, s * 0.214, P2.lashRed); for (let k = 0; k < 6; k++) D.sub(-0.38 + k * 0.084, s * 0.221, s > 0 ? 0 : PI).plate(0.03, 0.016, 0.002, 0, 0.02, 0, k % 2 ? 0x2a2624 : 0xf0e0c0); facet(D, [[0.08, 0.0, s * 0.214], [0.08, 0.045, s * 0.214], [0.17, 0.2, s * 0.222], [0.15, 0.03, s * 0.218]], P2.lashRed, true); facet(D, [[0.1, 0.035, s * 0.222], [0.145, 0.11, s * 0.226], [0.142, 0.04, s * 0.224]], 0xf0e0c0, true); D.ball(0.018, 0.172, 0.205, s * 0.222, P1.nacre); facet(D, [[-0.42, 0.0, s * 0.21], [-0.42, 0.045, s * 0.21], [-0.51, 0.14, s * 0.18], [-0.46, 0.02, s * 0.19]], P2.lashRed, true); }
+    // le mât et sa grande voile en pince, la cabane de palmes, sa lampe
+    D.tube([-0.06, 0, -0.04], [-0.06, 0.68, -0.04], 0.014, P0.postD, false, 6); clawSail(D, -0.06, 0.12, -0.02, 0.74, { ry: 0.5, c: sail, c2: sail2, open: 0.62 }); for (const [x, z] of [[0.22, 0.225], [-0.4, 0.2], [-0.4, -0.2]]) D.tube([-0.06, 0.64, -0.04], [x, 0.04, z], 0.0032, P0.sennit, false, 3); facet(D, [[-0.06, 0.8, -0.04], [-0.06, 0.73, -0.04], [-0.2, 0.78, -0.09]], P2.lashRed, true);
+    D.shell('b', 0.17, 0.1, 0.17, -0.27, 0.014, -0.08, P1.mat); D.plate(0.06, 0.08, 0.005, -0.25, 0.014, 0.007, 0xffd890, true); palmRoof(D, -0.27, 0.112, -0.08, 0.05, 0.13, 0.1, { c: th, rows: 3, segs: 4 }); cocoLamp(D, -0.4, 0.014, 0.18);
+    // l'équipage : le capitaine montre l'horizon, l'homme à la grande rame, la grand-mère, son éventail et ses paquets, le cochon à la proue
+    folk(K, D, 0.03, 0.0, PI / 2 - 0.2, 0x24466e, { y: 0.014, hair: 0xe8e4dc, beard: [0xe8e4dc, 0.03], L: [-0.04, 0.1, 0.03], R: [0.03, 0.18, 0.1], look: { amp: 0.4, freq: 0.6 } }); folk(K, D, -0.38, 0.08, PI / 2, cloth(2, 0), { y: 0.014, L: [-0.02, 0.12, 0.06], R: [0.03, 0.14, 0.06], work: { s: 1, amp: 0.25, freq: 0.9 } }); D.tube([-0.32, 0.17, 0.05], [-0.5, -0.12, 0.13], 0.007, P0.bamboo, false, 4); D.box(0.012, 0.1, 0.05, -0.52, -0.19, 0.14, P0.bamboo, false, 0, 0.5);
+    { const h = folk(K, D, -0.12, 0.15, 0.3, cloth(2, 3), { sit: true, y: 0.034, long: true, hair: 0xe8e4dc, L: [-0.02, 0.08, 0.05], R: [0.045, 0.14, 0.05], work: { s: 1, amp: 0.4, freq: 2 } }); h.add(new THREE.CircleGeometry(0.03, 7), 0.05, 0.17, 0.055, P1.mat); D.shell('b', 0.07, 0.022, 0.06, -0.12, 0.014, 0.15, P1.ochre); } basket(D, -0.22, 0.014, 0.16, 0.034, 0x8aa84a); basket(D, -0.03, 0.014, 0.17, 0.03, 0xe0b04a); gourd(D, 0.04, 0.014, 0.15, 1); pig(D, -0.01, 0.014 / 1.25, -0.16, 0.1, 0x3a302c, 1.25); hen(up(D, 0.213), -0.27, -0.08, 0.4, 0xe8dcc8); }
+  // l'ancre de pierre, une amarre encore nouée au poteau : personne n'a pensé aux jambes des coques
+  { f.wall(0.022, 0.026, 0.16, 6, -0.18, 0, -0.2, P0.postD); f.wall(0.03, 0.03, 0.025, 6, -0.18, 0.1, -0.2, P0.sennit); rope(f, [-0.17, 0.11, -0.2], [0.0, DY, Z1 + 0.09], 0.05, 0.006); stone(f, 0.66, 0, -0.17, 0.07, P0.basaltL, 4); f.add(new THREE.TorusGeometry(0.06, 0.008, 3, 8).rotateY(0.6), 0.66, 0.035, -0.17, P0.sennit); rope(f, [0.66, 0.07, -0.17], [0.46, DY, Z1 + 0.09], 0.03, 0.005); }
+  // celui qui pousse de toutes ses forces, celle qui tire le licol, les adieux au bout de la clôture, les colliers de fleurs
+  tilted(f, -0.14, 0.0, -0.5, 0.05, -0.42, (h) => folk(s0, h, 0, 0, PI / 2, cloth(2, 2), { step: 0.055, L: [-0.03, 0.15, 0.09], R: [0.03, 0.15, 0.09] })); tilted(f, 0.87, 0.0, -0.32, 0, -0.3, (h) => folk(s0, h, 0, 0, -PI / 2, cloth(2, 1), { step: 0.05, L: [-0.02, 0.13, 0.09], R: [0.02, 0.13, 0.09] })); f.tube([0.8, 0.13, -0.32], [0.63, 0.32, Z1], 0.004, P0.sennit, false, 3);
+  for (const [x, z, r, k, up1] of [[0.86, 0.14, -2.6, 3, 1], [0.85, 0.3, -2.8, 0, 0]]) { const h = folk(K, f, x, z, r, cloth(2, k), { long: !up1, L: [-0.05, up1 ? 0.21 : 0.13, 0.03], R: [0.05, 0.22, 0.03], work: { s: 1, amp: 0.45, freq: 1.8, axis: [0, 0, 1], tool: (g, w) => facet(g, [[w[0], w[1], w[2]], [w[0] + 0.06, w[1] + 0.02, w[2]], [w[0] + 0.055, w[1] + 0.055, w[2]], [w[0], w[1] + 0.035, w[2]]], k ? 0xf4ead4 : 0xd8484a, true) } }); for (let j = 0; j < 5; j++) h.ball(0.007, -0.016 + j * 0.008, 0.138 - Math.sin((j / 4) * PI) * 0.014, 0.022, j % 2 ? 0xf0dcb0 : 0xd8484a); } kid(K, f, 0.85, 0.43, -2.6, cloth(2, 4), { L: [-0.05, 0.2, 0.02], R: [0.05, 0.2, 0.02] });
+  // ce qui n'a pas tenu sur le pont : les paniers, les gourdes, la botte de foin pour la route ; le chien attend qu'on l'appelle
+  basket(f, -0.17, 0, -0.76, 0.05, 0x8aa84a); basket(f, -0.07, 0, -0.84, 0.045, 0xe0b04a); gourd(f, -0.19, 0, -0.65, 1.4); gourd(f, 0.03, 0, -0.78, 1.2, 0xc89048); bale(f, 0.24, 0, -0.9, 0.2, 1.3); bale(f, 0.4, 0, -0.88, -0.15, 1.3); bale(f, 0.32, 0.0715, -0.89, 0.05, 1.3); dog(f, 0.2, -0.16, -0.5, 0xc89a62); hen(f, -0.3, -0.22, 0.6, 0xc8683a);
+  // la carte de baguettes et de coquillages, montrée à l'envers par le pilote
+  { const h = folk(K, f, 0.92, -0.62, -1.2, cloth(2, 1), { hair: 0xe8e4dc, L: [-0.055, 0.15, 0.05], R: [0.055, 0.15, 0.05], look: { amp: 0.35, freq: 0.9 } }); for (const u of [-0.06, 0, 0.06]) h.tube([u, 0.085, 0.056], [u * 0.8, 0.2, 0.056], 0.0035, P0.bamboo, false, 3); for (const y of [0.1, 0.14, 0.185]) h.tube([-0.075, y, 0.058], [0.075, y + 0.008, 0.058], 0.0035, P0.bamboo, false, 3); for (const [u, y] of [[-0.03, 0.105], [0.05, 0.145], [-0.05, 0.185], [0.02, 0.19]]) h.ball(0.008, u, y, 0.062, P1.nacre); }
+  // les lampes du bord : aux deux proues, à la poupe, en tête de mât
+  { const D = up(f.sub(DX, ZM), DY); for (const [x, y, z] of [[0.155, 0.075, 0.245], [0.155, 0.075, -0.245], [-0.46, 0.06, 0.215], [-0.2, 0.05, 0.235]]) cocoLamp(D, x, y, z, 0.05); D.cone(0.016, 0.045, 5, -0.06, 0.7, -0.04, P0.fire, true); }
+  // les colliers de départ des deux coques
+  lei(f, DX, Z1, 0, 1.95); lei(f, DX - 0.02, Z2, 0.12, 1.95);
+  // la lice aux poteaux rouges, son portail sculpté, l'auge, le râtelier
+  fence(f, P2.palisade, 0.2, [0.07, 0.15], -0.1); for (const s of [-1, 1]) { f.wall(0.024, 0.028, 0.5, 6, s * 0.29, 0, 0.88, P2.lashRed); f.ball(0.02, s * 0.29, 0.27, 0.9, P1.nacre, false, 1, 1, 0.6); } f.box(0.74, 0.045, 0.05, 0, 0.49, 0.88, P2.lashRed); tapaBand(f, 0, 0.495, 0.9075, 0.7, 0.036, { kind: 'losanges' }); for (const s of [-1, 1]) facet(f, [[s * 0.37, 0.49, 0.88], [s * 0.37, 0.535, 0.88], [s * 0.45, 0.6, 0.88]], P2.lashRed, true); cocoLamp(f, 0, 0.38, 0.88, 0.11); trough(f, P1.carvedD, P2.lashRed); hayrack(f, P2.palisade);
+  cocotier(f, -0.93, -0.2, 1.05, 3, { ry: 0.2, crown: 0.26 }); torch(f, -0.24, 0, -0.86, 0.36); torch(f, 0.94, 0, -0.86, 0.36); torch(f, 0.5, 0, 0.95, 0.32); torch(f, -0.5, 0, 0.95, 0.32); fern(f, -0.95, 0.95, 0.06, 4); fern(f, 0.95, 0.94, 0.06, 6); fern(f, 0.45, -0.92, 0.09, 7); folk(K, f, -0.77, -0.02, 1.1, cloth(2, 4), { L: [-0.05, 0.12, 0.04], R: [0.03, 0.17, 0.05] });
+  if (!K.far) return;
+  const q = new Lean(K.far()); soil(q, [[0, 0.3, 0.7], [0, -0.35, 0.64]], ground, 1511); { const B = q.sub(-0.62, -0.63); B.shell('b', 0.5, 0.24, 0.4, 0, 0, -0.04, P1.carved); B.sub(0, 0, PI / 2).gable(0.54, 0.25, 0.62, 0, 0.24, 0, th); for (const x of [-0.11, 0.11]) B.plate(0.17, 0.1, 0.006, x, 0.1, 0.164, 0xffc870, true); for (const s of [-1, 1]) facet(B, [[s * 0.33, 0.24, 0.28], [s * 0.33, 0.28, 0.28], [0, 0.53, 0.28], [0, 0.48, 0.28]], P2.lashRed, true); }
+  farSteed(q, DX, Z1, 0, c1, 0, 1.4); farSteed(q, DX, Z2, 0, c2, 0, 1.4); { const D = up(q.sub(DX, ZM), DY); D.box(0.5, 0.045, 0.43, -0.17, 0, 0, P0.post); for (const s of [-1, 1]) facet(D, [[0.08, 0.0, s * 0.21], [0.08, 0.045, s * 0.21], [0.17, 0.2, s * 0.222], [0.15, 0.03, s * 0.218]], P2.lashRed, true); D.tube([-0.06, 0, -0.04], [-0.06, 0.68, -0.04], 0.014, P0.postD, false, 3); clawSail(D, -0.06, 0.12, -0.02, 0.74, { ry: 0.5, c: sail, c2: sail2, open: 0.62, far: true }); D.shell('b', 0.17, 0.1, 0.17, -0.27, 0.04, -0.08, P1.mat); palmRoof(D, -0.27, 0.13, -0.08, 0.05, 0.13, 0.1, { c: th, far: true }); post(D, 0.03, 0.0, 0x24466e, 0.04); post(D, -0.38, 0.08, cloth(2, 0), 0.04); D.shell('b', 0.06, 0.12, 0.06, -0.12, 0.04, 0.15, cloth(2, 3)); for (const [x, y, z] of [[0.155, 0.08, 0.245], [-0.46, 0.06, 0.215], [-0.06, 0.7, -0.04]]) D.box(0.026, 0.04, 0.026, x, y, z, P0.fire, true); }
+  fence(q, P2.palisade, 0.2, [0.07, 0.15], -0.1, true); for (const s of [-1, 1]) q.shell('tb', 0.045, 0.5, 0.045, s * 0.29, 0, 0.88, P2.lashRed); q.box(0.8, 0.05, 0.05, 0, 0.49, 0.88, P2.lashRed); q.shell('b', 0.3, 0.09, 0.13, 0.62, 0, 0.66, P1.carvedD); q.shell('b', 0.09, 0.17, 0.32, -0.82, 0, 0.29, HAY); for (const [x, z, k] of [[0.86, 0.14, 3], [0.85, 0.3, 0], [-0.8, -0.04, 4]]) post(q, x, z, cloth(2, k)); post(q, 0.92, -0.62, cloth(2, 1)); q.shell('b', 0.36, 0.09, 0.1, 0.34, 0, -0.9, HAY); cocotier(q, -0.9, -0.2, 1.05, 3, { ry: 0.2, crown: 0.18, far: true });
+}
+
+export const MODELS: MahinaMaquettes = { stable: { size: 2, ages: { 1: mount, 2: voyage, 3: steam, 4: ranch, 5: carousel } } };
