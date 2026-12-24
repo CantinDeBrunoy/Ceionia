@@ -23,7 +23,7 @@ const PI = Math.PI, COPRA_IN = 0xf6f0e2, SHELL = 0x5a3a22;
 
 // ---------- Les plantes : des feuilles rangées par couleur, une seule soupe par teinte ----------
 
-class Leaves {
+export class Leaves {
   private by = new Map<number, number[]>();
   /** Polygone convexe, vu du côté où ses points tournent à l'envers des aiguilles */
   poly(c: number, ...p: V3[]) { const q = this.by.get(c) ?? []; this.by.set(c, q); for (let i = 1; i + 1 < p.length; i++) q.push(...p[0], ...p[i], ...p[i + 1]); }
