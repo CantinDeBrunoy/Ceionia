@@ -97,6 +97,7 @@ import { dispensaryModel } from './dispensary';
 import { researchCenterModel } from './researchcenter';
 // façon maquette, lot 10 : la Préhistoire restante
 import { toolmakerModel } from './toolmaker';
+import { beaverwoodModel } from './beaverwood';
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
 import { airportModel } from './airport';
@@ -3912,55 +3913,6 @@ function baths(p: Parts) {
   p.box(0.07, 0.06, 0.014, 0.66, 0.03, -0.755, C.flame, 0, true);
   for (let k = 0; k < 7; k++) log(p, 0.18, 0.022, 0.8, 0.03 + (k > 3 ? 0.04 : 0), -0.64 + (k % 4) * 0.046 + (k > 3 ? 0.023 : 0));
   for (const x of [-0.32, -0.26]) { p.sphere(0.03, x, 0.08, bz + 0.29, C.terracotta, 0, 1.5); p.cyl(0.01, 0.016, 0.04, 6, x, 0.12, bz + 0.29, C.terracotta); }
-}
-
-/** Grumes empilées en pyramide (couchées le long de x), sections claires aux bouts */
-function logPile(p: Parts, x: number, z: number, n: number, len: number, ry = 0) {
-  const r = 0.035;
-  let k = 0;
-  for (let row = 0; row < n; row++)
-    for (let i = 0; i < n - row; i++, k++) {
-      const u = (i - (n - row - 1) / 2) * r * 2.05, y = r + row * r * 1.75;
-      const ox = Math.sin(ry) * u, oz = Math.cos(ry) * u;
-      p.add(new THREE.CylinderGeometry(r, r, len, 7).rotateZ(Math.PI / 2), x + ox, y, z + oz, dark(0x7a5636, 0.9 + hash2(k, 1, 77) * 0.2), ry);
-      for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(r * 0.8, r * 0.8, 0.004, 7).rotateZ(Math.PI / 2), x + ox + Math.cos(ry) * s * len / 2, y, z + oz - Math.sin(ry) * s * len / 2, 0xd8b88a, ry);
-    }
-}
-
-/**
- * Bûcherons (en forêt) : abri de rondins et billot à la Préhistoire. Les âges suivants sont façon maquette (`sawmill.ts`)
- */
-function lumber(p: Parts, age: number) {
-  // aux premiers âges, pas de disque d'herbe : les copeaux tombent dans le pré, entre souches, fougères et terre battue
-  if (age >= 2) sink(0.012);
-  else workGround(p, 650 + age, [[-0.08, -0.22, 0.28], [0.3, 0.3, 0.07], [-0.34, 0.28, 0.07], [0.36, -0.06, 0.07], [0.12, 0.28, 0.08], [-0.3, 0.06, 0.1]], { patches: 6, ferns: 4, stumps: 2, chips: 10, pebbles: 3 });
-  for (let i = 0; i < 14; i++) p.cyl(0.012, 0.016, 0.004, 5, -0.4 + hash2(i, 2, 78) * 0.8, 0.012, -0.4 + hash2(i, 3, 78) * 0.8, 0xc8a878);
-  // souches et billot à la hache
-  for (const [x, z] of [[0.3, 0.3], [-0.34, 0.28], [0.36, -0.06]]) { p.cyl(0.05, 0.06, 0.06, 8, x, 0.012, z, 0x7a5636); p.cyl(0.046, 0.046, 0.004, 8, x, 0.072, z, 0xd8b88a); }
-  p.cyl(0.06, 0.065, 0.1, 8, 0.12, 0.012, 0.28, 0x7a5636); p.cyl(0.056, 0.056, 0.004, 8, 0.12, 0.112, 0.28, 0xd8b88a);
-  p.add(new THREE.BoxGeometry(0.012, 0.14, 0.012), 0.14, 0.17, 0.28, C.darkwood, 0, false, -0.5);
-  p.add(new THREE.BoxGeometry(0.05, 0.035, 0.008), 0.11, 0.115, 0.28, C.metal, 0, false, -0.5);
-  if (age <= 1) {
-    // appentis de rondins couvert de branchages (puis de planches), grumes, fagots
-    for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.02, 0.022, 0.42, 6).translate(0, 0.21, 0), s * 0.2, 0.012, -0.24, C.darkwood, 0, false, 0, -0.35);
-    p.add(new THREE.BoxGeometry(0.5, 0.02, 0.32), 0, 0.3, -0.18, age === 0 ? 0x6f8a4a : C.wood, 0, false, 0, -0.75);
-    logPile(p, -0.08, -0.22, 3, 0.36);
-    for (let k = 0; k < 3; k++) p.add(new THREE.CylinderGeometry(0.03, 0.03, 0.14, 6).rotateZ(Math.PI / 2), -0.3, 0.04 + k * 0.035, 0.05 + (k % 2) * 0.03, 0x8a6a3a, 0.5);
-    if (age === 0) {
-      // le bûcheron à son billot, l'autre qui rapporte une branche sur l'épaule ; hache de pierre plantée dans une souche,
-      // fagots, lanières d'écorce qui sèchent, copeaux, sol piétiné
-      trampled(p, 0.04, 0.16, 0.3, 640, 0);
-      caveFolk(p, 0.12, 0.41, Math.PI, 1);
-      caveFolk(p, -0.15, 0.17, 1.1, 3);
-      p.add(new THREE.CylinderGeometry(0.014, 0.018, 0.34, 5).rotateZ(Math.PI / 2), -0.15, 0.16, 0.17, 0x7a5636, 1.1 - Math.PI / 2, false, 0.15);
-      p.add(new THREE.BoxGeometry(0.01, 0.12, 0.01).translate(0, 0.06, 0), -0.34, 0.07, 0.28, C.darkwood, 0, false, 0.4);
-      p.add(new THREE.OctahedronGeometry(0.02, 0).scale(1.4, 0.8, 0.5), -0.31, 0.08, 0.28, FLINT, 0, false, 0.4);
-      fagot(p, 0.05, 0.06, 0.3); fagot(p, 0.22, 0.12, -0.9);
-      for (let k = 0; k < 4; k++) p.add(new THREE.BoxGeometry(0.1, 0.004, 0.022), -0.16 + k * 0.03, 0.014 + k * 0.001, 0.36, k % 2 ? 0x6a4a34 : 0x8a6a4a, 0.3 + k * 0.4);
-      for (let k = 0; k < 8; k++) p.box(0.014, 0.004, 0.008, 0.12 + Math.cos(k * 2.2) * 0.07, 0.013, 0.28 + Math.sin(k * 2.2) * 0.07, 0xd8b88a, k);
-      campGround(p, 634, [[-0.12, -0.22, 0.2], [0.12, -0.22, 0.2], [0.3, 0.3, 0.07], [-0.34, 0.28, 0.07], [0.36, -0.06, 0.07], [0.12, 0.3, 0.1], [-0.3, 0.08, 0.1], [0.12, 0.1, 0.13], [-0.15, 0.17, 0.08]], [0, 0.0], 0.44, 0);
-    }
-  }
 }
 
 /**
@@ -8677,7 +8629,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'baths': if (age >= 2) bathsModel(p, age, MAQUETTE_KIT, o.v); else baths(p); break;
     case 'tavern': tavernModel(p, Math.max(2, age), MAQUETTE_KIT, o.v); break;
     case 'mine': mineModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); break;
-    case 'lumber': if (age >= 1) sawmillModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); else lumber(p, age); break;
+    case 'lumber': if (age >= 1) sawmillModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); else beaverwoodModel(p, MAQUETTE_KIT, o.v); break;
     case 'quarry': if (age === 0) quarry(p, age); else quarryModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'harbor': if (size === 3) harborModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); else harbor(p, Math.max(2, age)); break;
     case 'airport': if (size >= 4) airportModel(p, extras ? 5 : 4, MAQUETTE_KIT, o.v); else airport(p); break;
