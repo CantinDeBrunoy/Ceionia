@@ -37,7 +37,7 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 - Deux branches qui suppriment chacune une ancienne fonction voisine de `models.ts` se gênent à la fusion : supprimer les deux, puis les aides que plus personne ne lit (`npx tsc --noEmit` les nomme).
 - Au plus une ou deux pièces qui se balancent (`K.sway`) par bâtiment : elles coûtent du processeur à chaque image. Les drapeaux restent immobiles.
 - Une mesure avant / après ne vaut que sur la même carte, avec les mêmes bâtiments posés. Regarder la graine (`seed`) et la liste des bâtiments posés dans les deux relevés avant de lire les images par seconde : le 24 déc., deux mesures avaient l'air bonnes et ne valaient rien.
-- Mesurer entre deux vagues de sessions, pas pendant : avec trois sessions au travail, l'ancien code lui-même tombait à 90 ou 100 images par seconde en Haute, au lieu d'environ 200.
+- Mesurer le Mac branché, et entre deux vagues de sessions, pas pendant : sur une batterie presque vide, avec trois sessions au travail, l'ancien code lui-même tombait à 90 ou 100 images par seconde en Haute, au lieu d'environ 200.
 - Pas plus de quatre ou cinq fumées (`K.smoke`) par bâtiment : sept sur le spa se voyaient sur les pires images par seconde.
 - Dessiner avec `Lean` (`maquette.ts`) plutôt qu'avec `Fr` : il retire les faces cachées, 700 à 900 triangles rendus par modèle.
 - Un test de recoloriage mahina ne doit pas prendre un bâtiment façon maquette.
@@ -73,6 +73,8 @@ Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'
 | Centre de recherche commun (`researchCenter`) | 2×2 | Mod., Fut. | 2856, 3116 |
 | Site des Jeux des îles (`gamesSite`) | 3×3 | Mod., Fut. | 5048, 4576 |
 
+En trois lots, le terrain est prêt (24 déc.) : **9a** la guerre (caserne, chantier naval, hôpital, 12 modèles), **9b** le commerce et les Jeux (port, halle, site des Jeux, 8), **9c** l'école et la science (école, dispensaire, recherche, 8). Un modèle se dessine dans les trois styles d'allié (Sablais, Jadéens, Septi) avec les aides de `src/render/models/concession.ts`. `tests/maquette.test.ts` les vérifie pour les trois.
+
 ### 10. Préhistoire restante : 5 bâtiments, 5 modèles
 
 | Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
@@ -84,6 +86,8 @@ Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'
 | Coin de pêche (`pier`) | 1×1 | Préh. | 1607 |
 
 ### 11. Maisons (à part) : 2 bâtiments, 8 modèles
+
+En deux temps : la maison à colombages seule (3 200 triangles de près, 250 de loin), que le manager mesure, puis les autres âges au plafond qu'il fixe. Les maisons n'ont encore aucune version de loin, le gain attendu vient de là.
 
 | Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
 |---|---|---|---|

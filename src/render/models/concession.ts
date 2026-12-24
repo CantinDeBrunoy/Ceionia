@@ -17,7 +17,8 @@ import { Fr as MFr, P0, P1, P3, P4, shell, hullRoof, nacreShell } from './mahina
  * Mêmes conventions que `models.ts` : on dessine dans un `Parts`, origine au centre de l'emprise, façade (la porte) vers +z,
  * 1 = une case ; un 2 × 2 va de -1 à 1, un 3 × 3 de -1,5 à 1,5. Pas de dalle pleine : le sol du jeu se voit entre les
  * dallages, l'appelant fait `sink(0.012)`. Les aides du moteur (pièces qui se balancent ou tournent, fumée, personnages
- * animés) arrivent par `ConcessionKit`, pour ne pas importer models.ts
+ * animés) arrivent par `ConcessionKit`, pour ne pas importer models.ts. Les aides de style (palettes, ailes, toits, soldats,
+ * drapeaux) sont importées par les modèles façon maquette des bâtiments alliés (lots 9a à 9c), un fichier par bâtiment
  */
 
 /** Attitude d'un personnage animé (comme `Pose` de models.ts) */
@@ -58,12 +59,14 @@ const SEPTI_A: typeof A = {
   pink: SP.gold, cyan: SP.gold, lacquer: SP.ochre, beamB: SP.ochreD, maple: SP.ochre, amber: SP.turmericL, plaster: SP.coral, lantern: 0xffd08a,
 };
 /** La palette asiatique du dessin en cours : celle des Jadéens, ou celle des Septi */
-let AS: typeof A = A;
+export let AS: typeof A = A;
+/** L'allié dessiné en ce moment est-il septi ? (sa place dans le code est `asie`) */
+export const isSepti = () => septi;
 /** Dessine la concession à la septi (vrai sur la carte de l'île des pirates) ; `age` : l'âge du bâtiment, pour ses toits */
 export function setConcessionSepti(on: boolean, age = 2) { septi = on; sAge = age; AS = on ? SEPTI_A : A; }
 
 /** Le toit d'une aile : courbe chez les Jadéens, arrondi aux deux bouts chez les Septi (palmes, tôle, béton, nacre selon l'âge) */
-function hipRoof(p: Parts, w: number, d: number, h: number, x: number, y: number, z: number, col: number, ry = 0, o: RoofO = {}) {
+export function hipRoof(p: Parts, w: number, d: number, h: number, x: number, y: number, z: number, col: number, ry = 0, o: RoofO = {}) {
   if (!septi) { asianRoof(p, w, d, h, x, y, z, col, ry, o); return; }
   const along = w >= d, m = Math.abs(w - d), R = Math.min(w, d) / 2, F = new MFr(p, x, y - 0.01, z, ry + (along ? 0 : PI / 2));
   const H = Math.max(h, R * (sAge <= 2 ? 0.95 : 0.7));
@@ -85,14 +88,14 @@ function hipRoof(p: Parts, w: number, d: number, h: number, x: number, y: number
   }
 }
 /** Lanterne de papier chez les Jadéens ; chez les Septi, la lampe de bancoulier : une coupe de bois et sa flamme */
-function lantern(p: Parts, x: number, y: number, z: number, r = 0.04) {
+export function lantern(p: Parts, x: number, y: number, z: number, r = 0.04) {
   if (!septi) { asianLantern(p, x, y, z, r); return; }
   p.cyl(r * 0.7, r * 0.45, r * 0.8, 6, x, y - r * 0.6, z, P1.carved);
   p.sphere(r * 0.55, x, y + r * 0.35, z, 0xffc070, 0, 1.4);
   p.add(new THREE.IcosahedronGeometry(r * 0.4, 0), x, y + r * 0.4, z, 0xffd08a, 0, true);
 }
 /** Garde-corps : balustrade chez les Jadéens, perche liée d'ocre chez les Septi */
-function rail(p: Parts, len: number, x: number, y: number, z: number, ry = 0, col = A.marble, h = 0.07, step = 0.24) {
+export function rail(p: Parts, len: number, x: number, y: number, z: number, ry = 0, col = A.marble, h = 0.07, step = 0.24) {
   if (!septi) { asianRail(p, len, x, y, z, ry, col, h, step); return; }
   const c = Math.cos(ry), s = Math.sin(ry), n = Math.max(2, Math.round(len / step));
   p.add(new THREE.CylinderGeometry(0.008, 0.008, len, 4).rotateZ(PI / 2), x, y + h, z, P0.post, ry);
@@ -102,11 +105,11 @@ function rail(p: Parts, len: number, x: number, y: number, z: number, ry = 0, co
 // ---------- Palettes ----------
 
 /** Palette de l'allié à un âge (comme `pal` de landmarks.ts, plus le sol, le bois et le drapeau) */
-interface Pal {
+export interface Pal {
   wall: number; trim: number; brick: number; roof: number; accent: number; accent2: number; glass: number; neon: number; metal: number;
   ground: number; ground2: number; wood: number; flag: number; arch: boolean;
 }
-function pal(people: People, age: number): Pal {
+export function pal(people: People, age: number): Pal {
   const or = people === 'orient';
   if (septi && !or) return septiPal(age);
   if (age <= 2) return or
@@ -133,8 +136,8 @@ function septiPal(age: number): Pal {
 }
 
 /** Nos couleurs à un âge (celles de nos bâtiments, `C` de models.ts) */
-interface Ours { wall: number; trim: number; roof: number; win: number; door: number; accent: number; neon: number }
-function ours(age: number): Ours {
+export interface Ours { wall: number; trim: number; roof: number; win: number; door: number; accent: number; neon: number }
+export function ours(age: number): Ours {
   // (sur l'île des pirates, notre moitié est mahina : chaux de corail, tôle peinte en vert, bois lamellé, nacre. Jamais de turquoise, la couleur des Sablais)
   if (septi) {
     if (age <= 3) return { wall: 0xece0c4, trim: P1.carved, roof: P3.paintGreen, win: 0x9db4c6, door: P0.postD, accent: 0xc8553d, neon: 0xffe2a0 };
@@ -152,26 +155,26 @@ const HAIRS = [0x4a3426, 0x2a2a2e, 0x8a5a30, 0x1e1e22];
 const CLOTH = [0x3a5a9a, 0xd84a3e, 0x6a8a4a, 0xf2c23a, 0x8a5a8a, 0xd8a03a, 0x86c4b8, 0xe8dcc0];
 const RED_CROSS = 0xd8302a;
 /** L'élément `i` d'une liste, en boucle */
-const pick = <T,>(a: T[], i: number) => a[((Math.round(i) % a.length) + a.length) % a.length];
+export const pick = <T,>(a: T[], i: number) => a[((Math.round(i) % a.length) + a.length) % a.length];
 
 // ---------- Personnages ----------
 
 /** Un habitant (animé si le kit le permet) ; `sit` : assis, `up` : posé plus haut */
-function who(p: Parts, kit: ConcessionKit, x: number, z: number, body: number, ry = 0, o: { sit?: boolean; hair?: number; pose?: Pose; up?: number } = {}) {
+export function who(p: Parts, kit: ConcessionKit, x: number, z: number, body: number, ry = 0, o: { sit?: boolean; hair?: number; pose?: Pose; up?: number } = {}) {
   const hair = o.hair ?? pick(HAIRS, Math.round(x * 37 + z * 53));
   if (kit.figure) { kit.figure(p, x, z, body, ry, !!o.sit, hair, o.pose ?? 'idle', o.up ?? 0); return; }
   person(new Fr(p), x, z, ry, body, { y: (o.up ?? 0) + (o.sit ? -0.03 : 0), hair, arms: o.pose === 'cheer' ? 'up' : 'down' });
 }
 /** Un enfant (les trois quarts d'un habitant) */
-function kid(p: Parts, kit: ConcessionKit, x: number, z: number, body: number, ry = 0, pose: Pose = 'idle') {
+export function kid(p: Parts, kit: ConcessionKit, x: number, z: number, body: number, ry = 0, pose: Pose = 'idle') {
   const hair = pick(HAIRS, Math.round(x * 41 + z * 29));
   if (kit.figure && kit.life) { kit.life(p, x, 0.012, z, () => kit.figure!(p, x, z, body, ry, false, hair, pose, 0), 0.72); return; }
   person(new Fr(p, x, z, 0, 0.72), 0, 0, ry, body, { hair, arms: pose === 'cheer' ? 'up' : 'down' });
 }
 
 /** La tenue d'un soldat allié : tunique, ceinture, coiffe, jambes, arme */
-interface Troop { coat: number; sash: number; hat: 'turban' | 'cone' | 'beret' | 'helmet'; hatC: number; legs: number; arm: 'spear' | 'rifle' | 'pulse'; neon?: number }
-function troop(people: People, age: number): Troop {
+export interface Troop { coat: number; sash: number; hat: 'turban' | 'cone' | 'beret' | 'helmet'; hatC: number; legs: number; arm: 'spear' | 'rifle' | 'pulse'; neon?: number }
+export function troop(people: People, age: number): Troop {
   if (people === 'orient') {
     if (age <= 2) return { coat: 0xd8b47a, sash: 0x2fa8a0, hat: 'turban', hatC: 0xf2ece0, legs: 0xf2ece0, arm: 'spear' };
     if (age === 3) return { coat: 0xf2ece0, sash: 0x2fa8a0, hat: 'turban', hatC: 0x2fa8a0, legs: 0x2a3e6a, arm: 'rifle' };
@@ -195,7 +198,7 @@ function troop(people: People, age: number): Troop {
  * Soldat allié à l'exercice, tourné de `ry` : jambes, tunique et ceinture, tête et coiffe, l'arme au bras droit. Le kit
  * l'anime (le buste qui se balance, le bras de l'arme qui se lève et s'abaisse, `phase` le décale de ses voisins)
  */
-function soldier(p: Parts, kit: ConcessionKit, people: People, age: number, x: number, z: number, ry: number, phase: number) {
+export function soldier(p: Parts, kit: ConcessionKit, people: People, age: number, x: number, z: number, ry: number, phase: number) {
   const t = troop(people, age), c = Math.cos(ry), s = Math.sin(ry), skin = pick(SKINS, Math.round(phase * 3));
   const at = (q: Parts) => new Fr(q, x, z, ry);
   const g = at(p);
@@ -230,18 +233,18 @@ function soldier(p: Parts, kit: ConcessionKit, people: People, age: number, x: n
 // ---------- Drapeaux ----------
 
 /** Mât et sa pomme ; rend le haut */
-function mast(p: Parts, x: number, z: number, h: number, col: number, y = 0) {
+export function mast(p: Parts, x: number, z: number, h: number, col: number, y = 0) {
   p.cyl(0.006, 0.009, h, 5, x, y, z, col);
   p.sphere(0.011, x, y + h + 0.008, z, O.gold);
   return y + h;
 }
 /** Un de nos drapeaux (au blason du village), qui flotte au vent */
-function ourFlag(p: Parts, kit: ConcessionKit, x: number, z: number, h: number, col: number, k = 1, y = 0) {
+export function ourFlag(p: Parts, kit: ConcessionKit, x: number, z: number, h: number, col: number, k = 1, y = 0) {
   const top = mast(p, x, z, h, col, y);
   kit.sway([x, top - 0.01, z], [0, 1, 0], 0.35, 0.8 + x * 0.1).box(0.16 * k, 0.1 * k, 0.004, 0.08 * k, -0.1 * k, 0, TEAM_FLAG);
 }
 /** Le drapeau de l'allié : coupole blanche et épi d'or sur le turquoise, ou deux toits verts sur le rouge laqué */
-function allyFlag(p: Parts, kit: ConcessionKit, people: People, x: number, z: number, h: number, col: number, k = 1, y = 0) {
+export function allyFlag(p: Parts, kit: ConcessionKit, people: People, x: number, z: number, h: number, col: number, k = 1, y = 0) {
   const top = mast(p, x, z, h, col, y), f = kit.sway([x, top - 0.01, z], [0, 1, 0], 0.35, 0.75 + z * 0.1);
   const c = pal(people, 3);
   f.box(0.16 * k, 0.1 * k, 0.004, 0.08 * k, -0.1 * k, 0, c.flag);
@@ -260,7 +263,7 @@ function allyFlag(p: Parts, kit: ConcessionKit, people: People, x: number, z: nu
   } else for (const [y0, w] of [[-0.04, 0.09], [-0.07, 0.07]]) f.box(w * k, 0.014 * k, 0.006, 0.08 * k, y0 * k, 0, 0x2f7a5a);
 }
 /** Nos deux drapeaux côte à côte (le leur à gauche, le nôtre à droite), le long de x */
-function twoFlags(p: Parts, kit: ConcessionKit, people: People, x: number, z: number, h: number, gap: number, col: number, k = 1, y = 0) {
+export function twoFlags(p: Parts, kit: ConcessionKit, people: People, x: number, z: number, h: number, gap: number, col: number, k = 1, y = 0) {
   allyFlag(p, kit, people, x - gap / 2, z, h, col, k, y);
   ourFlag(p, kit, x + gap / 2, z, h, col, k, y);
 }
@@ -268,7 +271,7 @@ function twoFlags(p: Parts, kit: ConcessionKit, people: People, x: number, z: nu
 // ---------- Végétation ----------
 
 /** Pin aux étages de feuillage plats */
-function pine(p: Parts, x: number, z: number, h: number, seed = 0) {
+export function pine(p: Parts, x: number, z: number, h: number, seed = 0) {
   p.cyl(0.022, 0.035, h * 0.7, 5, x, 0, z, 0x5e4130);
   for (let i = 0; i < 3; i++) {
     const a = seed + i * 2.1, r = h * (0.24 - i * 0.05), ox = Math.sin(a) * h * 0.1, oz = Math.cos(a) * h * 0.1;
@@ -276,7 +279,7 @@ function pine(p: Parts, x: number, z: number, h: number, seed = 0) {
   }
 }
 /** Touffe de bambous */
-function bamboo(p: Parts, x: number, z: number, h: number, seed = 0) {
+export function bamboo(p: Parts, x: number, z: number, h: number, seed = 0) {
   for (let j = 0; j < 4; j++) {
     const a = seed + j * 1.7, ox = Math.sin(a) * 0.045, oz = Math.cos(a) * 0.045, hh = h * (0.8 + (j % 2) * 0.2);
     p.cyl(0.009, 0.01, hh, 4, x + ox, 0, z + oz, AS.bamboo);
@@ -284,7 +287,7 @@ function bamboo(p: Parts, x: number, z: number, h: number, seed = 0) {
   }
 }
 /** Notre arbre : tronc et feuillage en trois boules */
-function ourTree(p: Parts, x: number, z: number, h: number, col = 0x8fbf72) {
+export function ourTree(p: Parts, x: number, z: number, h: number, col = 0x8fbf72) {
   p.cyl(0.02, 0.03, h * 0.45, 5, x, 0, z, 0x7a6355);
   p.sphere(h * 0.24, x, h * 0.58, z, col, 0, 0.85);
   p.sphere(h * 0.16, x + h * 0.12, h * 0.5, z + h * 0.06, dark(col, 0.9), 0, 0.85);
@@ -298,7 +301,7 @@ function frond(L: number, k: number) {
   return g;
 }
 /** Palmier de cour : stipe un peu penché, couronne de sept palmes courtes (il reste sur la parcelle), régime de dattes */
-function palmTree(p: Parts, x: number, z: number, h: number, seed: number, dates = true) {
+export function palmTree(p: Parts, x: number, z: number, h: number, seed: number, dates = true) {
   const lean = (((seed * 7) % 5) - 2) * 0.04, dir = seed * 1.7, lx = Math.cos(dir) * lean, lz = Math.sin(dir) * lean;
   p.add(new THREE.CylinderGeometry(0.022, 0.034, h, 5).translate(0, h / 2, 0), x, 0, z, 0x8a6a48, 0, false, -lx, lz);
   const tx = x + Math.sin(lx) * h, tz = z + Math.sin(lz) * h, ty = h * Math.cos(lean);
@@ -309,13 +312,13 @@ function palmTree(p: Parts, x: number, z: number, h: number, seed: number, dates
   if (dates) p.sphere(0.03, tx + Math.sin(seed) * 0.04, ty - 0.05, tz + Math.cos(seed) * 0.04, 0xb5652a, 0, 1.4);
 }
 /** L'arbre de l'allié : palmier (un cyprès sur trois) chez les Orientaux, pin (ou bambous) chez les Asiatiques */
-function tree(p: Parts, people: People, x: number, z: number, h: number, seed: number) {
+export function tree(p: Parts, people: People, x: number, z: number, h: number, seed: number) {
   if (people === 'orient') { if (seed % 3 === 2) cypress(p, x, z, h * 0.8); else palmTree(p, x, z, h, seed, seed % 2 === 0); }
   else if (septi) palmTree(p, x, z, h * 1.1, seed, false);
   else if (seed % 3 === 2) bamboo(p, x, z, h * 0.8, seed); else pine(p, x, z, h, seed);
 }
 /** Massif bas fleuri */
-function shrub(p: Parts, x: number, z: number, r: number, seed: number, col = 0x6f9a4a) {
+export function shrub(p: Parts, x: number, z: number, r: number, seed: number, col = 0x6f9a4a) {
   p.sphere(r, x, r * 0.6, z, col, 0, 0.75);
   p.sphere(r * 0.6, x + r * 0.6, r * 0.5, z - r * 0.3, dark(col, 0.88), 0, 0.75);
   p.sphere(r * 0.22, x - r * 0.3, r * 1.1, z + r * 0.4, pick([0xd8577a, 0xe8c14a, 0xf2efe6, 0xb85ac0], seed));
@@ -327,7 +330,7 @@ function shrub(p: Parts, x: number, z: number, r: number, seed: number, col = 0x
  * Dallage d'un rectangle : des dalles plates (deux triangles chacune) de deux teintes, séparées par un joint où le sol du
  * jeu se voit ; jamais une dalle pleine
  */
-function tiles(p: Parts, x0: number, z0: number, x1: number, z1: number, cell: number, c1: number, c2: number, y = 0.014) {
+export function tiles(p: Parts, x0: number, z0: number, x1: number, z1: number, cell: number, c1: number, c2: number, y = 0.014) {
   const nx = Math.max(1, Math.round((x1 - x0) / cell)), nz = Math.max(1, Math.round((z1 - z0) / cell)), dx = (x1 - x0) / nx, dz = (z1 - z0) / nz;
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     const h = Math.abs(Math.sin(i * 12.9898 + j * 78.233) * 43758.5453) % 1;
@@ -335,7 +338,7 @@ function tiles(p: Parts, x0: number, z0: number, x1: number, z1: number, cell: n
   }
 }
 /** Lampadaire selon le peuple et l'âge, allumé la nuit */
-function lamp(p: Parts, people: People, age: number, x: number, z: number, h = 0.36) {
+export function lamp(p: Parts, people: People, age: number, x: number, z: number, h = 0.36) {
   const c = pal(people, age);
   if (age >= 5) { p.cyl(0.012, 0.016, h * 0.7, 6, x, 0, z, c.trim); p.add(new THREE.TorusGeometry(0.03, 0.006, 3, 10).rotateX(PI / 2), x, h * 0.7, z, c.neon, 0, 'neon'); p.sphere(0.014, x, h * 0.72, z, 0xffffff); return; }
   if (age === 4) { p.cyl(0.006, 0.008, h, 5, x, 0, z, c.metal); p.box(0.07, 0.012, 0.03, x + 0.03, h, z, c.metal); p.box(0.05, 0.006, 0.02, x + 0.04, h - 0.004, z, 0xfff0c0, 0, true); return; }
@@ -345,46 +348,46 @@ function lamp(p: Parts, people: People, age: number, x: number, z: number, h = 0
   p.cone(0.026, 0.03, 6, x, h + 0.065, z, age <= 2 ? O.darkwood : O.gold);
 }
 /** Torche sur sa hampe (Médiéval) */
-function torch(p: Parts, x: number, z: number, h = 0.26) {
+export function torch(p: Parts, x: number, z: number, h = 0.26) {
   p.cyl(0.006, 0.008, h, 4, x, 0, z, O.darkwood);
   p.cyl(0.014, 0.01, 0.03, 5, x, h, z, 0x3a3a3e);
   p.cone(0.014, 0.04, 5, x, h + 0.03, z, 0xffa040, true);
 }
 /** Caisse (et sa sangle) */
-function crate(p: Parts, x: number, z: number, s: number, col: number, y = 0, ry = 0, mark?: number) {
+export function crate(p: Parts, x: number, z: number, s: number, col: number, y = 0, ry = 0, mark?: number) {
   p.box(s, s * 0.8, s, x, y, z, col, ry);
   p.box(s + 0.004, s * 0.12, s + 0.004, x, y + s * 0.34, z, dark(col, 0.7), ry);
   if (mark !== undefined) { const f = new Face(p, ry, x + Math.sin(ry) * (s / 2 + 0.003), z + Math.cos(ry) * (s / 2 + 0.003)); f.plane(s * 0.5, s * 0.16, 0, y + s * 0.4, 0, mark); f.plane(s * 0.16, s * 0.5, 0, y + s * 0.4, 0.001, mark); }
 }
 /** Tonneau cerclé */
-function barrel(p: Parts, x: number, z: number, col = 0x8a5a3a, y = 0) {
+export function barrel(p: Parts, x: number, z: number, col = 0x8a5a3a, y = 0) {
   p.cyl(0.032, 0.028, 0.08, 7, x, y, z, col);
   p.add(new THREE.CylinderGeometry(0.034, 0.034, 0.008, 7, 1, true), x, y + 0.02, z, 0x3a3a3e);
   p.add(new THREE.CylinderGeometry(0.034, 0.034, 0.008, 7, 1, true), x, y + 0.062, z, 0x3a3a3e);
 }
 /** Sac de toile */
-function sack(p: Parts, x: number, z: number, col = 0xd8c8a0, y = 0, ry = 0) {
+export function sack(p: Parts, x: number, z: number, col = 0xd8c8a0, y = 0, ry = 0) {
   p.add(new THREE.IcosahedronGeometry(0.035, 0).scale(1.2, 0.8, 0.9), x, y + 0.028, z, col, ry);
 }
 /** Ballot de marchandises ficelé */
-function bale(p: Parts, x: number, z: number, col: number, y = 0, ry = 0) {
+export function bale(p: Parts, x: number, z: number, col: number, y = 0, ry = 0) {
   p.box(0.11, 0.07, 0.08, x, y, z, col, ry);
   p.box(0.008, 0.074, 0.084, x, y, z, 0x6a5038, ry);
 }
 /** Banc */
-function bench(p: Parts, x: number, z: number, ry: number, col: number) {
+export function bench(p: Parts, x: number, z: number, ry: number, col: number) {
   p.box(0.16, 0.014, 0.05, x, 0.045, z, col, ry);
   p.box(0.16, 0.04, 0.01, x - Math.sin(ry) * 0.024, 0.06, z - Math.cos(ry) * 0.024, col, ry);
   for (const u of [-0.06, 0.06]) p.box(0.012, 0.045, 0.04, x + u * Math.cos(ry), 0, z - u * Math.sin(ry), 0x4a4a50, ry);
 }
 /** Croix rouge sur fond blanc, sur une face (enseigne) */
-function crossSign(f: Face, u: number, y: number, s: number, n = 0.004, lit = false) {
+export function crossSign(f: Face, u: number, y: number, s: number, n = 0.004, lit = false) {
   f.plane(s, s, u, y, n, 0xf8f6f0, lit);
   f.plane(s * 0.7, s * 0.22, u, y, n + 0.003, RED_CROSS);
   f.plane(s * 0.22, s * 0.7, u, y, n + 0.004, RED_CROSS);
 }
 /** Brancard (et son malade couché, sa couverture) */
-function stretcher(p: Parts, x: number, z: number, ry: number, y = 0.06, blanket = 0x6a8ac8) {
+export function stretcher(p: Parts, x: number, z: number, ry: number, y = 0.06, blanket = 0x6a8ac8) {
   const c = Math.cos(ry), s = Math.sin(ry);
   for (const u of [-0.03, 0.03]) p.box(0.006, 0.006, 0.3, x + u * c, y, z - u * s, 0x7a5a40, ry);
   p.box(0.06, 0.004, 0.22, x, y + 0.004, z, 0xe8e2d4, ry);
@@ -396,7 +399,7 @@ function stretcher(p: Parts, x: number, z: number, ry: number, y = 0.06, blanket
 // ---------- Toits, ailes ----------
 
 /** Toit à deux pans de nos bâtiments, faîtage le long de x : pignons au mur, deux versants qui débordent, rangs, faîtage */
-function gableRoof(p: Parts, x: number, y: number, z: number, w: number, d: number, h: number, roof: number, wall: number) {
+export function gableRoof(p: Parts, x: number, y: number, z: number, w: number, d: number, h: number, roof: number, wall: number) {
   p.gable(w, h, d, x, y, z, wall);
   const a = Math.atan2(h, d / 2), L = Math.hypot(h, d / 2) + 0.05;
   for (const s of [-1, 1]) {
@@ -407,14 +410,14 @@ function gableRoof(p: Parts, x: number, y: number, z: number, w: number, d: numb
 }
 
 /** Positions de `n` baies régulières sur `len`, sans celles qui tombent sur la porte */
-function spread(len: number, n: number, skip?: number, gap = 0.12) {
+export function spread(len: number, n: number, skip?: number, gap = 0.12) {
   const out: number[] = [];
   for (let i = 0; i < n; i++) { const u = -len / 2 + (len / n) * (i + 0.5); if (skip === undefined || Math.abs(u - skip) > gap) out.push(u); }
   return out;
 }
 
 /** Fenêtres d'une face au style de l'allié : arc brisé, croisée de papier, ou baie vitrée moderne ; allumées la nuit */
-function allyWindows(f: Face, us: number[], y: number, ww: number, wh: number, people: People, age: number, sill = true) {
+export function allyWindows(f: Face, us: number[], y: number, ww: number, wh: number, people: People, age: number, sill = true) {
   const c = pal(people, age);
   for (const u of us) {
     if (age >= 4) {
@@ -435,7 +438,7 @@ function allyWindows(f: Face, us: number[], y: number, ww: number, wh: number, p
 }
 
 /** Options d'une aile : étages, hauteur d'étage, porte (position le long de la façade), fenêtres par étage devant et sur les côtés */
-interface WingO { floors?: number; fh?: number; door?: number; win?: number; side?: number; roof?: boolean; mash?: boolean; band?: boolean; back?: boolean }
+export interface WingO { floors?: number; fh?: number; door?: number; win?: number; side?: number; roof?: boolean; mash?: boolean; band?: boolean; back?: boolean }
 
 /**
  * Une aile au style de l'allié, w × d, centrée en (x, z), façade vers +z : socle, murs, bandeaux d'étage, fenêtres allumées,
@@ -443,7 +446,7 @@ interface WingO { floors?: number; fh?: number; door?: number; win?: number; sid
  * et liseré de lumière ; chez les Asiatiques colonnes laquées, poutre peinte et toit courbe (sans toit : `roof` faux).
  * Rend le haut des murs
  */
-function allyWing(p: Parts, people: People, age: number, x: number, z: number, w: number, d: number, o: WingO = {}): number {
+export function allyWing(p: Parts, people: People, age: number, x: number, z: number, w: number, d: number, o: WingO = {}): number {
   const c = pal(people, age), or = people === 'orient', fl = o.floors ?? 1, fh = o.fh ?? 0.3, h = fl * fh + 0.04;
   p.box(w, h, d, x, 0, z, c.wall);
   p.box(w + 0.025, 0.05, d + 0.025, x, 0, z, age >= 4 ? c.trim : dark(c.trim, 0.9));
@@ -492,7 +495,7 @@ function allyWing(p: Parts, people: People, age: number, x: number, z: number, w
  * (Médiéval), brique et cordons sous l'ardoise (Industriel), béton et bandeau vitré (Moderne), blanc, verre et toit vert
  * (Futuriste). Rend le haut des murs
  */
-function ourWing(p: Parts, kit: ConcessionKit, age: number, x: number, z: number, w: number, d: number, o: WingO = {}): number {
+export function ourWing(p: Parts, kit: ConcessionKit, age: number, x: number, z: number, w: number, d: number, o: WingO = {}): number {
   const c = ours(age), fl = o.floors ?? 1, fh = o.fh ?? 0.28, h = fl * fh + 0.04;
   p.box(w, h, d, x, 0, z, c.wall);
   p.box(w + 0.02, 0.05, d + 0.02, x, 0, z, age >= 4 ? c.trim : 0x9d9890);
@@ -535,7 +538,7 @@ function ourWing(p: Parts, kit: ConcessionKit, age: number, x: number, z: number
 }
 
 /** Coupole sur son tambour (Orientaux), turquoise, puis blanche ou dorée, puis de verre ; rend le sommet */
-function drumDome(p: Parts, age: number, x: number, y: number, z: number, r: number) {
+export function drumDome(p: Parts, age: number, x: number, y: number, z: number, r: number) {
   const c = pal('orient', age);
   p.cyl(r * 1.05, r * 1.08, r * 0.5, 8, x, y, z, c.wall);
   for (let k = 0; k < 4; k++) { const a = (k * PI) / 2 + PI / 4; p.box(0.04, r * 0.3, 0.004, x + Math.sin(a) * r * 1.06, y + r * 0.1, z + Math.cos(a) * r * 1.06, c.glass, a, true); }

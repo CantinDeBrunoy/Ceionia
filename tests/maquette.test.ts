@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { getModel } from '../src/render/models';
+import { getModel, setModelAlly } from '../src/render/models';
 import { Parts } from '../src/render/parts';
 import { KINDS, KIND_ORDER, type KindId } from '../src/build/catalog';
+import { setTale } from '../src/sim/tale';
 
 /**
  * Les bâtiments refaits façon maquette (chantier du 20 déc. 2026) : plus riches que le plafond d'une case (3 000 triangles),
@@ -49,8 +50,21 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   ['garrison', [4, 5], 2], ['milHospital', [4, 5], 2], ['soldierClub', [4, 5], 2], ['milHeliport', [4, 5], 2], ['radar', [4, 5], 2],
   // lot 8c : tête de pont
   ['frontInfirmary', [2, 3, 4, 5], 2], ['frontForge', [3, 4, 5], 2], ['fort', [3, 4, 5], 6, 12500],
+  // lot 9a : alliés, la guerre
+  // lot 9b : alliés, le commerce et les Jeux
+  // lot 9c : alliés, l'école et la science
+  // lot 10 : la Préhistoire restante
   // ports
   ['harbor', [1, 2, 3, 4, 5], 3, 9500, 1.4], ['pier', [1, 2, 3, 4, 5], 1, 6500, 0.35]];
+
+/** Les bâtiments au style de l'allié : dessinés une fois par allié (les Septi : la place `asie`, sur la carte des pirates) */
+const ALLIED = new Set<KindId>(['allyBarracks', 'allyShipyard', 'allyHospital', 'merchantPort', 'exchangeHall', 'commonSchool', 'dispensary', 'researchCenter', 'gamesSite']);
+type Ally = 'orient' | 'asie' | 'septi';
+const withAlly = (ally: Ally, fn: () => void) => {
+  setModelAlly(ally === 'orient' ? 'orient' : 'asie');
+  setTale(ally === 'septi' ? { isles: { kind: 'pirates' } } as never : null);
+  try { fn(); } finally { setModelAlly(null); setTale(null); }
+};
 
 describe('bâtiments façon maquette', () => {
   it('l’antenne du radar et les rotors de l’héliport militaire tournent', () => {
@@ -67,13 +81,14 @@ describe('bâtiments façon maquette', () => {
 
   for (const [kind, ages, size, cap = 6500, over = 0] of MAQUETTE)
     it(`${kind} : sous ${cap} triangles de près, une version de loin légère, sur sa parcelle`, () => {
+      for (const ally of (ALLIED.has(kind) ? ['orient', 'asie', 'septi'] : ['orient']) as Ally[]) withAlly(ally, () => {
       for (const age of ages)
         // le jeu tire six variantes, `getModel` en range trois en mémoire : partir de la dernière, pour qu'elle soit dessinée
         for (let v = 5; v >= 0; v--) {
           missing = 0;
           const m = getModel(kind, age, { v, L: false, R: false, F: true });
           const near = tris(m.body) + tris(m.glow) + tris(m.crowd) + (m.sways ?? []).reduce((s, w) => s + tris(w.geo) + tris(w.glow), 0) + tris(m.rotor?.geo);
-          const label = `${kind} à l’âge ${age}, variante ${v}`;
+          const label = `${kind} à l’âge ${age}, variante ${v}${ALLIED.has(kind) ? `, allié ${ally}` : ''}`;
           expect(missing, `${label} : pièces sans couleur`).toBe(0);
           expect(near, label).toBeLessThan(cap);
           expect(m.far, label).toBeTruthy();
@@ -82,5 +97,6 @@ describe('bâtiments façon maquette', () => {
           const p = m.far!.body.attributes.position;
           for (let i = 0; i < p.count; i++) expect(Math.max(Math.abs(p.getX(i)), Math.abs(p.getZ(i))), label).toBeLessThan(size / 2 + 0.02 + over);
         }
+      });
     });
 });

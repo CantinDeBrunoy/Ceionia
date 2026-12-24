@@ -83,6 +83,10 @@ import { radarStationModel } from './radarstation';
 import { infirmaryModel } from './infirmary';
 import { frontForgeModel } from './frontforge';
 import { fortModel } from './fort';
+// façon maquette, lot 9a : alliés, la guerre
+// façon maquette, lot 9b : alliés, le commerce et les Jeux
+// façon maquette, lot 9c : alliés, l'école et la science
+// façon maquette, lot 10 : la Préhistoire restante
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
 import { airportModel } from './airport';
@@ -8532,7 +8536,7 @@ function onParcel(p: Parts, size: number, draw: (K: ModelKit) => void) {
 const TURBINE_KIT: TurbineKit = { ...MAQUETTE_KIT, vane, spin: spinner };
 /** Les aides des modèles des zones des îles (chantier C) : la tête de pont (`models/frontline.ts`) et la concession (`models/concession.ts`) */
 const FRONT_KIT: FrontKit = { sway, turn: turning, smoke, figure };
-const CONCESSION_KIT: ConcessionKit = { ...ARENA_KIT, figure, life: lifeSize };
+const CONCESSION_KIT: ConcessionKit = { ...MAQUETTE_KIT, figure, life: lifeSize };
 /** Le peuple allié : les bâtiments de la concession prennent son style (posé par `Game` au chargement et au choix de l'allié) */
 let modelAlly: People = 'orient';
 export function setModelAlly(p: People | null) { modelAlly = p ?? 'orient'; }
@@ -8558,15 +8562,18 @@ function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[
     case 'garrisonHouse': sink(0.012); garrisonHouse(p, age, v, F); return true;
     case 'milHeliport': milHeliportModel(p, age, MAQUETTE_KIT, v); return true;
     case 'radar': radarStationModel(p, age, MAQUETTE_KIT, v); return true;
+    // façon maquette, lot 9a : alliés, la guerre
     case 'allyBarracks': sink(0.012); allyBarracks(p, age, a, K); return true;
     case 'allyShipyard': sink(0.012); allyShipyard(p, age, a, K); return true;
     case 'allyHospital': sink(0.012); allyHospital(p, age, a, K); return true;
+    // façon maquette, lot 9b : alliés, le commerce et les Jeux
     case 'merchantPort': sink(0.012); merchantPort(p, age, a, K); return true;
     case 'exchangeHall': sink(0.012); exchangeHall(p, age, a, K); return true;
+    case 'gamesSite': sink(0.012); gamesSite(p, age, a, K); return true;
+    // façon maquette, lot 9c : alliés, l'école et la science
     case 'commonSchool': sink(0.012); commonSchool(p, age, a, K); return true;
     case 'dispensary': sink(0.012); dispensary(p, age, a, K); return true;
     case 'researchCenter': sink(0.012); researchCenter(p, age, a, K); return true;
-    case 'gamesSite': sink(0.012); gamesSite(p, age, a, K); return true;
   }
   return false;
 }
