@@ -17,8 +17,8 @@
 | 8. Militaire | fini et fusionné (tours de garde et du camp, caserne, batterie, ville de garnison, infirmerie, forge et fort de la tête de pont) |
 | 9. Alliés et bâtiments communs | fini et fusionné (caserne, chantier naval et hôpital alliés, port marchand, halle, stade des Jeux, école commune, dispensaire, centre de recherche), 28 modèles |
 | 10. Préhistoire restante | fini et fusionné (tailleur de silex, bûcheron, pierrier, ruches, coin de pêche) |
-| 11. Maisons | la maison à colombages est finie et fusionnée. Les autres âges attendent sa mesure d'images par seconde |
-| 12. Mahina (Polynésiens) | **12a fini et fusionné** (24 déc., production et pièces communes, dix modèles). 12b à 12g finis et fusionnés le même jour : 74 des 77 modèles. 12h (les maisons) attend le lot 11. Le reste des Mahina est découpé en lots 13a à 13m : 13a (coin de pêche et port, dix modèles) fini et fusionné. Compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
+| 11. Maisons | la maison à colombages est finie et fusionnée. Elle n'est pas plus lourde que l'ancienne (triangles par image : pareil en Haute, -5 % en Réduite). En cours : une scène sur dix maisons seulement, puis les autres âges |
+| 12. Mahina (Polynésiens) | **12a fini et fusionné** (24 déc., production et pièces communes, dix modèles). 12b à 12g finis et fusionnés le même jour : 74 des 77 modèles. 12h (les maisons) attend le lot 11. Le reste des Mahina est découpé en lots 13a à 13m : 13a (coin de pêche et port, dix modèles) fini et fusionné, 13b (terre et bêtes) et 13c (savoir) en cours. Compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
@@ -53,6 +53,7 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 - À alléger plutôt qu'à enrichir : le stade de football (52 000 triangles aux âges 4 et 5, compte du 22 déc.).
 
 ### Avant de mettre en ligne
+- **Images par seconde des lots 9, 10 et 11, à mesurer** : Mac branché, batterie au-dessus de 40 %, sessions au repos. Le 24 déc. à 20 h, à 19 % de batterie, le même code passait de 126 à 178 images par seconde d'un essai à l'autre.
 - Mesurer les images par seconde sur une petite carte graphique, ou une carte ralentie.
 - Regarder en jeu les quais du chantier naval (les navires s'amarrent-ils au bon endroit ?) et la mine du Moyen Âge, sombre la nuit.
 - Pas mesurés : le comptoir et la tour de bureaux du futur.
