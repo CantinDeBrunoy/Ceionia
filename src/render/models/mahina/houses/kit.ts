@@ -46,7 +46,7 @@ export function thatch(f: Lean, q: Quad, rows: number, n: number, c: number, see
 export function tin(f: Lean, q: Quad, n: number, c: number, seed = 1, rust = 0.08) {
   const at = plane(q), tones: number[][] = [[], [], []], lip: number[] = [];
   for (let i = 0; i < n; i++) { const u0 = i / n, u1 = (i + 1) / n, h = i % 2 ? 0.009 : 0.005, k = tones[H(i, seed) < rust ? 2 : i % 2], a = at(u0, -0.01, h), b = at(u1, -0.01, h), d = at(u1, 1, h), e = at(u0, 1, h); tri(k, a, b, d); tri(k, a, d, e); const a2 = at(u0, -0.01, -0.005), b2 = at(u1, -0.01, -0.005); tri(lip, a2, b2, b); tri(lip, a2, b, a); }
-  soup(f, tones[0], 0, 0, 0, c); soup(f, tones[1], 0, 0, 0, dark(c, 0.86)); soup(f, tones[2], 0, 0, 0, 0xa65a3a); soup(f, lip, 0, 0, 0, dark(c, 0.6)); facet(f, [at(0, 0, -0.005), at(0, 1, -0.005), at(1, 1, -0.005), at(1, 0, -0.005)], dark(c, 0.5));
+  soup(f, tones[0], 0, 0, 0, c); soup(f, tones[1], 0, 0, 0, dark(c, 0.86)); soup(f, tones[2], 0, 0, 0, new THREE.Color(c).lerp(new THREE.Color(0x9a5a3c), 0.6).getHex()); soup(f, lip, 0, 0, 0, dark(c, 0.6)); facet(f, flat(at(0, 1), at(1, 1)) ? [at(0, 0, 0.003), at(1, 0, 0.003), at(1, 1, 0.003)] : [at(0, 0, 0.003), at(1, 0, 0.003), at(1, 1, 0.003), at(0, 1, 0.003)], dark(c, 0.8)); facet(f, [at(0, 0, -0.005), at(0, 1, -0.005), at(1, 1, -0.005), at(1, 0, -0.005)], dark(c, 0.5));
 }
 /** Pan uni, pour la version de loin (visible des deux côtés) */
 export function plain(f: Lean, q: Quad, c: number) { facet(f, flat(q[2], q[3]) ? [q[0], q[1], q[2]] : q, c, true); }
