@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import type { KindId } from '../../../build/catalog';
 import type { ModelOpts } from '../../models';
 import { hash2 } from '../../../core/rng';
-import { COCO, Fr, K, LAMP, LEAF, P0, P1, P2, P3, P4, TARO, WATER, bush, carvedPost, cloth, cocos, dark, fareRoof, granary, ironRoof, paepae, sand, shell, tapa, tapaFrame, taroPatch, torch, umu } from './kit';
+import { COCO, Fr, K, LAMP, LEAF, P0, P1, P2, P3, P4, WATER, bush, carvedPost, cloth, cocos, dark, fareRoof, granary, ironRoof, paepae, sand, shell, tapa, tapaFrame, taroPatch, torch, umu } from './kit';
 import { PA, kumara, palisade, pataka, terrace, whare } from './pa';
 import { bike, clothesLine, dog, flowerBed, gourds, hen, kid, pig, rolledMats, stonePath } from './vie';
 
 /**
  * Vague 2 des Mahina : le lieu de culte (du marae au dôme des étoiles), l'atelier aux six âges (de l'herminette de basalte
- * à la tour de bureaux tressée), le champ de la Préhistoire à l'Industriel (ignames, tarodières, séchoir à coprah) et le
- * point d'eau des trois premiers âges. Le temple et l'atelier sont dessinés pour une case et agrandis sur leurs quatre
+ * à la tour de bureaux tressée) et le point d'eau des trois premiers âges. Les âges refaits à la norme de détail sont dans
+ * `maquette/`, comme le champ. Le temple et l'atelier sont dessinés pour une case et agrandis sur leurs quatre
  * (`UPSCALE` de models.ts) : les personnages y sont réduits d'autant. Ses paires et ses noms : `src/civ-mahina/vague2.ts`.
  * Le marae est un lieu respecté : pas de figure grimaçante, rien de macabre, seulement des pierres dressées et des planches
  * sculptées sobres
@@ -424,185 +424,6 @@ function workshop2(F: Fr, o: ModelOpts) {
 
 // ---------- Le champ ----------
 
-function farm0(F: Fr, o: ModelOpts) {
-  const v = o.v, seed = 2800 + v;
-  K.workGround(F.p, seed, [[0.25, 0.25, 0.12]], { patches: 5, ferns: 3, pebbles: 3, tint: 0x8a6a4a });
-  // les buttes d'ignames en rangs, chacune avec sa perche où grimpe la liane
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
-    const x = -0.33 + i * 0.16 + (j % 2) * 0.04, z = -0.34 + j * 0.16, h = 0.18 + hash2(i, j, seed) * 0.06;
-    F.sphere(0.055, x, 0, z, 0x7a5a3a, 0.5);
-    F.cyl(0.004, 0.005, h, 3, x, 0.01, z, P0.postD);
-    for (let k = 0; k < 3; k++) F.sphere(0.018, x + Math.cos(k * 2.1) * 0.012, 0.05 + k * h * 0.28, z + Math.sin(k * 2.1) * 0.012, k % 2 ? LEAF : 0x4f8a3e, 0.8);
-  }
-  // les bananiers au bord du jardin
-  banana(F, -0.42, 0.2, 0.22, 0.3); banana(F, 0.42, -0.42, 0.2, 1.1);
-  // le petit abri de palmes où l'on garde les paniers d'ignames, la récolte en tas
-  const G = F.sub(0.26, 0, 0.26);
-  for (const [a, b] of [[-0.06, -0.05], [0.06, -0.05], [-0.06, 0.05], [0.06, 0.05]]) G.cyl(0.005, 0.006, 0.13, 4, a, 0, b, P0.postD);
-  fareRoof(G, 0, 0.13, 0, 0.06, 0.09, 0.1, { ridge: false, segs: 3 });
-  K.wickerBasket(F.p, ...F.at(0.24, 0.26), 0x8a5a3a, 0.7);
-  for (let k = 0; k < 5; k++) F.add(new THREE.IcosahedronGeometry(0.016, 0).scale(1.8, 0.8, 0.8), 0.04 + (k % 3) * 0.035, 0.01 + Math.floor(k / 3) * 0.014, 0.38, 0x8a5a3a, k);
-  // la jardinière au bâton à fouir, l'enfant qui porte le panier
-  F.fig(-0.12, 0.2, cloth(0, v), 0.3, false, 'cheer');
-  F.add(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 3).rotateZ(0.4), -0.08, 0.06, 0.22, P0.post);
-  F.fig(0.08, 0.26, cloth(0, v + 2), -0.8, false);
-  if (v % 2) F.palm(-0.44, -0.44, 0.55);
-  // la truie noire et ses petits qui retournent la terre au bord du jardin, les poules, les calebasses d'eau
-  pig(F, -0.28, 0.38, 0.4); pig(F, -0.2, 0.44, -0.6, 0x7a5444);
-  hen(F, 0.36, 0.02, 1.2); hen(F, 0.42, 0.08, -0.4, 0xe8dcc0);
-  gourds(F, 0.4, 0.42, 3, seed);
-}
-
-/** Une diguette de terre autour d'un bassin (x de u - wd/2 à u + wd/2) */
-function dike(F: Fr, u: number, v: number, w: number, wd: number, d: number, c = 0x7a6a4a) {
-  F.box(wd + 0.03, 0.025, 0.015, u, v, w - d / 2 - 0.008, c); F.box(wd + 0.03, 0.025, 0.015, u, v, w + d / 2 + 0.008, c);
-  F.box(0.015, 0.025, d, u - wd / 2 - 0.008, v, w, c); F.box(0.015, 0.025, d, u + wd / 2 + 0.008, v, w, c);
-}
-
-/** Le canal d'irrigation bordé de pierres, le long de z, de w0 à w1 */
-function channel(F: Fr, u: number, v: number, w0: number, w1: number) {
-  const L = Math.abs(w1 - w0), w = (w0 + w1) / 2;
-  F.box(0.05, 0.012, L, u, v, w, 0x5a4a3a);
-  F.box(0.03, 0.004, L, u, v + 0.012, w, WATER);
-  for (let i = 0; i < Math.round(L / 0.075); i++) for (const s of [-1, 1]) F.box(0.016, 0.018, 0.05, u + s * 0.026, v, Math.min(w0, w1) + 0.03 + i * 0.075, (i + s) % 2 ? P0.basalt : P0.basaltL, hash2(i, s, 7) * 0.3);
-}
-
-/**
- * Un bassin de taros des grandes tarodières : la boue, l'eau qui brille, les taros en rangs moins serrés que le carré de
- * taros du kit (assez légers pour en mettre trois sur une case), quelques feuilles plus claires
- */
-function paddy(F: Fr, u: number, v: number, w: number, wd: number, d: number, seed: number) {
-  F.box(wd, 0.012, d, u, v, w, 0x4a3e30);
-  F.box(wd - 0.02, 0.002, d - 0.02, u, v + 0.012, w, WATER);
-  const nx = Math.max(2, Math.round(wd / 0.085)), nz = Math.max(1, Math.round(d / 0.085));
-  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-    const x = u - wd / 2 + ((i + 0.5) * wd) / nx + ((j % 2) - 0.5) * 0.02, z = w - d / 2 + ((j + 0.5) * d) / nz, h = 0.045 + hash2(i, j, seed) * 0.035;
-    F.cyl(0.003, 0.003, h, 3, x, v + 0.01, z, 0x6a8a4a);
-    F.add(new THREE.ConeGeometry(0.032, 0.02, 4).rotateX(0.5), x, v + 0.01 + h, z, (i + j) % 3 ? TARO : 0x6aa04a, hash2(i, j + 7, seed) * 6);
-  }
-}
-
-function farm1(F: Fr, o: ModelOpts) {
-  // reprise des rizières des Jadéens (aField) : bassins à diguettes, rangs de pousses, cabane de garde sur pilotis ; ici
-  // des taros dans la boue noyée, un canal bordé de basalte et un grenier de palmes
-  const v = o.v, seed = 2900 + v, n = 2 + (v % 2), W = 0.66, D = 0.7;
-  F.box(0.96, 0.01, 0.96, 0, 0, 0, 0x8a7a5a);
-  for (let i = 0; i < n; i++) {
-    const z = -D / 2 + (D / n) * (i + 0.5) - 0.08, d = D / n - 0.06;
-    dike(F, -0.08, 0.01, z, W, d);
-    paddy(F, -0.08, 0.01, z, W, d, seed + i);
-  }
-  channel(F, 0.36, 0.01, -0.46, 0.3);
-  for (let i = 0; i < n; i++) F.box(0.06, 0.004, 0.02, 0.29, 0.02, -D / 2 + (D / n) * (i + 0.5) - 0.08, WATER);
-  // le tarodier dans l'eau jusqu'aux genoux, celui qui rapporte la récolte au bout de sa perche
-  F.fig(-0.2, -0.1, cloth(1, v), 0.4, false, 'cheer');
-  F.fig(0.2, 0.38, cloth(1, v + 2), -1.4, false);
-  F.rod(0.004, 0.18, 0.2, 0.1, 0.38, P0.post, 0.2);
-  for (const s of [-1, 1]) K.wickerBasket(F.p, ...F.at(0.2 + s * 0.08, 0.36), TARO, 0.5);
-  // le grenier sur pilotis (ou l'abri de palmes), le bananier, la pirogue du canal
-  if (v % 2 === 0) granary(F, 0.36, 0.38, P0.thatchD);
-  else { banana(F, 0.38, 0.4, 0.2, 0.7); umu(F, -0.38, 0.4); }
-  banana(F, -0.44, 0.42, 0.18, 1.6);
-  F.palm(0.44, -0.44, 0.6);
-  // les poules sur la diguette, le chien qui garde la récolte, les calebasses d'eau des tarodiers
-  hen(F, -0.1, 0.32, 0.4); hen(F, -0.04, 0.36, -1.8, 0xe8dcc0);
-  dog(F, -0.26, 0.32, 0.3, 0xc8a070, true);
-  gourds(F, 0.02, 0.43, 3, seed);
-}
-
-function farm2(F: Fr, o: ModelOpts) {
-  // les jardins en terrasses du pā : trois terrasses de terre plantées de patates douces, le bassin de taros en bas,
-  // le cellier enterré à petit pignon, le grenier sur poteau, la palissade derrière
-  const v = o.v, seed = 3000 + v;
-  F.box(0.96, 0.01, 0.96, 0, 0, 0, 0x8a7a5a);
-  palisade(F, [[-0.47, -0.47], [0.47, -0.47]], 0.13, 0.078, 5);
-  const levels = [0.11, 0.06];
-  levels.forEach((h, k) => {
-    const z = -0.32 + k * 0.22;
-    terrace(F, -0.08, z, 0.72, 0.2, h, seed + k, false);
-    kumara(F.sub(0, h + 0.008, 0), -0.08, z, 6, 2, seed + k);
-  });
-  paddy(F, -0.14, 0.012, 0.2, 0.4, 0.15, seed);
-  dike(F, -0.14, 0.012, 0.2, 0.4, 0.15, 0x6a5a44);
-  // le cellier des patates douces : le petit pignon sur sa fosse, sa porte basse
-  whare(F, 0.34, 0.38, { wd: 0.14, d: 0.12, h: 0.02, eyes: false, roof: PA.reedD });
-  pataka(F, 0.38, -0.32, -0.4, 0.7);
-  // les jardiniers au bâton à fouir, la porteuse de paniers, le tas de patates douces
-  F.fig(-0.26, -0.3, cloth(2, v + 1), 0.6, false, 'cheer', 0.118);
-  F.fig(0.06, -0.1, cloth(2, v + 3), -0.4, false, 'cheer', 0.068);
-  F.fig(0.1, 0.38, cloth(2, v), Math.PI, false);
-  K.wickerBasket(F.p, ...F.at(0.18, 0.42), 0x7a5a6a, 0.55);
-  for (let k = 0; k < 4; k++) F.add(new THREE.IcosahedronGeometry(0.014, 0).scale(1.4, 0.9, 0.9), -0.4 + (k % 3) * 0.03, 0.014, 0.42 + Math.floor(k / 3) * 0.03, 0x8a4a5a, k);
-  banana(F, -0.44, 0.42, 0.18, 0.4);
-}
-
-function farm3(F: Fr, o: ModelOpts) {
-  const v = o.v, paint = [P3.paintGreen, P3.paintBlue][v % 2], seed = 3100 + v;
-  K.workGround(F.p, seed, [[0, -0.1, 0.3]], { patches: 4, pebbles: 2, tint: 0xb8a070 });
-  // le séchoir : la table de lattes sur ses poteaux, la coprah étalée, le toit de tôle peinte qui roule sur ses rails
-  const T = F.sub(-0.04, 0, -0.1);
-  for (const x of [-0.3, -0.1, 0.1, 0.3]) for (const z of [-0.12, 0.12]) T.box(0.016, 0.12, 0.016, x, 0, z, P0.postD);
-  T.box(0.66, 0.012, 0.28, 0, 0.12, 0, P0.post);
-  for (let i = 0; i < 20; i++) { const x = -0.3 + (i % 10) * 0.066, z = i < 10 ? -0.06 : 0.06; T.add(new THREE.SphereGeometry(0.018, 5, 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.2, 0.5, 1), x, 0.132, z + (i % 2) * 0.02, i % 3 ? P3.copra : 0xf0ead8); }
-  for (const z of [-0.15, 0.15]) T.box(1.0, 0.01, 0.012, 0.16, 0.13, z, P3.iron);
-  // (le toit est roulé à moitié : la coprah sèche au soleil, il revient sur elle à la pluie)
-  const R = T.sub(0.34, 0.16, 0);
-  for (const s of [-1, 1]) R.add(new THREE.BoxGeometry(0.36, 0.008, 0.18).translate(0, 0, s * 0.09), 0, 0.06, 0, paint, 0, false, 0, 0);
-  for (const s of [-1, 1]) { R.add(new THREE.BoxGeometry(0.37, 0.008, 0.18).translate(0, 0, s * 0.085), 0, 0.03, 0, paint, 0, false, 0, -s * 0.35); }
-  // les nervures de la tôle, les joints, la rouille, le faîtage du toit roulant
-  for (const s of [-1, 1]) {
-    for (let k = 0; k <= 6; k++) R.add(new THREE.BoxGeometry(0.006, 0.006, 0.18).translate(-0.18 + k * 0.06, 0.006, s * 0.085), 0, 0.03, 0, dark(paint, k % 2 ? 0.86 : 0.92), 0, false, 0, -s * 0.35);
-    R.add(new THREE.BoxGeometry(0.37, 0.006, 0.006).translate(0, 0.006, s * 0.09), 0, 0.03, 0, dark(paint, 0.78), 0, false, 0, -s * 0.35);
-    for (let k = 0; k < 2; k++) R.add(new THREE.BoxGeometry(0.024, 0.004, 0.1).translate(-0.1 + k * 0.17, 0.007, s * 0.12), 0, 0.03, 0, P3.ironRust, 0, false, 0, -s * 0.35);
-  }
-  R.rod(0.01, 0.38, 0, 0.065, 0, dark(paint, 0.7));
-  for (const x of [-0.17, 0.17]) for (const s of [-1, 1]) R.box(0.012, 0.03, 0.012, x, -0.03, s * 0.15, P3.iron);
-  // le fumoir de chaux sous la table (le foyer), sa fumée
-  T.box(0.12, 0.06, 0.08, -0.2, 0, 0, P3.lime); T.box(0.04, 0.03, 0.004, -0.2, 0, 0.041, 0xff8a2a, 0, true);
-  F.smoke(-0.24, 0.18, -0.1, 1);
-  // la cour : sacs de coprah et leur balance, la charrette, les ouvriers qui fendent les noix, les cocotiers
-  for (let k = 0; k < 5; k++) F.sphere(0.035, -0.32 + (k % 3) * 0.07, 0.02 + Math.floor(k / 3) * 0.045, 0.3, P3.copra, 0.75);
-  F.cyl(0.004, 0.004, 0.16, 3, -0.1, 0, 0.34, P3.iron); F.box(0.08, 0.004, 0.004, -0.1, 0.16, 0.34, P3.iron); F.box(0.04, 0.004, 0.04, -0.13, 0.1, 0.34, P3.iron);
-  F.box(0.14, 0.05, 0.1, 0.28, 0.05, 0.32, P0.post);
-  for (const s of [-1, 1]) F.add(new THREE.CylinderGeometry(0.045, 0.045, 0.01, 8).rotateX(Math.PI / 2), 0.28, 0.045, 0.32 + s * 0.06, P0.postD);
-  F.rod(0.006, 0.16, 0.42, 0.05, 0.32, P0.post);
-  cocos(F, 0.1, 0.42, 7);
-  F.fig(0.06, 0.28, cloth(3, v), Math.PI * 0.8, false, 'cheer');
-  F.fig(-0.2, 0.42, cloth(3, v + 2), 0.4, true);
-  // le magasin à coprah, où l'on garde les sacs avant le bateau : sur pilotis bas contre l'humidité, murs de planches
-  // chaulées, toit de tôle peinte, la porte coulissante, l'escalier, la lampe, la bascule devant
-  const M = F.sub(0.2, 0, -0.36);
-  for (const x of [-0.2, 0, 0.2]) for (const z of [-0.09, 0.09]) M.box(0.025, 0.06, 0.025, x, 0, z, P0.postD);
-  M.box(0.44, 0.012, 0.22, 0, 0.06, 0, P0.post);
-  M.box(0.42, 0.18, 0.2, 0, 0.072, 0, P3.lime);
-  for (let k = 0; k < 6; k++) M.box(0.004, 0.18, 0.004, -0.2 + k * 0.08, 0.072, 0.101, P3.limeD);
-  M.box(0.1, 0.13, 0.006, 0.06, 0.072, 0.102, paint);
-  M.box(0.12, 0.006, 0.01, 0.07, 0.205, 0.104, P3.iron);
-  M.box(0.04, 0.04, 0.006, -0.12, 0.15, 0.102, P3.win, 0, true);
-  ironRoof(M.sub(0, 0.252, 0), 0.32, 0.13, 0.13, paint);
-  for (let k = 0; k < 3; k++) M.box(0.08, 0.012, 0.03, 0.06, k * 0.02, 0.13 + (2 - k) * 0.03, P0.post);
-  M.box(0.02, 0.025, 0.02, -0.04, 0.2, 0.11, LAMP, 0, true);
-  // la bascule : son plateau, sa colonne, le fléau ; les sacs qui attendent
-  M.box(0.08, 0.012, 0.08, -0.12, 0, 0.18, P3.iron); M.box(0.012, 0.16, 0.012, -0.16, 0, 0.18, P3.iron); M.box(0.08, 0.006, 0.006, -0.13, 0.16, 0.18, P3.iron);
-  for (let k = 0; k < 3; k++) M.sphere(0.03, -0.12 + (k - 1) * 0.02, 0.03 + k * 0.03, 0.18, P3.copra, 0.75);
-  // le tas de bourres et de coques fendues, la hache, le billot
-  for (let k = 0; k < 4; k++) F.add(new THREE.IcosahedronGeometry(0.018, 0).scale(1.3, 0.6, 0.9), -0.42 + (k % 4) * 0.03, 0.01 + Math.floor(k / 4) * 0.012, 0.3 - (k % 3) * 0.025, k % 2 ? COCO : 0x9a7a4a, k);
-  F.cyl(0.03, 0.032, 0.05, 7, -0.28, 0, 0.18, P0.postD);
-  F.rod(0.004, 0.06, -0.28, 0.07, 0.18, P0.post);
-  // la clôture de piquets chaulés du côté de la route, la lampe tempête à l'angle
-  for (let k = 0; k < 9; k++) F.box(0.01, 0.06, 0.01, -0.44 + k * 0.11, 0, 0.47, P3.lime);
-  for (const y of [0.02, 0.045]) F.box(0.9, 0.006, 0.006, 0, y, 0.47, P3.limeD);
-  F.cyl(0.004, 0.005, 0.18, 4, 0.45, 0, 0.47, P0.postD); F.box(0.02, 0.025, 0.02, 0.45, 0.18, 0.47, LAMP, 0, true);
-  // le contremaître et son carnet
-  F.fig(0.2, 0.14, cloth(3, v + 1), -0.6, false, 'idle');
-  bush(F, -0.12, -0.44, 0.6); bush(F, 0.1, -0.44, 0.5, 0xd8484a);
-  dog(F, 0.36, 0.2, -2.4, 0x5a4a3e, true);
-  hen(F, -0.42, 0.4, 0.4); hen(F, -0.36, 0.43, -2, 0xe8dcc0);
-  F.palm(-0.44, -0.42, 0.62);
-  F.palm(0.45, 0.1, 0.55);
-  if (v % 2) F.palm(-0.44, 0.1, 0.5);
-}
-
 // ---------- Le point d'eau ----------
 
 function well1(F: Fr, o: ModelOpts) {
@@ -696,7 +517,6 @@ export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: numbe
   switch (kind) {
     case 'temple': if (age < 2 || age > 4) return false; [temple2, temple3, temple4][age - 2](F, o); return true;
     case 'workshop': if (age < 1 || age > 2) return false; [workshop1, workshop2][age - 1](F, o); return true;
-    case 'farm': if (age > 3) return false; [farm0, farm1, farm2, farm3][age](F, o); return true;
     case 'well': if (age < 1 || age > 2) return false; [well1, well2][age - 1](F, o); return true;
   }
   void size;

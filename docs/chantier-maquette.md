@@ -17,8 +17,8 @@
 | 8. Militaire | fini et fusionné (tours de garde et du camp, caserne, batterie, ville de garnison, infirmerie, forge et fort de la tête de pont) |
 | 9. Alliés et bâtiments communs | fini et fusionné (caserne, chantier naval et hôpital alliés, port marchand, halle, stade des Jeux, école commune, dispensaire, centre de recherche), 28 modèles |
 | 10. Préhistoire restante | fini et fusionné (tailleur de silex, bûcheron, pierrier, ruches, coin de pêche) |
-| 11. Maisons | la maison à colombages est finie et fusionnée. Elle n'est pas plus lourde que l'ancienne (triangles par image : pareil en Haute, -5 % en Réduite). En cours : une scène sur dix maisons seulement, puis les autres âges |
-| 12. Mahina (Polynésiens) | **12a fini et fusionné** (24 déc., production et pièces communes, dix modèles). 12b à 12g finis et fusionnés le même jour : 74 des 77 modèles. 12h (les maisons) attend le lot 11. Le reste des Mahina est découpé en lots 13a à 13m : 13a (coin de pêche et port, dix modèles) fini et fusionné, 13b (terre et bêtes) et 13c (savoir) en cours. Compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
+| 11. Maisons | fini et fusionné : la maison aux six âges et la maison de la garnison, six façades par âge, une petite scène sur une maison sur dix, et enfin une version de loin (60 à 250 triangles) |
+| 12. Mahina (Polynésiens) | **12a fini et fusionné** (24 déc., production et pièces communes, dix modèles). 12b à 12g finis et fusionnés le même jour : 74 des 77 modèles. 12h (les maisons et les puits, dix modèles) en cours. Le reste des Mahina est découpé en lots 13a à 13m : 13a (coin de pêche et port, dix modèles) fini et fusionné, 13b (terre et bêtes, douze) et 13c (savoir, huit) finis et fusionnés, 13d (services) et 13e (sacré et fêtes) en cours. Compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
@@ -67,20 +67,15 @@ Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'
 
 Les 28 modèles sont refaits en trois lots (9a, 9b, 9c), dans les trois styles d'allié (Sablais, Jadéens, Septi) : voir `docs/rendu-modeles.md`. Reste à mesurer les images par seconde.
 
-### 11. Maisons (à part) : 2 bâtiments, 8 modèles
+### 11. Maisons : fini le 24 déc. 2026
 
-En deux temps : la maison à colombages seule (3 200 triangles de près, 250 de loin), que le manager mesure, puis les autres âges au plafond qu'il fixe. Les maisons n'ont encore aucune version de loin, le gain attendu vient de là.
-
-| Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
-|---|---|---|---|
-| Hutte / Maison antique / Maison à colombages / Maison de brique / Résidence / Tour d’habitation (`house`) | 1×1 | Préh., Ant., Méd., Ind., Mod., Fut. | 2882, 1560, 2382, 1554, 2450, 2574 |
-| Maison de la garnison (`garrisonHouse`) | 1×1 | Mod., Fut. | 1502, 1436 |
+Les huit modèles sont refaits : voir la rubrique « Lot 11 » de `docs/rendu-modeles.md`.
 
 ### 12. Les Mahina (Polynésiens) : 64 sortes, 219 modèles à eux
 
 Compté le 24 déc. 2026 (`.claude/skills/batiment-maquette/outils/mahina.ts`), à la demande de l'auteur : la norme de détail vaut aussi pour eux. Les Mahina ont 219 modèles de bâtiments à eux, faits avant la norme, **aucun n'a de version de loin** (plus 38 décorations et remparts, qui restent). Pour les autres paires, ils prennent le modèle commun recoloré, donc déjà ceux du chantier.
 
-À faire d'abord, les plus pauvres : 77 modèles de 42 sortes (sous 2 500 triangles en 1 × 1, 4 000 en 2 × 2, 6 000 en 3 × 3), le Futur presque partout. À voir au passage : la râperie et l'huilerie (`mill`) paraissent deux fois trop petites.
+À faire d'abord, les plus pauvres : 77 modèles de 42 sortes (sous 2 500 triangles en 1 × 1, 4 000 en 2 × 2, 6 000 en 3 × 3), le Futur presque partout. La râperie et l'huilerie (`mill`), deux fois trop petites, sont refaites à leur taille (13b).
 
 | Bâtiment | Taille | Âges à refaire d'abord | Triangles à chacun de leurs âges |
 |---|---|---|---|
@@ -140,9 +135,9 @@ Le terrain est prêt (24 déc.) : un modèle refait est un fichier neuf de `src/
 | 12e (fini) | ateliers et bêtes | `workshop` (0, 3 à 5), `stable` (3 à 5), `pen` (4, 5), `barber` (1, 2, 5) | 12 |
 | 12f (fini) | eau et services | `well` (0), `watertower` (3 à 5), `fire`, `police`, `school`, `baths`, `lab`, `research` (5) | 10 |
 | 12g (fini) | transports et loisirs du futur | `station`, `terminal`, `maglev`, `offshore`, `alpine`, `tavern`, `theater` (5) | 7 |
-| 12h | maisons, avec le lot 11 seulement : à mesurer d'abord | `house` (4), `garrisonHouse` (4, 5) | 3 |
+| 12h (en cours) | maisons et puits, avec ceux des 142 autres | `house` (0 à 5), `garrisonHouse` (4, 5), `well` (1, 2) | 10 |
 
-Les pièces communes (`mahina/pieces.ts`), écrites par le 12a, sont dans la branche de travail. Les anciens dessins des vagues sont retirés par le manager à la fusion, pas par les sessions. À chaque fusion d'un lot mahina, la suite complète : les Septi reprennent certains modèles avec un plafond plus bas (`tests/villeSepti.test.ts`). La râperie et l'huilerie (`mill`) à agrandir : à confier au premier lot des 142 autres.
+Les pièces communes (`mahina/pieces.ts`), écrites par le 12a, sont dans la branche de travail. Les anciens dessins des vagues sont retirés par le manager à la fusion, pas par les sessions. À chaque fusion d'un lot mahina, la suite complète : les Septi reprennent certains modèles avec un plafond plus bas (`tests/villeSepti.test.ts`).
 
 ### Déjà assez riches, à garder : 89 modèles
 

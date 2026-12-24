@@ -3,20 +3,19 @@ import type { KindId } from '../../../build/catalog';
 import type { ModelOpts } from '../../models';
 import { hash2 } from '../../../core/rng';
 import { TEAM_B, TEAM_BANNER, TEAM_FLAG } from '../../teamPaint';
-import { COCO, Fr, K, LAMP, P0, P1, P2, P3, P4, P5, TARO, WATER, bush, carvedPost, cloth, cocos, dark, drum, fareRoof, hullRoof, ironRoof, paepae, sand, shell, stadium, stilts, tapa, tapaFrame, taroPatch, torch, umu, vaa } from './kit';
-import { PA, doubleCanoe as paCanoe, kumara, palisade, pataka, terrace, whare } from './pa';
-import { bike, breadfruit, canoeOnTrestles, car, coralGarden, dog, flowerBed, gourds as ipu, hammock, hen, kavaBowl, kid, pig, rolledMats, stonePath, surfboards } from './vie';
+import { COCO, Fr, K, LAMP, P0, P1, P2, P3, P4, WATER, bush, carvedPost, cloth, cocos, dark, drum, fareRoof, hullRoof, ironRoof, paepae, sand, shell, stadium, stilts, tapa, tapaFrame, taroPatch, torch, umu, vaa } from './kit';
+import { PA, kumara, palisade, pataka, terrace, whare } from './pa';
+import { bike, breadfruit, canoeOnTrestles, car, coralGarden, dog, flowerBed, gourds as ipu, hammock, kavaBowl, kid, pig, rolledMats, stonePath, surfboards } from './vie';
 
 /**
- * Vague 5 des Mahina : les services et les maisons du chef. L'enclos des bêtes (cochons, poules et chiens, les bêtes des
- * îles), la maison du chef aux âges 2 à 5 (la plus belle maison de son âge, jamais la silhouette de la maison), les
- * guetteurs et leurs vigies, le poste des gardes, la maison des explorateurs (les voyageurs qui partent avec plantes et
- * bêtes), et le lieu du conseil : fale fono rond de l'Antiquité, grande maison ouverte du conseil au pā, fale fono moderne
+ * Vague 5 des Mahina : les services et les maisons du chef. La maison du chef aux âges 2 à 5 (la plus belle maison de son
+ * âge, jamais la silhouette de la maison), les guetteurs et leurs vigies, le poste des gardes, et le lieu du conseil (l'enclos
+ * des bêtes et les explorateurs, à la norme de détail, sont dans `maquette/`) : fale fono rond de l'Antiquité, grande maison ouverte du conseil au pā, fale fono moderne
  * sous son dôme. Toutes en 2 × 2 : origine au centre du lot, façade vers +z, le lot va de -1 à 1. Paires et noms :
  * `src/civ-mahina/vague5.ts`
  */
 
-const MUD = 0x5a4434, SKIN = 0x8e5e40, BIRD = 0x23201f, OIL = 0xd8b04a;
+const SKIN = 0x8e5e40, OIL = 0xd8b04a;
 
 // ---------- Petites pièces de la vague ----------
 
@@ -66,46 +65,6 @@ function leanTo(F: Fr, u: number, w: number, ry: number, len: number, d: number,
   G.add(new THREE.BoxGeometry(len + 0.06, 0.02, L + 0.04).rotateX(a), 0, h * 0.72, 0, c);
   for (let k = 0; k < 3; k++) G.add(new THREE.BoxGeometry(len + 0.07, 0.014, 0.05).rotateX(a), 0, h * 0.45 + 0.012 + k * h * 0.2, d / 2 - 0.03 - k * d * 0.36, k % 2 ? dark(c, 0.86) : new THREE.Color(c).lerp(new THREE.Color(P0.thatchL), 0.4).getHex());
   G.box(len + 0.06, 0.04, 0.012, 0, h - 0.03, d / 2 + 0.02, dark(c, 0.7));
-}
-
-/** Petit cochon (les porcelets qui suivent la truie) */
-function piglet(F: Fr, u: number, w: number, ry = 0, c = 0x6a4a3a) {
-  const G = F.sub(u, 0, w, ry);
-  G.add(new THREE.IcosahedronGeometry(0.016, 0).scale(1.4, 0.85, 0.9), 0, 0.018, 0, c);
-  G.sphere(0.01, 0.024, 0.02, 0, c);
-  G.box(0.005, 0.01, 0.005, 0, 0, 0, dark(c, 0.7));
-}
-
-/** Frégate apprivoisée (les messagers des voyageurs) : corps noir, longues ailes coudées, queue fourchue, gorge rouge */
-function frigate(F: Fr, u: number, v: number, w: number, ry = 0, open = false) {
-  const G = F.sub(u, v, w, ry);
-  G.box(0.036, 0.016, 0.016, 0, 0.004, 0, BIRD);
-  G.box(0.012, 0.012, 0.012, 0.022, 0.016, 0, P0.tapaBlack);
-  G.box(0.014, 0.003, 0.003, 0.034, 0.018, 0, 0x7a7068);
-  G.box(0.008, 0.008, 0.008, 0.016, 0.002, 0, 0xb8302a);
-  G.box(0.024, 0.002, 0.012, -0.028, 0.012, 0, BIRD);
-  // les ailes : ouvertes en vol, en long coude, ou repliées le long du corps
-  if (open) G.add(new THREE.BoxGeometry(0.012, 0.003, 0.14), 0, 0.018, 0, BIRD, 0, false, 0, 0.0);
-  else G.box(0.034, 0.006, 0.022, -0.004, 0.014, 0, dark(BIRD, 1.3));
-}
-
-function birdPerch(F: Fr, u: number, w: number, ry: number, seed: number, len = 0.36, h = 0.4) {
-  // le perchoir des frégates : deux poteaux sculptés, la perche entre eux, les oiseaux posés en rang, un qui s'envole
-  const G = F.sub(u, 0, w, ry);
-  for (const s of [-1, 1]) { carvedPost(G, (s * len) / 2, 0, h, 0.012, false); G.box(0.026, 0.03, 0.026, (s * len) / 2, h, 0, PA.red); }
-  G.rod(0.006, len + 0.04, 0, h - 0.03, 0, P0.postD);
-  for (let k = 0; k < 4; k++) frigate(G, -len * 0.36 + k * len * 0.24, h - 0.024, 0, Math.PI / 2 + (hash2(k, 1, seed) - 0.5) * 0.8);
-  frigate(G, len * 0.3, h + 0.2, 0.1, 1.2 + hash2(3, 2, seed), true);
-}
-
-/** Le mât des voyageurs : haut poteau, sa petite voile en pince de crabe qui dit le vent, la flamme rouge qui ondule */
-function voyageMast(F: Fr, u: number, w: number, h: number) {
-  F.cyl(0.012, 0.018, h, 5, u, 0, w, P1.carved);
-  for (let k = 1; k < 4; k++) F.cyl(0.02, 0.02, 0.014, 5, u, h * (k / 5), w, PA.red);
-  tri2(F, [0, h * 0.62, 0], [0.2, h * 0.98, 0], [-0.02, h * 1.02, 0], P2.sail, u, 0, w, 0.5);
-  F.sphere(0.02, u, h + 0.02, w, PA.redD, 1.2);
-  const [x, z] = F.at(u, w), sw = K.sway([x, F.y + h, z], [0, 1, 0], 0.5, 0.8);
-  sw.box(0.16, 0.024, 0.004, 0.08, -0.03, 0, PA.red);
 }
 
 /** Conque d'appel sur son support (on souffle dedans pour donner l'alerte) */
@@ -190,14 +149,6 @@ function banana(F: Fr, u: number, w: number, h = 0.36, seed = 1) {
   F.cyl(0.012, 0.02, 0.07, 5, u + 0.03, h - 0.1, w, 0x9ab84a);
 }
 
-/** Auge de bois creusée (un bout de tronc), ses demi-noix et ses épluchures */
-function trough(F: Fr, u: number, w: number, ry = 0, len = 0.24) {
-  const G = F.sub(u, 0, w, ry);
-  G.add(new THREE.CylinderGeometry(0.03, 0.03, len, 6).rotateZ(Math.PI / 2).scale(1, 0.7, 1), 0, 0.02, 0, P0.post);
-  G.box(len - 0.03, 0.004, 0.032, 0, 0.04, 0, 0x6e5a3a);
-  for (let k = 0; k < 4; k++) G.sphere(0.011, -len * 0.3 + k * len * 0.2, 0.042, (k % 2) * 0.01 - 0.005, k % 2 ? COCO : P0.tapa, 0.6);
-}
-
 /** Hommes qui portent sur l'épaule une perche et deux calebasses d'eau */
 function carrier(F: Fr, u: number, w: number, ry: number, c: number) {
   F.fig(u, w, c, ry, false, 'run');
@@ -245,30 +196,6 @@ function gong(F: Fr, u: number, w: number, ry: number, h = 0.62) {
   G.add(new THREE.BoxGeometry(0.008, 0.12, 0.008).translate(0, 0.06, 0), 0.16, 0, 0.03, P0.post, 0, false, -0.4);
 }
 
-/** Coffre de voyage cerclé de fer, son couvercle */
-function chest(F: Fr, u: number, w: number, ry: number, c = 0x6a4a30) {
-  const G = F.sub(u, 0, w, ry);
-  G.box(0.1, 0.05, 0.06, 0, 0, 0, c);
-  G.add(new THREE.CylinderGeometry(0.03, 0.03, 0.1, 6, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, 0.6, 1), 0, 0.05, 0, dark(c, 0.85));
-  for (const x of [-0.035, 0.035]) G.box(0.008, 0.07, 0.064, x, 0, 0, P2.lashBlack);
-}
-
-/** Paquets de vivres pour la traversée : feuilles de bananier liées (fruit à pain séché), calebasses, noix */
-function provisions(F: Fr, u: number, w: number, seed: number, n = 6) {
-  for (let k = 0; k < n; k++) {
-    const h = (q: number) => hash2(k, q, seed), x = u + (h(1) - 0.5) * 0.14, z = w + (h(2) - 0.5) * 0.12;
-    if (k % 3 === 0) { F.sphere(0.02, x, 0.018, z, 0xb8904a, 1.05); F.cyl(0.005, 0.006, 0.016, 4, x, 0.036, z, 0x8a6a34); }
-    else if (k % 3 === 1) { F.box(0.05, 0.03, 0.04, x, 0, z, 0x6f9a48, h(3) * 3); F.box(0.052, 0.004, 0.006, x, 0.016, z, P0.sennit, h(3) * 3); }
-    else F.sphere(0.02, x, 0.016, z, COCO);
-  }
-}
-
-/** Panier de jeunes plants (taro, fruit à pain, cordylines) qu'on emporte pour planter sur l'île nouvelle */
-function plants(F: Fr, u: number, w: number, s = 1) {
-  F.cyl(0.035 * s, 0.026 * s, 0.04 * s, 7, u, 0, w, P1.mat);
-  for (let k = 0; k < 4; k++) { const a = k * 1.57; F.add(new THREE.ConeGeometry(0.018 * s, 0.05 * s, 4).rotateX(0.4), u + Math.cos(a) * 0.012, 0.05 * s, w + Math.sin(a) * 0.012, k % 2 ? TARO : 0x6fae4e, a); }
-}
-
 /** Un garde debout, sa lance plantée à côté de lui */
 function guard(F: Fr, u: number, w: number, ry: number, c: number, h = 0.32, up = 0) {
   F.fig(u, w, c, ry, false, 'idle', up);
@@ -296,175 +223,6 @@ function judgeSeat(F: Fr, u: number, w: number, ry = 0) {
 }
 
 // ---------- L'enclos des bêtes ----------
-
-function pen0(F: Fr) {
-  const seed = 5000;
-  sand(F, seed, 8, 0.85);
-  // l'enclos de branchages : pieux plantés en ovale, branches tressées entre eux, une ouverture devant fermée d'une barre
-  const cx = -0.12, cz = -0.12, rx = 0.66, rz = 0.52, n = 30;
-  F.add(new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2).scale(rx - 0.03, 1, rz - 0.03), cx, 0.004, cz, dark(P0.sand, 0.78));
-  const at = (i: number): [number, number] => { const a = (i / n) * Math.PI * 2; return [cx + Math.cos(a) * rx, cz + Math.sin(a) * rz]; };
-  for (let i = 0; i < n; i++) {
-    const [x, z] = at(i), [x2, z2] = at(i + 1), gate = i >= 6 && i <= 8;
-    F.cyl(0.008, 0.01, 0.16 + hash2(i, 1, seed) * 0.05, 4, x, 0, z, i % 2 ? P0.postD : P0.post);
-    if (gate) continue;
-    const len = Math.hypot(x2 - x, z2 - z), r = Math.atan2(-(z2 - z), x2 - x);
-    for (const y of [0.06, 0.13]) F.add(new THREE.BoxGeometry(len + 0.02, 0.014, 0.01), (x + x2) / 2, y + hash2(i, y * 100, seed) * 0.012, (z + z2) / 2, [P0.bamboo, P0.thatchD, P0.post][(i + Math.round(y * 50)) % 3], r, false, (hash2(i, 3, seed) - 0.5) * 0.12);
-  }
-  { const [x, z] = at(7); F.rod(0.006, 0.22, x, 0.09, z, P0.post, 0.5); }
-  // la mare de boue où se vautrent les cochons, l'auge creusée dans un tronc, la truie et ses porcelets, le verrat noir
-  F.add(new THREE.CircleGeometry(0.16, 9).rotateX(-Math.PI / 2).scale(1.4, 1, 1), -0.32, 0.007, -0.22, MUD);
-  F.add(new THREE.CircleGeometry(0.08, 7).rotateX(-Math.PI / 2).scale(1.3, 1, 1), -0.3, 0.009, -0.22, 0x6a7468);
-  pig(F, -0.36, -0.2, 0.5, 0x3a2e2a);
-  pig(F, -0.06, 0.06, 2.6, 0x8a5a3a);
-  pig(F, 0.24, -0.14, -0.6, 0x5a3e34);
-  for (let k = 0; k < 4; k++) piglet(F, 0.0 + k * 0.05, 0.16 + (k % 2) * 0.03, 2.6 + k * 0.3, k % 2 ? 0x8a5a3a : 0x5a3a2e);
-  trough(F, 0.26, 0.12, 0.3);
-  // l'abri des bêtes au fond, en appentis de palmes ; la litière de feuilles sèches
-  leanTo(F, -0.14, -0.54, 0, 0.56, 0.24, 0.26);
-  F.box(0.5, 0.008, 0.2, -0.14, 0.004, -0.54, 0xb8a060);
-  pig(F, -0.26, -0.52, 0.2, 0x3a2e2a);
-  // l'arbre mort où dorment les poules, haut et fourchu, l'échelle de branches ; les poules en bas qui grattent
-  const T = F.sub(0.72, 0, -0.62);
-  T.cyl(0.022, 0.034, 0.62, 5, 0, 0, 0, 0x8a7a66);
-  for (const [a, y, l] of [[0.4, 0.3, 0.26], [2.4, 0.42, 0.22], [4.2, 0.54, 0.2], [1.4, 0.6, 0.16]] as [number, number, number][]) {
-    pole(T, [0, y, 0], [Math.cos(a) * l, y + l * 0.7, Math.sin(a) * l], 0.008, 0x8a7a66);
-    hen(T, Math.cos(a) * l * 0.6, Math.sin(a) * l * 0.6, a, k3(a)) ;
-  }
-  T.add(new THREE.BoxGeometry(0.02, 0.4, 0.01).translate(0, 0.2, 0), 0.08, 0, 0.06, P0.post, 0, false, 0.35);
-  for (const [x, z, r] of [[0.5, -0.38, 0.4], [0.62, -0.3, 2.2]] as [number, number, number][]) hen(F, x, z, r, r > 1 ? 0xe8e0d0 : 0xa8643a);
-  // devant : la femme qui apporte un panier de noix, l'homme qui fend les cocos à l'herminette, l'enfant qui court après
-  // un porcelet échappé, le chien
-  F.fig(0.2, 0.62, cloth(0, 1), Math.PI, false, 'run');
-  F.fig(0.58, 0.46, cloth(0, 2), -2.4, true);
-  F.box(0.12, 0.04, 0.06, 0.52, 0, 0.4, P0.post);
-  cocos(F, 0.66, 0.34, 5);
-  kid(F, -0.5, 0.62, cloth(0, 3), 0.8, 'run');
-  piglet(F, -0.4, 0.7, 0.6, 0x5a3a2e);
-  dog(F, -0.66, 0.4, 1.2, 0xc8a070);
-  // les bananiers et les taros qui nourrissent l'enclos, le four de terre, le feu, les palmiers
-  for (const [x, z, h] of [[-0.86, -0.36, 0.4], [-0.84, 0.0, 0.34]] as [number, number, number][]) banana(F, x, z, h, x * 7);
-  taroPatch(F, 0.62, 0.84, 0.44, 0.16, seed);
-  umu(F, -0.78, 0.82);
-  F.palm(0.9, 0.1, 0.72);
-  F.palm(-0.62, -0.88, 0.66);
-  F.palm(0.36, -0.9, 0.6);
-  // le panier de nourriture pendu au poteau, hors d'atteinte des cochons ; les calebasses ; l'étoffe qui sèche
-  F.cyl(0.008, 0.01, 0.32, 4, 0.5, 0, 0.12, P0.postD);
-  F.rod(0.005, 0.1, 0.54, 0.31, 0.12, P0.postD);
-  F.cyl(0.03, 0.022, 0.05, 6, 0.58, 0.24, 0.12, P1.mat);
-  ipu(F, -0.3, 0.84, 3, seed);
-  tapaFrame(F, -0.86, 0.5, 0.6);
-  bush(F, 0.88, 0.56, 1, 0xf4f0e8);
-}
-
-function k3(a: number) { return [0xa8643a, 0xe8e0d0, 0x5a3a2a][Math.abs(Math.round(a * 3)) % 3]; }
-
-function pen1(F: Fr) {
-  const seed = 5010;
-  sand(F, seed, 7, 0.86);
-  // deux enclos ronds de pierres sèches, comme on les bâtissait sur les îles : murets de basalte en deux assises, l'entrée
-  // fermée de barres de bois, la boue dedans
-  const pens: [number, number, number][] = [[-0.42, -0.36, 0.38], [0.36, -0.42, 0.32]];
-  pens.forEach(([cx, cz, r], p) => {
-    F.add(new THREE.CircleGeometry(r - 0.02, 14).rotateX(-Math.PI / 2), cx, 0.005, cz, dark(P0.sand, 0.72));
-    F.add(new THREE.CircleGeometry(r * 0.4, 8).rotateX(-Math.PI / 2).scale(1.3, 1, 1), cx - 0.05, 0.008, cz + 0.02, MUD);
-    const n = Math.round(r * 46);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      if (Math.abs(a - Math.PI / 2) < 0.28) continue;
-      const h = hash2(i, p, seed);
-      F.box(0.07, 0.06, 0.06, cx + Math.cos(a) * r, 0, cz + Math.sin(a) * r, h > 0.5 ? P0.basalt : dark(P0.basalt, 0.85), -a);
-      F.box(0.064, 0.05, 0.054, cx + Math.cos(a + 0.06) * r, 0.06, cz + Math.sin(a + 0.06) * r, h > 0.3 ? P0.basaltL : P0.basalt, -a + 0.2);
-    }
-    for (const y of [0.04, 0.09]) F.rod(0.006, 0.18, cx, y, cz + r, P0.post);
-    for (const s of [-1, 1]) F.cyl(0.012, 0.014, 0.14, 5, cx + s * 0.1, 0, cz + r, P1.carved);
-    // l'auge de pierre creuse
-    F.box(0.14, 0.04, 0.07, cx + r * 0.35, 0, cz - r * 0.35, P0.basaltL);
-    F.box(0.11, 0.004, 0.045, cx + r * 0.35, 0.04, cz - r * 0.35, 0x8a7a4a);
-  });
-  pig(F, -0.5, -0.4, 0.4, 0x3a2e2a); pig(F, -0.32, -0.26, 2.2, 0x8a5a3a); pig(F, -0.48, -0.56, -1.2, 0x5a3e34);
-  for (let k = 0; k < 3; k++) piglet(F, -0.28 + k * 0.04, -0.46 - (k % 2) * 0.03, 1.4 + k * 0.4, 0x6a4a3a);
-  pig(F, 0.3, -0.4, 1.0, 0x5a3e34); pig(F, 0.46, -0.48, -2.4, 0x3a2e2a);
-  // le poulailler sur ses hauts pieux, hors d'atteinte des chiens : plancher, cage de bambou tressé, petit toit de palmes
-  // arrondi, la perche à encoches où montent les poules
-  const H = F.sub(0.66, 0, 0.1);
-  for (const [a, b] of [[-0.07, -0.06], [0.07, -0.06], [-0.07, 0.06], [0.07, 0.06]] as [number, number][]) H.cyl(0.009, 0.011, 0.3, 4, a, 0, b, P0.postD);
-  H.box(0.2, 0.014, 0.16, 0, 0.3, 0, P0.post);
-  for (let k = 0; k < 7; k++) { H.box(0.006, 0.1, 0.006, -0.08 + k * 0.027, 0.314, 0.07, P0.bamboo); H.box(0.006, 0.1, 0.006, -0.08 + k * 0.027, 0.314, -0.07, P0.bamboo); }
-  for (const s of [-1, 1]) H.box(0.006, 0.1, 0.14, s * 0.088, 0.314, 0, P0.bamboo);
-  fareRoof(H, 0, 0.414, 0, 0.06, 0.13, 0.14, { segs: 3, fringe: false });
-  H.add(new THREE.BoxGeometry(0.018, 0.36, 0.01).translate(0, 0.18, 0), 0.02, 0, 0.13, P0.post, 0, false, 0.25);
-  hen(H, 0.03, 0.0, 0.4, 0xe8e0d0);
-  for (const [x, z, r, c] of [[0.5, 0.26, 0.4, 0xa8643a], [0.62, 0.32, 2.4, 0xe8e0d0], [0.82, 0.28, -1.0, 0x5a3a2a]] as [number, number, number, number][]) hen(F, x, z, r, c);
-  // le poteau sculpté de l'entrée du domaine, le muret bas de basalte qui ferme le fond, la planche où l'on pile le taro
-  // pour les bêtes, la gardienne qui pile, le porcher à son bâton
-  carvedPost(F, -0.06, 0.2, 0.52, 0.02);
-  for (let i = 0; i < 16; i++) F.box(0.11, 0.05 + hash2(i, 5, seed) * 0.03, 0.07, -0.92 + i * 0.12, 0, -0.92, i % 3 ? P0.basalt : P0.basaltL, (hash2(i, 6, seed) - 0.5) * 0.2);
-  F.box(0.18, 0.016, 0.08, -0.36, 0, 0.18, P0.post);
-  F.sphere(0.024, -0.33, 0.026, 0.18, 0x9a8a7a, 0.5);
-  F.cyl(0.01, 0.02, 0.05, 6, -0.4, 0.016, 0.18, P0.basalt);
-  F.fig(-0.36, 0.28, cloth(1, 1), Math.PI, true);
-  F.fig(0.06, -0.04, cloth(1, 2), -0.4);
-  F.add(new THREE.BoxGeometry(0.006, 0.3, 0.006).translate(0, 0.15, 0), 0.1, 0, -0.04, P0.post, 0, false, 0.2);
-  // la fosse où fermente le fruit à pain, couverte de feuilles et de pierres ; les taros ; les arbres à pain
-  F.sphere(0.12, -0.62, 0.0, 0.26, 0x5f8a3e, 0.35);
-  for (let k = 0; k < 6; k++) { const a = k * 1.05; F.sphere(0.024, -0.62 + Math.cos(a) * 0.1, 0.02, 0.26 + Math.sin(a) * 0.08, k % 2 ? P0.basalt : P0.basaltL, 0.7); }
-  taroPatch(F, 0.0, 0.8, 0.42, 0.14, seed);
-  F.box(0.5, 0.02, 0.03, 0.0, 0, 0.7, P0.basaltL);
-  breadfruit(F, -0.84, 0.66, 0.46, 1);
-  F.palm(-0.88, -0.1, 0.7);
-  F.palm(0.9, 0.84, 0.6);
-  // la vie : les enfants qui donnent les épluchures, le chien couché, les calebasses, l'étoffe qui sèche
-  kid(F, 0.2, 0.28, cloth(1, 3), -0.4, 'cheer');
-  kid(F, 0.36, 0.42, cloth(1, 4), 2.0, 'run');
-  dog(F, -0.18, 0.46, 0.6, 0x8a6a4a, true);
-  dog(F, 0.62, 0.58, -2.0, 0xc8a070);
-  ipu(F, -0.86, 0.32, 3, seed);
-  rolledMats(F, -0.12, 0.44, 0.4, 3);
-  bush(F, -0.18, 0.88, 1, 0xd8484a);
-  bush(F, 0.4, 0.9, 0.9, 0xf4f0e8);
-}
-
-function pen2(F: Fr) {
-  const seed = 5020, th = 0.08;
-  sand(F, seed, 6, 0.86);
-  // la terrasse basse du fond, la palissade du pā qui ferme le parc des cochons
-  terrace(F, 0, -0.5, 1.84, 0.86, th, seed, false);
-  palisade(F, [[-0.95, -0.3], [-0.95, -0.95], [0.95, -0.95], [0.95, -0.3]], 0.24, 0.12, 5);
-  const T = F.sub(0, th, 0);
-  // le parc : sa clôture de pieux liés, la boue, la truie, le verrat, les porcelets, l'auge
-  palisade(T, [[-0.8, -0.12], [-0.1, -0.12], [-0.1, -0.86]], 0.12, 0.14, 4);
-  T.add(new THREE.CircleGeometry(0.2, 9).rotateX(-Math.PI / 2).scale(1.5, 1, 1), -0.5, 0.009, -0.44, MUD);
-  pig(T, -0.6, -0.4, 0.6, 0x3a2e2a); pig(T, -0.32, -0.6, 2.2, 0x8a5a3a); pig(T, -0.48, -0.22, -0.6, 0x5a3e34);
-  for (let k = 0; k < 4; k++) piglet(T, -0.24 + k * 0.04, -0.34 - (k % 2) * 0.03, 1.4 + k * 0.4, 0x6a4a3a);
-  trough(T, -0.3, -0.16, 0.0, 0.3);
-  // les deux fosses à kūmara, où l'on garde la récolte et les bêtes ne vont pas : leurs toits à pignon posés à même la
-  // terre, planches de rive rouges, la porte basse devant
-  whare(T, 0.36, -0.6, { wd: 0.4, d: 0.44, h: 0.03, roof: PA.reedD, eyes: false });
-  // le pātaka sur son poteau, les réserves de la maison
-  pataka(F, 0.78, 0.0, -0.5, 1.1);
-  // la cour des poules sous l'arbre, leur clôture de roseaux, le perchoir
-  for (let i = 0; i < 12; i++) F.box(0.006, 0.07, 0.006, -0.82 + i * 0.05, 0, 0.18, P2.palisade);
-  F.rod(0.004, 0.56, -0.55, 0.06, 0.18, P0.sennit);
-  for (const [x, z, r, c] of [[-0.7, 0.3, 0.4, 0xa8643a], [-0.56, 0.4, 2.4, 0xe8e0d0], [-0.42, 0.3, -1.0, 0x5a3a2a]] as [number, number, number, number][]) hen(F, x, z, r, c);
-  F.cyl(0.006, 0.007, 0.16, 4, -0.82, 0, 0.42, P0.postD); F.rod(0.004, 0.14, -0.76, 0.15, 0.42, P0.postD);
-  // les buttes de kūmara devant, celui qui les bine, la porteuse de paniers, le chien, les enfants
-  kumara(F, 0.24, 0.62, 4, 2, seed);
-  F.fig(0.0, 0.76, cloth(2, 2), 0.4, false, 'cheer');
-  F.fig(0.56, 0.32, cloth(2, 1), -2.6, false, 'run');
-  F.fig(-0.06, 0.16, cloth(2, 4), Math.PI * 0.85, false, 'idle', th);
-  kid(F, -0.2, 0.36, cloth(2, 3), -0.6, 'run');
-  piglet(F, -0.12, 0.44, 0.4, 0x5a3a2e);
-  dog(F, 0.36, 0.2, 0.8, 0x8a6a4a, true);
-  // le grand poteau sculpté de l'entrée, les arbres, le four qui fume
-  carvedPost(F, -0.02, 0.0, 0.6, 0.024);
-  for (const s of [-1, 1]) F.add(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 5).rotateZ(Math.PI / 2), s * 0.2, th * 0.5, -0.04, P0.postD);
-  umu(F, 0.86, 0.5);
-  F.palm(-0.9, 0.86, 0.74);
-  F.palm(0.9, 0.9, 0.62);
-  ipu(F, 0.78, 0.24, 3, seed);
-}
 
 // ---------- La maison du chef ----------
 
@@ -939,139 +697,6 @@ function police2(F: Fr) {
 
 // ---------- La maison des explorateurs ----------
 
-function explorers2(F: Fr) {
-  const seed = 5800, th = 0.08;
-  sand(F, seed, 6, 0.86);
-  // le lieu du départ : la terrasse du fond et sa palissade, la longue maison ouverte où s'entassent les vivres de la
-  // traversée, les hauts perchoirs des frégates qui portent les messages, la grande pirogue double qu'on charge
-  terrace(F, -0.1, -0.6, 1.66, 0.7, th, seed, true);
-  palisade(F, [[-0.95, -0.5], [-0.95, -0.95], [0.75, -0.95]], 0.24, 0.13, 5);
-  const B = F.sub(0, th, 0);
-  whare(B, -0.36, -0.62, { wd: 0.4, d: 0.86, h: 0.22, open: true, ry: Math.PI / 2, roof: PA.reedD });
-  provisions(B, -0.6, -0.62, seed, 7);
-  provisions(B, -0.26, -0.64, seed + 1, 6);
-  for (let k = 0; k < 3; k++) plants(B, -0.08 + (k % 2) * 0.06, -0.54 - k * 0.06, 1);
-  chest(B, -0.06, -0.78, 0.2);
-  B.fig(-0.44, -0.5, cloth(2, 2), 0.3, true);
-  // l'ancien navigateur qui dit la route, son bâton levé vers le large ; ceux qui l'écoutent
-  B.fig(0.3, -0.42, cloth(2, 1), 0.6, false, 'cheer');
-  B.cyl(0.005, 0.005, 0.32, 3, 0.36, 0, -0.42, P1.carvedD);
-  for (const [x, z, r] of [[0.18, -0.26, 2.8], [0.4, -0.24, -2.6]] as [number, number, number][]) B.fig(x, z, cloth(2, x * 10), r, true);
-  voyageMast(F, 0.86, -0.36, 1.06);
-  birdPerch(B, 0.5, -0.72, 0.3, seed);
-  // la grande pirogue double qu'on charge sur ses rouleaux de bois : la voile dressée, les plants dans l'abri, le cochon
-  // qu'on hisse, ceux qui portent les paniers
-  for (let k = 0; k < 4; k++) F.add(new THREE.CylinderGeometry(0.014, 0.014, 0.32, 5).rotateX(Math.PI / 2), 0.0 + k * 0.16, 0.014, 0.52, P0.postD, 0.25);
-  paCanoe(F.sub(0, 0.03, 0), 0.22, 0.52, 0.25, 0.76);
-  plants(F.sub(0, 0.09, 0), 0.32, 0.46, 0.8);
-  plants(F.sub(0, 0.09, 0), 0.12, 0.58, 0.8);
-  pig(F.sub(0, 0.09, 0), 0.38, 0.6, 0.4, 0x3a2e2a);
-  for (const [x, z, r, k] of [[-0.22, 0.32, 2.2, 1], [0.58, 0.22, -2.2, 4]] as [number, number, number, number][]) { F.fig(x, z, cloth(2, k), r, false, 'run'); F.sphere(0.022, x, 0.2, z, 0x6f9a48); }
-  F.fig(0.66, 0.66, cloth(2, 2), -1.6, false, 'cheer');
-  // le chemin vers la plage, les coffres et les calebasses qui attendent, les poules en cage, les palmiers
-  chest(F, -0.62, 0.38, 0.6);
-  const C = F.sub(-0.74, 0, 0.62);
-  C.box(0.12, 0.08, 0.08, 0, 0, 0, P0.bamboo);
-  for (let k = 0; k < 5; k++) C.box(0.004, 0.08, 0.084, -0.05 + k * 0.025, 0, 0, P0.postD);
-  hen(C, 0, 0, 0.4, 0xa8643a);
-  carvedPost(F, 0.08, -0.16, 0.46, 0.022);
-  dog(F, -0.3, 0.86, 1.2, 0xc8a070);
-  F.palm(0.92, 0.9, 0.74); F.palm(-0.92, 0.9, 0.66);
-}
-
-function explorers3(F: Fr, v: number) {
-  const seed = 5810, roof = [P3.paintBlue, P3.paintGreen, P3.paintRust][v % 3];
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, P1.coralD);
-  // la compagnie : un long corps de chaux sous son toit de tôle arrondi, et sa tour carrée de la salle des cartes,
-  // couronnée d'une lanterne vitrée où l'on lit le temps et le ciel (pas une maison : un bureau et sa tour)
-  const G = F.sub(0.14, 0.012, -0.52);
-  G.box(0.94, 0.3, 0.4, 0, 0, 0, P3.lime);
-  G.box(0.96, 0.03, 0.42, 0, 0, 0, P3.limeD);
-  tapa(G, 0, 0.26, 0.203, 0.9, 0.026);
-  ironRoof(G.sub(0, 0.3, 0), 0.6, 0.3, 0.26, roof);
-  for (const x of [-0.32, -0.16, 0.16, 0.32]) {
-    G.box(0.07, 0.14, 0.01, x, 0.07, 0.201, P3.win, 0, true);
-    for (const t of [-1, 1]) G.box(0.03, 0.14, 0.006, x + t * 0.052, 0.07, 0.205, P3.paintGreen);
-  }
-  G.box(0.14, 0.22, 0.012, 0, 0, 0.202, P1.carvedD);
-  // le porche à poteaux sculptés et sa marquise, l'enseigne de la boussole
-  G.box(0.36, 0.014, 0.14, 0, 0, 0.27, P0.post);
-  for (const s of [-1, 1]) carvedPost(G, s * 0.16, 0.33, 0.24, 0.01, false);
-  G.add(new THREE.BoxGeometry(0.4, 0.01, 0.16).translate(0, 0, 0.08), 0, 0.25, 0.2, roof, 0, false, 0, 0.2);
-  G.add(new THREE.CylinderGeometry(0.05, 0.05, 0.008, 12).rotateX(Math.PI / 2), 0, 0.33, 0.206, P0.tapa);
-  for (let k = 0; k < 4; k++) G.box(0.006, 0.08, 0.004, 0, 0.33, 0.212, k % 2 ? P2.lashBlack : P2.lashRed, 0, false, (k * Math.PI) / 4);
-  // la tour carrée, ses fenêtres, son balcon, la lanterne octogonale vitrée, la girouette et l'anémomètre
-  const T = F.sub(-0.52, 0.012, -0.5);
-  T.box(0.28, 0.82, 0.28, 0, 0, 0, P3.lime);
-  for (const y of [0.3, 0.58]) T.box(0.3, 0.02, 0.3, 0, y, 0, P3.limeD);
-  for (const y of [0.12, 0.38, 0.62]) for (const [a, b, r] of [[0, 0.141, 0], [0.141, 0, Math.PI / 2]] as [number, number, number][]) T.box(0.06, 0.12, 0.008, a, y, b, P3.win, r, true);
-  tapa(T, 0, 0.78, 0.142, 0.26, 0.026);
-  T.box(0.36, 0.016, 0.36, 0, 0.82, 0, P0.post);
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; T.box(0.008, 0.06, 0.008, Math.cos(a) * 0.17, 0.836, Math.sin(a) * 0.17, P2.lashBlack); }
-  T.add(new THREE.TorusGeometry(0.17, 0.005, 3, 8).rotateX(Math.PI / 2), 0, 0.89, 0, P2.lashBlack);
-  T.cyl(0.11, 0.11, 0.16, 8, 0, 0.836, 0, P3.win, true);
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + Math.PI / 8; T.box(0.01, 0.16, 0.01, Math.cos(a) * 0.112, 0.836, Math.sin(a) * 0.112, P3.lime); }
-  T.add(new THREE.ConeGeometry(0.14, 0.12, 8), 0, 1.056, 0, roof, Math.PI / 8);
-  T.cyl(0.004, 0.004, 0.2, 3, 0, 1.11, 0, P2.lashBlack);
-  T.box(0.08, 0.004, 0.004, 0, 1.28, 0, P2.lashBlack, 0.4);
-  T.add(new THREE.ConeGeometry(0.012, 0.04, 3).rotateZ(-Math.PI / 2), 0.05, 1.27, 0, P2.lashBlack, 0.4);
-  for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2; T.rod(0.002, 0.05, Math.cos(a) * 0.025, 1.22, Math.sin(a) * 0.025, P2.lashBlack, -a); T.sphere(0.008, Math.cos(a) * 0.05, 1.22, Math.sin(a) * 0.05, P3.iron); }
-  // la lunette sur le balcon et celui qui observe
-  T.add(new THREE.CylinderGeometry(0.008, 0.012, 0.12, 5).rotateZ(1.1), 0.12, 0.9, 0.12, P3.iron);
-  T.fig(0.12, 0.08, cloth(3, 2), 0.8, false, 'idle', 0.836);
-  // le mât de signaux : la vergue, la drisse et ses pavillons, le drapeau de l'île au sommet
-  const M = F.sub(0.8, 0, 0.06);
-  M.cyl(0.01, 0.016, 1.24, 5, 0, 0, 0, P3.lime);
-  M.rod(0.006, 0.36, 0, 0.92, 0, P2.lashBlack);
-  flag(M, 0, 0, 1.24, P3.lime);
-  const cols = [0xd8484a, P3.lime, P3.paintBlue, 0xe0b04a, P2.lashBlack, 0xd8484a];
-  for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { const t = (k + 0.5) / 6; M.box(0.004, 0.04, 0.04, s * 0.18 * (1 - t) + s * 0.02, 0.9 - t * 0.8, s * t * 0.05, cols[(k + (s > 0 ? 2 : 0)) % cols.length]); }
-  for (const s of [-1, 1]) pole(M, [s * 0.18, 0.92, 0], [s * 0.02, 0.0, s * 0.06], 0.002, P0.sennit);
-  // la cour : la rose des vents incrustée dans le dallage, les malles et les caisses qu'on charge, le grand globe céleste
-  // sur son pied, la charrette des bagages, la pirogue de la dernière expédition sur ses tréteaux
-  const R = F.sub(-0.08, 0.012, 0.34);
-  R.add(new THREE.CircleGeometry(0.24, 16).rotateX(-Math.PI / 2), 0, 0.002, 0, P1.coral);
-  R.add(new THREE.RingGeometry(0.2, 0.23, 16).rotateX(-Math.PI / 2), 0, 0.004, 0, P1.carvedD);
-  for (let k = 0; k < 8; k++) R.add(new THREE.CircleGeometry(0.05, 3).rotateX(-Math.PI / 2).scale(0.5, 1, k % 2 ? 2.2 : 3.6).translate(0, 0, k % 2 ? 0.08 : 0.12), 0, 0.005 + k * 0.0002, 0, k % 2 ? P0.tapaBrown : P2.lashBlack, (k * Math.PI) / 4);
-  for (const [x, z, r, c] of [[0.36, 0.0, 0.3, 0x6a4a30], [0.46, 0.08, -0.4, 0x8a5a3a], [0.4, 0.14, 1.2, P3.paintBlue]] as [number, number, number, number][]) chest(F, x, z, r, c);
-  for (let i = 0; i < 5; i++) F.box(0.1, 0.08, 0.08, -0.72 + (i % 3) * 0.11, Math.floor(i / 3) * 0.08, 0.06, P0.post, hash2(i, 2, seed) * 0.3);
-  F.cyl(0.012, 0.03, 0.14, 6, 0.42, 0.012, 0.52, P1.carvedD);
-  F.sphere(0.08, 0.42, 0.24, 0.52, P1.nightBlue);
-  F.add(new THREE.TorusGeometry(0.09, 0.006, 3, 14), 0.42, 0.24, 0.52, OIL, 0.5);
-  for (let k = 0; k < 5; k++) F.sphere(0.008, 0.42 + Math.cos(k * 1.3) * 0.07, 0.24 + Math.sin(k * 2.1) * 0.05, 0.52 + 0.04, P5.neon2);
-  canoeOnTrestles(F, -0.5, 0.72, 0.1, 0.44, P1.carved);
-  const C = F.sub(0.7, 0, 0.7, -0.4);
-  C.box(0.2, 0.05, 0.13, 0, 0.06, 0, P0.post);
-  for (const s of [-1, 1]) C.add(new THREE.CylinderGeometry(0.055, 0.055, 0.012, 8).rotateX(Math.PI / 2), 0, 0.055, s * 0.075, P0.postD);
-  C.rod(0.005, 0.18, 0.17, 0.08, 0.045, P0.post); C.rod(0.005, 0.18, 0.17, 0.08, -0.045, P0.post);
-  chest(C, -0.03, 0, 0.1); C.box(0.07, 0.05, 0.06, 0.06, 0.11, 0, 0x8a5a3a);
-  // les explorateurs qui partent et ceux qui reviennent, en chemises du Pacifique ; le réverbère, les palmiers, le banc
-  for (const [x, z, r, k, p] of [[0.2, 0.3, 2.8, 1, 'idle'], [0.3, 0.42, -2.4, 3, 'cheer'], [-0.2, 0.62, 0.4, 2, 'run'], [0.6, 0.4, -1.2, 4, 'idle']] as [number, number, number, number, 'idle' | 'cheer' | 'run'][]) F.fig(x, z, cloth(3, k), r, false, p);
-  F.fig(0.14, -0.12, P3.lime, Math.PI * 0.1, false, 'idle', 0.012);
-  gasLamp(F, -0.36, 0.3); gasLamp(F, 0.24, 0.86);
-  seat(F, -0.2, 0.92, Math.PI, P3.paintGreen);
-  for (const [x, z, h] of [[-0.92, -0.9, 0.8], [0.92, -0.9, 0.72], [-0.92, 0.4, 0.7], [0.92, 0.84, 0.62]] as [number, number, number][]) F.palm(x, z, h);
-  bike(F, -0.84, 0.86, roof, 0.4);
-  dog(F, 0.0, 0.62, -0.6, 0xc8a070, true);
-  bush(F, 0.6, -0.12, 1, 0xf4f0e8); bush(F, -0.3, -0.12, 1);
-  // (seconde passe) la véranda le long de la compagnie, ses poteaux sculptés ; la table où l'on étudie la carte des îles ;
-  // l'abri à lattes des instruments du temps
-  G.box(0.94, 0.012, 0.12, 0, 0, 0.27, P0.post);
-  for (const x of [-0.44, -0.28, 0.28, 0.44]) carvedPost(G, x, 0.32, 0.25, 0.009, false);
-  G.add(new THREE.BoxGeometry(0.96, 0.01, 0.14).translate(0, 0, 0.07), 0, 0.25, 0.2, roof, 0, false, 0, 0.2);
-  const D = F.sub(-0.1, 0.012, -0.02);
-  D.box(0.22, 0.012, 0.12, 0, 0.07, 0, P0.post);
-  for (const s of [-1, 1]) D.box(0.012, 0.07, 0.1, s * 0.09, 0, 0, P0.postD);
-  D.box(0.18, 0.002, 0.1, 0, 0.082, 0, P0.tapa);
-  for (let k = 0; k < 5; k++) D.box(0.014, 0.003, 0.01, -0.06 + k * 0.03, 0.084, (k % 2) * 0.03 - 0.015, P1.nightBlue);
-  D.fig(-0.16, 0.0, cloth(3, 1), -Math.PI / 2, true); D.fig(0.16, 0.0, cloth(3, 4), Math.PI / 2, true);
-  const S = F.sub(0.62, 0.012, -0.12);
-  for (const [a, b] of [[-0.03, -0.03], [0.03, -0.03], [-0.03, 0.03], [0.03, 0.03]] as [number, number][]) S.box(0.008, 0.14, 0.008, a, 0, b, P3.lime);
-  S.box(0.09, 0.08, 0.09, 0, 0.14, 0, P3.lime);
-  for (let k = 0; k < 3; k++) S.box(0.092, 0.004, 0.004, 0, 0.155 + k * 0.022, 0.046, P3.limeD);
-  S.box(0.1, 0.012, 0.1, 0, 0.22, 0, P3.limeD);
-}
-
 // ---------- Le lieu du conseil ----------
 
 function senate1(F: Fr) {
@@ -1266,10 +891,6 @@ function senate4(F: Fr) {
 export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: number): boolean {
   if (size < 2) return false;
   switch (kind) {
-    case 'pen':
-      if (age > 2) return false;
-      [pen0, pen1, pen2][age](F);
-      return true;
     case 'manor':
       if (age < 2 || age > 4) return false;
       [manor2, (G: Fr) => manor3(G, o.v), manor4][age - 2](F);
@@ -1281,10 +902,6 @@ export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: numbe
     case 'police':
       if (age < 1 || age > 2) return false;
       if (age === 1) police1(F); else police2(F);
-      return true;
-    case 'explorers':
-      if (age < 2 || age > 3) return false;
-      if (age === 2) explorers2(F); else explorers3(F, o.v);
       return true;
     case 'senate':
       if (age === 1) senate1(F);

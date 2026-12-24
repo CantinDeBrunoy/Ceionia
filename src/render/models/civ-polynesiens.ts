@@ -57,7 +57,7 @@ function tintFor(age: number): Map<number, number> {
     });
   }
   // les briques industrielles des remparts, des tours de garde, des casernes et de l'arène (`ramparts.ts`, `defenses.ts`,
-  // `arena.ts`, `frontline.ts`), qui ne sont pas dans `C` : de la chaux de corail chez les Mahina, puis du béton, puis la coque
+  // `arena.ts`), qui ne sont pas dans `C` : de la chaux de corail chez les Mahina, puis du béton, puis la coque
   if (age >= 3) {
     const [w, wd, m] = age === 3 ? [P3.lime, P3.limeD, P1.coralD] : age === 4 ? [P4.concrete, P4.concreteD, P1.coralD] : [P5.shell, P5.shellD, P5.weave];
     for (const c of [0xa8502e, 0xa4553a, 0xa5523a, 0xa04a38]) t.set(c, w);

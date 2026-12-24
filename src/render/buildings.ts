@@ -296,7 +296,8 @@ export class BuildingView implements WorldListener {
   }
 
   private opts(b: Building): ModelOpts {
-    const o: ModelOpts = { v: Math.floor(hash2(b.x, b.z, 7) * 6), L: false, R: false, F: false, small: !!b.small };
+    // six variantes, douze pour la maison de la garnison : ses six façades en deux couleurs
+    const o: ModelOpts = { v: Math.floor(hash2(b.x, b.z, 7) * (b.kind === 'garrisonHouse' ? 12 : 6)), L: false, R: false, F: false, small: !!b.small };
     if (this.bare.has(b.id)) o.bare = true;
     if (b.kind === 'house' || b.kind === 'workshop') o.tier = skylineTier(b.x, b.z);
     // une petite scène sur une maison sur dix, au hasard de la case (stable d'une partie rechargée à l'autre)
