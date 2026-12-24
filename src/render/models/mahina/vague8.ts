@@ -5,7 +5,7 @@ import type { Parts } from '../../parts';
 import { hash2 } from '../../../core/rng';
 import { WALL_E, WALL_N, WALL_S, WALL_W } from '../../hellBase';
 import { discWater, splashWater } from '../../buildingWater';
-import { commonSchool } from '../concession';
+import { commonSchoolModel } from '../../commonschool';
 import { Fr, K, P0, P1, P2, P3, TARO, cloth, cocos, dark, fareRoof, ironRoof, paepae, sand, tapa } from './kit';
 import { PA } from './pa';
 import { gourds, hen, kavaBowl, kid } from './vie';
@@ -482,7 +482,7 @@ export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: numbe
       const z = K.zone?.();
       if (age < 3 || size < 2 || !z) return false;
       K.sink(0.012);
-      commonSchool(F.p, age, z.ally, { ...z.kit, ourSide });
+      commonSchoolModel(F.p, age, z.ally, { ...z.kit, ourSide }, v);
       return true;
     }
   }

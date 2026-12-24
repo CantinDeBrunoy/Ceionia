@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { Parts, type Glow } from '../parts';
 import type { People } from '../../world/archipelago';
-import { TEAM_A, TEAM_FLAG } from '../teamPaint';
-import { Fr, person, tubeW, type ModelKit } from '../frame';
+import { TEAM_FLAG } from '../teamPaint';
+import { Fr, person, type ModelKit } from '../frame';
 import { O, Face, bay, door, mosaic, merlons, mashrabiya, dome, finial, cypress, dark } from './oriental';
 import { A, hipRoof as asianRoof, lantern as asianLantern, rail as asianRail, type RoofO } from './asian';
 import { Fr as MFr, P0, P1, P3, P4, shell, hullRoof, nacreShell } from './mahina/kit';
@@ -228,7 +228,7 @@ export function soldier(p: Parts, kit: ConcessionKit, people: People, age: numbe
 // ---------- Drapeaux ----------
 
 /** Mât et sa pomme ; rend le haut */
-export function mast(p: Parts, x: number, z: number, h: number, col: number, y = 0) {
+function mast(p: Parts, x: number, z: number, h: number, col: number, y = 0) {
   p.cyl(0.006, 0.009, h, 5, x, y, z, col);
   p.sphere(0.011, x, y + h + 0.008, z, O.gold);
   return y + h;
@@ -360,15 +360,6 @@ export function barrel(p: Parts, x: number, z: number, col = 0x8a5a3a, y = 0) {
   p.add(new THREE.CylinderGeometry(0.034, 0.034, 0.008, 7, 1, true), x, y + 0.02, z, 0x3a3a3e);
   p.add(new THREE.CylinderGeometry(0.034, 0.034, 0.008, 7, 1, true), x, y + 0.062, z, 0x3a3a3e);
 }
-/** Sac de toile */
-export function sack(p: Parts, x: number, z: number, col = 0xd8c8a0, y = 0, ry = 0) {
-  p.add(new THREE.IcosahedronGeometry(0.035, 0).scale(1.2, 0.8, 0.9), x, y + 0.028, z, col, ry);
-}
-/** Ballot de marchandises ficelé */
-export function bale(p: Parts, x: number, z: number, col: number, y = 0, ry = 0) {
-  p.box(0.11, 0.07, 0.08, x, y, z, col, ry);
-  p.box(0.008, 0.074, 0.084, x, y, z, 0x6a5038, ry);
-}
 /** Banc */
 export function bench(p: Parts, x: number, z: number, ry: number, col: number) {
   p.box(0.16, 0.014, 0.05, x, 0.045, z, col, ry);
@@ -381,20 +372,11 @@ export function crossSign(f: Face, u: number, y: number, s: number, n = 0.004, l
   f.plane(s * 0.7, s * 0.22, u, y, n + 0.003, RED_CROSS);
   f.plane(s * 0.22, s * 0.7, u, y, n + 0.004, RED_CROSS);
 }
-/** Brancard (et son malade couché, sa couverture) */
-export function stretcher(p: Parts, x: number, z: number, ry: number, y = 0.06, blanket = 0x6a8ac8) {
-  const c = Math.cos(ry), s = Math.sin(ry);
-  for (const u of [-0.03, 0.03]) p.box(0.006, 0.006, 0.3, x + u * c, y, z - u * s, 0x7a5a40, ry);
-  p.box(0.06, 0.004, 0.22, x, y + 0.004, z, 0xe8e2d4, ry);
-  p.box(0.05, 0.022, 0.15, x, y + 0.008, z + 0.02 * c, blanket, ry);
-  p.box(0.03, 0.026, 0.03, x - 0.07 * s, y + 0.008, z - 0.07 * c, 0xe8b894, ry);
-  if (y > 0.03) for (const u of [-0.03, 0.03]) for (const w of [-0.1, 0.1]) p.box(0.008, y, 0.008, x + u * c + w * s, 0, z - u * s + w * c, 0x5a5a60, ry);
-}
 
 // ---------- Toits, ailes ----------
 
 /** Toit à deux pans de nos bâtiments, faîtage le long de x : pignons au mur, deux versants qui débordent, rangs, faîtage */
-export function gableRoof(p: Parts, x: number, y: number, z: number, w: number, d: number, h: number, roof: number, wall: number) {
+function gableRoof(p: Parts, x: number, y: number, z: number, w: number, d: number, h: number, roof: number, wall: number) {
   p.gable(w, h, d, x, y, z, wall);
   const a = Math.atan2(h, d / 2), L = Math.hypot(h, d / 2) + 0.05;
   for (const s of [-1, 1]) {

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { getModel, setModelAlly } from '../src/render/models';
-import { setTale } from '../src/story/tale';
+import { setTale } from '../src/sim/tale';
 import { KINDS, type KindId } from '../src/build/catalog';
 
 /**
