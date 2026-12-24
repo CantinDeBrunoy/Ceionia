@@ -27,15 +27,15 @@ const WHITE = 0xf4f2ee, GLASSES = [0xd84a3e, 0x3a6ad8, 0xf2c23a, 0x4fa860, 0x9a5
 // ---------- Pièces des quatre âges ----------
 
 /** Repère posé en (x, y, z), tourné de `ry`, agrandi de `k` */
-const at = (f: Lean, x: number, y: number, z: number, ry = 0, k = 1): Lean => new Lean(f.p, f.X(x, z), f.Z(x, z), f.ry + ry, f.k * k, f.base + y * f.k);
+export const at = (f: Lean, x: number, y: number, z: number, ry = 0, k = 1): Lean => new Lean(f.p, f.X(x, z), f.Z(x, z), f.ry + ry, f.k * k, f.base + y * f.k);
 /** Incline ce que `draw` ajoute à `q` de `a` radians, autour du point `piv` et de l'axe `axis` (repère du modèle) */
-function tilt(q: Parts, piv: V3, axis: V3, a: number, draw: () => void) {
+export function tilt(q: Parts, piv: V3, axis: V3, a: number, draw: () => void) {
   const nb = q.body.length, ng = q.glow.length; draw();
   const m = new THREE.Matrix4().makeTranslation(...piv).multiply(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(...axis).normalize(), a)).multiply(new THREE.Matrix4().makeTranslation(-piv[0], -piv[1], -piv[2]));
   for (const g of [...q.body.slice(nb), ...q.glow.slice(ng)]) g.applyMatrix4(m);
 }
 /** Carreau plat tourné vers +z, allumé la nuit */
-const pane = (f: Lean, w: number, h: number, x: number, y: number, z: number, c: number) => f.add(new THREE.PlaneGeometry(w, h), x, y + h / 2, z, c, true);
+export const pane = (f: Lean, w: number, h: number, x: number, y: number, z: number, c: number) => f.add(new THREE.PlaneGeometry(w, h), x, y + h / 2, z, c, true);
 /** Vitrail en plein cintre sur une paroi tournée vers +z : l'encadrement de pierre, `n` rangs de carreaux de couleur, le haut rond */
 function lancet(f: Lean, x: number, y: number, z: number, w: number, h: number, trim: number, seed: number, n = 3) {
   f.plate(w + 0.028, h + 0.012, 0.006, x, y - 0.012, z + 0.001, trim); f.add(new THREE.CircleGeometry(w / 2 + 0.014, 6, 0, PI), x, y + h, z + 0.004, trim);
@@ -162,9 +162,9 @@ function gargoyle(f: Lean, x: number, y: number, z: number, ry: number, c: numbe
   for (const s of [-1, 1]) { quad(g.p, g.w(s * 0.005, 0.05, 0.1), g.w(s * 0.017, 0.05, 0.1), g.w(s * 0.022, 0.078, 0.088), g.w(s * 0.016, 0.05, 0.088), c, false, true); quad(g.p, g.w(s * 0.018, 0.038, 0.066), g.w(s * 0.018, 0.038, 0.012), g.w(s * 0.052, 0.082, -0.022), g.w(s * 0.04, 0.094, 0.036), dk(c, 0.84), false, true); }
 }
 /** Pigeon gris tourné vers +x local */
-function pigeon(f: Lean, x: number, y: number, z: number, ry: number, c = 0x8a90a0) { const g = at(f, x, y, z, ry); g.shell('b', 0.034, 0.018, 0.018, 0, 0.004, 0, c); g.shell('b', 0.012, 0.014, 0.012, 0.016, 0.018, 0, dk(c, 0.75)); }
+export function pigeon(f: Lean, x: number, y: number, z: number, ry: number, c = 0x8a90a0) { const g = at(f, x, y, z, ry); g.shell('b', 0.034, 0.018, 0.018, 0, 0.004, 0, c); g.shell('b', 0.012, 0.014, 0.012, 0.016, 0.018, 0, dk(c, 0.75)); }
 /** Cheval attelé ou sellé tourné vers +x local, sans ses faces cachées */
-function pony(g: Lean, coat: number, mane: number) {
+export function pony(g: Lean, coat: number, mane: number) {
   g.shell('', 0.15, 0.065, 0.055, -0.01, 0.07, 0, coat); g.shell('tb', 0.04, 0.095, 0.035, 0.075, 0.112, 0, coat, false, -0.55); g.shell('l', 0.07, 0.028, 0.03, 0.115, 0.15, 0, coat, false, -0.35); g.shell('l', 0.02, 0.022, 0.026, 0.15, 0.135, 0, dk(coat, 0.8), false, -0.35);
   g.shell('b', 0.012, 0.09, 0.012, 0.064, 0.13, 0, mane, false, -0.55); g.shell('bt', 0.014, 0.075, 0.014, -0.09, 0.07, 0, mane, false, -0.35); for (const s of [-1, 1]) { g.shell('b', 0.006, 0.016, 0.006, 0.098, 0.176, s * 0.008, coat); for (const u of [-0.065, 0.045]) { g.shell('tb', 0.016, 0.066, 0.016, u, 0.01, s * 0.018, coat); g.shell('tb', 0.018, 0.012, 0.018, u, 0, s * 0.018, 0x2a2420); } }
 }
@@ -329,7 +329,7 @@ function conch(f: Lean, n: number, q: number, rows: number, inner: number[], out
   for (let i = 0; i < cols; i++) { const a = at2(i, rows, 0.015), b = at2(i + 1, rows, 0.015); f.tube([a[0], a[1] - f.base, a[2]], [b[0], b[1] - f.base, b[2]], 0.02, neon, 'neon', 4); }
 }
 /** Petit robot rond : la coque, la tête à écran, les yeux de lumière, deux bras où l'on veut */
-function bot(f: Lean, x: number, y: number, z: number, ry: number, c: number, eye: number, o: { L?: V3; R?: V3; sit?: boolean } = {}) {
+export function bot(f: Lean, x: number, y: number, z: number, ry: number, c: number, eye: number, o: { L?: V3; R?: V3; sit?: boolean } = {}) {
   const g = at(f, x, y, z, ry); g.ball(0.034, 0, o.sit ? 0.036 : 0.06, 0, c, false, 1, 1.1, 0.9); g.shell('b', 0.05, 0.04, 0.036, 0, o.sit ? 0.08 : 0.105, 0, c); g.plate(0.04, 0.026, 0.003, 0, o.sit ? 0.087 : 0.112, 0.0185, 0x22262e); for (const s of [-1, 1]) { g.plate(0.009, 0.009, 0.003, s * 0.01, o.sit ? 0.096 : 0.121, 0.021, eye, 'neon'); const h = (s < 0 ? o.L : o.R) ?? [s * 0.05, 0.03, 0.01]; g.tube([s * 0.03, o.sit ? 0.055 : 0.08, 0], h, 0.007, dk(c, 0.7), false, 4); }
   if (!o.sit) g.wall(0.022, 0.012, 0.022, 6, 0, 0.012, 0, eye, 'neon');
   return g;
