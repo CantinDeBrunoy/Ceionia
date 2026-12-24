@@ -37,7 +37,7 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 - Deux branches qui suppriment chacune une ancienne fonction voisine de `models.ts` se gênent à la fusion : supprimer les deux, puis les aides que plus personne ne lit (`npx tsc --noEmit` les nomme).
 - Au plus une ou deux pièces qui se balancent (`K.sway`) par bâtiment : elles coûtent du processeur à chaque image. Les drapeaux restent immobiles.
 - Une mesure avant / après ne vaut que sur la même carte, avec les mêmes bâtiments posés. Regarder la graine (`seed`) et la liste des bâtiments posés dans les deux relevés avant de lire les images par seconde : le 24 déc., deux mesures avaient l'air bonnes et ne valaient rien.
-- Mesurer entre deux vagues de sessions, pas pendant : trois sessions au travail font passer le même code de 280 à 130 images par seconde.
+- Mesurer entre deux vagues de sessions, pas pendant : avec trois sessions au travail, l'ancien code lui-même tombait à 90 ou 100 images par seconde en Haute, au lieu d'environ 200.
 - Pas plus de quatre ou cinq fumées (`K.smoke`) par bâtiment : sept sur le spa se voyaient sur les pires images par seconde.
 - Dessiner avec `Lean` (`maquette.ts`) plutôt qu'avec `Fr` : il retire les faces cachées, 700 à 900 triangles rendus par modèle.
 - Un test de recoloriage mahina ne doit pas prendre un bâtiment façon maquette.
