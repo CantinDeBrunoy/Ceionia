@@ -88,6 +88,7 @@ import { fortModel } from './fort';
 // façon maquette, lot 9c : alliés, l'école et la science
 import { commonSchoolModel } from './commonschool';
 import { dispensaryModel } from './dispensary';
+import { researchCenterModel } from './researchcenter';
 // façon maquette, lot 10 : la Préhistoire restante
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
@@ -98,7 +99,7 @@ import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
 import { rod, shipHull } from './models/orientShips';
 import { garrisonHouse, type FrontKit } from './models/frontline';
-import { allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, researchCenter, gamesSite, setConcessionSepti, type ConcessionKit } from './models/concession';
+import { allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, gamesSite, setConcessionSepti, type ConcessionKit } from './models/concession';
 import type { People } from '../world/archipelago';
 import { currentCiv, civDone, setCiv } from '../civ';
 import { mahinaLook, setFigureAge, skinSwapOf } from './figCiv';
@@ -8575,7 +8576,7 @@ function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[
     // façon maquette, lot 9c : alliés, l'école et la science
     case 'commonSchool': commonSchoolModel(p, age, a, K, v); return true;
     case 'dispensary': dispensaryModel(p, age, a, K, v); return true;
-    case 'researchCenter': sink(0.012); researchCenter(p, age, a, K); return true;
+    case 'researchCenter': researchCenterModel(p, age, a, K, v); return true;
   }
   return false;
 }
