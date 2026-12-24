@@ -12,8 +12,9 @@
 | 3. Commerces et loisirs | fini et fusionné dans `claude/xenodochial-mendel-9a8146` (taverne, bains, barbier, tennis, basket, club alpin, théâtre, arène) |
 | 4. Services | fini et fusionné (police, pompiers, laboratoire, santé, école, laboratoire quantique, observatoire) |
 | 5. Campagne | fini et fusionné (écurie, enclos, ferme, rucher, ferme verticale) |
-| 6. Prestige | 6a en cours : `temple`, `embassy`, `manor`. 6b en cours : `senate`, `concord`, `triumph`, `gather`. 6c en cours, avec le lot 7 : `well`, `watertower`, `fusion`, `arcology` |
-| 8 à 11 | à faire |
+| 6. Prestige | 6a et 6b finis et fusionnés (temple, ambassade, manoir, Sénat, Concorde, obélisque, place). 6c en cours, avec le lot 7 : `well`, `watertower`, `fusion`, `arcology` |
+| 8. Militaire | 8a en cours : `watchtower` (et `frontTower`, même modèle), `barracks`, `battery`. 8b en cours : `garrison`, `milHospital`, `soldierClub`, `milHeliport`, `radar`. 8c ensuite : `frontInfirmary`, `frontForge`, `fort` |
+| 9 à 11 | à faire |
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
@@ -31,13 +32,14 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 
 ### Leçons des lots faits
 - Une pièce animée par `K.fan` ne luit pas : un néon y est dessiné comme une couleur ordinaire (corrigé le 24 déc., avant il disparaissait sans erreur). Pour qu'il luise, le mettre dans une pièce fixe, `K.turn` ou `K.sway`.
-- Deux branches qui suppriment chacune une ancienne fonction voisine de `models.ts` se gênent à la fusion : supprimer les deux.
+- Deux branches qui suppriment chacune une ancienne fonction voisine de `models.ts` se gênent à la fusion : supprimer les deux, puis les aides que plus personne ne lit (`npx tsc --noEmit` les nomme).
 - Au plus une ou deux pièces qui se balancent (`K.sway`) par bâtiment : elles coûtent du processeur à chaque image. Les drapeaux restent immobiles.
 - Pas plus de quatre ou cinq fumées (`K.smoke`) par bâtiment : sept sur le spa se voyaient sur les pires images par seconde.
 - Dessiner avec `Lean` (`maquette.ts`) plutôt qu'avec `Fr` : il retire les faces cachées, 700 à 900 triangles rendus par modèle.
 - Un test de recoloriage mahina ne doit pas prendre un bâtiment façon maquette.
 - Le banc de mesure ne pose ni un bâtiment réservé à une île alliée, ni un bâtiment qui veut de l'eau. Le noter « pas mesuré » et avancer.
 - Lots 8 et 9 : ces modèles passent par `zoneModel` (`src/render/models/`), pas par le `switch` de `getModel`, avec un style par peuple. Leur nombre réel peut dépasser le compte.
+- Trop de choses tue la scène : la miellerie moderne a perdu la moitié de ses scènes (24 déc., « trop chargée »), et le toit de l'hôtel-Dieu tout en gros losanges faisait « pixels ». Un grand pan uni et une seule frise se lisent mieux.
 - Maisons, ferme et puits : très nombreux dans un village. En refaire un seul, le mesurer, puis fixer le plafond de triangles.
 - À alléger plutôt qu'à enrichir : le stade de football (52 000 triangles aux âges 4 et 5, compte du 22 déc.).
 
@@ -50,17 +52,10 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 
 Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'Antiquité qui utilisent des pièces `.glb` en ont plus que le chiffre écrit.
 
-### 6. Lieux de prestige : 9 bâtiments, 25 modèles
+### 6. Lieux de prestige : 2 bâtiments, 2 modèles (en cours)
 
 | Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
 |---|---|---|---|
-| Église / Cathédrale / Centre culturel / Dôme des arts (`temple`) | 2×2 | Méd., Ind., Mod., Fut. | 3260, 2536, 4212, 2142 |
-| Ambassade / Palais des nations / Siège des Nations unies (`embassy`) | 2×2 | Méd., Ind., Mod., Fut. | 2642, 4706, 3104, 3544 |
-| Manoir / Hôtel particulier / Villa / Villa bioclimatique (`manor`) | 2×2 | Méd., Ind., Mod., Fut. | 2760, 3338, 3172, 2156 |
-| Sénat (`senate`) | 2×2 | Ant. | 4245 |
-| Monument de la concorde (`concord`) | 2×2 | Méd., Ind., Mod., Fut. | 3174, 3174, 3550, 3990 |
-| Obélisque de la victoire (`triumph`) | 2×2 | Méd. | 3920 |
-| Feu de camp / Marché / Parc / Place / Agora holographique (`gather`) | 3×3 | Préh., Méd., Ind., Mod., Fut. | 4872, 5622, 5840, 5344, 5726 |
 | Centrale à fusion (`fusion`) | 3×3 | Fut. | 3936 |
 | Arcologie (`arcology`) | 3×3 | Fut. | 7648 |
 

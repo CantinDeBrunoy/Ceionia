@@ -65,6 +65,9 @@ import { concordModel } from './concord';
 import { triumphModel } from './triumph';
 import { plazaModel } from './plaza';
 // façon maquette, lots 6c et 7 : fusion, arcologie, eau
+// façon maquette, lot 8a : tours de garde, caserne, batterie
+// façon maquette, lot 8b : ville de garnison
+// façon maquette, lot 8c : tête de pont : infirmerie, forge, fort
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
 import { airportModel } from './airport';
@@ -8383,6 +8386,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'well': futureWell(p); return true;
     case 'watertower': futureWatertower(p); return true;
     // défense
+    // façon maquette, lot 8a : tours de garde, caserne
     case 'watchtower': defTower(p, 5, DEF_KIT); return true;
     case 'barracks': defBarracks(p, 5, DEF_KIT); return true;
     case 'wall': rampartWall(p, 5, o.mask ?? 0, DEF_KIT); return true;
@@ -9187,10 +9191,13 @@ function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[
   const a = modelAlly, K = CONCESSION_KIT, F = FRONT_KIT;
   switch (kind) {
     case 'frontTower': defTower(p, Math.max(2, age), DEF_KIT); return true;
+    // façon maquette, lot 8c : tête de pont
     case 'frontInfirmary': sink(0.012); frontInfirmary(p, age, F); return true;
     case 'frontForge': sink(0.012); frontForge(p, age, F); return true;
     case 'fort': sink(0.012); fortModel(p, age, F, size); return true;
+    // façon maquette, lot 8a : batterie (et frontTower, plus haut)
     case 'battery': sink(0.012); coastBattery(p, age, F); return true;
+    // façon maquette, lot 8b : ville de garnison
     case 'garrison': sink(0.012); garrisonBarracks(p, age, F); return true;
     case 'milHospital': sink(0.012); milHospital(p, age, F); return true;
     case 'soldierClub': sink(0.012); soldierClub(p, age, F); return true;
@@ -9363,6 +9370,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'well': well(p, age); break;
     case 'watertower': watertower(p, Math.max(3, age)); break;
     // défense
+    // façon maquette, lot 8a : tours de garde, caserne
     case 'watchtower': defTower(p, age, DEF_KIT); break;
     case 'barracks': defBarracks(p, age, DEF_KIT); break;
     case 'wall': rampartWall(p, age, o.mask ?? 0, DEF_KIT); break;
