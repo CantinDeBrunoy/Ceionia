@@ -24,6 +24,11 @@ const ROUND = [1.6, 1.2, 0.9, 0.65, 0.45, 0.3, 0.18];
 /** Un virage plus fort que cela (en radians, sur moins d'une demi-case) se voit comme un angle cassé */
 export const BROKEN = 0.7;
 
+/** À tant de cases du bout d'une rue, au moins, un chemin la rejoint par le côté : ce bout reste devant sa porte (`junction`) */
+const BACK = [1.2, 0.85];
+/** Détour admis pour cela (en cases), et l'angle (en radians) au-delà duquel deux rues bout à bout font un coude */
+const ASIDE = 2.5, ELBOW = 0.6;
+
 /** Ce qu'on cherche à joindre : les points (x, z à la suite) qui s'y trouvent, case par case */
 export type Targets = (k: number) => number[];
 /** `pts` : la ligne trouvée (x, z à la suite) ; null : aucune. `stuck` : enfermé entre des murs, et non trop loin */
@@ -173,6 +178,65 @@ export function link(w: World, from: number[], targets: Targets, max: number, sh
     }
   }
   return { pts: null, stuck: !far };
+}
+
+/** Le bout d'une rue qui ne mène plus loin (une impasse), et vers où elle allait */
+interface DeadEnd { x: number; z: number; ox: number; oz: number }
+/** Les impasses autour de ce point, à `r` cases : le bout d'une courbe qu'aucune autre rue ne touche, une case de rue à une seule voisine */
+function deadEnds(w: World, x: number, z: number, r: number): DeadEnd[] {
+  const out: DeadEnd[] = [], cells = w.curveCells(), near = (a: number, b: number) => Math.hypot(a - x, b - z) <= r;
+  for (const c of w.curves) {
+    const m = c.pts.length;
+    for (const [i, j] of [[0, 2], [m - 2, m - 4]]) {
+      const ex = c.pts[i], ez = c.pts[i + 1], cx = Math.floor(ex), cz = Math.floor(ez);
+      if (!near(ex, ez) || !w.inCells(cx, cz)) continue;
+      const k = w.ci(cx, cz), by = [k, k + 1, k - 1, k + N, k - N].filter((q) => w.road[q]);
+      if (by.some((q) => q !== k && w.spliced(k, q))) continue;
+      const others = new Set(by.flatMap((q) => cells.get(q)?.ids ?? []).filter((id) => id !== c.id));
+      if (w.curves.some((o) => others.has(o.id) && touches(o.pts, ex, ez))) continue;
+      const d = Math.hypot(ex - c.pts[j], ez - c.pts[j + 1]) || 1;
+      out.push({ x: ex, z: ez, ox: (ex - c.pts[j]) / d, oz: (ez - c.pts[j + 1]) / d });
+    }
+  }
+  for (let cz = Math.floor(z - r); cz <= z + r; cz++) for (let cx = Math.floor(x - r); cx <= x + r; cx++) {
+    if (!w.inCells(cx, cz) || !w.road[w.ci(cx, cz)] || w.curveAt(w.ci(cx, cz)) || !near(cx + 0.5, cz + 0.5)) continue;
+    const l = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dz]) => w.inCells(cx + dx, cz + dz) && w.road[w.ci(cx + dx, cz + dz)]);
+    if (l.length === 1) out.push({ x: cx + 0.5, z: cz + 0.5, ox: -l[0][0], oz: -l[0][1] });
+  }
+  return out;
+}
+/** Cette ligne passe-t-elle par ce point, à un tiers de case près ? */
+function touches(pts: number[], x: number, z: number) {
+  const l = sampleCurve(pts);
+  for (let i = 0; i + 1 < l.length; i += 2) if (Math.hypot(l[i] - x, l[i + 1] - z) < 0.33) return true;
+  return false;
+}
+/** Une ligne qui finit là, venant de (qx, qz), fait-elle un coude avec le bout d'une rue ? (dans son axe, elle la prolonge) */
+function elbow(ends: DeadEnd[], x: number, z: number, qx: number, qz: number) {
+  const d = Math.hypot(qx - x, qz - z) || 1;
+  return ends.some((e) => { const r = Math.hypot(e.x - x, e.z - z); return r < BACK[1] && (r > 0.3 || ((qx - x) * e.ox + (qz - z) * e.oz) / d < Math.cos(ELBOW)); });
+}
+/**
+ * Comme `link`, mais vers une rue : un chemin qui la rejoindrait à son bout, de biais, y arrive plutôt un peu avant, par le
+ * côté. C'est un vrai carrefour, pas un coude sec, et le bout de la rue reste devant la porte où il menait. Faute de place, ou
+ * si le détour est trop long, le coude reste
+ */
+export function junction(w: World, from: number[], targets: Targets, max: number, shut?: (k: number) => boolean, ghost?: Pose[]): Link {
+  const first = link(w, from, targets, max, shut, ghost), p = first.pts;
+  if (!p) return first;
+  const l = sampleCurve(p), n = l.length, q = Math.min(12, n - 2), streets = from.length > 2;
+  const at = [...deadEnds(w, l[n - 2], l[n - 1], 3), ...(streets ? deadEnds(w, l[0], l[1], 3) : [])];
+  const bent = (s: number[]) => { const m = s.length, h = Math.min(12, m - 2); return elbow(at, s[m - 2], s[m - 1], s[m - 2 - h], s[m - 1 - h]) || (streets && elbow(at, s[0], s[1], s[h], s[h + 1])); };
+  if (!at.length || !q || !bent(l)) return first;
+  const long = n / 20, sharp = Math.max(BROKEN, sharpest(p));
+  for (const back of BACK) {
+    const away = (t: number[]) => t.filter((_, i) => { const j = i - (i % 2); return at.every((e) => Math.hypot(e.x - t[j], e.z - t[j + 1]) >= back); });
+    const start = streets ? away(from) : from;
+    if (!start.length) continue;
+    const t = link(w, start, (k) => away(targets(k)), Math.min(max, long + ASIDE), shut, ghost).pts;
+    if (t && sharpest(t) < sharp && !bent(sampleCurve(t))) return { pts: t, stuck: false };
+  }
+  return first;
 }
 
 /** La ligne brute de la recherche, rendue présentable : tendue, d'équerre aux rues qu'elle rejoint, virages arrondis */

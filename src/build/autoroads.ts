@@ -1,7 +1,7 @@
 import { World, N, VEG_FOREST, VEG_FIELD, VEG_GARDEN, VEG_ROCKS } from '../world/world';
 import { Building, hasDoor, isDecor, isFree, sizeOf } from './catalog';
 import { Pose, beforeDoor, cornerOf, distTo, poseOf, roundPose } from './pose';
-import { Link, link, streetPoints } from './access';
+import { Link, junction, link, streetPoints } from './access';
 import { rasterize, roundPts } from '../world/curves';
 import { FRONT, doorCells, doorSide, facingRoadRot, nearRoadSide, sideCells } from './placement';
 import { Heap } from '../sim/agents';
@@ -155,7 +155,8 @@ function doorLink(w: World, p: Pose, id: number): Link & { welcome?: (k: number)
   if (streetAt(w, ...beforeDoor(p, 0.5))) return { pts: null, stuck: false };
   const at = doorstep(w, p);
   const home = landOf(w, ...cornerOf(p)), same = (k: number) => landOf(w, k % N, Math.floor(k / N)) === home, ghost = w.buildings.has(id) ? [] : [p];
-  const street = link(w, at, (k) => (w.road[k] && same(k) ? streetPoints(w, k) : []), MAX_FREE, undefined, ghost);
+  // (un bâtiment encore en main, pour `clearYaw` : seul compte qu'un chemin existe)
+  const street = (w.buildings.has(id) ? junction : link)(w, at, (k) => (w.road[k] && same(k) ? streetPoints(w, k) : []), MAX_FREE, undefined, ghost);
   if (street.pts) return street;
   const near = nearDoor(w, id, same, (o) => !served(w, o)), door = link(w, at, near.points, MAX_FREE, undefined, ghost);
   return door.pts ? { ...door, welcome: near.welcome } : street;
@@ -452,7 +453,7 @@ function joinHamlet(w: World, b: Building) {
   for (const o of w.buildings.values()) if (!isDecor(o.kind) && ringCells(w, o).some((k) => net.has(k))) served++;
   if (served !== HAMLET) return 0;
   if (isFree(b)) {
-    const { pts } = link(w, [...net].flatMap((k) => streetPoints(w, k)), (k) => (w.road[k] && !net.has(k) ? streetPoints(w, k) : []), MAX_JOIN, (k) => net.has(k));
+    const { pts } = junction(w, [...net].flatMap((k) => streetPoints(w, k)), (k) => (w.road[k] && !net.has(k) ? streetPoints(w, k) : []), MAX_JOIN, (k) => net.has(k));
     return pts ? w.addCurve(pts) : 0;
   }
   const path = wisest(w, [...net], (k) => w.road[k] === 1 && !net.has(k), MAX_JOIN, () => 0, -1);

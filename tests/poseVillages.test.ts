@@ -99,6 +99,25 @@ describe('les chemins automatiques d’un village posé librement', () => {
     expect(doorGap(w, c)).toBeLessThan(0.1);
   });
 
+  it('il rejoint une impasse avant son bout, par le côté : un carrefour, pas un coude, et le bout reste devant la porte', () => {
+    const w = plain(), curve = () => w.curves[w.curves.length - 1].pts, tip = () => { const p = curve(), m = p.length; return Math.hypot(p[m - 2] - 48, p[m - 1] - 48); };
+    w.addCurve([38, 48, 48, 48]);
+    const at = put(w, 'house', 49, 48, -Math.PI / 2);
+    expect(beforeDoor(poseOf(at), 0.5)[0]).toBeCloseTo(48);
+    // au-delà du bout de la rue, et sur le côté : tout droit, il arriverait en biais sur ce bout
+    autoRoad(w, put(w, 'house', 49.5, 52, Math.PI));
+    expect(tip()).toBeGreaterThan(0.8);
+    expect(tip()).toBeLessThan(3);
+    expect(curve()[curve().length - 1]).toBeCloseTo(48, 1);
+    expect(at.kind).toBe('house');
+  });
+  it('dans l’axe d’une impasse, il la prolonge', () => {
+    const w = plain();
+    w.addCurve([38, 48, 48, 48]);
+    autoRoad(w, put(w, 'house', 53, 48, -Math.PI / 2));
+    const p = w.curves[w.curves.length - 1].pts;
+    expect(Math.hypot(p[p.length - 2] - 48, p[p.length - 1] - 48)).toBeLessThan(0.3);
+  });
   it('un hameau de trois bâtiments se relie au village en courbe, pas en escalier', () => {
     const w = plain();
     w.addCurve([30, 56, 48, 57, 66, 56]);

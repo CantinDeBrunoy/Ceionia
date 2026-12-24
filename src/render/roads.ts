@@ -77,7 +77,22 @@ interface Street {
 }
 
 /** Morceaux de ligne d'une case de route en courbe (x, z à la suite) : la courbe elle-même, et ses raccords aux rues voisines */
-interface Curved { pieces: number[][]; branches: number[][] }
+interface Curved { pieces: number[][]; branches: number[][]; /** routes modernes : ce que suivent les traits peints */ traces: Trace[] }
+/**
+ * Un morceau de ligne à peindre : ses points `l`, sa direction (lissée) en chacun, la longueur `s` déjà parcourue avant lui (les
+ * pointillés gardent leur rythme d'une case à l'autre), sa rue `of` et les vrais bouts de celle-ci (x, z à la suite)
+ */
+interface Trace { l: number[]; t: number[]; s: number; of: number; ends: number[] }
+
+/** Direction de la ligne en chaque point, prise deux points avant et deux après (des points au centième la font trembler) */
+function tangents(l: number[]) {
+  const out: number[] = [], m = l.length - 2;
+  for (let i = 0; i <= m; i += 2) {
+    const a = Math.max(0, i - 4), b = Math.min(m, i + 4), dx = l[b] - l[a], dz = l[b + 1] - l[a + 1], d = Math.hypot(dx, dz) || 1;
+    out.push(dx / d, dz / d);
+  }
+  return out;
+}
 
 /** Distance de (x, z) à une ligne brisée (x, z à la suite) */
 function lineDist(x: number, z: number, l: number[]) {
@@ -418,18 +433,27 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     this.curved = out;
     if (!w.curves.length) return;
     const cells = w.curveCells(), live = (k: number) => w.road[k] === 1 && !this.straightAt(k);
-    for (const [k] of cells) if (live(k)) out.set(k, { pieces: [], branches: [] });
+    for (const [k] of cells) if (live(k)) out.set(k, { pieces: [], branches: [], traces: [] });
+    const tips: [number, number][] = [];
     for (const c of w.curves) {
       // la ligne, coupée case par case (chaque pas revient à la case où il commence)
-      const s = sampleCurve(c.pts);
-      let cur: number[] | null = null, ck = -1;
+      const s = sampleCurve(c.pts), t = tangents(s), ends = [s[0], s[1], s[s.length - 2], s[s.length - 1]];
+      tips.push([ends[0], ends[1]], [ends[2], ends[3]]);
+      let cur: number[] | null = null, tr: Trace | null = null, ck = -1, run = 0;
       for (let i = 0; i + 3 < s.length; i += 2) {
-        const x = Math.floor(s[i]), z = Math.floor(s[i + 1]), k = w.inCells(x, z) ? w.ci(x, z) : -1, cell = out.get(k);
+        const x = Math.floor(s[i]), z = Math.floor(s[i + 1]), k = w.inCells(x, z) ? w.ci(x, z) : -1, cell = out.get(k), from = run;
+        run += Math.hypot(s[i + 2] - s[i], s[i + 3] - s[i + 1]);
         if (!cell) { cur = null; ck = -1; continue; }
-        if (k !== ck || !cur) { cur = [s[i], s[i + 1]]; ck = k; cell.pieces.push(cur); }
-        cur.push(s[i + 2], s[i + 3]);
+        if (k !== ck || !cur) {
+          cur = [s[i], s[i + 1]]; ck = k; cell.pieces.push(cur);
+          tr = { l: cur, t: [t[i], t[i + 1]], s: from, of: c.id, ends };
+          if (age >= 4) cell.traces.push(tr);
+        }
+        cur.push(s[i + 2], s[i + 3]); tr!.t.push(t[i + 2], t[i + 3]);
       }
     }
+    // (un raccord n'est la rue de personne : son numéro est négatif)
+    let joint = -1;
     for (const [k, cell] of out) {
       const cx = k % N, cz = Math.floor(k / N);
       for (const [dx, dz] of D4) {
@@ -439,8 +463,69 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
         if (out.has(nk) && !w.spliced(k, nk)) continue;
         // au bord d'un pont, pas de détour : la rampe arrive dans l'axe, au milieu exact du bord
         const e = this.straightAt(nk) ? this.edgeMid(cx, cz, dx, dz, 0) : this.warp(...this.edgeMid(cx, cz, dx, dz, j), age);
-        const p = closestOn(e[0], e[1], cell.pieces) ?? cells.get(k)!.at;
+        // (tout près du bout de la courbe, c'est de ce bout qu'il part : la rue qu'elle rejoint reste bien droite)
+        const c = closestOn(e[0], e[1], cell.pieces) ?? cells.get(k)!.at, p = tips.find((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 0.2) ?? c;
         cell.branches.push([p[0], p[1], (p[0] + e[0]) / 2, (p[1] + e[1]) / 2, e[0], e[1]]);
+        if (age < 4) continue;
+        const l = sampleCurve([p[0], p[1], e[0], e[1]]), tr: Trace = { l, t: tangents(l), s: 0, of: joint--, ends: [p[0], p[1]] };
+        // deux raccords qui se font face : une seule rue, qui passe tout droit
+        const o = cell.traces.find((q) => q.of < 0 && q.ends.length && Math.hypot(q.l[0] - p[0], q.l[1] - p[1]) < 0.02 && q.t[0] * tr.t[0] + q.t[1] * tr.t[1] < -0.8);
+        if (o) { tr.of = o.of; tr.ends = o.ends = []; }
+        cell.traces.push(tr);
+      }
+    }
+  }
+
+  /**
+   * Les traits d'une route en courbe moderne dans une case : ligne médiane en pointillés et, à la campagne (`rural`), lignes de
+   * rive. Ceux d'une rue s'arrêtent là où ils entreraient dans la chaussée d'une autre : le carrefour reste nu. `stripe` peint
+   * un trait d'un point à l'autre
+   */
+  private paintCurve(k: number, hw: number, rural: boolean, stripe: (ax: number, az: number, bx: number, bz: number, hv: number) => void) {
+    const w = this.world, cx = k % N, cz = Math.floor(k / N), all: Trace[] = [], rim = hw - 0.04;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (w.inCells(cx + dx, cz + dz)) all.push(...(this.curved.get(w.ci(cx + dx, cz + dz))?.traces ?? []));
+    for (const tr of this.curved.get(k)!.traces) {
+      const { l, t } = tr, others = new Map<number, Trace[]>(), own = all.filter((o) => o.of === tr.of).map((o) => o.l);
+      for (const o of all) if (o.of !== tr.of) others.set(o.of, [...(others.get(o.of) ?? []), o]);
+      /**
+       * Ce point est-il sur la chaussée d'une autre rue, à `r` de son axe ? Il est à côté de la ligne, qui passe en (mx, mz) dans
+       * la direction (ux, uz) : sur sa rive `sd` (1 ou -1), ou en son milieu (0)
+       */
+      const taken = (x: number, z: number, r: number, mx: number, mz: number, ux: number, uz: number, sd: number) => {
+        for (const [of, os] of others) {
+          const ls = os.map((o) => o.l), c = closestOn(x, z, ls);
+          if (!c || Math.hypot(c[0] - x, c[1] - z) >= r) continue;
+          // au-delà du bout de l'autre : elle s'arrête ici, ou nous prolonge ; seule s'ouvre, en face d'elle, la rive d'où elle arrive
+          const e = os[0].ends, i = [0, 2].find((q) => q < e.length && Math.hypot(e[q] - c[0], e[q + 1] - c[1]) < 0.1);
+          if (i !== undefined) {
+            const g = i ? -1 : 1, wx = c[2] * g, wz = c[3] * g;
+            if ((-uz * wx + ux * wz) * sd > 0.3 && Math.abs((x - e[i]) * wz - (z - e[i + 1]) * wx) < r) return true;
+            continue;
+          }
+          // deux rues l'une sur l'autre : la plus ancienne garde ses traits
+          const m = closestOn(mx, mz, ls)!;
+          if (Math.hypot(m[0] - mx, m[1] - mz) < 0.15 && Math.abs(m[2] * ux + m[3] * uz) > 0.94 && tr.of > 0 && (of < 0 || of > tr.of)) continue;
+          return true;
+        }
+        return false;
+      };
+      let run = tr.s;
+      for (let i = 0; i + 3 < l.length; i += 2) {
+        const ax = l[i], az = l[i + 1], bx = l[i + 2], bz = l[i + 3], len = Math.hypot(bx - ax, bz - az);
+        if (len < 1e-6) continue;
+        // un tiret toutes les demi-cases, au milieu de chacune
+        for (let d = 0.25 + Math.ceil((run - 0.25) / 0.5 - 1e-6) * 0.5 - run; d < len - 1e-6; d += 0.5) {
+          const x = ax + ((bx - ax) * d) / len, z = az + ((bz - az) * d) / len, ux = t[i], uz = t[i + 1];
+          if (!taken(x, z, hw + 0.075, x, z, ux, uz, 0)) stripe(x - ux * 0.075, z - uz * 0.075, x + ux * 0.075, z + uz * 0.075, 0.009);
+        }
+        run += len;
+        if (!rural) continue;
+        for (const o of [-rim, rim]) {
+          const px = ax - t[i + 1] * o, pz = az + t[i] * o, qx = bx - t[i + 3] * o, qz = bz + t[i + 2] * o, x = (px + qx) / 2, z = (pz + qz) / 2;
+          // (au creux d'un virage serré, la ligne de rive se replierait sur elle-même)
+          if (own.some((q) => lineDist(x, z, q) < rim - 0.03) || taken(x, z, hw - 0.01, (ax + bx) / 2, (az + bz) / 2, t[i], t[i + 1], Math.sign(o))) continue;
+          stripe(px, pz, qx, qz, 0.007);
+        }
       }
     }
   }
@@ -1352,6 +1437,13 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
       const c = [[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([p, q]) => [x + ux * hu * p - uz * hv * q, y, z + uz * hu * p + ux * hv * q]);
       for (const i of [0, 1, 2, 0, 2, 3]) { mp.push(...c[i]); mc.push(cl.r, cl.g, cl.b); }
     };
+    /** trait peint d'un point à l'autre, qui suit la pente (à la hauteur `y` de chacun de ses bouts) */
+    const stripe = (ax: number, az: number, bx: number, bz: number, hv: number, y: (x: number, z: number) => number, cl: THREE.Color) => {
+      const d = Math.hypot(bx - ax, bz - az);
+      if (d < 1e-6) return;
+      const nx = (-(bz - az) / d) * hv, nz = ((bx - ax) / d) * hv, ya = y(ax, az), yb = y(bx, bz), c = [[ax - nx, ya, az - nz], [ax + nx, ya, az + nz], [bx + nx, yb, bz + nz], [bx - nx, yb, bz - nz]];
+      for (const i of [0, 1, 2, 0, 2, 3]) { mp.push(...c[i]); mc.push(cl.r, cl.g, cl.b); }
+    };
     /** le long d'une ligne, tous les `step` : position, direction unitaire, rang */
     const walk = (l: number[], step: number, fn: (x: number, z: number, ux: number, uz: number, i: number) => void) => {
       let t0 = step / 2, n = 0;
@@ -1460,13 +1552,9 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
         const cx = k % N, cz = Math.floor(k / N), ox = cx + 0.5, oz = cz + 0.5, y = (x: number, z: number) => w.hAt(x, z) + 0.024;
         if (st.curve) {
           // route en courbe : ligne médiane pointillée le long de sa ligne, lignes de rive continues à la campagne
-          const cv = this.curved.get(k), at = w.curveAt(k)!.at;
-          if (a < 4 || !cv) continue;
-          const rural = st.pave(at[0] - ox, at[1] - oz) > 1;
-          for (const l of cv.pieces) {
-            walk(l, 0.5, (x, z, ux, uz) => mark(x, z, ux, uz, 0.075, 0.009, y(x, z), white));
-            if (rural) walk(l, 0.1, (x, z, ux, uz) => { for (const sd of [-1, 1]) { const o = (hw - 0.04) * sd, px = x - uz * o, pz = z + ux * o; mark(px, pz, ux, uz, 0.056, 0.007, y(px, pz), white); } });
-          }
+          if (a < 4 || !this.curved.has(k)) continue;
+          const at = w.curveAt(k)!.at;
+          this.paintCurve(k, hw, st.pave(at[0] - ox, at[1] - oz) > 1, (ax, az, bx, bz, hv) => stripe(ax, az, bx, bz, hv, y, white));
           continue;
         }
         const arms = D4.filter((_, i) => st.mask & (1 << i)), n = arms.length;
