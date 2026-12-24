@@ -47,6 +47,7 @@ import { labModel } from './lab';
 import { healthModel } from './health';
 import { schoolModel } from './school';
 import { researchModel } from './research';
+import { observatoryModel } from './observatory';
 // façon maquette, lot 5 : campagne
 import { stableModel } from './stable';
 import { penModel } from './pen';
@@ -5140,57 +5141,6 @@ function farPlatform(p: Parts, modern: boolean) {
   if (modern) p.box(0.13, 0.026, 0.004, -0.1, 0.302, 0.853, 0xffb84a, 0, true); else p.box(0.12, 0.018, 0.014, -0.1, 0.305, 0.86, 0x3f5a4a);
 }
 
-/** Observatoire (1 × 1) : tour blanche à coupole d'argent qui tourne lentement, fente ouverte sur la lunette ; annexe et antenne */
-function observatory(p: Parts) {
-  sink(0.012);
-  p.cyl(0.3, 0.32, 0.06, 16, 0, 0.012, -0.08, C.stone);
-  p.cyl(0.26, 0.26, 0.3, 16, 0, 0.07, -0.08, C.white);
-  p.cyl(0.275, 0.275, 0.02, 16, 0, 0.36, -0.08, C.metal);
-  windows(p, [0], 0.16, 0.18, 0.06, 0.08, C.metal);
-  const d = spinner([0, 0.37, -0.08], [0, 1, 0], 0.08);
-  d.add(new THREE.SphereGeometry(0.26, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0, 0, 0xc8ced6);
-  for (let k = 0; k < 6; k++) {
-    const e = 0.12 + k * 0.25;
-    d.add(new THREE.BoxGeometry(0.08, 0.075, 0.02).rotateX(-e), 0, 0.262 * Math.sin(e), 0.262 * Math.cos(e), 0x2a2e38);
-  }
-  d.add(new THREE.CylinderGeometry(0.032, 0.04, 0.42, 8).rotateX(Math.PI / 2 - 0.75), 0, 0.2 * Math.sin(0.75), 0.2 * Math.cos(0.75), C.white);
-  d.add(new THREE.CylinderGeometry(0.036, 0.036, 0.02, 8).rotateX(Math.PI / 2 - 0.75), 0, 0.41 * Math.sin(0.75), 0.41 * Math.cos(0.75), 0x2a2e38);
-  // annexe, antenne parabolique, banc, allée
-  p.box(0.3, 0.2, 0.22, 0.28, 0.012, 0.26, C.white); p.box(0.32, 0.02, 0.24, 0.28, 0.21, 0.26, C.metal);
-  p.box(0.07, 0.14, 0.012, 0.2, 0.012, 0.372, 0x3f5a6a); windows(p, [0.34], 0.08, 0.372, 0.06, 0.06, C.metal);
-  p.cyl(0.008, 0.01, 0.12, 5, 0.28, 0.23, 0.22, C.metal);
-  p.add(new THREE.SphereGeometry(0.07, 10, 4, 0, Math.PI * 2, 0, Math.PI / 3).rotateX(-0.9), 0.28, 0.36, 0.24, C.white);
-  p.box(0.12, 0.004, 0.36, -0.1, 0.014, 0.3, 0xd2ccc0);
-  p.box(0.16, 0.025, 0.05, -0.32, 0.06, 0.3, C.wood); for (const s of [-1, 1]) p.box(0.02, 0.06, 0.05, -0.32 + s * 0.06, 0.012, 0.3, C.metal);
-  tree(p, -0.36, -0.36, 0.9);
-  // la lunette des curieux sur son trépied, le panneau des constellations, deux arbres, et un astronome qui y regarde
-  p.add(new THREE.CylinderGeometry(0.018, 0.024, 0.2, 8).rotateX(-0.9), -0.36, 0.2, -0.36, 0xd8d6d0);
-  for (const a of [0, 2.1, 4.2]) p.add(new THREE.BoxGeometry(0.008, 0.18, 0.008), -0.36 + Math.sin(a) * 0.04, 0.09, -0.36 + Math.cos(a) * 0.04, 0x3c3c40, 0, false, Math.cos(a) * 0.25, Math.sin(a) * 0.25);
-  figure(p, -0.3, -0.25, 0x3a5a9a, Math.PI + 0.7);
-  p.box(0.12, 0.09, 0.008, 0.38, 0.1, -0.3, 0x1a2440); for (const [x, y] of [[0.35, 0.13], [0.38, 0.16], [0.41, 0.12], [0.37, 0.11]]) p.box(0.008, 0.008, 0.004, x, y, -0.295, 0xf2e2a0, 0, true);
-  for (const d of [-0.05, 0.05]) p.box(0.008, 0.18, 0.008, 0.38 + d, 0.012, -0.3, 0x6b7280);
-  tree(p, 0.42, -0.08, 0.9); tree(p, -0.42, 0.08, 0.85);
-  // coursive au pied de la coupole et son garde-corps, hublots éclairés autour de la tour, échelle de service au dos
-  p.cyl(0.31, 0.31, 0.012, 16, 0, 0.34, -0.08, 0x8a8f96);
-  for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; p.box(0.006, 0.05, 0.006, Math.sin(a) * 0.305, 0.352, -0.08 + Math.cos(a) * 0.305, 0xc4cad2); }
-  p.add(new THREE.TorusGeometry(0.305, 0.004, 3, 24).rotateX(Math.PI / 2), 0, 0.4, -0.08, 0xc4cad2);
-  for (const a of [0.9, 1.7, 2.5, -0.9, -1.7, -2.5]) {
-    p.add(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 8).rotateX(Math.PI / 2), Math.sin(a) * 0.262, 0.24, -0.08 + Math.cos(a) * 0.262, C.win, a, true);
-    p.add(new THREE.TorusGeometry(0.022, 0.005, 3, 10), Math.sin(a) * 0.264, 0.24, -0.08 + Math.cos(a) * 0.264, C.metal, a);
-  }
-  for (const s of [-1, 1]) p.box(0.006, 0.28, 0.006, s * 0.022, 0.07, -0.346, 0x8a8f96);
-  for (let y = 0.1; y < 0.34; y += 0.035) p.box(0.044, 0.005, 0.005, 0, y, -0.346, 0x8a8f96);
-  // l'annexe : bandeau et lettres lumineuses, anémomètre qui tourne sur le toit
-  p.box(0.2, 0.03, 0.006, 0.3, 0.165, 0.374, 0x1a2440); for (let k = 0; k < 5; k++) p.box(0.022, 0.016, 0.004, 0.23 + k * 0.035, 0.172, 0.378, 0xcfe8ff, 0, true);
-  p.cyl(0.004, 0.005, 0.13, 4, 0.4, 0.23, 0.33, C.metal);
-  { const an = turning([0.4, 0.36, 0.33], [0, 1, 0], 0.9); for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2; an.box(0.05, 0.004, 0.004, Math.cos(a) * 0.025, 0, -Math.sin(a) * 0.025, C.metal, a); an.sphere(0.009, Math.cos(a) * 0.05, 0.0, -Math.sin(a) * 0.05, C.white); } }
-  // bornes lumineuses le long de l'allée, massif au pied de la tour, la famille venue voir les étoiles
-  for (const z of [0.2, 0.33, 0.46]) { p.cyl(0.01, 0.012, 0.06, 6, -0.025, 0.012, z, 0x5d6878); p.cyl(0.013, 0.013, 0.014, 6, -0.025, 0.07, z, 0xfff1c9, true); }
-  [[-0.95, 0xb9a6e6], [-0.8, 0x5f9a4a], [-0.66, 0xf2a6c8], [0.12, 0xf2d24a], [0.26, 0x5f9a4a]].forEach(([a, c]) => p.sphere(0.022, Math.sin(a) * 0.34, 0.03, -0.08 + Math.cos(a) * 0.34, c, 0, 0.7));
-  figure(p, -0.06, 0.36, 0x6a8a4a, Math.PI + 0.3, false, 0x2a2420);
-  figure(p, -0.13, 0.44, 0xf2c23a, Math.PI - 0.2, false, 0x8a5a3a, 'cheer');
-}
-
 /**
  * Flamme qui danse au vent, posée en (x, y, z) : un cœur de braise sombre, la flamme orangée et son cœur jaune qui luisent
  * (et vacillent la nuit), deux étincelles ; le tout ondule autour de son pied
@@ -10069,6 +10019,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'health': onParcel(p, size, (K) => healthModel(p, 5, K, o.v)); return true;
     case 'school': if (size < 2) return false; campusModel(p, MAQUETTE_KIT, o.v); return true;
     case 'research': researchModel(p, MAQUETTE_KIT, o.v); return true;
+    case 'observatory': observatoryModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // façon maquette, lot 5 : campagne
     case 'stable': stableModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'pen': penModel(p, 5, MAQUETTE_KIT, o.v); return true;
@@ -11043,7 +10994,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'health': onParcel(p, size, (K) => (age === 1 ? health(p) : healthModel(p, age, K, o.v))); break;
     case 'school': onParcel(p, size, (K) => (age === 0 || age === 3 ? schoolModel(p, age, K, o.v) : school(p, age))); break;
     case 'research': researchModel(p, MAQUETTE_KIT, o.v); break;
-    case 'observatory': observatory(p); break;
+    case 'observatory': observatoryModel(p, 4, MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 5 : campagne
     case 'stable': stableModel(p, Math.max(1, age), MAQUETTE_KIT, o.v); break;
     case 'pen': penModel(p, age, MAQUETTE_KIT, o.v); break;
