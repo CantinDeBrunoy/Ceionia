@@ -34,7 +34,6 @@ const MODELS: [string, number, number[], (age: number) => (p: Parts, kit: FrontK
   // (le fort en 6 × 6 depuis le 24 nov. 2026 ; un ancien fort resté à sa taille garde le modèle de 3 × 3)
   ['fort', 6, [3, 4, 5], (a) => (p, k) => front.fortModel(p, a, k)],
   ['fort ancien', 3, [3, 4, 5], (a) => (p, k) => front.fortModel(p, a, k, 3)],
-  ['batterie', 2, [3, 4, 5], (a) => (p, k) => front.coastBattery(p, a, k)],
   ['caserne', 2, [4, 5], (a) => (p, k) => front.garrisonBarracks(p, a, k)],
   ['hôpital', 2, [4, 5], (a) => (p, k) => front.milHospital(p, a, k)],
   ['foyer', 2, [4, 5], (a) => (p, k) => front.soldierClub(p, a, k)],
