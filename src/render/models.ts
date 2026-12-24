@@ -69,6 +69,7 @@ import { plazaModel } from './plaza';
 // façon maquette, lot 8b : ville de garnison
 import { garrisonModel } from './garrison';
 import { milHospitalModel } from './milhospital';
+import { soldierClubModel } from './soldierclub';
 // façon maquette, lot 8c : tête de pont : infirmerie, forge, fort
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
@@ -78,7 +79,7 @@ import { racetrack } from './racetrack';
 import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
 import { rod, shipHull } from './models/orientShips';
-import { frontInfirmary, frontForge, fortModel, coastBattery, soldierClub, garrisonHouse, milHeliport, radarStation, type FrontKit } from './models/frontline';
+import { frontInfirmary, frontForge, fortModel, coastBattery, garrisonHouse, milHeliport, radarStation, type FrontKit } from './models/frontline';
 import { allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, setConcessionSepti, type ConcessionKit } from './models/concession';
 import type { People } from '../world/archipelago';
 import { currentCiv, civDone, setCiv } from '../civ';
@@ -9202,7 +9203,7 @@ function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[
     // façon maquette, lot 8b : ville de garnison
     case 'garrison': garrisonModel(p, age, MAQUETTE_KIT, v); return true;
     case 'milHospital': milHospitalModel(p, age, MAQUETTE_KIT, v); return true;
-    case 'soldierClub': sink(0.012); soldierClub(p, age, F); return true;
+    case 'soldierClub': soldierClubModel(p, age, MAQUETTE_KIT, v); return true;
     case 'garrisonHouse': sink(0.012); garrisonHouse(p, age, v, F); return true;
     case 'milHeliport': sink(0.012); milHeliport(p, age, F); return true;
     case 'radar': sink(0.012); radarStation(p, age, F); return true;

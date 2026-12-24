@@ -6,8 +6,8 @@ import { hash2 } from '../../core/rng';
 /**
  * La tête de pont sur l'île rivale (campagne de guerre du nouveau monde) : nos bâtiments, à nos couleurs, au style de notre
  * village à l'âge donné. Infirmerie de campagne et forge du front, le fort (3 × 3, le bâtiment phare), la batterie côtière,
- * puis la ville de garnison : foyer du soldat, maisons des sous-officiers, héliport, station radar (la caserne et l'hôpital
- * militaire, façon maquette, sont dans `garrison.ts` et `milhospital.ts`).
+ * puis la ville de garnison : maisons des sous-officiers, héliport, station radar (la caserne, l'hôpital militaire et le
+ * foyer, façon maquette, sont dans `garrison.ts`, `milhospital.ts` et `soldierclub.ts`).
  * Même plan partout : origine au centre de l'emprise, 1 = une case, porte vers +z, sol à y = 0,012 (le moteur descend le
  * modèle d'autant, `sink(0.012)`) ; pas de dalle pleine, le vrai sol se voit entre les détails. Drapeaux, écus, brassards et
  * liserés au blason du joueur (sentinelles de `teamPaint.ts`). Les aides du moteur (pièces qui se balancent ou tournent, fumée,
@@ -1464,124 +1464,6 @@ function sentry(f: Fr, u: number, v: number, ry: number, fut = false) {
   for (let i = 0; i < 3; i++) g.box(0.104, 0.03, 0.104, 0, 0.02 + i * 0.06, 0, fut ? NEON : TEAM_A, fut ? 'neon' : false);
   g.pyramid(0.14, 0.06, 0.14, 0, 0.2, 0, fut ? FDARK : 0x5d6168);
   g.box(0.06, 0.12, 0.004, 0, 0.03, 0.052, 0x2a2e32); g.box(0.05, 0.03, 0.004, 0, 0.15, 0.052, GLASS, true);
-}
-
-/* ------------------------------------------------------------------------------------------------------------------ */
-/* FOYER DU SOLDAT (2 × 2)                                                                                             */
-/* ------------------------------------------------------------------------------------------------------------------ */
-
-/** Table de terrasse ronde, ses deux chaises et son parasol (couleur `top` : sentinelle permise) */
-function cafeTable(f: Fr, u: number, v: number, top: number, leg = STEEL, parasol = true, fut = false) {
-  const g = f.sub(u, v);
-  g.cyl(0.02, 0.03, 0.008, 6, 0, 0, 0, leg); g.cyl(0.006, 0.006, 0.07, 4, 0, 0.008, 0, leg); g.cyl(0.06, 0.06, 0.01, 10, 0, 0.078, 0, fut ? FWALL : 0xf4f0e8);
-  if (fut) g.cyl(0.062, 0.062, 0.004, 10, 0, 0.074, 0, NEON, 'neon');
-  for (const s of [-1, 1]) { g.box(0.04, 0.006, 0.04, s * 0.09, 0.045, 0, fut ? FDARK : 0x5a6a4a); g.box(0.006, 0.045, 0.04, s * 0.11, 0.045, 0, fut ? FDARK : 0x5a6a4a); for (const d of [-0.014, 0.014]) g.box(0.005, 0.045, 0.005, s * 0.09, 0, d, leg); }
-  g.box(0.014, 0.024, 0.014, 0.02, 0.088, 0.01, 0xd8a040); g.box(0.012, 0.02, 0.012, -0.02, 0.088, -0.01, 0xe8e4dc);
-  if (parasol) { g.cyl(0.004, 0.004, 0.26, 4, 0, 0.088, 0, 0xe8e4dc); g.cone(0.15, 0.06, 8, 0, 0.3, 0, top); g.cyl(0.152, 0.152, 0.014, 8, 0, 0.29, 0, top === TEAM_A ? WHITE : TEAM_A); }
-}
-
-/** Moderne : le foyer de brique et de crépi, son store rayé à nos couleurs, la terrasse aux parasols, le ping-pong, les affiches */
-function clubModern(f: Fr, kit: FrontKit) {
-  const W = 1.2, D = 0.46, h = 0.3, wall = 0xeadcc0, brick = 0xb86a4a, frame = 0x4a5a3a, roofC = 0x9a4a3a;
-  const b = f.sub(0, -0.58);
-  b.box(W + 0.03, 0.06, D + 0.03, 0, 0, 0, brick); b.box(W, h - 0.06, D, 0, 0.06, 0, wall);
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) b.box(0.03, 0.05, 0.03, s * (W / 2 - 0.012), 0.065 + i * 0.06, D / 2 - 0.012, i % 2 ? 0xd8c8a8 : brick);
-  // les grandes baies chaudes, la porte vitrée, le store rayé et son lambrequin, l'enseigne lumineuse à notre écu
-  for (const u of [-0.42, -0.24, 0.24, 0.42]) { b.box(0.15, 0.15, 0.008, u, 0.08, D / 2 + 0.002, WARM, true); b.box(0.16, 0.012, 0.016, u, 0.074, D / 2 + 0.006, frame); b.box(0.008, 0.15, 0.012, u, 0.08, D / 2 + 0.006, frame); }
-  b.box(0.12, 0.2, 0.008, 0, 0.04, D / 2 + 0.002, GLASS, true); b.box(0.13, 0.014, 0.014, 0, 0.24, D / 2 + 0.006, frame);
-  for (let i = 0; i < 10; i++) b.add(new THREE.BoxGeometry(W / 10, 0.008, 0.2).rotateX(0.32), -W / 2 + (i + 0.5) * (W / 10), 0.24, D / 2 + 0.1, i % 2 ? WHITE : TEAM_A);
-  for (let i = 0; i < 10; i++) b.box(W / 10, 0.025, 0.006, -W / 2 + (i + 0.5) * (W / 10), 0.185, D / 2 + 0.195, i % 2 ? WHITE : TEAM_A);
-  b.box(0.5, 0.07, 0.02, 0, 0.3, D / 2 + 0.01, 0x2e3a2a); b.box(0.06, 0.06, 0.004, -0.2, 0.305, D / 2 + 0.022, TEAM_EMBLEM);
-  for (let i = 0; i < 6; i++) b.box(0.03, 0.035, 0.004, -0.1 + i * 0.05, 0.318, D / 2 + 0.022, 0xffd890, true);
-  roof2(b, 0, h, 0, W, D, 0.16, roofC, wall, 0.04, 0);
-  b.box(0.06, 0.12, 0.06, 0.36, h + 0.06, -0.06, brick); b.box(0.07, 0.012, 0.07, 0.36, h + 0.18, -0.06, 0x5a3a2a); kit.smoke(...b.w(0.36, h + 0.2, -0.06), 0);
-  // le pignon des affiches et le tableau des nouvelles
-  const sd = b.sub(W / 2 + 0.002, 0, PI / 2);
-  for (const [u, c] of [[-0.12, 0xd84a3a], [0.0, 0x3a6ab8], [0.12, 0xe8c04a]] as [number, number][]) { sd.box(0.08, 0.11, 0.004, u, 0.1, 0, c); sd.box(0.05, 0.03, 0.005, u, 0.15, 0, 0xf4f0e8); }
-  b.box(0.16, 0.1, 0.01, -0.55, 0.0, D / 2 + 0.08, DWOOD); b.box(0.14, 0.08, 0.004, -0.55, 0.11, D / 2 + 0.086, 0x6a4a30); for (let i = 0; i < 4; i++) b.box(0.03, 0.035, 0.004, -0.6 + (i % 2) * 0.05 + 0.02 * (i > 1 ? 1 : 0), 0.12 + (i > 1 ? 0.04 : 0), D / 2 + 0.09, 0xf4f0e8);
-  // la terrasse : plancher de lattes, tables et parasols alternés, soldats assis, le serveur, guirlande d'ampoules
-  for (let i = 0; i < 8; i++) f.box(1.0, 0.016, 0.055, -0.05, 0, -0.3 + i * 0.06, dk(0xa8845a, 0.9 + 0.12 * H(i, 107)));
-  const tabs: [number, number, number][] = [[-0.38, -0.16, TEAM_A], [0.0, -0.06, WHITE], [0.34, -0.18, TEAM_A]];
-  for (const [u, v, c] of tabs) cafeTable(f.sub(0, 0, 0, 0.016), u, v, c);
-  folk(f, kit, -0.47, -0.16, PI / 2, OLIVE, OLIVE_D, true, 'idle', 0.016); folk(f, kit, -0.29, -0.16, -PI / 2, OLIVE, OLIVE_D, true, 'idle', 0.016);
-  folk(f, kit, 0.09, -0.06, -PI / 2, OLIVE, 0x3a2e26, true, 'idle', 0.016); folk(f, kit, 0.43, -0.18, -PI / 2, OLIVE, OLIVE_D, true, 'idle', 0.016);
-  folk(f, kit, 0.2, 0.12, 2.6, WHITE, 0x2a2a2e, false, 'idle', 0.016);
-  for (const s of [-1, 1]) f.cyl(0.006, 0.008, 0.3, 4, s * 0.5, 0, 0.2, STEEL);
-  for (const s of [-1, 1]) {
-    const a: V3 = [s * 0.5, 0.29, 0.2], c: V3 = [s * 0.12, 0.33, -0.36];
-    f.tube(a, c, 0.0015, 0x3a3a3a, false, 3);
-    for (let i = 1; i < 5; i++) { const t = i / 5; f.box(0.012, 0.014, 0.012, a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t - 0.012 - 0.02 * Math.sin(PI * t), a[2] + (c[2] - a[2]) * t, [0xffd890, 0xff9a6a, 0x9ae0ff][i % 3], true); }
-  }
-  // le ping-pong et ses deux joueurs, le vélo, les pots de fleurs, la haie, la jeep garée, réverbère, drapeau
-  const pp = f.sub(0.56, 0.52, PI / 2);
-  pp.box(0.26, 0.008, 0.15, 0, 0.07, 0, 0x2a6a4a); pp.box(0.004, 0.02, 0.16, 0, 0.078, 0, WHITE); pp.box(0.26, 0.002, 0.004, 0, 0.0785, 0, WHITE);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) pp.box(0.008, 0.07, 0.008, s * 0.11, 0, t * 0.06, STEEL);
-  folk(pp, kit, -0.2, 0, PI / 2, OLIVE, OLIVE_D, false, 'run'); folk(pp, kit, 0.2, 0, -PI / 2, 0xe8e4dc, 0x3a2e26, false, 'cheer');
-  const bk = f.sub(-0.68, -0.18, 0.2);
-  for (const d of [-0.04, 0.04]) bk.lying(0.028, 0.006, 8, 0, 0.03, d, 0x2a2a2e, 'x'); bk.box(0.006, 0.006, 0.08, 0, 0.042, 0, 0x4a7a4a); bk.box(0.006, 0.035, 0.006, 0, 0.03, -0.015, 0x4a7a4a); bk.box(0.036, 0.005, 0.005, 0, 0.07, 0.035, 0x3c3c40);
-  for (const [u, v] of [[-0.58, -0.32], [0.48, -0.32], [-0.58, 0.18], [0.46, 0.18]]) { f.cyl(0.03, 0.022, 0.05, 6, u, 0.016, v, 0xb86a4a); f.sphere(0.035, u, 0.09, v, [0x6fa85a, 0x4f8a4e][Math.round(u * 10) % 2 ? 0 : 1], 0, 0.9); f.box(0.014, 0.012, 0.014, u + 0.02, 0.11, v, 0xe84a6a); }
-  for (const u of [-0.88, -0.66]) f.box(0.2, 0.07, 0.06, u + 0.1, 0, 0.36, LEAF_D);
-  jeep(f, -0.56, 0.66, PI / 2 + 0.1);
-  lamp(f, -0.2, 0.42, 4, 0.34, 0); mast(f, kit, -0.9, -0.1, 0.7, 0.2, 0.11);
-  tree(f, 0.88, -0.14, 1.0); tree(f, -0.9, 0.9, 0.8, 0x5f9a50); bush(f, 0.2, 0.88, 0.05); bush(f, 0.88, 0.88, 0.04);
-  path(f, 0.0, 0.95, 0.0, 0.2, 0.14, 0x9a968e, 108, 0.1);
-  // seconde passe : l'ardoise du menu, le tonneau et les casiers de bouteilles, le chien couché
-  const mn = f.sub(0.16, 0.3, 0.3); mn.tilt(0.08, 0.12, 0.006, 0, 0, 0.02, 0x2a2e2a, -0.15); mn.tilt(0.08, 0.12, 0.006, 0, 0, -0.02, 0x2a2e2a, 0.15); for (let i = 0; i < 3; i++) mn.box(0.05, 0.006, 0.004, 0, 0.05 + i * 0.022, 0.03, 0xe8e4dc);
-  barrel(f, 0.68, -0.36, 0.8); for (let i = 0; i < 2; i++) { f.box(0.08, 0.04, 0.06, 0.7 + i * 0.01, i * 0.04, -0.24, 0xc8a040); for (let k = 0; k < 3; k++) f.cyl(0.006, 0.006, 0.03, 4, 0.68 + k * 0.022 + i * 0.01, 0.04 + i * 0.04, -0.24, 0x3a6a3a); }
-  const dg = f.sub(-0.1, 0.32, 0.8); dg.box(0.03, 0.022, 0.07, 0, 0, 0, 0x8a5a34); dg.box(0.026, 0.024, 0.026, 0, 0.004, 0.044, 0x8a5a34); dg.box(0.01, 0.014, 0.01, 0.01, 0.02, 0.04, 0x5a3a24);
-  tufts(f, 12, 471, 0.95, [[-0.78, -0.82, 0.7, 0.22], [0.3, 0.3, 0.82, 0.75], [-0.86, 0.3, -0.3, 0.86], [-0.12, 0.2, 0.12, 0.95]]);
-}
-
-/** Futuriste : le foyer de composite à baies lumineuses, enseigne holographique, terrasse aux tables de néon, drone serveur */
-function clubFuture(f: Fr, kit: FrontKit) {
-  const W = 1.2, D = 0.46, h = 0.32;
-  const b = f.sub(0, -0.58);
-  b.box(W + 0.06, 0.04, D + 0.06, 0, 0, 0, FDARK); b.box(W, h, D, 0, 0.04, 0, FWALL);
-  b.add(new THREE.CylinderGeometry(D / 2 + 0.02, D / 2 + 0.02, W + 0.04, 12, 1, false, 0, PI).rotateZ(PI / 2).scale(1, 0.4, 1), 0, h + 0.04, 0, 0xf0f4f8);
-  for (const u of [-0.36, 0.36]) b.box(0.4, 0.2, 0.008, u, 0.08, D / 2 + 0.002, 0xffb8e8, 'neon');
-  for (const u of [-0.56, -0.36, -0.16, 0.16, 0.36, 0.56]) b.box(0.01, 0.2, 0.012, u, 0.08, D / 2 + 0.004, FDARK);
-  b.box(0.14, 0.24, 0.01, 0, 0.04, D / 2 + 0.004, FGLASS, 'neon'); b.box(0.004, 0.24, 0.014, 0, 0.04, D / 2 + 0.006, FDARK);
-  b.box(W, 0.012, 0.008, 0, 0.3, D / 2 + 0.004, 0xff4aa8, 'neon'); b.box(W, 0.008, 0.008, 0, 0.06, D / 2 + 0.004, NEON, 'neon');
-  b.tilt(W, 0.012, 0.2, 0, 0.3, D / 2 + 0.1, FDARK, 0.1); b.box(W, 0.008, 0.012, 0, 0.29, D / 2 + 0.2, NEON, 'neon');
-  b.cyl(0.012, 0.012, 0.16, 6, -0.3, h + 0.12, 0, FDARK); b.box(0.36, 0.12, 0.006, -0.3, h + 0.28, 0, 0xff4aa8, 'neon'); b.box(0.08, 0.08, 0.004, -0.42, h + 0.3, 0.005, TEAM_EMBLEM);
-  for (let i = 0; i < 3; i++) b.box(0.04, 0.04, 0.007, -0.3 + i * 0.06, h + 0.32, 0, 0xffe24a, 'neon');
-  const sd = b.sub(W / 2 + 0.002, 0, PI / 2);
-  for (const [u, c] of [[-0.12, 0xff4aa8], [0.0, 0x4ae8ff], [0.12, 0xffe24a]] as [number, number][]) sd.box(0.08, 0.12, 0.004, u, 0.1, 0, c, 'neon');
-  // la terrasse : dalles claires, tables à pied lumineux, soldats au repos, le drone serveur qui tourne
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) f.box(0.24, 0.012, 0.24, -0.38 + i * 0.25, 0, -0.22 + j * 0.25, dk(0xc8d4dc, 0.9 + 0.12 * H(i * 2 + j, 109)));
-  const tabs: [number, number][] = [[-0.38, -0.16], [0.0, -0.06], [0.34, -0.18]];
-  for (const [u, v] of tabs) cafeTable(f.sub(0, 0, 0, 0.012), u, v, FWALL, FDARK, false, true);
-  folk(f, kit, -0.47, -0.16, PI / 2, FWALL, team(TEAM_A, 0.9), true, 'idle', 0.012); folk(f, kit, -0.29, -0.16, -PI / 2, FWALL, team(TEAM_A, 0.9), true, 'idle', 0.012);
-  folk(f, kit, 0.09, -0.06, -PI / 2, FWALL, 0x3a2e26, true, 'idle', 0.012); folk(f, kit, 0.43, -0.18, -PI / 2, FWALL, team(TEAM_A, 0.9), true, 'idle', 0.012);
-  const dr = new Fr(kit.turn(f.w(0, 0.32, -0.12), [0, 1, 0], 0.15), 0, 0, 0, 0);
-  dr.cyl(0.03, 0.024, 0.02, 8, 0.3, 0, 0, FWALL); dr.add(new THREE.TorusGeometry(0.036, 0.004, 3, 10).rotateX(PI / 2), 0.3, 0.01, 0, 0xff4aa8, 'neon'); dr.box(0.06, 0.006, 0.04, 0.3, -0.008, 0, FDARK); dr.box(0.012, 0.02, 0.012, 0.3, 0.02, 0, 0xffd890, 'neon');
-  // le jeu holographique, les bornes et jardinières, le transport flottant, lampadaires, notre drapeau, arbres
-  const hg = f.sub(0.56, 0.52);
-  hg.cyl(0.1, 0.11, 0.03, 10, 0, 0, 0, FDARK); hg.add(new THREE.TorusGeometry(0.09, 0.005, 3, 14).rotateX(PI / 2), 0, 0.032, 0, NEON, 'neon');
-  hg.box(0.12, 0.12, 0.004, 0, 0.08, 0, 0x7ac8f0, 'neon'); hg.box(0.004, 0.12, 0.12, 0, 0.08, 0, 0x7ac8f0, 'neon');
-  folk(hg, kit, -0.18, 0, PI / 2, FWALL, team(TEAM_A, 0.9), false, 'cheer'); folk(hg, kit, 0.18, 0.04, -PI / 2, 0xdfe8f0, 0x3a2e26);
-  for (const [u, v] of [[-0.58, -0.32], [0.48, -0.32], [-0.58, 0.18], [0.46, 0.18]]) { f.box(0.07, 0.05, 0.07, u, 0.012, v, FDARK); f.box(0.072, 0.006, 0.072, u, 0.062, v, NEON, 'neon'); f.sphere(0.035, u, 0.1, v, 0x5ac88a, 0, 0.9); }
-  const hv = kit.sway(f.w(-0.55, 0.1, 0.66), [1, 0, 0], 0.025, 0.4), q = new Fr(hv, 0, 0, PI / 2 + 0.1, 0);
-  q.box(0.12, 0.04, 0.24, 0, -0.02, 0, FWALL); q.add(new THREE.SphereGeometry(0.05, 8, 4).scale(1.1, 0.5, 1.2), 0, 0.02, 0.04, FGLASS, 'neon'); q.box(0.124, 0.006, 0.2, 0, -0.024, 0, 0xff4aa8, 'neon');
-  lamp(f, -0.2, 0.42, 5, 0.36); lamp(f, 0.88, 0.2, 5, 0.36);
-  mast(f, kit, -0.9, -0.1, 0.72, 0.2, 0.11, FWALL, NEON);
-  tree(f, 0.88, -0.14, 1.0, 0x5ab87a); tree(f, -0.9, 0.9, 0.8, 0x5ab87a); bush(f, 0.2, 0.88, 0.05, 0x5ac88a);
-  path(f, 0.0, 0.95, 0.0, 0.2, 0.14, 0xc8d4dc, 110, 0.1);
-  // seconde passe : le comptoir extérieur et son robot serveur, les tabourets, la guirlande de néons, deux soldats qui discutent
-  const bar = f.sub(0.62, -0.08, -PI / 2); bar.box(0.36, 0.09, 0.08, 0, 0.012, 0, FWALL); bar.box(0.37, 0.008, 0.09, 0, 0.1, 0, FDARK); bar.box(0.36, 0.006, 0.004, 0, 0.06, 0.042, 0xff4aa8, 'neon');
-  for (let i = 0; i < 3; i++) { bar.cyl(0.004, 0.004, 0.06, 4, -0.12 + i * 0.12, 0.012, 0.1, FDARK); bar.cyl(0.02, 0.02, 0.008, 8, -0.12 + i * 0.12, 0.072, 0.1, NEON, 'neon'); }
-  robot(bar, 0.0, -0.1, 0, FWALL, 0xff4aa8);
-  for (const s of [-1, 1]) f.cyl(0.006, 0.008, 0.3, 4, s * 0.5, 0, 0.2, FDARK);
-  for (const s of [-1, 1]) { const a: V3 = [s * 0.5, 0.29, 0.2], c: V3 = [s * 0.12, 0.33, -0.36]; f.tube(a, c, 0.0015, FDARK, false, 3); for (let i = 1; i < 5; i++) { const t = i / 5; f.box(0.012, 0.012, 0.012, a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t - 0.012 - 0.02 * Math.sin(PI * t), a[2] + (c[2] - a[2]) * t, [0xff4aa8, 0x4ae8ff, 0xffe24a][i % 3], 'neon'); } }
-  trooper(f, -0.2, 0.3, 0.9, FWALL, team(TEAM_A, 0.9), { legs: 0x9aa8b8 }); trooper(f, -0.08, 0.32, -1.9, FWALL, team(TEAM_A, 0.9), { legs: 0x9aa8b8 });
-  tufts(f, 10, 481, 0.95, [[-0.78, -0.82, 0.7, 0.22], [0.3, 0.3, 0.82, 0.75], [-0.86, 0.4, -0.3, 0.86], [-0.12, 0.2, 0.12, 0.95]], false);
-}
-
-/** Le foyer du soldat (2 × 2), moderne (4) ou futuriste (5) */
-export function soldierClub(p: Parts, age: number, kit: FrontKit) {
-  const f = new Fr(p, 0, 0);
-  if (age <= 4) clubModern(f, kit);
-  else clubFuture(f, kit);
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */
