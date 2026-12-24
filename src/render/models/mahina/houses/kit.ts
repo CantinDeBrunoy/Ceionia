@@ -9,7 +9,8 @@ import { cocotier, facet, soup, stone } from '../pieces';
 /**
  * Les pièces des maisons mahina (kinds `house` et `garrisonHouse`, lot 12h, 24 déc. 2026). Une maison est le bâtiment le plus
  * nombreux du jeu : rien n'y bouge, 3 200 triangles de près et 250 de loin au plus. Un village mahina n'est pas une rue de
- * maisons accolées : chaque fare est seul dans son jardin. Les options de voisinage (`L`, `R`) ne servent donc qu'à varier
+ * maisons accolées : chaque fare est seul dans son jardin. Les options de voisinage (`L`, `R`) ne servent donc qu'à varier,
+ * sauf au Futur, où une passerelle relie la tour à sa voisine
  */
 const PI = Math.PI;
 
