@@ -96,6 +96,7 @@ import { commonSchoolModel } from './commonschool';
 import { dispensaryModel } from './dispensary';
 import { researchCenterModel } from './researchcenter';
 // façon maquette, lot 10 : la Préhistoire restante
+import { toolmakerModel } from './toolmaker';
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
 import { airportModel } from './airport';
@@ -8650,9 +8651,9 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   beamOut = null;
   vaneOut = null;
   // un modèle qui sera agrandi dessine ses personnages d'autant plus petits (voir lifeSize)
-  // (le moulin, l'éolienne et les bureaux façon maquette, dessinés pour 2 × 2, ne sont pas agrandis ; des bureaux restés à
-  // l'ancienne taille d'une case, `small`, sont réduits de moitié)
-  const office = kind === 'workshop' && age >= 4 && !own;
+  // (le moulin, l'éolienne, le tailleur de silex et les bureaux façon maquette, dessinés pour 2 × 2, ne sont pas agrandis ;
+  // un atelier ou des bureaux restés à l'ancienne taille d'une case, `small`, sont réduits de moitié)
+  const office = kind === 'workshop' && (age === 0 || age >= 4) && !own;
   const up = office ? (size >= 2 ? 1 : 0.5) : (kind === 'mill' && size >= 2) || (kind === 'temple' && age >= 2 && !own) || (own && mahinaMaquette(kind, age, size)) ? 1 : upOf(kind, size);
   lifeK = 1 / up;
   // à l'âge futuriste : le modèle dessiné pour lui, sinon celui de l'époque moderne, rehaussé (voir futureExtras)
@@ -8664,7 +8665,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   if (extras && kind !== 'pier') age = 4;
   if (!future && !zoned) switch (kind) {
     case 'house': house(p, age, o); break;
-    case 'workshop': if (age >= 4) officeModel(p, 4, MAQUETTE_KIT, o.v); else workshop(p, age, o); break;
+    case 'workshop': if (age >= 4) officeModel(p, 4, MAQUETTE_KIT, o.v); else if (age === 0) toolmakerModel(p, MAQUETTE_KIT, o.v); else workshop(p, age, o); break;
     case 'mill': if (age >= 4 && size >= 2) turbineModel(p, extras ? 5 : 4, TURBINE_KIT, o.v); else if (size >= 2) windmillModel(p, Math.max(2, age), TURBINE_KIT, o.v); else mill(p, Math.max(2, age)); break;
     case 'landmark': landmark(p, Math.max(2, age), o.v); break;
     case 'tradepost': tradepostModel(p, extras ? 5 : Math.max(2, age), MAQUETTE_KIT, o.v); break;
