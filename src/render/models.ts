@@ -48,6 +48,7 @@ import { labModel } from './lab';
 import { stableModel } from './stable';
 import { penModel } from './pen';
 import { farmModel } from './farm';
+import { vfarmModel } from './vfarm';
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
 import { airportModel } from './airport';
@@ -9483,39 +9484,6 @@ function arcology(p: Parts, v: number) {
   for (const [x, z, c, r] of [[1.25, 1.2, 0x9fe8f0, 0.4], [-1.2, 1.25, 0xd8c8f4, 2.3], [0.3, 1.38, 0xf4f6f8, -0.3], [-0.4, 1.36, 0xa8f0d0, 1.2]] as number[][]) figure(p, x, z, c, r);
 }
 
-/** Ferme verticale : tour de verre aux étages verts sous leurs lampes roses, éolienne et panneaux au sommet, drone de livraison */
-function vfarm(p: Parts) {
-  p.box(0.86, 0.012, 0.86, 0, 0, 0, 0xd8dde2);
-  const n = 16, w = 0.5;
-  for (let i = 0; i < n; i++) {
-    const y = 0.012 + i * 0.16, ry = 0;
-    p.box(w, 0.13, w, 0, y, -0.04, 0xa8c8b8, ry);
-    for (const s of [-1, 1]) p.box(w * 0.86, 0.04, 0.03, 0, y + 0.02, -0.04 + s * (w / 2 - 0.005), i % 2 ? F.leaf : F.leaf2, ry);
-    p.box(w * 0.9, 0.006, 0.01, 0, y + 0.1, -0.04 + w / 2 + 0.002, F.pink, ry, 'neon');
-    p.box(w + 0.04, 0.03, w + 0.04, 0, y + 0.13, -0.04, F.white, ry);
-  }
-  const top = 0.012 + n * 0.16;
-  const turbine = spinner([0, top + 0.2, -0.04], [0, 1, 0], 1.6);
-  for (let k = 0; k < 3; k++) turbine.add(new THREE.BoxGeometry(0.012, 0.3, 0.06), Math.cos(k * 2.094) * 0.1, 0, Math.sin(k * 2.094) * 0.1, F.white, -k * 2.094, false, 0.25);
-  p.cyl(0.012, 0.012, 0.36, 6, 0, top, -0.04, F.steel);
-  for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.18, 0.008, 0.36), s * 0.14, top + 0.04, -0.04, 0x2a3a6a, 0, false, s * 0.3);
-  p.box(0.2, 0.12, 0.012, 0, 0.012, 0.215, F.smoke);
-  for (let k = 0; k < 3; k++) { p.box(0.07, 0.05, 0.07, -0.28 + k * 0.09, 0.012, 0.34, 0xc8a060); p.box(0.06, 0.014, 0.06, -0.28 + k * 0.09, 0.062, 0.34, k % 2 ? 0xd84a3e : F.leaf); }
-  circlingDrone(0, 1.6, -0.04, 0.42, 0.08, true);
-  // montants blancs aux quatre angles de la tour, l'escalier de secours au flanc, le monte-charge
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.box(0.02, top - 0.012, 0.02, sx * (w / 2 + 0.01), 0.012, -0.04 + sz * (w / 2 + 0.01), F.white);
-  for (let i = 0; i < n; i += 2) { p.box(0.08, 0.008, 0.1, w / 2 + 0.05, 0.012 + i * 0.16 + 0.13, -0.1, F.steel); rod(p, [w / 2 + 0.03, 0.012 + i * 0.16 + 0.13, -0.15], [w / 2 + 0.07, 0.012 + (i + 2) * 0.16 + 0.13, -0.05], 0.004, F.steel); }
-  p.box(0.004, top - 0.04, 0.1, w / 2 + 0.092, 0.012, -0.1, 0xbfe0ee);
-  p.box(0.08, top - 0.1, 0.08, -w / 2 - 0.04, 0.012, 0.1, 0xbfe0ee); p.box(0.07, 0.06, 0.07, -w / 2 - 0.04, 0.6, 0.1, F.white);
-  // l'étal de la récolte devant l'entrée, sa marchande, son auvent ; bacs plantés, vélo cargo
-  p.box(0.22, 0.06, 0.08, 0.22, 0.012, 0.33, F.white); for (let k = 0; k < 4; k++) p.sphere(0.018, 0.14 + k * 0.05, 0.085, 0.33, [0xd84a3e, F.leaf, 0xf2c23a, 0xf28a3c][k], 0, 0.8);
-  for (const s of [-1, 1]) p.cyl(0.004, 0.004, 0.16, 4, 0.22 + s * 0.1, 0.012, 0.37, F.steel);
-  p.add(new THREE.BoxGeometry(0.24, 0.006, 0.12), 0.22, 0.17, 0.35, F.mint, 0, false, 0, 0.2);
-  figure(p, 0.22, 0.25, 0x3a6ab8, 0, false, 0x2a2420);
-  for (const x of [-0.38, 0.38]) { p.box(0.08, 0.05, 0.08, x, 0.012, -0.36, F.pearl); p.sphere(0.04, x, 0.08, -0.36, F.leaf, 0, 0.9); }
-  bike(p, 0.38, 0.12, 0x5af0ff, 0.3);
-}
-
 /**
  * Centrale à fusion (3 × 3) : le tokamak dans sa halle ouverte, l'enceinte en anneau percée de hublots où brille le plasma,
  * les bobines aimantées qui l'enserrent ; deux tours de refroidissement qui fument, le poste de commande, les pylônes
@@ -10243,7 +10211,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'pen': penModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'farm': farmModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'apiary': apiaryModel(p, 5, MAQUETTE_KIT, o.v); return true;
-    case 'vfarm': vfarm(p); return true;
+    case 'vfarm': vfarmModel(p, MAQUETTE_KIT, o.v); return true;
     case 'watchtower': defTower(p, 5, DEF_KIT); return true;
     case 'barracks': defBarracks(p, 5, DEF_KIT); return true;
     case 'wall': rampartWall(p, 5, o.mask ?? 0, DEF_KIT); return true;
@@ -11219,7 +11187,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'pen': penModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'farm': farmModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'apiary': if (age >= 1) apiaryModel(p, age, MAQUETTE_KIT, o.v); else apiary(p); break;
-    case 'vfarm': vfarm(p); break;
+    case 'vfarm': vfarmModel(p, MAQUETTE_KIT, o.v); break;
     case 'watchtower': defTower(p, age, DEF_KIT); break;
     case 'barracks': defBarracks(p, age, DEF_KIT); break;
     case 'wall': rampartWall(p, age, o.mask ?? 0, DEF_KIT); break;
