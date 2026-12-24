@@ -98,6 +98,7 @@ import { researchCenterModel } from './researchcenter';
 // façon maquette, lot 10 : la Préhistoire restante
 import { toolmakerModel } from './toolmaker';
 import { beaverwoodModel } from './beaverwood';
+import { sleepingRockModel } from './sleepingrock';
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
 import { airportModel } from './airport';
@@ -3919,54 +3920,6 @@ function baths(p: Parts) {
  * Carrière (près des rochers, dans la montagne) : tas de pierres et pic à la Préhistoire ; front de taille en gradins,
  * blocs équarris et chèvre de levage ; treuil à vapeur, rails et wagonnet ; engins jaunes et tas de gravier ensuite
  */
-/** Le pierrier de la Préhistoire (les autres âges : `quarry.ts`, façon maquette) */
-function quarry(p: Parts, age: number) {
-  const rock = 0xa8a296, cut = 0xc8c2b4;
-  // aux premiers âges, pas de disque de poussière : le carreau se perd dans le pré, en taches de poussière de pierre et de
-  // terre, cailloux et quelques fougères au bord
-  if (age >= 2) p.cyl(0.46, 0.47, 0.012, 14, 0, 0, 0, 0xb0a890);
-  else workGround(p, 652 + age, [[0, -0.3, 0.2], [-0.22, 0.12, 0.12], [0.22, 0.2, 0.1]], { patches: 7, tint: 0xb0a890, pebbles: 6, ferns: 3 });
-  // front de taille : rochers anguleux au fond, entaillés de gradins aux arêtes nettes (plus nombreux avec les âges)
-  for (let i = 0; i < 6; i++) {
-    const h = (k: number) => hash2(i, k, 402);
-    p.add(new THREE.DodecahedronGeometry(0.13 + h(1) * 0.05, 0).scale(1, 0.9 + h(2) * 0.5, 0.75), -0.36 + i * 0.145, 0.1 + h(3) * 0.06, -0.33 + h(4) * 0.05, dark(rock, 0.82 + h(5) * 0.16), h(6) * 3);
-  }
-  // gradins taillés bloc par bloc (pas une dalle d'un seul tenant), plus nombreux avec les âges
-  const steps = age === 0 ? 1 : age <= 2 ? 2 : 3;
-  for (let k = 0; k < steps; k++) {
-    const wd = 0.56 - k * 0.14, n = Math.max(3, Math.round(wd / 0.09));
-    for (let i = 0; i < n; i++) {
-      const h = (q: number) => hash2(i, k * 7 + q, 403), bw = wd / n;
-      p.box(bw - 0.006, 0.09 + h(1) * 0.025, 0.12 + h(2) * 0.04, -0.04 + k * 0.03 - wd / 2 + bw * (i + 0.5), 0.012 + k * 0.1, -0.2 - k * 0.05 + (h(3) - 0.5) * 0.02, dark(cut, 0.9 + h(4) * 0.12 - k * 0.04));
-    }
-  }
-  // gravillons et poussière sur le carreau
-  for (let i = 0; i < 16; i++) p.cyl(0.02 + hash2(i, 8, 79) * 0.03, 0.03 + hash2(i, 8, 79) * 0.03, 0.004, 6, -0.38 + hash2(i, 9, 79) * 0.76, 0.012, -0.05 + hash2(i, 10, 79) * 0.48, dark(0xb0a890, 0.82 + hash2(i, 11, 79) * 0.2));
-  // blocs taillés, éclats
-  for (const [x, z, s] of [[-0.28, 0.12, 1], [-0.16, 0.2, 0.8], [-0.22, 0.04, 0.7]]) p.box(0.1 * s, 0.07 * s, 0.08 * s, x, 0.012, z, cut, x * 3);
-  if (age >= 1) p.box(0.09, 0.06, 0.07, -0.21, 0.08, 0.13, cut, 0.4);
-  for (let i = 0; i < 10; i++) p.add(new THREE.IcosahedronGeometry(0.018 + hash2(i, 4, 79) * 0.015, 0), -0.4 + hash2(i, 5, 79) * 0.8, 0.02, -0.05 + hash2(i, 6, 79) * 0.45, dark(rock, 0.8 + hash2(i, 7, 79) * 0.2));
-  if (age === 0) {
-    p.add(new THREE.BoxGeometry(0.012, 0.16, 0.012), 0.2, 0.07, 0.2, C.darkwood, 0, false, 0.8);
-    p.box(0.06, 0.02, 0.014, 0.25, 0.13, 0.2, C.darkstone, 0, false, 0.8);
-    // le pierrier : le casseur accroupi qui frappe au percuteur, l'autre qui tire le traîneau chargé de pierres, tas de
-    // pierres triées, coins de bois et pics en bois de cerf, panier de galets, sol piétiné
-    trampled(p, 0.08, 0.2, 0.28, 650, 0.012);
-    caveSeated(p, -0.06, 0.12, -2.4, 1);
-    p.sphere(0.018, -0.1, 0.06, 0.08, 0xb8b0a0, 0, 0.75);
-    caveFolk(p, 0.4, 0.36, 0.5, 3);
-    for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.008, 0.008, 0.3), 0.32 + s * 0.04, 0.03, 0.2, C.darkwood, 0.5, false, 0, -0.18);
-    for (let k = 0; k < 3; k++) p.add(new THREE.BoxGeometry(0.1, 0.006, 0.012), 0.32 - Math.sin(0.5) * (k - 1) * 0.07, 0.03 + (1 - k) * 0.012, 0.2 - Math.cos(0.5) * (k - 1) * 0.07, C.wood, 0.5);
-    for (const [x, z] of [[0.3, 0.16], [0.34, 0.13], [0.32, 0.2]]) p.add(new THREE.DodecahedronGeometry(0.025, 0), x, 0.06, z, cut, x * 9);
-    for (let k = 0; k < 6; k++) p.add(new THREE.DodecahedronGeometry(0.028 - k * 0.002, 0), 0.38 + (k % 3) * 0.035 - 0.035, 0.03 + Math.floor(k / 3) * 0.04, -0.06 + (k % 2) * 0.03, dark(cut, 0.9 + k * 0.03), k);
-    for (let k = 0; k < 3; k++) p.add(new THREE.ConeGeometry(0.008, 0.05, 4).rotateZ(Math.PI / 2), -0.38 + k * 0.03, 0.01, 0.3, 0xb8946c, k * 0.5);
-    p.add(new THREE.CylinderGeometry(0.004, 0.006, 0.14, 4).rotateZ(Math.PI / 2), -0.3, 0.012, 0.38, 0xc8b08a, -0.4);
-    p.add(new THREE.CylinderGeometry(0.003, 0.004, 0.05, 3).rotateZ(Math.PI / 2), -0.27, 0.012, 0.355, 0xc8b08a, 0.6);
-    wickerBasket(p, 0.06, 0.38, 0xb8b0a0);
-    campGround(p, 635, [[-0.3, -0.28, 0.18], [0, -0.28, 0.18], [0.3, -0.28, 0.18], [-0.22, 0.12, 0.12], [0.38, -0.03, 0.08], [0.32, 0.2, 0.13], [0.06, 0.38, 0.06], [-0.34, 0.32, 0.07], [-0.06, 0.12, 0.07]], [0.1, 0.2], 0.44, 0);
-  }
-}
-
 /** Voie d'un quai (le long de x, en z = 0.34, comme à la gare) : ballast, traverses, rails ; `y` : dessus de la dalle */
 function platformTrack(p: Parts, y: number, modern: boolean) {
   p.box(1.9, 0.012, 0.36, 0, y - 0.006, 0.34, 0xa39a8e);
@@ -8630,7 +8583,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'tavern': tavernModel(p, Math.max(2, age), MAQUETTE_KIT, o.v); break;
     case 'mine': mineModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); break;
     case 'lumber': if (age >= 1) sawmillModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); else beaverwoodModel(p, MAQUETTE_KIT, o.v); break;
-    case 'quarry': if (age === 0) quarry(p, age); else quarryModel(p, age, MAQUETTE_KIT, o.v); break;
+    case 'quarry': if (age === 0) sleepingRockModel(p, MAQUETTE_KIT, o.v); else quarryModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'harbor': if (size === 3) harborModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); else harbor(p, Math.max(2, age)); break;
     case 'airport': if (size >= 4) airportModel(p, extras ? 5 : 4, MAQUETTE_KIT, o.v); else airport(p); break;
     case 'heliport': heliportModel(p, 4, MAQUETTE_KIT, o.v); break;
