@@ -16,6 +16,12 @@
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
+**En pause depuis le 24 déc. à 1 h 45, à la demande de l'auteur. Ne reprendre qu'à son signal.** Rien de cette vague n'est encore relu ni fusionné. Les copies de travail et les sessions restent en place :
+- lot 3, `claude/maquette-lot3-spectacles-bba4a1` : `alpine` (`5ff7bfa4`) et `theater` (`8030b790`) commités ; `arena` en cours, pas commité (`arena.ts`, `champions.ts`).
+- lot 4, `claude/maquette-lot4-savoir-5b44fb` : `health` (`8a81b5a5`), `school` (`5c52892b`) et `research` (`6c1033b1`) commités ; `observatory` dessiné, pas commité, sa suite de tests arrêtée avant la fin (à relancer).
+- lot 5, `claude/maquette-lot5-fermes-4f10d7` : `farm` (`aca93e4f`), `apiary` (`0ea292bb`) et `vfarm` (`938690aa`) finis. À la fusion, corriger dans `docs/rendu-modeles.md` les phrases sur les fermes et le rucher (lignes 20, 22, 44, 61). À demander à l'auteur : le texte du catalogue dit encore de la ferme verticale « une tour de verre » (`src/build/catalog.ts`).
+- À corriger aussi : `fishmarket` prend une couleur absente pour certains poissons (indice négatif dans `FC[… % 5]`, `models.ts`), donc des poissons blancs.
+
 ## Comment continuer
 - Accord de l'auteur du 24 déc. : le manager fusionne chaque bâtiment vérifié dans `claude/xenodochial-mendel-9a8146`, sans redemander. Ni dans `dev`, ni en ligne.
 - 8 à 12 modèles au plus par session, puis une session neuve, sur le modèle fort.
