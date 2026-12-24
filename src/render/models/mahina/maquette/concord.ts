@@ -8,14 +8,16 @@ import { limb } from '../../../fire';
 import { sector } from '../../../senate';
 import { discWater } from '../../../buildingWater';
 import { P0, P1, P2, P3, P4, P5, cloth, dark } from '../kit';
-import { basket, cocotier, coconutCrab, facet, fern, hen, pig, smokeAt, soil, starRing, tapaBand, up } from '../pieces';
+import { basket, canoeHull, cocotier, coconutCrab, facet, fern, gourd, hen, lash, pig, smokeAt, soil, soup, starRing, tapaBand, torch, up } from '../pieces';
 import { disc, gasLamp, kid, lamp4, lamp5, rope, still } from './frontForge';
-import { tern } from './temple';
+import { dot, sitDog, tern } from './temple';
 
 /**
- * Le monument de la concorde des Mahina (2 × 2) façon maquette (lot 12d, 24 déc. 2026), âges 3 à 5, de -1 à 1. Toujours trois
+ * Le monument de la concorde des Mahina (2 × 2) façon maquette (lots 12d et 13e, 24 déc. 2026), âges 2 à 5, de -1 à 1. Toujours trois
  * mâts, un par peuple : le nôtre au fond (bois sculpté, frises de tapa), celui des Sablais à droite (blanc, bandes d'ocre,
  * boule d'or), celui des Jadéens à gauche (vert, bagues de bois clair).
+ * - Âge 2, les mâts plantés : pour la première paix, chaque peuple a démonté le mât de son navire et l'a planté ici. Leurs trois
+ *   voiles, cousues ensemble, font une seule ombre. Plus personne ne peut repartir fâché : plus personne ne peut repartir.
  * - Âge 3, la grande ligature : on lie les trois mâts comme on lie une pirogue. Le treuil à vapeur serre, serre, et
  *   l'ambassadeur qui tenait le nœud du doigt est pris dedans, chapeau compris.
  * - Âge 4, la paix profonde : le traité se signe autour d'un bol à kava grand comme un bassin. Tout le monde en a repris,
@@ -29,13 +31,13 @@ const SABLE = 0xb8583a, CREAM = 0xf0e6d0, JADE = 0x3f7a55, STRAW = 0xdcc48a, GOL
 const WAY = [PI, PI / 3, -PI / 3];
 const at = (a: number, r: number): [number, number] => [Math.sin(a) * r, Math.cos(a) * r];
 
-interface EnvoyO { y?: number; sit?: boolean; L?: V3; R?: V3; nod?: number; hatless?: boolean }
+export interface EnvoyO { y?: number; sit?: boolean; L?: V3; R?: V3; nod?: number; hatless?: boolean }
 /**
  * Un délégué, dessiné ici (dans une partie mahina, `folk` habille tout le monde en Mahina). `who` : 0 nous (torse nu, pagne bleu
  * nuit), 1 les Sablais (longue robe claire, écharpe d'ocre, turban), 2 les Jadéens (tunique verte, chapeau de paille pointu).
  * Tourné vers +z local ; `nod` : la tête tombe en avant. 60 à 75 triangles
  */
-function envoy(f: Lean, x: number, z: number, ry: number, who: number, o: EnvoyO = {}): Lean {
+export function envoy(f: Lean, x: number, z: number, ry: number, who: number, o: EnvoyO = {}): Lean {
   const g = f.sub(x, z, ry), y = o.y ?? 0, sk = [0x9a6a44, 0xb8845a, 0xd8a878][who], t = y + (o.sit ? 0.012 : 0.075), body = [sk, CREAM, JADE][who];
   if (o.sit) { for (const s of [-1, 1]) g.shell('d', 0.021, 0.021, 0.062, s * 0.014, y, 0.026, [P1.nightBlue, CREAM, 0x3a3a34][who]); }
   else if (who === 1) g.wall(0.026, 0.04, 0.08, 7, 0, y, 0, CREAM); else { for (const s of [-1, 1]) g.shell('tb', 0.02, 0.075, 0.022, s * 0.014, y, 0, who ? 0x3a3a34 : sk); if (!who) g.shell('b', 0.056, 0.045, 0.038, 0, y + 0.035, 0, P1.nightBlue); }
@@ -62,6 +64,76 @@ function mast(f: Lean, a: V3, b: V3, r: number, who: number, o: { nacre?: boolea
 }
 /** Drapeau de peuple, en pointe, au vent. 4 à 8 triangles */
 function flag(f: Lean, x: number, y: number, z: number, ry: number, who: number, s = 1) { const g = up(f.sub(x, z, ry, s), y / s), c = [P1.nightBlue, SABLE, JADE][who]; facet(g, [[0, 0.1, 0], [0, 0, 0], [0.19, 0.045, 0.02]], c, true); facet(g, [[0.03, 0.062, 0.006], [0.03, 0.038, 0.006], [0.09, 0.05, 0.012]], [P0.tapa, CREAM, GOLD][who], true); }
+
+// ---------- Âge 2 : les mâts plantés ----------
+
+/** La grande voile : ses trois coins (une corne par mât), le milieu de chaque bord, tiré vers le dedans, et le creux du centre */
+const CLOTH = { top: 0.88, r: 0.6, mid: 0.33, midY: 0.79, c: [0, 0.71, -0.02] as V3 };
+/** Un point de la voile du peuple `k` : u et v de 0 (la couture) à 1 (le bord) ; (1, 1) est la corne du mât */
+function shade(k: number, u: number, v: number): V3 {
+  const a = WAY[k], T = at(a, CLOTH.r), side = (s: number): V3 => { const m = at(a + (s * PI) / 3, CLOTH.mid); return [m[0], CLOTH.midY, m[1]]; }, A = side(1), B = side(-1), C = CLOTH.c, D: V3 = [T[0], CLOTH.top, T[1]], q = Math.sin(u * PI) * Math.sin(v * PI) * 0.035;
+  const mix = (i: number) => C[i] * (1 - u) * (1 - v) + A[i] * u * (1 - v) + B[i] * (1 - u) * v + D[i] * u * v; return [mix(0), mix(1) + q, mix(2)];
+}
+/** Les trois voiles cousues : le tapa à chevrons, la toile à bandes d'ocre, la voile lattée verte ; de près, les gros points de couture et les ralingues */
+function sewnSails(f: Lean, tapa: number, far = false, ink = P0.tapaBrown) {
+  for (let k = 0; k < 3; k++) {
+    const n = far ? 2 : 6, Q: number[][] = [[], []]; const flip = (o: number[], a: V3, b: V3, c: V3) => o.push(...a, ...b, ...c, ...a, ...c, ...b);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const u = i / n, v = j / n, w = 1 / n, a = shade(k, u, v), b = shade(k, u + w, v), c = shade(k, u + w, v + w), d = shade(k, u, v + w), m = far ? 0 : k === 0 ? ((i + j) % 3 === 0 ? 2 : 0) : k === 1 ? (Math.max(i, j) % 2 ? 1 : 0) : (Math.max(i, j) % 2 ? 1 : 0); flip(Q[m ? 1 : 0], a, b, c); flip(Q[m === 1 ? 1 : 0], a, c, d); }
+    soup(f, Q[0], 0, 0, 0, [tapa, 0xf6f0e2, JADE][k]); if (Q[1].length) soup(f, Q[1], 0, 0, 0, [ink, SABLE, dark(JADE, 1.3)][k]); if (far) continue;
+    for (let i = 0; i < 6; i++) { const e = (s: number, x: number): V3 => (s ? shade(k, 1, x) : shade(k, x, 1)); for (const s of [0, 1]) f.tube(e(s, i / 6), e(s, (i + 1) / 6), 0.0065, P0.sennit, false, 3); }
+    // (chaque couture à gros points croisés, un fil de chaque peuple)
+    for (let i = 0; i < 7; i++) { const x = 0.06 + (i / 7) * 0.9, w = (k + 2) % 3, hi = (q: V3): V3 => [q[0], q[1] + 0.007, q[2]]; f.tube(hi(shade(k, x, 0.07)), hi(shade(w, 0.07, x + 0.07)), 0.0055, [P2.lashRed, GOLD, 0xf6f0e2][k], false, 3); f.tube(hi(shade(k, x + 0.07, 0.07)), hi(shade(w, 0.07, x)), 0.0055, INK, false, 3); }
+  }
+}
+/** Le navire d'un peuple, tiré au sec, démâté, le long de x : notre pirogue double, le boutre des Sablais, la jonque des Jadéens ; le trou du mât est vide */
+function beached(f: Lean, x: number, z: number, ry: number, who: number, far = false): Lean {
+  const g = f.sub(x, z, ry), y = 0.02;
+  if (who === 0) { for (const s of [-1, 1]) canoeHull(g, 0, y, s * 0.075, 0.74, 0.036, 0.07, 0x7a4a34, { sheer: 0.075, far }); g.box(0.4, 0.012, 0.17, 0, 0.088, 0, P0.bamboo); if (!far) { for (const u of [-0.17, 0, 0.17]) { g.tube([u, 0.095, -0.12], [u, 0.095, 0.12], 0.008, P0.postD, false, 4); for (const s of [-1, 1]) lash(g, [u, 0.095, s * 0.05], [u, 0.095, s * 0.1], 0.5, 0.008); } for (const s of [-1, 1]) facet(g, [[0.35, 0.15, s * 0.075], [0.41, 0.24, s * 0.075], [0.36, 0.19, s * 0.075]], P2.lashRed, true); } }
+  else if (who === 1) { canoeHull(g, 0, y, 0, 0.72, 0.105, 0.12, 0xf2ece0, { inside: 0x8a6a4a, sheer: 0.1, far }); if (!far) { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const q = (u: number): V3 => [u * 0.35, 0.12 + 0.1 * u ** 4, s * 0.109 * Math.pow(1 - u * u, 0.62)]; g.tube(q(-0.8 + i * 0.4), q(-0.4 + i * 0.4), 0.01, SABLE, false, 4); } g.box(0.03, 0.012, 0.19, -0.14, 0.11, 0, 0x8a6a4a); g.box(0.03, 0.012, 0.19, 0.16, 0.11, 0, 0x8a6a4a); } }
+  else { const w = 0.1; g.box(0.5, 0.1, w * 2, 0, 0, 0, JADE); g.box(0.12, 0.17, w * 2, -0.3, 0.02, 0, dark(JADE, 0.86)); g.add(new THREE.CylinderGeometry(0.1 * 1.414, 0.06 * 1.414, 0.12, 4, 1).rotateY(PI / 4).translate(0, 0.08, 0), 0.29, 0, 0, dark(JADE, 0.92)); if (!far) { g.box(0.46, 0.006, w * 2 - 0.03, 0, 0.1, 0, 0x9a7a4a); for (const s of [-1, 1]) { g.box(0.5, 0.014, 0.012, 0, 0.1, s * w, STRAW); g.add(new THREE.CircleGeometry(0.022, 9), 0.29, 0.085, s * 0.09, 0xfaf6ea, false, 0, 0, s > 0 ? 0 : PI); g.add(new THREE.CircleGeometry(0.01, 7), 0.29, 0.085, s * 0.092, INK, false, 0, 0, s > 0 ? 0 : PI); } g.box(0.13, 0.012, w * 2 + 0.02, -0.3, 0.19, 0, STRAW); } }
+  if (far) return g; const h = who === 0 ? 0.101 : who === 1 ? 0.045 : 0.107; g.wall(0.028, 0.028, 0.012, 8, 0, h, 0, P0.sennit); g.add(new THREE.CircleGeometry(0.024, 8).rotateX(-PI / 2), 0, h + 0.006, 0, 0x1e1814); return g;
+}
+
+function plantedMasts(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), leaf = [0x5f9440, 0x4f8a4a, 0x7a9a3e][v], sand = [P0.sand, 0xdcd0b4, 0xeadfc4][v], tapa = [P2.sail, 0xe0cda4, 0xcfb88a][v];
+  soil(f, [[0, 0.06, 0.66], [-0.36, 0.72, 0.32], [0.4, 0.74, 0.3], [0.5, -0.4, 0.36], [-0.5, -0.4, 0.36]], sand, 2210);
+  // les trois mâts plantés dans la terre fraîche, calés de pierres, chacun son drapeau ; les lances servent de piquets aux haubans
+  WAY.forEach((a, k) => {
+    const [x, z] = at(a, 0.63); mast(f, [x, 0, z], [x, 1.02, z], 0.032, k); flag(f, x, 1.0, z, [0.5, -0.3, 0.2][k], k, 0.95); f.add(new THREE.OctahedronGeometry(0.09).scale(1, 0.45, 1), x, 0.01, z, 0x7a5e42); for (let i = 0; i < 6; i++) { const b = i * 1.05 + k; f.add(new THREE.OctahedronGeometry(0.03).scale(1.2, 0.8, 1), x + Math.cos(b) * 0.085, 0.014, z + Math.sin(b) * 0.085, i % 2 ? P0.basalt : P0.basaltL, false, 0, 0, b); }
+    for (const s of [-1, 1]) { const [u, w] = at(a + s * 0.42, 0.86), d = [u - x, w - z], c = [0x7a4a34, 0xf2ece0, JADE][k]; f.tube([u, 0, w], [u + d[0] * 0.18, 0.26, w + d[1] * 0.18], 0.0065, c, false, 4); f.add(new THREE.ConeGeometry(0.014, 0.05, 4), u + d[0] * 0.2, 0.28, w + d[1] * 0.2, [P0.basalt, 0xb8bcc0, 0xc8a040][k]); rope(f, [x, 0.92, z], [u + d[0] * 0.07, 0.1, w + d[1] * 0.07], 0.02, 0.0045, P0.sennit); }
+  });
+  sewnSails(f, tapa, false, [P0.tapaBrown, P2.lashRed, P0.tapaBlack][v]); WAY.forEach((a) => { const [x, z] = at(a, 0.6), [u, w] = at(a, 0.63); f.tube([x, CLOTH.top, z], [u, 0.88, w], 0.007, P0.sennit, false, 4); });
+  // des lampes tout le long des trois bords, une grosse au milieu, dessous
+  for (let k = 0; k < 3; k++) for (const [u, w] of [[1, 0.0], [1, 0.36], [0.36, 1], [1, 0.7], [0.7, 1]]) { const q = shade(k, u, w), big = w === 0; f.tube(q, [q[0], q[1] - (big ? 0.1 : 0.05), q[2]], 0.002, P0.sennit, false, 3); f.add(new THREE.OctahedronGeometry(big ? 0.03 : 0.019).scale(0.9, 1.3, 0.9), q[0], q[1] - (big ? 0.12 : 0.065), q[2], [0xffd890, 0xffb870, 0xffe8b8][k], 'neon'); }
+  { const [x, y, z] = CLOTH.c; f.tube([x, y, z], [x, y - 0.16, z], 0.0025, P0.sennit, false, 3); f.cup(0.05, 0.024, 0.035, 7, x, y - 0.21, z, 0x5a3a22); f.add(new THREE.OctahedronGeometry(0.03).scale(0.85, 1.7, 0.85), x, y - 0.14, z, P0.fire, 'neon'); }
+
+  // les derniers points : trois couturières, une par peuple, assises sur leur ouvrage ; l'échelle par où elles sont montées
+  for (let k = 0; k < 3; k++) { const q = shade(k, 0.5, 0.1), e = envoy(f, q[0], q[2], [2.3, 0.35, 0.9][k], k, { sit: true, y: q[1] + 0.012, L: [-0.02, q[1] + 0.05, 0.06], R: k === 1 ? [0.06, q[1] + 0.16, 0.04] : [0.03, q[1] + 0.06, 0.065] }); if (k === 1) e.tube([0.06, q[1] + 0.165, 0.04], [0.01, q[1] + 0.02, 0.07], 0.0022, INK, false, 3); }
+  { const [x, , z] = shade(0, 1, 0), P = (t: number, s: number): V3 => [x * (1.75 - 0.75 * t) + s * 0.018, CLOTH.midY * 1.06 * t, z * (1.75 - 0.75 * t) - s * 0.03]; for (const s of [-1, 1]) f.tube(P(0, s), P(1, s), 0.007, P0.bamboo, false, 4); for (let i = 1; i < 9; i++) f.tube(P(i / 9, -1), P(i / 9, 1), 0.005, P0.postD, false, 3); }
+  // le premier bol de kava de la paix : les trois délégations assises en rond, mêlées, la coupe passe de main en main
+  { const g = f.sub(0.02, 0.33); g.add(new THREE.CircleGeometry(0.29, 14).rotateX(-PI / 2), 0, 0.003, 0, P1.mat); g.add(new THREE.RingGeometry(0.25, 0.27, 14).rotateX(-PI / 2), 0, 0.0045, 0, P0.tapaBrown); g.wall(0.075, 0.045, 0.045, 10, 0, 0.022, 0, 0x7a5236); for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.6; g.wall(0.009, 0.007, 0.03, 4, Math.cos(a) * 0.045, 0, Math.sin(a) * 0.045, 0x5e3e28); } g.add(discWater(0.069, 10, 0.03), 0, 0.058, 0, 0xb8a078);
+    ([[0.5, 1], [1.45, 0], [2.35, 2], [3.5, 1], [4.4, 0], [5.4, 2]] as [number, number][]).forEach(([a, w], i) => { const e = envoy(g, Math.sin(a) * 0.225, Math.cos(a) * 0.225, a + PI + (i % 2 ? 0.2 : -0.1), w, { sit: true, y: 0.012, nod: i === 4 ? 0.5 : 0, hatless: i === 2, R: i === 0 ? [0.02, 0.115, 0.05] : [0.045, 0.045, 0.045], L: i === 0 ? [-0.02, 0.115, 0.05] : i === 5 ? [-0.05, 0.1, 0.05] : undefined }); if (i === 0) e.cup(0.017, 0.01, 0.014, 7, 0, 0.115, 0.055, 0x5e4430); }); }
+
+  // notre pirogue : le chef voulait repartir fâché, il s'est assis dedans, les bras croisés ; une petite lui porte un bol quand même
+  { const g = beached(f, -0.46, 0.83, 0.14, 0); envoy(g, 0.06, 0, PI + 0.5, 0, { sit: true, y: 0.105, L: [0.022, 0.155, 0.03], R: [-0.022, 0.15, 0.034] }); g.box(0.07, 0.04, 0.05, -0.1, 0.1, 0.02, P1.mat); g.box(0.074, 0.008, 0.054, -0.1, 0.12, 0.02, P2.lashRed); sitDog(g, 0.16, 0.0, 1.2, 0xb8865a, 0.1); const h = f.sub(-0.44, 0.63, 0.25, 0.74); folk(K, h, 0, 0, 0, 0xe8c050, { long: true, L: [-0.018, 0.125, 0.07], R: [0.018, 0.125, 0.07] }); h.cup(0.024, 0.014, 0.018, 7, 0, 0.128, 0.078, 0x5e4430); }
+  // le boutre des Sablais : les enfants des trois peuples y sont partis pour le bout du monde
+  { const g = beached(f, 0.82, 0.02, PI / 2 - 0.1, 1); const c = (x: number, z: number, ry: number, w: number, o: EnvoyO) => envoy(g.sub(x, z, ry, 0.74), 0, 0, 0, w, o); c(0.23, 0, PI / 2, 2, { y: 0.17, R: [0.03, 0.32, 0.05], hatless: true }); c(0.08, 0, PI / 2, 0, { sit: true, y: 0.15, L: [-0.05, 0.19, 0.06], R: [0.05, 0.19, 0.06] }); c(-0.06, 0, PI / 2, 1, { sit: true, y: 0.15, L: [-0.05, 0.19, 0.06], R: [0.05, 0.19, 0.06] }); c(-0.24, 0, PI / 2, 0, { y: 0.13, L: [-0.02, 0.26, -0.06] }); for (const [x, s] of [[0.12, 1], [-0.02, -1]]) { g.tube([x, 0.15, s * 0.03], [x - 0.05, 0.06, s * 0.2], 0.005, P0.post, false, 3); g.box(0.03, 0.05, 0.008, x - 0.055, 0.01, s * 0.21, P0.bamboo, false, 0, 0.2); } }
+  // la jonque des Jadéens : les poules y ont déjà fait leur nid, on y met le linge à sécher et les ignames au frais
+  { const g = beached(f, -0.82, 0.02, -PI / 2 + 0.1, 2); hen(up(g, 0.1), 0.12, 0.02, 0.4); hen(up(g, 0.19), -0.3, 0.02, 2.4); basket(g, -0.12, 0.106, -0.03, 0.036, 0xf4ecd8); basket(g, 0.2, 0.106, -0.045, 0.03, 0x9a6a5a); rope(f, [-0.86, 0.34, -0.3], [-0.6, 0.62, 0.32], 0.02, 0.0035, P0.sennit); f.tube([-0.86, 0, -0.32], [-0.86, 0.36, -0.3], 0.008, P0.bamboo, false, 4); for (let i = 0; i < 3; i++) { const t = 0.24 + i * 0.23, x = -0.86 + 0.26 * t, y = 0.34 + 0.28 * t - 0.018, z = -0.3 + 0.62 * t; facet(f, [[x, y, z - 0.055], [x, y - 0.11, z - 0.055], [x + 0.03, y - 0.1, z + 0.055], [x + 0.012, y + 0.018, z + 0.055]], [CREAM, P1.nightBlue, SABLE][i], true); } }
+
+  // le four de terre au fond, celui qui l'évente et goûte avant tout le monde ; les cadeaux échangés, à l'ombre
+  { const x = 0.42, z = -0.74; f.add(new THREE.IcosahedronGeometry(0.1, 0).scale(1.2, 0.45, 1), x, 0, z, 0x7a5e42); for (let i = 0; i < 8; i++) { const a = i * 0.785; f.add(new THREE.OctahedronGeometry(0.026), x + Math.cos(a) * 0.13, 0.01, z + Math.sin(a) * 0.12, i % 2 ? P0.basalt : P0.basaltL); } for (let i = 0; i < 4; i++) facet(f, [[x - 0.1 + i * 0.05, 0.045, z - 0.06], [x - 0.08 + i * 0.05, 0.05, z + 0.08], [x - 0.04 + i * 0.05, 0.044, z - 0.02]], i % 2 ? leaf : dark(leaf, 0.8), true); smokeAt(K, f, x, 0.08, z); folk(K, f, x + 0.18, z + 0.02, -PI / 2, cloth(2, 1), { L: [-0.03, 0.18, 0.04], R: [0.04, 0.09, 0.07] }); }
+  { const g = f.sub(0.0, -0.17, 0.12); g.box(0.36, 0.005, 0.2, 0, 0, 0, P1.mat); g.box(0.09, 0.05, 0.12, -0.1, 0.005, 0, P0.tapa); g.box(0.092, 0.012, 0.122, -0.1, 0.03, 0, P0.tapaBrown); g.wall(0.03, 0.038, 0.09, 8, 0.02, 0.005, -0.03, 0xf2ece0); g.wall(0.036, 0.036, 0.018, 8, 0.02, 0.04, -0.03, SABLE); g.box(0.07, 0.05, 0.05, 0.11, 0.005, 0.02, JADE); g.box(0.074, 0.01, 0.054, 0.11, 0.055, 0.02, GOLD); gourd(g, 0.03, 0.005, 0.05, 1.2); }
+  // l'entrée : les torches, deux touffes rouges, les cocotiers, les sternes ; un crabe s'en va avec le chapeau du Jadéen
+  for (const s of [-1, 1]) torch(f, s * 0.24 + 0.12, 0, 0.93, 0.27); torch(f, 0.36, 0, 0.52, 0.24); torch(f, -0.36, 0, 0.14, 0.24); torch(f, 0.42, 0, -0.52, 0.24); coconutCrab(f, 0.52, 0.72, 0.5); f.cone(0.044, 0.03, 8, 0.52, 0.04, 0.72, STRAW); for (const [x, z, s, c] of [[0.93, 0.56, 0.08, 0x9a3a42], [-0.94, 0.5, 0.07, 0x5e8f3e], [0.1, -0.92, 0.09, 0x5e8f3e], [0.74, 0.9, 0.06, 0x5e8f3e]]) fern(f, x, z, s, Math.round(x * 90 + z * 40), c);
+  cocotier(f, -0.86, -0.82, 0.86, 2291, { lean: 0.04, ry: 2.6, leaf, crown: 0.19 }); cocotier(f, 0.88, -0.84, 0.74, 2292, { lean: 0.03, ry: 0.4, leaf, crown: 0.18 }); { const [x, z] = at(WAY[0], 0.63); tern(f, x, 1.09, z, 0.6); }
+
+  if (!K.far) return;
+  const q = new Lean(K.far()); soil(q, [[0, 0.1, 0.62], [0.05, -0.36, 0.5]], sand, 2210); WAY.forEach((a, k) => { const [x, z] = at(a, 0.63); mast(q, [x, 0, z], [x, 1.02, z], 0.034, k, { far: true }); flag(q, x, 1.0, z, [0.5, -0.3, 0.2][k], k, 0.95); for (const s of [-1, 1]) { const [u, w] = at(a + s * 0.42, 0.86); q.tube([x, 0.92, z], [u, 0.05, w], 0.006, P0.sennit, false, 3); } }); sewnSails(q, tapa, true);
+  beached(q, -0.46, 0.8, 0.14, 0, true); beached(q, 0.82, 0.02, PI / 2 - 0.1, 1, true); beached(q, -0.82, 0.02, -PI / 2 + 0.1, 2, true); q.add(new THREE.CircleGeometry(0.29, 9).rotateX(-PI / 2), 0.02, 0.004, 0.33, P1.mat); q.wall(0.075, 0.05, 0.06, 6, 0.02, 0, 0.33, 0x7a5236); ([[0.5, 1], [1.45, 0], [2.35, 2], [3.5, 1], [4.4, 0], [5.4, 2]] as [number, number][]).forEach(([a, w]) => dot(q, 0.02 + Math.sin(a) * 0.225, 0, 0.33 + Math.cos(a) * 0.225, [P1.nightBlue, CREAM, JADE][w], 0.085, [0x1e1a1a, 0xf8f4ea, STRAW][w]));
+  for (let k = 0; k < 3; k++) { const c = shade(k, 0.5, 0.1); dot(q, c[0], c[1], c[2], [P1.nightBlue, CREAM, JADE][k], 0.085, [0x1e1a1a, 0xf8f4ea, STRAW][k]); } dot(q, -0.4, 0.1, 0.8, 0x9a6a44, 0.09); dot(q, -0.44, 0, 0.63, 0xe8c050, 0.1); for (const [z, w] of [[-0.2, 2], [-0.05, 0], [0.09, 1]]) dot(q, 0.82, 0.12, z, [P1.nightBlue, CREAM, JADE][w], 0.09); dot(q, 0.6, 0, -0.72, cloth(2, 1)); q.add(new THREE.OctahedronGeometry(0.13).scale(1, 0.4, 1), 0.42, 0, -0.74, 0x7a5e42);
+  for (const s of [-1, 1]) { q.tube([s * 0.24 + 0.12, 0, 0.93], [s * 0.24 + 0.12, 0.27, 0.93], 0.01, P0.bamboo, false, 3); q.cone(0.02, 0.06, 4, s * 0.24 + 0.12, 0.27, 0.93, P0.fire, 'neon'); } for (let k = 0; k < 3; k++) for (const [u, w] of [[1, 0], [1, 0.6], [0.6, 1]]) { const m = shade(k, u, w); q.add(new THREE.OctahedronGeometry(0.03), m[0], m[1] - 0.07, m[2], P0.fire, 'neon'); } cocotier(q, -0.82, -0.8, 0.86, 2291, { far: true, lean: 0, crown: 0.14 }); cocotier(q, 0.82, -0.82, 0.74, 2292, { far: true, lean: 0, crown: 0.13 });
+}
 
 // ---------- Âge 3 : la grande ligature ----------
 
@@ -196,4 +268,4 @@ function hammock(p: Parts, K: ModelKit, v: number) {
   cocotier(q, -0.82, -0.82, 0.84, 1541, { far: true, lean: 0.02, ry: 2.4, crown: 0.14 }); cocotier(q, 0.82, -0.82, 0.72, 1542, { far: true, lean: 0.02, ry: 0.8, crown: 0.14 });
 }
 
-export const MODELS: MahinaMaquettes = { concord: { size: 2, ages: { 3: lashing, 4: deepPeace, 5: hammock } } };
+export const MODELS: MahinaMaquettes = { concord: { size: 2, ages: { 2: plantedMasts, 3: lashing, 4: deepPeace, 5: hammock } } };
