@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Glow } from '../../../parts';
+import { Parts, type Glow } from '../../../parts';
 import type { ModelKit, V3 } from '../../../frame';
 import type { ModelOpts } from '../../../models';
 import { Lean, H } from '../../../maquette';
@@ -14,9 +14,9 @@ import { cocotier, facet, soup, stone } from '../pieces';
 const PI = Math.PI;
 
 /** `k` (0 à 3) : le tirage du jardin et des couleurs, d'après la place dans la rangée ; `s` : le côté où penche la composition */
-export interface Home { K: ModelKit; f: Lean; v: number; k: number; s: number; scene: boolean; road: boolean }
+export interface Home { K: ModelKit; f: Lean; v: number; k: number; s: number; scene: boolean; road: boolean; row: number; tier: number }
 /** Le vrai tirage est dans `o.v` : la variante que reçoivent les autres dessins est ramenée à trois (`mahinaModel`) */
-export function home(p: Lean['p'], K: ModelKit, o: ModelOpts): Home { const v = o.v, k = +!!o.L + 2 * +!!o.R; return { K, f: new Lean(p), v, k, s: (v + k) % 2 ? 1 : -1, scene: !!o.scene, road: !!o.F }; }
+export function home(p: Lean['p'], K: ModelKit, o: ModelOpts): Home { const v = o.v, k = +!!o.L + 2 * +!!o.R; return { K, f: new Lean(p), v, k, s: (v + k) % 2 ? 1 : -1, scene: !!o.scene, road: !!o.F, row: o.row ?? 0, tier: o.tier ?? 0 }; }
 
 export const FLOWERS = [0xd8484a, 0xf4f0e8, 0xf0b83a, 0xe88aa8, 0xe8743a];
 const flat = (a: V3, b: V3) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 1e-5;
@@ -74,6 +74,12 @@ export function reeds(f: Lean, x: number, y: number, z: number, w: number, h: nu
   if (o.door === undefined) return; g.shell('rlbdt', dw, h * 0.88, 0.001, o.door, y, 0.004, 0x2a201a); g.shell('rlbdt', dw * 0.72, h * 0.6, 0.001, o.door, y + 0.002, 0.0055, o.glow ?? 0xffa85a, true); g.shell('b', dw + 0.02, 0.05, 0.004, o.door, y + h * 0.8, 0.014, o.screen ?? P0.thatchL);
 }
 
+/** Dessine à part, puis penche le tout : `a` radians autour de z et `b` autour de x, au point `o`, monté de `dy` */
+export function tilted(f: Lean, o: V3, a: number, b: number, dy: number, draw: (g: Lean) => void) {
+  const q = new Parts(), [x, y, z] = f.w(...o); draw(new Lean(q, f.x0, f.z0, f.ry, f.k, f.base));
+  const M = new THREE.Matrix4().makeTranslation(x, y + dy, z).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(b, 0, a))).multiply(new THREE.Matrix4().makeTranslation(-x, -y, -z)); for (const g of q.body) f.p.body.push(g.applyMatrix4(M)); for (const g of q.glow) f.p.glow.push(g.applyMatrix4(M));
+}
+
 // ---------- Le jardin ----------
 
 /** Cocotier du jardin : il penche vers la case, pour que son bouquet n'en sorte pas. 126 triangles, 26 de loin */
@@ -94,6 +100,10 @@ export function taros(f: Lean, x: number, z: number, w: number, d: number, n: nu
   for (let i = 0; i < n; i++) { const u = x - w / 2 + (((i % m) + 0.5) * w) / m, q = z - d / 2 + ((Math.floor(i / m) + 0.5) * d) / Math.ceil(n / m), h = 0.05 + H(i, seed) * 0.035, a = H(i, seed + 1) * 6.3, ca = Math.cos(a), sa = Math.sin(a), at = (l: number, v: number, y: number): V3 => [u + ca * l - sa * v, y, q + sa * l + ca * v], T = i % 2 ? A : B; rod(f, [u, 0.01, q], [u, h, q], 0.0028, 0x8a5a4a); const e = at(0.05, 0, h - 0.018), b = at(-0.024, 0, h + 0.004), l = at(-0.012, 0.032, h + 0.008), r = at(-0.012, -0.032, h + 0.008); tri(T, b, l, e); tri(T, b, e, r); tri(T, b, e, l); tri(T, b, r, e); }
   soup(f, A, 0, 0, 0, 0x5f9a48); soup(f, B, 0, 0, 0, 0x4f8a3e);
 }
+/** Rangs de patates douces : les buttes et leurs feuilles. 13 triangles par butte */
+export function mounds(f: Lean, x: number, z: number, n: number, m: number, seed: number, ry = 0) { const g = f.sub(x, z, ry), A: number[] = []; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const u = (i - (n - 1) / 2) * 0.062, w = (j - (m - 1) / 2) * 0.06; g.cone(0.028, 0.024, 5, u, 0, w, 0x7a5a42); for (let k = 0; k < 4; k++) { const a = k * 1.57 + H(i * 3 + j, seed) * 2, c = Math.cos(a), s = Math.sin(a); tri(A, [u, 0.024, w], [u + c * 0.026 - s * 0.011, 0.034, w + s * 0.026 + c * 0.011], [u + c * 0.03 + s * 0.011, 0.022, w + s * 0.03 - c * 0.011]); tri(A, [u, 0.024, w], [u + c * 0.03 + s * 0.011, 0.022, w + s * 0.03 - c * 0.011], [u + c * 0.026 - s * 0.011, 0.034, w + s * 0.026 + c * 0.011]); } } soup(g, A, 0, 0, 0, 0x5f9040); }
+/** Pieux pointus en ligne, de `a` à `b` au sol, liés par une lisse. 8 par pieu */
+export function stakes(f: Lean, a: [number, number], b: [number, number], n: number, h: number, seed: number, c: number = P0.postD) { for (let i = 0; i < n; i++) { const t = i / Math.max(1, n - 1), x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, y = h * (0.86 + H(i, seed) * 0.28); f.wall(0.011, 0.012, y, 4, x, 0, z, i % 2 ? c : dark(c, 0.86)); f.cone(0.0115, 0.03, 4, x, y, z, dark(c, 1.25)); } rod(f, [a[0], h * 0.6, a[1]], [b[0], h * 0.6, b[1]], 0.006, dark(c, 0.75)); }
 /** Hibiscus ou tiaré : la boule de feuilles et ses fleurs. 52 triangles */
 export function hibiscus(f: Lean, x: number, z: number, r: number, c: number) { f.ball(r, x, r * 0.75, z, 0x5a9446, false, 1, 0.9, 1); for (let i = 0; i < 4; i++) { const a = i * 1.7 + x * 9; f.add(new THREE.OctahedronGeometry(r * 0.26), x + Math.cos(a) * r * 0.75, r * (1.0 + (i % 2) * 0.45), z + Math.sin(a) * r * 0.75, c); } }
 /** Linge et étoffes sur une corde, le long de x tourné de `ry` : `cols`, une couleur par pièce. 24 + 4 par pièce */
