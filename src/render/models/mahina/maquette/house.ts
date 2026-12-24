@@ -1,0 +1,9 @@
+import type { MahinaMaquettes } from '../maquette';
+import { home } from '../houses/kit';
+import { shores } from '../houses/shores';
+
+/**
+ * La maison des Mahina (1 × 1) à la norme de détail (lot 12h, 24 déc. 2026). Un fichier par âge dans `mahina/houses/`, les pièces
+ * communes dans `houses/kit.ts`. Six formes par âge, simples neuf fois sur dix, et deux petites scènes (`o.scene`)
+ */
+export const MODELS: MahinaMaquettes = { house: { size: 1, cap: 3200, ages: { 0: (p, K, _, o) => shores(home(p, K, o)) } } };
