@@ -554,11 +554,6 @@ function cypress(p: Parts, x: number, z: number, h = 0.24) {
   p.cone(h * 0.19, h, 6, x, 0.04, z, C.darkgreen);
 }
 
-/** Le bois orange vif du Survival Kit de Kenney devient un bois brun, patiné */
-const toWood = (c: THREE.Color) => {
-  if (c.r > 0.35 && c.r > c.g * 1.25 && c.g > c.b * 1.3) { const l = 0.55 + c.r * 0.5; c.setRGB(0.42 * l, 0.27 * l, 0.16 * l); }
-};
-
 /** Assombrit une couleur (sous-faces, bordures) */
 const dark = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k).getHex();
 const SHUTTERS = [C.teal, C.red, C.darkgreen, C.slate];
@@ -2198,45 +2193,7 @@ function forgeLeanTo(p: Parts) {
 }
 
 function workshop(p: Parts, age: number, o: ModelOpts) {
-  if (age === 0 && hasModel('p_roof')) {
-    // atelier du tailleur de pierre : appentis de bois, établi dessous, meule, blocs à tailler, rondins, éclats au sol (pas de
-    // disque de terre sous l'atelier : le pré se voit entre les taches de terre battue)
-    attach(['p_roof'], 0, 0.36, -0.22, -0.26, 0, toWood, 0.6);
-    attach(['p_workbench'], 0, 0.24, 0.02, 0.04, 0, toWood);
-    attach(['p_grind'], 0, 0.2, 0.28, -0.18, -0.7, toWood);
-    attach(['p_stone'], 0, 0.12, 0.3, 0.24, 0.4);
-    attach(['p_stone'], 0, 0.09, 0.16, 0.34, 1.2);
-    attach(['p_logs'], 0, 0.26, -0.26, 0.28, 0.35);
-    for (let i = 0; i < 8; i++) p.sphere(0.016, 0.05 + Math.cos(i * 2.3) * 0.12, 0.008, 0.26 + Math.sin(i * 2.3) * 0.06, i % 2 ? C.stone : C.darkstone, 0, 0.5);
-    // peau étalée où sèchent les outils de silex taillés, haches emmanchées, billot du tailleur, lances, foyer
-    p.add(new THREE.CircleGeometry(0.09, 7).rotateX(-Math.PI / 2).scale(1.3, 1, 0.9), -0.3, 0.012, 0.0, C.hide);
-    for (let k = 0; k < 5; k++) p.add(new THREE.ConeGeometry(0.012, 0.035, 3).rotateZ(Math.PI / 2), -0.36 + k * 0.03, 0.02, -0.01 + (k % 2) * 0.03, k % 2 ? C.darkstone : 0x6a6660, k);
-    for (const z of [-0.08, -0.13]) { p.add(new THREE.BoxGeometry(0.1, 0.008, 0.008), -0.22, 0.02, z, C.wood, 0.3); p.box(0.025, 0.02, 0.03, -0.18, 0.012, z - 0.012, C.darkstone, 0.3); }
-    p.cyl(0.04, 0.045, 0.06, 7, -0.06, 0, -0.38, C.wood); p.cyl(0.038, 0.038, 0.004, 7, -0.06, 0.06, -0.38, 0xd8b88a);
-    spears(p, 0.4, -0.05, 1.4, 3);
-    hearth(p, 0.38, 0.4);
-    // le tailleur assis à l'établi, l'apprenti qui le regarde ; éclats de débitage tout autour, rognons de silex bruts en
-    // tas, outils finis sur leur peau, coupe-vent de branchages au fond, sol piétiné
-    trampled(p, 0.02, 0.16, 0.26, 690, 0);
-    caveSeated(p, 0.02, 0.17, Math.PI, 3);
-    caveFolk(p, -0.36, 0.16, 1.9, 2);
-    for (let i = 0; i < 18; i++) {
-      const h = (k: number) => hash2(i, k, 691), a = h(1) * 6.283, d = 0.05 + h(2) * 0.16;
-      p.add(new THREE.OctahedronGeometry(0.006 + h(3) * 0.006, 0).scale(1.4, 0.35, 1), 0.04 + Math.cos(a) * d, 0.009, 0.2 + Math.sin(a) * d * 0.7, h(4) > 0.5 ? FLINT : 0x8a8478, a);
-    }
-    for (let k = 0; k < 5; k++) p.add(new THREE.DodecahedronGeometry(0.022 - k * 0.002, 0), 0.43 + (k % 2) * 0.03 - 0.015, 0.02 + (k > 2 ? 0.025 : 0), 0.13 + (k % 3) * 0.025, k % 2 ? 0x4a4640 : 0x6a6458, k);
-    flintKit(p, -0.02, 0.42, 0.1);
-    branchFence(p, 0.08, -0.46, 0.44, -0.42, 692, 0.14);
-    const busy = [[-0.22, -0.26, 0.2], [0.02, 0.1, 0.2], [0.28, -0.18, 0.1], [0.24, 0.28, 0.1], [-0.26, 0.28, 0.14], [-0.3, 0, 0.1], [-0.06, -0.38, 0.06], [0.4, -0.05, 0.06], [0.38, 0.4, 0.1]];
-    campGround(p, 633, busy, null);
-    // autour : éclats de silex jusque dans l'herbe, rognons et cailloux, souche, fougères au pied du coupe-vent, fagot
-    workGround(p, 642, busy, { patches: 3, flints: 16, pebbles: 6, stumps: 1, ferns: 5, fagots: 1 });
-  } else if (age === 0) {
-    p.cone(0.38, 0.5, 5, -0.12, 0, -0.1, C.hide);
-    p.box(0.16, 0.1, 0.12, 0.28, 0, 0.2, C.darkstone); p.box(0.1, 0.06, 0.08, 0.28, 0.1, 0.2, C.stone);
-    p.box(0.04, 0.34, 0.04, -0.34, 0, 0.3, C.wood); p.box(0.04, 0.34, 0.04, 0.0, 0, 0.3, C.wood); p.box(0.4, 0.03, 0.03, -0.17, 0.32, 0.3, C.wood);
-    p.box(0.1, 0.1, 0.02, -0.12, 0, 0.12, C.win, 0, true);
-  } else if (age === 1) {
+  if (age === 1) {
     // atelier du potier : maison de terre au toit de tuiles et son auvent, étagères de pots qui sèchent, le potier à son tour,
     // fosse d'argile et auge, four en ruche qui rougeoie et son bois, amphores couchées et debout, tessons, étal des vases
     const clay = 0xb8704e, raw = 0xd9b48a, mud = 0xe6d2ae;
