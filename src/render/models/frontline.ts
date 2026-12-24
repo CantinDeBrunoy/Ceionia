@@ -5,8 +5,8 @@ import { hash2 } from '../../core/rng';
 
 /**
  * La tête de pont sur l'île rivale (campagne de guerre du nouveau monde) : nos bâtiments, à nos couleurs, au style de notre
- * village à l'âge donné. Le fort (3 × 3, le bâtiment phare), puis les maisons des sous-officiers de la ville de garnison. Le reste
- * est façon maquette, dans `src/render/` : la batterie côtière (`battery.ts`), la tour du camp (`watchtower.ts`), l'infirmerie de
+ * village à l'âge donné. Il ne reste ici que les maisons des sous-officiers de la ville de garnison. Le reste est façon maquette,
+ * dans `src/render/` : le fort (`fort.ts`), la batterie côtière (`battery.ts`), la tour du camp (`watchtower.ts`), l'infirmerie de
  * campagne (`infirmary.ts`), la forge du front (`frontforge.ts`) et la ville de garnison (`garrison.ts`, `milhospital.ts`,
  * `soldierclub.ts`, `milheliport.ts`, `radarstation.ts`).
  * Même plan partout : origine au centre de l'emprise, 1 = une case, porte vers +z, sol à y = 0,012 (le moteur descend le
@@ -32,12 +32,10 @@ const H = (i: number, k: number) => hash2(i, k, 151);
 const dk = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k).getHex();
 const lt = (c: number, k: number) => new THREE.Color(c).lerp(new THREE.Color(0xffffff), k).getHex();
 
-const IRON = 0x3c4046, STEEL = 0x474d55, GUN = 0x2f3338, OLIVE = 0x5a6444, OLIVE_D = 0x3c4630, KHAKI = 0xb8a878;
-const WHITE = 0xf2f0ea, REDX = 0xc8302c, GLASS = 0xa8d4ec, WARM = 0xffe2a0, GOLD = 0xe8c66a, SKIN = 0xe8b894;
-const DWOOD = 0x7a6355, LEAF = 0x6fa85a, LEAF_D = 0x4f8a4e, CONC = 0xb8b8b2, CONC_D = 0x8e9196, CONC_L = 0xd0d0ca;
-const BRICK = 0xa8502e;
+const STEEL = 0x474d55, OLIVE = 0x5a6444, OLIVE_D = 0x3c4630, KHAKI = 0xb8a878;
+const WHITE = 0xf2f0ea, GLASS = 0xa8d4ec, WARM = 0xffe2a0, GOLD = 0xe8c66a;
+const DWOOD = 0x7a6355, LEAF = 0x6fa85a, LEAF_D = 0x4f8a4e;
 const FWALL = 0xe4ebf1, FDARK = 0x4a5664, NEON = 0x5ae0ff, NEON_G = 0x5aff9a, FGLASS = 0x8fd4f4;
-const GREY_LEGS = 0x4a4a40;
 
 /** Tube de rayon r entre deux points du monde */
 function tubeW(p: Parts, a: V3, b: V3, r: number, color: number, glow: Glow = false, seg = 4) {
@@ -118,71 +116,12 @@ function door(f: Fr, u: number, v: number, w: number, h: number, leaf: number, f
   if (step) f.box(w + 0.06, 0.02, 0.05, u, 0, v + 0.03, dk(frame, 0.9));
 }
 
-/** Soldat figé (garde-à-vous, l'arme à l'épaule ou au salut) en (u, v) du repère, face à +z une fois tourné de ry */
-function trooper(f: Fr, u: number, v: number, ry: number, coat: number, helm: number, o: { legs?: number; rifle?: boolean; salute?: boolean; band?: boolean; y?: number } = {}) {
-  // (le grand fort : le soldat garde sa taille, à sa place agrandie)
-  const g = BIG ? new Fr(BIG.p, f.X(u, v) * BIG.s, f.Z(u, v) * BIG.s, f.ry + ry, G + (f.y0 + (o.y ?? 0) - G) * BIG.sy) : f.sub(u, v, ry, o.y ?? 0), legs = o.legs ?? GREY_LEGS;
-  g.box(0.02, 0.072, 0.024, -0.014, 0, 0.002, legs); g.box(0.02, 0.072, 0.024, 0.014, 0, 0.002, legs);
-  g.box(0.056, 0.074, 0.036, 0, 0.068, 0, coat);
-  g.box(0.058, 0.01, 0.038, 0, 0.078, 0, 0x3a3028);
-  g.box(0.016, 0.064, 0.02, -0.037, 0.078, 0, coat);
-  if (o.salute) g.roll(0.016, 0.06, 0.02, 0.04, 0.125, 0.012, coat, 0.9); else g.box(0.016, 0.064, 0.02, 0.037, 0.078, 0, coat);
-  g.box(0.03, 0.03, 0.03, 0, 0.142, 0.002, SKIN);
-  g.box(0.04, 0.02, 0.04, 0, 0.165, 0.002, helm);
-  if (o.band !== false) g.box(0.018, 0.014, 0.022, -0.038, 0.12, 0, TEAM_A);
-  if (o.rifle) g.box(0.008, 0.16, 0.012, 0.05, 0.05, 0.012, 0x4a3a2e);
-}
 
 /** Personnage animé du village posé en (u, v) du repère ; `cap` : sa coiffe (cheveux, calot, voile) */
 function folk(f: Fr, kit: FrontKit, u: number, v: number, ry: number, body: number, cap: number, sit = false, pose: FrontPose = 'idle', up = 0) {
   kit.figure(f.p, f.X(u, v), f.Z(u, v), body, f.ry + ry, sit, cap, pose, up + f.y0 - G);
 }
 
-/** Caisse de bois : planches, cerclage, marquage */
-function crate(f: Fr, u: number, y: number, v: number, s: number, ry = 0, c = 0xa8805a, mark = 0x5a4434) {
-  const g = f.sub(u, v, ry);
-  g.box(s, s * 0.8, s, 0, y, 0, c);
-  g.box(s + 0.006, s * 0.1, s + 0.006, 0, y + s * 0.35, 0, dk(c, 0.75));
-  g.box(s * 0.5, s * 0.2, 0.004, 0, y + s * 0.5, s / 2 + 0.002, mark);
-}
-/** Caisse de munitions : vert armée, liseré jaune, poignée */
-function ammo(f: Fr, u: number, y: number, v: number, ry = 0, c = OLIVE) {
-  const g = f.sub(u, v, ry);
-  g.box(0.11, 0.042, 0.055, 0, y, 0, c);
-  g.box(0.112, 0.008, 0.057, 0, y + 0.028, 0, 0xe8c64a);
-  g.box(0.03, 0.008, 0.012, 0, y + 0.042, 0, dk(c, 0.6));
-}
-/** Pile de caisses de munitions (n de large, k de haut) */
-function ammoStack(f: Fr, u: number, v: number, ry: number, n: number, k: number, c = OLIVE) {
-  const g = f.sub(u, v, ry);
-  for (let j = 0; j < k; j++) for (let i = 0; i < n - j; i++) ammo(g, (i - (n - j - 1) / 2) * 0.115, j * 0.044, 0, 0.04 * (H(i, j) - 0.5), c);
-}
-/** Fût de métal cerclé (essence, huile) */
-function drum(f: Fr, u: number, v: number, c = 0x4a6a8a, y = 0) {
-  f.cyl(0.032, 0.032, 0.09, 8, u, y, v, c);
-  f.cyl(0.034, 0.034, 0.008, 8, u, y + 0.03, v, dk(c, 0.7));
-  f.cyl(0.01, 0.01, 0.006, 5, u + 0.012, y + 0.09, v, dk(c, 0.6));
-}
-/** Tonneau de bois cerclé */
-function barrel(f: Fr, u: number, v: number, s = 1, c = 0x9a7550) {
-  f.cyl(0.045 * s, 0.04 * s, 0.1 * s, 8, u, 0, v, c);
-  f.cyl(0.048 * s, 0.048 * s, 0.01 * s, 8, u, 0.02 * s, v, IRON);
-  f.cyl(0.048 * s, 0.048 * s, 0.01 * s, 8, u, 0.072 * s, v, IRON);
-}
-/** Rangée de sacs de sable de (u0, v0) à (u1, v1), `rows` rangs croisés */
-function bags(f: Fr, u0: number, v0: number, u1: number, v1: number, rows = 2, y = 0, c = 0xb8a878) {
-  const L = Math.hypot(u1 - u0, v1 - v0), a = Math.atan2(u1 - u0, v1 - v0), n = Math.max(1, Math.round(L / 0.075)), l = L / n;
-  for (let r = 0; r < rows; r++) for (let i = 0; i < n - (r % 2); i++) {
-    const t = (i + 0.5 + (r % 2) * 0.5) / n;
-    f.sub(u0 + (u1 - u0) * t, v0 + (v1 - v0) * t, a).box(0.05 - r * 0.004, 0.034, l - 0.008, 0, y + r * 0.033, 0, dk(c, 0.84 + 0.24 * H(i + r * 31, Math.round(L * 100))));
-  }
-}
-/** Barbelés : piquets en croix et deux brins */
-function wire(f: Fr, u0: number, v0: number, u1: number, v1: number, y = 0) {
-  const L = Math.hypot(u1 - u0, v1 - v0), a = Math.atan2(u1 - u0, v1 - v0), n = Math.max(1, Math.round(L / 0.22));
-  for (let i = 0; i <= n; i++) { const t = i / n, g = f.sub(u0 + (u1 - u0) * t, v0 + (v1 - v0) * t, a); g.roll(0.006, 0.09, 0.006, 0, y, 0, 0x5a5048, 0.4); g.roll(0.006, 0.09, 0.006, 0, y, 0, 0x5a5048, -0.4); }
-  for (const h of [0.035, 0.065]) f.sub((u0 + u1) / 2, (v0 + v1) / 2, a).box(0.003, 0.003, L, 0, y + h, 0, 0x8a8a8a);
-}
 
 /** Buisson rond */
 function bush(f: Fr, u: number, v: number, r: number, c = LEAF) { f.sphere(r, u, r * 0.55, v, c, 0, 0.75); }
@@ -212,35 +151,7 @@ function path(f: Fr, u0: number, v0: number, u1: number, v1: number, w: number, 
   }
 }
 
-/** Réverbère : moderne (crosse et lanterne), futuriste (fût à néon), sinon bec de gaz */
-function lamp(f: Fr, u: number, v: number, age: number, h = 0.3, ry = 0) {
-  if (age >= 5) {
-    f.cyl(0.008, 0.014, h, 6, u, 0, v, FDARK);
-    f.box(0.01, h * 0.5, 0.016, u, h * 0.35, v, NEON, 'neon');
-    f.ball(0.02, u, h + 0.015, v, 0xe8f8ff, 'neon');
-  } else if (age === 4) {
-    const g = f.sub(u, v, ry);
-    g.cyl(0.007, 0.011, h, 5, 0, 0, 0, STEEL);
-    g.box(0.008, 0.008, 0.07, 0, h - 0.01, 0.03, STEEL);
-    g.box(0.034, 0.014, 0.05, 0, h - 0.024, 0.065, WARM, true);
-    g.box(0.04, 0.008, 0.056, 0, h - 0.012, 0.065, STEEL);
-  } else {
-    f.cyl(0.02, 0.026, 0.03, 6, u, 0, v, IRON);
-    f.cyl(0.007, 0.01, h, 5, u, 0.03, v, IRON);
-    f.box(0.04, 0.012, 0.008, u, h * 0.75, v, IRON);
-    f.box(0.03, 0.04, 0.03, u, h + 0.028, v, 0xfff1c9, true);
-    f.pyramid(0.046, 0.026, 0.046, u, h + 0.068, v, IRON);
-  }
-}
 
-/** Projecteur sur sa lyre, braqué vers +z du repère tourné de ry, penché de `tilt` */
-function searchlight(f: Fr, u: number, y: number, v: number, ry: number, tilt = 0.25, body = 0x3a4048) {
-  const g = f.sub(u, v, ry, y);
-  g.box(0.06, 0.012, 0.04, 0, 0, 0, body);
-  for (const s of [-1, 1]) g.box(0.008, 0.05, 0.012, s * 0.033, 0.012, 0, body);
-  g.add(new THREE.CylinderGeometry(0.026, 0.022, 0.06, 8).rotateX(PI / 2 - tilt), 0, 0.05, 0, body);
-  g.add(new THREE.CylinderGeometry(0.023, 0.023, 0.006, 8).rotateX(PI / 2 - tilt), 0, 0.05 + Math.sin(tilt) * 0.03, Math.cos(tilt) * 0.031, 0xfffbe0, true);
-}
 
 /** Jeep : caisse, capot, pare-brise, sièges, bâche, roue de secours, phares, notre écu sur les portières */
 function jeep(f: Fr, u: number, v: number, ry: number, col = OLIVE, roof = true) {
@@ -257,16 +168,6 @@ function jeep(f: Fr, u: number, v: number, ry: number, col = OLIVE, roof = true)
 }
 
 
-/** Obus en pyramide (boulets avant le Moderne) */
-function shells(f: Fr, u: number, v: number, round: boolean) {
-  const rows: [number, number][] = [[-1, 0], [0, 0], [1, 0], [-0.5, 1], [0.5, 1], [0, 2]];
-  if (round) { for (const [k, r] of rows) f.sphere(0.018, u + k * 0.036, 0.018 + r * 0.03, v - r * 0.004, 0x2a2a2e); return; }
-  for (const [k, r] of rows.slice(0, 5)) {
-    const x = u + k * 0.028, y = 0.013 + r * 0.024;
-    f.lying(0.013, 0.07, 6, x, y, v, 0xc8a050);
-    f.add(new THREE.ConeGeometry(0.013, 0.026, 6).rotateX(PI / 2), x, y, v + 0.048, 0x6a6e72);
-  }
-}
 
 
 /** Toit à deux pans, faîtage le long de u : pignons de la couleur du mur, deux pans qui débordent, nervures, faîtière */
@@ -303,333 +204,6 @@ function line(f: Fr, kit: FrontKit, u0: number, v0: number, u1: number, v1: numb
     s.box(0.05, 0.06 + 0.02 * (i % 2), 0.004, 0, -0.065 - 0.02 * (i % 2), 0, cloth[i], f.ry - a);
   }
 }
-
-/* ------------------------------------------------------------------------------------------------------------------ */
-/* LE FORT (3 × 3)                                                                                                     */
-/* ------------------------------------------------------------------------------------------------------------------ */
-
-/** Prisme posé au sol du repère : le polygone `pts` ([u, v]) agrandi de `k` autour de l'origine, de y à y + h */
-function prism(f: Fr, pts: [number, number][], k: number, y: number, h: number, color: number, glow: Glow = false) {
-  const sh = new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a * k, -b * k)));
-  f.add(new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 1 }).rotateX(-PI / 2), 0, y, 0, color, glow);
-}
-/** Boîte le long du segment a → b (w de large, h de haut, posée à y), décalée de `off` vers sa droite (l'extérieur) */
-function along(f: Fr, a: [number, number], b: [number, number], w: number, h: number, y: number, color: number, off = 0, glow: Glow = false, trim = 0) {
-  const du = b[0] - a[0], dv = b[1] - a[1], L = Math.hypot(du, dv), nu = -dv / L, nv = du / L;
-  f.sub((a[0] + b[0]) / 2 + nu * off, (a[1] + b[1]) / 2 + nv * off, Math.atan2(du, dv)).box(w, h, L - trim, 0, y, 0, color, glow);
-}
-
-/** Demi-côté de la courtine (axe des murs) et plan d'un bastion : pointe, épaules, flancs, gorge ; +v vers la pointe */
-const FR = 0.9;
-const BAST: [number, number][] = [[0, 0.6], [0.33, 0.18], [0.3, -0.2], [0, -0.36], [-0.3, -0.2], [-0.33, 0.18]];
-/** Les faces et les flancs d'un bastion, dans l'ordre du polygone (l'extérieur à droite) */
-const BFACES: [number, number][] = [[0, 1], [1, 2], [4, 5], [5, 0]];
-const bastionFr = (f: Fr, sx: number, sz: number) => f.sub(sx * FR, sz * FR, Math.atan2(sx, sz));
-const CORNERS: [number, number][] = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
-
-interface FortStyle { scarp: number; wall: number; band: number; top: number; lip: number; h: number; neon?: boolean }
-
-/**
- * L'enceinte en étoile : quatre courtines (la porte au milieu de celle de devant) et quatre bastions à la pointe vers le large,
- * en assises : talus, mur, cordon, terre-plein, parapet ; glacis de terre au pied des courtines. Rend le repère de chaque bastion
- */
-function enceinte(f: Fr, st: FortStyle, glacis: number) {
-  const h = st.h;
-  for (let k = 0; k < 4; k++) {
-    const g = f.sub(0, 0, (k * PI) / 2), spans = k === 0 ? [[-0.56, -0.14], [0.14, 0.56]] : [[-0.56, 0.56]];
-    for (const [a, b] of spans) {
-      const c = (a + b) / 2, L = b - a;
-      g.box(L, h * 0.4, 0.22, c, 0, FR + 0.01, st.scarp);
-      g.box(L, h * 0.6, 0.17, c, h * 0.4, FR, st.wall);
-      g.box(L + 0.004, 0.014, 0.18, c, h * 0.66, FR, st.band, st.neon ? 'neon' : false);
-      g.box(L, 0.004, 0.226, c, h * 0.2, FR + 0.01, dk(st.scarp, 0.85));
-      g.box(L, 0.006, 0.12, c, h, FR - 0.02, st.top);
-      g.box(L, 0.04, 0.035, c, h, FR + 0.066, st.lip);
-      if (glacis) g.add(new THREE.BoxGeometry(L + 0.04, 0.014, 0.28).rotateX(0.4), c, h * 0.32, FR + 0.24, glacis);
-    }
-  }
-  const out: Fr[] = [];
-  for (const [sx, sz] of CORNERS) {
-    const b = bastionFr(f, sx, sz);
-    prism(b, BAST, 1.06, 0, h * 0.4, st.scarp);
-    prism(b, BAST, 1.0, h * 0.4, h * 0.6, st.wall);
-    prism(b, BAST, 1.015, h * 0.66, 0.014, st.band, st.neon ? 'neon' : false);
-    prism(b, BAST, 0.9, h, 0.008, st.top);
-    for (const [i, j] of BFACES) along(b, BAST[i], BAST[j], 0.035, 0.04, h, st.lip, -0.015, false, 0.01);
-    out.push(b);
-  }
-  return out;
-}
-
-/** Canon de rempart sur son affût de place (bouche vers +v), posé à la hauteur y */
-function rampartGun(f: Fr, u: number, v: number, y: number, ry = 0) {
-  const g = f.sub(u, v, ry, y);
-  g.box(0.08, 0.03, 0.12, 0, 0, -0.02, 0x5a4636); g.box(0.06, 0.012, 0.16, 0, 0, -0.04, 0x4a3a2c);
-  for (const s of [-1, 1]) { g.box(0.012, 0.05, 0.08, s * 0.03, 0.03, -0.01, 0x5a4636); g.lying(0.026, 0.012, 6, s * 0.046, 0.026, 0.03, 0x4a3a2c, 'x'); }
-  g.add(new THREE.CylinderGeometry(0.014, 0.021, 0.2, 8).rotateX(PI / 2 - 0.06), 0, 0.07, 0.05, GUN);
-  g.sphere(0.022, 0, 0.07, -0.05, GUN);
-}
-
-/** Échauguette au bout d'un bastion : cul-de-lampe, guérite ronde, meurtrières, toit en poivrière, épi */
-function sentryBox(f: Fr, u: number, v: number, y: number, stone: number, roof: number) {
-  f.cyl(0.045, 0.012, 0.05, 8, u, y - 0.05, v, stone);
-  f.cyl(0.042, 0.042, 0.1, 8, u, y, v, stone);
-  for (let i = 0; i < 3; i++) { const q = -PI / 2 + (i * PI) / 2; f.box(0.008, 0.035, 0.01, u + Math.sin(q) * 0.042, y + 0.04, v + Math.cos(q) * 0.042, 0x24201c); }
-  f.cone(0.055, 0.08, 8, u, y + 0.1, v, roof); f.sphere(0.008, u, y + 0.185, v, GOLD);
-}
-
-/** Industriel : le fort en étoile de pierre, ses bastions et leurs canons, la porte, la poudrière, les casemates, la parade */
-function fortIndustrial(f: Fr, kit: FrontKit) {
-  const stone = 0xb8b0a0, stoneD = 0x8f887a, slate = 0x5a6270, grass = 0x7a9a5a;
-  const bs = enceinte(f, { scarp: stoneD, wall: stone, band: 0xd8d0c0, top: 0x8aa868, lip: 0xa8a090, h: 0.2 }, grass);
-  // sur chaque bastion : le canon tourné vers le large, ses boulets ; une échauguette aux deux bastions de devant
-  bs.forEach((b, i) => {
-    rampartGun(b, 0, 0.26, 0.2);
-    for (const [k, r] of [[-0.5, 0], [0.5, 0], [0, 1]] as [number, number][]) b.sphere(0.015, 0.12 + k * 0.03, 0.215 + r * 0.025, 0.12, 0x2a2a2e);
-    if (i >= 2) sentryBox(b, 0, 0.62, 0.22, stone, slate);
-    for (const s of [-1, 1]) b.box(0.03, 0.035, 0.01, s * 0.305, 0.1, -0.06, 0x24201c);
-  });
-  // la porte : piliers à bossages, arc, fronton à notre écu, vantaux ouverts, lanternes ; le pont et ses chaînes, les deux gardes
-  const g = f.sub(0, FR);
-  for (const s of [-1, 1]) { g.box(0.07, 0.3, 0.24, s * 0.16, 0, 0.01, stone); for (let i = 0; i < 4; i++) g.box(0.074, 0.03, 0.244, s * 0.16, 0.03 + i * 0.07, 0.01, stoneD); }
-  g.box(0.4, 0.08, 0.24, 0, 0.3, 0.01, stone); g.box(0.42, 0.016, 0.25, 0, 0.38, 0.01, 0xd8d0c0);
-  g.add(new THREE.CylinderGeometry(0.125, 0.125, 0.245, 8, 1, false, -PI / 2, PI).rotateZ(PI / 2).rotateY(PI / 2), 0, 0.2, 0.01, stone);
-  g.box(0.25, 0.2, 0.004, 0, 0, -0.06, 0x2a241e);
-  g.gable(0.36, 0.1, 0.06, 0, 0.396, 0.1, stone); g.box(0.07, 0.08, 0.008, 0, 0.4, 0.132, TEAM_EMBLEM);
-  for (const s of [-1, 1]) { g.sub(s * 0.125, 0.13, -s * 1.3).box(0.11, 0.2, 0.012, s * 0.055, 0, 0, 0x6a4a30); g.box(0.022, 0.03, 0.022, s * 0.23, 0.22, 0.14, 0xfff1c9, true); g.box(0.012, 0.012, 0.03, s * 0.23, 0.25, 0.125, IRON); }
-  for (let i = 0; i < 5; i++) g.box(0.26, 0.012, 0.07, 0, 0.012, 0.18 + i * 0.075, dk(0x8a6a48, 0.85 + 0.25 * H(i, 61)));
-  for (const s of [-1, 1]) { g.box(0.02, 0.1, 0.02, s * 0.14, 0, 0.52, DWOOD); g.tube([s * 0.14, 0.1, 0.52], [s * 0.16, 0.28, 0.12], 0.003, IRON, false, 3); }
-  trooper(f, -0.22, FR + 0.36, 0, team(TEAM_A, 0.9), 0x2a2a30, { legs: 0x4a4a5a, rifle: true });
-  trooper(f, 0.22, FR + 0.36, 0, team(TEAM_A, 0.9), 0x2a2a30, { legs: 0x4a4a5a, rifle: true });
-  // les casemates sous le rempart du fond : façade de brique, portes cintrées, terre et herbe par-dessus, évents
-  const c = f.sub(0, -0.7);
-  c.box(1.0, 0.18, 0.2, 0, 0, 0, BRICK); c.box(1.02, 0.02, 0.21, 0, 0.18, 0, stone);
-  c.add(new THREE.BoxGeometry(1.0, 0.02, 0.16).rotateX(-0.4), 0, 0.22, -0.02, 0x8aa868);
-  for (const u of [-0.36, -0.12, 0.12, 0.36]) {
-    c.box(0.1, 0.11, 0.006, u, 0, 0.102, 0x3a2a20); c.add(new THREE.CylinderGeometry(0.05, 0.05, 0.008, 8, 1, false, -PI / 2, PI).rotateZ(PI / 2).rotateY(PI / 2), u, 0.11, 0.102, 0x3a2a20);
-    c.add(new THREE.TorusGeometry(0.06, 0.01, 3, 8, PI), u, 0.11, 0.104, stone);
-    c.box(0.04, 0.03, 0.006, u + 0.07, 0.12, 0.103, H(Math.round(u * 10), 62) > 0.4 ? WARM : 0x3a2a20, H(Math.round(u * 10), 62) > 0.4);
-  }
-  for (const u of [-0.24, 0.24]) { c.cyl(0.02, 0.02, 0.08, 6, u, 0.2, -0.06, stone); c.cyl(0.026, 0.026, 0.01, 6, u, 0.28, -0.06, stoneD); }
-  kit.smoke(...c.w(-0.24, 0.3, -0.06), 0);
-  // la maison du commandant : brique, deux niveaux, chaînages, fenêtres allumées, perron, toit d'ardoise, cheminée
-  const m = f.sub(-0.4, -0.3);
-  m.box(0.36, 0.03, 0.26, 0, 0, 0, stoneD); m.box(0.34, 0.28, 0.24, 0, 0.03, 0, 0xb86a4a);
-  m.box(0.35, 0.012, 0.25, 0, 0.16, 0, stone);
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) m.box(0.03, 0.035, 0.03, s * 0.16, 0.04 + i * 0.07, 0.115, i % 2 ? stone : 0xd8d0c0);
-  for (const u of [-0.1, 0.1]) { win(m, u, 0.2, 0.122, 0.06, 0.08, H(Math.round(u * 10), 63) > 0.3, 0xe8e0d0, WARM); }
-  win(m, -0.1, 0.06, 0.122, 0.06, 0.08, true, 0xe8e0d0, WARM); door(m, 0.1, 0.122, 0.06, 0.12, 0x4a3426, 0xe8e0d0, 0.03, false);
-  for (let i = 0; i < 2; i++) m.box(0.1 - i * 0.02, 0.015, 0.04, 0.1, i * 0.015, 0.14 + 0.02 * (1 - i), stone);
-  roof2(m, 0, 0.31, 0, 0.34, 0.24, 0.12, slate, 0xb86a4a, 0.025, 0);
-  m.box(0.05, 0.12, 0.05, 0.12, 0.34, -0.04, 0x8a3e24); m.box(0.06, 0.012, 0.06, 0.12, 0.46, -0.04, stoneD); kit.smoke(...m.w(0.12, 0.48, -0.04), 0);
-  // la poudrière : murs épais, contreforts, toit de pierre, porte de fer, paratonnerre ; son mur d'enceinte, les tonneaux
-  const pw = f.sub(0.42, -0.32);
-  pw.box(0.26, 0.17, 0.2, 0, 0, 0, stone);
-  for (const s of [-1, 1]) for (const v of [-0.06, 0.06]) pw.tilt(0.03, 0.15, 0.05, s * 0.14, 0, v, stoneD, 0);
-  pw.gable(0.28, 0.1, 0.22, 0, 0.17, 0, stoneD, PI / 2);
-  pw.box(0.06, 0.11, 0.006, 0, 0, 0.102, 0x3a3e44); for (const y of [0.03, 0.08]) pw.box(0.064, 0.008, 0.008, 0, y, 0.105, 0x24282c);
-  pw.cyl(0.003, 0.003, 0.14, 3, 0.0, 0.26, 0, IRON); pw.box(0.14, 0.02, 0.006, 0, 0.13, 0.103, 0xd8c050);
-  for (const [a, b, l, r] of [[-0.18, 0, 0.3, PI / 2], [0.18, 0, 0.3, PI / 2], [-0.1, 0.16, 0.14, 0]] as [number, number, number, number][]) pw.sub(a, b, r).box(l, 0.06, 0.025, 0, 0, 0, stoneD);
-  for (const [u, v] of [[0.6, -0.08], [0.64, 0.0], [0.56, 0.02]]) barrel(f, u, v, 0.8, 0x5a4636);
-  // la cour : mât et notre grand drapeau sur son socle, la parade (le rang, l'officier, le tambour), allées, réverbères
-  const fm = f.sub(0, -0.1);
-  fm.cyl(0.08, 0.09, 0.03, 8, 0, 0, 0, stoneD); fm.cyl(0.06, 0.065, 0.03, 8, 0, 0.03, 0, stone);
-  mast(fm, kit, 0, 0, 0.9, 0.3, 0.17, 0xdcdcd4);
-  for (let i = 0; i < 5; i++) trooper(f, -0.3 + i * 0.15, 0.24, PI, team(TEAM_A, 0.9), 0x2a2a30, { legs: 0x4a4a5a, rifle: true });
-  trooper(f, 0, 0.06, 0, team(TEAM_A, 1.0), 0x2a2a30, { legs: 0x4a4a5a, salute: true });
-  folk(f, kit, 0.42, 0.22, PI, team(TEAM_A, 0.9), 0x2a2a30); f.cyl(0.02, 0.02, 0.025, 8, 0.42, 0.06, 0.2, WHITE);
-  folk(f, kit, -0.52, 0.0, 0.8, team(TEAM_A, 0.85), 0x2a2a30);
-  folk(f, kit, 0.75, 0.3, -PI / 2, team(TEAM_A, 0.9), 0x2a2a30, false, 'idle', 0.2);
-  path(f, 0, 0.82, 0, 0.32, 0.18, 0x9a948a, 64, 0.1); path(f, -0.4, -0.16, 0.42, -0.2, 0.08, 0x9a948a, 65, 0.1);
-  lamp(f, -0.24, 0.62, 3, 0.3); lamp(f, 0.24, 0.62, 3, 0.3);
-  shells(f, 0.52, 0.4, true);
-  // les arbres de la cour, l'herbe des glacis et des fossés, quelques fleurs
-  tree(f, -0.6, 0.38, 0.8); tree(f, 0.66, -0.55, 0.75, 0x5f9a50); bush(f, -0.66, -0.5, 0.045);
-  tufts(f, 22, 371, 1.45, [[-1.05, -1.05, 1.05, 1.05], [0.75, 0.75, 1.45, 1.45], [-1.45, 0.75, -0.75, 1.45], [0.75, -1.45, 1.45, -0.75], [-1.45, -1.45, -0.75, -0.75], [-0.3, 0.95, 0.3, 1.45]]);
-}
-
-/** Tour de guet sur pieds d'acier : cabine, garde-corps, projecteur, échelle */
-function watchtower(f: Fr, u: number, v: number, y: number, h: number, ry = 0) {
-  const g = f.sub(u, v, ry, y);
-  for (const [a, b] of [[-0.06, -0.06], [0.06, -0.06], [-0.06, 0.06], [0.06, 0.06]]) g.tube([a * 1.3, 0, b * 1.3], [a, h, b], 0.006, STEEL);
-  g.tube([-0.075, h * 0.4, 0.075], [0.075, h * 0.4, -0.075], 0.003, STEEL, false, 3);
-  g.box(0.16, 0.012, 0.16, 0, h, 0, CONC_D);
-  g.box(0.13, 0.08, 0.13, 0, h + 0.012, 0, CONC_L); g.box(0.132, 0.03, 0.132, 0, h + 0.05, 0, 0x2a3038);
-  g.box(0.16, 0.014, 0.16, 0, h + 0.1, 0, 0x5d6168);
-  searchlight(g, 0.04, h + 0.114, 0.04, 0.6, 0.3);
-  for (let i = 0; i < 3; i++) g.box(0.03, 0.004, 0.004, 0.0, 0.06 + i * (h / 3), 0.1, STEEL);
-}
-/** Char d'assaut : caisse, chenilles et galets, tourelle, canon vers +z, notre écu */
-function tank(f: Fr, u: number, v: number, ry: number, col = OLIVE, tur = 0) {
-  const g = f.sub(u, v, ry);
-  for (const s of [-1, 1]) { g.box(0.05, 0.05, 0.3, s * 0.075, 0, 0, 0x2a2c2e); for (let i = 0; i < 4; i++) g.lying(0.02, 0.054, 6, s * 0.075, 0.024, -0.1 + i * 0.066, 0x4a4e52, 'x'); g.box(0.056, 0.008, 0.3, s * 0.075, 0.05, 0, dk(col, 0.8)); }
-  g.box(0.12, 0.06, 0.28, 0, 0.03, 0, col); g.tilt(0.12, 0.012, 0.06, 0, 0.07, 0.15, dk(col, 0.9), 1.0);
-  const t = g.sub(0, -0.02, tur, 0.09);
-  t.cyl(0.06, 0.07, 0.045, 8, 0, 0, 0, dk(col, 1.05)); t.cyl(0.02, 0.02, 0.02, 6, 0.02, 0.045, -0.02, dk(col, 0.8));
-  t.lying(0.011, 0.24, 6, 0, 0.025, 0.17, dk(col, 0.85)); t.lying(0.016, 0.03, 6, 0, 0.025, 0.28, dk(col, 0.7));
-  for (const s of [-1, 1]) g.box(0.003, 0.03, 0.04, s * 0.061, 0.04, -0.04, TEAM_EMBLEM);
-}
-
-/** Moderne : le fort de béton, bunkers et nids de mitrailleuses, tours de guet et projecteurs, antenne radio, char et jeep */
-function fortModern(f: Fr, kit: FrontKit) {
-  const grass = 0x7a9060;
-  const bs = enceinte(f, { scarp: CONC_D, wall: CONC, band: CONC_L, top: 0x9a9a92, lip: CONC_L, h: 0.2 }, grass);
-  // les bastions : bunker à meurtrière à la pointe des deux de devant, nids de mitrailleuses en sacs de sable, tours de guet au fond
-  bs.forEach((b, i) => {
-    if (i >= 2) {
-      b.box(0.2, 0.08, 0.14, 0, 0.2, 0.3, CONC_L); b.box(0.22, 0.016, 0.16, 0, 0.28, 0.3, CONC_D); b.box(0.14, 0.02, 0.006, 0, 0.24, 0.372, 0x1a1e22);
-      b.lying(0.008, 0.08, 5, 0.03, 0.25, 0.4, 0x2a2c2e);
-    } else watchtower(b, 0, 0.3, 0.2, 0.36, PI / 4);
-    if (i >= 2) {
-      const n = b.sub(0, 0.02, 0, 0.2);
-      for (let k = 0; k < 5; k++) { const q = -PI / 2 + (k * PI) / 4; n.sub(Math.sin(q) * 0.1, Math.cos(q) * 0.1, q).box(0.05, 0.034, 0.06, 0, 0, 0, dk(KHAKI, 0.85 + 0.2 * H(k, 70 + i))); n.sub(Math.sin(q + 0.3) * 0.1, Math.cos(q + 0.3) * 0.1, q + 0.3).box(0.048, 0.032, 0.05, 0, 0.034, 0, dk(KHAKI, 0.9 + 0.15 * H(k, 75 + i))); }
-      n.box(0.012, 0.05, 0.012, 0, 0, 0.04, IRON); n.lying(0.008, 0.12, 5, 0, 0.06, 0.08, 0x2a2c2e); n.box(0.04, 0.02, 0.05, 0, 0.05, 0.03, 0x2a2c2e);
-    }
-    for (const s of [-1, 1]) b.box(0.05, 0.012, 0.01, s * 0.305, 0.12, -0.06, 0x1a1e22);
-  });
-  for (let k = 1; k < 4; k++) { const g = f.sub(0, 0, (k * PI) / 2); wire(g, -0.5, FR + 0.42, 0.5, FR + 0.42); }
-  // la porte : deux massifs de béton, linteau à notre écu, barrière levante, guérite vitrée, panneaux, chicane de sacs
-  const g = f.sub(0, FR);
-  for (const s of [-1, 1]) { g.box(0.08, 0.3, 0.24, s * 0.17, 0, 0.01, CONC); g.box(0.084, 0.012, 0.244, s * 0.17, 0.2, 0.01, CONC_D); }
-  g.box(0.42, 0.08, 0.24, 0, 0.3, 0.01, CONC_L); g.box(0.1, 0.07, 0.006, 0, 0.305, 0.132, TEAM_EMBLEM); for (const s of [-1, 1]) g.box(0.1, 0.03, 0.004, s * 0.13, 0.32, 0.132, 0xe8e8e0);
-  g.box(0.02, 0.08, 0.02, -0.12, 0, 0.2, STEEL); for (let i = 0; i < 5; i++) g.box(0.05, 0.012, 0.012, -0.1 + i * 0.05, 0.07, 0.2, i % 2 ? REDX : WHITE);
-  const gb = g.sub(0.25, 0.3);
-  gb.box(0.12, 0.2, 0.12, 0, 0, 0, CONC_L); gb.box(0.104, 0.06, 0.004, 0, 0.1, 0.06, GLASS, true); gb.box(0.004, 0.06, 0.104, -0.06, 0.1, 0, GLASS, true); gb.box(0.15, 0.02, 0.15, 0, 0.2, 0, CONC_D);
-  bags(g, -0.32, 0.36, -0.12, 0.42, 2);
-  trooper(g, -0.2, 0.26, 0, OLIVE, OLIVE_D, { legs: OLIVE_D, rifle: true }); trooper(g, 0.12, 0.3, -0.4, OLIVE, OLIVE_D, { legs: OLIVE_D, rifle: true });
-  // l'état-major : deux niveaux de béton, bandeaux vitrés, auvent, toit-terrasse, parabole et climatiseurs
-  const q = f.sub(-0.36, -0.42), W = 0.46, D = 0.3;
-  q.box(W + 0.02, 0.03, D + 0.02, 0, 0, 0, CONC_D); q.box(W, 0.34, D, 0, 0.03, 0, CONC);
-  for (const y of [0.18, 0.36]) q.box(W + 0.02, 0.016, D + 0.02, 0, y, 0, CONC_L);
-  for (const y of [0.07, 0.24]) { q.box(W - 0.06, 0.08, 0.006, 0, y, D / 2 + 0.002, GLASS, true); for (let i = 0; i < 6; i++) q.box(0.008, 0.08, 0.01, -W / 2 + 0.03 + (i * (W - 0.06)) / 5, y, D / 2 + 0.004, 0x5d6168); }
-  q.box(0.08, 0.12, 0.008, 0.12, 0.03, D / 2 + 0.006, 0x3a4a5a); q.tilt(0.16, 0.01, 0.08, 0.12, 0.16, D / 2 + 0.04, CONC_L, 0.1);
-  q.box(W + 0.03, 0.03, 0.02, 0, 0.37, D / 2, CONC_L); q.box(0.02, 0.03, D, -W / 2, 0.37, 0, CONC_L);
-  q.cyl(0.01, 0.014, 0.06, 5, 0.12, 0.37, -0.05, STEEL); q.add(new THREE.SphereGeometry(0.06, 8, 4, 0, PI * 2, 0, PI / 2.6).rotateX(PI / 2.6), 0.12, 0.46, -0.03, 0xe8e8e0);
-  for (const u of [-0.12, -0.02]) { q.box(0.07, 0.05, 0.06, u, 0.37, -0.06, 0xd8d8d0); q.cyl(0.02, 0.02, 0.008, 8, u, 0.42, -0.06, 0x3c4048); }
-  // l'antenne radio : pylône en treillis, haubans, feux rouges ; le bunker des munitions sous sa butte d'herbe
-  const r = f.sub(0.5, -0.5);
-  for (const [a, b] of [[-0.04, -0.04], [0.04, -0.04], [0, 0.05]]) r.tube([a * 1.6, 0, b * 1.6], [a * 0.3, 0.9, b * 0.3], 0.005, 0xd8d8d0);
-  for (let i = 0; i < 5; i++) r.add(new THREE.TorusGeometry(0.06 - i * 0.009, 0.003, 3, 3).rotateX(PI / 2), 0, 0.12 + i * 0.16, 0, i % 2 ? REDX : 0xd8d8d0);
-  r.ball(0.016, 0, 0.92, 0, 0xff3a3a, true); r.ball(0.012, 0, 0.5, 0, 0xff3a3a, true);
-  for (const [a, b] of [[-0.3, 0.1], [0.24, 0.2], [0.05, -0.25]]) r.tube([0, 0.7, 0], [a, 0, b], 0.0014, 0x8a8a8a, false, 3);
-  const k = f.sub(0.48, -0.18);
-  k.add(new THREE.CylinderGeometry(0.16, 0.16, 0.3, 8, 1, false, -PI / 2, PI).rotateX(PI / 2).rotateZ(PI / 2).scale(1, 0.7, 1), 0, 0, 0, 0x7a9a5a);
-  k.box(0.18, 0.1, 0.03, 0, 0, 0.15, CONC); k.box(0.07, 0.08, 0.006, 0, 0, 0.167, 0x4a5a3a); k.box(0.2, 0.012, 0.04, 0, 0.1, 0.15, CONC_D);
-  k.box(0.05, 0.03, 0.004, 0.06, 0.06, 0.167, 0xf2c23a);
-  // la cour : mât et grand drapeau, la parade, le char, la jeep, sacs, caisses, projecteurs, arbres
-  const fm = f.sub(0, -0.08);
-  fm.cyl(0.08, 0.09, 0.03, 8, 0, 0, 0, CONC_D); for (const s of [-1, 1]) fm.box(0.1, 0.012, 0.012, s * 0.06, 0.03, 0, 0xe8e8e0);
-  mast(fm, kit, 0, 0, 0.92, 0.3, 0.17);
-  for (let i = 0; i < 5; i++) trooper(f, -0.3 + i * 0.15, 0.26, PI, OLIVE, OLIVE_D, { legs: OLIVE_D, rifle: true });
-  trooper(f, 0, 0.08, 0, OLIVE, team(TEAM_A, 0.8), { legs: OLIVE_D, salute: true });
-  tank(f, 0.5, 0.36, -0.2, OLIVE, 0.3);
-  jeep(f, -0.52, 0.38, 0.5);
-  folk(f, kit, -0.5, 0.1, 1.2, OLIVE, OLIVE_D); folk(f, kit, 0.3, -0.25, -0.5, OLIVE, OLIVE_D);
-  ammoStack(f, -0.62, -0.06, PI / 2, 3, 2); ammoStack(f, 0.7, 0.05, PI / 2, 2, 2);
-  for (const [u, v] of [[0.66, -0.2], [0.72, -0.16]]) drum(f, u, v, 0x4a6a3a);
-  lamp(f, -0.24, 0.66, 4, 0.34, PI); lamp(f, 0.24, 0.66, 4, 0.34, PI);
-  path(f, 0, 0.82, 0, 0.36, 0.2, 0x8a8e92, 72, 0.1);
-  tree(f, -0.66, 0.5, 0.7); bush(f, 0.66, 0.56, 0.04); bush(f, -0.12, -0.6, 0.04);
-  tufts(f, 14, 381, 1.45, [[-1.05, -1.05, 1.05, 1.05], [0.75, 0.75, 1.45, 1.45], [-1.45, 0.75, -0.75, 1.45], [0.75, -1.45, 1.45, -0.75], [-1.45, -1.45, -0.75, -0.75], [-0.4, 0.95, 0.4, 1.45]]);
-}
-
-/** Futuriste : le fort aux murs lisses à liserés de néon, tourelles à dôme, dôme de bouclier d'énergie, tour de commandement */
-function fortFuture(f: Fr, kit: FrontKit) {
-  const bs = enceinte(f, { scarp: FDARK, wall: FWALL, band: NEON, top: 0xc8d4dc, lip: 0xd8e2ea, h: 0.22, neon: true }, 0);
-  // les bastions : tourelle à dôme et canons jumeaux, anneau lumineux ; pylône de bouclier à la pointe
-  bs.forEach((b, i) => {
-    const t = b.sub(0, 0.22, 0, 0.22);
-    t.cyl(0.08, 0.09, 0.03, 10, 0, 0, 0, FDARK); t.add(new THREE.SphereGeometry(0.07, 8, 3, 0, PI * 2, 0, PI / 2), 0, 0.03, 0, FWALL);
-    t.add(new THREE.TorusGeometry(0.072, 0.005, 3, 14).rotateX(PI / 2), 0, 0.035, 0, NEON, 'neon');
-    for (const s of [-1, 1]) { t.lying(0.008, 0.16, 6, s * 0.022, 0.06, 0.12, FDARK); t.cyl(0.009, 0.009, 0.006, 6, s * 0.022, 0.054, 0.2, NEON, 'neon'); }
-    b.cyl(0.012, 0.02, 0.4, 6, 0, 0.22, 0.52, FDARK); b.ball(0.03, 0, 0.64, 0.52, NEON, 'neon'); b.add(new THREE.TorusGeometry(0.03, 0.004, 3, 10).rotateX(PI / 2), 0, 0.5, 0.52, NEON, 'neon');
-    if (i >= 2) trooper(b, 0.12, 0.0, 0, FWALL, team(TEAM_A, 0.9), { legs: 0x9aa8b8, rifle: true, y: 0.22 });
-  });
-  // le dôme du bouclier d'énergie : méridiens et parallèles de lumière au-dessus de la cour
-  for (let i = 0; i < 3; i++) f.add(new THREE.TorusGeometry(0.98, 0.006, 3, 20, PI).scale(1, 0.62, 1).rotateY((i * PI) / 3), 0, 0, 0, NEON, 'neon');
-  for (const [r, y] of [[0.85, 0.3], [0.5, 0.51]]) f.add(new THREE.TorusGeometry(r, 0.005, 3, 24).rotateX(PI / 2), 0, y, 0, NEON, 'neon');
-  // la porte d'énergie : deux pylônes, arche de néon, rideau lumineux, notre écu, gardes
-  const g = f.sub(0, FR);
-  for (const s of [-1, 1]) { g.box(0.08, 0.34, 0.24, s * 0.17, 0, 0.01, FWALL); g.box(0.012, 0.3, 0.012, s * 0.13, 0.02, 0.13, NEON, 'neon'); }
-  g.add(new THREE.TorusGeometry(0.14, 0.008, 3, 12, PI), 0, 0.2, 0.13, NEON, 'neon');
-  g.box(0.24, 0.006, 0.01, 0, 0.1, 0.13, NEON, 'neon'); g.box(0.24, 0.006, 0.01, 0, 0.05, 0.13, NEON, 'neon');
-  g.box(0.42, 0.06, 0.24, 0, 0.34, 0.01, FWALL); g.box(0.09, 0.07, 0.006, 0, 0.335, 0.133, TEAM_EMBLEM); g.box(0.42, 0.008, 0.01, 0, 0.395, 0.13, NEON, 'neon');
-  trooper(f, -0.24, FR + 0.36, 0, FWALL, team(TEAM_A, 0.9), { legs: 0x9aa8b8, rifle: true }); trooper(f, 0.24, FR + 0.36, 0, FWALL, team(TEAM_A, 0.9), { legs: 0x9aa8b8, rifle: true });
-  // la tour de commandement : socle, fût blanc, bandeau vitré lumineux, couronne d'antennes, notre écu holographique
-  const c = f.sub(0, -0.42);
-  c.cyl(0.24, 0.26, 0.05, 12, 0, 0, 0, FDARK);
-  c.cyl(0.17, 0.2, 0.42, 12, 0, 0.05, 0, FWALL);
-  c.cyl(0.175, 0.175, 0.07, 12, 0, 0.28, 0, FGLASS, 'neon'); c.cyl(0.19, 0.19, 0.012, 12, 0, 0.36, 0, FDARK); c.cyl(0.2, 0.2, 0.01, 12, 0, 0.27, 0, NEON, 'neon');
-  c.cyl(0.12, 0.17, 0.06, 12, 0, 0.47, 0, FWALL); c.cyl(0.012, 0.016, 0.24, 6, 0, 0.53, 0, FDARK); c.ball(0.02, 0, 0.78, 0, 0xff4a4a, 'neon');
-  c.add(new THREE.TorusGeometry(0.06, 0.004, 3, 12).rotateX(PI / 2), 0, 0.66, 0, NEON, 'neon');
-  c.box(0.1, 0.16, 0.012, 0, 0.08, 0.19, FGLASS, 'neon'); c.box(0.004, 0.16, 0.016, 0, 0.08, 0.195, FDARK);
-  c.box(0.16, 0.12, 0.006, 0, 0.5, 0.17, TEAM_EMBLEM); c.box(0.17, 0.006, 0.01, 0, 0.62, 0.17, NEON, 'neon'); c.box(0.17, 0.006, 0.01, 0, 0.495, 0.17, NEON, 'neon');
-  mast(f, kit, 0.34, -0.36, 0.86, 0.28, 0.16, FWALL, NEON);
-  // le hangar du char flottant (à gauche) et le char qui flotte devant, ses patins lumineux
-  const hg = f.sub(-0.52, -0.08, PI / 2);
-  hg.add(new THREE.CylinderGeometry(0.16, 0.16, 0.34, 10, 1, false, 0, PI).rotateZ(PI / 2).rotateY(PI / 2), 0, 0, 0, 0xe8eef4);
-  for (const v of [-0.12, 0.0, 0.12]) hg.add(new THREE.TorusGeometry(0.163, 0.005, 3, 10, PI), 0, 0, v, NEON, 'neon');
-  hg.box(0.18, 0.12, 0.006, 0, 0, 0.172, 0x1a2a3a); hg.box(0.18, 0.006, 0.008, 0, 0.12, 0.174, NEON, 'neon');
-  const hv = kit.sway(f.w(-0.3, 0.06, 0.2), [1, 0, 0], 0.025, 0.4), ht = new Fr(hv, 0, 0, 0.4, 0);
-  ht.add(new THREE.CylinderGeometry(0.06, 0.1, 0.28, 6).rotateX(PI / 2).scale(1.1, 0.35, 1), 0, 0.0, 0, FWALL); ht.box(0.2, 0.006, 0.26, 0, -0.028, 0, NEON, 'neon');
-  ht.cyl(0.045, 0.05, 0.03, 8, 0, 0.018, -0.03, 0xd8e2ea); ht.lying(0.008, 0.18, 6, 0, 0.034, 0.08, FDARK); ht.box(0.03, 0.02, 0.003, 0.06, 0.0, -0.02, TEAM_EMBLEM);
-  // la parade : rang de soldats en armure blanche, l'officier, robots de garde ; le drone qui patrouille au-dessus des murs
-  for (let i = 0; i < 5; i++) trooper(f, -0.24 + i * 0.12, 0.42, PI, FWALL, team(TEAM_A, 0.9), { legs: 0x9aa8b8, rifle: true });
-  trooper(f, 0, 0.24, 0, FWALL, TEAM_A, { legs: 0x9aa8b8, salute: true });
-  robot(f, 0.5, 0.36, -0.6); robot(f, -0.6, 0.5, 0.4, FWALL, 0xff5a5a);
-  folk(f, kit, 0.42, -0.08, 2.4, 0xdfe8f0, 0x3a3a48);
-  const dr = new Fr(kit.turn([0, 0.55, 0], [0, 1, 0], 0.08), 0, 0, 0, 0);
-  dr.cyl(0.04, 0.03, 0.02, 8, 1.05, 0, 0, FWALL); dr.add(new THREE.TorusGeometry(0.045, 0.004, 3, 10).rotateX(PI / 2), 1.05, 0.01, 0, NEON, 'neon'); dr.box(0.1, 0.004, 0.008, 1.05, 0.01, 0, FDARK); dr.box(0.03, 0.01, 0.01, 1.05, -0.01, 0.0, 0xff4a4a, 'neon');
-  // le dallage de la cour en carreaux, les bornes lumineuses, les jardinières, les caisses
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) if (!(i === 2)) f.box(0.2, 0.006, 0.16, -0.48 + i * 0.24, 0, 0.12 + j * 0.2, dk(0xc8d4dc, 0.9 + 0.12 * H(i * 3 + j, 82)));
-  for (const s of [-1, 1]) for (const v of [0.5, 0.72]) { f.cyl(0.014, 0.018, 0.06, 6, s * 0.16, 0, v, FDARK); f.box(0.02, 0.012, 0.02, s * 0.16, 0.06, v, NEON, 'neon'); }
-  for (const [u, v] of [[0.62, 0.62], [-0.62, 0.66]]) { f.box(0.16, 0.05, 0.1, u, 0, v, FDARK); f.box(0.164, 0.006, 0.104, u, 0.05, v, NEON, 'neon'); for (const k2 of [-0.04, 0.04]) f.sphere(0.035, u + k2, 0.08, v, 0x5ac88a, 0, 0.9); }
-  for (const [u, v, r] of [[0.66, -0.12, 0.2], [0.68, 0.02, -0.1]]) { const cr = f.sub(u, v, r); cr.box(0.1, 0.08, 0.1, 0, 0, 0, FWALL); cr.box(0.102, 0.008, 0.102, 0, 0.04, 0, NEON, 'neon'); }
-  tufts(f, 10, 391, 1.45, [[-1.05, -1.05, 1.05, 1.05], [0.75, 0.75, 1.45, 1.45], [-1.45, 0.75, -0.75, 1.45], [0.75, -1.45, 1.45, -0.75], [-1.45, -1.45, -0.75, -0.75], [-0.4, 0.95, 0.4, 1.45]], false);
-}
-
-/**
- * Le grand fort (6 × 6 depuis le 24 nov. 2026, demande de l'auteur) : le fort dessiné pour 3 × 3, agrandi deux fois en plan et
- * de `FORT_UP` en hauteur ; ses soldats, ses personnages, ses drapeaux et ses fumées gardent leur taille (`BIG` détourne les
- * soldats vers les pièces du modèle, aux places agrandies)
- */
-const FORT_UP = 1.4;
-let BIG: { p: Parts; s: number; sy: number } | null = null;
-
-/** Le fort de la tête de pont (6 × 6 ; 3 × 3 pour un ancien fort resté à sa taille), de l'âge industriel (3) au futuriste (5) */
-export function fortModel(p: Parts, age: number, kit: FrontKit, size = 6) {
-  const draw = (f: Fr, k: FrontKit) => { if (age <= 3) fortIndustrial(f, k); else if (age === 4) fortModern(f, k); else fortFuture(f, k); };
-  if (size <= 3) { draw(new Fr(p, 0, 0), kit); return; }
-  const s = size / 3, sy = FORT_UP, q = new Parts();
-  const at = (v: V3): V3 => [v[0] * s, G + (v[1] - G) * sy, v[2] * s];
-  const big: FrontKit = {
-    ...kit,
-    sway: (pv, ax, a, fq) => kit.sway(at(pv), ax, a, fq),
-    turn: (pv, ax, sp) => kit.turn(at(pv), ax, sp),
-    smoke: (x, y, z, k) => kit.smoke(...at([x, y, z]), k),
-    figure: (_q, x, z, body, ry, sit, hair, pose, up) => kit.figure(p, x * s, z * s, body, ry, sit, hair, pose, (up ?? 0) * sy),
-  };
-  BIG = { p, s, sy };
-  try { draw(new Fr(q, 0, 0), big); } finally { BIG = null; }
-  // les pièces agrandies (les normales refaites : l'agrandissement n'est pas le même en hauteur)
-  for (const [from, to] of [[q.body, p.body], [q.glow, p.glow]] as const)
-    for (const g of from) { g.translate(0, -G, 0).scale(s, sy, s).translate(0, G, 0); g.computeVertexNormals(); to.push(g); }
-  // (seconde passe, à taille réelle) la vie de la grande cour : une section à l'exercice et son sergent, deux tentes, les
-  // caisses et les tonneaux du ravitaillement, les râteliers d'armes
-  const f = new Fr(p, 0, 0), coat = team(TEAM_A, 0.9), helm = age >= 5 ? 0xdfe6ec : 0x2a2a30, legs = age >= 5 ? 0x8a96a4 : 0x4a4a5a;
-  for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) trooper(f, -1.05 + i * 0.11, 0.72 + r * 0.12, PI, coat, helm, { legs, rifle: true });
-  trooper(f, -0.78, 0.5, 0, team(TEAM_A, 1.0), helm, { legs, salute: true });
-  for (const [u, v] of [[1.05, 0.55], [1.35, 0.55]] as const) {
-    const t = f.sub(u, v);
-    t.add(new THREE.ConeGeometry(0.17, 0.2, 4).rotateY(PI / 4), 0, 0.1, 0, age >= 5 ? 0xd8dee4 : age === 4 ? 0x6a7a4a : 0xe8e0c8);
-    t.box(0.06, 0.1, 0.004, 0, 0, 0.12, 0x3a3028);
-  }
-  for (let i = 0; i < 4; i++) crate(f, 0.95 + (i % 2) * 0.12, (i >> 1) * 0.1, 0.95, 0.1, 0.1 * i);
-  for (const [u, v] of [[1.25, 0.95], [1.32, 1.02], [1.18, 1.04]] as const) barrel(f, u, v, 0.9);
-  for (const u of [-1.2, -0.95]) { f.box(0.18, 0.012, 0.03, u, 0.12, 1.05, DWOOD); for (let k = 0; k < 5; k++) f.box(0.008, 0.15, 0.012, u - 0.07 + k * 0.035, 0, 1.06, 0x3a3028); }
-}
-
-/* ------------------------------------------------------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 /* MAISON DE LA GARNISON (1 × 1)                                                                                       */
