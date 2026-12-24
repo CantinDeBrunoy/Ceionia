@@ -7,7 +7,7 @@ import { TEAM_FLAG } from '../../teamPaint';
 import { Fr, K, LAMP, LEAF, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, cocos, dark, fareRoof, hullRoof, ironRoof, nacreShell, paepae, sand, shell, solarSail, stadium, stilts, tapa, tapaFrame, torch, umu, vaa } from './kit';
 import { PA, doubleCanoe, palisade, pataka, terrace, whare } from './pa';
 import { bike, canoeOnTrestles, coralGarden, dog, fishNet, fishRack, gourds, hen, kid, pig, rolledMats, shellLamp, stall, streetLamp, waterTank } from './vie';
-import { doubleHull, foilCat, outrigger, spar, steamOutrigger } from '../civShips';
+import { doubleHull, outrigger, spar } from '../civShips';
 
 /**
  * Vague 4 des Mahina, la mer : le coin de pêche et ses suites (ponton des pirogues, parc à poissons de pierre, port de pêche,
@@ -866,103 +866,6 @@ function shipyard2(F: Fr, o: ModelOpts) {
   bush(T, 1.3, 0.9, 1, 0xd8484a);
 }
 
-/** Industriel : la cale de fer, le vapeur à balancier en chantier, l'atelier de chaux et sa cheminée de corail, la grue */
-function shipyard3(F: Fr, o: ModelOpts) {
-  const seed = 620 + o.v, X = -0.5;
-  K.workGround(F.p, seed, [[X, 0, 0.5], [0.6, -0.7, 0.5]], { half: 1.4, patches: 7, chips: 24, pebbles: 4, tint: 0xa8a49c });
-  slipway(F, X, 0xa8a49c, 0x7a746c, 0x5d5852, 16);
-  for (const s of [-1, 1]) F.box(0.02, 0.016, 2.5, X + s * 0.32, 0.032, 0.05, 0x3a3c40);
-  // le vapeur à balancier sur ses tins, presque fini ; les couples qui restent à border devant ; l'échafaudage
-  shipAt(F, X, 0.14, -0.1, 0, 1.7, (S) => steamOutrigger(S, 'build'));
-  for (let i = 0; i < 7; i++) F.box(0.16, 0.12, 0.08, X, 0.04, -0.75 + i * 0.22, P0.postD);
-  scaffold(F, X, 0.4, -0.8, 0.6, 0.34, P0.post, P3.iron);
-  F.fig(X + 0.4, 0.2, cloth(3, 1), -Math.PI / 2, false, 'run', 0.32);
-  F.fig(X - 0.4, -0.4, cloth(3, 2), Math.PI / 2, false, 'run', 0.32);
-  // l'atelier de chaux au toit de tôle, ses grandes portes, ses fenêtres ; la haute cheminée de corail et sa fumée
-  const A = F.sub(0.75, 0, -0.65);
-  A.box(1.0, 0.03, 0.8, 0, 0, 0, P0.basaltL);
-  A.box(0.9, 0.34, 0.7, 0, 0.03, 0, P3.lime);
-  tapa(A, 0, 0.32, 0.352, 0.88, 0.024);
-  ironRoof(A.sub(0, 0.37, 0), 0.52, 0.42, 0.32, P3.paintRust);
-  for (const x of [-0.2, 0.2]) { A.box(0.22, 0.26, 0.012, x, 0.03, 0.352, P3.paintGreen); A.box(0.006, 0.26, 0.014, x, 0.03, 0.353, dark(P3.paintGreen, 0.7)); }
-  for (const s of [-1, 1]) for (const z of [-0.2, 0.1]) A.box(0.01, 0.1, 0.1, s * 0.451, 0.17, z, P3.win, 0, true);
-  A.cyl(0.07, 0.09, 0.95, 8, 0.35, 0.03, -0.25, P1.coral);
-  for (const h of [0.3, 0.6, 0.9]) A.cyl(0.075, 0.075, 0.03, 8, 0.35, h, -0.25, P1.coralD);
-  A.smoke(0.35, 1.02, -0.25, 2);
-  // la fosse de la scie de long, ses deux scieurs ; les planches en piles ; les troncs
-  const T = F.sub(0, 0, 0);
-  T.box(0.5, 0.01, 0.16, 0.45, 0, 0.2, 0x5a4a3a);
-  for (const s of [-1, 1]) T.box(0.04, 0.12, 0.04, 0.45 + s * 0.22, 0, 0.2, P0.postD);
-  T.rod(0.035, 0.5, 0.45, 0.14, 0.2, 0x9a7452);
-  T.box(0.004, 0.2, 0.05, 0.5, 0.05, 0.2, 0x8a8f94);
-  T.fig(0.5, 0.08, cloth(3, 0), 0); T.fig(0.5, 0.32, cloth(3, 3), Math.PI);
-  for (let k = 0; k < 5; k++) T.box(0.6, 0.014, 0.08, 1.0, k * 0.015, 0.35, k % 2 ? 0xb89868 : 0xa8865a, 0.1);
-  for (let k = 0; k < 4; k++) T.rod(0.045, 0.62, 0.95, 0.045 + (k > 2 ? 0.08 : 0), 0.6 + (k % 3) * 0.095, k % 2 ? 0x9a7452 : 0x8a6a48);
-  // la grue à vapeur sur ses rails, qui lève une tôle ; les wagons ; le charbon ; les barils de poix
-  rails(T, 0.25, 1.0, 1.6);
-  steamCrane(T, 0.05, 1.0, Math.PI * 0.85, P3.paintBlue);
-  wagon(T, 0.6, 1.0, false);
-  for (let k = 0; k < 9; k++) T.sphere(0.03 + (k % 3) * 0.008, 1.1 + (k % 3) * 0.05, 0.01 + Math.floor(k / 3) * 0.03, 0.85 + (k % 2) * 0.04, 0x2a2826, 0.8);
-  for (const [x, z] of [[-1.15, 0.6], [-1.25, 0.68], [-1.2, 0.78]] as number[][]) barrel(T, x, z, 0x3a2a22);
-  // les tôles empilées, les lampes, la citerne, le contremaître, le vélo, la cloche
-  for (let k = 0; k < 5; k++) T.box(0.3, 0.008, 0.2, -1.1, k * 0.009, -0.6, dark(P3.iron, 0.9 + (k % 2) * 0.1));
-  for (const [x, z] of [[-1.1, 1.1], [0.2, 0.55], [1.25, 0.1]] as number[][]) streetLamp(T, x, z, 0.32);
-  waterTank(T, -1.2, -1.1, P3.paintGreen, 1.2);
-  T.fig(-0.9, -0.2, cloth(3, 4), 0.6);
-  bike(T, -1.0, 0.2, P3.paintBlue, 0.4);
-  T.cyl(0.008, 0.01, 0.3, 4, 0.1, 0, -0.2, P0.postD); T.box(0.12, 0.01, 0.01, 0.13, 0.3, -0.2, P0.postD); T.cyl(0.018, 0.022, 0.03, 6, 0.18, 0.26, -0.2, 0xc8a040);
-  F.palm(-1.3, -0.3, 0.66); F.palm(1.32, 1.15, 0.6);
-}
-
-/** Futuriste : le dock de nacre, le catamaran à foils sur sa cale, les bras articulés, les arches de côtes tressées */
-function shipyard5(F: Fr, o: ModelOpts) {
-  const seed = 650 + o.v, X = -0.5;
-  slipway(F, X, P5.shellD, P5.shell, P5.shellD, 10);
-  for (let i = 0; i < 9; i++) F.box(2.9, 0.003, 0.012, 0, 0.026, 1.12 + i * 0.035, P5.neon, 0, 'neon');
-  for (const s of [-1, 1]) F.box(0.012, 0.004, 2.5, X + s * 0.42, 0.014, 0.05, P5.neon, 0, 'neon');
-  // le catamaran à foils qu'on achève, posé sur ses berceaux ; les arches de côtes tressées au-dessus
-  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) F.box(0.06, 0.08, 0.06, X + s * 0.24, 0.02, -0.6 + i * 0.4, P5.weave);
-  shipAt(F, X, 0.2, 0.0, 0, 1.6, (S) => foilCat(S, 'build'));
-  for (let i = 0; i < 4; i++) {
-    const z = -0.9 + i * 0.6;
-    for (const s of [-1, 1]) spar(F, [X + s * 0.55, 0.01, z], [X + s * 0.32, 0.78, z], 0.016, P5.shell, 6);
-    spar(F, [X - 0.33, 0.78, z], [X + 0.33, 0.78, z], 0.016, P5.shell, 6);
-    F.add(new THREE.TorusGeometry(0.5, 0.004, 3, 16, Math.PI), X, 0.3, z, P5.neon, 0, 'neon');
-  }
-  for (const s of [-1, 1]) spar(F, [X + s * 0.32, 0.78, -0.9], [X + s * 0.32, 0.78, 0.9], 0.012, P5.shellD, 6);
-  // les bras articulés de part et d'autre, leurs têtes qui soudent (néon), les drones
-  for (const [x, z, s] of [[X + 0.62, -0.3, -1], [X + 0.62, 0.4, -1], [X - 0.62, 0.0, 1]] as number[][]) {
-    F.cyl(0.04, 0.05, 0.06, 8, x, 0.01, z, P5.shellD);
-    spar(F, [x, 0.07, z], [x + s * 0.08, 0.34, z], 0.014, P5.shell, 6);
-    F.sphere(0.022, x + s * 0.08, 0.34, z, P5.shellD);
-    spar(F, [x + s * 0.08, 0.34, z], [x + s * 0.24, 0.24, z], 0.01, P5.shell, 6);
-    F.sphere(0.012, x + s * 0.25, 0.235, z, P5.neon, 1);
-    F.box(0.01, 0.01, 0.01, x + s * 0.26, 0.22, z, P5.neon2, 0, 'neon');
-  }
-  // l'atelier en coque nacrée, son verre perle, ses voiles solaires ; le stock de côtes tressées
-  const A = F.sub(0.72, 0.012, -0.7);
-  stilts(A, 0, 0, 0.6, 0.34, 0.06, P5.shellD, 0.012);
-  nacreShell(A, 0, 0.06, 0, 0.6, 0.4, 0.42);
-  A.box(0.3, 0.18, 0.01, 0, 0.08, 0.39, P5.pearlGlass, 0, true);
-  solarSail(A, 0.5, 0.1, 0.2, 0.5, 0.5); solarSail(A, -0.5, 0.1, 0.25, 0.4, -0.4);
-  for (let k = 0; k < 6; k++) spar(F, [0.4 + k * 0.08, 0.012, 0.35], [0.5 + k * 0.08, 0.06, 0.6], 0.008, P5.weave, 5);
-  // les capsules de pièces, le compas d'étoiles de la proue (néon), les lanternes, les ouvriers, l'enfant
-  for (let i = 0; i < 3; i++) F.add(new THREE.CapsuleGeometry(0.04, 0.08, 3, 8).rotateZ(Math.PI / 2), 0.6 + i * 0.18, 0.05, 0.95, i % 2 ? P5.weave : P5.shell);
-  const C = F.sub(1.1, 0.012, 0.2);
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; C.cyl(0.006, 0.008, 0.12 + (k % 2) * 0.05, 5, Math.cos(a) * 0.1, 0, Math.sin(a) * 0.1, P5.shell); }
-  C.add(new THREE.TorusGeometry(0.1, 0.004, 3, 16).rotateX(Math.PI / 2), 0, 0.13, 0, P5.neon, 0, 'neon');
-  for (const [x, z] of [[-1.2, 1.15], [0.3, 1.15], [1.2, -0.2], [-1.2, -0.6]] as number[][]) shellLamp(F, x, z, 0.3);
-  F.fig(X + 0.62, 0.1, cloth(5, 0), -Math.PI / 2);
-  F.fig(0.3, 0.3, cloth(5, 1), 2.2);
-  F.fig(-1.0, 0.5, cloth(5, 2), 0.4);
-  F.fig(0.9, 0.7, cloth(5, 3), Math.PI);
-  kid(F, -1.1, 0.0, cloth(5, 4), 1.2);
-  coralGarden(F, -1.15, -1.1, 0.18, seed, 9);
-  for (let k = 0; k < 6; k++) F.sphere(0.025, 1.0 + (k % 3) * 0.12, 0.03, -1.2 + Math.floor(k / 3) * 0.1, k % 2 ? P5.algae : dark(P5.algae, 0.8), 0.7);
-  bush(F, 1.3, -1.3, 1.1, 0xf4f0e8);
-  F.palm(-1.32, 0.4, 0.66);
-}
-
 // ---------- Le feu de la passe (lighthouse) ----------
 
 /** Le rocher du phare : la grève de galets à gauche, les blocs sous la tour, les rochers épars */
@@ -1323,7 +1226,7 @@ function fishmarket5(F: Fr, o: ModelOpts) {
 const DRAW: Partial<Record<KindId, ((F: Fr, o: ModelOpts) => void)[]>> = {
   pier: [pier0, pier1, pier2, pier3, undefined!, pier5],
   harbor: [undefined!, harbor1, harbor2, harbor3, undefined!, harbor5],
-  shipyard: [undefined!, undefined!, shipyard2, shipyard3, undefined!, shipyard5],
+  shipyard: [undefined!, undefined!, shipyard2],
   lighthouse: [undefined!, undefined!, lighthouse2, lighthouse3, undefined!, lighthouse5],
   fishmarket: [undefined!, undefined!, fishmarket2, fishmarket3, undefined!, fishmarket5],
 };

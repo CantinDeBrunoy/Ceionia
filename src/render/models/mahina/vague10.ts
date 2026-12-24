@@ -600,41 +600,6 @@ function lab3(F: Fr, v: number) {
 }
 export const LEAF2 = 0x4a8a3e;
 
-/** Scierie : la scie à vapeur sous son abri de tôle ouvert, la chaudière et sa cheminée, les troncs de cocotier, les planches */
-function lumber3(F: Fr, v: number) {
-  const seed = 10340 + v;
-  F.box(0.96, 0.012, 0.96, 0, 0, 0, 0xa89070);
-  sand(F, seed, 6, 0.38, 0xc8b08a);
-  // l'abri ouvert : six poteaux, toit de tôle rouillée arrondi, la scie circulaire sur son banc, le chariot du tronc
-  const G = F.sub(-0.04, 0.012, -0.04);
-  for (const [a, b] of [[-0.26, -0.18], [0, -0.18], [0.26, -0.18], [-0.26, 0.18], [0, 0.18], [0.26, 0.18]]) G.cyl(0.012, 0.014, 0.3, 5, a, 0, b, P0.post);
-  ironRoof(G.sub(0, 0.3, 0), 0.5, 0.24, 0.14, P3.paintRust);
-  G.box(0.56, 0.05, 0.08, 0, 0.0, 0, P0.postD);
-  G.box(0.56, 0.012, 0.09, 0, 0.05, 0, P3.iron);
-  G.add(new THREE.CylinderGeometry(0.06, 0.06, 0.006, 12).rotateX(PI / 2), 0.04, 0.09, 0, 0xc8ccd0);
-  G.add(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 6).rotateZ(PI / 2), -0.12, 0.09, 0, COCO_TRUNK);
-  for (let k = 0; k < 3; k++) G.box(0.02, 0.01, 0.06, 0.16 + k * 0.035, 0.065, 0, 0xd6b888);
-  G.fig(0.04, -0.1, cloth(3, 1), 0); G.fig(-0.26, 0.1, cloth(3, 4), PI);
-  // la courroie jusqu'à la chaudière, la chaudière couchée, sa cheminée qui fume, le volant
-  F.add(new THREE.CylinderGeometry(0.06, 0.06, 0.22, 8).rotateZ(PI / 2), 0.36, 0.08, -0.32, P2.lashBlack);
-  F.box(0.22, 0.04, 0.1, 0.36, 0.012, -0.32, P0.basalt);
-  F.cyl(0.018, 0.022, 0.34, 6, 0.44, 0.1, -0.32, P2.lashBlack); F.smoke(0.44, 0.46, -0.32, 2);
-  F.add(new THREE.TorusGeometry(0.05, 0.008, 3, 10), 0.24, 0.1, -0.24, P3.iron);
-  pole(F, [0.24, 0.1, -0.24], [0.04, 0.1, -0.04], 0.004, P2.lashBlack);
-  // la pile des troncs de cocotier, les piles de planches sous leurs cales, le diable, le bûcheron
-  for (let k = 0; k < 6; k++) F.add(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 6).rotateX(PI / 2), -0.42 + (k % 3) * 0.062 + Math.floor(k / 3) * 0.03, 0.04 + Math.floor(k / 3) * 0.052, 0.12, COCO_TRUNK);
-  for (let j = 0; j < 2; j++) for (let k = 0; k < 5; k++) F.box(0.3, 0.018, 0.05, 0.12 + j * 0.0, 0.012 + k * 0.022, 0.3 + j * 0.1, k % 2 ? 0xd6b888 : 0xc8a878);
-  for (const x of [0.0, 0.24]) F.box(0.02, 0.012, 0.16, x, 0.012, 0.35, P0.postD);
-  F.fig(0.36, 0.2, cloth(3, 2), -2.0);
-  F.add(new THREE.BoxGeometry(0.03, 0.01, 0.18).rotateX(0.6), -0.2, 0.08, 0.38, P0.post);
-  // la sciure en tas, la hache plantée dans le billot, les cocotiers qui attendent la coupe
-  F.sphere(0.06, 0.32, 0.0, 0.0, 0xe8d4a8, 0.4); F.sphere(0.04, 0.26, 0.0, 0.08, 0xdcc498, 0.4);
-  F.cyl(0.04, 0.045, 0.06, 7, -0.36, 0, -0.4, COCO_TRUNK); F.box(0.006, 0.06, 0.03, -0.36, 0.06, -0.4, P3.iron);
-  for (const [x, z, h] of [[-0.42, -0.24, 0.58], [0.42, 0.42, 0.66]] as V3[]) palm(F, x, z, h);
-  gasLamp(F, -0.44, 0.44, 0.3);
-}
-const COCO_TRUNK = 0x8a7458;
-
 // ---------- L'Industriel, les grands (2 × 2) ----------
 
 /** Gendarmerie : long corps de chaux à véranda, tour de guet carrée au milieu, le violon aux barreaux, la cour close */
@@ -898,74 +863,6 @@ function pen3(F: Fr, v: number) {
   palm(F, -0.88, -0.86, 0.74); palm(F, 0.6, -0.88, 0.68);
   waterTank(F, 0.82, 0.16, P3.paintGreen, 0.9);
   dog(F, 0.4, 0.8, 0.6, 0xc8a070);
-}
-
-/** Mine : le chevalement de bois lié au-dessus du puits, la salle des machines de chaux et sa cheminée, le terril de basalte, les rails */
-function mine3(F: Fr, v: number) {
-  const seed = 10410 + v;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, 0x9a8a70);
-  sand(F, seed, 7, 0.8, 0x8a7a64);
-  // le chevalement : quatre montants de cocotier liés, deux jambes de force, la molette, le cuffat au-dessus du puits
-  const H = F.sub(-0.3, 0.012, -0.1);
-  H.box(0.36, 0.04, 0.36, 0, 0, 0, P0.basalt); H.box(0.2, 0.01, 0.2, 0, 0.04, 0, 0x1a1816);
-  for (const [a, b] of [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]]) pole(H, [a, 0.04, b], [a * 0.4, 1.0, b * 0.4], 0.016, COCO_TRUNK, 5);
-  for (const y of [0.3, 0.6, 0.85]) { const k = 1 - (y / 1.0) * 0.6; for (const [x, z, r] of [[0, 0.12 * k, 0], [0, -0.12 * k, 0], [0.12 * k, 0, PI / 2], [-0.12 * k, 0, PI / 2]] as V3[]) H.box(0.24 * k + 0.02, 0.012, 0.012, x, y, z, P0.sennit, r); }
-  pole(H, [0.5, 0.04, 0], [0.05, 0.95, 0], 0.014, COCO_TRUNK, 5);
-  H.add(new THREE.TorusGeometry(0.1, 0.012, 4, 12), 0, 1.0, 0, P2.lashBlack);
-  for (let k = 0; k < 4; k++) H.box(0.006, 0.2, 0.006, 0, 1.0, 0, P2.lashBlack, 0, false, (k * PI) / 4);
-  H.box(0.004, 0.6, 0.004, 0.0, 0.4, 0.06, BARS);
-  H.box(0.08, 0.08, 0.08, 0, 0.32, 0.06, P3.iron);
-  // la salle des machines : chaux, toit de tôle arrondi, sa cheminée de corail qui fume, le câble jusqu'à la molette
-  const T = limeBlock(F, 0.46, -0.52, 0.6, 0.4, 0.34, { shutter: P3.paintGreen, wins: [-0.18, 0.18], door: 0, side: 1 });
-  ironRoof(T, 0.36, 0.25, 0.2, P3.paintRust);
-  F.box(0.08, 0.9, 0.08, 0.76, 0.05, -0.7, P1.coralD); F.box(0.1, 0.03, 0.1, 0.76, 0.95, -0.7, P0.basaltL); F.smoke(0.76, 0.98, -0.7, 2);
-  pole(F, [0.3, 0.32, -0.4], [-0.25, 1.0, -0.1], 0.004, BARS);
-  // les rails jusqu'au terril, les wagonnets, le terril de basalte noir, le tas de minerai, les mineurs et leurs lampes
-  rails(F, -0.1, 0.9, 0.36);
-  wagon(F, 0.2, 0.36, P0.basalt); wagon(F, 0.6, 0.36, 0xb8a888);
-  for (let k = 0; k < 6; k++) F.add(new THREE.DodecahedronGeometry(0.12 + hash2(k, 1, seed) * 0.06, 0).scale(1.3, 0.6, 1.1), -0.66 + (k % 3) * 0.14, 0.03 + Math.floor(k / 3) * 0.08, 0.6 + (k % 2) * 0.1, k % 2 ? P0.basalt : dark(P0.basalt, 0.8), k);
-  F.add(new THREE.ConeGeometry(0.18, 0.18, 7), 0.6, 0, 0.7, 0xb8a888);
-  for (const [x, z, r] of [[-0.06, 0.16, 0.6], [0.4, 0.2, -2.2], [-0.5, 0.26, 1.4]] as V3[]) { F.fig(x, z, cloth(3, 4), r); F.box(0.016, 0.02, 0.016, x + 0.02, 0.2, z + 0.02, LAMP, 0, true); }
-  // les outils, les étais en tas, la cloche de la descente, les cocotiers
-  for (let k = 0; k < 5; k++) F.box(0.36, 0.022, 0.022, -0.66, 0.012 + k * 0.022, -0.5 + (k % 2) * 0.03, COCO_TRUNK);
-  for (const x of [-0.82, -0.78, -0.74]) F.add(new THREE.BoxGeometry(0.008, 0.18, 0.008).rotateZ(0.2), x, 0.08, -0.22, P0.postD);
-  carvedPost(F, 0.0, -0.42, 0.34, 0.012, false); F.add(new THREE.CylinderGeometry(0.014, 0.026, 0.04, 7), 0.04, 0.3, -0.42, OIL);
-  for (const [x, z, h] of [[-0.88, -0.86, 0.7], [0.88, 0.86, 0.64]] as V3[]) palm(F, x, z, h);
-  gasLamp(F, 0.16, 0.0, 0.32);
-}
-
-/** Four à chaux : deux fours ronds de corail qui fument, le séchoir de tôle aux blocs de chaux, les tas de corail, les brouettes */
-function brickworks3(F: Fr, v: number) {
-  const seed = 10420 + v;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, 0xc8bca4);
-  sand(F, seed, 7, 0.8, 0xe0d8c8);
-  // les deux fours : troncs de cône de pierres de corail en assises, la gueule, la rampe de chargement, la fumée blanche
-  for (const [x, z, h] of [[-0.46, -0.46, 0.56], [0.02, -0.56, 0.46]] as V3[]) {
-    const G = F.sub(x, 0.012, z);
-    G.cyl(0.2, 0.28, h, 9, 0, 0, 0, P1.coralD);
-    for (let k = 1; k < 5; k++) G.cyl(0.28 - (k / 5) * 0.08 + 0.004, 0.28 - (k / 5) * 0.08 + 0.004, 0.012, 9, 0, (k / 5) * h, 0, dark(P1.coralD, 0.86));
-    G.cyl(0.2, 0.2, 0.02, 9, 0, h, 0, P0.basalt);
-    G.box(0.1, 0.12, 0.02, 0, 0, 0.27, 0x2a1a14); G.box(0.08, 0.04, 0.02, 0, 0.02, 0.272, P0.fire, 0, true);
-    G.box(0.14, 0.01, 0.4, 0.22, 0, 0.1, P0.post, -0.8, false, 0);
-    G.smoke(0, h + 0.03, 0, 1);
-  }
-  // le séchoir : toit de tôle sur huit poteaux, les rangs de blocs de chaux qui sèchent, l'ouvrier qui les retourne
-  const S = F.sub(0.5, 0.012, 0.04);
-  for (const [a, b] of [[-0.32, -0.16], [0, -0.16], [0.32, -0.16], [-0.32, 0.16], [0, 0.16], [0.32, 0.16]]) carvedPost(S, a, b, 0.28, 0.011, false);
-  ironRoof(S.sub(0, 0.28, 0), 0.6, 0.24, 0.16, P3.paintRust);
-  for (let r = 0; r < 3; r++) for (let k = 0; k < 8; k++) S.box(0.05, 0.035, 0.05, -0.28 + k * 0.08, r * 0.036, -0.08 + (r % 2) * 0.03, r % 2 ? P3.lime : P3.limeD);
-  S.fig(0.0, 0.1, cloth(3, 1), PI);
-  // les tas de corail cassé, la brouette, le tamis, les sacs de chaux, la charrette, les porteurs
-  for (let k = 0; k < 5; k++) F.add(new THREE.DodecahedronGeometry(0.1 + hash2(k, 2, seed) * 0.05, 0).scale(1.3, 0.55, 1.1), -0.7 + (k % 3) * 0.12, 0.012, 0.36 + Math.floor(k / 3) * 0.14, k % 2 ? P1.coral : 0xe8e0d4, k);
-  const W = F.sub(-0.2, 0, 0.3, 0.6);
-  W.box(0.12, 0.04, 0.08, 0, 0.05, 0, P3.iron); W.add(new THREE.CylinderGeometry(0.025, 0.025, 0.01, 8).rotateX(PI / 2), 0.07, 0.025, 0, BARS);
-  W.rod(0.005, 0.14, -0.1, 0.06, 0.03, P0.post); W.rod(0.005, 0.14, -0.1, 0.06, -0.03, P0.post); W.sphere(0.035, 0, 0.09, 0, P1.coral, 0.6);
-  sacks(F, 0.62, 0.5, 6, 0.2);
-  for (const [x, z, r] of [[-0.3, 0.2, 0.6], [0.3, 0.46, -2.4], [-0.6, 0.0, 1.8]] as V3[]) F.fig(x, z, cloth(3, x * 10), r);
-  F.cyl(0.08, 0.08, 0.012, 10, -0.06, 0.06, 0.62, 0xc8a878); for (const s of [-1, 1]) F.box(0.006, 0.06, 0.006, -0.06 + s * 0.07, 0, 0.62, P0.postD);
-  limeWall(F, [-0.92, 0.94], [0.92, 0.94], 0.08);
-  for (const [x, z, h] of [[0.88, -0.86, 0.72], [-0.88, 0.7, 0.62]] as V3[]) palm(F, x, z, h);
-  gasLamp(F, 0.84, 0.66, 0.32);
 }
 
 /** Bains de mer : le pavillon de chaux à toit de tôle et ses cabines peintes, le bassin de corail, le plongeoir, les baigneurs */
@@ -2225,15 +2122,12 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
   tavern: { 3: (F, o) => tavern3(F, o.v % 3), 4: (F, o) => tavern4(F, o.v % 3), 5: (F, o) => tavern5(F, o.v % 3) },
   barber: { 3: (F, o) => barber3(F, o.v % 3), 5: (F, o) => barber5(F, o.v % 3), 1: (F, o) => barber1(F, o.v % 3), 2: (F, o) => barber2(F, o.v % 3) },
   lab: { 3: (F, o) => lab3(F, o.v % 3), 5: (F, o) => lab5(F, o.v % 3) },
-  lumber: { 3: (F, o) => lumber3(F, o.v % 3) },
   police: { 3: (F, o) => police3(F, o.v % 3), 5: (F, o) => police5(F, o.v % 3) },
   fire: { 3: (F, o) => fire3(F, o.v % 3), 5: (F, o) => fire5(F, o.v % 3) },
   stable: { 3: (F, o) => stable3(F, o.v % 3), 4: (F, o) => stable4(F, o.v % 3), 5: (F, o) => stable5(F, o.v % 3), 1: (F, o) => stable1(F, o.v % 3), 2: (F, o) => stable2(F, o.v % 3) },
   barracks: { 3: (F, o) => barracks3(F, o.v % 3) },
   tradepost: { 3: (F, o) => tradepost3(F, o.v % 3), 2: (F, o) => tradepost2(F, o.v % 3) },
   pen: { 3: (F, o) => pen3(F, o.v % 3), 4: (F, o) => pen4(F, o.v % 3), 5: (F, o) => pen5(F, o.v % 3) },
-  mine: { 3: (F, o) => mine3(F, o.v % 3) },
-  brickworks: { 3: (F, o) => brickworks3(F, o.v % 3) },
   baths: { 3: (F, o) => baths3(F, o.v % 3), 5: (F, o) => baths5(F, o.v % 3) },
   cemetery: { 3: (F, o) => cemetery3(F, o.v % 3) },
   theater: { 3: (F, o) => theater3(F, o.v % 3), 5: (F, o) => theater5(F, o.v % 3) },
@@ -2253,8 +2147,8 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
 
 /** La taille pour laquelle chaque sorte est dessinée (une ancienne restée plus petite garde le modèle commun recoloré) */
 const SIZE: Partial<Record<KindId, number>> = {
-  tavern: 1, barber: 1, lab: 1, lumber: 1, watchtower: 1, wall: 1, gate: 1, fountain: 1,
-  police: 2, fire: 2, stable: 2, barracks: 2, tradepost: 2, pen: 2, mine: 2, brickworks: 2, baths: 2, cemetery: 2, theater: 2, senate: 2, embassy: 2,
+  tavern: 1, barber: 1, lab: 1, watchtower: 1, wall: 1, gate: 1, fountain: 1,
+  police: 2, fire: 2, stable: 2, barracks: 2, tradepost: 2, pen: 2, baths: 2, cemetery: 2, theater: 2, senate: 2, embassy: 2,
   acropolis: 3, triumph: 2, terminal: 3, alpine: 2, statue: 1, watertower: 1,
 };
 

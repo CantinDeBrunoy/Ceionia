@@ -517,93 +517,7 @@ function gather5(F: Fr, o: ModelOpts) {
   void o;
 }
 
-// ---------- Le bûcheron et la carrière ----------
-
-function lumber0(F: Fr) {
-  K.workGround(F.p, 1200, [[-0.15, -0.2, 0.25], [0.25, 0.2, 0.12]], { patches: 6, ferns: 3, chips: 10, pebbles: 3 });
-  // l'abri de palmes en appentis, sur ses perches
-  for (const x of [-0.32, 0.02]) { F.cyl(0.01, 0.012, 0.3, 4, x, 0, -0.08, P0.postD); F.cyl(0.01, 0.012, 0.12, 4, x, 0, -0.34, P0.postD); }
-  F.add(new THREE.BoxGeometry(0.44, 0.02, 0.34).translate(0, 0, 0), -0.15, 0.22, -0.21, P0.thatch, 0, false, 0);
-  shell(F, -0.15, 0.2, -0.21, 0.3, [[0.12, 0], [0, 0.06]], P0.thatchD, { segs: 2 });
-  // troncs de cocotiers couchés, souches, palmes coupées en tas, l'herminette de pierre
-  for (let k = 0; k < 4; k++) F.rod(0.026, 0.5, -0.1, 0.026 + (k > 2 ? 0.045 : 0), -0.24 + (k % 3) * 0.055, k % 2 ? 0x9a7452 : 0x8a6a48);
-  for (const [x, z] of [[0.3, -0.3], [0.36, 0.06]]) { F.cyl(0.03, 0.04, 0.05, 6, x, 0, z, 0x9a7452); F.cyl(0.028, 0.028, 0.004, 6, x, 0.05, z, 0xd8b88a); }
-  for (let k = 0; k < 4; k++) F.add(new THREE.BoxGeometry(0.3, 0.01, 0.06), -0.25, 0.01 + k * 0.012, 0.28, LEAF, 0.3 + k * 0.4);
-  F.palm(0.36, -0.36, 0.6);
-  F.palm(-0.4, 0.08, 0.55);
-  // le bûcheron à l'herminette sur un tronc, un autre qui porte des palmes
-  F.rod(0.03, 0.4, 0.15, 0.03, 0.18, 0x9a7452, 0.4);
-  F.fig(0.18, 0.28, cloth(0, 1), Math.PI, false, 'cheer');
-  F.fig(-0.05, 0.34, cloth(0, 3), 2.4);
-  cocos(F, 0.36, 0.34, 5);
-  // les poules qui picorent les copeaux, le chien, le panier de palmes tressées, les calebasses d'eau
-  hen(F, -0.32, 0.12, 0.4); hen(F, -0.26, 0.18, 2.2, 0xe8e0d0);
-  dog(F, 0.06, 0.12, 2.6, 0xc8a070, true);
-  K.wickerBasket(F.p, ...F.at(-0.42, -0.36), LEAF, 0.8);
-  gourds(F, 0.24, -0.04, 3, 1201);
-  F.fig(-0.2, -0.02, cloth(0, 2), 0.6, true);
-  // le faisceau de perches dressées en cône, qui sèchent debout, lié en tête
-  for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2; beam(F, [0.3 + Math.cos(a) * 0.1, 0, -0.06 + Math.sin(a) * 0.08], [0.3, 0.46, -0.06], 0.008, k % 2 ? 0x9a7452 : 0x8a6a48); }
-  F.cyl(0.016, 0.016, 0.03, 6, 0.3, 0.4, -0.06, P0.sennit);
-  // le séchoir des perches fendues sur ses fourches, et le poteau sculpté du clan des coupeurs
-  for (const x of [-0.42, -0.18]) beam(F, [x, 0, 0.0], [x, 0.24, 0.0], 0.01, P0.postD);
-  F.rod(0.01, 0.3, -0.3, 0.24, 0.0, P0.post);
-  for (let k = 0; k < 6; k++) F.box(0.012, 0.2, 0.008, -0.4 + k * 0.04, 0.05, 0.004, k % 2 ? 0xb08a5e : 0x9a7452, 0, false, (k % 3 - 1) * 0.06);
-  carvedPost(F, -0.02, -0.4, 0.4, 0.018);
-}
-
-function lumber1(F: Fr) {
-  K.workGround(F.p, 1210, [[0, -0.18, 0.28]], { patches: 5, ferns: 2, chips: 12, pebbles: 2 });
-  // la coupe à ciel ouvert (la maison, elle, est un fare sur paepae) : les chevalets en croix, les troncs dessus
-  const G = F.sub(-0.05, 0, -0.2);
-  for (const x of [-0.18, 0.18]) for (const s of [-1, 1]) beam(G, [x, 0, s * 0.06], [x, 0.14, -s * 0.06], 0.008, P0.postD);
-  for (let k = 0; k < 3; k++) G.rod(0.024, 0.48, 0, 0.13 + (k === 1 ? 0.04 : 0), -0.03 + k * 0.03, k % 2 ? 0x8a6a48 : 0x9a7452);
-  G.fig(0.0, 0.12, cloth(1, 2), Math.PI, false, 'cheer');
-  // les tresses de fibre de coco qu'on roule en cordes, la fileuse assise
-  for (let k = 0; k < 3; k++) G.add(new THREE.TorusGeometry(0.025, 0.008, 3, 8).rotateX(Math.PI / 2), 0.2 - k * 0.06, 0.008, 0.16, P0.sennit);
-  G.fig(0.26, 0.2, cloth(1, 3), Math.PI, true);
-  // le haut séchoir des cordes entre deux poteaux sculptés, les cordes qui pendent en boucles
-  for (const x of [-0.42, -0.04]) carvedPost(F, x, -0.44, 0.42, 0.014);
-  for (const y of [0.26, 0.38]) F.rod(0.006, 0.4, -0.23, y, -0.44, P0.post);
-  for (let k = 0; k < 8; k++) F.box(0.006, 0.1 + (k % 3) * 0.04, 0.006, -0.38 + k * 0.045, (k % 2 ? 0.26 : 0.38) - 0.1 - (k % 3) * 0.04, -0.44, k % 2 ? P0.sennit : dark(P0.sennit, 0.85));
-  // le grimpeur dans le cocotier, son compagnon qui ramasse les noix, le tas de cocos, les paniers
-  F.palm(0.44, 0.42, 0.66);
-  F.fig(0.45, 0.46, cloth(1, 1), Math.PI, false, 'idle', 0.3);
-  // l'échelle à encoches posée contre le cocotier
-  beam(F, [0.36, 0, 0.42], [0.43, 0.3, 0.42], 0.01, P0.post);
-  for (let k = 1; k < 6; k++) F.box(0.03, 0.004, 0.012, 0.36 + k * 0.0117, k * 0.05, 0.42, P0.postD);
-  F.fig(0.18, 0.36, cloth(1, 4), -0.6);
-  cocos(F, 0.08, 0.36, 8);
-  K.wickerBasket(F.p, ...F.at(-0.2, 0.32), COCO, 0.9);
-  F.palm(-0.38, 0.3, 0.55);
-  for (const [x, z] of [[-0.36, -0.42], [0.4, -0.36]]) { F.cyl(0.026, 0.034, 0.05, 6, x, 0, z, 0x9a7452); F.cyl(0.024, 0.024, 0.004, 6, x, 0.05, z, 0xd8b88a); }
-  for (let k = 0; k < 3; k++) F.add(new THREE.BoxGeometry(0.26, 0.01, 0.05), -0.3, 0.008 + k * 0.01, 0.05, LEAF, 1.2 + k * 0.5);
-}
-
-function lumber2(F: Fr) {
-  K.workGround(F.p, 1220, [[0, -0.1, 0.34]], { patches: 5, chips: 20, pebbles: 2 });
-  // le chantier des pirogues : l'abri à pignon sur poteaux, sans murs
-  whare(F, 0, -0.18, { wd: 0.5, d: 0.4, h: 0.17, open: true });
-  // sous l'abri, le grand tronc qu'on creuse en coque : son creux sombre, les copeaux, deux tailleurs à l'herminette
-  F.add(new THREE.CylinderGeometry(0.045, 0.045, 0.56, 7).rotateZ(Math.PI / 2).scale(1, 0.8, 1), 0, 0.045, -0.18, 0x9a7452);
-  for (const s of [-1, 1]) F.add(new THREE.ConeGeometry(0.045, 0.1, 7).rotateZ(-s * Math.PI / 2).scale(1, 0.8, 1), s * 0.32, 0.045, -0.18, 0x9a7452);
-  F.box(0.44, 0.006, 0.05, 0, 0.079, -0.18, 0x4a3828);
-  for (const s of [-1, 1]) F.box(0.03, 0.03, 0.12, s * 0.2, 0, -0.18, P0.postD);
-  F.fig(-0.08, -0.05, cloth(2, 1), Math.PI, false, 'run');
-  F.fig(0.12, -0.31, cloth(2, 3), 0, false, 'run');
-  // l'étrave sculptée rouge qui attend sa coque, les troncs, la pirogue finie tirée devant, palmiers
-  F.add(new THREE.BoxGeometry(0.04, 0.2, 0.015).translate(0, 0.1, 0), -0.36, 0, 0.1, PA.red, 0.4, false, 0.25);
-  F.sphere(0.022, -0.38, 0.19, 0.1, PA.redD, 1.2);
-  for (let k = 0; k < 3; k++) F.rod(0.03, 0.4, 0.2, 0.03 + (k > 1 ? 0.05 : 0), 0.18 + (k % 2) * 0.06, 0x9a7452, 0.15);
-  // les hautes poupes sculptées rouges qui attendent d'être liées à la coque, debout contre l'abri
-  for (const s of [-1, 1]) { F.add(new THREE.BoxGeometry(0.05, 0.36, 0.014).translate(0, 0.18, 0), s * 0.34, 0, -0.38, PA.red, 0, false, s * 0.12); F.sphere(0.02, s * 0.36, 0.37, -0.38, PA.redD, 1.3); for (let k = 0; k < 3; k++) F.sphere(0.008, s * 0.34, 0.1 + k * 0.09, -0.372, P1.nacre); }
-  // la grande pirogue double finie, sa voile en pince de crabe dressée, prête à partir ; ses chevalets
-  doubleCanoe(F, -0.04, 0.36, 0, 0.6, { sail: true });
-  for (const x of [-0.2, 0.12]) F.box(0.03, 0.02, 0.24, x, 0, 0.36, P0.postD);
-  F.fig(0.3, 0.38, cloth(2, 2), -1.2);
-  F.palm(-0.42, -0.42, 0.6);
-  F.palm(0.44, -0.4, 0.5);
-}
+// ---------- La carrière (âge 1) ----------
 
 /** Bloc de basalte en prismes (les colonnes à six pans) */
 function basaltColumns(F: Fr, u: number, w: number, seed: number, n = 7) {
@@ -630,28 +544,6 @@ function tiki(F: Fr, u: number, w: number, h: number, ry = 0, done = 1) {
   for (const s of [-1, 1]) G.box(h * 0.11, h * 0.08, 0.006, s * h * 0.09, h * 0.74, h * 0.14, dark(P0.basalt, 0.7));
   G.box(h * 0.2, h * 0.04, 0.006, 0, h * 0.6, h * 0.14, dark(P0.basalt, 0.75));
   for (const s of [-1, 1]) G.box(h * 0.06, h * 0.26, h * 0.06, s * h * 0.15, h * 0.24, h * 0.06, P0.basaltL, 0, false, s * 0.2);
-}
-
-function quarry0(F: Fr) {
-  K.workGround(F.p, 1300, [[0, -0.28, 0.22]], { patches: 7, tint: 0x6a6660, pebbles: 8, ferns: 3, flints: 6 });
-  // l'affleurement de basalte noir, les éclats au pied
-  for (let i = 0; i < 6; i++) { const h = (k: number) => hash2(i, k, 1301); F.add(new THREE.DodecahedronGeometry(0.1 + h(1) * 0.05, 0).scale(1, 0.8 + h(2) * 0.4, 0.8), -0.32 + i * 0.13, 0.06 + h(3) * 0.04, -0.3 + h(4) * 0.06, i % 2 ? P0.basalt : dark(P0.basalt, 0.8), h(5) * 3); }
-  basaltColumns(F, 0.32, -0.25, 1302, 4);
-  for (let i = 0; i < 12; i++) { const h = (k: number) => hash2(i, k, 1303); F.add(new THREE.TetrahedronGeometry(0.012 + h(1) * 0.01), -0.3 + h(2) * 0.6, 0.008, -0.1 + h(3) * 0.2, P0.basaltL, h(4) * 3); }
-  // le tailleur d'herminettes assis à son enclume de pierre, les lames finies sur la natte, l'herminette emmanchée
-  F.box(0.1, 0.05, 0.08, 0.05, 0, 0.12, P0.basaltL);
-  F.fig(0.05, 0.22, cloth(0, 2), Math.PI, true);
-  F.box(0.2, 0.004, 0.12, -0.22, 0, 0.2, P1.mat);
-  for (let k = 0; k < 4; k++) F.box(0.025, 0.008, 0.06, -0.29 + k * 0.045, 0.004, 0.2, P0.basalt, 0.2);
-  F.add(new THREE.BoxGeometry(0.012, 0.012, 0.16).translate(0, 0, 0), 0.24, 0.012, 0.22, P0.post, 0.6);
-  F.fig(0.3, 0.32, cloth(0, 4), -2.6);
-  K.wickerBasket(F.p, ...F.at(-0.36, 0.34), P0.basalt, 0.9);
-  F.palm(0.42, 0.38, 0.5);
-  // les poules, le chien, les calebasses d'eau, un enfant qui trie les éclats
-  hen(F, 0.18, 0.4, 0.6); dog(F, -0.1, 0.38, 2.4, 0x3a3230, true);
-  gourds(F, 0.14, 0.1, 3, 1304);
-  kid(F, -0.1, 0.12, cloth(0, 3), 2.8, 'idle');
-  rolledMats(F, -0.38, 0.06, 0.3, 2);
 }
 
 function quarry1(F: Fr) {
@@ -690,39 +582,6 @@ function quarry1(F: Fr) {
   torch(F, 0.44, 0.04, 0.26);
 }
 
-function quarry2(F: Fr) {
-  K.workGround(F.p, 1320, [[0, -0.25, 0.28]], { patches: 7, tint: 0xd8d0bc, pebbles: 5, ferns: 2 });
-  // la terrasse de corail entaillée en gradins de blocs blancs
-  for (let k = 0; k < 3; k++) for (let i = 0; i < 6 - k; i++) F.box(0.13, 0.07, 0.12, -0.33 + i * 0.13 + k * 0.065, k * 0.07, -0.36 + k * 0.02, (i + k) % 2 ? P1.coral : P1.coralD);
-  // la chèvre : trois perches liées, la corde, le bloc qui pend et se balance
-  const top: [number, number, number] = [0.0, 0.4, -0.05];
-  for (const [a, b] of [[-0.14, -0.15], [0.14, -0.15], [0, 0.12]]) {
-    const dx = top[0] - a, dz = top[2] - b, L = Math.hypot(dx, top[1], dz);
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, top[1], dz).normalize());
-    F.add(new THREE.CylinderGeometry(0.008, 0.011, L, 4).translate(0, L / 2, 0).applyQuaternion(q), a, 0, b, P0.postD);
-  }
-  F.cyl(0.016, 0.016, 0.02, 6, 0, 0.39, -0.05, P2.lashBlack);
-  { const [x, z] = F.at(0, -0.05), sw = K.sway([x, F.y + 0.39, z], [1, 0, 0], 0.08, 0.6); sw.box(0.004, 0.2, 0.004, 0, -0.2, 0, P0.sennit); sw.box(0.1, 0.06, 0.08, 0, -0.26, 0, P1.coral); }
-  // les blocs taillés empilés, le four à chaux qui fume, les ouvriers
-  for (let k = 0; k < 5; k++) F.box(0.1, 0.06, 0.08, 0.22 + (k % 3) * 0.1, Math.floor(k / 3) * 0.06, 0.12, k % 2 ? P1.coral : P1.coralD);
-  F.cyl(0.1, 0.12, 0.16, 8, -0.3, 0, 0.22, P0.basaltL);
-  F.cyl(0.07, 0.07, 0.004, 8, -0.3, 0.16, 0.22, 0x5a3a2a);
-  F.cyl(0.03, 0.03, 0.006, 6, -0.3, 0.162, 0.22, 0xff8a2a, true);
-  F.smoke(-0.3, 0.2, 0.22, 1);
-  F.fig(-0.1, 0.18, cloth(2, 1), -0.4, false, 'cheer');
-  F.fig(0.3, 0.3, cloth(2, 2), Math.PI, false);
-  F.fig(-0.32, 0.38, cloth(2, 4), 0.3, false);
-  for (let k = 0; k < 3; k++) F.sphere(0.03, -0.12 + k * 0.05, 0, 0.4, P3.lime, 0.6);
-  F.palm(0.42, 0.4, 0.55);
-  // l'abri à pignon des tailleurs, les outils, le chien, la charrette à bras des blocs
-  whare(F, 0.36, -0.12, { wd: 0.16, d: 0.18, h: 0.12, open: true, eyes: false });
-  F.fig(0.36, -0.12, cloth(2, 3), Math.PI, true);
-  dog(F, 0.1, 0.42, 2.8, 0xc8a070, true);
-  gourds(F, -0.42, 0.06, 3, 1325);
-  F.box(0.12, 0.03, 0.08, 0.12, 0.03, 0.34, P0.post); for (const s2 of [-1, 1]) F.add(new THREE.CylinderGeometry(0.03, 0.03, 0.01, 8).rotateX(Math.PI / 2), 0.12, 0.03, 0.34 + s2 * 0.045, P0.postD);
-  F.box(0.06, 0.04, 0.05, 0.12, 0.06, 0.34, P1.coral);
-}
-
 /** Dessine la paire si elle est de cette vague */
 export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: number): boolean {
   switch (kind) {
@@ -731,8 +590,8 @@ export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: numbe
       if (size < 3) return false;
       [gather0, gather1, gather2, gather3, gather4, gather5][age](F, o);
       return true;
-    case 'lumber': if (age > 2) return false; [lumber0, lumber1, lumber2][age](F); return true;
-    case 'quarry': if (age > 2) return false; [quarry0, quarry1, quarry2][age](F); return true;
+    // (les autres âges de la carrière et tout le bois : `mahina/maquette/`)
+    case 'quarry': if (age !== 1) return false; quarry1(F); return true;
   }
   return false;
 }

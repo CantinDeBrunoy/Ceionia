@@ -14,9 +14,9 @@
 | 5. Campagne | fini et fusionné (écurie, enclos, ferme, rucher, ferme verticale) |
 | 6. Prestige | fini et fusionné (temple, ambassade, manoir, Sénat, Concorde, obélisque, place, centrale à fusion, arcologie) |
 | 7. Eau | fini et fusionné (puits, château d'eau) |
-| 8. Militaire | 8a et 8b finis et fusionnés (tours de garde et du camp, caserne, batterie, ville de garnison). 8c en cours : `frontInfirmary`, `frontForge`, `fort` |
+| 8. Militaire | 8a et 8b finis et fusionnés (tours de garde et du camp, caserne, batterie, ville de garnison). Reste 8c : `frontInfirmary`, `frontForge`, `fort` |
 | 9 à 11 | à faire |
-| 12. Mahina (Polynésiens) | 12a (production, et les pièces communes) et 12b (défenses) en cours. Compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
+| 12. Mahina (Polynésiens) | **12a fini et fusionné** (24 déc., production et pièces communes, dix modèles). Reste 12b à 12h, 12b (défenses) et 12c (garnison) les premiers. Compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
@@ -153,7 +153,7 @@ Le terrain est prêt (24 déc.) : un modèle refait est un fichier neuf de `src/
 
 | Lot | Thème | Bâtiments (âges) | Modèles |
 |---|---|---|---|
-| 12a | production, et les pièces communes à tous | `lumber` (0 à 3), `quarry` (0, 2), `mine` (3), `brickworks` (3), `shipyard` (3, 5) | 10 |
+| 12a (fini) | production, et les pièces communes à tous | `lumber` (0 à 3), `quarry` (0, 2), `mine` (3), `brickworks` (3), `shipyard` (3, 5) | 10 |
 | 12b | défenses | `watchtower` (2, 3, 5), `frontTower` (2 à 5), `battery` (3 à 5), `radar` (4, 5) | 12 |
 | 12c | garnison | `frontForge` et `frontInfirmary` (3 à 5), `soldierClub` et `milHeliport` (4, 5), `garrison` et `milHospital` (5) | 12 |
 | 12d | place, marché, pouvoir et sacré | `temple` (1, 5), `gather` (4, 5), `forum` (1, 3), `concord` (3 à 5), `senate` (3), `manor` (5) | 11 |
@@ -162,7 +162,7 @@ Le terrain est prêt (24 déc.) : un modèle refait est un fichier neuf de `src/
 | 12g | transports et loisirs du futur | `station`, `terminal`, `maglev`, `offshore`, `alpine`, `tavern`, `theater` (5) | 7 |
 | 12h | maisons, avec le lot 11 seulement : à mesurer d'abord | `house` (4), `garrisonHouse` (4, 5) | 3 |
 
-Le 12a part le premier : il écrit les pièces communes (`mahina/pieces.ts`), les autres partent après leur fusion. Les anciens dessins des vagues sont retirés par le manager à la fusion, pas par les sessions. La râperie et l'huilerie (`mill`) à agrandir : à confier au premier lot des 142 autres.
+Les pièces communes (`mahina/pieces.ts`), écrites par le 12a, sont dans la branche de travail. Les anciens dessins des vagues sont retirés par le manager à la fusion, pas par les sessions. La râperie et l'huilerie (`mill`) à agrandir : à confier au premier lot des 142 autres.
 
 ### Déjà assez riches, à garder : 89 modèles
 
