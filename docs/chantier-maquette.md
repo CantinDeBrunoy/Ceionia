@@ -36,10 +36,11 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 - Une pièce animée par `K.fan` ne luit pas : un néon y est dessiné comme une couleur ordinaire (corrigé le 24 déc., avant il disparaissait sans erreur). Pour qu'il luise, le mettre dans une pièce fixe, `K.turn` ou `K.sway`.
 - Deux branches qui suppriment chacune une ancienne fonction voisine de `models.ts` se gênent à la fusion : supprimer les deux, puis les aides que plus personne ne lit (`npx tsc --noEmit` les nomme).
 - Au plus une ou deux pièces qui se balancent (`K.sway`) par bâtiment : elles coûtent du processeur à chaque image. Les drapeaux restent immobiles.
+- Une mesure avant / après ne vaut que sur la même carte, avec les mêmes bâtiments posés. Regarder la graine (`seed`) et la liste des bâtiments posés dans les deux relevés avant de lire les images par seconde : le 24 déc., deux mesures avaient l'air bonnes et ne valaient rien.
 - Pas plus de quatre ou cinq fumées (`K.smoke`) par bâtiment : sept sur le spa se voyaient sur les pires images par seconde.
 - Dessiner avec `Lean` (`maquette.ts`) plutôt qu'avec `Fr` : il retire les faces cachées, 700 à 900 triangles rendus par modèle.
 - Un test de recoloriage mahina ne doit pas prendre un bâtiment façon maquette.
-- Le banc de mesure ne pose ni un bâtiment réservé à une île alliée, ni un bâtiment qui veut de l'eau. Le noter « pas mesuré » et avancer.
+- Le banc de mesure du manager (`.claude/maquette/banc/`, hors git, corrigé le 24 déc.) remet la même carte à chaque essai et pose aussi les bâtiments réservés à une île, si leurs cases sont libres. `tools/bench/leger.mjs` n'a pas ces corrections : un seul bâtiment refusé y bloque toute la liste. Un bâtiment qui veut de l'eau : le noter « pas mesuré » et avancer.
 - Voir en jeu un bâtiment réservé à une île (tête de pont, concession) : `jeu.mjs` le pose quand même au village d'essai si ses cases sont libres (24 déc.).
 - Une pièce qui tourne est dessinée aussi de loin : elle s'ajoute aux triangles de la version de loin, que le test ne compte pas (le radar moderne : 489 + 1 018). La garder légère.
 - Lots 8 et 9 : ces modèles passent par `zoneModel` (`src/render/models/`), pas par le `switch` de `getModel`, avec un style par peuple. Leur nombre réel peut dépasser le compte.
