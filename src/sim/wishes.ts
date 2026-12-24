@@ -1,5 +1,5 @@
 import type { World } from '../world/world';
-import { KINDS, KindId, Building, sizeOf, lineOf } from '../build/catalog';
+import { KINDS, KindId, Building, sizeOf, lineOf, midX, midZ } from '../build/catalog';
 import { MISSIONS, Mission } from './missions';
 import { kindOffered } from './diplomacy';
 import { hiddenKind } from './missionsMahina';
@@ -76,7 +76,7 @@ export type Sites = Map<KindId, [number, number][]>;
 export function sitesOf(w: World): Sites {
   const out: Sites = new Map();
   for (const b of w.buildings.values()) {
-    const s = sizeOf(b), c: [number, number] = [b.x + s / 2, b.z + s / 2];
+    const c: [number, number] = [midX(b), midZ(b)];
     for (const k of [...DECOR_WANTS, ...PLACES]) if (lineOf(k).includes(b.kind)) { const l = out.get(k) ?? []; l.push(c); out.set(k, l); }
   }
   return out;
@@ -99,8 +99,7 @@ export function wishMet(w: World, sites: Sites, home: Building | undefined, wish
   if (wish.type === 'expedition') return !!wish.mission && w.missionDone(wish.mission);
   if (!home) return false;
   if (wish.type === 'decor') return decorNear(w, wish.kind, home);
-  const s = sizeOf(home);
-  return nearest(sites, wish.kind, home.x + s / 2, home.z + s / 2) <= PLACE_REACH;
+  return nearest(sites, wish.kind, midX(home), midZ(home)) <= PLACE_REACH;
 }
 
 /**
@@ -110,7 +109,7 @@ export function wishMet(w: World, sites: Sites, home: Building | undefined, wish
  */
 export function wishFor(w: World, sites: Sites, home: Building | undefined, id: number, age: number, profile: string[]): Wish | null {
   if (!home) return null;
-  const s = sizeOf(home), hx = home.x + s / 2, hz = home.z + s / 2, pref = new Set(profile.flatMap((p) => PREF[p] ?? []));
+  const hx = midX(home), hz = midZ(home), pref = new Set(profile.flatMap((p) => PREF[p] ?? []));
   const cand: [Wish, number][] = [], seen = new Set<KindId>();
   const add = (wish: Wish, weight: number) => { if (seen.has(wish.kind)) return; seen.add(wish.kind); cand.push([wish, weight * (pref.has(wish.kind) ? 3 : 1)]); };
   for (const k of [...DECOR_WANTS, ...PLACES]) {

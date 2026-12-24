@@ -261,7 +261,7 @@ export function landingSite(w: World, s: NavalSites, defender: People, rnd: () =
 
 /** Un bâtiment du joueur à moins de `r` cases de (x, z) */
 function nearPlayer(w: World, x: number, z: number, r: number) {
-  for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (w.inCells(x + dx, z + dz) && w.occ[w.ci(x + dx, z + dz)]) return true;
+  for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (w.inCells(x + dx, z + dz) && w.foot[w.ci(x + dx, z + dz)]) return true;
   return false;
 }
 

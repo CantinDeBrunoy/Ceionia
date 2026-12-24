@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { World } from '../world/world';
-import { KINDS, UPGRADES, sizeOf, lineOf } from '../build/catalog';
+import { KINDS, UPGRADES, sizeOf, lineOf, midX, midZ } from '../build/catalog';
 import { priceIn, canPay } from '../sim/economy';
 
 /** La pastille : un disque doré et sa flèche vers le haut, dessinés une fois pour toutes */
@@ -54,7 +54,7 @@ export class UpgradeBadges {
         // (pas la place de grandir : pas de flèche)
         if (!w.upgradeRoom(b.id, u.to)) continue;
         const s = sizeOf(b);
-        out.push({ x: b.x + s / 2, y: w.flatTarget(b.x, b.z, s) + 1.3 + s * 0.55, z: b.z + s / 2 });
+        out.push({ x: midX(b), y: w.groundOf(b) + 1.3 + s * 0.55, z: midZ(b) });
         break;
       }
     }

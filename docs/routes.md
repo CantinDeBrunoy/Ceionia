@@ -8,6 +8,8 @@
 Une route est une case de `World.road` (0 ou 1). Le joueur en trace de deux façons (ligne case par case, ou courbe de A à B) ; le jeu en trace seul entre un bâtiment neuf et le réseau. Les routes ne coûtent rien. Habitants, charrettes et secours ne circulent que sur ces cases. Le dessin (`RoadView`) regarde les cases voisines et les courbes pour produire chaussée, trottoirs, places, ronds-points, ponts et lanternes, avec un revêtement qui change avec l'âge.
 
 ## Règles du jeu
+**À côté d'un bâtiment posé librement** (voir [pose-libre.md](pose-libre.md)) : une rue passe sur une case qu'il effleure tant que sa ligne reste à `STREET_MIN = 0,3` du mur ; son chemin d'accès part de sa porte en courbe (`freeAccess`).
+
 **Poser une case** (`World.canRoad`) : pas sur un bâtiment ni sur une grotte ; sur une faille, toujours (un pont, depuis le 22 nov. 2026) ; sur l'eau, un pont est permis sur un lac et sur la mer jusqu'à `cellAvg > -1,7` (pas au large) ; sur terre, pente de la case `cellSlope < ROAD_SLOPE` (1,3) ; une route libre monte en lacets jusqu'à `SWITCH_SLOPE` (3), `canRoad(x, z, steep = true)`. Une route efface la végétation de la case (`setRoad`).
 
 **Route en ligne** (mode « Ligne ») : on glisse, une case posée par case traversée (Bresenham, 200 cases au plus par événement, `applyRoad` → `strokeRoad`, `src/build/roadLine.ts`). Chaque case refusée est sautée en silence. Deux règles depuis le 19 nov. 2026 (l'auteur trouvait une route tracée à la main « bizarre », large et bosselée) :

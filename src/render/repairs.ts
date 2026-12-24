@@ -75,7 +75,7 @@ export class RepairsView {
     // la poussière des travaux
     for (const b of list) {
       if (Math.random() > dt * 0.8) continue;
-      const sz = sizeOf(b!), g = w.h(b!.x, b!.z);
+      const sz = sizeOf(b!), g = w.groundOf(b!);
       this.dust.spawn(b!.x + Math.random() * sz, g + 0.1, b!.z + Math.random() * sz, 0, 0.25, 0, 0.12, 2.2, DUST, 0, { grow: 2.6, drag: 0.4, wind: 0.3, alpha: 0.5 });
     }
     this.dust.update(dt);

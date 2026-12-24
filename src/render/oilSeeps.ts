@@ -47,7 +47,7 @@ export class OilSeeps {
     const pos = new THREE.Vector3(), scale = new THREE.Vector3(), turn = new THREE.Quaternion();
     let n = 0;
     for (let k = 0; k < N * N && n < MAX_SEEPS; k++) {
-      if (!w.oil[k] || w.occ[k] || w.road[k]) continue;
+      if (!w.oil[k] || w.foot[k] || w.road[k]) continue;
       const v = w.veg[k];
       if (v === VEG_FOREST || v === VEG_FIELD || v === VEG_GARDEN) continue;
       const cx = k % N, cz = Math.floor(k / N);

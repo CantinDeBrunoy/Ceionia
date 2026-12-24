@@ -18,6 +18,7 @@ function riverWorld() {
   const b: Building = { id: w.nextId++, kind: 'house' as KindId, x: 39, z: 40, rot: 0, auto: true, age: 2 };
   w.buildings.set(b.id, b);
   w.occ[40 * N + 39] = b.id;
+  w.foot[40 * N + 39]++;
   return w;
 }
 

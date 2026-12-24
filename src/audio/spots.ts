@@ -1,5 +1,5 @@
 import type { Building, KindId } from '../build/catalog';
-import { sizeOf } from '../build/catalog';
+import { midX, midZ } from '../build/catalog';
 import { clamp, smoothstep } from '../core/rng';
 
 /**
@@ -83,7 +83,7 @@ export function soundsOf(kind: KindId, age: number): SpotKind[] {
 export function buildingSpots(buildings: Iterable<Building>, fx: number, fz: number, reach = 40): Spot[] {
   const out: Spot[] = [];
   for (const b of buildings) {
-    const s = sizeOf(b), x = b.x + s / 2, z = b.z + s / 2;
+    const x = midX(b), z = midZ(b);
     if (Math.abs(x - fx) > reach || Math.abs(z - fz) > reach) continue;
     for (const kind of soundsOf(b.kind, b.age)) out.push({ kind, x, z });
   }

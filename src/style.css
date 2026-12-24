@@ -471,11 +471,11 @@ button.pop:hover { background: rgba(255, 255, 255, 0.7); }
 #biomes button { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 2px 10px 2px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
 #biomes button i { width: 11px; height: 11px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(15, 27, 45, 0.25); }
 #biomes button[data-b=""] i { background: repeating-linear-gradient(45deg, #c9c2b4 0 2px, transparent 2px 4px) !important; }
-#biomes button.active, #roadModes button.active { color: var(--hInk); background: var(--hCream); border-color: var(--hGold); box-shadow: 0 0 0 1px var(--hGold); }
-#roadModes { display: none; gap: 4px; align-items: center; padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--hInk2); }
-#roadModes.show { display: flex; }
-#roadModes span { margin-right: 4px; }
-#roadModes button { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 2px 11px 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+#biomes button.active, #roadModes button.active, #poseModes button.active { color: var(--hInk); background: var(--hCream); border-color: var(--hGold); box-shadow: 0 0 0 1px var(--hGold); }
+#roadModes, #poseModes { display: none; gap: 4px; align-items: center; padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--hInk2); }
+#roadModes.show, #poseModes.show { display: flex; }
+#roadModes span, #poseModes span { margin-right: 4px; }
+#roadModes button, #poseModes button { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 2px 11px 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
 #brush input { width: 120px; accent-color: var(--hGold); }
 #brush b { color: var(--hInk); min-width: 22px; }
 /* à droite : revenir au village, dissiper le brouillard, mode photo (l'interface se cache) */

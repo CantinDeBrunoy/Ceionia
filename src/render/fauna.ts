@@ -4,7 +4,7 @@ import { claimArrival } from './pens';
 import * as THREE from 'three';
 import { still, refresh } from './still';
 import { World, N, SEA, BIOME_TEMPERATE, BIOME_TAIGA, BIOME_DESERT, BIOME_TROPICAL, BIOME_MARSH, VEG_VOLCANO, VEG_CAVE, VEG_FOREST } from '../world/world';
-import { sizeOf } from '../build/catalog';
+import { Building, sizeOf, frontOf, midX, midZ } from '../build/catalog';
 import { hash2, mulberry32, wrapAngle } from '../core/rng';
 import { Parts } from './parts';
 import { makeActor, releaseActor, play, hasModel, Actor, ModelName } from './assets';
@@ -189,7 +189,7 @@ export type SeaFx = 'splash' | 'spout' | 'wake' | 'ripple';
 
 interface Source { key: string; kind: Kind; hx: number; hz: number; n: number; radius: number }
 
-const blocked = (w: World, cx: number, cz: number) => !w.inCells(cx, cz) || !!w.occ[w.ci(cx, cz)] || !!w.decor[w.ci(cx, cz)] || !!w.lake[w.ci(cx, cz)];
+const blocked = (w: World, cx: number, cz: number) => !w.inCells(cx, cz) || !!w.foot[w.ci(cx, cz)] || !!w.decor[w.ci(cx, cz)] || !!w.lake[w.ci(cx, cz)];
 const land = (w: World, cx: number, cz: number) => !blocked(w, cx, cz) && w.cellAvg(cx, cz) >= 0.2 && w.cellSlope(cx, cz) < 1.1;
 const water = (w: World, cx: number, cz: number) => w.inCells(cx, cz) && w.cellAvg(cx, cz) < -0.12;
 /** le large : cases de mer à au moins `OPEN_SEA` cases de toute terre (dauphins, baleines) */
@@ -270,7 +270,6 @@ const leg = (w: number, h: number) => new THREE.BoxGeometry(w, h, w).translate(0
 const tri = (pts: number[]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); return g; };
 const DARK = 0x3a3335;
 /** façade des bâtiments selon leur rotation (comme BuildingView) */
-const FRONT = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 
 function sheepGeo() {
   const p = new Parts();
@@ -786,9 +785,8 @@ export const foreignHere = (k: Kind) => currentCiv() === 'polynesiens' && FOREIG
 export function villageCenter(w: World): [number, number] | null {
   let sx = 0, sz = 0, n = 0;
   for (const b of w.buildings.values()) {
-    const s = sizeOf(b);
-    if (b.kind === 'gather') return [b.x + s / 2, b.z + s / 2];
-    sx += b.x + s / 2; sz += b.z + s / 2; n++;
+    if (b.kind === 'gather') return [midX(b), midZ(b)];
+    sx += midX(b); sz += midZ(b); n++;
   }
   return n ? [sx / n, sz / n] : null;
 }
@@ -1039,8 +1037,8 @@ export class Fauna {
   }
 
   /** Case libre la plus proche autour d'un bâtiment, de préférence devant sa façade, pour y loger ses bêtes */
-  private near(x0: number, z0: number, s: number, rot: number, ok: Spec['ok']): [number, number] | null {
-    const [fx, fz] = FRONT[rot], mx = x0 + s / 2, mz = z0 + s / 2;
+  private near(b: Building, ok: Spec['ok']): [number, number] | null {
+    const [fx, fz] = frontOf(b), mx = midX(b), mz = midZ(b), x0 = b.x, z0 = b.z, s = sizeOf(b);
     for (let r = 1; r <= 2; r++) {
       let best: [number, number] | null = null, score = -Infinity;
       for (let dz = -r; dz < s + r; dz++)
@@ -1112,21 +1110,20 @@ export class Fauna {
     const roomy = (list: number[], r: number) => list.filter((k) => room[k] >= r);
     yield;
     for (const b of w.buildings.values()) {
-      const s = sizeOf(b);
       const hens = b.kind === 'farm' ? (b.age < 4 ? 4 : 0) : b.kind === 'house' && b.age <= 2 && hash2(b.x, b.z, 41) < 0.55 ? 3 : 0;
-      if (hens) { const h = this.near(b.x, b.z, s, b.rot, offRoad); if (h) src.push({ key: `hen${b.id}`, kind: 'hen', hx: h[0], hz: h[1], n: hens, radius: 0.9 }); }
+      if (hens) { const h = this.near(b, offRoad); if (h) src.push({ key: `hen${b.id}`, kind: 'hen', hx: h[0], hz: h[1], n: hens, radius: 0.9 }); }
       // oies près des fermes et de quelques maisons, un chien devant certaines maisons (modèle importé seulement)
       if ((b.kind === 'farm' && b.age < 4) || (b.kind === 'house' && b.age <= 2 && hash2(b.x, b.z, 43) < 0.15)) {
-        const h = this.near(b.x, b.z, s, b.rot, farmland);
+        const h = this.near(b, farmland);
         if (h) src.push({ key: `goose${b.id}`, kind: 'goose', hx: h[0], hz: h[1], n: 2, radius: 1.3 });
       }
       if ((b.kind === 'house' || b.kind === 'farm') && b.age <= 3 && hasModel('dog') && hash2(b.x, b.z, 47) < 0.3) {
-        const h = this.near(b.x, b.z, s, b.rot, farmland);
+        const h = this.near(b, farmland);
         if (h) src.push({ key: `dog${b.id}`, kind: 'dog', hx: h[0], hz: h[1], n: 1, radius: 1.8 });
       }
       // la serre de l'époque moderne n'a pas de vaches
       if (b.kind === 'farm' && b.age >= 1 && b.age <= 3) {
-        const h = this.near(b.x, b.z, s, b.rot, farmland);
+        const h = this.near(b, farmland);
         if (h) src.push({ key: `cow${b.id}`, kind: 'cow', hx: h[0], hz: h[1], n: 2, radius: 1.8 });
         // cochons seulement avec le modèle importé
         if (h && hasModel('pig') && b.age <= 3) src.push({ key: `pig${b.id}`, kind: 'pig', hx: h[0], hz: h[1], n: 2, radius: 1.2 });
@@ -1144,7 +1141,7 @@ export class Fauna {
       for (const [kind, n] of byKind) {
         for (let left = n, j = 0; left > 0 && hosts.length; j++) {
           const b = hosts[(i + j) % hosts.length], take = Math.min(left, 4);
-          const h = this.near(b.x, b.z, sizeOf(b), b.rot, farmland);
+          const h = this.near(b, farmland);
           if (h) src.push({ key: `herd-${kind}-${j}`, kind, hx: h[0], hz: h[1], n: take, radius: 1.6 });
           left -= take;
         }
@@ -1163,7 +1160,7 @@ export class Fauna {
         // jusqu'à la moitié du troupeau (au plus six bêtes par espèce), en petits groupes
         for (let left = Math.min(6, Math.ceil(n / 2)), j = 0; left > 0 && hosts.length && j < 8; j++) {
           const b = hosts[(i + j) % hosts.length], take = Math.min(left, 3);
-          const h = this.near(b.x, b.z, sizeOf(b), b.rot, farmland);
+          const h = this.near(b, farmland);
           if (h) src.push({ key: `field-${kind}-${j}`, kind, hx: h[0], hz: h[1], n: take, radius: 2 });
           left -= take;
         }
@@ -1241,7 +1238,7 @@ export class Fauna {
     const vc = villageCenter(w);
     if (vc) {
       const ring: number[][] = [[], [], [], [], []];
-      const clear = (cx: number, cz: number) => { for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (w.inCells(cx + dx, cz + dz) && w.occ[w.ci(cx + dx, cz + dz)]) return false; return true; };
+      const clear = (cx: number, cz: number) => { for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (w.inCells(cx + dx, cz + dz) && w.foot[w.ci(cx + dx, cz + dz)]) return false; return true; };
       for (const b of [0, 1, 2, 3, 4])
         for (const k of meadow[b].concat(edge[b])) {
           const d = Math.hypot((k % N) + 0.5 - vc[0], Math.floor(k / N) + 0.5 - vc[1]);

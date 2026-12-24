@@ -1,5 +1,5 @@
 import { World, N, VEG_FIELD, VEG_CAVE, VEG_VOLCANO, VEG_FISSURE, SEASIDE } from '../world/world';
-import { KINDS, isDecor, isRampart, sizeOf, type Building, type KindId } from '../build/catalog';
+import { KINDS, isDecor, isRampart, type Building, type KindId, midX, midZ } from '../build/catalog';
 import { rulesOf } from './difficulty';
 
 /**
@@ -143,7 +143,7 @@ export function floodSite(w: World, rnd = Math.random): FloodSite | null {
 /** Le milieu du village (moyenne des bâtiments), le milieu de la carte sans bâtiment */
 export function villageMid(w: World): [number, number] {
   let x = 0, z = 0, n = 0;
-  for (const b of w.buildings.values()) { const s = sizeOf(b); x += b.x + s / 2; z += b.z + s / 2; n++; }
+  for (const b of w.buildings.values()) { x += midX(b); z += midZ(b); n++; }
   return n ? [x / n, z / n] : [N / 2, N / 2];
 }
 
@@ -238,7 +238,7 @@ export function quakeVictims(w: World, x: number, z: number, rnd = Math.random):
   const near: { id: number; d: number }[] = [];
   for (const b of w.buildings.values()) {
     if (isDecor(b.kind) || isRampart(b.kind) || b.age >= QUAKE_SAFE_AGE || w.damaged.has(b.id)) continue;
-    const s = sizeOf(b), d = Math.hypot(b.x + s / 2 - x, b.z + s / 2 - z);
+    const d = Math.hypot(midX(b) - x, midZ(b) - z);
     if (d <= QUAKE_R) near.push({ id: b.id, d: d + rnd() * 6 });
   }
   near.sort((a, b) => a.d - b.d);
@@ -250,7 +250,7 @@ export function rockfalls(w: World, x: number, z: number, rnd = Math.random): [n
   const out: [number, number][] = [];
   for (let i = 0; i < 400 && out.length < 8; i++) {
     const a = rnd() * Math.PI * 2, r = rnd() * 30, cx = Math.floor(x + Math.cos(a) * r), cz = Math.floor(z + Math.sin(a) * r);
-    if (!w.inCells(cx, cz) || w.cellAvg(cx, cz) < 3 || w.cellSlope(cx, cz) < 1.1 || w.occ[cz * N + cx]) continue;
+    if (!w.inCells(cx, cz) || w.cellAvg(cx, cz) < 3 || w.cellSlope(cx, cz) < 1.1 || w.foot[cz * N + cx]) continue;
     if (out.some(([px, pz]) => Math.hypot(px - cx, pz - cz) < 4)) continue;
     out.push([cx + 0.5, cz + 0.5]);
   }
@@ -269,7 +269,7 @@ export interface Impact {
 /** Case de nature où une météorite peut tomber : terre ferme presque plate, ni route, ni bâtiment à moins de 3 cases, ni grotte ni volcan */
 function wild(w: World, x: number, z: number) {
   if (!w.inCells(x, z) || w.cellAvg(x, z) < 0.1 || w.cellSlope(x, z) > 0.5 || w.lake[z * N + x] || w.road[z * N + x] || w.veg[z * N + x] >= VEG_CAVE) return false;
-  for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (w.inCells(x + dx, z + dz) && w.occ[(z + dz) * N + x + dx]) return false;
+  for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (w.inCells(x + dx, z + dz) && w.foot[(z + dz) * N + x + dx]) return false;
   return true;
 }
 
@@ -282,8 +282,8 @@ export function impacts(w: World, harm: 'none' | 'light' | 'full', rnd = Math.ra
   const homes = [...w.buildings.values()].filter((b) => !isDecor(b.kind));
   for (let i = 0; i < n; i++) {
     if (harm === 'full' && homes.length && rnd() < METEOR_VILLAGE) {
-      const b = homes[Math.floor(rnd() * homes.length)], s = sizeOf(b);
-      out.push({ x: b.x + s / 2, z: b.z + s / 2, hit: b.id, iron: false });
+      const b = homes[Math.floor(rnd() * homes.length)]; 
+      out.push({ x: midX(b), z: midZ(b), hit: b.id, iron: false });
       continue;
     }
     for (let t = 0; t < 300; t++) {

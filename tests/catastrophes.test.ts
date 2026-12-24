@@ -26,6 +26,7 @@ function put(w: World, kind: KindId, x: number, z: number, age = 1): Building {
   const b: Building = { id: w.nextId++, kind, x, z, rot: 0, auto: true, age };
   w.buildings.set(b.id, b);
   w.occ[z * N + x] = b.id;
+  w.foot[z * N + x]++;
   return b;
 }
 
@@ -82,7 +83,7 @@ describe('catastrophes : la crue', () => {
     const w = riverWorld();
     // (la colonne 39 est déjà dans l'eau : la digue est sur la berge, colonne 38)
     const wall = put(w, 'wall', 38, 0);
-    for (let z = 0; z < N; z++) w.occ[z * N + 38] = wall.id;
+    for (let z = 0; z < N; z++) { w.occ[z * N + 38] = wall.id; w.foot[z * N + 38] = 1; }
     const s = growFlood(w, 40 * N + 40)!;
     expect(s).toBeTruthy();
     expect(s.cells.some((k) => k % N <= 38)).toBe(false);

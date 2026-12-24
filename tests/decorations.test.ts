@@ -14,7 +14,7 @@ function flat() {
   w.heights.fill(1);
   return w;
 }
-const put = (w: World, kind: KindId, x: number, z: number, age = 0, rot = 0) => { const id = w.nextId++; w.buildings.set(id, { id, kind, x, z, rot, auto: false, age }); w.occ[w.ci(x, z)] = id; return id; };
+const put = (w: World, kind: KindId, x: number, z: number, age = 0, rot = 0) => { const id = w.nextId++; w.buildings.set(id, { id, kind, x, z, rot, auto: false, age }); w.occ[w.ci(x, z)] = id; w.foot[w.ci(x, z)]++; return id; };
 
 describe('décorations', () => {
   beforeAll(() => setMapSize(96));

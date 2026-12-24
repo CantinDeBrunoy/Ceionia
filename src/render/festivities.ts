@@ -206,7 +206,7 @@ export class Festivities {
   /** Une place libre en (x, z), relative au monde : ni bâtiment, ni eau ; `clear` : ni sous les arbres (on y voit la fête) */
   private open(x: number, z: number, clear = false) {
     const w = this.world, cx = Math.floor(x), cz = Math.floor(z);
-    return w.inCells(cx, cz) && !w.occ[w.ci(cx, cz)] && !w.isWet(cx, cz) && !(clear && w.veg[w.ci(cx, cz)] === VEG_FOREST);
+    return w.inCells(cx, cz) && !w.foot[w.ci(cx, cz)] && !w.isWet(cx, cz) && !(clear && w.veg[w.ci(cx, cz)] === VEG_FOREST);
   }
 
   /**

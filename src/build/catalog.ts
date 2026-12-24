@@ -939,6 +939,14 @@ export interface Building {
   tower?: boolean;
   /** poste de police ou caserne de pompiers : ses patrouilles (0 à 3, absent : aucune), qui étendent sa portée (`rangeOf`) */
   patrols?: number;
+  /**
+   * Pose libre (hors de la grille) : le centre exact de l'emprise, au centième, et le cap de la façade en millièmes de radian
+   * près (0 : vers +z, comme `rot` 0). Absents : le bâtiment est posé sur la grille, `x`, `z` et `rot` font foi. Présents, `x`,
+   * `z` et `rot` n'en sont que l'arrondi : lire `midX`, `midZ`, `yawOf`, `frontOf` (voir `pose.ts`)
+   */
+  px?: number;
+  pz?: number;
+  yaw?: number;
 }
 
 /**
@@ -951,7 +959,27 @@ export const smallSize = (kind: KindId) => (OLD_SIZE[kind] ?? KINDS[kind].size -
 /** Emprise d'un bâtiment : celle de son genre, l'ancienne s'il est resté à l'ancienne taille (`small`) */
 export const sizeOf = (b: Building) => (b.small ? smallSize(b.kind) : KINDS[b.kind].size) as 1 | 2 | 3 | 4 | 6;
 
+/** Le bâtiment est-il posé librement, hors de la grille ? */
+export const isFree = (b: Pick<Building, 'yaw'>) => b.yaw !== undefined;
+type Placed = Pick<Building, 'kind' | 'x' | 'z' | 'rot' | 'small' | 'px' | 'pz' | 'yaw'>;
+/** Centre du bâtiment sur la carte, en x et en z */
+export const midX = (b: Placed) => b.px ?? b.x + sizeOf(b as Building) / 2;
+export const midZ = (b: Placed) => b.pz ?? b.z + sizeOf(b as Building) / 2;
+/** Cap de la façade, en radians (0 : vers +z, un quart de tour : vers +x) */
+export const yawOf = (b: Placed) => b.yaw ?? (b.rot * Math.PI) / 2;
+const FRONTS: [number, number][] = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+/** Direction où regarde la façade (vecteur unité) */
+export const frontOf = (b: Placed): [number, number] => (b.yaw === undefined ? FRONTS[b.rot] : [Math.sin(b.yaw), Math.cos(b.yaw)]);
+
 /** Bâtiments sans porte ni chemin d'accès : les décorations (lampadaire compris), la place du village (qu'on rejoint de tous côtés), les remparts */
 export const hasDoor = (kind: KindId) => !isDecor(kind) && kind !== 'gather' && !isRampart(kind);
+
+/**
+ * Bâtiments qui restent calés sur les cases, parce qu'ils suivent autre chose que la rue : les pans de mur, les haies et les
+ * clôtures se raccordent de case en case (la tour de garde se soude au mur), le ponton et les ports longent la rive, les gares
+ * la voie ferrée ; les décorations se sèment au glissé, une par case
+ */
+const ON_GRID: KindId[] = ['pier', 'harbor', 'shipyard', 'merchantPort', 'allyShipyard', 'station', 'terminal', 'maglev', 'watchtower', 'frontTower'];
+export const onGrid = (kind: KindId) => isRampart(kind) || isDecor(kind) || ON_GRID.includes(kind);
 
 export const SEASONS = ['Printemps', 'Été', 'Automne', 'Hiver'];

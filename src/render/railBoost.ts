@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Building, sizeOf } from '../build/catalog';
+import { Building, sizeOf, midX, midZ } from '../build/catalog';
 import { World } from '../world/world';
 import { Boosted, boostedBuildings } from '../sim/freight';
 import { Puffs } from './particles';
@@ -42,7 +42,7 @@ export class RailBoost {
    * plus `max` (fonction pure, testée)
    */
   static pick(list: Boosted[], cx: number, cz: number, reach: number, max: number): Boosted[] {
-    const c = (b: Building) => { const s = sizeOf(b); return Math.hypot(b.x + s / 2 - cx, b.z + s / 2 - cz); };
+    const c = (b: Building) => { return Math.hypot(midX(b) - cx, midZ(b) - cz); };
     return list.map((e) => ({ e, d: c(e.b) })).filter((o) => o.d <= reach).sort((a, b) => a.d - b.d).slice(0, max).map((o) => o.e);
   }
 
@@ -102,9 +102,9 @@ export class RailBoost {
     const old = new Map(this.active.map((f) => [f.id, f]));
     const reach = Math.min(70, 14 + dist * 1.2);
     this.active = RailBoost.pick(this.boosted, cx, cz, reach, MAX_FX).map(({ b, station, freight }) => {
-      const s = sizeOf(b), ss = sizeOf(station), x = b.x + s / 2, z = b.z + s / 2;
+      const s = sizeOf(b), ss = sizeOf(station), x = midX(b), z = midZ(b);
       // le chariot va du bord du bâtiment au pied de la gare, non d'un centre à l'autre
-      const sx = station.x + ss / 2, sz = station.z + ss / 2, L = Math.hypot(sx - x, sz - z) || 1, ux = (sx - x) / L, uz = (sz - z) / L;
+      const sx = midX(station), sz = midZ(station), L = Math.hypot(sx - x, sz - z) || 1, ux = (sx - x) / L, uz = (sz - z) / L;
       const prev = old.get(b.id);
       return {
         id: b.id, x, z, r: s * 0.75 + 0.5, freight, gy: this.ground(x, z, s * 0.75 + 0.5),

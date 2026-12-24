@@ -1,5 +1,5 @@
 import { World, N } from '../world/world';
-import { Building, GARRISONS, sizeOf } from '../build/catalog';
+import { Building, GARRISONS, sizeOf, frontOf, midX, midZ } from '../build/catalog';
 import { mulberry32 } from '../core/rng';
 import { sidewalkAt, sideStep } from './agents';
 import type { SoldierRole } from '../render/soldiers';
@@ -83,7 +83,7 @@ export class Patrols {
     for (const { key, b, size, radius } of homes) {
       const g = this.groups.find((x) => x.key === key);
       if (g) { g.radius = radius; this.station(g, b); continue; }
-      const s = sizeOf(b), ng: PatrolGroup = { home: b.id, key, hx: b.x + s / 2, hz: b.z + s / 2, size, radius, x: b.x + s / 2, z: b.z + s / 2, heading: 0, cell: -1, prev: -1, tx: 0, tz: 0, mode: 'guard', timer: 1 + this.rnd() * 3, posted: true, trail: [], phase: this.rnd() * 6 };
+      const ng: PatrolGroup = { home: b.id, key, hx: midX(b), hz: midZ(b), size, radius, x: midX(b), z: midZ(b), heading: 0, cell: -1, prev: -1, tx: 0, tz: 0, mode: 'guard', timer: 1 + this.rnd() * 3, posted: true, trail: [], phase: this.rnd() * 6 };
       this.station(ng, b);
       // (il part de sa porte, déjà en file ; la deuxième ronde d'un même poste attend un peu, la troisième un peu plus : sans
       // cela, elles partaient ensemble et marchaient l'une dans l'autre)
@@ -107,7 +107,7 @@ export class Patrols {
     const hadRoad = g.cell >= 0 && w.road[g.cell];
     if (best < 0) {
       // devant la porte (la façade regarde vers +z quand rot = 0)
-      const f = [[0, 1], [1, 0], [0, -1], [-1, 0]][b.rot];
+      const f = frontOf(b);
       g.posted = true; g.cell = -1; g.prev = -1; g.mode = 'guard'; g.timer = 1e9;
       g.tx = g.hx + f[0] * (s / 2 + 0.45); g.tz = g.hz + f[1] * (s / 2 + 0.45);
       g.heading = Math.atan2(f[0], f[1]);

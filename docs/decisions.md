@@ -19,6 +19,10 @@ Raison : <pourquoi>.
 
 ## Journal
 
+### 24 déc. 2026 : les bâtiments suivent les rues (pose libre)
+Raison : « tout est un peu cubique » (l'auteur). Les cases restent dessous, pour la simulation et les anciennes parties.
+Écarté : des cases plus fines (tout le jeu à recalculer), et tourner seulement le modèle dans ses cases (l'option 1, moins libre). À rouvrir si : à la demande de l'auteur.
+
 ### 13 déc. 2026 : cinq choix de jeu des Mahina et des pirates
 La raie géante se **nage**, elle ne se chasse pas (animal respecté). Le mégalodon, lui, se chasse. La Cloche du repaire n'arrive qu'après la prise du repaire. Pas d'ambassade sur la route pirate (il n'y a pas de paix possible). « Hallebardiers » reste le nom de la troupe européenne à l'Industriel, sauf avis contraire.
 

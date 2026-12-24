@@ -8,6 +8,7 @@ const P: Record<string, string> = {
   // interface
   pointer: '<path d="M4 3l7 17 2.5-7.5L21 10z"/>',
   road: '<path d="M5 21L9 3M19 21L15 3M12 5v2M12 11v2M12 17v2"/>',
+  cells: '<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>',
   demolish: '<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>',
   hand: '<path d="M18 11V7a2 2 0 0 0-4 0v4"/><path d="M14 10V5a2 2 0 0 0-4 0v5"/><path d="M10 10.5V7a2 2 0 0 0-4 0v7"/><path d="M18 9a2 2 0 1 1 4 0v5a8 8 0 0 1-8 8h-1c-2.6 0-4.3-.9-5.8-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',

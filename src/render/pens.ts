@@ -1,3 +1,4 @@
+import { midX, midZ, yawOf } from '../build/catalog';
 import * as THREE from 'three';
 import { World } from '../world/world';
 import { HerdKind, penHerds } from '../sim/missions';
@@ -70,9 +71,8 @@ export class PenView {
     this.pens.clear();
     const open = (id: number, free: Pen['free']): Pen => {
       const b = w.buildings.get(id)!;
-      let floor = -1e9;
-      for (let j = 0; j <= 2; j++) for (let i = 0; i <= 2; i++) floor = Math.max(floor, w.h(b.x + i, b.z + j));
-      return { cx: b.x + 1, cz: b.z + 1, rot: b.rot * Math.PI / 2, floor: floor + 0.014, beasts: [], free };
+      const floor = Math.max(...w.footHeights(b));
+      return { cx: midX(b), cz: midZ(b), rot: yawOf(b), floor: floor + 0.014, beasts: [], free };
     };
     // les chevaux de l'écurie dans le paddock, devant les stalles
     for (const [id, herd] of stables) {

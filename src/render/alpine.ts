@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { World, SNOW_LINE } from '../world/world';
-import { Building, sizeOf } from '../build/catalog';
+import { Building, sizeOf, frontOf, midX, midZ } from '../build/catalog';
 import { Parts } from './parts';
 import { mats } from './materials';
 import { Puffs } from './particles';
@@ -9,7 +9,6 @@ import { HUMAN_K } from './assets';
 import { ALPINE_LIFT } from './models';
 import type { BuildingView } from './buildings';
 
-const FRONT = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 const JACKETS = [0xd84a3e, 0x3c7fd8, 0xf2c23a, 0x4fa860, 0xb45ad8, 0xff8a3c];
 /** à l'âge industriel : pulls de laine et culottes de drap */
 const WOOLS = [0xb8322c, 0x2c3e6a, 0x3f6a4a, 0x8a5a3e];
@@ -178,9 +177,9 @@ export class AlpineView {
 
   /** Repère le sommet, trace la piste, monte le télésiège, cherche la paroi ; crée skieurs, hommes-oiseaux, parapente, cordée */
   private build(b: Building, g: THREE.Group, key: string, age: number): Site {
-    const w = this.world, s = sizeOf(b), f = FRONT[b.rot], group = new THREE.Group();
+    const w = this.world, s = sizeOf(b), f = frontOf(b), group = new THREE.Group();
     this.group.add(group);
-    const bx = b.x + s / 2 + f[0] * (s / 2 + 0.35), bz = b.z + s / 2 + f[1] * (s / 2 + 0.35);
+    const bx = midX(b) + f[0] * (s / 2 + 0.35), bz = midZ(b) + f[1] * (s / 2 + 0.35);
     const base = new THREE.Vector3(bx, w.hAt(bx, bz), bz);
     // le sommet : le point le plus haut à dix cases au plus, nettement au-dessus du chalet
     let top: THREE.Vector3 | null = null, best = base.y + 1.4;
@@ -210,7 +209,7 @@ export class AlpineView {
     let steep = 0.9;
     for (let dz = -7; dz <= 7; dz++) for (let dx = -7; dx <= 7; dx++) {
       const cx = b.x + dx, cz = b.z + dz;
-      if (!w.inCells(cx, cz) || w.isWet(cx, cz) || w.occ[w.ci(cx, cz)] || Math.abs(dx) + Math.abs(dz) < 3) continue;
+      if (!w.inCells(cx, cz) || w.isWet(cx, cz) || w.foot[w.ci(cx, cz)] || Math.abs(dx) + Math.abs(dz) < 3) continue;
       const sl = w.cellSlope(cx, cz);
       if (sl <= steep) continue;
       const h00 = w.h(cx, cz), h10 = w.h(cx + 1, cz), h01 = w.h(cx, cz + 1), h11 = w.h(cx + 1, cz + 1);

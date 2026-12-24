@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { World, N } from '../world/world';
-import { KINDS, KindId, sizeOf } from './catalog';
+import { KINDS, KindId, sizeOf, midX, midZ } from './catalog';
 import { rangeOf } from '../sim/coverage';
 import { guardReach } from '../sim/legacy';
 import { drapeTiles } from './zones';
@@ -67,7 +67,7 @@ export class RangeView {
     let x0 = N, z0 = N, x1 = -1, z1 = -1;
     for (const b of w.buildings.values()) {
       if (b.id === self || !same(b.kind)) continue;
-      const rr = rangeOf(b, guardReach(w)), h = sizeOf(b) / 2, bx = b.x + h, bz = b.z + h, rc = Math.ceil(rr);
+      const rr = rangeOf(b, guardReach(w)), bx = midX(b), bz = midZ(b), rc = Math.ceil(rr);
       for (let pz = Math.max(0, Math.floor(bz) - rc); pz <= Math.min(N - 1, Math.floor(bz) + rc); pz++)
         for (let px = Math.max(0, Math.floor(bx) - rc); px <= Math.min(N - 1, Math.floor(bx) + rc); px++)
           if (Math.hypot(px + 0.5 - bx, pz + 0.5 - bz) <= rr && !inMine(px, pz)) {
@@ -79,16 +79,16 @@ export class RangeView {
     // les habitations hors de portée de tout poste du service, le montré compris (de centre à centre, comme `reaches`) :
     // leur emprise en rouge. Retour de l'auteur (26 nov. 2026) : on voyait la zone protégée, pas ce qui restait à protéger
     const posts: [number, number, number][] = [[cx, cz, r]];
-    for (const b of w.buildings.values()) if (b.id !== self && same(b.kind)) { const h = sizeOf(b) / 2; posts.push([b.x + h, b.z + h, rangeOf(b, guardReach(w))]); }
+    for (const b of w.buildings.values()) if (b.id !== self && same(b.kind)) posts.push([midX(b), midZ(b), rangeOf(b, guardReach(w))]);
     const bare = new Uint8Array(N * N);
     let bx0 = N, bz0 = N, bx1 = -1, bz1 = -1, nb = 0;
     for (const b of w.buildings.values()) {
       if ((KINDS[b.kind]?.housing?.[b.age] ?? 0) <= 0) continue;
-      const sz = sizeOf(b), hx = b.x + sz / 2, hz = b.z + sz / 2;
+      const sz = sizeOf(b), hx = midX(b), hz = midZ(b);
       if (posts.some(([px, pz, pr]) => Math.hypot(px - hx, pz - hz) <= pr)) continue;
       nb++;
-      for (let pz = b.z; pz < b.z + sz; pz++) for (let px = b.x; px < b.x + sz; px++) if (w.inCells(px, pz)) bare[pz * N + px] = 1;
-      bx0 = Math.min(bx0, b.x); bz0 = Math.min(bz0, b.z); bx1 = Math.max(bx1, b.x + sz - 1); bz1 = Math.max(bz1, b.z + sz - 1);
+      for (const k of w.cellsOf(b)) bare[k] = 1;
+      bx0 = Math.min(bx0, b.x - 1); bz0 = Math.min(bz0, b.z - 1); bx1 = Math.max(bx1, b.x + sz); bz1 = Math.max(bz1, b.z + sz);
     }
     this.bareN = nb;
     this.set(this.bare, drapeTiles(w, bx0, bz0, bx1, bz1, (px, pz) => bare[pz * N + px] === 1));

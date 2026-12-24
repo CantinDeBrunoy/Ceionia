@@ -1,6 +1,6 @@
 import type { World } from '../world/world';
 import type { HellZoneInfo } from '../world/hell';
-import { sizeOf } from '../build/catalog';
+import { sizeOf, midX, midZ } from '../build/catalog';
 import { CombatMap, Hell, HellBuilding, HellUnit, RaidWave, PlayerSiteKind } from './hell';
 import { Blight, demonBoost, healBoost } from '../world/blight';
 
@@ -189,7 +189,7 @@ export class IsleBattle {
       if (b.kind !== 'watchtower' && b.kind !== 'barracks') continue;
       seen.add(b.id);
       if (this.defs.has(b.id)) continue;
-      const s = sizeOf(b), x = b.x + s / 2 - this.map.ox, z = b.z + s / 2 - this.map.oz, k = defenseK(age);
+      const s = sizeOf(b), x = midX(b) - this.map.ox, z = midZ(b) - this.map.oz, k = defenseK(age);
       this.defs.set(b.id, this.sim.addPlayerBuilding(b.kind as PlayerSiteKind, x, z, s * 0.5 + 0.05, k, k));
       changed = true;
     }

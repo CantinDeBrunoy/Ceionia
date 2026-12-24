@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { TEAM_A, TEAM_EMBLEM } from './teamPaint';
 import { wrapAngle } from '../core/rng';
 import { World, N } from '../world/world';
-import { Building } from '../build/catalog';
+import { Building, midX, midZ, yawOf } from '../build/catalog';
 import { Parts, Glow } from './parts';
 import { mats } from './materials';
 import { wind } from './wind';
@@ -215,7 +215,7 @@ export class Airships {
 
   /** Place d'un point du repère de l'aérodrome, en monde */
   private local(b: Building, x: number, y: number, z: number) {
-    const r = (b.rot * Math.PI) / 2, c = Math.cos(r), s = Math.sin(r), cx = b.x + 1.5, cz = b.z + 1.5;
+    const r = yawOf(b), c = Math.cos(r), s = Math.sin(r), cx = midX(b), cz = midZ(b);
     return new THREE.Vector3(cx + x * c + z * s, this.world.surfaceAt(cx, cz) + y, cz - x * s + z * c);
   }
 

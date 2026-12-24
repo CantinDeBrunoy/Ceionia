@@ -123,7 +123,7 @@ export class Parade {
   /** Une place libre en (x, z) : ni bâtiment, ni eau, ni sous les arbres (on y voit la fête) */
   private free(x: number, z: number) {
     const w = this.world, cx = Math.floor(x), cz = Math.floor(z);
-    return w.inCells(cx, cz) && !w.occ[w.ci(cx, cz)] && !w.isWet(cx, cz) && w.veg[w.ci(cx, cz)] !== VEG_FOREST && !w.decor[w.ci(cx, cz)];
+    return w.inCells(cx, cz) && !w.foot[w.ci(cx, cz)] && !w.isWet(cx, cz) && w.veg[w.ci(cx, cz)] !== VEG_FOREST && !w.decor[w.ci(cx, cz)];
   }
 
   // ---------- la mise en place ----------

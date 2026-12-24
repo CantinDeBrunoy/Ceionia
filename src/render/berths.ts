@@ -53,7 +53,7 @@ function findBerths(w: World, b: Building, taken: Berth[]): Berth[] {
     const cx = Math.floor(x), cz = Math.floor(z);
     if (!w.inCells(cx, cz)) return false;
     const k = w.ci(cx, cz);
-    return (w.lake[k] === 1 || w.cellAvg(cx, cz) < BERTH_WATER) && !w.occ[k] && w.bridgeY(cx, cz) === null;
+    return (w.lake[k] === 1 || w.cellAvg(cx, cz) < BERTH_WATER) && !w.foot[k] && w.bridgeY(cx, cz) === null;
   };
   // le chenal du navire de commerce du port (voir `Transports`) : on n'y amarre rien, il passerait au travers
   const fb = toWorld(big ? -0.3 : 0, big ? 1.8 : 1.38), fx = Math.sin(r), fz = Math.cos(r);

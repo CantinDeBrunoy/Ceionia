@@ -1,3 +1,4 @@
+import { midX, midZ, yawOf } from '../build/catalog';
 import * as THREE from 'three';
 import { World } from '../world/world';
 import { Agents } from '../sim/agents';
@@ -244,15 +245,15 @@ export class ExpeditionView {
       const j = room.findIndex((p) => p.kind === f.kind), b = j >= 0 ? w.buildings.get(room.splice(j, 1)[0].id) : undefined;
       if (b) {
         // elle contourne l'enclos, se présente au portail et entre (dans le repère de l'enclos, tourné avec lui, comme PenView)
-        const r = (b.rot * Math.PI) / 2, c = Math.cos(r), s = Math.sin(r), dx = f.x - b.x - 1, dz = f.z - b.z - 1;
-        const way = penWay(dx * c - dz * s, dx * s + dz * c).map(([x, z]): [number, number] => [b.x + 1 + x * c + z * s, b.z + 1 - x * s + z * c]);
+        const r = yawOf(b), c = Math.cos(r), s = Math.sin(r), dx = f.x - midX(b), dz = f.z - midZ(b);
+        const way = penWay(dx * c - dz * s, dx * s + dz * c).map(([x, z]): [number, number] => [midX(b) + x * c + z * s, midZ(b) - x * s + z * c]);
         f.home = way.length ? way : [[f.x, f.z]];
         return;
       }
       const [bx, bz] = a.base;
       for (let k = 0; k < 8; k++) {
         const ang = i * 1.3 + k * 0.8 + a.id, x = bx + Math.cos(ang) * 1.3, z = bz + Math.sin(ang) * 1.3, cx = Math.floor(x), cz = Math.floor(z);
-        if (k === 7 || (w.inCells(cx, cz) && !w.occ[w.ci(cx, cz)] && !w.isWet(cx, cz))) { f.home = [[x, z]]; break; }
+        if (k === 7 || (w.inCells(cx, cz) && !w.foot[w.ci(cx, cz)] && !w.isWet(cx, cz))) { f.home = [[x, z]]; break; }
       }
     });
   }

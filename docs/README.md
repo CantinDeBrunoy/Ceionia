@@ -36,6 +36,7 @@ Le `README.md` à la racine décrit le jeu côté joueur (contenu, bâtiments, c
 ### Construire
 - [batiments-catalogue.md](batiments-catalogue.md) : le catalogue (`KINDS`), tailles, coûts, âges, rayons, évolutions, déblocages.
 - [placement-construction.md](placement-construction.md) : poser, tourner, déplacer, démolir, annuler ; règles de placement et refus.
+- [pose-libre.md](pose-libre.md) : les bâtiments qui suivent les rues, à n'importe quel angle : collage, cases touchées, sauvegarde, ce qui reste sur la grille.
 - [routes.md](routes.md) : routes en ligne et libres, routes automatiques, rendu des routes, piétons et voies.
 - [remparts.md](remparts.md) : murailles, portes, tours, chemin de ronde.
 - [civ-polynesiens.md](civ-polynesiens.md) : la bible des Polynésiens, première civilisation jouable en plus de l'Europe (idée, palette et formes par âge, inspirations et ce qu'on évite, noms, inventaire sorte × âge, vagues, état du chantier).

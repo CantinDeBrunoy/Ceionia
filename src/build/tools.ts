@@ -4,7 +4,9 @@ import { World, N, VEG_FOREST, VEG_FIELD, VEG_ROCKS, VEG_CAVE, Snapshot } from '
 import { sculpt, raiseVolcano, removeVolcano, SculptTool, SculptCtx, brushOnBuilding, brushOnGiant, volcanoRadius } from '../world/terraform';
 import { TerrainView } from '../render/terrainView';
 import { CameraRig, PointerInfo, ToolInput } from '../core/camera';
-import { KINDS, KindId, Building, hasDoor, sizeOf, smallSize, isRampart, isLinear, isDecor } from './catalog';
+import { KINDS, KindId, Building, hasDoor, sizeOf, smallSize, isRampart, isLinear, isDecor, isFree, onGrid, midX, midZ, yawOf } from './catalog';
+import { Pose, beforeDoor, cornerOf, poseOf, roundPose } from './pose';
+import { Aim, aimAt, yawToward } from './snap';
 import { getModel } from '../render/models';
 import { mats, setGhostValid } from '../render/materials';
 import { facingRoadRot, footprintOrigin, doorCells, doorSide, orientable, sideToward } from './placement';
@@ -34,6 +36,10 @@ export const VEG_TOOLS: ToolId[] = ['forest', 'field', 'rocks', 'cave', 'fissure
 export const SINGLE_TOOLS: ToolId[] = ['cave'];
 /** Tracé des routes : en glissant, case par case (« Ligne »), ou d'un point A à un point B, en courbe (« Libre ») */
 export type RoadMode = 'line' | 'free';
+/** Pose des bâtiments : au fil des rues (n'importe où, à n'importe quel angle, voir `snap.ts`) ou calés sur les cases */
+export type PoseMode = 'free' | 'grid';
+/** L'endroit d'une pose : sa case d'origine, et, au fil des rues, sa pose exacte (`by` : ce qui l'a orientée) */
+interface Site { x: number; z: number; free?: Pose; by?: Aim['by'] }
 
 /**
  * Éditeur posé par-dessus les outils (tracé d'une voie ferrée) : il reçoit le clic en premier, et le garde (puis le glissé et
@@ -110,7 +116,7 @@ export class ToolController implements ToolInput {
   /** cases posées par le trait de route en cours (mode « Ligne ») */
   private roadStroke = new Set<number>();
   private vegTimer = 0;
-  private moveOrigin: { kind: KindId; x: number; z: number; rot: number; auto: boolean; small: boolean; patrols: number } | null = null;
+  private moveOrigin: { kind: KindId; x: number; z: number; rot: number; auto: boolean; small: boolean; patrols: number; free?: Pose } | null = null;
   /** bâtiment choisi d'un clic avec l'outil « Voir » : sa fiche s'affiche, on peut le déplacer, le tourner, le démolir */
   selected: number | null = null;
   /** l'habitant choisi d'un clic (sa fiche à la place de celle d'un bâtiment) */
@@ -128,6 +134,11 @@ export class ToolController implements ToolInput {
   private lastToast = 0;
   /** mode de tracé des routes ; en mode libre, le point A choisi (centre de sa case) et la route prévue jusqu'au pointeur */
   roadMode: RoadMode = 'free';
+  /** mode de pose des bâtiments, et les quarts de tour demandés (R) au bâtiment qui suit les rues */
+  poseMode: PoseMode = 'free';
+  private turn = 0;
+  /** cap d'un bâtiment que rien n'oriente : celui qu'il avait quand on l'a ramassé */
+  private openYaw = 0;
   private freeFrom: [number, number] | null = null;
   private freePlan: RoadPlan | null = null;
   private freeKey = '';
@@ -164,7 +175,7 @@ export class ToolController implements ToolInput {
    * la grotte, sa case), le second donne le côté de l'entrée ; entre les deux, l'aperçu se tourne vers la souris.
    * `keySide` : le côté que visait la souris quand R a tourné le bâtiment (R l'emporte tant qu'elle ne change pas de côté)
    */
-  private anchor: { kind: KindId | 'cave'; x: number; z: number; keySide: number | null } | null = null;
+  private anchor: { kind: KindId | 'cave'; x: number; z: number; keySide: number | null; /** au fil des rues : la pose, et le cap que R a donné avec l'endroit de la souris */ free?: Pose; key?: { yaw: number; x: number; z: number } } | null = null;
   /** taille du pinceau de chaque outil (le grand volcan ne couvre pas ensuite le village de rochers) */
   private radii: Partial<Record<ToolId, number>> = { bulldoze: 1 };
   /** emplacements possibles du bâtiment en main quand il ne se pose qu'à des endroits précis (port, mine, bûcheron…) */
@@ -245,7 +256,7 @@ export class ToolController implements ToolInput {
     if (t !== 'none') { this.selected = null; if (this.citizen !== null) { this.citizen = null; this.h.onCitizen?.(null); } }
     // nouvel outil ou autre bâtiment : la façade se tourne de nouveau d'elle-même vers la route
     if (t !== this.tool || (kind && kind !== this.kind)) this.rotManual = false;
-    if (t !== this.tool || (kind && kind !== this.kind)) { this.freeFrom = null; this.anchor = null; }
+    if (t !== this.tool || (kind && kind !== this.kind)) { this.freeFrom = null; this.anchor = null; this.turn = 0; this.openYaw = 0; }
     if (t !== this.tool) {
       // chaque pinceau retrouve sa propre taille
       this.radii[this.tool] = this.radius;
@@ -267,6 +278,16 @@ export class ToolController implements ToolInput {
     this.h.changed();
   }
 
+  /** Mode de pose des bâtiments (l'endroit déjà fixé s'oublie) */
+  setPoseMode(m: PoseMode) {
+    this.poseMode = m;
+    this.anchor = null;
+    this.refreshVisuals();
+    this.h.changed();
+  }
+  /** Le bâtiment en main suit-il les rues ? (sinon, il est calé sur les cases) */
+  get followsStreets() { return this.poseMode === 'free' && this.holding() && !onGrid(this.kind); }
+
   /** Un bâtiment en main : à poser, ou ramassé pour le déplacer */
   holding() { return this.tool === 'build' || (this.tool === 'move' && !!this.moveOrigin); }
   /** L'emplacement possible le plus proche de (x, z) pour le bâtiment en main à contrainte de terrain (voir `ZoneHighlight`) */
@@ -277,6 +298,13 @@ export class ToolController implements ToolInput {
   rotate() {
     if (!this.holding()) { this.rotateSelected(); return; }
     const hit = this.hit, an = this.anchor;
+    if (this.followsStreets && !(hit && !this.aim(hit).free)) {
+      // au fil des rues : un quart de tour de plus que ce que propose la rue ; l'endroit fixé, depuis ce que montre l'aperçu
+      if (an?.free && hit) an.key = { yaw: this.anchorPose(an.free).yaw + Math.PI / 2, x: hit.x, z: hit.z };
+      else this.turn = (this.turn + 1) % 4;
+      this.refreshVisuals();
+      return;
+    }
     // l'endroit est fixé : R tourne à partir de ce que montre l'aperçu, et l'emporte tant que la souris reste du même côté
     if (an && an.kind !== 'cave') {
       this.ghostRot = (this.anchorRot() + 1) % 4;
@@ -498,12 +526,10 @@ export class ToolController implements ToolInput {
     const w = this.h.world, end = ray.origin.distanceTo(ground), p = new THREE.Vector3();
     for (let t = Math.max(0, end - 40); t <= end; t += 0.12) {
       ray.at(t, p);
-      const cx = Math.floor(p.x), cz = Math.floor(p.z);
-      if (!w.inCells(cx, cz)) continue;
-      const b = w.buildingAt(cx, cz);
-      if (b && p.y <= w.flatTarget(b.x, b.z, sizeOf(b)) + this.topOf(b)) return b;
+      const b = w.builtAt(p.x, p.z);
+      if (b && p.y <= w.groundOf(b) + this.topOf(b)) return b;
     }
-    return w.buildingAt(Math.floor(ground.x), Math.floor(ground.z));
+    return w.builtAt(ground.x, ground.z);
   }
 
   /** hauteur du modèle d'un bâtiment (mise en cache par genre, âge et taille) */
@@ -1048,7 +1074,9 @@ export class ToolController implements ToolInput {
     const b = chosen ?? (c ? this.hitBuilding : undefined);
     if (!b) return;
     this.mark();
-    this.moveOrigin = { kind: b.kind, x: b.x, z: b.z, rot: b.rot, auto: b.auto, small: !!b.small, patrols: patrolsOf(b) };
+    this.moveOrigin = { kind: b.kind, x: b.x, z: b.z, rot: b.rot, auto: b.auto, small: !!b.small, patrols: patrolsOf(b), free: isFree(b) ? poseOf(b) : undefined };
+    this.turn = 0;
+    this.openYaw = yawOf(b);
     this.kind = b.kind;
     this.ghostRot = b.rot;
     this.rotManual = !b.auto;
@@ -1064,8 +1092,8 @@ export class ToolController implements ToolInput {
     this.moveOrigin = null;
     if (!o) return;
     const w = this.h.world;
-    if (w.canPlace(o.kind, o.x, o.z, o.small ? smallSize(o.kind) : undefined) !== null) return;
-    const b = w.place(o.kind, o.x, o.z, o.rot, o.auto, this.h.getAge(), false, o.small);
+    if (w.canPlace(o.kind, o.x, o.z, o.small ? smallSize(o.kind) : undefined, o.free) !== null) return;
+    const b = w.place(o.kind, o.x, o.z, o.rot, o.auto, this.h.getAge(), false, o.small, o.free);
     // (ses patrouilles le suivent)
     if (b && o.patrols) b.patrols = o.patrols;
     // (son chemin d'accès s'était effacé en le ramassant : il se retrace)
@@ -1079,13 +1107,15 @@ export class ToolController implements ToolInput {
   get placeStage(): 0 | 1 | 2 {
     if (this.tool === 'cave') return this.anchor ? 2 : 1;
     if (!this.holding() || !orientable(this.kind) || this.tracingWall) return 0;
+    // (collé à une rue, il est déjà bien tourné : un seul clic)
+    if (!this.anchor && this.hit && this.aim(this.hit).by === 'road') return 0;
     return this.anchor ? 2 : 1;
   }
 
   /** Côté visé par la souris depuis le centre de l'emprise fixée (-1 : près du centre, ou pas d'endroit fixé) */
   private anchorSide() {
     const an = this.anchor, hit = this.hit;
-    if (!an || an.kind === 'cave' || !hit) return -1;
+    if (!an || an.kind === 'cave' || an.free || !hit) return -1;
     const s = KINDS[an.kind].size;
     return sideToward(an.x + s / 2, an.z + s / 2, s, hit.x, hit.z);
   }
@@ -1112,6 +1142,31 @@ export class ToolController implements ToolInput {
   /** L'endroit où poserait le bâtiment en main, sous la souris : sur la marque du prologue s'il en est assez près */
   private origin(kind: KindId, hit: THREE.Vector3) {
     return snapTo(this.spot, kind, footprintOrigin(kind, hit.x, hit.z));
+  }
+
+  /**
+   * De même, au fil des rues : la pose que propose `snap.ts`. Sur la marque du prologue, ou là où seule la grille passe (les
+   * emplacements éclairés d'une mine ou d'un bûcheron), la case d'origine. Refait seulement quand quelque chose a bougé
+   */
+  private aim(hit: THREE.Vector3): Site {
+    const kind = this.kind, w = this.h.world, o = this.origin(kind, hit);
+    if (this.poseMode === 'grid' || onGrid(kind) || (this.spot?.kind === kind && this.spot.x === o.x && this.spot.z === o.z)) return o;
+    const key = `${kind}|${hit.x.toFixed(2)},${hit.z.toFixed(2)}|${this.turn}|${this.openYaw}|${w.version}`;
+    if (key === this.aimKey) return this.aimed;
+    this.aimKey = key;
+    const s = KINDS[kind].size, a = aimAt(w, s, hit.x, hit.z, this.turn, this.openYaw), [x, z] = cornerOf(a.pose);
+    const grid = a.by === null && w.canPlace(kind, x, z, s, a.pose) !== null && w.canPlace(kind, o.x, o.z) === null;
+    return (this.aimed = grid ? o : { x, z, free: a.pose, by: a.by });
+  }
+  private aimKey = '';
+  private aimed: Site = { x: 0, z: 0 };
+
+  /** La pose fixée au premier clic, tournée vers la souris (ou comme R l'a tournée, tant que la souris n'est pas repartie) */
+  private anchorPose(p: Pose): Pose {
+    const an = this.anchor, hit = this.hit;
+    if (an?.key && hit && Math.hypot(hit.x - an.key.x, hit.z - an.key.z) > 0.6) an.key = undefined;
+    const yaw = an?.key?.yaw ?? (hit ? yawToward(p, hit.x, hit.z) : null);
+    return yaw === null ? p : roundPose({ ...p, yaw });
   }
 
   /** La marque du prologue au sol : visible tant qu'elle attend son bâtiment */
@@ -1177,10 +1232,10 @@ export class ToolController implements ToolInput {
     const w = this.h.world;
     // un bâtiment orientable se pose en deux clics : l'endroit, puis le côté de l'entrée (l'aperçu se tourne vers la souris)
     const two = orientable(this.kind), an = this.anchor;
-    const o = an && an.kind === this.kind ? { x: an.x, z: an.z } : this.origin(this.kind, hit);
+    const o: Site = an && an.kind === this.kind ? { x: an.x, z: an.z, free: an.free && this.anchorPose(an.free) } : this.aim(hit);
     // un grand bâtiment neuf se paie en bois et en pierre, et tous en Normal (déplacer est gratuit)
     const cost = this.moveOrigin ? null : priceIn(w, this.kind, this.h.getAge());
-    const where = w.canPlace(this.kind, o.x, o.z), reason = where ?? (cost && !canPay(w, cost) ? shortLabel(w, cost) : null);
+    const where = w.canPlace(this.kind, o.x, o.z, undefined, o.free), reason = where ?? (cost && !canPay(w, cost) ? shortLabel(w, cost) : null);
     if (reason) {
       // (chaque clic refusé le redit sous le curseur : la bulle se remet à trembler)
       this.deny(tr(reason));
@@ -1188,8 +1243,8 @@ export class ToolController implements ToolInput {
       if (an) { this.anchor = null; this.refreshVisuals(); this.h.changed(); }
       return;
     }
-    if (two && !an) {
-      this.anchor = { kind: this.kind, x: o.x, z: o.z, keySide: null };
+    if (two && !an && o.by !== 'road') {
+      this.anchor = { kind: this.kind, x: o.x, z: o.z, keySide: null, free: o.free };
       this.h.audio.sfxClick();
       this.refreshVisuals();
       this.h.changed();
@@ -1204,13 +1259,13 @@ export class ToolController implements ToolInput {
       this.h.audio.sfxPlace();
       return;
     }
-    const rot = an ? this.anchorRot() : this.rotManual ? this.ghostRot : facingRoadRot(w, this.kind, o.x, o.z, this.ghostRot);
+    const rot = o.free ? 0 : an ? this.anchorRot() : this.rotManual ? this.ghostRot : facingRoadRot(w, this.kind, o.x, o.z, this.ghostRot);
     // l'entrée choisie à la souris (ou par R) ne bouge plus ; près du centre sans R, la façade suit la route comme avant
-    const auto = an ? this.anchorSide() < 0 && !this.rotManual : !this.rotManual;
+    const auto = o.free ? false : an ? this.anchorSide() < 0 && !this.rotManual : !this.rotManual;
     this.anchor = null;
     this.mark();
     pay(w, cost);
-    const b = w.place(this.kind, o.x, o.z, rot, auto, this.h.getAge(), true);
+    const b = w.place(this.kind, o.x, o.z, rot, auto, this.h.getAge(), true, false, o.free);
     // (payé à l'instant : démoli tout de suite, il rend tout son prix ; un bâtiment déplacé, qui n'a rien coûté, non)
     if (cost) w.fresh.set(b.id, FRESH_S);
     // un poste déplacé garde ses patrouilles
@@ -1237,7 +1292,16 @@ export class ToolController implements ToolInput {
    * L'entrée d'un bâtiment posé en (x, z), tourné de `rot` : le seuil doré sur les cases devant la porte, le cadre de la porte
    * contre la façade, les chevrons du chemin qui en sort (le ponton et le port ont leur porte à l'arrière, côté terre)
    */
-  private showDoor(kind: KindId, x: number, z: number, s: number, rot: number, y: number) {
+  private showDoor(kind: KindId, x: number, z: number, s: number, rot: number, y: number, free?: Pose) {
+    if (free) {
+      const [dx, dz] = beforeDoor(free, 0);
+      this.door.position.set(dx, y + 0.06, dz);
+      this.door.rotation.y = free.yaw;
+      this.doorTile.scale.set(1, 1, 1);
+      this.doorFrame.scale.setScalar(s <= 1 ? 0.62 : s === 2 ? 0.85 : 1.2);
+      this.door.visible = true;
+      return;
+    }
     const side = doorSide(kind, rot), f = [[0, 1], [1, 0], [0, -1], [-1, 0]][side], cells = doorCells(kind, x, z, s, side).length || 1;
     this.door.position.set(x + s / 2 + f[0] * s / 2, y + 0.06, z + s / 2 + f[1] * s / 2);
     this.door.rotation.y = side * Math.PI / 2;
@@ -1249,10 +1313,11 @@ export class ToolController implements ToolInput {
   /** La portée du poste de sécurité qu'on tient (sous la souris) ou qu'on a sélectionné, case par case */
   private showRange() {
     const t = this.tool, w = this.h.world, hit = this.hit, sel = t === 'none' ? this.selectedBuilding() : undefined;
-    if (sel) { this.range.show(w, sel.kind, sel.x, sel.z, sel.age, sel.id, patrolsOf(sel)); return; }
+    if (sel) { const h = KINDS[sel.kind].size / 2; this.range.show(w, sel.kind, midX(sel) - h, midZ(sel) - h, sel.age, sel.id, patrolsOf(sel)); return; }
     if ((t === 'build' || (t === 'move' && this.moveOrigin)) && hit) {
       const an = this.anchor && this.anchor.kind === this.kind ? this.anchor : null;
-      const o = an ? { x: an.x, z: an.z } : this.origin(this.kind, hit);
+      const at: Site = an ? { x: an.x, z: an.z, free: an.free } : this.aim(hit), h = KINDS[this.kind].size / 2;
+      const o = at.free ? { x: at.free.cx - h, z: at.free.cz - h } : at;
       // (un poste qu'on déplace est ôté du monde pendant le geste : il ne compte pas parmi les autres)
       this.range.show(w, this.kind, o.x, o.z, this.h.getAge(), -1, this.moveOrigin?.kind === this.kind ? this.moveOrigin.patrols : 0);
       return;
@@ -1276,7 +1341,8 @@ export class ToolController implements ToolInput {
       const s = sizeOf(sel);
       this.markerMat.color.setHex(0xfff2c0);
       this.marker.scale.set(s + 0.3, 1, s + 0.3);
-      this.marker.position.set(sel.x + s / 2, w.flatTarget(sel.x, sel.z, s) + 0.05, sel.z + s / 2);
+      this.marker.position.set(midX(sel), w.groundOf(sel) + 0.05, midZ(sel));
+      this.marker.rotation.y = yawOf(sel);
       this.marker.visible = true;
     }
     if (!hit || t === 'none') return;
@@ -1324,9 +1390,11 @@ export class ToolController implements ToolInput {
       if (hb) {
         const s = sizeOf(hb);
         this.marker.scale.set(s + 0.2, 1, s + 0.2);
-        this.marker.position.set(hb.x + s / 2, w.flatTarget(hb.x, hb.z, s) + 0.08, hb.z + s / 2);
+        this.marker.position.set(midX(hb), w.groundOf(hb) + 0.08, midZ(hb));
+        this.marker.rotation.y = yawOf(hb);
       } else {
         this.marker.scale.set(1, 1, 1);
+        this.marker.rotation.y = 0;
         this.marker.position.set(c.x + 0.5, w.cellAvg(c.x, c.z) + 0.08, c.z + 0.5);
       }
       this.marker.visible = true;
@@ -1335,9 +1403,9 @@ export class ToolController implements ToolInput {
     if (t === 'build' || (t === 'move' && this.moveOrigin)) {
       const kind = this.kind, s = KINDS[kind].size, an = this.anchor && this.anchor.kind === kind ? this.anchor : null;
       // l'endroit fixé au premier clic : l'aperçu y reste et se tourne vers la souris
-      const o = an ? { x: an.x, z: an.z } : this.origin(kind, hit);
+      const o: Site = an ? { x: an.x, z: an.z, free: an.free && this.anchorPose(an.free) } : this.aim(hit), free = o.free;
       if (!w.inCells(o.x, o.z)) return;
-      const reason = w.canPlace(kind, o.x, o.z);
+      const reason = w.canPlace(kind, o.x, o.z, undefined, free);
       const age = this.h.getAge();
       // un rempart : l'aperçu prend le masque qu'aurait la pièce posée ici (la porte se tourne dans l'axe du mur ou de la rue)
       const mask = isRampart(kind) ? rampartMask(w, { kind, x: o.x, z: o.z } as Building) : isLinear(kind) ? linearMask(w, { kind, x: o.x, z: o.z, rot: this.ghostRot }) : undefined;
@@ -1354,7 +1422,7 @@ export class ToolController implements ToolInput {
       const why0 = reason ? tr(reason) : (cost && !canPay(w, cost) ? shortLabel(w, cost) : null);
       // juste après une pose, la case sous la souris (le bâtiment posé, son chemin d'accès) : un refus n'a rien à dire tant que
       // la souris n'a pas changé de case. « Une route est déjà ici » restait sur la fiche après une pose réussie (testeuse v6)
-      const cellKey = `${o.x},${o.z}`;
+      const cellKey = free ? `${Math.round(hit.x)},${Math.round(hit.z)}` : `${o.x},${o.z}`;
       if (this.placedAt === '?') this.placedAt = cellKey;
       else if (this.placedAt !== cellKey) this.placedAt = null;
       // (un rempart en cours de tracé : l'aperçu du tracé a déjà dit ce qui manque ; une case occupée par un pan est son point de départ)
@@ -1363,16 +1431,17 @@ export class ToolController implements ToolInput {
       if (!tracing) this.placeWhyCost = !reason && !!this.placeWhy;
       setGhostValid(tracing ? !this.placeWhy : !why0);
       const rot = mask !== undefined ? 0 : an ? this.anchorRot() : this.rotManual ? this.ghostRot : facingRoadRot(w, kind, o.x, o.z, this.ghostRot);
-      const y = w.flatTarget(o.x, o.z, s);
-      this.ghost.position.set(o.x + s / 2, y, o.z + s / 2);
-      this.ghost.rotation.y = rot * Math.PI / 2;
+      const y = w.flatTarget(o.x, o.z, s, free), cx = free ? free.cx : o.x + s / 2, cz = free ? free.cz : o.z + s / 2;
+      this.ghost.position.set(cx, y, cz);
+      this.ghost.rotation.y = free ? free.yaw : rot * Math.PI / 2;
       this.ghost.visible = true;
       // l'entrée (R ou la souris tournent le bâtiment, l'entrée avec lui) ; rien pour la place du village, qu'on rejoint de
       // tous côtés
-      if (hasDoor(kind)) this.showDoor(kind, o.x, o.z, s, rot, y);
+      if (hasDoor(kind)) this.showDoor(kind, o.x, o.z, s, rot, y, free);
       this.markerMat.color.setHex(tracing ? (this.placeWhy ? 0xff5a5a : 0x40e070) : reason ? 0xff5a5a : 0x40e070);
       this.marker.scale.set(s, 1, s);
-      this.marker.position.set(o.x + s / 2, y + 0.05, o.z + s / 2);
+      this.marker.position.set(cx, y + 0.05, cz);
+      this.marker.rotation.y = free ? free.yaw : 0;
       this.marker.visible = true;
     }
   }

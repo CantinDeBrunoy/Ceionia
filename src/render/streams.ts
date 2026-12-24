@@ -193,7 +193,7 @@ export class Streams {
         if (level - vis[c] > deep) { deep = level - vis[c]; bottom = c; }
         const k = Math.min(N - 1, Math.floor(c / VS / VR)) * N + Math.min(N - 1, Math.floor(x / VR));
         // pas d'eau sur un bâtiment, une route, un champ ; une cuvette boisée reste un vallon (pas d'arbres noyés)
-        if (w.occ[k] || w.veg[k] === VEG_FIELD || w.veg[k] === VEG_GARDEN) blocked = true;
+        if (w.foot[k] || w.veg[k] === VEG_FIELD || w.veg[k] === VEG_GARDEN) blocked = true;
         if (w.veg[k] === VEG_FOREST) trees++;
         for (const j of [x > 0 ? c - 1 : -1, x < VS - 1 ? c + 1 : -1, c - VS, c + VS])
           if (j >= 0 && j < VS * VS && inLake[j] === -1 && filled[j] - vis[j] >= 0.03) { inLake[j] = -2; cells.push(j); }
@@ -347,7 +347,7 @@ export class Streams {
       pts.push([x / VR, z / VR]);
       if (vis[i] <= SEA + 0.02 || (inLake[i] >= 0 && inLake[i] !== own) || w.ravine[i] > 0.3) break;
       const k = Math.min(N - 1, Math.floor(z / VR)) * N + Math.min(N - 1, Math.floor(x / VR));
-      if (w.occ[k]) { pts.pop(); break; }
+      if (w.foot[k]) { pts.pop(); break; }
       // (la chute d'eau : un torrent s'y arrête, sauf celui qui part de son bassin ; il se jette dans sa rivière d'amont)
       if (fr && own !== OUTLET && pts.length > 1 && Math.hypot(x / VR - fr.cx, z / VR - fr.cz) < GIANT_R + 0.3) { pts.pop(); break; }
       if (pts.length > 4 && this.feedAt.has(i)) break;

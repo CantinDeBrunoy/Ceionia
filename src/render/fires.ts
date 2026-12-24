@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { World } from '../world/world';
-import { Building, KINDS, isDecor, sizeOf } from '../build/catalog';
+import { Building, KINDS, isDecor, sizeOf, midX, midZ } from '../build/catalog';
 import { reaches } from '../sim/coverage';
 import { Puffs } from './particles';
 import { tr } from '../i18n';
@@ -55,11 +55,11 @@ export class Fires {
    */
   incidents(): { key: string; icon: string; title: string; status: string; progress: number; x: number; z: number }[] {
     return this.list.map((f) => {
-      const b = f.b, s = sizeOf(b), crew = this.crewNear(b), spray = crew ? this.responder?.spraying(b) ?? null : null, water = crew || this.waterNear(b);
+      const b = f.b, crew = this.crewNear(b), spray = crew ? this.responder?.spraying(b) ?? null : null, water = crew || this.waterNear(b);
       const pails = water ? this.pails?.(b).length ?? 0 : 0;
       const progress = Math.min(1, Math.max(spray !== null ? spray / SPRAY_OUT : 0, f.doused / DOUSE, water && spray === null ? f.t / (crew ? CREW : PUT_OUT) : 0));
       const status = spray !== null && spray > 0 ? tr('Le camion des pompiers arrose') : pails ? (pails > 1 ? tr('{n} seaux jetés sur les flammes', { n: pails }) : tr('{n} seau jeté sur les flammes', { n: pails })) : crew ? tr('Les pompiers accourent') : water ? tr('On fait la chaîne depuis le puits') : tr('Ça brûle, pas d’eau à portée !');
-      return { key: `fire:${b.id}`, icon: '🔥', title: tr('Incendie : {b}', { b: KINDS[b.kind].names[b.age].toLowerCase() }), status, progress, x: b.x + s / 2, z: b.z + s / 2 };
+      return { key: `fire:${b.id}`, icon: '🔥', title: tr('Incendie : {b}', { b: KINDS[b.kind].names[b.age].toLowerCase() }), status, progress, x: midX(b), z: midZ(b) };
     });
   }
 
@@ -101,7 +101,7 @@ export class Fires {
       const pails = water ? this.pails?.(b) ?? [] : [];
       // trois seaux à la fois au plus devant les flammes (les autres font la chaîne) : on en a pour un bon moment
       f.doused += gdt * Math.min(3, pails.length) * 0.6;
-      const s0 = sizeOf(b), cx = b.x + s0 / 2, cz = b.z + s0 / 2, ground = w.h(b.x, b.z);
+      const s0 = sizeOf(b), cx = midX(b), cz = midZ(b), ground = w.groundOf(b);
       f.throw -= gdt * pails.length * 0.9;
       if (pails.length && f.throw <= 0) {
         f.throw += 1;
@@ -129,7 +129,7 @@ export class Fires {
       for (let j = 0; j < FLAMES_PER_FIRE && n < MAX_FLAMES; j++) {
         const ph = f.seed + j * 2.3, flick = 0.65 + 0.35 * Math.sin(this.t * (9 + j) + ph), roof = j % 2 === 0;
         const r = roof ? 0.22 * s : 0.46 * s, y = roof ? top - 0.14 + (j % 3) * 0.04 : base + 0.08 + (j % 3) * 0.14;
-        d.position.set(b.x + s / 2 + Math.sin(ph * 3.1) * r, y, b.z + s / 2 + Math.cos(ph * 3.1) * r);
+        d.position.set(midX(b) + Math.sin(ph * 3.1) * r, y, midZ(b) + Math.cos(ph * 3.1) * r);
         d.rotation.set(Math.sin(this.t * 3 + ph) * 0.15, ph, Math.cos(this.t * 2.6 + ph) * 0.15);
         d.scale.set(k * (0.8 + 0.3 * flick), k * (0.7 + 0.8 * flick), k * (0.8 + 0.3 * flick));
         d.updateMatrix();
@@ -137,9 +137,9 @@ export class Fires {
       }
       // l'eau jetée sur le feu (seaux ou lance) : de la vapeur blanche monte des flammes qui faiblissent
       if ((water || spray !== null) && f.t > 2 && Math.random() < dt * 5)
-        this.smoke.spawn(b.x + s / 2 + (Math.random() - 0.5) * 0.6 * s, top - 0.1, b.z + s / 2 + (Math.random() - 0.5) * 0.6 * s, 0, 0.9 + Math.random() * 0.4, 0, 0.14, 1.6, STEAM, 0.2, { grow: 2.4, drag: 0.15, wind: 0.25, alpha: 0.7 });
+        this.smoke.spawn(midX(b) + (Math.random() - 0.5) * 0.6 * s, top - 0.1, midZ(b) + (Math.random() - 0.5) * 0.6 * s, 0, 0.9 + Math.random() * 0.4, 0, 0.14, 1.6, STEAM, 0.2, { grow: 2.4, drag: 0.15, wind: 0.25, alpha: 0.7 });
       if (Math.random() < dt * 6 * k)
-        this.smoke.spawn(b.x + s / 2 + (Math.random() - 0.5) * 0.4 * s, top + 0.05, b.z + s / 2 + (Math.random() - 0.5) * 0.4 * s, 0, 0.6 + Math.random() * 0.4, 0, 0.22, 4, SMOKE, 0.3, { grow: 3.4, drag: 0.12, wind: 0.2, alpha: 0.75 });
+        this.smoke.spawn(midX(b) + (Math.random() - 0.5) * 0.4 * s, top + 0.05, midZ(b) + (Math.random() - 0.5) * 0.4 * s, 0, 0.6 + Math.random() * 0.4, 0, 0.22, 4, SMOKE, 0.3, { grow: 3.4, drag: 0.12, wind: 0.2, alpha: 0.75 });
     }
     this.flames.count = n;
     this.flames.instanceMatrix.needsUpdate = true;

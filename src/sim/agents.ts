@@ -1,6 +1,7 @@
+import { poseOf, toWorld } from '../build/pose';
 import * as THREE from 'three';
 import { World, N, VEG_FIELD } from '../world/world';
-import { Building, KINDS, KindId, hasDoor, sizeOf, walkableDecor } from '../build/catalog';
+import { Building, KINDS, KindId, hasDoor, sizeOf, walkableDecor, isFree } from '../build/catalog';
 import { hash2, mulberry32 } from '../core/rng';
 import { makeActor, releaseActor, play, hasModel, Actor, HUMAN, HUMAN_K } from '../render/assets';
 import { makeFolk, disposeFolk, folkStep, holdFolk, folkTraits, Folk, FolkHold, FolkPose, FOLK_SEAT } from '../render/folk';
@@ -974,6 +975,9 @@ export class Agents {
     let last = -1, lastH = 0;
     for (let s = 0; s <= steps; s++) {
       const t = s / steps, px = ax + dx * t, pz = az + dz * t;
+      // (un bâtiment posé librement ne remplit pas ses cases : on ne coupe pas à travers ses coins)
+      const wall = w.builtAt(px, pz);
+      if (wall && isFree(wall) && wall.id !== w.occ[start] && wall.id !== w.occ[goal]) return false;
       for (let o = -1; o <= 1; o++) {
         const x = Math.floor(px + ox * o), z = Math.floor(pz + oz * o);
         if (!w.inCells(x, z)) return false;
@@ -1003,7 +1007,7 @@ export class Agents {
     for (let i = 0; i < n; i++) {
       const c = path[i];
       road[i + 1] = w.road[c] && c !== goal ? 1 : 0;
-      [px[i + 1], pz[i + 1]] = road[i + 1] ? w.passPoint(path, i) : [(c % N) + 0.5, Math.floor(c / N) + 0.5];
+      [px[i + 1], pz[i + 1]] = road[i + 1] ? w.passPoint(path, i) : c === goal ? [(c % N) + 0.5, Math.floor(c / N) + 0.5] : w.aside(c);
     }
     const cells: number[] = [], pts: number[] = [];
     let i = 0;
@@ -1079,6 +1083,7 @@ export class Agents {
    */
   private beside(b: Building, approach = 0.25): Dest | null {
     const w = this.world, s = sizeOf(b), f = [[0, 1], [1, 0], [0, -1], [-1, 0]][b.rot];
+    if (isFree(b)) return this.besideFree(b, approach);
     const cx = b.x + s / 2, cz = b.z + s / 2, free: Dest[] = [], front: Dest[] = [];
     for (let i = 0; i < s; i++) for (const [x, z] of [[b.x + i, b.z - 1], [b.x + i, b.z + s], [b.x - 1, b.z + i], [b.x + s, b.z + i]]) {
       if (!w.inCells(x, z)) continue;
@@ -1096,6 +1101,23 @@ export class Agents {
       }
     }
     // devant une fois sur deux, sinon n'importe quel côté (la place du village n'a pas de devant : on s'y rassemble tout autour)
+    return (front.length && hasDoor(b.kind) && this.rnd() < 0.5 ? this.pick(front) : this.pick(free)) ?? null;
+  }
+
+  /** De même autour d'un bâtiment posé librement : tous les demi-cases le long de ses murs, à un pas */
+  private besideFree(b: Building, approach: number): Dest | null {
+    const w = this.world, p = poseOf(b), n = p.s * 2, free: Dest[] = [], front: Dest[] = [], d = p.s / 2 + 0.28 * (1 - approach);
+    for (let side = 0; side < 4; side++) for (let i = 0; i < n; i++) {
+      const key = `b${b.id}:${side}:${i}`, t = ((i + 0.5) / n - 0.5) * p.s;
+      if (this.held.has(key)) continue;
+      const [px, pz] = toWorld(p, side === 0 || side === 2 ? t : side === 1 ? d : -d, side === 0 ? d : side === 2 ? -d : t), x = Math.floor(px), z = Math.floor(pz);
+      if (!w.inCells(x, z) || w.builtAt(px, pz)) continue;
+      const k = w.ci(x, z);
+      if ((w.occ[k] && w.occ[k] !== b.id) || w.decor[k] || w.lake[k] || (!w.road[k] && w.cellAvg(x, z) < 0.08)) continue;
+      const to: Dest = { cell: k, hidden: false, spot: [px, pz], face: Math.atan2(p.cx - px, p.cz - pz), hold: key };
+      free.push(to);
+      if (side === 0) front.push(to);
+    }
     return (front.length && hasDoor(b.kind) && this.rnd() < 0.5 ? this.pick(front) : this.pick(free)) ?? null;
   }
 
@@ -1131,7 +1153,9 @@ export class Agents {
 
   private pick<T>(a: T[]): T | undefined { return a.length ? a[Math.floor(this.rnd() * a.length)] : undefined; }
 
-  private cellOf(b: Building) { return b.z * N + b.x; }
+  private cellOf(b: Building) { return this.world.entryCell(b); }
+  /** Où attend quelqu'un qui est dedans : au milieu de la case d'entrée */
+  private insideOf(b: Building): [number, number] { const k = this.cellOf(b); return [(k % N) + 0.5, Math.floor(k / N) + 0.5]; }
 
   private chooseDest(hour: number, child = false, a: Agent | null = null): Dest | null {
     // un habitant arrivé depuis la dernière répartition : on répartit de nouveau les métiers
@@ -1183,7 +1207,7 @@ export class Agents {
     const h = this.pick(houses)!;
     const id = this.nextId++;
     this.agents.push({
-      id, home: h.id, x: h.x + 0.5, z: h.z + 0.5, state: 'inside', path: [], pi: 0, timer: this.rnd() * 4, hidden: true, speed: 0.9 + this.rnd() * 0.5,
+      id, home: h.id, x: this.insideOf(h)[0], z: this.insideOf(h)[1], state: 'inside', path: [], pi: 0, timer: this.rnd() * 4, hidden: true, speed: 0.9 + this.rnd() * 0.5,
       heading: 0, phase: this.rnd() * 6, goingHome: false, targetHidden: false, skin: Math.floor(this.rnd() * SKIN.length), col: Math.floor(this.rnd() * 5), off: (this.rnd() - 0.5) * 0.28, lat: 0, actor: null, actorKey: '',
       spot: null, face: null, deck: null, child: this.rnd() < 0.22 && !hand, ax: 0, az: 0, act: null, hold: null, mission: false, delay: 0, rest: 0, ride: null, shore: null,
       kit: null, kitKey: '', props: [], mount: null, mounted: false, parked: null, soldier: null,
@@ -1258,7 +1282,7 @@ export class Agents {
     const team = free.slice(0, n);
     for (const a of team) {
       this.release(a);
-      if (a.hidden) { const hb = this.world.buildings.get(a.home); if (hb) { a.x = hb.x + 0.5; a.z = hb.z + 0.5; } }
+      if (a.hidden) { const hb = this.world.buildings.get(a.home); if (hb) [a.x, a.z] = this.insideOf(hb); }
       a.mission = true; a.goingHome = false; a.hidden = false; a.delay = 0; a.ride = null; a.shore = null;
       a.state = 'doing'; a.timer = 1e9; a.act = null; a.path = []; a.spot = null; a.face = null; a.deck = null;
       // un bras des champs parti en expédition laisse sa place aux champs (un autre la prend) ; au retour, il est un habitant comme les autres
@@ -1498,7 +1522,7 @@ export class Agents {
         if (!night && a.timer <= 0 && a.rest <= 0 && this.pathBudget > 0) {
           const hb = w.buildings.get(a.home);
           if (!hb) { this.sendHome(a); continue; }
-          a.x = hb.x + 0.5; a.z = hb.z + 0.5;
+          [a.x, a.z] = this.insideOf(hb);
           const d = this.chooseDest(hour, a.child, a);
           a.goingHome = false;
           if (d) this.go(a, d); else a.timer = 3;

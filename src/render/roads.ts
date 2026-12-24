@@ -4,7 +4,9 @@ import { Crossing } from '../world/crossings';
 import type { Streams } from './streams';
 import { hash2 } from '../core/rng';
 import { Simplex } from '../world/noise';
-import { KindId, isDecor, sizeOf } from '../build/catalog';
+import { KindId, isDecor, isFree, sizeOf, midX, midZ, frontOf } from '../build/catalog';
+import { Pose, beforeDoor, cellsUnder, distTo, poseOf, toLocal, toWorld } from '../build/pose';
+import { nearestStreet } from '../build/snap';
 import { mats } from './materials';
 import { SNOWY } from './terrainView';
 import { sampleCurve } from '../world/curves';
@@ -181,6 +183,20 @@ function walkSdf(sides: number, quads: number) {
 }
 
 /** Distance signée à une réunion de rectangles (x0, z0, x1, z1), coordonnées locales */
+/** Dalle devant la façade d'un bâtiment posé librement, dans son repère : demi-largeur `u`, de `v0` (sous le mur) à `v1` (la rue) */
+interface Pad { p: Pose; u: number; v0: number; v1: number }
+/** Distance signée au bord des dalles (en coordonnées du monde ; 9 sans dalle) */
+function padSdf(pads: Pad[] | undefined) {
+  if (!pads) return () => 9;
+  return (x: number, z: number) => {
+    let d = 9;
+    for (const q of pads) {
+      const [u, v] = toLocal(q.p, x, z), du = Math.abs(u) - q.u, dv = Math.max(q.v0 - v, v - q.v1);
+      d = Math.min(d, Math.hypot(Math.max(du, 0), Math.max(dv, 0)) + Math.min(Math.max(du, dv), 0));
+    }
+    return d;
+  };
+}
 function rectSdf(rects: number[][]) {
   return (x: number, z: number) => {
     let d = 9;
@@ -458,7 +474,7 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     for (const b of w.buildings.values()) {
       const r = YARD[b.kind];
       if (!r) continue;
-      const s = sizeOf(b), f = FRONT[b.rot], x = b.x + s / 2 + f[0] * (s / 2 + 0.3), z = b.z + s / 2 + f[1] * (s / 2 + 0.3);
+      const s = sizeOf(b), f = frontOf(b), x = midX(b) + f[0] * (s / 2 + 0.3), z = midZ(b) + f[1] * (s / 2 + 0.3);
       const cx = Math.floor(x), cz = Math.floor(z);
       if (!w.inCells(cx, cz) || w.occ[w.ci(cx, cz)] || w.cellAvg(cx, cz) < 0.1) continue;
       const k = w.ci(cx, cz), l = out.get(k) ?? [];
@@ -495,6 +511,12 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     for (const b of w.buildings.values()) {
       if (isDecor(b.kind) || b.kind === 'pier') continue;
       const s = sizeOf(b);
+      if (isFree(b)) {
+        // posé librement : le long de ses murs, tous les tiers de case, là où une rue passe tout contre
+        const p = poseOf(b), h = s / 2, n = s * 3;
+        for (let i = 0; i < n; i++) { const t = ((i + 0.5) / n - 0.5) * s; for (const [u, v] of [[t, h], [t, -h], [h, t], [-h, t]]) { const [x, z] = toWorld(p, u, v); if (nearestStreet(w, x, z, 0.62)) add(w.ci(Math.floor(x), Math.floor(z)), x, z, 0.24); } }
+        continue;
+      }
       for (const [dx, dz] of D4)
         for (let i = 0; i < s; i++) {
           const cx = dx === 0 ? b.x + i : dx > 0 ? b.x + s : b.x - 1, cz = dz === 0 ? b.z + i : dz > 0 ? b.z + s : b.z - 1;
@@ -611,7 +633,7 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     const addRect = (k: number, r: number[], kind: number) => { const p = pave.get(k) ?? { rects: [], kind }; p.rects.push(r); p.kind = Math.max(p.kind, kind); pave.set(k, p); };
     // places devant les ateliers, les temples, les fermes
     for (const b of w.buildings.values()) {
-      if (!YARD[b.kind]) continue;
+      if (!YARD[b.kind] || isFree(b)) continue;
       const s = sizeOf(b), f = FRONT[b.rot];
       for (let i = 0; i < s; i++) {
         const cx = f[0] ? (f[0] > 0 ? b.x + s : b.x - 1) : b.x + i, cz = f[1] ? (f[1] > 0 ? b.z + s : b.z - 1) : b.z + i;
@@ -624,7 +646,8 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     const urban = (x: number, z: number) => {
       if (!w.inCells(x, z)) return false;
       const k = w.ci(x, z);
-      return grid(x, z) || (!!w.occ[k] && !isDecor(w.buildingAt(x, z)!.kind));
+      const o = w.buildings.get(w.occ[k]);
+      return grid(x, z) || (!!o && !isDecor(o.kind) && !isFree(o));
     };
     for (let cz = 0; cz < N; cz++)
       for (let cx = 0; cx < N; cx++) {
@@ -639,10 +662,18 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
         }
       }
     // pied des façades : le trottoir va jusqu'au mur
-    const M = 0.26;
+    const M = 0.26, pads = new Map<number, Pad[]>();
     for (const b of w.buildings.values()) {
       if (isDecor(b.kind) || b.kind === 'pier') continue;
       const s = sizeOf(b);
+      if (isFree(b)) {
+        // posé librement : une dalle devant sa façade, à son angle, du mur jusqu'à la rue (une petite place sans rue devant)
+        const p = poseOf(b), door = beforeDoor(p, 0.5), out = nearestStreet(w, door[0], door[1], 0.6) ? 0.5 : YARD[b.kind] ? 0.8 : 0;
+        if (!out) continue;
+        const pad: Pad = { p, u: s / 2 + 0.02, v0: s / 2 - M, v1: s / 2 + out }, c = beforeDoor(p, (out - M) / 2);
+        for (const [x, z] of cellsUnder({ cx: c[0], cz: c[1], yaw: p.yaw, s: s + 0.3 }, 0)) if (w.inCells(x, z) && !w.isWet(x, z)) { const l = pads.get(w.ci(x, z)); if (l) l.push(pad); else pads.set(w.ci(x, z), [pad]); }
+        continue;
+      }
       for (let z = b.z; z < b.z + s; z++)
         for (let x = b.x; x < b.x + s; x++)
           D4.forEach(([dx, dz], i) => {
@@ -662,13 +693,14 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
         const nx = cx + dx, nz = cz + dz;
         if (!w.inCells(nx, nz)) continue;
         const nk = w.ci(nx, nz);
-        if (spill.has(nk) || road(nx, nz) || w.occ[nk] || w.isWet(nx, nz)) continue;
+        const o = w.buildings.get(w.occ[nk]);
+        if (spill.has(nk) || road(nx, nz) || (o && !isFree(o)) || w.isWet(nx, nz)) continue;
         const cs = this.curveSdf(nx, nz, hw, town), p = pave.get(nk), rs = p ? rectSdf(p.rects) : null, ox = nx + 0.5, oz = nz + 0.5;
         spill.set(nk, { road: (x, z) => cs.road(x + ox, z + oz), pave: (x, z) => Math.min(rs ? rs(x, z) : 9, cs.pave(x + ox, z + oz)), kind: p?.kind ?? 0 });
         pave.delete(nk);
       }
     }
-    return { cells, pave, spill };
+    return { cells, pave, spill, pads };
   }
 
   /**
@@ -712,6 +744,14 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     return [x + this.noise.noise2(x * f + 31.7, z * f - 4.3) * amp, z + this.noise.noise2(x * f - 12.9, z * f + 57.3) * amp];
   }
 
+  /** Le bout de chemin, d'une case de route à la porte d'un bâtiment posé librement qui y donne (à la campagne) */
+  private freePath(k: number, x: number, z: number, age: number, out: number[][]) {
+    const b = age < 3 ? this.world.doorOf(k % N, Math.floor(k / N)) : undefined;
+    if (!b || !isFree(b)) return;
+    const [ex, ez] = beforeDoor(poseOf(b), -0.05);
+    out.push([x, z, (x + ex) / 2, (z + ez) / 2, ex, ez]);
+  }
+
   /** Tracé de chaque case : morceaux de ligne (x, z à la suite) qui forment le chemin (tout droit en ville, serpentant ailleurs) */
   private skeleton(age: number) {
     const w = this.world, j = age >= 3 ? 0 : 0.08, lines = new Map<number, number[][]>();
@@ -727,8 +767,9 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
           if (age < 3)
             for (const [dx, dz] of D4) {
               const b = has(dx, dz) ? undefined : w.buildingAt(cx + dx, cz + dz), ex = cx + 0.5 + dx * 0.55, ez = cz + 0.5 + dz * 0.55;
-              if (b && b.kind !== 'lamp' && w.doorOf(cx, cz) === b) out.push([at[0], at[1], (at[0] + ex) / 2, (at[1] + ez) / 2, ex, ez]);
+              if (b && b.kind !== 'lamp' && !isFree(b) && w.doorOf(cx, cz) === b) out.push([at[0], at[1], (at[0] + ex) / 2, (at[1] + ez) / 2, ex, ez]);
             }
+          this.freePath(k, at[0], at[1], age, out);
           lines.set(k, out);
           continue;
         }
@@ -768,8 +809,9 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
           for (const [dx, dz] of D4) {
             if (has(dx, dz)) continue;
             const b = w.buildingAt(cx + dx, cz + dz);
-            if (b && b.kind !== 'lamp' && w.doorOf(cx, cz) === b) out.push([n[0], n[1], (n[0] + cx + 0.5 + dx * 0.55) / 2, (n[1] + cz + 0.5 + dz * 0.55) / 2, cx + 0.5 + dx * 0.55, cz + 0.5 + dz * 0.55]);
+            if (b && b.kind !== 'lamp' && !isFree(b) && w.doorOf(cx, cz) === b) out.push([n[0], n[1], (n[0] + cx + 0.5 + dx * 0.55) / 2, (n[1] + cz + 0.5 + dz * 0.55) / 2, cx + 0.5 + dx * 0.55, cz + 0.5 + dz * 0.55]);
           }
+        this.freePath(k, n[0], n[1], age, out);
         // le chemin de terre serpente : chaque point suit le détour du terrain
         if (WIGGLE[Math.min(age, 4)]) for (const l of out) for (let i = 0; i + 1 < l.length; i += 2) [l[i], l[i + 1]] = this.warp(l[i], l[i + 1], age);
         lines.set(k, out);
@@ -918,19 +960,24 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     if (plan) {
       for (const [k, st] of plan.cells) {
         if (++batch % 24 === 0) yield;
-        const cx = k % N, cz = Math.floor(k / N);
+        const cx = k % N, cz = Math.floor(k / N), pd = padSdf(plan.pads.get(k));
         if (st.plaza) emit(cx, cz, 4, () => 1, () => -1, 1, 0, 0);
-        else emit(cx, cz, 8, (x, z) => st.road(x - cx - 0.5, z - cz - 0.5), (x, z) => st.pave(x - cx - 0.5, z - cz - 0.5), 0, 0.06, 0.02);
+        else emit(cx, cz, 8, (x, z) => st.road(x - cx - 0.5, z - cz - 0.5), (x, z) => Math.min(st.pave(x - cx - 0.5, z - cz - 0.5), pd(x, z)), 0, 0.06, 0.02);
+      }
+      for (const [k, l] of plan.pads) {
+        if (plan.cells.has(k) || plan.pave.has(k) || plan.spill.has(k) || w.bridgeY(k % N, Math.floor(k / N)) !== null) continue;
+        if (++batch % 24 === 0) yield;
+        emit(k % N, Math.floor(k / N), 8, () => 1, padSdf(l), 0, 0, 0.02);
       }
       for (const [k, p] of plan.pave) {
         if (++batch % 24 === 0) yield;
-        const cx = k % N, cz = Math.floor(k / N), sdf = rectSdf(p.rects);
-        emit(cx, cz, 4, () => 1, (x, z) => sdf(x - cx - 0.5, z - cz - 0.5), p.kind, 0, 0.02);
+        const cx = k % N, cz = Math.floor(k / N), sdf = rectSdf(p.rects), l = plan.pads.get(k), pd = padSdf(l);
+        emit(cx, cz, l ? 8 : 4, () => 1, (x, z) => Math.min(sdf(x - cx - 0.5, z - cz - 0.5), pd(x, z)), p.kind, 0, 0.02);
       }
       for (const [k, sp] of plan.spill) {
         if (++batch % 24 === 0) yield;
-        const cx = k % N, cz = Math.floor(k / N);
-        emit(cx, cz, 8, (x, z) => sp.road(x - cx - 0.5, z - cz - 0.5), (x, z) => sp.pave(x - cx - 0.5, z - cz - 0.5), sp.kind, 0.06, 0.02);
+        const cx = k % N, cz = Math.floor(k / N), pd = padSdf(plan.pads.get(k));
+        emit(cx, cz, 8, (x, z) => sp.road(x - cx - 0.5, z - cz - 0.5), (x, z) => Math.min(sp.pave(x - cx - 0.5, z - cz - 0.5), pd(x, z)), sp.kind, 0.06, 0.02);
       }
     } else {
       const cells = new Set<number>();
@@ -976,7 +1023,9 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
         };
         const pave = (x: number, z: number) => {
           const ok = w.occ[w.ci(Math.min(N - 1, Math.floor(x)), Math.min(N - 1, Math.floor(z)))];
-          if (ok && !isDecor(w.buildings.get(ok)?.kind ?? 'lamp')) return 9;
+          // (sous un bâtiment libre, seulement sous ses murs : ses cases débordent autour de lui)
+          const on = w.buildings.get(ok);
+          if (on && !isDecor(on.kind) && (!isFree(on) || distTo(poseOf(on), x, z) < -0.12)) return 9;
           let best = 9;
           for (let i = 0; i < circ.length; i += 3) best = Math.min(best, Math.hypot(x - circ[i], z - circ[i + 1]) - circ[i + 2]);
           return Math.min(best, plazaAt(x, z));
@@ -1337,7 +1386,11 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
         if (!c) continue;
         for (const sd of [1, -1]) {
           const nx = -c[3] * sd, nz = c[2] * sd, x = c[0] + nx * (off + 0.03), z = c[1] + nz * (off + 0.03), px = Math.floor(x), pz = Math.floor(z);
-          if (!w.inCells(px, pz) || w.road[w.ci(px, pz)] || w.occ[w.ci(px, pz)] || w.isWet(px, pz)) continue;
+          if (!w.inCells(px, pz) || w.road[w.ci(px, pz)] || w.isWet(px, pz)) continue;
+          // (contre un bâtiment libre, elle tient entre la rue et le mur, mais pas devant sa porte)
+          const o = w.buildings.get(w.occ[w.ci(px, pz)]), door = w.doorOf(cx, cz);
+          if ((o && !isFree(o)) || w.freeDist(x, z) < 0.04) continue;
+          if (door && isFree(door)) { const e = beforeDoor(poseOf(door), 0); if (Math.hypot(e[0] - x, e[1] - z) < 0.35) continue; }
           spot = Math.abs(nx) > Math.abs(nz) ? [x, z, Math.sign(nx), 0] : [x, z, 0, Math.sign(nz)];
           break;
         }
@@ -1608,11 +1661,11 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     // tonneaux, caisses, sacs (ou bacs à fleurs) au pied des maisons et des ateliers, à côté de la porte
     if (age >= 1 && snow < 0.6) for (const b of w.buildings.values()) {
       if (!CLUTTER.includes(b.kind) || hash2(b.x, b.z, 71) > 0.6) continue;
-      const s = sizeOf(b), f = FRONT[b.rot], t = [f[1], -f[0]], side = hash2(b.x, b.z, 72) < 0.5 ? 1 : -1;
+      const s = sizeOf(b), f = frontOf(b), t = [f[1], -f[0]], side = hash2(b.x, b.z, 72) < 0.5 ? 1 : -1;
       const n = 1 + Math.floor(hash2(b.x, b.z, 73) * 3);
       for (let i = 0; i < n; i++) {
         const lat = side * (0.3 + i * 0.09), fw = s / 2 + 0.1 + (i % 2) * 0.07;
-        const x = b.x + s / 2 + f[0] * fw + t[0] * lat, z = b.z + s / 2 + f[1] * fw + t[1] * lat, cx = Math.floor(x), cz = Math.floor(z);
+        const x = midX(b) + f[0] * fw + t[0] * lat, z = midZ(b) + f[1] * fw + t[1] * lat, cx = Math.floor(x), cz = Math.floor(z);
         if (!w.inCells(cx, cz) || (w.occ[w.ci(cx, cz)] && w.occ[w.ci(cx, cz)] !== b.id) || w.cellAvg(cx, cz) < 0.1) continue;
         const y = w.hAt(x, z) + (town ? 0.02 : 0), r = hash2(b.x + i, b.z, 74), ry = hash2(b.x, b.z + i, 75) * 6.28;
         if (age >= 4) { put(this.cube, x, y, z, 0.09, 0.05, 0.05, ry, 0xb4b0a8); put(this.ico, x, y + 0.07, z, 0.045, 0.03, 0.03, ry, 0x7cc46a); }
@@ -1641,7 +1694,7 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
       for (let cz = 1; cz < N - 1; cz++)
         for (let cx = 1; cx < N - 1; cx++) {
           const k = w.ci(cx, cz);
-          if (w.road[k] || w.occ[k] || w.veg[k] || w.lake[k] || w.cellAvg(cx, cz) < 0.15 || depth(cx + 0.5, cz + 0.5) > -0.3) continue;
+          if (w.road[k] || w.foot[k] || w.veg[k] || w.lake[k] || w.cellAvg(cx, cz) < 0.15 || depth(cx + 0.5, cz + 0.5) > -0.3) continue;
           let roads = 0;
           for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if ((dx || dz) && w.road[w.ci(cx + dx, cz + dz)]) roads++;
           if (roads >= 3 || this.plaza.has(k)) cand.push([cx + 0.5, cz + 0.5, hash2(cx, cz, 91)]);

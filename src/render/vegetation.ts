@@ -1,3 +1,4 @@
+import { isFree } from '../build/catalog';
 import * as THREE from 'three';
 import { still } from './still';
 import { Lot, Plot } from './vegLots';
@@ -121,7 +122,7 @@ function loneChance(w: World, cx: number, cz: number, b: number) {
  */
 export function loneTreeAt(w: World, cx: number, cz: number) {
   const k = w.ci(cx, cz);
-  return !w.veg[k] && !w.cleared[k] && !w.occ[k] && !w.road[k] && !w.paving[k] && !w.town?.[k] && w.cellSlope(cx, cz) < 1 && hash2(cx, cz, 820) < loneChance(w, cx, cz, w.biome[k]);
+  return !w.veg[k] && !w.cleared[k] && !w.foot[k] && !w.road[k] && !w.paving[k] && !w.town?.[k] && w.cellSlope(cx, cz) < 1 && hash2(cx, cz, 820) < loneChance(w, cx, cz, w.biome[k]);
 }
 
 /** Fleurs sauvages par biome (teintes ; 0.58 = blanc) */
@@ -972,11 +973,12 @@ export class VegView {
    * a pas dans les cases voisines : aucune cime ne porte plus loin)
    */
   private room(x: number, z: number) {
-    const w = this.world, x0 = Math.floor(x), z0 = Math.floor(z);
-    let d = Infinity;
+    // (un bâtiment posé librement : la distance à ses murs, pas à ses cases)
+    const w = this.world, x0 = Math.floor(x), z0 = Math.floor(z), free = w.freeDist(x, z);
+    let d = Math.max(0, free - WALL_GAP);
     for (let cz = z0 - 1; cz <= z0 + 1; cz++)
       for (let cx = x0 - 1; cx <= x0 + 1; cx++) {
-        if (!w.inCells(cx, cz) || !w.occ[w.ci(cx, cz)]) continue;
+        if (!w.inCells(cx, cz) || !w.occ[w.ci(cx, cz)] || (free < Infinity && isFree(w.buildings.get(w.occ[w.ci(cx, cz)])!))) continue;
         const qx = Math.max(cx - WALL_GAP, Math.min(cx + 1 + WALL_GAP, x)), qz = Math.max(cz - WALL_GAP, Math.min(cz + 1 + WALL_GAP, z));
         d = Math.min(d, Math.hypot(x - qx, z - qz));
       }
@@ -1592,7 +1594,7 @@ export class VegView {
   private meadow(cx: number, cz: number, s: SeasonState) {
     const w = this.world, col = this.col, k = w.ci(cx, cz);
     // (une case pavée n'a ni herbe ni fleurs sauvages : le pavé les couvre)
-    if (w.occ[k] || w.road[k] || w.lake[k] || w.town?.[k] || w.paving[k]) return;
+    if (w.foot[k] || w.road[k] || w.lake[k] || w.town?.[k] || w.paving[k]) return;
     const avg = w.cellAvg(cx, cz), slope = w.cellSlope(cx, cz), b = w.biome[k];
     // lit de cailloux de l'amont de la rivière : seulement là où il est peu profond (pas sur un chenal creusé, ni sur une
     // ancienne partie au chenal profond) ; la rive garde ensuite son herbe

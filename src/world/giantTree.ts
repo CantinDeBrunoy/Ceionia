@@ -21,8 +21,9 @@ export function villageHome(w: World): [number, number] {
   let first: [number, number] | null = null;
   for (const b of w.buildings.values()) {
     const s = KINDS[b.kind]?.size ?? 1;
-    if (b.kind === 'gather') return [b.x + s / 2, b.z + s / 2];
-    first ??= [b.x + s / 2, b.z + s / 2];
+    const at: [number, number] = [b.px ?? b.x + s / 2, b.pz ?? b.z + s / 2];
+    if (b.kind === 'gather') return at;
+    first ??= at;
   }
   if (first) return first;
   const [sx, sz] = w.startSpot(), S = KINDS.gather.size;
@@ -44,7 +45,7 @@ export function giantFits(w: World, cx: number, cz: number): boolean {
       if (d > R) continue;
       const k = w.ci(x, z);
       if (!w.inMain(x, z) || w.onPortalIsland(x, z)) return false;
-      if (w.occ[k] || w.road[k] || w.decor[k] || w.lake[k] || w.rift[k] || w.paving[k]) return false;
+      if (w.foot[k] || w.road[k] || w.decor[k] || w.lake[k] || w.rift[k] || w.paving[k]) return false;
       const v = w.veg[k];
       if (v && v !== VEG_FOREST && v !== VEG_ROCKS) return false;
       const a = w.cellAvg(x, z);
@@ -183,7 +184,7 @@ export function fallsFits(w: World, cx: number, cz: number, a: number): boolean 
       if (d > R) continue;
       const k = w.ci(x, z);
       if (!w.inMain(x, z) || w.onPortalIsland(x, z)) return false;
-      if (w.occ[k] || w.road[k] || w.decor[k] || w.lake[k] || w.rift[k] || w.paving[k]) return false;
+      if (w.foot[k] || w.road[k] || w.decor[k] || w.lake[k] || w.rift[k] || w.paving[k]) return false;
       const v = w.veg[k];
       if (v && v !== VEG_FOREST && v !== VEG_ROCKS) return false;
       const av = w.cellAvg(x, z);
@@ -267,7 +268,7 @@ function plantFalls(w: World, cx: number, cz: number, a: number) {
       const k = w.ci(x, z);
       // (pas en amont : la rivière y descend une pente dégagée ; sur les flancs et en aval, la forêt où elle entre)
       if (Math.cos(t) > 0.3) continue;
-      if (w.veg[k] || w.occ[k] || w.road[k] || w.decor[k] || w.lake[k] || w.cellAvg(x, z) < 0.5 || w.cellSlope(x, z) > 1.1) continue;
+      if (w.veg[k] || w.foot[k] || w.road[k] || w.decor[k] || w.lake[k] || w.cellAvg(x, z) < 0.5 || w.cellSlope(x, z) > 1.1) continue;
       let wet = false;
       for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (acc[(z + dz) * S + x + dx] >= 12) wet = true;
       if (wet || hash2(x, z, w.seed + 77) > 0.8 - 0.04 * d) continue;
