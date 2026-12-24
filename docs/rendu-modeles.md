@@ -199,6 +199,7 @@ Un fichier par sorte dans `src/render/models/mahina/maquette/`, qui exporte `MOD
 #### Lot 12b : les défenses
 
 #### Lot 12c : la garnison
+- **La forge du front** (`mahina/maquette/frontForge.ts`, 2 × 2, âges 3 à 5). Le fichier porte aussi ce que les six bâtiments du lot partagent : le soldat mahina (`troop`, vareuse bleu nuit, calot aux couleurs du joueur), l'enfant (`kid`), les lampes de chaque âge (`gasLamp`, `lamp4`, `lamp5`), le mât (`colors`), les noix de coco, `rope`, `pipe`, `disc`. La Vapeur, le marteau casse-noix : un grand marteau-pilon sur ses quatre jambes de fonte (`fan`), l'enclume devant, et entre deux canons toute la garnison fait la queue pour y ouvrir ses noix de coco ; la chaudière, la case de tôle peinte et sa forge, les canons gravés d'une frise. Le Fenua moderne, le char à balancier : un char à flot dans son bassin d'essai, avec flotteur, voile en pince et équipage à la pagaie (`sway`) ; le premier essai a coulé, il n'en dépasse que la tourelle rouge et son chef mouillé ; le plan au tableau, la maquette de l'enfant, les obus rangés comme des noix à germer. Le Futur, le volcan apprivoisé : la lave descend sa rigole de nacre et remplit les moules d'une table ronde qui tourne (`turn`), d'où sortent les boucliers ; on grille ses brochettes au bord de la coulée, un soldat dévale la pente sur son bouclier, une petite fille les essaie à coups de noix. De près 5 888, 5 287 et 4 989 triangles, de loin 506, 346 et 359.
 
 #### Lot 12d : la place, le marché, le pouvoir et le sacré
 
