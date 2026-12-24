@@ -62,7 +62,7 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   // lot 10 : la Préhistoire restante
   ['workshop', [0], 2], ['lumber', [0], 1], ['quarry', [0], 1], ['apiary', [0], 1], ['pier', [0], 1, 6500, 0.35],
   // lot 11 : les maisons (de une à trois cents dans un village : plafond bas, version de loin très légère)
-  ['house', [2], 1, 3200],
+  ['house', [0, 2], 1, 3200],
   // ports
   ['harbor', [1, 2, 3, 4, 5], 3, 9500, 1.4], ['pier', [1, 2, 3, 4, 5], 1, 6500, 0.35]];
 
@@ -110,7 +110,8 @@ describe('bâtiments façon maquette', () => {
     });
 
   /** Les maisons façon maquette : par âge, la hauteur au-dessus de laquelle il n'y a que le toit, et celle du toit au bord de la case */
-  const HOUSES: [age: number, above: number, top: number][] = [[2, 0.55, 1]];
+  // (la hauteur des toits au bord de la case, là où deux maisons se touchent ; 0 : la hutte ne touche pas ses voisines)
+  const HOUSES: [age: number, above: number, top: number][] = [[0, 0.55, 0], [2, 0.55, 1]];
   for (const [age, above, height] of HOUSES)
     it(`les maisons de l’âge ${age} se rejoignent, de près comme de loin, et restent légères dans tous leurs voisinages, avec et sans scène`, () => {
       const reach = (g: THREE.BufferGeometry, side: number) => { const a = g.attributes.position; let m = -9; for (let i = 0; i < a.count; i++) if (a.getY(i) > above) m = Math.max(m, side * a.getX(i)); return m; };
@@ -122,7 +123,7 @@ describe('bâtiments façon maquette', () => {
         expect(m.sways ?? [], id).toHaveLength(0); expect(m.crowd ?? null, id).toBeNull(); expect(m.smoke.length / 4, id).toBeLessThanOrEqual(1);
         for (const g of [m.body, m.far!.body]) for (const [side, joined] of [[-1, L], [1, R]] as [number, boolean][]) {
           // accolée : le toit va jusqu'au bord de la case, à la même hauteur chez les deux ; libre : il s'arrête avant
-          if (joined) { expect(reach(g, side), id).toBeGreaterThan(0.499); expect(top(g, side), id).toBeCloseTo(height, 1); } else expect(reach(g, side), id).toBeLessThan(0.48);
+          if (joined && height) { expect(reach(g, side), id).toBeGreaterThan(0.499); expect(top(g, side), id).toBeCloseTo(height, 1); } else expect(reach(g, side), id).toBeLessThan(0.48);
         }
       }
     });

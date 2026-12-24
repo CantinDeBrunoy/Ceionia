@@ -119,6 +119,8 @@ import { mahinaMaquette } from './models/mahina/maquette';
 import { civFreighter } from './models/civShips';
 // façon maquette, lot 11 : les maisons
 import { timberHouse } from './timberhouse';
+import { heave, hutFar, hutPorch, hutScene, tipiDoor } from './hut';
+import { mirror } from './housekit';
 
 /**
  * Bâtiments importés (CC0), par sorte puis par âge : leurs variantes ; null ou absent, le modèle procédural. Il n'en reste
@@ -959,7 +961,12 @@ function castle(p: Parts) {
 
 function house(p: Parts, age: number, o: ModelOpts) {
   const wall = WALLS[o.v % 6], roofC = ROOFS[(o.v * 5 + 2) % 6];
-  if (age === 0) { prehistoricHut(p, o.v); return; }
+  if (age === 0) {
+    // une hutte sur deux est retournée de gauche à droite, selon ses voisines (déjà dans la clé du cache : aucun modèle de plus)
+    prehistoricHut(p, o.v, !!o.scene);
+    if (o.L !== o.R) { mirror([...p.body, ...p.glow, ...farParts().body, ...farParts().glow]); for (let i = 0; i < smokeOut.length; i += 4) smokeOut[i] = -smokeOut[i]; }
+    return;
+  }
   const x0 = -0.36 - (o.L ? 0.14 : 0), x1 = 0.36 + (o.R ? 0.14 : 0);
   const w = x1 - x0, cx = (x0 + x1) / 2, d = 0.5, zc = -0.04;
   const zf = zc + d / 2 + 0.006;
@@ -1088,7 +1095,7 @@ function hideFrame(p: Parts, x: number, z: number, ry: number) {
   p.add(new THREE.BoxGeometry(0.008, 0.24, 0.008).translate(0, 0.12, 0), x + s * 0.07, 0, z + c * 0.07, C.darkwood, ry, false, 0, -0.35);
 }
 
-/** Foyer : cercle de pierres, braises qui rougeoient, broche sur deux fourches et sa pièce de viande ; il fume */
+/** Foyer : cercle de pierres, braises qui rougeoient, broche sur deux fourches et sa pièce de viande (la fumée sort du toit de la hutte) */
 function hearth(p: Parts, x: number, z: number, ry = 0) {
   for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283; p.sphere(0.022, x + Math.cos(a) * 0.065, 0.008, z + Math.sin(a) * 0.065, i % 2 ? C.stone : C.darkstone, 0, 0.7); }
   p.box(0.06, 0.02, 0.06, x, 0.004, z, 0x3a2a22); p.box(0.04, 0.03, 0.04, x, 0.01, z, C.flame, 0.5, true);
@@ -1096,7 +1103,6 @@ function hearth(p: Parts, x: number, z: number, ry = 0) {
   for (const u of [-0.08, 0.08]) p.cyl(0.006, 0.007, 0.13, 4, x + u * c, 0, z - u * s, C.darkwood);
   p.add(new THREE.BoxGeometry(0.2, 0.008, 0.008), x, 0.13, z, C.wood, ry);
   p.add(new THREE.BoxGeometry(0.05, 0.03, 0.03), x, 0.118, z, 0x8a3a26, ry);
-  smoke(x, 0.14, z, 1);
 }
 
 /** Panier tressé, plein de baies ou de grains */
@@ -1343,7 +1349,7 @@ function pallet(p: Parts, x: number, z: number, ry = 0, fur = FUR) {
  * Fumoir : trois perches liées au sommet, une traverse où pendent poissons et lanières de viande, le feu couvert qui
  * rougeoie dessous et sa fumée
  */
-function smokeRack(p: Parts, x: number, z: number, ry = 0) {
+function smokeRack(p: Parts, x: number, z: number, ry = 0, puff = true) {
   for (const a of [0, 2.1, 4.2]) pole(p, 0.007, 0.32, x + Math.cos(a + ry) * 0.09, z + Math.sin(a + ry) * 0.09, C.darkwood, -Math.sin(a + ry) * 0.28, Math.cos(a + ry) * 0.28);
   p.add(new THREE.BoxGeometry(0.16, 0.008, 0.008), x, 0.2, z, C.wood, ry);
   for (let k = 0; k < 4; k++) {
@@ -1352,7 +1358,7 @@ function smokeRack(p: Parts, x: number, z: number, ry = 0) {
   }
   for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.283; p.sphere(0.014, x + Math.cos(a) * 0.04, 0.006, z + Math.sin(a) * 0.04, C.darkstone, 0, 0.6); }
   p.cyl(0.03, 0.035, 0.012, 6, x, 0, z, 0x3a2a22); p.box(0.03, 0.012, 0.03, x, 0.008, z, 0xff8a3a, 0.4, true);
-  smoke(x, 0.22, z, 1);
+  if (puff) smoke(x, 0.22, z, 1);
 }
 
 /** Outre de peau gonflée d'eau, son col lié */
@@ -1475,9 +1481,11 @@ function thatchRoof(p: Parts, x: number, y: number, z: number, w: number, d: num
  * Hutte de la Préhistoire, six variantes (`v` de 0 à 5) : hutte ronde de clayonnage au chaume neuf (0) ou hutte ronde de
  * torchis au vieux chaume grisé et moussu (3), maison longue au toit de chaume en rangs (1) ou de roseaux lestés de
  * perches et de pierres (4), tipi de peaux cousues sur son armature de perches (2), hutte d'os de mammouth couverte de
- * fourrures (5). Autour : foyer, séchoirs, peaux tendues, outils, bois, poteries et le sol piétiné du campement
+ * fourrures (5). Autour : foyer, séchoirs, peaux tendues, outils, bois, poteries et le sol piétiné du campement. Le porche, la
+ * version de loin et la petite scène (`scene`) d'une hutte sur dix sont dans `hut.ts` (façon maquette, lot 11)
  */
-function prehistoricHut(p: Parts, v: number) {
+function prehistoricHut(p: Parts, v: number, scene = false) {
+  hutFar(farParts(), v, scene);
   const alt = v >= 3, shape = v % 3, wattle = 0xc59f72, stake = 0x7a5a3e, ochre = 0xb5553c, kaolin = 0xeee4d0;
   const ring = (n: number, r: number, y: number) => { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + 0.3; p.sphere(0.03 + (i % 3) * 0.006, Math.cos(a) * r, y, Math.sin(a) * r, i % 2 ? C.stone : C.darkstone, 0, 0.6); } };
   if (shape === 0) {
@@ -1485,7 +1493,7 @@ function prehistoricHut(p: Parts, v: number) {
     // franges, liens de corde, toupet au faîte et perches croisées
     const straw = alt ? [0xb8a47c, 0xa9966e, 0xc2ae88] : [0xdcbc6c, 0xd0ae60, 0xe4c880], strawDark = dark(straw[0], 0.78);
     const wallC = alt ? 0xb08660 : wattle;
-    ring(12, 0.34, 0.01);
+    if (!scene) ring(12, 0.34, 0.01);
     p.cyl(0.3, 0.32, 0.26, 10, 0, 0, -0.02, wallC);
     if (!alt) {
       for (const y of [0.07, 0.17]) p.add(new THREE.CylinderGeometry(0.316 - y * 0.06, 0.318 - y * 0.06, 0.03, 10, 1, true), 0, y, -0.02, dark(wattle, 0.75));
@@ -1506,7 +1514,7 @@ function prehistoricHut(p: Parts, v: number) {
     for (const [r, y] of [[0.2, 0.52], [0.12, 0.6]]) p.add(new THREE.CylinderGeometry(r - 0.01, r, 0.014, 9, 1, true), 0, y, -0.02, 0x6a5038);
     p.cone(0.13, 0.16, 7, 0, 0.6, -0.02, strawDark);
     for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.011, 0.011, 0.26, 4), s * 0.03, 0.78, -0.02, C.darkwood, 0, false, s * 0.38);
-    smoke(0, 0.8, -0.02, 1);
+    smoke(0, scene ? 0.98 : 0.8, -0.02, 1);
     // sur le toit : une fourrure qui sèche, ou (vieux chaume) des plaques de mousse et une peau lestée de deux pierres
     const lay = (a: number, rr: number, g: THREE.BufferGeometry, c: number) => onSlope(p, g, a, Math.atan2(0.44, 0.48), Math.sin(a) * rr, 0.2 + 0.44 * (1 - rr / 0.48) + 0.012, Math.cos(a) * rr - 0.02, c);
     lay(-2.3, 0.38, new THREE.CylinderGeometry(0.09, 0.09, 0.008, 6).scale(1.3, 1, 1), PELTS[v % PELTS.length]);
@@ -1517,13 +1525,14 @@ function prehistoricHut(p: Parts, v: number) {
     // porte : deux montants, linteau, ouverture sombre, peau roulée au-dessus ; crâne d'aurochs ou bois de cerf
     for (const s of [-1, 1]) p.cyl(0.011, 0.013, 0.23, 4, s * 0.075, 0, 0.3, C.darkwood);
     p.box(0.18, 0.025, 0.05, 0, 0.21, 0.29, C.darkwood);
-    p.box(0.12, 0.2, 0.03, 0, 0, 0.3, 0x3d2c22);
+    p.box(0.12, 0.2, 0.03, 0, 0, 0.3, 0x3d2c22, 0, true);
     p.add(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 6).rotateZ(Math.PI / 2), 0, 0.19, 0.32, C.hide);
     if (alt) antlers(p, 0, 0.24, 0.32); else skull(p, 0, 0.27, 0.31);
+    if (scene) { heave(p.body, 0, 0.17, 0.05, -0.2); heave(p.glow, 0, 0.17, 0.05, -0.2); }
     // herbes qui sèchent, séchoir à viande, foyer, panier de baies (ou pots, chez les anciens)
-    for (let k = 0; k < 3; k++) p.box(0.012, 0.05, 0.012, -0.13 + k * 0.025, 0.2, 0.31, [0x7fae5a, 0x9a8a4a, 0x6f9e4e][k]);
+    else for (let k = 0; k < 3; k++) p.box(0.012, 0.05, 0.012, -0.13 + k * 0.025, 0.2, 0.31, [0x7fae5a, 0x9a8a4a, 0x6f9e4e][k]);
     dryingRack(p, -0.34, -0.32, 0.7);
-    hearth(p, 0.3, -0.36, 0.3);
+    if (!scene) hearth(p, 0.3, -0.36, 0.3);
     if (alt) pots(p, -0.42, 0.08, 3); else wickerBasket(p, -0.4, 0.1, 0xb8323a);
   } else if (shape === 1) {
     // maison longue : murs bas de clayonnage tressé, toit qui descend presque au sol (chaume en rangs, ou roseaux sombres
@@ -1537,32 +1546,30 @@ function prehistoricHut(p: Parts, v: number) {
     }
     thatchRoof(p, 0, 0.2, -0.04, 0.62, 0.4, 0.36, 0.78, 0.12, straw, wattle, 670 + v);
     // (le dessus de la paille, à la hauteur `f` du pan : chaque rang monte d'un cran)
-    const ang = Math.atan2(0.36, 0.2), at = (f: number) => 0.2 + f * 0.36 + (0.09 + 0.013 * Math.min(3, Math.floor(f * 4))) / Math.cos(ang);
+    const ang = Math.atan2(0.36, 0.2), at = (f: number) => 0.2 + f * 0.36 + (0.058 + 0.013 * Math.min(3, Math.floor(f * 4))) / Math.cos(ang);
     // le faîtage : un boudin de paille (ou de mottes) lié de cinq cordes, posé sur la jonction des pans
     p.box(0.8, 0.06, 0.12, 0, 0.6, -0.04, alt ? 0x6f6a3e : strawDark);
     for (let k = 0; k < 5; k++) p.box(0.012, 0.066, 0.13, -0.32 + k * 0.16, 0.597, -0.04, 0x5a4636);
     for (const s of [-1, 1]) for (const k of [-1, 1]) p.add(new THREE.CylinderGeometry(0.01, 0.012, 0.22, 4), s * 0.37, 0.68, -0.04 + k * 0.03, C.darkwood, 0, false, 0, k * 0.5);
     if (alt) {
-      // perches couchées en travers des pans, liées aux pignons, pierres pendues à leurs bouts
-      for (const s of [-1, 1]) for (const f of [0.35, 0.7]) {
+      // perches couchées en travers des pans (le devant s'arrête au porche), pierres pendues à leurs bouts
+      for (const f of [0.35, 0.7]) for (const s of [-1, 1]) {
         const yy = at(f) + 0.008, zz = -0.04 + s * (1 - f) * 0.2;
         p.add(new THREE.CylinderGeometry(0.009, 0.01, 0.84, 4).rotateZ(Math.PI / 2), 0, yy, zz, C.darkwood);
         if (f < 0.5) for (const e of [-1, 1]) { p.box(0.004, 0.06, 0.004, e * 0.41, yy - 0.06, zz, 0x5a4636); p.sphere(0.022, e * 0.41, yy - 0.075, zz, C.darkstone, 0, 0.8); }
       }
     }
     // une peau qui sèche sur le pan avant, une fourrure clouée au pignon
-    onSlope(p, new THREE.CylinderGeometry(0.08, 0.08, 0.008, 6).scale(1.4, 1, 1), 0, ang, 0.16, at(0.4) + 0.006, -0.04 + 0.6 * 0.2, PELTS[(v + 1) % PELTS.length]);
+    onSlope(p, new THREE.CylinderGeometry(0.07, 0.07, 0.008, 6).scale(1.2, 1, 1), 0, ang, 0.26, at(0.4) + 0.006, -0.04 + 0.6 * 0.2, PELTS[(v + 1) % PELTS.length]);
     if (!alt) onSlope(p, new THREE.CylinderGeometry(0.06, 0.07, 0.025, 6).scale(1.3, 1, 1), Math.PI, ang, -0.15, at(0.55) + 0.01, -0.04 - 0.45 * 0.2, 0x6f7a44);
     p.add(new THREE.CylinderGeometry(0.07, 0.07, 0.008, 6).scale(1, 1, 1.2).rotateZ(Math.PI / 2), 0.315, 0.31, -0.04, PELTS[(v + 2) % PELTS.length]);
-    smoke(0.18, 0.66, -0.04, 1);
-    p.box(0.13, 0.17, 0.03, 0, 0.02, 0.165, 0x3d2c22);
-    for (const s of [-1, 1]) p.box(0.02, 0.2, 0.025, s * 0.075, 0.02, 0.172, C.darkwood);
-    p.box(0.19, 0.025, 0.04, 0, 0.19, 0.17, C.darkwood);
-    // (la porte est sous l'égout) : les bois de cerf et les mains peintes vont sur le pignon ouest
+    smoke(scene ? -0.28 : 0.18, 0.66, -0.04, 1);
+    hutPorch(p, straw);
+    // (la porte est sous le porche) : les bois de cerf et les mains peintes vont sur le pignon ouest
     antlers(p, -0.322, 0.34, -0.04, -Math.PI / 2);
     handprint(p, -0.312, 0.12, 0.04, -Math.PI / 2, ochre); handprint(p, -0.312, 0.1, -0.1, -Math.PI / 2, alt ? kaolin : ochre); handprint(p, -0.312, 0.13, -0.17, -Math.PI / 2, ochre);
     // séchoir à poissons, peau tendue, foyer, meule, lances contre le mur
-    dryingRack(p, 0.3, 0.34, 0, true);
+    if (!scene) dryingRack(p, 0.33, 0.36, 0, true);
     hideFrame(p, -0.38, -0.38, 0.4);
     hearth(p, 0.42, -0.08, 1.2);
     quern(p, -0.42, 0.06, 0.4);
@@ -1584,8 +1591,7 @@ function prehistoricHut(p: Parts, v: number) {
     for (let k = 0; k < 5; k++) { const y = 0.24 + k * 0.06, r = R * (1 - y / H); p.add(new THREE.BoxGeometry(0.004, 0.004, 0.02).rotateX(-beta), 0, y, r - 0.02 + 0.003, 0xd8c8a8); }
     for (const e of [-1, 1]) p.add(new THREE.BoxGeometry(0.06, 0.12, 0.006).translate(0, 0.06, 0).rotateX(-beta + 0.3).rotateY(e * 0.32), e * 0.025, H - 0.13, R * 0.2 - 0.005, dark(C.hide, 0.85));
     smoke(0, 0.7, -0.02, 1);
-    p.add(new THREE.BoxGeometry(0.11, 0.2, 0.01).translate(0, 0.1, 0), 0, 0, 0.255, 0x3d2c22, 0, false, 0, -0.45);
-    p.add(new THREE.BoxGeometry(0.07, 0.18, 0.01).translate(0, 0.09, 0), 0.07, 0, 0.25, C.hide, -0.5, false, 0, -0.45);
+    tipiDoor(p, R, H);
     // soleils peints à l'ocre, mains, piquets qui tiennent la toile
     for (const [a, y, c] of [[0.6, 0.24, 0xd8a03a], [-0.6, 0.24, 0xd8a03a], [2.4, 0.3, 0xd8a03a], [-2.2, 0.2, 0xd8a03a], [1.6, 0.42, 0x3a2a22], [-1.4, 0.4, 0x3a2a22]]) {
       const r = R * (1 - y / H) + 0.003;
@@ -1615,36 +1621,32 @@ function prehistoricHut(p: Parts, v: number) {
     }
     // l'entrée : un petit porche de peau, les deux défenses en arche, le crâne
     p.box(0.13, 0.17, 0.08, 0, 0, 0.29, cols[1]);
-    p.box(0.09, 0.14, 0.02, 0, 0, 0.33, 0x3d2c22);
+    p.box(0.09, 0.14, 0.02, 0, 0, 0.33, 0x3d2c22, 0, true);
     for (const e of [-1, 1]) p.add(new THREE.TorusGeometry(0.13, 0.013, 4, 7, Math.PI * 0.62).rotateZ(e > 0 ? 0 : Math.PI - Math.PI * 0.62), e * -0.06, 0.02, 0.345, 0xf0e6cc);
     p.add(new THREE.IcosahedronGeometry(0.04, 0).scale(1.2, 0.9, 0.8), 0, 0.22, 0.33, 0xece2cc);
     for (const e of [-1, 1]) p.sphere(0.009, e * 0.018, 0.225, 0.36, 0x2a2018);
   }
-  // la vie autour de la hutte : sol piétiné devant la porte, un habitant, os, outils, paillasse qu'on aère, coupe-vent de
-  // branchages au fond
+  // autour de la hutte : sol piétiné devant la porte, os, outils, paillasse qu'on aère, coupe-vent de branchages au fond
   trampled(p, 0, 0.3, 0.24, 600 + shape);
+  if (scene && v === 5) { heave(p.body, 0, 0.015, 0.11); heave(p.glow, 0, 0.015, 0.11); }
+  if (scene) hutScene(p, v, MAQUETTE_KIT);
   if (shape === 0) {
-    caveFolk(p, 0.36, -0.2, -2.78, v);
-    flintKit(p, 0.05, 0.42, 0.2); caveSeated(p, 0.2, 0.42, -1.57, v + 1);
-    pallet(p, -0.42, -0.08, Math.PI / 2);
-    bonePile(p, 0.42, 0.04, 0.6);
+    if (!scene) { flintKit(p, 0.12, 0.42, 0.2); pallet(p, -0.42, -0.08, Math.PI / 2); bonePile(p, 0.42, 0.04, 0.6); }
     branchFence(p, -0.16, -0.47, 0.18, -0.47, 610);
   } else if (shape === 1) {
-    caveFolk(p, 0.05, 0.36, 0.4, v);
-    pallet(p, -0.3, 0.38, 0, 0x8a6a4a);
+    if (!scene) { pallet(p, -0.3, 0.39, 0, 0x8a6a4a); waterSkin(p, 0.2, 0.43, 0.8); }
     bonePile(p, 0.42, -0.36, 2.2);
-    waterSkin(p, 0.14, 0.24, 0.8);
     branchFence(p, -0.15, -0.45, 0.3, -0.45, 611);
   } else {
-    caveFolk(p, 0.17, 0.4, 0.3, v);
     flintKit(p, -0.4, 0.04, Math.PI / 2);
-    bonePile(p, 0.2, 0.44, 0.4, false);
-    smokeRack(p, 0.04, -0.42, 0.3);
+    if (!scene) bonePile(p, 0.2, 0.44, 0.4, false);
+    smokeRack(p, 0.04, -0.42, 0.3, false);
     spears(p, -0.22, 0.14, 0.6, 2);
     hideFrame(p, -0.38, -0.32, -0.5);
     dryingRack(p, 0.36, -0.3, -0.8);
     pots(p, 0.4, 0.12, 3);
   }
+  if (scene) { campGround(p, 620 + v, [[0, -0.02, 0.45]], null, 0.47, 0, 6); return; }
   // bois empilé, pot de terre, peau étendue devant
   log(p, 0.2, 0.026, 0.3, 0, 0.28, 0.5); log(p, 0.2, 0.026, 0.34, 0, 0.22, 0.5); log(p, 0.2, 0.026, 0.32, 0.046, 0.25, 0.5);
   p.cyl(0.035, 0.028, 0.06, 7, -0.28, 0, 0.3, 0xb5764f); p.cyl(0.03, 0.035, 0.015, 7, -0.28, 0.06, 0.3, 0x9c6445);

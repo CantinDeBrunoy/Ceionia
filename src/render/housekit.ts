@@ -126,3 +126,22 @@ export function patch(f: Lean, x: number, z: number, w: number, k: number) {
 }
 /** Rosier ou buis posé au sol, sans pot */
 export const bush = (f: Lean, x: number, z: number, r: number, c = 0x6aa04e) => f.ball(r, x, r * 0.7, z, c, false, 1, 0.85, 1);
+/** Chat repu, affalé à plat ventre, pattes pendantes, tourné vers -x ; `sabre` : son ancêtre aux longues dents */
+export function cat(c: Lean, [T1, T2]: [number, number], sabre = false) {
+  c.ball(0.05, 0, 0.026, 0, T1, false, 1.5, 0.85, 1.05, 1); c.ball(0.04, 0.012, 0.008, 0, 0xf6dcb0, false, 1.35, 0.8, 1.42); c.ball(0.034, -0.092, 0.034, 0.008, T1, false, 1.05, 0.9, 1);
+  for (const s of [-1, 1]) {
+    c.add(new THREE.ConeGeometry(0.013, 0.026, 4, 1, true), -0.09, 0.068, 0.008 + s * 0.018, T2);
+    for (const d of [-0.05, 0.042]) { c.tube([d, 0.016, s * 0.034], [d - 0.004, -0.022, s * 0.066], 0.014, T1, false, 5); c.add(new THREE.OctahedronGeometry(0.017, 0), d - 0.004, -0.026, s * 0.068, 0xf6f2e6); }
+  }
+  for (const d of [-0.032, 0, 0.032]) c.shell('b', 0.011, 0.009, 0.05, d, 0.0605 - (d ? 0.005 : 0), 0, T2); c.shell('b', 0.018, 0.013, 0.026, -0.121, 0.02, 0.01, 0xf6f2e6); c.box(0.008, 0.008, 0.01, -0.132, 0.032, 0.01, 0x5a2a22);
+  c.tube([0.066, 0.02, 0], [0.1, 0.01, 0.04], 0.01, T1, false, 5); c.tube([0.1, 0.01, 0.04], [0.104, -0.06, 0.092], 0.009, T2, false, 5);
+  if (sabre) for (const s of [-1, 1]) c.add(new THREE.ConeGeometry(0.005, 0.034, 4, 1, true).rotateX(PI), -0.126, 0.006, 0.01 + s * 0.01, 0xf6f2e6);
+}
+/** Retourne des pièces de gauche à droite (deux sommets échangés par triangle : la face vue reste la face vue) */
+export function mirror(gs: THREE.BufferGeometry[]) {
+  for (const g of gs) for (const name of Object.keys(g.attributes)) {
+    const a = g.attributes[name] as THREE.BufferAttribute, d = a.array as Float32Array, n = a.itemSize;
+    if (name === 'position' || name === 'normal') for (let i = 0; i < d.length; i += 3) d[i] = -d[i];
+    for (let i = 0; i < d.length; i += 3 * n) for (let c = 0; c < n; c++) { const t = d[i + n + c]; d[i + n + c] = d[i + 2 * n + c]; d[i + 2 * n + c] = t; }
+  }
+}

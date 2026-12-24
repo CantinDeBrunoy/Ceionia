@@ -4,7 +4,7 @@ import { type ModelKit, type V3, PI } from './frame';
 import { Lean, C, IRON, ROPE, H, dk, blob, barrel } from './maquette';
 import { folk } from './barber';
 import { facet } from './garrison';
-import { type HouseO, Pitch, bar, bench, bucket, climber, flowerBox, logs, patch, pot, washing } from './housekit';
+import { type HouseO, Pitch, bar, bench, bucket, cat, climber, flowerBox, logs, patch, pot, washing } from './housekit';
 
 /**
  * La maison à colombages (1 × 1, kind `house`, âge 2) façon maquette (chantier des bâtiments détaillés, lot 11, 24 déc. 2026),
@@ -243,14 +243,8 @@ function thiefSausages(h: Home) {
     for (let k = 1; k < 6; k++) R.push([0.27, 0.47 - k * 0.055, 0.335]); chain(f, R, 0.014);
   } else chain(f, [[ch[0] - 0.058, 1.045, ch[2] + 0.06], [ch[0] - 0.09, 1.09, ch[2] + 0.07], [ch[0] - 0.12, 1.135, ch[2] + 0.05], [ch[0] - 0.135, 1.165, ch[2] + 0.012]], 0.0135);
   // le chat : couché en travers du faîte, ou roulé sur la cheminée, qui ne fume plus (une maison sur deux)
-  const c = up ? new Lean(f.p, -0.09, h.zc, 0, 1.3, H1 + RH + 0.036) : new Lean(f.p, ch[0], ch[2], 0, 1.15, 1.13), [T1, T2] = COAT[h.k];
-  c.ball(0.05, 0, 0.026, 0, T1, false, 1.5, 0.85, 1.05, 1); c.ball(0.04, 0.012, 0.008, 0, 0xf6dcb0, false, 1.35, 0.8, 1.42); c.ball(0.034, -0.092, 0.034, 0.008, T1, false, 1.05, 0.9, 1);
-  for (const s of [-1, 1]) {
-    c.add(new THREE.ConeGeometry(0.013, 0.026, 4, 1, true), -0.09, 0.068, 0.008 + s * 0.018, T2);
-    for (const d of [-0.05, 0.042]) { c.tube([d, 0.016, s * 0.034], [d - 0.004, -0.022, s * 0.066], 0.014, T1, false, 5); c.add(new THREE.OctahedronGeometry(0.017, 0), d - 0.004, -0.026, s * 0.068, WHITE); }
-  }
-  for (const d of [-0.032, 0, 0.032]) c.shell('b', 0.011, 0.009, 0.05, d, 0.0605 - (d ? 0.005 : 0), 0, T2); c.shell('b', 0.018, 0.013, 0.026, -0.121, 0.02, 0.01, WHITE); c.box(0.008, 0.008, 0.01, -0.132, 0.032, 0.01, 0x5a2a22);
-  c.tube([0.066, 0.02, 0], [0.1, 0.01, 0.04], 0.01, T1, false, 5); c.tube([0.1, 0.01, 0.04], [0.104, -0.06, 0.092], 0.009, T2, false, 5);
+  const c = up ? new Lean(f.p, -0.09, h.zc, 0, 1.3, H1 + RH + 0.036) : new Lean(f.p, ch[0], ch[2], 0, 1.15, 1.13);
+  cat(c, COAT[h.k] as [number, number]);
   if (!up) return;
   // le chien assis dessous, le nez en l'air
   const d = f.sub(0.27, 0.42, -PI / 2, 1.25), D = 0x8a6a4a; d.add(new THREE.BoxGeometry(0.03, 0.062, 0.034), 0.005, 0.034, 0, D, false, 0.35); d.box(0.028, 0.026, 0.028, -0.006, 0.062, 0, D); d.add(new THREE.BoxGeometry(0.014, 0.022, 0.014), -0.012, 0.094, 0, dk(D, 0.7), false, 0.3);
