@@ -5,10 +5,10 @@ import { hash2 } from '../../core/rng';
 
 /**
  * La tête de pont sur l'île rivale (campagne de guerre du nouveau monde) : nos bâtiments, à nos couleurs, au style de notre
- * village à l'âge donné. La forge du front, le fort (3 × 3, le bâtiment phare), puis les maisons des
- * sous-officiers de la ville de garnison. Le reste est façon maquette, dans `src/render/` : la batterie côtière (`battery.ts`),
- * la tour du camp (`watchtower.ts`), l'infirmerie de campagne (`infirmary.ts`) et la ville de garnison (`garrison.ts`, `milhospital.ts`, `soldierclub.ts`,
- * `milheliport.ts`, `radarstation.ts`).
+ * village à l'âge donné. Le fort (3 × 3, le bâtiment phare), puis les maisons des sous-officiers de la ville de garnison. Le reste
+ * est façon maquette, dans `src/render/` : la batterie côtière (`battery.ts`), la tour du camp (`watchtower.ts`), l'infirmerie de
+ * campagne (`infirmary.ts`), la forge du front (`frontforge.ts`) et la ville de garnison (`garrison.ts`, `milhospital.ts`,
+ * `soldierclub.ts`, `milheliport.ts`, `radarstation.ts`).
  * Même plan partout : origine au centre de l'emprise, 1 = une case, porte vers +z, sol à y = 0,012 (le moteur descend le
  * modèle d'autant, `sink(0.012)`) ; pas de dalle pleine, le vrai sol se voit entre les détails. Drapeaux, écus, brassards et
  * liserés au blason du joueur (sentinelles de `teamPaint.ts`). Les aides du moteur (pièces qui se balancent ou tournent, fumée,
@@ -33,9 +33,9 @@ const dk = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k).getHex
 const lt = (c: number, k: number) => new THREE.Color(c).lerp(new THREE.Color(0xffffff), k).getHex();
 
 const IRON = 0x3c4046, STEEL = 0x474d55, GUN = 0x2f3338, OLIVE = 0x5a6444, OLIVE_D = 0x3c4630, KHAKI = 0xb8a878;
-const WHITE = 0xf2f0ea, REDX = 0xc8302c, GLASS = 0xa8d4ec, WARM = 0xffe2a0, FLAME = 0xff9a3a, GOLD = 0xe8c66a, SKIN = 0xe8b894;
-const WOOD = 0xb08968, DWOOD = 0x7a6355, LEAF = 0x6fa85a, LEAF_D = 0x4f8a4e, CONC = 0xb8b8b2, CONC_D = 0x8e9196, CONC_L = 0xd0d0ca;
-const BRICK = 0xa8502e, BRICK_D = 0x8a3e24, TIN = 0x7c858c;
+const WHITE = 0xf2f0ea, REDX = 0xc8302c, GLASS = 0xa8d4ec, WARM = 0xffe2a0, GOLD = 0xe8c66a, SKIN = 0xe8b894;
+const DWOOD = 0x7a6355, LEAF = 0x6fa85a, LEAF_D = 0x4f8a4e, CONC = 0xb8b8b2, CONC_D = 0x8e9196, CONC_L = 0xd0d0ca;
+const BRICK = 0xa8502e;
 const FWALL = 0xe4ebf1, FDARK = 0x4a5664, NEON = 0x5ae0ff, NEON_G = 0x5aff9a, FGLASS = 0x8fd4f4;
 const GREY_LEGS = 0x4a4a40;
 
@@ -256,20 +256,6 @@ function jeep(f: Fr, u: number, v: number, ry: number, col = OLIVE, roof = true)
   for (const s of [-1, 1]) { g.box(0.018, 0.014, 0.004, s * 0.035, 0.05, 0.112, 0xfff1c9, true); g.box(0.003, 0.03, 0.04, s * 0.056, 0.035, -0.02, TEAM_EMBLEM); }
 }
 
-/** Canon de campagne : affût et flèche, bouclier, bouche vers +z du repère tourné de ry, roues à rayons */
-function fieldGun(f: Fr, u: number, v: number, ry: number, metal = GUN, wood = 0x6e523c, elev = 0.12) {
-  const g = f.sub(u, v, ry);
-  g.tilt(0.032, 0.024, 0.24, 0, 0.012, -0.1, wood, 0.22);
-  g.box(0.13, 0.016, 0.022, 0, 0.055, 0, IRON);
-  g.add(new THREE.CylinderGeometry(0.016, 0.024, 0.26, 8).rotateX(PI / 2 - elev), 0, 0.095, 0.06, metal);
-  g.box(0.046, 0.046, 0.05, 0, 0.07, -0.05, metal);
-  g.box(0.12, 0.07, 0.008, 0, 0.065, 0.0, dk(metal, 1.25));
-  for (const s of [-1, 1]) {
-    g.lying(0.062, 0.012, 12, s * 0.075, 0.062, 0, wood, 'x');
-    g.lying(0.05, 0.014, 12, s * 0.075, 0.062, 0, dk(wood, 0.45), 'x');
-    g.lying(0.016, 0.03, 6, s * 0.075, 0.062, 0, IRON, 'x');
-  }
-}
 
 /** Obus en pyramide (boulets avant le Moderne) */
 function shells(f: Fr, u: number, v: number, round: boolean) {
@@ -282,13 +268,6 @@ function shells(f: Fr, u: number, v: number, round: boolean) {
   }
 }
 
-/** Écran holographique sur son pied : socle sombre, plan lumineux, quelques signes */
-function holo(f: Fr, u: number, v: number, ry: number, w = 0.16, c = 0x7ac8f0) {
-  const g = f.sub(u, v, ry);
-  g.cyl(0.03, 0.04, 0.03, 8, 0, 0, 0, FDARK); g.cyl(0.006, 0.006, 0.06, 4, 0, 0.03, 0, FDARK);
-  g.box(w, w * 0.6, 0.004, 0, 0.09, 0, c, 'neon');
-  for (let i = 0; i < 3; i++) g.box(w * 0.22, 0.012, 0.006, -w * 0.25 + i * w * 0.25, 0.11 + 0.02 * (i % 2), 0.002, i === 1 ? NEON_G : 0xff6a6a, 'neon');
-}
 
 /** Toit à deux pans, faîtage le long de u : pignons de la couleur du mur, deux pans qui débordent, nervures, faîtière */
 function roof2(f: Fr, u: number, y: number, v: number, W: number, D: number, h: number, color: number, wall: number, ov = 0.04, ribs = 0) {
@@ -323,240 +302,6 @@ function line(f: Fr, kit: FrontKit, u0: number, v0: number, u1: number, v1: numb
     const s = kit.sway([x, y, z], [Math.cos(f.ry - a), 0, -Math.sin(f.ry - a)], 0.25, 1.1 + 0.2 * i);
     s.box(0.05, 0.06 + 0.02 * (i % 2), 0.004, 0, -0.065 - 0.02 * (i % 2), 0, cloth[i], f.ry - a);
   }
-}
-
-/** Groupe électrogène : caisson, ouïes, pot d'échappement qui fume, câble */
-function generator(f: Fr, kit: FrontKit, u: number, v: number, ry: number, col = OLIVE) {
-  const g = f.sub(u, v, ry);
-  g.box(0.16, 0.012, 0.1, 0, 0, 0, IRON);
-  g.box(0.15, 0.09, 0.09, 0, 0.012, 0, col);
-  for (let i = 0; i < 4; i++) g.box(0.004, 0.06, 0.092, -0.05 + i * 0.022, 0.025, 0, dk(col, 0.7));
-  g.box(0.04, 0.02, 0.01, 0.04, 0.06, 0.046, 0x2a2e32); g.box(0.01, 0.01, 0.004, 0.03, 0.065, 0.05, 0x5aff7a, true);
-  g.cyl(0.008, 0.008, 0.08, 5, 0.05, 0.1, -0.02, 0x3a3a3e);
-  kit.smoke(...g.w(0.05, 0.19, -0.02), 2);
-}
-
-/* ------------------------------------------------------------------------------------------------------------------ */
-/* FORGE DU FRONT (2 × 2)                                                                                              */
-/* ------------------------------------------------------------------------------------------------------------------ */
-
-/** Enclume sur son billot */
-function anvil(f: Fr, u: number, v: number, ry = 0) {
-  const g = f.sub(u, v, ry);
-  g.cyl(0.034, 0.04, 0.06, 7, 0, 0, 0, 0x6a4a34);
-  g.box(0.046, 0.016, 0.03, 0, 0.06, 0, 0x2a2c30); g.box(0.026, 0.016, 0.02, 0, 0.076, 0, 0x2a2c30); g.box(0.07, 0.018, 0.032, -0.006, 0.092, 0, 0x34373c);
-  g.add(new THREE.ConeGeometry(0.012, 0.04, 5).rotateZ(-PI / 2), 0.048, 0.101, 0, 0x34373c);
-}
-/** Râtelier de fusils (ou de lances) contre rien : montants, traverses, armes debout */
-function rifleRack(f: Fr, u: number, v: number, ry: number, n: number, wood = DWOOD, arm = 0x5a4434) {
-  const g = f.sub(u, v, ry), w = n * 0.035 + 0.03;
-  for (const s of [-1, 1]) g.box(0.012, 0.2, 0.03, s * w / 2, 0, 0, wood);
-  g.box(w, 0.012, 0.03, 0, 0.04, 0, wood); g.box(w, 0.012, 0.012, 0, 0.16, -0.01, wood);
-  for (let i = 0; i < n; i++) { const x = -w / 2 + 0.03 + i * 0.035; g.box(0.008, 0.16, 0.012, x, 0.045, 0.004, arm); g.box(0.005, 0.04, 0.005, x, 0.2, 0.004, IRON); }
-}
-/** Établi : plateau, pieds, étau, outils posés */
-function bench(f: Fr, u: number, v: number, ry: number, top = WOOD, leg = DWOOD) {
-  const g = f.sub(u, v, ry);
-  g.box(0.24, 0.014, 0.09, 0, 0.09, 0, top);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) g.box(0.012, 0.09, 0.012, s * 0.1, 0, t * 0.035, leg);
-  g.box(0.22, 0.008, 0.07, 0, 0.03, 0, leg);
-  g.box(0.03, 0.03, 0.03, 0.08, 0.104, 0.03, 0x3a5a7a); g.box(0.04, 0.006, 0.006, 0.08, 0.12, 0.05, IRON);
-  g.box(0.05, 0.006, 0.012, -0.05, 0.104, 0.0, IRON); g.box(0.014, 0.014, 0.02, -0.075, 0.104, 0.0, 0x5a4434); g.box(0.04, 0.008, 0.008, 0.0, 0.104, -0.02, 0xc83a2a);
-}
-/** Pile de pneus */
-function tires(f: Fr, u: number, v: number, n: number) {
-  for (let i = 0; i < n; i++) { f.cyl(0.04, 0.04, 0.026, 10, u + 0.004 * (i % 2), i * 0.026, v, 0x24262a); f.cyl(0.022, 0.022, 0.028, 8, u + 0.004 * (i % 2), i * 0.026, v, 0x3a3c40); }
-}
-
-/** Industriel : l'atelier de brique ouvert sur sa forge, l'appentis du maréchal, le canon en réparation, munitions et charbon */
-function forgeIndustrial(f: Fr, kit: FrontKit) {
-  const stone = 0x9a9ca0, smith = 0x4a3a30;
-  // l'atelier : soubassement, brique en assises, chaînages, grande baie ouverte où luit la forge, fenêtres, enseigne, toit de tôle
-  const b = f.sub(-0.32, -0.56), W = 1.1, D = 0.56;
-  b.box(W + 0.04, 0.04, D + 0.04, 0, 0, 0, stone);
-  b.box(W, 0.3, D, 0, 0.04, 0, BRICK);
-  for (let i = 1; i < 6; i++) b.box(W + 0.006, 0.006, D + 0.006, 0, 0.04 + i * 0.05, 0, dk(BRICK, 0.84 + 0.12 * H(i, 41)));
-  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) b.box(0.04, 0.05, 0.04, s * (W / 2 - 0.015), 0.045 + i * 0.06, D / 2 - 0.015, i % 2 ? BRICK_D : stone);
-  b.box(0.36, 0.24, 0.006, -0.12, 0.04, D / 2 + 0.003, 0x241c18);
-  b.box(0.2, 0.06, 0.006, -0.12, 0.06, D / 2 + 0.007, FLAME, true); b.box(0.1, 0.03, 0.006, -0.08, 0.12, D / 2 + 0.008, 0xffd060, true);
-  b.box(0.42, 0.04, 0.03, -0.12, 0.28, D / 2 + 0.01, stone); b.box(0.04, 0.05, 0.034, -0.12, 0.275, D / 2 + 0.012, 0xd8d0c0);
-  for (const s of [-1, 1]) b.box(0.03, 0.24, 0.03, -0.12 + s * 0.195, 0.04, D / 2 + 0.01, stone);
-  win(b, 0.25, 0.12, D / 2 + 0.004, 0.09, 0.12, true, stone, WARM); win(b, 0.42, 0.12, D / 2 + 0.004, 0.09, 0.12, false, stone, WARM);
-  winRow(b.sub(0, 0, PI), [-0.3, 0.0, 0.3], 0.14, D / 2 + 0.004, 0.09, 0.1, stone, WARM, 42);
-  b.box(0.22, 0.06, 0.012, 0.33, 0.27, D / 2 + 0.01, 0x3a2e24); for (const s of [-1, 1]) b.roll(0.012, 0.05, 0.004, 0.33, 0.275, D / 2 + 0.018, 0xc8b060, s * 0.7);
-  roof2(b, 0, 0.34, 0, W, D, 0.17, 0x6a7078, BRICK, 0.04, 11);
-  b.box(0.1, 0.5, 0.1, -0.38, 0.3, -0.12, BRICK_D); b.box(0.12, 0.03, 0.12, -0.38, 0.8, -0.12, 0x5e2c1a); for (const y of [0.5, 0.66]) b.box(0.104, 0.012, 0.104, -0.38, y, -0.12, IRON);
-  kit.smoke(...b.w(-0.38, 0.85, -0.12), 2);
-  // l'appentis du maréchal : poteaux, tôle penchée, foyer de brique et sa braise, hotte et conduit qui fume, soufflet, enclume, baquet
-  const s = f.sub(0.58, -0.42);
-  for (const [a, c] of [[-0.26, -0.2], [0.26, -0.2], [-0.26, 0.2], [0.26, 0.2]]) s.box(0.024, 0.32, 0.024, a, 0, c, DWOOD);
-  s.tilt(0.62, 0.014, 0.5, 0, 0.31, 0, TIN, 0.15); for (let i = 0; i < 6; i++) s.tilt(0.008, 0.008, 0.5, -0.26 + i * 0.104, 0.323, 0, dk(TIN, 0.75), 0.15);
-  s.box(0.22, 0.1, 0.16, 0.08, 0, -0.1, BRICK); s.box(0.23, 0.012, 0.17, 0.08, 0.1, -0.1, stone);
-  s.box(0.14, 0.012, 0.1, 0.08, 0.112, -0.1, FLAME, true); s.ball(0.02, 0.06, 0.13, -0.1, 0xffd060, true);
-  s.pyramid(0.2, 0.08, 0.16, 0.08, 0.2, -0.1, IRON); s.cyl(0.018, 0.018, 0.2, 6, 0.08, 0.27, -0.1, IRON);
-  kit.smoke(...s.w(0.08, 0.5, -0.1), 2);
-  s.tilt(0.06, 0.012, 0.1, -0.08, 0.05, -0.1, 0x6a4a34, 0.2); s.tilt(0.06, 0.012, 0.1, -0.08, 0.04, -0.1, 0x6a4a34, -0.1); s.box(0.012, 0.012, 0.06, -0.08, 0.06, -0.02, DWOOD);
-  anvil(s, -0.02, 0.08, 0.3);
-  folk(s, kit, -0.12, 0.1, PI / 2, smith, 0x2a2420);
-  s.box(0.16, 0.05, 0.07, 0.18, 0, 0.12, DWOOD); s.box(0.15, 0.004, 0.06, 0.18, 0.05, 0.12, 0x4a6a7a);
-  for (let i = 0; i < 4; i++) s.box(0.006, 0.07, 0.01, 0.23 - i * 0.02, 0.15, 0.2, i % 2 ? IRON : 0x5a4434);
-  // devant : le canon en réparation (une roue démontée à plat), l'artilleur, la roue neuve contre le mur
-  fieldGun(f, -0.42, 0.3, 0.6);
-  f.cyl(0.062, 0.062, 0.012, 12, -0.18, 0, 0.42, 0x6e523c); for (let i = 0; i < 3; i++) f.sub(-0.18, 0.42, (i * PI) / 3).box(0.11, 0.006, 0.008, 0, 0.012, 0, 0x5a4030); f.cyl(0.016, 0.016, 0.02, 6, -0.18, 0.012, 0.42, IRON);
-  trooper(f, -0.26, 0.56, -2.4, team(TEAM_A, 0.9), 0x2a2a30, { legs: 0x4a4a5a });
-  folk(f, kit, -0.6, 0.5, 0.8, 0x6a5a48, 0x3a2e26);
-  // munitions : caisses marquées, obus, tonneaux de poudre ; tas de charbon, râtelier, meule, établi
-  for (let j = 0; j < 2; j++) for (let i = 0; i < 3 - j; i++) crate(f, 0.18 + i * 0.09 + j * 0.045, j * 0.072, 0.1, 0.085, 0.05 * (i - 1), 0x9a7a52, 0x2a2420);
-  shells(f, 0.5, 0.16, false);
-  for (const [u, v] of [[0.82, 0.12], [0.86, 0.24], [0.76, 0.24]]) barrel(f, u, v, 0.85, 0x5a4636);
-  for (let i = 0; i < 6; i++) f.sphere(0.04 + 0.01 * (i % 2), 0.82 + 0.05 * Math.sin(i * 2.3), 0.01, -0.85 + 0.04 * Math.cos(i * 1.7), 0x26262a, 0, 0.55);
-  rifleRack(f, -0.84, -0.12, PI / 2, 5);
-  const gs = f.sub(0.12, 0.62, 0.3);
-  gs.lying(0.055, 0.016, 12, 0, 0.09, 0, 0x9a9488, 'x'); gs.lying(0.006, 0.08, 4, 0, 0.09, 0, IRON, 'x');
-  for (const s2 of [-1, 1]) gs.box(0.01, 0.09, 0.05, s2 * 0.025, 0, 0, DWOOD); gs.box(0.06, 0.03, 0.06, 0, 0, 0.05, 0x4a6a7a);
-  bench(f, 0.45, 0.48, -0.2);
-  // la charrette de livraison, le drapeau, le bec de gaz, arbres, herbes
-  const k = f.sub(0.7, 0.74, -PI / 2 + 0.3);
-  k.box(0.16, 0.02, 0.26, 0, 0.06, 0, WOOD);
-  for (const s2 of [-1, 1]) { k.box(0.006, 0.04, 0.26, s2 * 0.08, 0.08, 0, DWOOD); k.lying(0.055, 0.012, 10, s2 * 0.09, 0.055, -0.02, DWOOD, 'x'); k.box(0.01, 0.01, 0.2, s2 * 0.05, 0.05, 0.22, DWOOD); }
-  crate(k, -0.03, 0.08, -0.05, 0.07, 0.1, 0x9a7a52); crate(k, 0.03, 0.08, 0.06, 0.06, -0.2, 0x9a7a52);
-  mast(f, kit, -0.9, 0.88, 0.66, 0.2, 0.11, IRON);
-  lamp(f, 0.0, 0.85, 3, 0.3);
-  tree(f, 0.9, 0.0, 0.85); tree(f, -0.9, 0.5, 1.0, 0x5f9a50); bush(f, -0.75, 0.84, 0.045); bush(f, 0.35, 0.9, 0.04, 0x7fb06a);
-  path(f, -0.12, 0.95, -0.12, -0.26, 0.16, 0x8a8478, 43, 0.1);
-  tufts(f, 16, 341, 0.94, [[-0.9, -0.86, 0.9, -0.15], [-0.62, 0.12, -0.18, 0.62], [0.1, 0.0, 0.95, 0.3], [0.0, 0.36, 0.6, 0.66], [-0.22, -0.2, 0.0, 0.95], [0.5, 0.55, 0.95, 0.9]]);
-}
-
-/** Moderne : l'atelier de tôle nervurée, la jeep sur le pont élévateur, le portique et son moteur, le soudeur et ses étincelles */
-function forgeModern(f: Fr, kit: FrontKit) {
-  const steelW = 0x8a9888, mech = 0x3a4a5a;
-  // le hangar : muret de béton, tôle nervurée, baie de la grande porte relevée, bandeau de fenêtres, toit, lanterneaux, extracteurs
-  const b = f.sub(-0.2, -0.56), W = 1.3, D = 0.6, h = 0.36;
-  b.box(W, 0.06, D, 0, 0, 0, CONC); b.box(W, h - 0.06, D, 0, 0.06, 0, steelW);
-  for (let i = 1; i < 18; i++) b.box(0.008, h - 0.07, D + 0.008, -W / 2 + (i * W) / 18, 0.065, 0, dk(steelW, 0.82));
-  for (const s of [-1, 1]) b.box(0.02, h, D + 0.01, s * W / 2, 0, 0, dk(steelW, 0.7));
-  b.box(0.5, 0.27, 0.008, -0.25, 0.012, D / 2 + 0.004, 0x23272b); b.box(0.52, 0.05, 0.03, -0.25, 0.28, D / 2 + 0.014, 0xa8b0b8);
-  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) b.box(0.02, 0.054, 0.02, -0.25 + s * 0.27, i * 0.054, D / 2 + 0.01, i % 2 ? 0x2a2a2a : 0xf2c23a);
-  b.box(0.16, 0.012, 0.03, -0.12, 0.012, D / 2 - 0.04, 0xffd890, true);
-  winRow(b, [0.18, 0.32, 0.46], 0.2, D / 2 + 0.004, 0.11, 0.08, 0x5d6168, GLASS, 51, false);
-  door(b, 0.32, D / 2 + 0.006, 0.08, 0.17, 0x5a6a7a, 0x5d6168, 0.012, false);
-  b.box(0.16, 0.06, 0.008, 0.25, 0.3, D / 2 + 0.006, OLIVE_D); b.box(0.04, 0.04, 0.004, 0.2, 0.31, D / 2 + 0.011, TEAM_EMBLEM); for (let i = 0; i < 3; i++) b.box(0.016, 0.02, 0.004, 0.26 + i * 0.022, 0.32, D / 2 + 0.011, 0xfff1c9, true);
-  b.add(new THREE.BoxGeometry(W + 0.06, 0.02, D + 0.06).rotateX(0.06), 0, h + 0.01, 0, 0x6a7078);
-  for (const u of [-0.4, 0.0, 0.4]) b.add(new THREE.BoxGeometry(0.18, 0.02, 0.1).rotateX(0.06), u, h + 0.03, 0.08, 0xcfe4f0, true);
-  for (const u of [-0.2, 0.2]) { b.cyl(0.03, 0.03, 0.05, 8, u, h + 0.02, -0.15, 0xa8b0b8); b.cyl(0.04, 0.04, 0.012, 8, u, h + 0.07, -0.15, 0x6a7078); }
-  b.cyl(0.018, 0.022, 0.26, 6, 0.55, h, -0.18, 0x3a3a3e); kit.smoke(...b.w(0.55, h + 0.27, -0.18), 2);
-  // le pont élévateur et la jeep levée devant la baie, le mécanicien dessous
-  const l = f.sub(-0.45, 0.08);
-  for (const s of [-1, 1]) { l.box(0.03, 0.2, 0.03, s * 0.1, 0, 0, 0x2a5a9a); l.box(0.02, 0.012, 0.18, s * 0.075, 0.075, 0, 0xf2c23a); }
-  l.box(0.24, 0.012, 0.03, 0, 0.2, 0, 0x2a5a9a);
-  jeep(l.sub(0, 0, 0, 0.08), 0, 0, 0, OLIVE, false);
-  folk(f, kit, -0.3, 0.1, -PI / 2, mech, 0x2a2a2e);
-  // la soudure : poutre sur tréteaux, le soudeur, la gerbe d'étincelles, le poste et les bouteilles
-  const w = f.sub(0.35, 0.22);
-  for (const s of [-1, 1]) { w.roll(0.01, 0.08, 0.05, s * 0.12, 0, 0, IRON, 0.2); w.roll(0.01, 0.08, 0.05, s * 0.12, 0, 0, IRON, -0.2); }
-  w.box(0.32, 0.03, 0.03, 0, 0.08, 0, 0x6a6e72);
-  for (let i = 0; i < 5; i++) w.box(0.006, 0.006, 0.006, 0.02 + 0.02 * Math.cos(i * 1.3), 0.13 + 0.025 * Math.sin(i * 2.1), 0.03 + 0.012 * i, 0xfff0a0, true);
-  w.ball(0.012, 0.02, 0.11, 0.015, 0xe8f4ff, 'neon');
-  folk(w, kit, 0.02, 0.1, PI, mech, 0x3a3a3e);
-  w.box(0.08, 0.07, 0.06, -0.2, 0, 0.14, 0xc83a2a); for (const [a, c] of [[0.2, 0x3a8a4a], [0.24, 0x3a8a4a], [0.22, 0xe8e4dc]] as [number, number][]) { w.cyl(0.016, 0.016, 0.12, 6, a, 0, 0.12 + (c === 0xe8e4dc ? 0.03 : 0), c); w.sphere(0.014, a, 0.12, 0.12 + (c === 0xe8e4dc ? 0.03 : 0), c); }
-  // le portique : deux chevalets, la poutre, le palan, la chaîne et le moteur qui pend
-  const g = f.sub(0.62, -0.08);
-  for (const s of [-1, 1]) { g.tube([s * 0.17, 0, -0.08], [s * 0.17, 0.36, 0], 0.008, 0xf2c23a); g.tube([s * 0.17, 0, 0.08], [s * 0.17, 0.36, 0], 0.008, 0xf2c23a); }
-  g.box(0.38, 0.03, 0.03, 0, 0.36, 0, 0xf2c23a); g.box(0.05, 0.05, 0.05, 0.03, 0.31, 0, 0x3a3a3e); g.cyl(0.003, 0.003, 0.14, 3, 0.03, 0.17, 0, IRON);
-  g.box(0.08, 0.06, 0.06, 0.03, 0.11, 0, 0x4a4e52); g.box(0.06, 0.02, 0.04, 0.03, 0.17, 0, 0x6a6e72);
-  // munitions et pièces : caisses vertes, obus, pneus, fûts d'huile, jerricans, établi, groupe électrogène
-  ammoStack(f, -0.72, 0.42, 0.2, 3, 2); ammoStack(f, -0.42, 0.62, -0.3, 2, 2);
-  shells(f, -0.18, 0.52, false);
-  tires(f, 0.88, 0.45, 4); tires(f, 0.8, 0.55, 2);
-  for (const [u, v, c] of [[0.86, 0.22, 0x2a4a7a], [0.88, 0.32, 0x2a4a7a], [0.8, 0.3, 0x8a3a2a]] as V3[]) drum(f, u, v, c);
-  for (let i = 0; i < 4; i++) f.box(0.03, 0.05, 0.045, 0.6 + i * 0.035, 0, 0.5, OLIVE_D);
-  bench(f, 0.1, -0.14, 0, 0x8a8f96, STEEL);
-  generator(f, kit, -0.86, -0.06, PI / 2);
-  // projecteurs, notre drapeau, sacs de sable, arbres, herbes
-  lamp(f, 0.32, 0.72, 4, 0.34, PI); lamp(f, -0.9, 0.2, 4, 0.34, PI / 2);
-  mast(f, kit, -0.88, 0.88, 0.74, 0.22, 0.12);
-  bags(f, -0.7, 0.92, -0.25, 0.92, 2);
-  tree(f, 0.9, 0.88, 0.9); bush(f, 0.6, 0.9, 0.05); bush(f, -0.9, 0.62, 0.045);
-  path(f, -0.3, 0.95, -0.3, 0.28, 0.2, 0x8a8e92, 52, 0.11);
-  // seconde passe : la servante à outils rouge, le compresseur, l'extincteur, le moteur sur son chevalet
-  const sv = f.sub(-0.05, 0.36, 0.3); sv.box(0.1, 0.12, 0.06, 0, 0.012, 0, 0xc83a2a); for (let i = 0; i < 3; i++) sv.box(0.102, 0.004, 0.062, 0, 0.04 + i * 0.03, 0, 0x8a2a1e); for (const s of [-1, 1]) sv.lying(0.012, 0.01, 6, s * 0.04, 0.012, 0.02, 0x1e1e22, 'x');
-  const cp = f.sub(0.9, -0.12, PI / 2); cp.lying(0.035, 0.14, 8, 0, 0.04, 0, 0xd84a3a, 'x'); cp.box(0.06, 0.04, 0.05, 0, 0.075, 0, 0x3a3e42); for (const s of [-1, 1]) cp.box(0.012, 0.02, 0.06, s * 0.05, 0, 0, IRON);
-  f.cyl(0.014, 0.014, 0.07, 6, 0.08, 0, -0.24, REDX); f.box(0.01, 0.012, 0.02, 0.08, 0.07, -0.23, IRON);
-  f.box(0.04, 0.06, 0.04, 0.66, 0, -0.08, IRON);
-  tufts(f, 14, 351, 0.94, [[-0.9, -0.9, 0.9, -0.22], [-0.66, -0.06, 0.82, 0.68], [-0.45, 0.66, 0.0, 0.95], [0.7, 0.36, 0.95, 0.62]]);
-}
-
-/** Futuriste : la halle de fabrication, l'imprimante d'armes à l'anneau qui tourne, le bras robot, la forge à plasma, les drones */
-function forgeFuture(f: Fr, kit: FrontKit) {
-  const tech = 0xdfe8f0, W = 1.2, D = 0.56;
-  // la halle : socle sombre, caisson, voûte nervurée de néon, grande baie lumineuse, porte, liserés
-  const b = f.sub(-0.25, -0.58);
-  b.box(W + 0.06, 0.04, D + 0.06, 0, 0, 0, FDARK);
-  b.box(W, 0.22, D, 0, 0.04, 0, FWALL);
-  b.add(new THREE.CylinderGeometry(D / 2 + 0.02, D / 2 + 0.02, W, 12, 1, false, 0, PI).rotateZ(PI / 2).scale(1, 0.55, 1), 0, 0.26, 0, 0xf0f4f8);
-  for (let i = 0; i <= 6; i++) b.add(new THREE.TorusGeometry(D / 2 + 0.025, 0.006, 3, 12, PI).rotateY(PI / 2).scale(1, 0.55, 1), -W / 2 + (W * i) / 6, 0.26, 0, i % 2 ? FDARK : NEON, i % 2 ? false : 'neon');
-  b.box(0.46, 0.18, 0.008, -0.2, 0.04, D / 2 + 0.004, 0x1a2a3a); b.box(0.4, 0.04, 0.006, -0.2, 0.06, D / 2 + 0.009, 0xff8a3a, 'neon');
-  for (const s of [-1, 1]) b.box(0.012, 0.2, 0.02, -0.2 + s * 0.24, 0.04, D / 2 + 0.01, NEON, 'neon');
-  b.box(0.12, 0.17, 0.008, 0.3, 0.04, D / 2 + 0.004, FGLASS, 'neon'); b.box(0.2, 0.06, 0.008, 0.3, 0.22, D / 2 + 0.006, FDARK); b.box(0.05, 0.05, 0.004, 0.25, 0.225, D / 2 + 0.011, TEAM_EMBLEM); b.box(0.1, 0.01, 0.004, 0.34, 0.25, D / 2 + 0.011, NEON, 'neon');
-  b.box(W, 0.01, 0.01, 0, 0.255, D / 2 + 0.004, NEON, 'neon');
-  b.cyl(0.03, 0.04, 0.22, 8, 0.48, 0.36, -0.1, FDARK); b.cyl(0.032, 0.032, 0.01, 8, 0.48, 0.5, -0.1, 0xff8a3a, 'neon'); kit.smoke(...b.w(0.48, 0.6, -0.1), 0);
-  // l'imprimante d'armes : socle, plateau lumineux, quatre montants, anneau holographique qui tourne autour de la pièce
-  const pr = f.sub(-0.5, 0.18);
-  pr.box(0.26, 0.05, 0.22, 0, 0, 0, FDARK); pr.box(0.22, 0.008, 0.18, 0, 0.05, 0, NEON, 'neon');
-  for (const [a, c] of [[-0.12, -0.1], [0.12, -0.1], [-0.12, 0.1], [0.12, 0.1]]) pr.box(0.014, 0.26, 0.014, a, 0.05, c, FWALL);
-  pr.box(0.26, 0.016, 0.22, 0, 0.31, 0, FWALL); pr.box(0.04, 0.04, 0.04, 0, 0.27, 0, FDARK); pr.cone(0.012, 0.04, 6, 0, 0.23, 0, 0xff8a3a, 'neon');
-  pr.box(0.12, 0.02, 0.03, 0, 0.06, 0, 0x6a7684); pr.box(0.04, 0.03, 0.02, -0.03, 0.06, 0.02, 0x6a7684);
-  const ring = new Fr(kit.turn(pr.w(0, 0.13, 0), [0, 1, 0], 0.3), 0, 0, 0, 0);
-  ring.add(new THREE.TorusGeometry(0.09, 0.004, 3, 16).rotateX(PI / 2), 0, 0, 0, NEON, 'neon');
-  for (let i = 0; i < 3; i++) { const q = (i * 2 * PI) / 3; ring.box(0.01, 0.03, 0.01, Math.sin(q) * 0.09, -0.015, Math.cos(q) * 0.09, NEON, 'neon'); }
-  // le bras robot articulé : socle tournant, deux segments, pince, articulations lumineuses
-  const ar = f.sub(-0.12, 0.3, -0.6);
-  ar.cyl(0.05, 0.06, 0.04, 10, 0, 0, 0, FDARK); ar.cyl(0.03, 0.035, 0.05, 8, 0, 0.04, 0, 0xf2a03a);
-  ar.tilt(0.03, 0.2, 0.03, 0, 0.09, 0, 0xf2a03a, 0.5); ar.ball(0.022, 0, 0.26, 0.1, NEON, 'neon');
-  ar.tilt(0.024, 0.16, 0.024, 0, 0.26, 0.1, 0xf2a03a, 2.1); ar.ball(0.016, 0, 0.18, 0.24, NEON, 'neon');
-  for (const s of [-1, 1]) ar.box(0.008, 0.04, 0.012, s * 0.012, 0.13, 0.25, FDARK);
-  // la forge à plasma : socle, cage de quatre colonnes, anneaux, cœur orange qui luit
-  const pf = f.sub(0.45, 0.02);
-  pf.cyl(0.12, 0.14, 0.04, 10, 0, 0, 0, FDARK);
-  for (let i = 0; i < 4; i++) { const q = (i * PI) / 2 + PI / 4; pf.box(0.016, 0.3, 0.016, Math.sin(q) * 0.1, 0.04, Math.cos(q) * 0.1, FWALL); }
-  for (const y of [0.1, 0.26]) pf.add(new THREE.TorusGeometry(0.1, 0.006, 3, 12).rotateX(PI / 2), 0, y, 0, 0xff8a3a, 'neon');
-  pf.ball(0.05, 0, 0.18, 0, 0xffa04a, 'neon', 1); pf.cyl(0.11, 0.11, 0.012, 10, 0, 0.34, 0, FDARK);
-  folk(pf, kit, -0.18, 0.1, PI / 2 + 0.3, tech, 0x3a3a48);
-  // les drones de réparation sur leur rack, caisses à liseré, le traîneau flottant chargé, robot, technicien
-  const dr = f.sub(0.84, -0.2, -PI / 2);
-  dr.box(0.36, 0.012, 0.08, 0, 0.0, 0, FDARK); dr.box(0.36, 0.012, 0.08, 0, 0.12, 0, FDARK); for (const s of [-1, 1]) dr.box(0.012, 0.24, 0.08, s * 0.18, 0, 0, FDARK);
-  for (let i = 0; i < 3; i++) for (const y of [0.012, 0.132]) { dr.cyl(0.03, 0.026, 0.02, 8, -0.11 + i * 0.11, y, 0, FWALL); dr.box(0.07, 0.004, 0.008, -0.11 + i * 0.11, y + 0.02, 0, FDARK); dr.box(0.01, 0.006, 0.006, -0.11 + i * 0.11, y + 0.02, 0.026, NEON_G, 'neon'); }
-  for (const [u, v, r, y] of [[0.62, 0.48, 0.2, 0], [0.72, 0.46, -0.1, 0], [0.66, 0.47, 0.05, 0.08]]) { const c = f.sub(u, v, r, y); c.box(0.09, 0.08, 0.09, 0, 0, 0, FWALL); c.box(0.092, 0.008, 0.092, 0, 0.04, 0, NEON, 'neon'); c.box(0.03, 0.03, 0.004, 0, 0.022, 0.046, TEAM_EMBLEM); }
-  const sl = f.sub(0.18, 0.62, 0.4);
-  sl.box(0.14, 0.03, 0.24, 0, 0.05, 0, FDARK); sl.box(0.144, 0.006, 0.244, 0, 0.065, 0, NEON, 'neon');
-  for (const s of [-1, 1]) for (const v of [-0.08, 0.08]) sl.cyl(0.02, 0.02, 0.004, 8, s * 0.05, 0.044, v, NEON, 'neon');
-  ammoStack(sl.sub(0, 0, 0, 0.07), 0, -0.05, 0, 1, 1, FDARK); ammoStack(sl.sub(0, 0, 0, 0.07), 0, 0.05, 0, 1, 1, FDARK);
-  robot(f, 0.0, -0.05, 0.3); folk(f, kit, -0.3, 0.55, 0.5, tech, 0x3a3a48);
-  trooper(f, 0.38, 0.84, PI + 0.4, FWALL, team(TEAM_A, 0.9), { legs: 0x9aa8b8, rifle: true });
-  // lampadaires, notre drapeau, jardinières, arbres, herbes
-  lamp(f, -0.82, 0.62, 5, 0.34); lamp(f, 0.88, 0.4, 5, 0.34);
-  mast(f, kit, -0.88, 0.88, 0.74, 0.22, 0.12, FWALL, NEON);
-  for (const u of [-0.82, -0.55]) { f.box(0.14, 0.04, 0.08, u, 0, 0.88, FDARK); for (const k of [-0.035, 0.035]) f.sphere(0.03, u + k, 0.07, 0.88, 0x5ac88a, 0, 0.9); }
-  tree(f, 0.9, 0.9, 0.85, 0x5ab87a); bush(f, 0.9, -0.9, 0.05, 0x5ac88a);
-  path(f, -0.45, 0.95, -0.45, 0.32, 0.16, 0xc8d4dc, 53, 0.1);
-  // seconde passe : l'exosquelette sur son portique, le drone de réparation qui tourne autour de l'imprimante, l'écran de suivi, le tapis
-  const ex = f.sub(-0.82, 0.12, PI / 2);
-  for (const s of [-1, 1]) ex.box(0.014, 0.32, 0.014, s * 0.09, 0, -0.04, FDARK); ex.box(0.2, 0.014, 0.03, 0, 0.32, -0.04, FDARK);
-  for (const s of [-1, 1]) { ex.box(0.026, 0.1, 0.03, s * 0.025, 0.01, 0, FWALL); ex.box(0.03, 0.02, 0.04, s * 0.025, 0, 0.006, FDARK); ex.box(0.022, 0.09, 0.026, s * 0.07, 0.13, 0, FWALL); ex.ball(0.012, s * 0.07, 0.22, 0, NEON, 'neon'); }
-  ex.box(0.1, 0.11, 0.06, 0, 0.11, 0, FWALL); ex.box(0.06, 0.04, 0.004, 0, 0.16, 0.031, TEAM_EMBLEM); ex.box(0.05, 0.05, 0.05, 0, 0.23, 0, FWALL); ex.box(0.04, 0.012, 0.004, 0, 0.25, 0.026, NEON, 'neon');
-  const rd = new Fr(kit.turn(pr.w(0, 0.4, 0), [0, 1, 0], 0.25), 0, 0, 0, 0);
-  rd.cyl(0.026, 0.02, 0.016, 8, 0.2, 0, 0, FWALL); rd.add(new THREE.TorusGeometry(0.03, 0.003, 3, 8).rotateX(PI / 2), 0.2, 0.008, 0, 0xff8a3a, 'neon'); rd.box(0.004, 0.03, 0.004, 0.2, -0.03, 0, FDARK);
-  holo(f, 0.18, 0.18, -0.3, 0.14);
-  const cv = f.sub(0.2, -0.16, 0.0); cv.box(0.1, 0.05, 0.3, 0, 0, 0, FDARK); cv.box(0.09, 0.006, 0.3, 0, 0.05, 0, 0x3a4652); for (let i = 0; i < 4; i++) cv.box(0.092, 0.004, 0.01, 0, 0.056, -0.12 + i * 0.08, NEON, 'neon'); cv.box(0.05, 0.04, 0.05, 0, 0.056, 0.06, FWALL);
-  tufts(f, 12, 361, 0.94, [[-0.9, -0.92, 0.95, -0.2], [-0.68, 0.0, 0.62, 0.42], [0.0, 0.4, 0.82, 0.8], [-0.6, 0.3, -0.3, 0.95], [0.7, -0.45, 0.95, 0.1]], false);
-}
-
-/** La forge du front (2 × 2), de l'âge industriel (3) au futuriste (5) */
-export function frontForge(p: Parts, age: number, kit: FrontKit) {
-  const f = new Fr(p, 0, 0);
-  if (age <= 3) forgeIndustrial(f, kit);
-  else if (age === 4) forgeModern(f, kit);
-  else forgeFuture(f, kit);
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */

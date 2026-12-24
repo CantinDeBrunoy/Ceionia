@@ -65,7 +65,7 @@ function helmet(g: Lean, y: number, k = 1, c = STEEL) {
   g.cup(0.024 * k, 0.027 * k, 0.05 * k, 8, 0, y, 0, c); g.box(0.04 * k, 0.007 * k, 0.012 * k, 0, y + 0.03 * k, 0.019 * k, DARK); g.box(0.007 * k, 0.046 * k, 0.012 * k, 0, y + 0.002, 0.021 * k, GOLD);
 }
 /** Celui qui tire sur la corde, arc-bouté : tourné vers -x si `s` vaut 1, vers +x sinon */
-function hauler(K: ModelKit, f: Lean, x: number, z: number, s: 1 | -1, body: number, phase: number, o: FolkO = {}) {
+export function hauler(K: ModelKit, f: Lean, x: number, z: number, s: 1 | -1, body: number, phase: number, o: FolkO = {}) {
   const draw = (q: Parts) => tilted(new Lean(q, f.x0, f.z0, f.ry, f.k, f.base), x, 0, z, 0, -s * 0.42, (g) => folk(still(K), g, 0, 0, (-s * PI) / 2, body, { L: [-0.012, 0.12, 0.068], R: [0.012, 0.135, 0.06], step: 0.03, legs: 0x5a4a3a, ...o }));
   if (K.fan) K.fan(draw, f.w(x, 0, z), [Math.sin(f.ry), 0, Math.cos(f.ry)], 0.07, 0.55, phase); else draw(f.p);
 }
@@ -141,7 +141,7 @@ function far2(q: Parts, v: number) {
 
 const SICK = 0x9cc46a, STEW = 0x9ad83c;
 /** Soldat d'infanterie : capote à nos couleurs, képi */
-const poilu = (K: ModelKit, f: Lean, x: number, z: number, ry: number, o: FolkO & { body?: number } = {}) => folk(K, f, x, z, ry, o.body ?? TEAM_A, { legs: 0xd8d0bc, hat: 'cap', hatColor: 0x2a2e40, ...o });
+export const poilu = (K: ModelKit, f: Lean, x: number, z: number, ry: number, o: FolkO & { body?: number } = {}) => folk(K, f, x, z, ry, o.body ?? TEAM_A, { legs: 0xd8d0bc, hat: 'cap', hatColor: 0x2a2e40, ...o });
 /** Celui qui se tient le ventre et danse d'un pied sur l'autre */
 function cramp(K: ModelKit, f: Lean, x: number, z: number, ry: number, phase: number) {
   const draw = (q: Parts) => poilu(still(K), f.on(q, [0, 0, 0]), x, z, ry, { skin: SICK, L: [-0.012, 0.09, 0.032], R: [0.012, 0.1, 0.032], step: 0.012 }); if (K.fan) K.fan(draw, f.w(x, 0, z), [Math.sin(ry), 0, Math.cos(ry)], 0.1, 1.5, phase, 0.014); else draw(f.p);
@@ -303,7 +303,7 @@ function foam(f: Lean, x: number, y: number, z: number, w: number, d: number, n:
 /** Soldat crotté, des pieds à la tête */
 const muddy = (K: ModelKit, f: Lean, x: number, z: number, ry: number, o: FolkO & { body?: number; beret?: boolean } = {}) => { const g = trooper(K, f, x, z, ry, { body: MUD, legs: dk(MUD, 0.8), hair: dk(MUD, 0.7), beret: false, ...o }), y = (o.y ?? 0) + 0.07; g.box(0.03, 0.02, 0.006, -0.01, y + 0.045, 0.018, dk(MUD, 0.7)); g.box(0.035, 0.012, 0.035, 0, y + 0.098, 0.002, dk(MUD, 0.75)); return g; };
 /** Robot infirmier : la cloche blanche, son anneau de lumière, le visage rond, la coiffe à la croix ; rend son repère */
-function droid(f: Lean, x: number, z: number, ry: number, T: (typeof TOWN5)[0], y: number): Lean {
+export function droid(f: Lean, x: number, z: number, ry: number, T: (typeof TOWN5)[0], y: number): Lean {
   const g = up(f, y).sub(x, z, ry); g.cup(0.045, 0.058, 0.1, 8, 0, 0.014, 0, T.hull); g.wall(0.059, 0.059, 0.012, 8, 0, 0.022, 0, T.neon, 'neon'); g.ball(0.052, 0, 0.155, 0, T.hull, false, 1, 0.85, 1, 1); g.add(new THREE.CircleGeometry(0.036, 10).scale(1.15, 0.8, 1), 0, 0.152, 0.05, DARK);
   for (const s of [-1, 1]) g.box(0.01, 0.018, 0.004, s * 0.015, 0.144, 0.052, T.neon, 'neon'); g.box(0.044, 0.022, 0.03, 0, 0.192, 0, WHITE); g.plate(0.02, 0.006, 0.003, 0, 0.2, 0.015, RED); g.plate(0.006, 0.018, 0.003, 0, 0.194, 0.015, RED); return g;
 }
