@@ -4,6 +4,7 @@ import { getModel, setModelAlly } from '../src/render/models';
 import { Parts } from '../src/render/parts';
 import { KINDS, KIND_ORDER, type KindId } from '../src/build/catalog';
 import { setTale } from '../src/sim/tale';
+import { houseScene } from '../src/render/buildings';
 
 /**
  * Les bâtiments refaits façon maquette (chantier du 20 déc. 2026) : plus riches que le plafond d'une case (3 000 triangles),
@@ -61,7 +62,7 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   // lot 10 : la Préhistoire restante
   ['workshop', [0], 2], ['lumber', [0], 1], ['quarry', [0], 1], ['apiary', [0], 1], ['pier', [0], 1, 6500, 0.35],
   // lot 11 : les maisons (de une à trois cents dans un village : plafond bas, version de loin très légère)
-  ['house', [2], 1, 3200],
+  ['house', [0, 1, 2, 3, 4, 5], 1, 3200], ['garrisonHouse', [4, 5], 1, 3200],
   // ports
   ['harbor', [1, 2, 3, 4, 5], 3, 9500, 1.4], ['pier', [1, 2, 3, 4, 5], 1, 6500, 0.35]];
 
@@ -108,18 +109,46 @@ describe('bâtiments façon maquette', () => {
       });
     });
 
-  it('les maisons à colombages accolées se rejoignent, de près comme de loin, et restent légères dans tous leurs voisinages', () => {
-    const reach = (g: THREE.BufferGeometry, side: number) => { const a = g.attributes.position; let m = -9; for (let i = 0; i < a.count; i++) if (a.getY(i) > 0.55) m = Math.max(m, side * a.getX(i)); return m; };
-    const top = (g: THREE.BufferGeometry, side: number) => { const a = g.attributes.position; let m = 0; for (let i = 0; i < a.count; i++) if (Math.abs(a.getX(i) - side * 0.5) < 1e-3) m = Math.max(m, a.getY(i)); return m; };
-    for (let v = 0; v < 6; v++) for (let row = 0; row < 4; row++) for (const L of [false, true]) for (const R of [false, true]) for (const F of [false, true]) {
-      const m = getModel('house', 2, { v, L, R, F, row }), id = `variante ${v}, bloc ${row}, ${+L}${+R}${+F}`;
+  /** Les maisons façon maquette : par âge, la hauteur au-dessus de laquelle il n'y a que le toit, et celle du toit au bord de la case */
+  // (la hauteur des toits au bord de la case, là où deux maisons se touchent ; 0 : la hutte ne touche pas ses voisines ; la tour futuriste se tient par sa passerelle, à la même hauteur aux quatre rangs)
+  const HOUSES: [age: number, above: number, top: (v: number) => number][] = [[0, 0.55, () => 0], [1, 0.4, (v) => [0.48, 0.64, 0.51][v % 3]], [2, 0.55, () => 1], [3, 0.55, (v) => (v % 3 === 1 ? 0.72 : 0.77)], [4, 0.45, (v) => [0.65, 0.67, 1.03][v % 3]], [5, 0.5, () => 1.14]];
+  for (const [age, above, tall] of HOUSES)
+    it(`les maisons de l’âge ${age} se rejoignent, de près comme de loin, et restent légères dans tous leurs voisinages, avec et sans scène`, () => {
+      const reach = (g: THREE.BufferGeometry, side: number) => { const a = g.attributes.position; let m = -9; for (let i = 0; i < a.count; i++) if (a.getY(i) > above) m = Math.max(m, side * a.getX(i)); return m; };
+      const top = (g: THREE.BufferGeometry, side: number) => { const a = g.attributes.position; let m = 0; for (let i = 0; i < a.count; i++) if (Math.abs(a.getX(i) - side * 0.5) < 1e-3) m = Math.max(m, a.getY(i)); return m; };
+      for (const scene of [false, true]) for (let v = 0; v < 6; v++) for (let row = 0; row < (age === 2 ? 4 : 1); row++) for (let tier = 0; tier < (age === 5 ? 4 : 1); tier++) for (const L of [false, true]) for (const R of [false, true]) for (const F of [false, true]) {
+        const m = getModel('house', age, { v, L, R, F, row, tier, scene }), height = tall(v), id = `variante ${v}, bloc ${row}, rang ${tier}, ${+L}${+R}${+F}${scene ? ', scène' : ''}`;
+        expect(tris(m.body) + tris(m.glow), id).toBeLessThan(3200);
+        expect(tris(m.far!.body) + tris(m.far!.glow), `${id}, de loin`).toBeLessThanOrEqual(250);
+        expect(m.sways ?? [], id).toHaveLength(0); expect(m.crowd ?? null, id).toBeNull(); expect(m.smoke.length / 4, id).toBeLessThanOrEqual(1);
+        for (const g of [m.body, m.far!.body]) for (const [side, joined] of [[-1, L], [1, R]] as [number, boolean][]) {
+          // accolée : le toit va jusqu'au bord de la case, à la même hauteur chez les deux ; libre : il s'arrête avant
+          if (joined && height) { expect(reach(g, side), id).toBeGreaterThan(0.499); expect(top(g, side), id).toBeCloseTo(height, 1); } else expect(reach(g, side), id).toBeLessThan(0.48);
+        }
+      }
+    });
+
+  it('les maisons de la garnison restent légères et immobiles, à nos couleurs, dans leurs douze variantes, avec et sans scène', () => {
+    for (const age of [4, 5]) for (const scene of [false, true]) for (let v = 0; v < 12; v++) {
+      const m = getModel('garrisonHouse', age, { v, L: false, R: false, F: false, scene }), id = `âge ${age}, variante ${v}${scene ? ', scène' : ''}`;
       expect(tris(m.body) + tris(m.glow), id).toBeLessThan(3200);
       expect(tris(m.far!.body) + tris(m.far!.glow), `${id}, de loin`).toBeLessThanOrEqual(250);
       expect(m.sways ?? [], id).toHaveLength(0); expect(m.crowd ?? null, id).toBeNull(); expect(m.smoke.length / 4, id).toBeLessThanOrEqual(1);
-      for (const g of [m.body, m.far!.body]) for (const [side, joined] of [[-1, L], [1, R]] as [number, boolean][]) {
-        // accolée : le toit va jusqu'au bord de la case, à la même hauteur chez les deux ; libre : il s'arrête avant
-        if (joined) { expect(reach(g, side), id).toBeGreaterThan(0.499); expect(top(g, side), id).toBeCloseTo(1, 1); } else expect(reach(g, side), id).toBeLessThan(0.48);
+      for (const g of [m.body, m.far!.body]) {
+        const p = g.attributes.position, c = g.attributes.color; let blason = false;
+        for (let i = 0; i < p.count; i++) { expect(Math.max(Math.abs(p.getX(i)), Math.abs(p.getZ(i))), id).toBeLessThan(0.51); if (c.getZ(i) < -0.45) blason = true; }
+        expect(blason, id).toBe(true);
       }
     }
+    const o = { v: 1, L: false, R: false, F: false }; expect(getModel('garrisonHouse', 4, { ...o, scene: true })).not.toBe(getModel('garrisonHouse', 4, o));
+  });
+
+  it('une maison sur dix environ porte une petite scène, rarement deux voisines, et la clé du modèle les distingue', () => {
+    let n = 0, pairs = 0; const N = 200;
+    for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) if (houseScene(x, z)) { n++; if (houseScene(x + 1, z)) pairs++; }
+    expect(n / (N * N)).toBeGreaterThan(0.08); expect(n / (N * N)).toBeLessThan(0.12); expect(pairs / (N * N)).toBeLessThan(0.02);
+    const o = { v: 1, L: false, R: false, F: true, row: 0 };
+    expect(getModel('house', 2, { ...o, scene: true })).not.toBe(getModel('house', 2, o));
+    expect(getModel('house', 2, { ...o, scene: false })).toBe(getModel('house', 2, o));
   });
 });

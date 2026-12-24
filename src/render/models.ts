@@ -109,7 +109,7 @@ import { racetrack } from './racetrack';
 import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
 import { rod, shipHull } from './models/orientShips';
-import { garrisonHouse, type FrontKit } from './models/frontline';
+import { garrisonHouseModel } from './garrisonhouse';
 import { setConcessionSepti, type ConcessionKit } from './models/concession';
 import type { People } from '../world/archipelago';
 import { currentCiv, civDone, setCiv } from '../civ';
@@ -118,7 +118,13 @@ import { civRecolor, mahinaModel, type MahinaKit } from './models/civ-polynesien
 import { mahinaMaquette } from './models/mahina/maquette';
 import { civFreighter } from './models/civShips';
 // façon maquette, lot 11 : les maisons
+import { antiqueHouse } from './antiquehouse';
+import { brickHouse } from './brickhouse';
+import { modernHouse } from './modernhouse';
+import { futureHouse } from './futurehouse';
 import { timberHouse } from './timberhouse';
+import { heave, hutFar, hutPorch, hutScene, tipiDoor } from './hut';
+import { mirror } from './housekit';
 
 /**
  * Bâtiments importés (CC0), par sorte puis par âge : leurs variantes ; null ou absent, le modèle procédural. Il n'en reste
@@ -206,8 +212,6 @@ export const C = {
   green: 0x9ccf92, darkgreen: 0x7fb87f, door: 0x7a5a48, win: 0x9db4c6, brick: 0xd98f80, darkbrick: 0xb4685c,
   glass: 0xbfe0ee, roofdark: 0x6f7c96, metal: 0x9aa3ad, flame: 0xffb15c, water: 0x8fd0e0, hide: 0xd9b99b,
 };
-const WALLS = [C.cream, C.pink, C.mint, C.sky, C.butter, C.lav];
-const ROOFS = [C.terracotta, C.teal, C.red, C.slate, C.brown, C.thatch];
 
 export interface ModelOpts {
   v: number; L: boolean; R: boolean; F: boolean;
@@ -217,6 +221,8 @@ export interface ModelOpts {
   row?: number;
   /** tours de l'âge futuriste : rang dans la ligne d'horizon, de 0 (immeuble bas) à 3 (gratte-ciel) */
   tier?: number;
+  /** maisons : celle-ci porte une petite scène (une sur dix environ, tirée par la case dans buildings.ts) ; absent : une maison simple */
+  scene?: boolean;
   /** remparts : les côtés reliés à un autre pan (WALL_N, E, S, W de hellBase.ts), pour se raccorder aux voisins */
   mask?: number;
   /** sans ses personnages du milieu, le temps d'un spectacle qui a les siens (les combattants de l'arène, voir shows.ts) */
@@ -675,192 +681,6 @@ function log(p: Parts, len: number, r: number, x: number, y: number, z: number, 
 }
 
 /**
- * Maison de l'époque moderne, façade vers +z, de x0 à x1 (accolée à ses voisines L, R) : maison cube à l'étage bardé de bois
- * en porte-à-faux, grandes baies, panneaux solaires ; pavillon enduit au toit d'ardoise, bow-window et garage ; petit
- * immeuble à balcons vitrés, boutique et son store en rez-de-chaussée, toit-terrasse planté
- */
-function modernHouse(p: Parts, o: ModelOpts, x0: number, x1: number, cx: number, d: number, zc: number) {
-  const kind = o.v % 3, w = x1 - x0, zf = zc + d / 2;
-  const render = [0xf4f0e8, 0xe8e0d4, 0xdfe6ea, 0xf0e2d0][o.v % 4], accent = [0xb07a4e, 0x3c4a54, 0xc8643a, 0x6a8a6a][(o.v >> 1) % 4];
-  const frame = 0x3a4048, glass = 0x9fc4dc;
-  p.box(w + 0.02, 0.03, d + 0.08, cx, 0, zc, 0xb8b4ac);
-  if (kind === 0) {
-    // rez-de-chaussée enduit sur un socle sombre, étage bardé de bois qui avance sur la rue
-    p.box(w, 0.3, d, cx, 0.03, zc, render);
-    p.box(w + 0.006, 0.03, d + 0.006, cx, 0.03, zc, 0x6a6e72);
-    const ux = cx + (o.v % 2 ? 0.03 : -0.03), uw = w * 0.9, uz = zc + 0.02, ud = d + 0.04;
-    p.box(uw, 0.28, ud, ux, 0.33, uz, accent);
-    // le bardage : lames verticales sur la façade et les pignons libres, joint creux sous l'étage, sous-face éclairée
-    for (let x = ux - uw / 2 + 0.03; x < ux + uw / 2 - 0.01; x += 0.04) p.box(0.006, 0.28, 0.004, x, 0.33, uz + ud / 2 + 0.001, dark(accent, 0.82));
-    for (const s of [-1, 1]) if (s < 0 ? !o.L : !o.R) for (let z = uz - ud / 2 + 0.03; z < uz + ud / 2 - 0.01; z += 0.04) p.box(0.004, 0.28, 0.006, ux + s * (uw / 2 + 0.001), 0.33, z, dark(accent, 0.82));
-    p.box(uw + 0.004, 0.012, ud + 0.004, ux, 0.322, uz, 0x3a3e44);
-    for (const x of [ux - uw * 0.3, ux + uw * 0.05]) p.box(0.03, 0.004, 0.03, x, 0.318, zf + 0.025, 0xfff1c9, 0, true);
-    // la grande baie : cadre sombre, vitrage en trois, imposte, appui de pierre
-    const bx = cx - w * 0.16, bw = w * 0.44;
-    p.box(bw + 0.02, 0.21, 0.012, bx, 0.065, zf + 0.004, frame); p.box(bw, 0.18, 0.014, bx, 0.08, zf + 0.005, glass, 0, true);
-    for (const k of [-1, 1]) p.box(0.006, 0.18, 0.016, bx + k * bw / 6, 0.08, zf + 0.006, frame);
-    p.box(bw, 0.006, 0.016, bx, 0.22, zf + 0.006, frame);
-    p.box(bw + 0.04, 0.012, 0.03, bx, 0.06, zf + 0.012, 0xd8d4cc);
-    // la porte : bâti, vantail de bois à jour vitré, poignée barre, deux marches, auvent de béton à deux spots, numéro
-    const dx = cx + w * 0.3;
-    p.box(0.1, 0.21, 0.012, dx, 0.03, zf + 0.004, frame);
-    p.box(0.08, 0.19, 0.014, dx, 0.035, zf + 0.005, 0x8a5a3a);
-    p.box(0.018, 0.16, 0.016, dx - 0.025, 0.05, zf + 0.006, glass, 0, true);
-    p.box(0.004, 0.07, 0.006, dx + 0.025, 0.09, zf + 0.014, 0xc4cad2);
-    for (let k = 0; k < 2; k++) p.box(0.14 - k * 0.03, 0.012, 0.05 - k * 0.02, dx, 0.03 + k * 0.012 - 0.012, zf + 0.025 - k * 0.01, 0xc8c4bc);
-    p.box(0.15, 0.014, 0.08, dx, 0.25, zf + 0.04, 0xd8d4cc); p.box(0.15, 0.004, 0.08, dx, 0.264, zf + 0.04, frame);
-    for (const k of [-1, 1]) p.box(0.012, 0.004, 0.012, dx + k * 0.04, 0.248, zf + 0.06, 0xfff1c9, 0, true);
-    p.box(0.03, 0.02, 0.004, dx + 0.07, 0.18, zf + 0.008, 0x2a2e34); p.box(0.018, 0.01, 0.004, dx + 0.07, 0.185, zf + 0.01, C.white);
-    for (const s of [-1, 1]) { p.box(0.08, 0.04, 0.04, cx + s * w * 0.18 + 0.05, 0.03, zf + 0.04, 0x6a6a6e); p.sphere(0.03, cx + s * w * 0.18 + 0.05, 0.08, zf + 0.04, 0x6fa85a, 0, 0.8); }
-    // le bandeau vitré de l'étage : montants, appui, garde-corps de verre
-    p.box(uw * 0.7, 0.12, 0.012, ux, 0.41, uz + ud / 2 + 0.004, frame); p.box(uw * 0.68, 0.1, 0.014, ux, 0.42, uz + ud / 2 + 0.005, glass, 0, true);
-    for (let k = 1; k < 4; k++) p.box(0.006, 0.1, 0.016, ux - uw * 0.34 + k * uw * 0.17, 0.42, uz + ud / 2 + 0.006, frame);
-    p.box(uw * 0.72, 0.01, 0.03, ux, 0.405, uz + ud / 2 + 0.014, 0xd8dce2);
-    p.box(uw * 0.66, 0.05, 0.004, ux, 0.415, uz + ud / 2 + 0.03, 0xbfe0ee); p.box(uw * 0.66, 0.006, 0.008, ux, 0.465, uz + ud / 2 + 0.03, 0x8a8f96);
-    // pignons libres : une fenêtre en bas, une en haut
-    for (const s of [-1, 1]) if (s < 0 ? !o.L : !o.R) {
-      const ry = s * Math.PI / 2;
-      wallWindows(p, cx + s * (w / 2 + 0.004), zc + 0.06, 0.1, 0.1, ry, 1, 0.07, 0.11, frame);
-      wallWindows(p, ux + s * (uw / 2 + 0.006), uz - 0.04, 0.1, 0.4, ry, 1, 0.09, 0.1, frame);
-    }
-    // acrotère et sa couvertine, panneaux solaires sur leurs cadres, lanterneau, ventilations
-    p.box(uw + 0.02, 0.03, ud + 0.02, ux, 0.61, uz, dark(render, 0.9));
-    // (le toit : gravier gris ou toiture végétale, ceint de la couvertine)
-    p.box(uw - 0.01, 0.004, ud - 0.01, ux, 0.64, uz, o.v % 2 ? 0x8aa86a : 0x9a9a94);
-    if (o.v % 2) for (let k = 0; k < 5; k++) p.box(0.05, 0.006, 0.05, ux - uw * 0.38 + hash2(o.v, k, 7) * uw * 0.76, 0.642, uz + 0.1 + hash2(k, o.v, 9) * 0.1, [0xa8b86a, 0x6f9a5a, 0xc8b86a][k % 3], k);
-    for (const s of [-1, 1]) { p.box(uw + 0.03, 0.02, 0.016, ux, 0.64, uz + s * (ud / 2 + 0.007), 0xc8c8c4); p.box(0.016, 0.02, ud + 0.03, ux + s * (uw / 2 + 0.007), 0.64, uz, 0xc8c8c4); }
-    for (let k = 0; k < 3; k++) {
-      const x = ux - uw * 0.3 + k * uw * 0.3;
-      p.add(new THREE.BoxGeometry(uw * 0.26, 0.008, 0.16), x, 0.66, zc - 0.06, 0x2a3a6a, 0, false, 0, -0.35);
-      for (let j = 0; j < 3; j++) p.add(new THREE.BoxGeometry(0.003, 0.009, 0.16), x - uw * 0.09 + j * uw * 0.09, 0.661, zc - 0.06, 0x8a9ab8, 0, false, 0, -0.35);
-      p.box(0.006, 0.05, 0.006, x, 0.636, zc - 0.11, 0x8a8f96);
-    }
-    p.box(0.1, 0.03, 0.08, ux + uw * 0.22, 0.636, uz + 0.14, 0xd8dce2); p.box(0.09, 0.006, 0.07, ux + uw * 0.22, 0.666, uz + 0.14, glass, 0, true);
-    for (const x of [ux - uw * 0.36, ux - uw * 0.28]) { p.cyl(0.008, 0.008, 0.05, 5, x, 0.636, uz + 0.16, 0x8a8f96); p.cyl(0.012, 0.012, 0.006, 5, x, 0.686, uz + 0.16, 0x5d6168); }
-    p.box(0.08, 0.06, 0.06, x0 + 0.08, 0.03, zc - d / 2 + 0.04, 0xd8dce2); p.box(0.05, 0.05, 0.004, x0 + 0.08, 0.035, zc - d / 2 + 0.071, 0x8a8f96);
-  } else if (kind === 1) {
-    // pavillon enduit, toit d'ardoise sombre, bow-window, porte vitrée, garage à porte sectionnelle
-    const h = 0.4;
-    p.box(w, h - 0.03, d, cx, 0.03, zc, render);
-    roof(p, cx, h, zc, { w, d, h: 0.24, color: 0x4f5966, wall: render, courses: true });
-    p.box(w * 0.34, 0.2, 0.08, cx - w * 0.2, 0.06, zf + 0.04, render); p.box(w * 0.32, 0.16, 0.084, cx - w * 0.2, 0.08, zf + 0.04, glass, 0, true);
-    for (const s of [-1, 0, 1]) p.box(0.006, 0.16, 0.086, cx - w * 0.2 + s * w * 0.1, 0.08, zf + 0.04, C.white);
-    p.box(w * 0.36, 0.012, 0.1, cx - w * 0.2, 0.26, zf + 0.045, 0x4f5966);
-    if (w > 0.6) { p.box(0.22, 0.17, 0.012, cx + w * 0.26, 0.03, zf + 0.004, 0xe8e4dc); for (let k = 0; k < 5; k++) p.box(0.22, 0.004, 0.014, cx + w * 0.26, 0.05 + k * 0.032, zf + 0.005, 0xc4c0b8); }
-    else { p.box(0.09, 0.2, 0.012, cx + w * 0.22, 0.03, zf + 0.004, 0x5a3e2c); p.box(0.05, 0.1, 0.014, cx + w * 0.22, 0.12, zf + 0.005, glass, 0, true); }
-    windows(p, [cx - w * 0.2, cx + w * 0.22], 0.31, zf + 0.004, 0.08, 0.08, C.white);
-    p.cyl(0.014, 0.014, 0.12, 6, cx + w * 0.3, h + 0.1, zc - 0.08, 0x8a8f96); p.cyl(0.02, 0.02, 0.01, 6, cx + w * 0.3, h + 0.22, zc - 0.08, 0x5d6168);
-  } else {
-    // petit immeuble : boutique au rez-de-chaussée (vitrine, store rayé, enseigne), deux étages à balcons vitrés, toit-terrasse
-    const tall = !o.L && !o.R, ww = tall ? Math.min(w, 0.66) : w, H = 1.0, shop = of3(o.v, [0xd84a3e, 0x3c7fd8, 0x4fa860, 0xf2c23a]);
-    p.box(ww, 0.27, d, cx, 0.03, zc, 0x5d6168);
-    p.box(ww * 0.8, 0.17, 0.012, cx, 0.06, zf + 0.004, glass, 0, true); p.box(0.006, 0.17, 0.014, cx + ww * 0.15, 0.06, zf + 0.005, 0x3a4048);
-    for (let k = 0; k < 6; k++) p.add(new THREE.BoxGeometry(ww * 0.84 / 6, 0.008, 0.09), cx - ww * 0.42 + (k + 0.5) * (ww * 0.84 / 6), 0.25, zf + 0.045, k % 2 ? C.white : shop, 0, false, 0, 0.35);
-    p.box(ww * 0.5, 0.04, 0.012, cx, 0.27, zf + 0.004, shop); for (let k = 0; k < 6; k++) p.box(0.02, 0.02, 0.004, cx - ww * 0.18 + k * ww * 0.07, 0.28, zf + 0.012, C.white);
-    p.box(ww, H - 0.3, d, cx, 0.3, zc, render);
-    for (let f = 0; f < 2; f++) {
-      const y = 0.36 + f * 0.33;
-      for (const s of [-1, 1]) {
-        const x = cx + s * ww * 0.24;
-        p.box(ww * 0.34, 0.2, 0.012, x, y, zf + 0.004, frame); p.box(ww * 0.3, 0.18, 0.014, x, y + 0.01, zf + 0.005, glass, 0, true);
-        p.box(ww * 0.4, 0.014, 0.08, x, y - 0.014, zf + 0.04, 0xd8dce2);
-        p.box(ww * 0.4, 0.07, 0.004, x, y, zf + 0.079, 0xbfe0ee); p.box(ww * 0.4, 0.006, 0.006, x, y + 0.07, zf + 0.079, 0x8a8f96);
-      }
-      p.box(0.05, 0.3, 0.006, cx, y - 0.03, zf + 0.003, accent);
-    }
-    p.box(ww + 0.02, 0.03, d + 0.02, cx, H, zc, dark(render, 0.88));
-    p.box(ww * 0.5, 0.04, d * 0.5, cx - ww * 0.15, H + 0.03, zc - 0.05, 0x7fb87f); p.sphere(0.05, cx - ww * 0.25, H + 0.09, zc - 0.05, 0x6fa85a, 0, 0.9);
-    p.cyl(0.05, 0.05, 0.09, 8, cx + ww * 0.25, H + 0.03, zc - 0.1, 0x8a8f96); p.cone(0.055, 0.03, 8, cx + ww * 0.25, H + 0.12, zc - 0.1, 0x5d6168);
-    p.cyl(0.004, 0.004, 0.2, 4, cx + ww * 0.35, H + 0.03, zc + 0.12, 0x8a8f96);
-    // la boutique : piliers sombres, porte vitrée, enseigne en drapeau, deux bacs de buis
-    for (const s of [-1, 1]) p.box(0.03, 0.27, 0.02, cx + s * (ww / 2 - 0.015), 0.03, zf + 0.006, 0x3a4048);
-    p.box(0.07, 0.19, 0.016, cx + ww * 0.3, 0.03, zf + 0.008, 0x3a4048); p.box(0.05, 0.17, 0.018, cx + ww * 0.3, 0.04, zf + 0.009, glass, 0, true);
-    p.box(0.004, 0.06, 0.006, cx + ww * 0.3 - 0.018, 0.1, zf + 0.019, 0xc4cad2);
-    p.box(0.006, 0.006, 0.05, cx - ww / 2 + 0.03, 0.24, zf + 0.03, 0x3a4048); p.box(0.008, 0.05, 0.05, cx - ww / 2 + 0.03, 0.18, zf + 0.06, shop); p.box(0.01, 0.03, 0.03, cx - ww / 2 + 0.03, 0.19, zf + 0.06, C.white);
-    for (const s of [-1, 1]) { p.box(0.05, 0.04, 0.05, cx + s * ww * 0.36, 0.03, zf + 0.07, 0x6a6a6e); p.sphere(0.03, cx + s * ww * 0.36, 0.09, zf + 0.07, 0x5a8a4e, 0, 0.9); }
-    // les étages : bandeau entre chaque, meneau au milieu des baies, jardinière fleurie sur les balcons, climatiseur
-    for (let f = 0; f < 3; f++) p.box(ww + 0.008, 0.016, d + 0.008, cx, 0.3 + f * 0.33, zc, dark(render, 0.86));
-    for (let f = 0; f < 2; f++) {
-      const y = 0.36 + f * 0.33;
-      for (const s of [-1, 1]) {
-        const x = cx + s * ww * 0.24;
-        p.box(0.006, 0.18, 0.016, x, y + 0.01, zf + 0.006, frame);
-        p.box(ww * 0.14, 0.02, 0.02, x + s * ww * 0.1, y + 0.07, zf + 0.06, 0x8a6040);
-        for (let k = 0; k < 3; k++) p.box(0.016, 0.016, 0.016, x + s * ww * 0.1 - 0.025 + k * 0.025, y + 0.09, zf + 0.06, [C.pink, 0xd84a3e, C.butter, 0x6fa85a][(k + f + o.v) % 4], k);
-      }
-    }
-    p.box(0.06, 0.04, 0.03, cx - ww * 0.42, 0.62, zf + 0.016, 0xd8dce2); p.box(0.04, 0.03, 0.004, cx - ww * 0.42, 0.625, zf + 0.032, 0x8a8f96);
-    // pignons libres : fenêtres des deux étages
-    for (const s of [-1, 1]) if (s < 0 ? !o.L : !o.R) for (let f = 0; f < 2; f++) wallWindows(p, cx + s * (ww / 2 + 0.004), zc, d * 0.7, 0.36 + f * 0.33, s * Math.PI / 2, 2, 0.07, 0.14, frame);
-    // le toit-terrasse : couvertine, édicule de l'escalier, garde-corps, antenne parabolique
-    p.box(ww + 0.03, 0.008, d + 0.03, cx, H + 0.03, zc, 0xc8c8c4);
-    p.box(0.14, 0.12, 0.12, cx + ww * 0.12, H + 0.03, zc + 0.12, dark(render, 0.92)); p.box(0.06, 0.09, 0.004, cx + ww * 0.12, H + 0.03, zc + 0.181, 0x3a4048);
-    p.box(0.16, 0.01, 0.14, cx + ww * 0.12, H + 0.15, zc + 0.12, dark(render, 0.8));
-    for (const s of [-1, 1]) p.box(0.004, 0.05, d * 0.9, cx + s * (ww / 2 - 0.01), H + 0.038, zc, 0x8a8f96);
-    p.box(ww - 0.02, 0.004, 0.004, cx, H + 0.088, zf - 0.01, 0x8a8f96);
-    p.add(new THREE.SphereGeometry(0.03, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(-1.1), cx - ww * 0.36, H + 0.08, zc + 0.14, 0xe8e8e4); p.box(0.006, 0.05, 0.006, cx - ww * 0.36, H + 0.03, zc + 0.14, 0x8a8f96);
-  }
-  // le dos sur le jardin : baie coulissante et bandeau vitré de l'étage, fenêtres du pavillon, bandeaux des appartements
-  const zb = zc - d / 2 - 0.006;
-  if (kind === 0) { ribbonWindows(p, cx + w * 0.12, zb, w * 0.4, 0.05, Math.PI, 0.2, frame); ribbonWindows(p, cx, zb, w * 0.55, 0.39, Math.PI, 0.1, frame); }
-  else if (kind === 1) { wallWindows(p, cx, zb, w * 0.8, 0.13, Math.PI, 2, 0.09, 0.11, C.white); p.add(slab(0.09, 0.2, 0.01, F_PZ).translate(0, 0.1, 0), cx, 0.03, zb, 0x5a3e2c, Math.PI); }
-  else for (let f = 0; f < 2; f++) ribbonWindows(p, cx, zb, Math.min(w, 0.66) * 0.8, 0.37 + f * 0.33, Math.PI, 0.16, frame);
-  modernYard(p, o, x0, x1, cx, d, zc, kind === 0 ? cx + w * 0.3 : kind === 1 ? (w > 0.6 ? cx - w * 0.2 : cx + w * 0.22) : cx, kind);
-}
-const of3 = (v: number, a: number[]) => a[(v >> 2) % a.length];
-
-/**
- * Les abords d'une maison moderne : allée de dalles jusqu'à la porte, applique allumée la nuit, boîte aux lettres, poubelles
- * de tri, descente d'eau pluviale ; devant (quand la maison ne donne pas sur la rue) la pelouse, le massif fleuri, l'arbuste,
- * la voiture garée ou le vélo ; derrière, la terrasse de bois, sa table, ses chaises et son parasol, le barbecue, la
- * balançoire ou le trampoline des enfants, la haie du fond ; un habitant qui jardine ou qui rentre
- */
-function modernYard(p: Parts, o: ModelOpts, x0: number, x1: number, cx: number, d: number, zc: number, doorX: number, kind: number) {
-  const zf = zc + d / 2, zb = zc - d / 2, w = x1 - x0, h = (k: number) => hash2(o.v, k, 211);
-  // l'allée de dalles, l'applique, la boîte aux lettres
-  for (let k = 0; k < 4; k++) p.box(0.08, 0.006, 0.05, doorX + (k % 2 ? 0.01 : -0.01), 0.03, zf + 0.09 + k * 0.07, 0xd2ccc0);
-  p.box(0.02, 0.03, 0.016, doorX + 0.07, kind === 2 ? 0.2 : 0.17, zf + 0.012, 0x3a4048); p.box(0.014, 0.018, 0.012, doorX + 0.07, kind === 2 ? 0.205 : 0.175, zf + 0.02, 0xfff1c9, 0, true);
-  p.box(0.012, 0.09, 0.012, doorX + 0.1, 0.03, zf + 0.36, 0x3a4048); p.box(0.04, 0.03, 0.05, doorX + 0.1, 0.12, zf + 0.36, [0x3a6ab8, 0xf2c23a, 0xd84a3e, 0x4fa860][o.v % 4]);
-  // les poubelles de tri contre le mur, la descente d'eau pluviale
-  if (!o.R) {
-    for (const [k, c] of [[0, 0x4f8a4a], [1, 0xe8c040]] as number[][]) { p.box(0.045, 0.07, 0.05, x1 - 0.04 - k * 0.055, 0.03, zf + 0.04, c); p.box(0.047, 0.008, 0.052, x1 - 0.04 - k * 0.055, 0.1, zf + 0.04, dark(c, 0.75)); }
-    p.cyl(0.006, 0.006, kind === 2 ? 0.98 : kind === 1 ? 0.38 : 0.6, 5, x1 - 0.008, 0.03, zf + 0.008, 0x8a8f96);
-  }
-  // devant : pelouse, massif fleuri, arbuste, la voiture ou le vélo
-  if (!o.F) {
-    p.box(w * 0.9, 0.004, 0.24, cx, 0.03, zf + 0.15, 0x8fcf7e);
-    for (let k = 0; k < 4; k++) p.box(0.026, 0.026, 0.026, x0 + 0.08 + k * 0.045, 0.034, zf + 0.06, [C.pink, C.butter, 0xd84a3e, C.lav, C.white][(k + o.v) % 5], k * 0.7);
-    p.box(0.2, 0.012, 0.05, x0 + 0.15, 0.03, zf + 0.06, 0x6a5040);
-    { tree(p, x0 + 0.12, zf + 0.2, 0.55, [0x6fa85a, 0x8ab85a][o.v % 2]); if (kind !== 1) bike(p, doorX - 0.12, zf + 0.08, [0x3c7fd8, 0xd84a3e][o.v % 2], Math.PI / 2, 0.03); }
-    if (o.v % 2) figure(p, cx - w * 0.1, zf + 0.22, [0x3a6ab8, 0xd8786c, 0x6a8a4a][o.v % 3], h(1) * 6, false, 0x4a3426);
-  }
-  // derrière : la terrasse de bois, la table et ses chaises, le parasol, le barbecue
-  const tz = zb - 0.1, tx = cx + (o.v % 2 ? -0.1 : 0.1), back = kind !== 1 || o.F;
-  if (back) {
-  p.box(Math.min(0.44, w * 0.7), 0.014, 0.16, tx, 0.03, tz + 0.02, 0xa8784e);
-  for (let k = 0; k < 6; k++) p.box(0.004, 0.015, 0.16, tx - 0.18 + k * 0.07, 0.03, tz + 0.02, 0x8a6040);
-  p.cyl(0.04, 0.04, 0.008, 10, tx, 0.085, tz, C.white); p.cyl(0.006, 0.006, 0.04, 4, tx, 0.044, tz, 0x8a8f96);
-  for (const s of [-1, 1]) { p.box(0.03, 0.012, 0.03, tx + s * 0.07, 0.065, tz, 0xe8e4dc); p.box(0.03, 0.035, 0.006, tx + s * 0.085, 0.065, tz, 0xe8e4dc, Math.PI / 2); }
-  p.cyl(0.003, 0.003, 0.16, 4, tx, 0.093, tz, 0x8a8f96); p.cone(0.09, 0.04, 8, tx, 0.24, tz, [0xf28a3c, 0x3c7fd8, 0xe8e4dc][o.v % 3]);
-  p.cyl(0.018, 0.012, 0.05, 6, tx + 0.17, 0.044, tz + 0.04, 0x2a2a2e); p.cyl(0.024, 0.024, 0.01, 8, tx + 0.17, 0.094, tz + 0.04, 0x2a2a2e);
-  }
-  // les jeux des enfants : balançoire ou trampoline, au fond ; la haie du fond
-  const gx = cx - (o.v % 2 ? -0.24 : 0.24) * Math.min(1, w / 0.72);
-  if (kind === 1) { /* le pavillon a déjà son jardin devant */ } else if ((o.v >> 1) % 2) {
-    for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.008, 0.18, 0.008), gx + s * 0.07, 0.03, zb - 0.12, 0xd84a3e, 0, false, s * 0.15);
-    p.box(0.16, 0.008, 0.008, gx, 0.2, zb - 0.12, 0xd84a3e);
-    const sw = sway([gx, 0.2, zb - 0.12], [1, 0, 0], 0.25, 0.6);
-    for (const s of [-1, 1]) sw.box(0.002, 0.13, 0.002, s * 0.02, -0.15, 0, 0x8a8f96);
-    sw.box(0.05, 0.008, 0.025, 0, -0.15, 0, 0x3c7fd8);
-  } else {
-    p.cyl(0.08, 0.08, 0.008, 12, gx, 0.07, zb - 0.12, 0x2a2a2e); p.add(new THREE.TorusGeometry(0.08, 0.008, 4, 12).rotateX(Math.PI / 2), gx, 0.074, zb - 0.12, 0x3c7fd8);
-    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; p.box(0.006, 0.04, 0.006, gx + Math.cos(a) * 0.075, 0.03, zb - 0.12 + Math.sin(a) * 0.075, 0x8a8f96); }
-  }
-  p.box(w * 0.94, 0.07, 0.045, cx, 0.03, -0.47, 0x4f7a46);
-  for (let k = 0; k < 4; k++) p.sphere(0.03, x0 + w * (0.15 + k * 0.23), 0.1, -0.47, dark(0x5a8a4e, 0.9 + h(k + 5) * 0.2), 0, 0.6);
-}
-
-/**
  * Château fort (deux cases) : courtines crénelées et leur chemin de ronde, quatre tours rondes à mâchicoulis et toits en
  * poivrière et leurs bannières, châtelet d'entrée à deux tourelles, herse et pont-levis, donjon carré à meurtrières flanqué
  * d'une échauguette ; dans la cour, le puits, une charrette, des bottes de paille
@@ -956,109 +776,20 @@ function castle(p: Parts) {
 }
 
 function house(p: Parts, age: number, o: ModelOpts) {
-  const wall = WALLS[o.v % 6], roofC = ROOFS[(o.v * 5 + 2) % 6];
-  if (age === 0) { prehistoricHut(p, o.v); return; }
+  if (age === 0) {
+    // une hutte sur deux est retournée de gauche à droite, selon ses voisines (déjà dans la clé du cache : aucun modèle de plus)
+    prehistoricHut(p, o.v, !!o.scene);
+    if (o.L !== o.R) { mirror([...p.body, ...p.glow, ...farParts().body, ...farParts().glow]); for (let i = 0; i < smokeOut.length; i += 4) smokeOut[i] = -smokeOut[i]; }
+    return;
+  }
   const x0 = -0.36 - (o.L ? 0.14 : 0), x1 = 0.36 + (o.R ? 0.14 : 0);
-  const w = x1 - x0, cx = (x0 + x1) / 2, d = 0.5, zc = -0.04;
-  const zf = zc + d / 2 + 0.006;
+  const w = x1 - x0, cx = (x0 + x1) / 2, zc = -0.04;
   const rw = w + (o.L ? 0 : 0.08) + (o.R ? 0 : 0.08), rcx = cx + ((o.R ? 0 : 0.08) - (o.L ? 0 : 0.08)) / 2;
-  if (age === 4) { modernHouse(p, o, x0, x1, cx, d, zc); return; }
-  // façon maquette, lot 11 : la maison à colombages
+  // façon maquette, lot 11 : une façade par variante, une petite scène sur une maison sur dix
   if (age === 2) { timberHouse(p, o, x0, x1, zc, rw, rcx, MAQUETTE_KIT); return; }
-  if (age === 3) { industrialHouse(p, o, x0, x1, cx, d, zc, rw, rcx); return; }
-  if (age === 1) { antiqueHouse(p, o, x0, x1, cx, d, zc, rw, rcx); return; }
-  const h = age === 3 ? 0.55 : 0.32;
-  const wc = age === 3 ? C.brick : wall;
-  const rc = age === 3 ? C.slate : roofC;
-  const frame = age === 3 ? C.white : C.wood;
-  // soubassement de pierre, murs, toit
-  p.box(w + 0.03, 0.05, d + 0.03, cx, 0, zc, age === 3 ? C.darkstone : C.stone);
-  p.box(w, h - 0.05, d, cx, 0.05, zc, wc);
-  const roofH = age === 3 ? 0.3 : 0.22;
-  roof(p, cx, h, zc, { w, d, h: roofH, color: rc, wall: wc, len: rw, dx: rcx - cx });
-  // cheminée
-  if (age === 3) {
-    p.box(0.09, 0.32, 0.09, rcx + rw * 0.25, h + 0.05, zc, C.darkbrick);
-    p.box(0.11, 0.03, 0.11, rcx + rw * 0.25, h + 0.37, zc, C.darkstone);
-    smoke(rcx + rw * 0.25, h + 0.42, zc, 0);
-  } else if (o.v % 2 === 0) {
-    p.box(0.08, roofH + 0.1, 0.08, rcx + rw * 0.27, h, zc - 0.1, C.stone);
-    p.box(0.1, 0.025, 0.1, rcx + rw * 0.27, h + roofH + 0.1, zc - 0.1, C.darkstone);
-    smoke(rcx + rw * 0.27, h + roofH + 0.15, zc - 0.1, 0);
-  }
-  // porte : encadrement, battant, marche
-  p.box(0.155, 0.215, 0.014, cx, 0, zf - 0.003, frame);
-  p.box(0.12, 0.19, 0.02, cx, 0, zf, C.door);
-  p.box(0.2, 0.025, 0.07, cx, 0, zf + 0.035, C.stone);
-  // fenêtres : cadre, vitre (s'allume la nuit), appui, volets au Moyen Âge
-  const win = (x: number, y: number) => {
-    p.box(0.135, 0.155, 0.014, x, y - 0.018, zf - 0.003, frame);
-    p.box(0.1, 0.12, 0.02, x, y, zf, C.win, 0, true);
-    p.box(0.16, 0.022, 0.045, x, y - 0.03, zf + 0.012, frame);
-  };
-  const floors = age === 3 ? [0.14, 0.36] : [0.14];
-  const off = 0.23;
-  for (const y of floors)
-    for (const sx of [-off, off]) {
-      const wx = cx + sx * (w > 0.9 ? 1.2 : 1);
-      if (Math.abs(wx - x0) < 0.1 || Math.abs(wx - x1) < 0.1) continue;
-      win(wx, y);
-    }
-  if (age === 3) win(cx, 0.36);
-  // jardinet clôturé quand la maison ne donne pas sur une route
-  if (!o.F) {
-    for (let i = 0; i < 5; i++) p.box(0.03, 0.1, 0.03, -0.4 + i * 0.2, 0, 0.46, C.wood);
-    p.box(0.84, 0.025, 0.02, 0, 0.06, 0.46, C.wood);
-    p.sphere(0.045, -0.2, 0.03, 0.37, C.pink, 0, 0.8);
-    p.sphere(0.04, 0.24, 0.03, 0.36, C.butter, 0, 0.8);
-    p.sphere(0.05, 0.36, 0.03, 0.33, C.darkgreen, 0, 0.8);
-  }
-}
-
-/**
- * L'arrière d'une maison de rangée (de l'Antiquité à l'âge industriel), vu depuis la rue de derrière : porte de service et
- * sa marche, descente d'eau (dès le Moyen Âge), et selon la maison un bûcher sous son appentis, un tonneau de pluie et des
- * caisses, un potager et son seau, ou une corde à linge où sèchent draps et chemises ; du lierre sur une maison sur trois.
- * `zb` : le mur arrière, `H` : sa hauteur ; `yard` : faux quand la maison a déjà son jardin derrière
- */
-function houseBack(p: Parts, o: ModelOpts, age: number, x0: number, x1: number, zb: number, H: number, frame: number, yard = true) {
-  const w = x1 - x0, cx = (x0 + x1) / 2, side = o.v % 2 ? 1 : -1, wood = age === 1 ? 0x6a4a34 : [0x5a4434, 0x3a4a5a, 0x4a5a3a][o.v % 3];
-  const dx = cx + side * w * (w > 0.9 ? 0.16 : 0.3), z = zb - 0.004;
-  p.add(slab(0.1, 0.18, 0.01, F_PZ).translate(0, 0.09, 0), dx, 0.02, z, wood, Math.PI);
-  p.add(slab(0.12, 0.195, 0.006, F_PZ | F_PY).translate(0, 0.0975, 0), dx, 0.02, z + 0.002, frame, Math.PI);
-  p.box(0.14, 0.02, 0.05, dx, 0, zb - 0.025, C.stone);
-  // la descente d'eau à l'angle libre (ou contre la porte, au milieu d'une rangée)
-  const px = !o.R ? x1 - 0.025 : !o.L ? x0 + 0.025 : dx - side * 0.1;
-  if (age >= 2) downpipe(p, px, zb - 0.012, H, age === 2 ? 0x7a6a5a : 0x5a6268);
-  if (o.v % 3 === 0) ivy(p, cx, zb - 0.002, side * w * 0.42, H * 0.9, Math.PI, 900 + o.v);
-  if (!yard) return;
-  const k = (o.v + age) % 4, yx = cx - side * w * 0.12, yz = zb - 0.12;
-  if (k === 0) {
-    // le bûcher : bûches rangées sous un appentis de planches contre le mur
-    for (let i = 0; i < 6; i++) log(p, 0.2, 0.02, yx, (i > 3 ? 0.04 : 0) + (i > 5 ? 0.04 : 0), zb - 0.04 - (i % 4) * 0.04, 0, i % 2 ? 0x8a6a48 : 0x9a7652);
-    for (const s of [-1, 1]) p.box(0.014, 0.17, 0.014, yx + s * 0.12, 0, zb - 0.17, wood);
-    p.add(new THREE.BoxGeometry(0.28, 0.012, 0.18), yx, 0.18, zb - 0.09, age === 1 ? C.terracotta : age === 2 ? 0x8a6a48 : C.slate, 0, false, 0, -0.35);
-  } else if (k === 1) {
-    // le tonneau de pluie sous la gouttière, des caisses empilées, un balai
-    p.cyl(0.04, 0.04, 0.1, 8, px - (px > cx ? 0.06 : -0.06), 0, zb - 0.05, 0x9a6a44);
-    p.cyl(0.042, 0.042, 0.008, 8, px - (px > cx ? 0.06 : -0.06), 0.05, zb - 0.05, C.darkwood);
-    p.box(0.08, 0.06, 0.07, yx, 0, yz, 0xb48a5e, 0.2); p.box(0.07, 0.05, 0.06, yx + 0.01, 0.06, yz, 0xc49a6a, -0.1); p.box(0.07, 0.06, 0.06, yx + 0.1, 0, yz + 0.03, 0xa47a4e, 0.5);
-    p.add(new THREE.CylinderGeometry(0.004, 0.004, 0.2, 4).translate(0, 0.1, 0), yx - 0.1, 0, zb - 0.02, C.wood, 0, false, 0, -0.25);
-    p.cone(0.02, 0.05, 5, yx - 0.1, 0, zb - 0.055, 0xd8c070);
-  } else if (k === 2) {
-    // le potager : terre retournée, rangs de salades et de choux, le seau
-    p.box(0.34, 0.01, 0.14, yx, 0, yz - 0.02, 0x7a5a42);
-    for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) p.cone(0.02, 0.03, 4, yx - 0.13 + i * 0.065, 0.01, yz - 0.065 + r * 0.045, r === 1 ? 0x8ab85a : 0x5f9a4a);
-    p.cyl(0.024, 0.02, 0.04, 7, yx + 0.21, 0, yz, age >= 3 ? C.metal : 0x8a6a48);
-  } else {
-    // la corde à linge entre deux perches : draps et chemises qui sèchent au vent
-    const lx0 = cx - w * 0.36, lx1 = cx + w * 0.36, lz = zb - 0.16;
-    for (const x of [lx0, lx1]) p.cyl(0.006, 0.008, 0.24, 4, x, 0, lz, C.wood);
-    p.box(lx1 - lx0, 0.003, 0.003, cx, 0.235, lz, 0xe8e2d4);
-    const line = sway([cx, 0.235, lz], [1, 0, 0], 0.25, 0.9);
-    [[-0.18, 0.1, 0.09, 0xf4f0e6], [-0.04, 0.06, 0.07, [0x7a9ac8, 0xd8786c, 0xc8b878][o.v % 3]], [0.09, 0.1, 0.1, 0xece6d8]].forEach(([u, cw, ch, c]) =>
-      line.add(slab(cw * w, ch, 0.004, F_PZ | F_NZ).translate(0, -ch / 2, 0), u * w, 0, 0, c));
-  }
+  if (age === 3) { brickHouse(p, o, x0, x1, zc, rw, rcx, MAQUETTE_KIT); return; }
+  if (age === 4) { modernHouse(p, o, x0, x1, zc, rw, rcx, MAQUETTE_KIT); return; }
+  if (age === 1) { antiqueHouse(p, o, x0, x1, zc, rw, rcx, MAQUETTE_KIT); return; }
 }
 
 // ---------- Vie du campement préhistorique : petits objets posés autour des huttes et des abris ----------
@@ -1086,7 +817,7 @@ function hideFrame(p: Parts, x: number, z: number, ry: number) {
   p.add(new THREE.BoxGeometry(0.008, 0.24, 0.008).translate(0, 0.12, 0), x + s * 0.07, 0, z + c * 0.07, C.darkwood, ry, false, 0, -0.35);
 }
 
-/** Foyer : cercle de pierres, braises qui rougeoient, broche sur deux fourches et sa pièce de viande ; il fume */
+/** Foyer : cercle de pierres, braises qui rougeoient, broche sur deux fourches et sa pièce de viande (la fumée sort du toit de la hutte) */
 function hearth(p: Parts, x: number, z: number, ry = 0) {
   for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283; p.sphere(0.022, x + Math.cos(a) * 0.065, 0.008, z + Math.sin(a) * 0.065, i % 2 ? C.stone : C.darkstone, 0, 0.7); }
   p.box(0.06, 0.02, 0.06, x, 0.004, z, 0x3a2a22); p.box(0.04, 0.03, 0.04, x, 0.01, z, C.flame, 0.5, true);
@@ -1094,7 +825,6 @@ function hearth(p: Parts, x: number, z: number, ry = 0) {
   for (const u of [-0.08, 0.08]) p.cyl(0.006, 0.007, 0.13, 4, x + u * c, 0, z - u * s, C.darkwood);
   p.add(new THREE.BoxGeometry(0.2, 0.008, 0.008), x, 0.13, z, C.wood, ry);
   p.add(new THREE.BoxGeometry(0.05, 0.03, 0.03), x, 0.118, z, 0x8a3a26, ry);
-  smoke(x, 0.14, z, 1);
 }
 
 /** Panier tressé, plein de baies ou de grains */
@@ -1341,7 +1071,7 @@ function pallet(p: Parts, x: number, z: number, ry = 0, fur = FUR) {
  * Fumoir : trois perches liées au sommet, une traverse où pendent poissons et lanières de viande, le feu couvert qui
  * rougeoie dessous et sa fumée
  */
-function smokeRack(p: Parts, x: number, z: number, ry = 0) {
+function smokeRack(p: Parts, x: number, z: number, ry = 0, puff = true) {
   for (const a of [0, 2.1, 4.2]) pole(p, 0.007, 0.32, x + Math.cos(a + ry) * 0.09, z + Math.sin(a + ry) * 0.09, C.darkwood, -Math.sin(a + ry) * 0.28, Math.cos(a + ry) * 0.28);
   p.add(new THREE.BoxGeometry(0.16, 0.008, 0.008), x, 0.2, z, C.wood, ry);
   for (let k = 0; k < 4; k++) {
@@ -1350,7 +1080,7 @@ function smokeRack(p: Parts, x: number, z: number, ry = 0) {
   }
   for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.283; p.sphere(0.014, x + Math.cos(a) * 0.04, 0.006, z + Math.sin(a) * 0.04, C.darkstone, 0, 0.6); }
   p.cyl(0.03, 0.035, 0.012, 6, x, 0, z, 0x3a2a22); p.box(0.03, 0.012, 0.03, x, 0.008, z, 0xff8a3a, 0.4, true);
-  smoke(x, 0.22, z, 1);
+  if (puff) smoke(x, 0.22, z, 1);
 }
 
 /** Outre de peau gonflée d'eau, son col lié */
@@ -1473,9 +1203,11 @@ function thatchRoof(p: Parts, x: number, y: number, z: number, w: number, d: num
  * Hutte de la Préhistoire, six variantes (`v` de 0 à 5) : hutte ronde de clayonnage au chaume neuf (0) ou hutte ronde de
  * torchis au vieux chaume grisé et moussu (3), maison longue au toit de chaume en rangs (1) ou de roseaux lestés de
  * perches et de pierres (4), tipi de peaux cousues sur son armature de perches (2), hutte d'os de mammouth couverte de
- * fourrures (5). Autour : foyer, séchoirs, peaux tendues, outils, bois, poteries et le sol piétiné du campement
+ * fourrures (5). Autour : foyer, séchoirs, peaux tendues, outils, bois, poteries et le sol piétiné du campement. Le porche, la
+ * version de loin et la petite scène (`scene`) d'une hutte sur dix sont dans `hut.ts` (façon maquette, lot 11)
  */
-function prehistoricHut(p: Parts, v: number) {
+function prehistoricHut(p: Parts, v: number, scene = false) {
+  hutFar(farParts(), v, scene);
   const alt = v >= 3, shape = v % 3, wattle = 0xc59f72, stake = 0x7a5a3e, ochre = 0xb5553c, kaolin = 0xeee4d0;
   const ring = (n: number, r: number, y: number) => { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + 0.3; p.sphere(0.03 + (i % 3) * 0.006, Math.cos(a) * r, y, Math.sin(a) * r, i % 2 ? C.stone : C.darkstone, 0, 0.6); } };
   if (shape === 0) {
@@ -1483,7 +1215,7 @@ function prehistoricHut(p: Parts, v: number) {
     // franges, liens de corde, toupet au faîte et perches croisées
     const straw = alt ? [0xb8a47c, 0xa9966e, 0xc2ae88] : [0xdcbc6c, 0xd0ae60, 0xe4c880], strawDark = dark(straw[0], 0.78);
     const wallC = alt ? 0xb08660 : wattle;
-    ring(12, 0.34, 0.01);
+    if (!scene) ring(12, 0.34, 0.01);
     p.cyl(0.3, 0.32, 0.26, 10, 0, 0, -0.02, wallC);
     if (!alt) {
       for (const y of [0.07, 0.17]) p.add(new THREE.CylinderGeometry(0.316 - y * 0.06, 0.318 - y * 0.06, 0.03, 10, 1, true), 0, y, -0.02, dark(wattle, 0.75));
@@ -1504,7 +1236,7 @@ function prehistoricHut(p: Parts, v: number) {
     for (const [r, y] of [[0.2, 0.52], [0.12, 0.6]]) p.add(new THREE.CylinderGeometry(r - 0.01, r, 0.014, 9, 1, true), 0, y, -0.02, 0x6a5038);
     p.cone(0.13, 0.16, 7, 0, 0.6, -0.02, strawDark);
     for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.011, 0.011, 0.26, 4), s * 0.03, 0.78, -0.02, C.darkwood, 0, false, s * 0.38);
-    smoke(0, 0.8, -0.02, 1);
+    smoke(0, scene ? 0.98 : 0.8, -0.02, 1);
     // sur le toit : une fourrure qui sèche, ou (vieux chaume) des plaques de mousse et une peau lestée de deux pierres
     const lay = (a: number, rr: number, g: THREE.BufferGeometry, c: number) => onSlope(p, g, a, Math.atan2(0.44, 0.48), Math.sin(a) * rr, 0.2 + 0.44 * (1 - rr / 0.48) + 0.012, Math.cos(a) * rr - 0.02, c);
     lay(-2.3, 0.38, new THREE.CylinderGeometry(0.09, 0.09, 0.008, 6).scale(1.3, 1, 1), PELTS[v % PELTS.length]);
@@ -1515,13 +1247,14 @@ function prehistoricHut(p: Parts, v: number) {
     // porte : deux montants, linteau, ouverture sombre, peau roulée au-dessus ; crâne d'aurochs ou bois de cerf
     for (const s of [-1, 1]) p.cyl(0.011, 0.013, 0.23, 4, s * 0.075, 0, 0.3, C.darkwood);
     p.box(0.18, 0.025, 0.05, 0, 0.21, 0.29, C.darkwood);
-    p.box(0.12, 0.2, 0.03, 0, 0, 0.3, 0x3d2c22);
+    p.box(0.12, 0.2, 0.03, 0, 0, 0.3, 0x3d2c22, 0, true);
     p.add(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 6).rotateZ(Math.PI / 2), 0, 0.19, 0.32, C.hide);
     if (alt) antlers(p, 0, 0.24, 0.32); else skull(p, 0, 0.27, 0.31);
+    if (scene) { heave(p.body, 0, 0.17, 0.05, -0.2); heave(p.glow, 0, 0.17, 0.05, -0.2); }
     // herbes qui sèchent, séchoir à viande, foyer, panier de baies (ou pots, chez les anciens)
-    for (let k = 0; k < 3; k++) p.box(0.012, 0.05, 0.012, -0.13 + k * 0.025, 0.2, 0.31, [0x7fae5a, 0x9a8a4a, 0x6f9e4e][k]);
+    else for (let k = 0; k < 3; k++) p.box(0.012, 0.05, 0.012, -0.13 + k * 0.025, 0.2, 0.31, [0x7fae5a, 0x9a8a4a, 0x6f9e4e][k]);
     dryingRack(p, -0.34, -0.32, 0.7);
-    hearth(p, 0.3, -0.36, 0.3);
+    if (!scene) hearth(p, 0.3, -0.36, 0.3);
     if (alt) pots(p, -0.42, 0.08, 3); else wickerBasket(p, -0.4, 0.1, 0xb8323a);
   } else if (shape === 1) {
     // maison longue : murs bas de clayonnage tressé, toit qui descend presque au sol (chaume en rangs, ou roseaux sombres
@@ -1535,32 +1268,30 @@ function prehistoricHut(p: Parts, v: number) {
     }
     thatchRoof(p, 0, 0.2, -0.04, 0.62, 0.4, 0.36, 0.78, 0.12, straw, wattle, 670 + v);
     // (le dessus de la paille, à la hauteur `f` du pan : chaque rang monte d'un cran)
-    const ang = Math.atan2(0.36, 0.2), at = (f: number) => 0.2 + f * 0.36 + (0.09 + 0.013 * Math.min(3, Math.floor(f * 4))) / Math.cos(ang);
+    const ang = Math.atan2(0.36, 0.2), at = (f: number) => 0.2 + f * 0.36 + (0.058 + 0.013 * Math.min(3, Math.floor(f * 4))) / Math.cos(ang);
     // le faîtage : un boudin de paille (ou de mottes) lié de cinq cordes, posé sur la jonction des pans
     p.box(0.8, 0.06, 0.12, 0, 0.6, -0.04, alt ? 0x6f6a3e : strawDark);
     for (let k = 0; k < 5; k++) p.box(0.012, 0.066, 0.13, -0.32 + k * 0.16, 0.597, -0.04, 0x5a4636);
     for (const s of [-1, 1]) for (const k of [-1, 1]) p.add(new THREE.CylinderGeometry(0.01, 0.012, 0.22, 4), s * 0.37, 0.68, -0.04 + k * 0.03, C.darkwood, 0, false, 0, k * 0.5);
     if (alt) {
-      // perches couchées en travers des pans, liées aux pignons, pierres pendues à leurs bouts
-      for (const s of [-1, 1]) for (const f of [0.35, 0.7]) {
+      // perches couchées en travers des pans (le devant s'arrête au porche), pierres pendues à leurs bouts
+      for (const f of [0.35, 0.7]) for (const s of [-1, 1]) {
         const yy = at(f) + 0.008, zz = -0.04 + s * (1 - f) * 0.2;
         p.add(new THREE.CylinderGeometry(0.009, 0.01, 0.84, 4).rotateZ(Math.PI / 2), 0, yy, zz, C.darkwood);
         if (f < 0.5) for (const e of [-1, 1]) { p.box(0.004, 0.06, 0.004, e * 0.41, yy - 0.06, zz, 0x5a4636); p.sphere(0.022, e * 0.41, yy - 0.075, zz, C.darkstone, 0, 0.8); }
       }
     }
     // une peau qui sèche sur le pan avant, une fourrure clouée au pignon
-    onSlope(p, new THREE.CylinderGeometry(0.08, 0.08, 0.008, 6).scale(1.4, 1, 1), 0, ang, 0.16, at(0.4) + 0.006, -0.04 + 0.6 * 0.2, PELTS[(v + 1) % PELTS.length]);
+    onSlope(p, new THREE.CylinderGeometry(0.07, 0.07, 0.008, 6).scale(1.2, 1, 1), 0, ang, 0.26, at(0.4) + 0.006, -0.04 + 0.6 * 0.2, PELTS[(v + 1) % PELTS.length]);
     if (!alt) onSlope(p, new THREE.CylinderGeometry(0.06, 0.07, 0.025, 6).scale(1.3, 1, 1), Math.PI, ang, -0.15, at(0.55) + 0.01, -0.04 - 0.45 * 0.2, 0x6f7a44);
     p.add(new THREE.CylinderGeometry(0.07, 0.07, 0.008, 6).scale(1, 1, 1.2).rotateZ(Math.PI / 2), 0.315, 0.31, -0.04, PELTS[(v + 2) % PELTS.length]);
-    smoke(0.18, 0.66, -0.04, 1);
-    p.box(0.13, 0.17, 0.03, 0, 0.02, 0.165, 0x3d2c22);
-    for (const s of [-1, 1]) p.box(0.02, 0.2, 0.025, s * 0.075, 0.02, 0.172, C.darkwood);
-    p.box(0.19, 0.025, 0.04, 0, 0.19, 0.17, C.darkwood);
-    // (la porte est sous l'égout) : les bois de cerf et les mains peintes vont sur le pignon ouest
+    smoke(scene ? -0.28 : 0.18, 0.66, -0.04, 1);
+    hutPorch(p, straw);
+    // (la porte est sous le porche) : les bois de cerf et les mains peintes vont sur le pignon ouest
     antlers(p, -0.322, 0.34, -0.04, -Math.PI / 2);
     handprint(p, -0.312, 0.12, 0.04, -Math.PI / 2, ochre); handprint(p, -0.312, 0.1, -0.1, -Math.PI / 2, alt ? kaolin : ochre); handprint(p, -0.312, 0.13, -0.17, -Math.PI / 2, ochre);
     // séchoir à poissons, peau tendue, foyer, meule, lances contre le mur
-    dryingRack(p, 0.3, 0.34, 0, true);
+    if (!scene) dryingRack(p, 0.33, 0.36, 0, true);
     hideFrame(p, -0.38, -0.38, 0.4);
     hearth(p, 0.42, -0.08, 1.2);
     quern(p, -0.42, 0.06, 0.4);
@@ -1582,8 +1313,7 @@ function prehistoricHut(p: Parts, v: number) {
     for (let k = 0; k < 5; k++) { const y = 0.24 + k * 0.06, r = R * (1 - y / H); p.add(new THREE.BoxGeometry(0.004, 0.004, 0.02).rotateX(-beta), 0, y, r - 0.02 + 0.003, 0xd8c8a8); }
     for (const e of [-1, 1]) p.add(new THREE.BoxGeometry(0.06, 0.12, 0.006).translate(0, 0.06, 0).rotateX(-beta + 0.3).rotateY(e * 0.32), e * 0.025, H - 0.13, R * 0.2 - 0.005, dark(C.hide, 0.85));
     smoke(0, 0.7, -0.02, 1);
-    p.add(new THREE.BoxGeometry(0.11, 0.2, 0.01).translate(0, 0.1, 0), 0, 0, 0.255, 0x3d2c22, 0, false, 0, -0.45);
-    p.add(new THREE.BoxGeometry(0.07, 0.18, 0.01).translate(0, 0.09, 0), 0.07, 0, 0.25, C.hide, -0.5, false, 0, -0.45);
+    tipiDoor(p, R, H);
     // soleils peints à l'ocre, mains, piquets qui tiennent la toile
     for (const [a, y, c] of [[0.6, 0.24, 0xd8a03a], [-0.6, 0.24, 0xd8a03a], [2.4, 0.3, 0xd8a03a], [-2.2, 0.2, 0xd8a03a], [1.6, 0.42, 0x3a2a22], [-1.4, 0.4, 0x3a2a22]]) {
       const r = R * (1 - y / H) + 0.003;
@@ -1613,36 +1343,32 @@ function prehistoricHut(p: Parts, v: number) {
     }
     // l'entrée : un petit porche de peau, les deux défenses en arche, le crâne
     p.box(0.13, 0.17, 0.08, 0, 0, 0.29, cols[1]);
-    p.box(0.09, 0.14, 0.02, 0, 0, 0.33, 0x3d2c22);
+    p.box(0.09, 0.14, 0.02, 0, 0, 0.33, 0x3d2c22, 0, true);
     for (const e of [-1, 1]) p.add(new THREE.TorusGeometry(0.13, 0.013, 4, 7, Math.PI * 0.62).rotateZ(e > 0 ? 0 : Math.PI - Math.PI * 0.62), e * -0.06, 0.02, 0.345, 0xf0e6cc);
     p.add(new THREE.IcosahedronGeometry(0.04, 0).scale(1.2, 0.9, 0.8), 0, 0.22, 0.33, 0xece2cc);
     for (const e of [-1, 1]) p.sphere(0.009, e * 0.018, 0.225, 0.36, 0x2a2018);
   }
-  // la vie autour de la hutte : sol piétiné devant la porte, un habitant, os, outils, paillasse qu'on aère, coupe-vent de
-  // branchages au fond
+  // autour de la hutte : sol piétiné devant la porte, os, outils, paillasse qu'on aère, coupe-vent de branchages au fond
   trampled(p, 0, 0.3, 0.24, 600 + shape);
+  if (scene && v === 5) { heave(p.body, 0, 0.015, 0.11); heave(p.glow, 0, 0.015, 0.11); }
+  if (scene) hutScene(p, v, MAQUETTE_KIT);
   if (shape === 0) {
-    caveFolk(p, 0.36, -0.2, -2.78, v);
-    flintKit(p, 0.05, 0.42, 0.2); caveSeated(p, 0.2, 0.42, -1.57, v + 1);
-    pallet(p, -0.42, -0.08, Math.PI / 2);
-    bonePile(p, 0.42, 0.04, 0.6);
+    if (!scene) { flintKit(p, 0.12, 0.42, 0.2); pallet(p, -0.42, -0.08, Math.PI / 2); bonePile(p, 0.42, 0.04, 0.6); }
     branchFence(p, -0.16, -0.47, 0.18, -0.47, 610);
   } else if (shape === 1) {
-    caveFolk(p, 0.05, 0.36, 0.4, v);
-    pallet(p, -0.3, 0.38, 0, 0x8a6a4a);
+    if (!scene) { pallet(p, -0.3, 0.39, 0, 0x8a6a4a); waterSkin(p, 0.2, 0.43, 0.8); }
     bonePile(p, 0.42, -0.36, 2.2);
-    waterSkin(p, 0.14, 0.24, 0.8);
     branchFence(p, -0.15, -0.45, 0.3, -0.45, 611);
   } else {
-    caveFolk(p, 0.17, 0.4, 0.3, v);
     flintKit(p, -0.4, 0.04, Math.PI / 2);
-    bonePile(p, 0.2, 0.44, 0.4, false);
-    smokeRack(p, 0.04, -0.42, 0.3);
+    if (!scene) bonePile(p, 0.2, 0.44, 0.4, false);
+    smokeRack(p, 0.04, -0.42, 0.3, false);
     spears(p, -0.22, 0.14, 0.6, 2);
     hideFrame(p, -0.38, -0.32, -0.5);
     dryingRack(p, 0.36, -0.3, -0.8);
     pots(p, 0.4, 0.12, 3);
   }
+  if (scene) { campGround(p, 620 + v, [[0, -0.02, 0.45]], null, 0.47, 0, 6); return; }
   // bois empilé, pot de terre, peau étendue devant
   log(p, 0.2, 0.026, 0.3, 0, 0.28, 0.5); log(p, 0.2, 0.026, 0.34, 0, 0.22, 0.5); log(p, 0.2, 0.026, 0.32, 0.046, 0.25, 0.5);
   p.cyl(0.035, 0.028, 0.06, 7, -0.28, 0, 0.3, 0xb5764f); p.cyl(0.03, 0.035, 0.015, 7, -0.28, 0.06, 0.3, 0x9c6445);
@@ -1650,268 +1376,6 @@ function prehistoricHut(p: Parts, v: number) {
   // le sol du campement tout autour : terre battue, sentier vers la porte, herbes, cailloux, os, cendres
   const body = shape === 1 ? [[-0.2, -0.04, 0.27], [0.2, -0.04, 0.27]] : [[0, -0.02, 0.37]];
   campGround(p, 620 + v, [...body, [0.32, 0.25, 0.1], [-0.28, 0.3, 0.06], [-0.12, 0.38, 0.1], [0.4, -0.3, 0.12], [-0.38, -0.34, 0.12]], [0, 0.3], 0.47, 0, 8);
-}
-
-/**
- * Maison du Moyen Âge : rez-de-chaussée de pierre aux angles chaînés, étage à colombages en encorbellement, toit raide
- * bleu-vert, bleu ou de tuile ; selon la variante, une tourelle d'angle à toit pointu ou une lucarne
- */
-/**
- * Maison de l'Antiquité, qui s'accole à ses voisines en rangée : domus aux murs enduits (bandeau rouge en soubassement,
- * porte cloutée entre deux pilastres, fenêtres hautes à barreaux, toit de tuiles et sa cheminée de l'âtre, amphores à la
- * porte, treille et ses raisins), taberna à étage (comptoir de marbre et ses jarres, amphores sur l'étagère, volets repliés,
- * enseigne peinte, toile tendue, balcon de bois à l'étage) ou maison blanche à la grecque (porte et volets bleus, toit en
- * terrasse et son parapet, demi-toit de tuiles, pots de fleurs, escalier extérieur) ; devant, si elle ne donne pas sur la
- * rue, une cour fermée d'un muret, son olivier ou son cyprès
- */
-function antiqueHouse(p: Parts, o: ModelOpts, x0: number, x1: number, cx: number, d: number, zc: number, rw: number, rcx: number) {
-  const kind = o.v % 3, w = x1 - x0, zf = zc + d / 2, side = o.v % 2 ? 1 : -1;
-  const plaster = kind === 2 ? 0xf6f2ea : [0xf0e4c8, 0xe8c89a, 0xf0dcb0, 0xead2a8, 0xe2b48a, 0xf2e6cc][o.v % 6];
-  const red = 0xa8443a, wood = 0x6a4a34, stoneC = 0xd8d0c0;
-  const H = kind === 1 ? 0.46 : 0.3;
-  // soubassement de pierre, murs enduits, corniche
-  p.box(w + 0.012, 0.04, d + 0.012, cx, 0, zc, stoneC);
-  p.box(w, H - 0.04, d, cx, 0.04, zc, plaster);
-  for (let y = 0.1; y < H - 0.03; y += 0.07) p.box(w, 0.004, 0.006, cx, y, zf + 0.002, dark(plaster, 0.93));
-  // fenêtre haute et étroite à barreaux (ou à volets de bois)
-  const slit = (x: number, y: number, shut = 0) => {
-    p.box(0.05, 0.07, 0.012, x, y, zf + 0.003, 0x3a2c24);
-    p.box(0.06, 0.012, 0.03, x, y - 0.012, zf + 0.01, stoneC);
-    if (shut) for (const s of [-1, 1]) p.box(0.03, 0.075, 0.008, x + s * 0.042, y - 0.003, zf + 0.008, shut);
-    else for (const dx of [-0.012, 0.012]) p.box(0.005, 0.07, 0.006, x + dx, y, zf + 0.012, 0x2a2a2e);
-  };
-  if (kind === 0) {
-    // domus : soubassement peint en rouge, porte cloutée entre deux pilastres, fenêtres hautes à barreaux
-    p.box(w, 0.07, 0.006, cx, 0.04, zf + 0.002, red);
-    const dx = cx;
-    for (const s of [-1, 1]) { p.box(0.025, 0.24, 0.025, dx + s * 0.08, 0.04, zf + 0.01, 0xf4eee0); p.box(0.034, 0.02, 0.03, dx + s * 0.08, 0.28, zf + 0.01, 0xf4eee0); }
-    p.box(0.2, 0.025, 0.03, dx, 0.28, zf + 0.012, 0xf4eee0);
-    p.box(0.13, 0.22, 0.016, dx, 0.04, zf + 0.004, wood);
-    p.box(0.004, 0.22, 0.02, dx, 0.04, zf + 0.008, dark(wood, 0.7));
-    for (let k = 0; k < 6; k++) p.box(0.008, 0.008, 0.006, dx + (k % 2 ? 0.03 : -0.03), 0.08 + Math.floor(k / 2) * 0.06, zf + 0.014, C.gold);
-    p.box(0.17, 0.03, 0.06, dx, 0, zf + 0.03, stoneC);
-    for (const s of [-1, 1]) slit(cx + s * w * 0.32, 0.18);
-    // amphores à la porte
-    for (const [s, h] of [[-1, 0.07], [1, 0.06]]) { p.cyl(0.018, 0.03, h, 8, dx + s * 0.15, 0.01, zf + 0.05, C.terracotta); p.cyl(0.01, 0.016, 0.03, 6, dx + s * 0.15, 0.01 + h, zf + 0.05, C.terracotta); }
-  } else if (kind === 1) {
-    // taberna : grande baie de la boutique, comptoir de marbre et ses jarres, étagère d'amphores, volets repliés, enseigne
-    const bx = cx - side * w * 0.12, bw = w * 0.55;
-    p.box(bw, 0.2, 0.012, bx, 0.04, zf + 0.003, 0x2a221c);
-    p.box(bw * 0.8, 0.09, 0.08, bx, 0.04, zf + 0.04, 0xece6da); p.box(bw * 0.82, 0.014, 0.09, bx, 0.13, zf + 0.04, 0xf8f4ec);
-    for (const k of [-1, 1]) p.cyl(0.02, 0.02, 0.008, 8, bx + k * bw * 0.2, 0.14, zf + 0.04, 0x8a4a2a);
-    for (let k = 0; k < 4; k++) p.cyl(0.014, 0.02, 0.05, 6, bx - bw * 0.3 + k * bw * 0.2, 0.16, zf + 0.008, [C.terracotta, 0xc8a070][k % 2]);
-    for (const s of [-1, 1]) p.box(0.02, 0.2, 0.05, bx + s * (bw / 2 + 0.012), 0.04, zf + 0.02, wood);
-    p.box(bw, 0.035, 0.008, bx, 0.25, zf + 0.004, red); for (let k = 0; k < 6; k++) p.box(0.02, 0.016, 0.004, bx - bw * 0.35 + k * bw * 0.14, 0.26, zf + 0.009, 0xf4eee0);
-    p.add(new THREE.BoxGeometry(bw + 0.04, 0.008, 0.12), bx, 0.235, zf + 0.06, 0xe8dcc0, 0, false, 0, 0.35);
-    // porte de l'escalier qui monte au logement, à côté
-    p.box(0.08, 0.18, 0.014, cx + side * w * 0.33, 0.04, zf + 0.004, wood);
-    // l'étage : fenêtres à volets, balcon de bois sur ses poutres
-    for (const sx of [-0.22, 0.22]) slit(cx + sx * (w > 0.9 ? 1.25 : 1), 0.34, 0x7a5a3a);
-    p.box(w * 0.86, 0.014, 0.08, cx, 0.29, zf + 0.04, wood);
-    for (let k = 0; k <= 4; k++) p.box(0.016, 0.016, 0.08, cx - w * 0.4 + k * w * 0.2, 0.275, zf + 0.04, dark(wood, 0.8));
-    p.box(w * 0.86, 0.01, 0.01, cx, 0.36, zf + 0.078, wood);
-    for (let x = -w * 0.42; x <= w * 0.42 + 1e-6; x += 0.05) p.box(0.008, 0.07, 0.008, cx + x, 0.3, zf + 0.078, wood);
-  } else {
-    // maison blanche : porte et volets bleus, pots de géraniums ; un bougainvillier grimpe de la porte jusqu'au parapet
-    const blue = [0x3a6ab8, 0x2e8aa8][o.v % 2];
-    p.box(0.11, 0.2, 0.016, cx + side * w * 0.2, 0.04, zf + 0.004, blue);
-    p.box(0.15, 0.03, 0.06, cx + side * w * 0.2, 0, zf + 0.03, stoneC);
-    slit(cx - side * w * 0.18, 0.16, blue);
-    if (w > 0.8) slit(cx + side * w * 0.42, 0.18, blue);
-    for (const dx of [-0.05, 0.05]) { p.cyl(0.018, 0.013, 0.03, 6, cx - side * w * 0.18 + dx, 0.115, zf + 0.022, C.terracotta); p.sphere(0.02, cx - side * w * 0.18 + dx, 0.15, zf + 0.022, 0xd84a3e, 0, 0.8); }
-    // auvent de tuiles sur deux consoles au-dessus de la porte, banc de pierre contre le mur, soubassement peint
-    const doorX = cx + side * w * 0.2;
-    p.add(new THREE.BoxGeometry(0.19, 0.02, 0.11), doorX, 0.27, zf + 0.05, C.terracotta, 0, false, 0, 0.45);
-    for (let k = 0; k < 5; k++) p.add(new THREE.BoxGeometry(0.011, 0.011, 0.11), doorX - 0.08 + k * 0.04, 0.283, zf + 0.05, dark(C.terracotta, 0.84), 0, false, 0, 0.45);
-    for (const s of [-1, 1]) p.box(0.012, 0.03, 0.06, doorX + s * 0.08, 0.235, zf + 0.03, wood);
-    p.box(0.13, 0.03, 0.045, cx - side * w * 0.4, 0, zf + 0.025, stoneC);
-    p.box(w, 0.035, 0.006, cx, 0.04, zf + 0.002, blue);
-    const bx = cx + side * (w * 0.2 + 0.09);
-    p.cyl(0.008, 0.012, 0.28, 5, bx, 0, zf + 0.014, 0x6a4a34);
-    for (let k = 0; k < 7; k++) p.sphere(0.026 + (k % 3) * 0.006, bx + Math.sin(k * 2.3) * 0.035 - side * k * 0.012, 0.1 + k * 0.032, zf + 0.018, [0xd8459a, 0xe868b0, 0xc83a8a][k % 3], 0, 0.75);
-  }
-  if (kind === 2) {
-    // toit en terrasse : parapet blanc, demi-toit de tuiles au fond, pots sur la terrasse ; escalier extérieur au bout de la rangée
-    p.box(w, 0.012, d, cx, H, zc, 0xe8e2d4);
-    for (const z of [zf - 0.02, zc - d / 2 + 0.02]) p.box(w, 0.05, 0.03, cx, H, z, plaster);
-    for (const s of [-1, 1]) if (s < 0 ? !o.L : !o.R) p.box(0.03, 0.05, d, s < 0 ? x0 + 0.015 : x1 - 0.015, H, zc, plaster);
-    tiledShed(p, rcx, H + 0.07, zc - d / 4, rw, d / 2 + 0.04, 0.32);
-    for (const dx of [-0.15, 0.1]) { p.cyl(0.025, 0.018, 0.04, 6, cx + dx, H + 0.012, zf - 0.08, C.terracotta); p.sphere(0.03, cx + dx, H + 0.07, zf - 0.08, 0x5f9a4a, 0, 0.9); }
-    if (!o.R) for (let k = 0; k < 6; k++) p.box(0.07, 0.03, 0.06, x1 + 0.035, k * 0.05, zf - 0.04 - k * 0.06, plaster);
-    // une maison sur deux : treille sur la terrasse, poteaux, perches et feuilles de vigne
-    if (o.v % 2 === 0) {
-      const px = [cx - w * 0.3, cx + w * 0.3], pz = [zc + 0.02, zf - 0.05];
-      for (const x of px) for (const z of pz) p.box(0.014, 0.17, 0.014, x, H + 0.012, z, wood);
-      for (const x of px) p.box(0.016, 0.016, pz[1] - pz[0] + 0.04, x, H + 0.18, (pz[0] + pz[1]) / 2, wood);
-      for (let k = 0; k < 5; k++) p.box(w * 0.64, 0.01, 0.012, cx, H + 0.195, pz[0] + k * (pz[1] - pz[0]) / 4, wood);
-      for (let k = 0; k < 7; k++) p.sphere(0.035, cx - w * 0.27 + k * w * 0.09, H + 0.21, (pz[0] + pz[1]) / 2 + Math.sin(k * 1.9) * 0.05, k % 2 ? 0x6f9a4a : 0x5f8a3e, 0, 0.45);
-    }
-  } else {
-    roof(p, cx, H, zc, { w, d, h: 0.14, color: C.terracotta, wall: plaster, len: rw, dx: rcx - cx, tiles: true });
-    // conduit de l'âtre qui fume
-    const chx = x1 - 0.1;
-    p.box(0.07, 0.16, 0.07, chx, H + 0.02, zc - 0.08, plaster); p.box(0.09, 0.02, 0.09, chx, H + 0.18, zc - 0.08, C.terracotta);
-    smoke(chx, H + 0.22, zc - 0.08, 0);
-  }
-  // l'arrière et les pignons ne sont plus des murs nus : enduit rayé, petites fenêtres hautes à appui de pierre
-  const zb = zc - d / 2;
-  for (let y = 0.1; y < H - 0.03; y += 0.07) p.box(w, 0.004, 0.006, cx, y, zb - 0.002, dark(plaster, 0.93));
-  for (const sx of w > 0.9 ? [-0.32, 0, 0.32] : [-0.18, 0.18]) {
-    p.box(0.05, 0.06, 0.012, cx + sx * w, H * 0.62, zb - 0.003, 0x3a2c24);
-    p.box(0.06, 0.012, 0.03, cx + sx * w, H * 0.62 - 0.012, zb - 0.01, stoneC);
-  }
-  houseBack(p, o, 1, x0, x1, zb, H, stoneC, kind !== 0);
-  for (const [s, x] of [[-1, x0], [1, x1]] as [number, number][]) {
-    if (s < 0 ? o.L : o.R) continue;
-    p.box(0.012, 0.06, 0.05, x + s * 0.003, H * 0.62, zc, 0x3a2c24);
-    // chaînes d'angle blanches de la domus et de la boutique
-    if (kind !== 2) for (const z of [zf - 0.012, zb + 0.012]) p.box(0.03, H - 0.04, 0.03, x - s * 0.01, 0.04, z, 0xf4eee0);
-  }
-  if (kind !== 2) {
-    // frise peinte sous la corniche : bandeau ocre et sa grecque rouge sombre
-    p.box(w, 0.026, 0.006, cx, H - 0.05, zf + 0.004, 0xd09a4a);
-    for (let x = x0 + 0.03; x < x1 - 0.02; x += 0.045) p.box(0.02, 0.012, 0.004, x, H - 0.043 + (Math.round((x - x0) / 0.045) % 2) * 0.006, zf + 0.008, 0x8a3428);
-  }
-  if (kind === 0) {
-    // le jardin de la domus, derrière : muret enduit, figuier, banc de pierre et jarre
-    p.box(w - 0.04, 0.07, 0.025, cx, 0, zb - 0.17, plaster);
-    for (const s of [-1, 1]) if (s < 0 ? !o.L : !o.R) p.box(0.025, 0.07, 0.17, s < 0 ? x0 + 0.03 : x1 - 0.03, 0, zb - 0.085, plaster);
-    tree(p, cx - side * w * 0.22, zb - 0.09, 0.75, 0x6f9a4a);
-    p.box(0.12, 0.03, 0.04, cx + side * w * 0.18, 0, zb - 0.07, stoneC);
-    p.cyl(0.02, 0.03, 0.07, 8, cx + side * w * 0.34, 0, zb - 0.1, C.terracotta);
-  }
-  // treille sur le flanc libre de la domus : poteaux, perches, feuilles de vigne et grappes
-  if (kind === 0 && !o.R && !o.F) {
-    for (const z of [zf + 0.02, zf + 0.2]) p.box(0.016, 0.24, 0.016, x1 - 0.04, 0, z, wood);
-    p.box(0.016, 0.016, 0.22, x1 - 0.04, 0.24, zf + 0.11, wood);
-    for (let k = 0; k < 5; k++) p.sphere(0.035, x1 - 0.06 - (k % 2) * 0.05, 0.25, zf + 0.03 + k * 0.045, 0x5f9a4a, 0, 0.6);
-    for (const z of [zf + 0.08, zf + 0.16]) p.sphere(0.014, x1 - 0.05, 0.215, z, 0x6a3a8a, 0, 1.4);
-  }
-  // cour sur l'avant quand la maison ne donne pas sur la rue : muret enduit, passage, olivier ou cyprès
-  if (!o.F) {
-    const gx = kind === 2 ? cx + side * w * 0.2 : cx + (kind === 1 ? side * w * 0.33 : 0);
-    p.box(w, 0.006, 0.17, cx, 0, zf + 0.1, kind === 2 ? 0xe8e2d4 : 0xcdb890);
-    for (const [a, b] of [[x0, gx - 0.07], [gx + 0.07, x1]] as [number, number][]) if (b - a > 0.02) p.box(b - a, 0.08, 0.03, (a + b) / 2, 0, zf + 0.18, kind === 2 ? plaster : stoneC);
-    if (o.v % 2) cypress(p, cx - side * w * 0.32, zf + 0.1, 0.26);
-    else tree(p, cx - side * w * 0.32, zf + 0.1, 0.8, 0x8aa86a);
-  }
-}
-
-/**
- * Maison de l'âge industriel, qui s'accole à ses voisines en rangée : maison ouvrière de brique (bandeau, linteaux et appuis
- * de pierre, fenêtres à guillotine, porte à imposte et sa marche, souche de cheminée aux pots de terre sur le mur mitoyen,
- * parfois une lucarne), maison de ville en pierre blonde (chaînes d'angle, persiennes, balcon de fer forgé, toit mansardé à
- * lucarnes, corniche) ou maison à boutique (devanture peinte et sa vitrine éclairée, enseigne, store rayé, jardinières à
- * l'étage) ; devant, si elle ne donne pas sur la rue, une courette et sa grille de fonte
- */
-function industrialHouse(p: Parts, o: ModelOpts, x0: number, x1: number, cx: number, d: number, zc: number, rw: number, rcx: number) {
-  const kind = o.v % 3, w = x1 - x0, zf = zc + d / 2, H = 0.5;
-  const stone = 0xe8dfcc, white = 0xf2efe6, iron = 0x2a2a2e;
-  const brick = [0xa85e50, 0x9a5446, 0xb06a52, 0x96584a, 0xa86452, 0x9e5a4c][o.v % 6];
-  const wall = kind === 1 ? [0xe2d6bc, 0xd8c8a8][o.v % 2] : brick;
-  const doorC = [0x2c4a3e, 0x6a2a2a, 0x2a3a5a, 0x3a3a3e, 0x5a2a4a, 0x2c4a3e][o.v % 6];
-  const side = o.v % 2 ? 1 : -1, spread = w > 0.9 ? 1.25 : 1;
-  // fenêtre à guillotine : cadre blanc, vitres (allumées la nuit), traverse et meneau, appui et linteau de pierre
-  const sash = (x: number, y: number, ww = 0.09, hh = 0.13, shutters = 0) => {
-    p.box(ww + 0.02, hh + 0.02, 0.012, x, y - 0.01, zf + 0.002, white);
-    p.box(ww, hh, 0.016, x, y, zf + 0.004, C.win, 0, true);
-    p.box(ww, 0.008, 0.02, x, y + hh * 0.5, zf + 0.008, white); p.box(0.006, hh, 0.02, x, y, zf + 0.008, white);
-    p.box(ww + 0.05, 0.018, 0.04, x, y - 0.028, zf + 0.012, stone);
-    p.box(ww + 0.04, 0.028, 0.018, x, y + hh + 0.006, zf + 0.006, stone);
-    if (kind !== 1) p.box(0.022, 0.03, 0.02, x, y + hh + 0.004, zf + 0.01, white);
-    if (shutters) for (const s of [-1, 1]) { p.box(ww * 0.5, hh + 0.01, 0.008, x + s * (ww * 0.75 + 0.012), y - 0.005, zf + 0.008, shutters); for (let k = 1; k < 5; k++) p.box(ww * 0.5, 0.004, 0.012, x + s * (ww * 0.75 + 0.012), y - 0.005 + k * (hh / 5), zf + 0.01, dark(shutters, 0.8)); }
-  };
-  // porte à imposte : encadrement, battant, imposte vitrée, heurtoir, marche
-  const door = (x: number) => {
-    p.box(0.15, 0.24, 0.012, x, 0.04, zf + 0.002, kind === 1 ? stone : white);
-    p.box(0.11, 0.18, 0.02, x, 0.04, zf + 0.004, doorC);
-    for (const y of [0.08, 0.15]) p.box(0.08, 0.05, 0.004, x, y, zf + 0.015, dark(doorC, 0.85));
-    archTop(p, x, 0.225, zf + 0.008, 0.05, C.win, true);
-    p.box(0.012, 0.012, 0.01, x + 0.03, 0.13, zf + 0.018, C.gold);
-    p.box(0.17, 0.04, 0.07, x, 0, zf + 0.035, 0x9a948a);
-  };
-  // soubassement, murs, bandeau, corniche
-  p.box(w + 0.012, 0.05, d + 0.012, cx, 0, zc, 0x7a6e64);
-  p.box(w, H - 0.05, d, cx, 0.05, zc, wall);
-  if (kind !== 1) stones(p, cx, zf, w, 0.05, H, 0, dark(brick, 0.85), 0.38, 450 + o.v);
-  else {
-    for (let y = 0.1; y < H - 0.03; y += 0.06) p.box(w, 0.004, 0.006, cx, y, zf + 0.002, dark(wall, 0.9));
-    if (!o.L) quoins(p, x0, zf, 0.05, H, -1, 1, 0xf2ead8);
-    if (!o.R) quoins(p, x1, zf, 0.05, H, 1, 1, 0xf2ead8);
-  }
-  p.box(w + 0.01, 0.022, d + 0.012, cx, 0.255, zc, kind === 1 ? 0xf2ead8 : dark(brick, 0.72));
-  p.box(w + 0.02, 0.03, d + 0.03, cx, H - 0.025, zc, kind === 1 ? 0xf2ead8 : stone);
-  // l'arrière : fenêtres à guillotine aux deux niveaux, porte de la cour, et la vie de la cour (voir houseBack)
-  const zb = zc - d / 2;
-  wallWindows(p, cx - side * w * 0.2, zb - 0.002, 0.1, 0.09, Math.PI, 1, 0.08, 0.12, white);
-  wallWindows(p, cx, zb - 0.002, w * 0.9, 0.31, Math.PI, w > 0.9 ? 3 : 2, 0.08, 0.13, white);
-  houseBack(p, o, 3, x0, x1, zb, H, white);
-  // souche de cheminée sur le mur mitoyen de droite, pots de terre cuite, fumée
-  const chx = x1 - 0.07;
-  const top = kind === 1 ? H + 0.36 : H + 0.34;
-  p.box(0.1, top - H + 0.02, 0.15, chx, H - 0.02, zc - 0.02, kind === 1 ? 0xd8c8a8 : dark(brick, 0.9));
-  p.box(0.12, 0.025, 0.17, chx, top, zc - 0.02, stone);
-  for (const dz of [-0.045, 0, 0.045]) p.cyl(0.013, 0.017, 0.05, 6, chx, top + 0.025, zc - 0.02 + dz, 0xc0704a);
-  smoke(chx, top + 0.09, zc - 0.02, 0);
-  if (kind === 1) {
-    // maison de ville : hautes fenêtres à persiennes, balcon de fer forgé, porte au milieu, toit mansardé et ses lucarnes
-    const sh = [0x7a8a96, 0x5a7a5a][o.v % 2];
-    for (const sx of [-0.22, 0.22]) { sash(cx + sx * spread, 0.09, 0.08, 0.14, sh); sash(cx + sx * spread, 0.3, 0.08, 0.15, sh); }
-    door(cx);
-    p.box(w * 0.78, 0.014, 0.06, cx, 0.285, zf + 0.03, stone);
-    p.box(w * 0.78, 0.008, 0.008, cx, 0.35, zf + 0.058, iron);
-    for (let x = -w * 0.38; x <= w * 0.38 + 1e-6; x += 0.035) p.box(0.005, 0.06, 0.005, cx + x, 0.29, zf + 0.058, iron);
-    for (const s of [-1, 1]) p.box(0.006, 0.06, 0.06, cx + s * w * 0.39, 0.29, zf + 0.03, iron);
-    for (const sg of [1, -1]) p.add(new THREE.BoxGeometry(rw, 0.21, 0.03), rcx, H + 0.09, zc + sg * (d / 2 - 0.05), C.slate, 0, false, 0, -sg * 0.32);
-    p.box(rw - 0.04, 0.025, d - 0.16, rcx, H + 0.19, zc, dark(C.slate, 0.85));
-    p.box(rw, 0.02, d + 0.05, rcx, H + 0.005, zc, 0xf2ead8);
-    for (const s of [-1, 1]) if (s < 0 ? !o.L : !o.R) p.box(0.02, 0.2, d - 0.1, s < 0 ? x0 + 0.02 : x1 - 0.02, H, zc, C.slate);
-    for (const sx of [-0.2, 0.2]) {
-      const x = cx + sx * spread;
-      p.box(0.08, 0.1, 0.06, x, H + 0.04, zf - 0.03, 0xf2ead8); p.box(0.05, 0.065, 0.004, x, H + 0.06, zf + 0.002, C.win, 0, true);
-      p.gable(0.09, 0.04, 0.07, x, H + 0.14, zf - 0.03, C.slate);
-    }
-  } else {
-    if (kind === 2) {
-      // boutique : devanture peinte, vitrine éclairée et ses marchandises, porte vitrée, enseigne, store rayé
-      const shop = [0x2c4a3e, 0x6a2a2a, 0x2a3a5a][o.v % 3], gold = C.gold;
-      p.box(w * 0.92, 0.22, 0.03, cx, 0.03, zf + 0.012, shop);
-      p.box(w * 0.55, 0.13, 0.012, cx - side * w * 0.12, 0.07, zf + 0.03, C.win, 0, true);
-      for (let k = 0; k < 4; k++) p.box(0.03, 0.025, 0.02, cx - side * w * 0.12 - w * 0.2 + k * w * 0.13, 0.075, zf + 0.022, [0xd84a3e, 0xf2c23a, 0x3c7fd8, 0x4fa860][(k + o.v) % 4]);
-      p.box(0.09, 0.17, 0.012, cx + side * w * 0.3, 0.035, zf + 0.03, dark(shop, 0.8)); p.box(0.06, 0.09, 0.004, cx + side * w * 0.3, 0.1, zf + 0.037, C.win, 0, true);
-      p.box(w * 0.8, 0.05, 0.014, cx, 0.2, zf + 0.03, dark(shop, 0.75));
-      for (let k = 0; k < 7; k++) p.box(0.022, 0.026, 0.004, cx - 0.1 + k * 0.033, 0.212, zf + 0.039, gold);
-      const awn = [0xd84a3e, 0x3a6ab8, 0x4fa860][(o.v + 1) % 3];
-      for (let k = 0; k < 8; k++) p.add(new THREE.BoxGeometry((w * 0.86) / 8 + 0.002, 0.008, 0.13), cx - w * 0.43 + (k + 0.5) * (w * 0.86) / 8, 0.17, zf + 0.09, k % 2 ? white : awn, 0, false, 0, 0.5);
-      for (const sx of [-0.22, 0.22]) {
-        const x = cx + sx * spread;
-        sash(x, 0.3);
-        p.box(0.11, 0.025, 0.035, x, 0.272, zf + 0.03, 0x6a4a34);
-        for (let k = 0; k < 3; k++) p.sphere(0.014, x - 0.035 + k * 0.035, 0.302, zf + 0.03, [0xd84a3e, 0xf2a6c8, 0xf2d24a][k], 0, 0.9);
-      }
-    } else {
-      // maison ouvrière : la porte d'un côté, une fenêtre de l'autre, deux à l'étage
-      door(cx + side * w * 0.27);
-      sash(cx - side * w * 0.16, 0.09, 0.11, 0.13);
-      for (const sx of [-0.22, 0.22]) sash(cx + sx * spread, 0.31);
-      p.box(0.03, 0.04, 0.006, cx + side * w * 0.27 + side * 0.1, 0.17, zf + 0.004, 0x2a5aa8);
-    }
-    roof(p, cx, H, zc, { w, d, h: 0.24, color: C.slate, wall, len: rw, dx: rcx - cx, courses: true });
-    // une lucarne à fronton sur une maison sur deux
-    if (o.v % 2 === 0) {
-      const lx = cx - side * w * 0.05, lz = zf - 0.08, ly = H;
-      p.box(0.1, 0.14, 0.1, lx, ly, lz, wall); p.box(0.06, 0.07, 0.004, lx, ly + 0.05, lz + 0.052, C.win, 0, true);
-      p.box(0.07, 0.012, 0.02, lx, ly + 0.038, lz + 0.056, stone);
-      p.gable(0.1, 0.05, 0.12, lx, ly + 0.14, lz + 0.01, C.slate);
-    }
-  }
-  // courette sur l'avant, quand la maison ne donne pas sur la rue : dalles, grille de fonte et son portillon, pot de fleurs
-  if (!o.F) {
-    p.box(w, 0.008, 0.16, cx, 0, zf + 0.1, 0xb8b0a0);
-    for (let x = x0 + 0.02; x <= x1 - 0.02 + 1e-6; x += 0.05) { if (Math.abs(x - (cx + side * w * 0.27)) < 0.07) continue; p.box(0.006, 0.09, 0.006, x, 0, zf + 0.18, iron); p.cone(0.006, 0.014, 4, x, 0.09, zf + 0.18, iron); }
-    p.box(w, 0.008, 0.008, cx, 0.07, zf + 0.18, iron);
-    p.cyl(0.022, 0.016, 0.03, 6, cx - side * w * 0.3, 0.008, zf + 0.09, C.terracotta); p.sphere(0.024, cx - side * w * 0.3, 0.045, zf + 0.09, 0xd84a3e, 0, 0.8);
-  }
 }
 
 /** Charrette chargée de foin (orientée selon x) */
@@ -6635,20 +6099,10 @@ const F = {
   leaf: 0x6fc87a, leaf2: 0x58b068, neon: 0x5af0ff, pink: 0xff5ad8, mint: 0x7affc0, gold: 0xffd25a, warm: 0xfff1c9,
 };
 const NEONS = [F.neon, F.pink, F.mint, F.gold];
-/** Hauteur des tours d'habitation futuristes selon leur rang dans la ligne d'horizon (immeuble bas, tour, grande tour, gratte-ciel) */
-export const FUTURE_HOUSE_H = [2.0, 2.7, 3.4, 3.9];
 
 /** Anneau lumineux couché, de rayon r, à la hauteur y */
 function neonRing(p: Parts, r: number, y: number, x: number, z: number, color: number, tube = 0.006, seg = 28) {
   p.add(new THREE.TorusGeometry(r, tube, 4, seg).rotateX(Math.PI / 2), x, y, z, color, 0, 'neon');
-}
-
-/** Jardin suspendu posé à la hauteur y : pelouse, arbustes ronds et un arbre */
-function skyGarden(p: Parts, x: number, y: number, z: number, r: number, seed: number) {
-  p.cyl(r, r, 0.014, 10, x, y, z, F.leaf2);
-  for (let k = 0; k < 4; k++) { const a = seed + k * 1.57; p.sphere(0.028 + (k % 2) * 0.012, x + Math.cos(a) * r * 0.65, y + 0.03, z + Math.sin(a) * r * 0.65, k % 2 ? F.leaf : F.leaf2, 0, 0.8); }
-  p.cyl(0.008, 0.01, 0.07, 5, x, y + 0.014, z, C.wood);
-  p.sphere(0.05, x, y + 0.1, z, F.leaf, 0, 1.1);
 }
 
 /** Petit drone (rotors, ventre lumineux), dessiné en (x, y, z), cap `ry` ; une caisse sous le ventre s'il livre */
@@ -6676,178 +6130,6 @@ function holoSign(x: number, y: number, z: number, s: number, color: number) {
   q.box(0.2 * s, 0.09 * s, 0.004, 0, 0.02 * s, 0, color, 0, 'neon');
   q.box(0.16 * s, 0.012 * s, 0.006, 0, 0.06 * s, 0, F.white, 0, 'neon');
   q.add(new THREE.TorusGeometry(0.13 * s, 0.005, 4, 24), 0, 0.065 * s, 0, color, 0, 'neon');
-}
-
-/**
- * Vitre allumée posée à plat sur une façade (normale de cap ry), base à la hauteur y : deux triangles au lieu des douze d'une
- * boîte, ce qui laisse aux tours de la nuit leurs centaines de fenêtres sans alourdir la ville
- */
-function pane(p: Parts, w: number, h: number, x: number, y: number, z: number, color: number, ry: number, glow: Glow) {
-  p.add(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0.003), x, y, z, color, ry, glow);
-}
-
-/** Fenêtres allumées la nuit sur une façade plane (normale de cap `ry`), au hasard réglé par `seed` */
-function lights(p: Parts, cx: number, cz: number, ry: number, half: number, y0: number, y1: number, step: number, seed: number) {
-  const ux = Math.cos(ry), uz = -Math.sin(ry);
-  for (let y = y0; y < y1; y += step) for (let u = -half + 0.04; u < half - 0.02; u += 0.07) {
-    if (Math.abs(Math.round(u * 40) * 7 + Math.round(y * 30) * 3 + seed) % 5 > 1) continue;
-    pane(p, 0.045, 0.055, cx + ux * u, y, cz + uz * u, F.warm, ry, true);
-  }
-}
-
-/**
- * Socle commun des tours d'habitation : boutiques vitrées sur toute la largeur (les tours accolées forment une rue), auvent
- * blanc, liseré lumineux, enseigne ; jardinet devant quand la tour ne donne pas sur une route
- */
-function towerPodium(p: Parts, o: ModelOpts, x0: number, x1: number, cx: number, d: number, zc: number, accent: number) {
-  const w = x1 - x0, zf = zc + d / 2;
-  p.box(w + 0.02, 0.03, d + 0.08, cx, 0, zc, 0xd8dde2);
-  p.box(w, 0.2, d, cx, 0.03, zc, F.pearl);
-  p.box(w * 0.86, 0.13, 0.012, cx, 0.05, zf + 0.004, F.glass, 0, true);
-  p.box(w + 0.02, 0.016, 0.1, cx, 0.2, zf + 0.04, F.white);
-  p.box(w, 0.006, 0.006, cx, 0.196, zf + 0.09, accent, 0, 'neon');
-  p.box(0.16, 0.03, 0.006, cx + w * 0.22, 0.215, zf + 0.004, accent, 0, 'neon');
-  p.box(0.09, 0.16, 0.014, cx - w * 0.28, 0.03, zf + 0.006, F.smoke);
-  // vitrines : montants, porte coulissante et ses deux vantaux, bornes lumineuses, bacs plantés, arceaux à vélos, affiche
-  for (let k = 1; k < 6; k++) p.box(0.006, 0.13, 0.016, cx - w * 0.43 + (k * w * 0.86) / 6, 0.05, zf + 0.006, F.white);
-  p.box(0.004, 0.14, 0.016, cx - w * 0.28, 0.03, zf + 0.015, F.steel);
-  for (const s of [-1, 1]) p.box(0.04, 0.13, 0.004, cx - w * 0.28 + s * 0.022, 0.035, zf + 0.016, F.glass2, 0, true);
-  p.box(w * 0.86, 0.01, 0.02, cx, 0.03, zf + 0.012, F.dark);
-  for (const s of [-1, 1]) {
-    p.box(0.06, 0.04, 0.05, cx + s * w * 0.4, 0.03, zf + 0.06, F.white); p.sphere(0.028, cx + s * w * 0.4, 0.085, zf + 0.06, F.leaf, 0, 0.8);
-    p.cyl(0.008, 0.008, 0.06, 6, cx + s * w * 0.12, 0.03, zf + 0.09, F.white); p.cyl(0.009, 0.009, 0.01, 6, cx + s * w * 0.12, 0.09, zf + 0.09, accent, 'neon');
-  }
-  for (let k = 0; k < 3; k++) p.add(new THREE.TorusGeometry(0.018, 0.003, 3, 8, Math.PI), cx + w * 0.05 + k * 0.03, 0.03, zf + 0.07, F.steel, Math.PI / 2);
-  p.box(0.05, 0.08, 0.006, cx + w * 0.33, 0.07, zf + 0.008, CYBER[(o.v + 1) % 4], 0, 'neon');
-  p.box(0.04, 0.06, 0.007, cx + w * 0.33, 0.08, zf + 0.009, F.smoke);
-  if (!o.F) {
-    p.box(w * 0.9, 0.006, 0.12, cx, 0.03, zf + 0.12, 0x8fcf7e);
-    hedge(p, cx + w * 0.2, zf + 0.17, w * 0.4, 0.04, 0.05, 0.03);
-    tree(p, cx - w * 0.3, zf + 0.16, 0.6, F.leaf);
-  }
-}
-
-/**
- * Flèche d'un gratte-ciel : socle blanc, mât effilé cerclé d'anneaux lumineux de plus en plus petits, feu rouge à la pointe.
- * Les plus hautes tours se reconnaissent de loin, la nuit aussi
- */
-function spire(p: Parts, x: number, y: number, z: number, h: number, accent: number) {
-  p.cyl(0.07, 0.09, 0.06, 8, x, y, z, F.white);
-  p.cyl(0.008, 0.04, h, 8, x, y + 0.06, z, F.pearl);
-  for (let k = 0; k < 3; k++) neonRing(p, 0.06 - k * 0.014, y + 0.14 + k * h * 0.22, x, z, accent, 0.005, 14);
-  p.sphere(0.016, x, y + h + 0.07, z, 0xff4a3a);
-}
-
-/**
- * Tour d'habitation futuriste, trois allures : tour ronde aux balcons blancs en anneaux, plantés un étage sur trois, et son
- * jardin sur le toit ; tour en quinconce aux étages qui tournent l'un sur l'autre, terrasses plantées et aire des drones ;
- * tour à ailerons courbes et jardin suspendu à mi-hauteur. Toutes sur un socle de boutiques ; les gratte-ciel portent une flèche
- */
-function futureHouse(p: Parts, o: ModelOpts) {
-  const x0 = -0.36 - (o.L ? 0.14 : 0), x1 = 0.36 + (o.R ? 0.14 : 0);
-  const w = x1 - x0, cx = (x0 + x1) / 2, d = 0.5, zc = -0.04;
-  // la hauteur suit le rang de la tour dans la ligne d'horizon (immeuble bas, tour, grande tour, gratte-ciel), nuancée d'une
-  // maison à l'autre : plus de rangées de clones à la même hauteur
-  // (« Night City » : de vraies tours, de 1,6 à 3,2 fois la maison moderne (et la flèche des gratte-ciel), sans toucher à l'emprise d'une case)
-  const tier = o.tier ?? 1, H = FUTURE_HOUSE_H[tier] + ((o.v >> 1) % 3) * 0.12;
-  const kind = o.v % 3, accent = NEONS[(o.v >> 1) % 4], y0 = 0.23;
-  towerPodium(p, o, x0, x1, cx, d, zc, accent);
-  // les tours accolées se tiennent par une passerelle vitrée, chacune en dessine la moitié jusqu'à la limite de sa case
-  if (o.L) skyBridge(p, x0, zc, cx, zc, 1.05, accent);
-  if (o.R) skyBridge(p, cx, zc, x1, zc, 1.05, accent);
-  // l'enseigne verticale de la rue, accrochée au flanc de la tour, une maison sur deux
-  if (o.v % 2) vSign(p, cx + 0.3, 0.32, zc + 0.12, 0.5 + tier * 0.12, CYBER[o.v % 4], Math.PI / 2, o.v);
-  if (kind === 0) {
-    // les gratte-ciel s'affinent en gradins vers le haut
-    const r0 = 0.21, step = tier === 3 ? y0 + (H - y0) * 0.62 : Infinity, rAt = (y: number) => (y > step ? r0 * 0.78 : r0);
-    p.cyl(r0, r0, Math.min(H, step) - y0, 12, cx, y0, zc, F.glass);
-    if (step < H) { p.cyl(r0 + 0.04, r0 + 0.04, 0.03, 12, cx, step, zc, F.white); p.cyl(r0 * 0.78, r0 * 0.78, H - step, 12, cx, step, zc, F.glass); }
-    // nervures blanches du haut en bas, une sur deux plus saillante
-    for (let k = 0; k < 8; k++) {
-      const a = k * 0.785 + 0.2, t = k % 2 ? 0.014 : 0.024;
-      p.box(0.016, Math.min(H, step) - y0, t, cx + Math.cos(a) * r0, y0, zc + Math.sin(a) * r0, F.white, Math.PI / 2 - a);
-      if (step < H && k % 2 === 0) p.box(0.014, H - step, t, cx + Math.cos(a) * r0 * 0.78, step, zc + Math.sin(a) * r0 * 0.78, F.white, Math.PI / 2 - a);
-    }
-    for (let y = y0 + 0.14, i = 0; y < H - 0.05; y += 0.15, i++) {
-      const r = rAt(y);
-      p.cyl(r + 0.055, r + 0.055, 0.02, 10, cx, y, zc, F.white);
-      // garde-corps de verre un étage sur deux, sur trois aux gratte-ciel (les tours sont nombreuses : rester sobre en triangles)
-      if (tier < 3 ? i % 2 : i % 3 === 1) p.add(new THREE.CylinderGeometry(r + 0.05, r + 0.05, 0.035, 10, 1, true).translate(0, 0.0375, 0), cx, y, zc, 0xbfe0ee);
-      if (i % 4 === 1) p.add(new THREE.CylinderGeometry(r + 0.052, r + 0.052, 0.006, 10, 1, true), cx, y + 0.07, zc, accent, 0, 'neon');
-      if ((i + o.v) % 3 === 0) for (let k = 0; k < 3; k++) { const a = k * 2.1 + i; p.sphere(0.026, cx + Math.cos(a) * (r + 0.035), y + 0.035, zc + Math.sin(a) * (r + 0.035), F.leaf, 0, 0.8); }
-      for (let k = 0; k < 8; k++) if ((k * 3 + i * 5 + o.v) % 7 < 2) { const a = k * 0.785 + 0.4; pane(p, 0.05, 0.07, cx + Math.cos(a) * (r + 0.002), y - 0.1, zc + Math.sin(a) * (r + 0.002), F.warm, Math.PI / 2 - a, true); }
-    }
-    const r = rAt(H);
-    p.cyl(r + 0.05, r + 0.04, 0.05, 12, cx, H, zc, F.white);
-    neonRing(p, r + 0.05, H + 0.025, cx, zc, accent);
-    if (tier === 3) spire(p, cx, H + 0.05, zc, 0.8, accent);
-    else {
-      skyGarden(p, cx, H + 0.05, zc, r, o.v);
-      p.cyl(0.006, 0.012, 0.32, 5, cx + r * 0.55, H + 0.05, zc - 0.06, F.steel); p.sphere(0.012, cx + r * 0.55, H + 0.38, zc - 0.06, 0xff4a3a);
-    }
-  } else if (kind === 1) {
-    const fw = Math.min(0.5, w * 0.72), fd = 0.38, n = Math.max(6, Math.round((H - y0) / 0.15));
-    let top = y0;
-    for (let i = 0; i < n; i++) {
-      const y = y0 + i * 0.15, ry = Math.sin(i * 0.8 + o.v) * 0.32, dx = Math.sin(i * 1.3 + o.v) * 0.025;
-      p.box(fw, 0.12, fd, cx + dx, y, zc, F.glass, ry);
-      p.box(fw + 0.04, 0.03, fd + 0.04, cx + dx, y + 0.12, zc, F.white, ry);
-      lights(p, cx + dx + Math.sin(ry) * (fd / 2 + 0.003), zc + Math.cos(ry) * (fd / 2 + 0.003), ry, fw / 2, y + 0.03, y + 0.06, 0.1, i * 7 + o.v);
-      // montants sombres sur les deux grandes faces ; un balcon vitré un étage sur deux, de face, un côté puis l'autre
-      for (const fz of [1, -1]) for (let k = 1; k < 4; k++) {
-        const u = -fw / 2 + (k * fw) / 4, ff = fz * (fd / 2 + 0.004);
-        pane(p, 0.008, 0.12, cx + dx + Math.cos(ry) * u + Math.sin(ry) * ff, y, zc - Math.sin(ry) * u + Math.cos(ry) * ff, F.dark, fz > 0 ? ry : ry + Math.PI, false);
-      }
-      if (i % 2 === 0 && i > 0) {
-        const u = (i % 4 ? 1 : -1) * fw * 0.22, bz = fd / 2 + 0.035;
-        const bx = cx + dx + Math.cos(ry) * u + Math.sin(ry) * bz, bzz = zc - Math.sin(ry) * u + Math.cos(ry) * bz;
-        p.box(fw * 0.4, 0.012, 0.07, bx, y, bzz, F.white, ry);
-        p.box(fw * 0.4, 0.04, 0.004, bx + Math.sin(ry) * 0.033, y + 0.012, bzz + Math.cos(ry) * 0.033, 0xbfe0ee, ry);
-        p.sphere(0.018, bx - Math.cos(ry) * fw * 0.14, y + 0.03, bzz + Math.sin(ry) * fw * 0.14, F.leaf2, 0, 0.9);
-      }
-      if (i % 3 === 1) for (const s of [-1, 1]) p.sphere(0.03, cx + dx + Math.cos(ry) * s * fw * 0.42, y + 0.17, zc - Math.sin(ry) * s * fw * 0.42, F.leaf, 0, 0.8);
-      top = y + 0.15;
-    }
-    p.cyl(0.15, 0.15, 0.02, 12, cx, top, zc, F.dark);
-    neonRing(p, 0.13, top + 0.024, cx, zc, accent, 0.005);
-    if (tier === 3) spire(p, cx, top + 0.02, zc, 0.75, accent);
-    else {
-      p.box(0.012, 0.004, 0.08, cx - 0.03, top + 0.021, zc, F.white); p.box(0.012, 0.004, 0.08, cx + 0.03, top + 0.021, zc, F.white); p.box(0.06, 0.004, 0.012, cx, top + 0.021, zc, F.white);
-      drone(p, cx + 0.07, top + 0.035, zc + 0.06, 0.5);
-    }
-  } else {
-    const tw = Math.min(0.44, w * 0.6), td = 0.34, mid = y0 + (H - y0) * 0.55;
-    p.box(tw, mid - 0.1 - y0, td, cx, y0, zc, F.glass);
-    p.box(tw, H - mid - 0.05, td, cx, mid + 0.05, zc, F.glass);
-    for (let y = y0 + 0.13; y < H - 0.02; y += 0.13) if (Math.abs(y - mid) > 0.12) p.box(tw + 0.012, 0.014, td + 0.012, cx, y, zc, F.white);
-    lights(p, cx, zc + td / 2 + 0.004, 0, tw / 2, y0 + 0.04, H - 0.06, 0.13, o.v);
-    lights(p, cx, zc - td / 2 - 0.004, Math.PI, tw / 2, y0 + 0.04, H - 0.06, 0.13, o.v + 3);
-    // meneaux sur les deux faces, balcons à garde-corps de verre tous les trois étages, de part et d'autre du jardin
-    for (const fz of [1, -1]) for (let k = 1; k < 6; k++) {
-      const u = -tw / 2 + (k * tw) / 6;
-      pane(p, 0.007, mid - 0.1 - y0, cx + u, y0, zc + fz * (td / 2 + 0.005), F.dark, fz > 0 ? 0 : Math.PI, false);
-      pane(p, 0.007, H - mid - 0.05, cx + u, mid + 0.05, zc + fz * (td / 2 + 0.005), F.dark, fz > 0 ? 0 : Math.PI, false);
-    }
-    for (let y = y0 + 0.26, i = 0; y < H - 0.1; y += 0.39, i++) {
-      if (Math.abs(y - mid) < 0.2) continue;
-      const bx = cx + (i % 2 ? 0.08 : -0.08);
-      p.box(tw * 0.42, 0.012, 0.07, bx, y, zc + td / 2 + 0.035, F.white);
-      p.box(tw * 0.42, 0.04, 0.004, bx, y + 0.012, zc + td / 2 + 0.068, 0xbfe0ee);
-      p.box(0.06, 0.02, 0.02, bx - tw * 0.12, y + 0.012, zc + td / 2 + 0.05, F.leaf2);
-    }
-    p.box(0.12, 0.07, 0.1, cx + tw * 0.25, H + 0.035, zc - td * 0.25, F.pearl);
-    for (let k = 0; k < 3; k++) p.cyl(0.012, 0.012, 0.03, 6, cx - tw * 0.3 + k * 0.035, H + 0.035, zc - td * 0.3, F.steel);
-    // le jardin suspendu : dalle, colonnes blanches, arbres
-    p.box(tw + 0.08, 0.03, td + 0.08, cx, mid - 0.1, zc, F.white);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.cyl(0.01, 0.01, 0.15, 6, cx + sx * tw * 0.45, mid - 0.07, zc + sz * td * 0.42, F.white);
-    skyGarden(p, cx, mid - 0.07, zc, Math.min(tw, td) * 0.45, o.v);
-    // ailerons courbes de part et d'autre, toit blanc, panneaux solaires
-    for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.035, 0.035, H - y0, 8, 1, false, s > 0 ? 0 : Math.PI, Math.PI).translate(0, (H - y0) / 2, 0), cx + s * tw / 2, y0, zc, F.white);
-    p.box(tw + 0.03, 0.035, td + 0.03, cx, H, zc, F.white);
-    if (tier === 3) spire(p, cx, H + 0.035, zc, 0.7, accent);
-    else for (let k = 0; k < 2; k++) p.add(new THREE.BoxGeometry(tw * 0.38, 0.008, 0.14), cx - tw * 0.2 + k * tw * 0.4, H + 0.06, zc, 0x2a3a6a, 0, false, 0, -0.3);
-    p.box(tw + 0.034, 0.006, 0.006, cx, H + 0.015, zc + td / 2 + 0.015, accent, 0, 'neon');
-  }
 }
 
 /**
@@ -7270,20 +6552,11 @@ function holoBoard(p: Parts, x: number, y: number, z: number, w: number, h: numb
   for (let k = 0; k < 3; k++) { const g = hash2(k, seed, 985); p.box((w - 0.06) * (0.4 + g * 0.5), 0.012, 0.024, x - c * (w * 0.1) * (g - 0.5), y + 0.09 + k * (h - 0.06) / 3, z + s * (w * 0.1) * (g - 0.5), 0xffffff, ry, 'neon'); }
 }
 
-/** Passerelle vitrée entre deux tours, de (x0, z0) à (x1, z1) à la hauteur y : tablier sombre, verrière allumée, liseré dessous */
-function skyBridge(p: Parts, x0: number, z0: number, x1: number, z1: number, y: number, accent: number) {
-  const L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-  p.box(0.1, 0.02, L, mx, y, mz, NC.dark, ry);
-  p.box(0.084, 0.056, L, mx, y + 0.02, mz, 0x8ac8e8, ry, true);
-  p.box(0.1, 0.014, L, mx, y + 0.076, mz, NC.dark, ry);
-  p.box(0.008, 0.006, L, mx, y - 0.005, mz, accent, ry, 'neon');
-}
-
 /**
 /** Les bâtiments qui ont, à l'âge futuriste, un modèle à eux (les autres prennent celui de l'époque moderne, rehaussé) ; vrai s'il est dessiné */
 function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolean {
   switch (kind) {
-    case 'house': futureHouse(p, o); return true;
+    case 'house': futureHouse(p, o, MAQUETTE_KIT); return true;
     case 'workshop': officeModel(p, 5, MAQUETTE_KIT, o.v, o.tier ?? 1); return true;
     case 'lamp': futureLamp(p); return true;
     case 'hedge': case 'fence': case 'flowerbed': case 'bench': case 'statue': case 'paving': case 'fountain': case 'pond': case 'coralpool': decorModel(p, kind, 5, o.v, o.mask ?? 0, DECOR_KIT); return true;
@@ -8128,8 +7401,7 @@ function onParcel(p: Parts, size: number, draw: (K: ModelKit) => void) {
 }
 /** L'éolienne (`turbine.ts`) : en plus, la nacelle qui se tourne face au vent et le rotor */
 const TURBINE_KIT: TurbineKit = { ...MAQUETTE_KIT, vane, spin: spinner };
-/** Les aides des modèles des zones des îles (chantier C) : la tête de pont (`models/frontline.ts`) et la concession (`models/concession.ts`) */
-const FRONT_KIT: FrontKit = { sway, turn: turning, smoke, figure };
+/** Les aides des modèles de la concession (chantier C, `models/concession.ts`) */
 const CONCESSION_KIT: ConcessionKit = { ...MAQUETTE_KIT, figure, life: lifeSize };
 /** Le peuple allié : les bâtiments de la concession prennent son style (posé par `Game` au chargement et au choix de l'allié) */
 let modelAlly: People = 'orient';
@@ -8138,8 +7410,8 @@ export function setModelAlly(p: People | null) { modelAlly = p ?? 'orient'; }
  * Les bâtiments des zones des îles : chacun a ses modèles par âge, futuriste compris (ni `futureModel`, ni rehausse). Rend
  * faux pour les autres sortes
  */
-function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[kind].size): boolean {
-  const a = modelAlly, K = CONCESSION_KIT, F = FRONT_KIT;
+function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[kind].size, scene = false): boolean {
+  const a = modelAlly, K = CONCESSION_KIT;
   switch (kind) {
     case 'frontTower': watchtowerModel(p, Math.max(2, age), MAQUETTE_KIT, v, true); return true;
     // façon maquette, lot 8c : tête de pont
@@ -8153,7 +7425,8 @@ function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[
     case 'garrison': garrisonModel(p, age, MAQUETTE_KIT, v); return true;
     case 'milHospital': milHospitalModel(p, age, MAQUETTE_KIT, v); return true;
     case 'soldierClub': soldierClubModel(p, age, MAQUETTE_KIT, v); return true;
-    case 'garrisonHouse': sink(0.012); garrisonHouse(p, age, v, F); return true;
+    // façon maquette, lot 11 : la maison de la garnison (une scène sur dix, tirée par la case)
+    case 'garrisonHouse': garrisonHouseModel(p, age, MAQUETTE_KIT, v, scene); return true;
     case 'milHeliport': milHeliportModel(p, age, MAQUETTE_KIT, v); return true;
     case 'radar': radarStationModel(p, age, MAQUETTE_KIT, v); return true;
     // façon maquette, lot 9a : alliés, la guerre
@@ -8209,8 +7482,8 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   const imported = own || bell ? null : importedModel(kind, age, o.v, size);
   if (imported) return imported;
   // (le bloc ne compte qu'au Moyen Âge, pour la couleur des toits ; le rang dans la ligne d'horizon, à l'âge futuriste)
-  const key = (bell ? 'bell|' : '') + kinTag + (civ === 'europe' ? '' : `${civ}${own ? '+' : '-'}|`) + (kind === 'house' ? `${kind}|${age}|${o.v}|${+o.L}${+o.R}${+o.F}|${age === 2 ? o.row ?? '' : ''}|${age >= 5 ? o.tier ?? '' : ''}`
-    : `${kind}|${age}|${o.v % 3}|${size}${age >= 5 && kind === 'workshop' ? `|${o.tier ?? ''}` : ''}${isRampart(kind) || isLinear(kind) ? `|m${o.mask ?? 0}` : ''}${o.bare ? '|bare' : ''}${ZONE_STYLED.has(kind) ? `|${modelAlly}${septiZone() ? 's' : ''}` : ''}${kind === 'garrisonHouse' ? `|v${o.v % 12}` : ''}`);
+  const key = (bell ? 'bell|' : '') + kinTag + (civ === 'europe' ? '' : `${civ}${own ? '+' : '-'}|`) + (kind === 'house' ? `${kind}|${age}|${o.v}|${+o.L}${+o.R}${+o.F}|${age === 2 ? o.row ?? '' : ''}|${age >= 5 ? o.tier ?? '' : ''}${o.scene ? '|s' : ''}`
+    : `${kind}|${age}|${o.v % 3}|${size}${age >= 5 && kind === 'workshop' ? `|${o.tier ?? ''}` : ''}${isRampart(kind) || isLinear(kind) ? `|m${o.mask ?? 0}` : ''}${o.bare ? '|bare' : ''}${ZONE_STYLED.has(kind) ? `|${modelAlly}${septiZone() ? 's' : ''}` : ''}${kind === 'garrisonHouse' ? `|v${o.v % 12}${o.scene ? 's' : ''}` : ''}`);
   let m = cache.get(key);
   if (m) return m;
   // le jeu tire six variantes, mais la clé n'en garde que trois : dessiner avec la même, sinon le premier posé (v = 3 à 5)
@@ -8241,7 +7514,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   const up = office ? (size >= 2 ? 1 : 0.5) : (kind === 'mill' && size >= 2) || (kind === 'temple' && age >= 2 && !own) || (own && mahinaMaquette(kind, age, size)) ? 1 : upOf(kind, size);
   lifeK = 1 / up;
   // à l'âge futuriste : le modèle dessiné pour lui, sinon celui de l'époque moderne, rehaussé (voir futureExtras)
-  const zoned = bell ? (reaversBell(p, age, BELL_KIT), true) : own ? mahinaModel(p, kind, age, o, size, MAHINA_KIT, MAQUETTE_KIT) : zoneModel(p, kind, age, o.v, size);
+  const zoned = bell ? (reaversBell(p, age, BELL_KIT), true) : own ? mahinaModel(p, kind, age, o, size, MAHINA_KIT, MAQUETTE_KIT) : zoneModel(p, kind, age, o.v, size, !!o.scene);
   // (une variante que le peuple n'a pas dessinée : le modèle commun à sa palette)
   if (own && !zoned) setTint(civRecolor(age));
   const future = !zoned && age >= 5 && futureModel(p, kind, o, size), extras = !zoned && age >= 5 && !future;

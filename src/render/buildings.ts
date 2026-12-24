@@ -28,6 +28,9 @@ export function skylineTier(x: number, z: number) {
   return s < 0.36 ? 0 : s < 0.62 ? 1 : s < 0.86 ? 2 : 3;
 }
 
+/** La maison de cette case porte-t-elle une petite scène ? Une sur dix (choix de l'auteur, 24 déc. 2026) : plus, on revoyait toujours les mêmes */
+export const houseScene = (x: number, z: number) => hash2(x, z, 61) < 0.1;
+
 /** Au passage d'âge, tout le village change de modèle en tant de secondes au plus */
 const EVO_ALL = 4.5;
 
@@ -296,6 +299,8 @@ export class BuildingView implements WorldListener {
     const o: ModelOpts = { v: Math.floor(hash2(b.x, b.z, 7) * 6), L: false, R: false, F: false, small: !!b.small };
     if (this.bare.has(b.id)) o.bare = true;
     if (b.kind === 'house' || b.kind === 'workshop') o.tier = skylineTier(b.x, b.z);
+    // une petite scène sur une maison sur dix, au hasard de la case (stable d'une partie rechargée à l'autre)
+    if (b.kind === 'house' || b.kind === 'garrisonHouse') o.scene = houseScene(b.x, b.z);
     if (isRampart(b.kind)) { o.mask = rampartMask(this.world, b); return o; }
     // haies et clôtures : les côtés où elles rejoignent leurs voisines (le modèle se tourne lui-même)
     if (isLinear(b.kind)) { o.mask = linearMask(this.world, b); return o; }
@@ -329,7 +334,7 @@ export class BuildingView implements WorldListener {
     this.autoRot(b);
     const o = this.opts(b);
     const m = getModel(b.kind, b.age, o);
-    const key = `${b.kind}|${b.age}|${o.v}|${+o.L}${+o.R}${+o.F}|${o.row ?? ''}|${o.tier ?? ''}|${o.mask ?? ''}${o.bare ? '|bare' : ''}`;
+    const key = `${b.kind}|${b.age}|${o.v}|${+o.L}${+o.R}${+o.F}|${o.row ?? ''}|${o.tier ?? ''}|${o.mask ?? ''}${o.bare ? '|bare' : ''}${o.scene ? '|s' : ''}`;
     // corps et lumières en un seul maillage quand ils se fondent, dessiné avec tous les autres dans le lot des corps (sinon,
     // deux maillages à part comme avant)
     const lit = litOf(m.body, m.glow), bodyG = lit ?? m.body, glowG = lit ? null : m.glow;
