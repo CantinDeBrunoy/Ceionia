@@ -99,6 +99,7 @@ import { researchCenterModel } from './researchcenter';
 import { toolmakerModel } from './toolmaker';
 import { beaverwoodModel } from './beaverwood';
 import { sleepingRockModel } from './sleepingrock';
+import { honeyThiefModel } from './honeythief';
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
 import { airportModel } from './airport';
@@ -3787,56 +3788,11 @@ function vane(x: number, z: number, face: number) {
   return vaneOut.p;
 }
 
-/** Abeilles qui tournent autour des ruches, centrées en (x, y, z) */
-function bees(x: number, y: number, z: number, n = 12) {
-  const b = spinner([x, y, z], [0, 1, 0], 1.3);
-  for (let i = 0; i < n; i++) {
-    const a = i * 2.39, r = 0.1 + (i % 4) * 0.06, h = Math.sin(i * 1.7) * 0.07;
-    b.sphere(0.013, Math.cos(a) * r, h, Math.sin(a) * r, 0xf0c040);
-    b.box(0.006, 0.014, 0.014, Math.cos(a) * r, h - 0.007, Math.sin(a) * r, 0x3c3028);
-  }
-}
-
 /** Ruche de paille (panier tressé) posée en (x, y, z), son trou de vol vers +z */
 function skep(p: Parts, x: number, y: number, z: number, r = 0.06) {
   p.add(new THREE.SphereGeometry(r, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.3, 1), x, y, z, C.thatch);
   for (const h of [0.25, 0.5, 0.72]) p.add(new THREE.TorusGeometry(r * Math.sqrt(1 - h * h) + 0.002, 0.006, 3, 10).rotateX(Math.PI / 2), x, y + h * r * 1.3, z, dark(C.thatch, 0.78));
   p.box(0.024, 0.014, 0.01, x, y, z + r - 0.004, 0x2a2018);
-}
-
-/** Rucher (1 × 1) de la Préhistoire : des troncs creux dans un pré fleuri, et leurs abeilles qui tournent autour.
- * Les âges suivants sont façon maquette (apiary.ts) */
-function apiary(p: Parts) {
-  const grass = 0x9cb86a, FL = [0xf2e27a, 0xffffff, 0xd88ab8, 0xb9a6e6, 0xf29a6a];
-  // pas de disque d'herbe : les fleurs poussent dans le pré, entre fougères et taches de terre
-  workGround(p, 647, [[-0.2, -0.12, 0.12], [0.05, -0.22, 0.12], [0.25, -0.06, 0.12], [0, -0.2, 0], [0.36, 0.17, 0.08], [0.24, 0.22, 0.08], [-0.32, 0.28, 0.1]], { patches: 4, ferns: 3, stumps: 1, pebbles: 3 });
-  for (let i = 0; i < 30; i++) {
-    const a = i * 2.4, r = 0.2 + (i % 7) * 0.035, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (z < 0.05 && Math.abs(x) < 0.34 && r < 0.36) continue;
-    p.cone(0.012, 0.05, 4, x, 0.012, z, dark(grass, 0.8));
-    p.sphere(0.014, x, 0.06, z, FL[i % 5]);
-  }
-  // troncs creux posés sur des pierres plates, couverts d'une lauze
-  for (const [x, z] of [[-0.2, -0.12], [0.05, -0.22], [0.25, -0.06]]) {
-    p.cyl(0.09, 0.1, 0.03, 7, x, 0, z, C.stone);
-    p.cyl(0.065, 0.07, 0.22, 8, x, 0.03, z, C.darkwood);
-    for (const y of [0.08, 0.17]) p.cyl(0.072, 0.072, 0.012, 8, x, y, z, dark(C.darkwood, 0.8));
-    p.cyl(0.085, 0.08, 0.025, 7, x, 0.25, z, C.darkstone);
-    p.box(0.025, 0.02, 0.01, x, 0.1, z + 0.066, 0x2a2018);
-  }
-  log(p, 0.3, 0.035, -0.12, 0, 0.22, 0.4);
-  p.cyl(0.04, 0.035, 0.05, 7, 0.2, 0.012, 0.2, C.brown); p.cyl(0.03, 0.03, 0.006, 7, 0.2, 0.06, 0.2, C.gold);
-  bees(0.03, 0.2, -0.12);
-  // le chemin piétiné, la récolteuse et sa torche d'herbes qui enfume les abeilles, rayons de miel sur une pierre plate,
-  // coupe-vent de branchages derrière les troncs
-  trampled(p, 0.1, 0.32, 0.14, 630, 0);
-  caveFolk(p, 0.36, 0.17, -2.7, 4);
-  p.add(new THREE.CylinderGeometry(0.008, 0.012, 0.09, 5), 0.31, 0.13, 0.13, 0xb89a5a, 0, false, 0.6, 0.3);
-  p.sphere(0.012, 0.285, 0.17, 0.115, 0xff8a3a); smoke(0.28, 0.19, 0.11, 0);
-  p.cyl(0.07, 0.075, 0.018, 7, -0.32, 0.012, 0.28, C.stone);
-  for (const [x, z, r] of [[-0.34, 0.27, 0.3], [-0.29, 0.3, -0.4], [-0.33, 0.31, 1.2]]) p.add(new THREE.BoxGeometry(0.05, 0.012, 0.035), x, 0.034, z, 0xe8b040, r);
-  for (let k = 0; k < 4; k++) p.sphere(0.006, -0.36 + k * 0.025, 0.044, 0.28, 0xf2c860);
-  branchFence(p, -0.32, -0.38, 0.36, -0.36, 631, 0.11);
 }
 
 /**
@@ -8629,7 +8585,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'stable': stableModel(p, Math.max(1, age), MAQUETTE_KIT, o.v); break;
     case 'pen': penModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'farm': farmModel(p, age, MAQUETTE_KIT, o.v); break;
-    case 'apiary': if (age >= 1) apiaryModel(p, age, MAQUETTE_KIT, o.v); else apiary(p); break;
+    case 'apiary': if (age >= 1) apiaryModel(p, age, MAQUETTE_KIT, o.v); else honeyThiefModel(p, MAQUETTE_KIT, o.v); break;
     case 'vfarm': vfarmModel(p, MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 6a : temple, ambassade, manoir
     case 'temple': if (age >= 2) onParcel(p, size, (K) => templeModel(p, age, K, o.v)); else temple(p, Math.max(1, age)); break;
