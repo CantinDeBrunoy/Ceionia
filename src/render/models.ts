@@ -85,6 +85,7 @@ import { frontForgeModel } from './frontforge';
 import { fortModel } from './fort';
 // façon maquette, lot 9a : alliés, la guerre
 // façon maquette, lot 9b : alliés, le commerce et les Jeux
+import { merchantPortModel } from './merchantport';
 // façon maquette, lot 9c : alliés, l'école et la science
 // façon maquette, lot 10 : la Préhistoire restante
 // façon maquette, transports et eau
@@ -96,7 +97,7 @@ import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
 import { rod, shipHull } from './models/orientShips';
 import { garrisonHouse, type FrontKit } from './models/frontline';
-import { allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, setConcessionSepti, type ConcessionKit } from './models/concession';
+import { allyBarracks, allyShipyard, allyHospital, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, setConcessionSepti, type ConcessionKit } from './models/concession';
 import type { People } from '../world/archipelago';
 import { currentCiv, civDone, setCiv } from '../civ';
 import { mahinaLook, setFigureAge, skinSwapOf } from './figCiv';
@@ -8567,7 +8568,7 @@ function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[
     case 'allyShipyard': sink(0.012); allyShipyard(p, age, a, K); return true;
     case 'allyHospital': sink(0.012); allyHospital(p, age, a, K); return true;
     // façon maquette, lot 9b : alliés, le commerce et les Jeux
-    case 'merchantPort': sink(0.012); merchantPort(p, age, a, K); return true;
+    case 'merchantPort': merchantPortModel(p, age, a, K, v); return true;
     case 'exchangeHall': sink(0.012); exchangeHall(p, age, a, K); return true;
     case 'gamesSite': sink(0.012); gamesSite(p, age, a, K); return true;
     // façon maquette, lot 9c : alliés, l'école et la science
