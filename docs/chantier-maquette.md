@@ -12,10 +12,11 @@
 | 3. Commerces et loisirs | fini et fusionné dans `claude/xenodochial-mendel-9a8146` (taverne, bains, barbier, tennis, basket, club alpin, théâtre, arène) |
 | 4. Services | fini et fusionné (police, pompiers, laboratoire, santé, école, laboratoire quantique, observatoire) |
 | 5. Campagne | fini et fusionné (écurie, enclos, ferme, rucher, ferme verticale) |
-| 6. Prestige | 6a et 6b finis et fusionnés (temple, ambassade, manoir, Sénat, Concorde, obélisque, place). 6c en cours, avec le lot 7 : `well`, `watertower`, `fusion`, `arcology` |
-| 8. Militaire | 8a en cours : `watchtower` (et `frontTower`, même modèle), `barracks`, `battery`. 8b en cours : `garrison`, `milHospital`, `soldierClub`, `milHeliport`, `radar`. 8c ensuite : `frontInfirmary`, `frontForge`, `fort` |
+| 6. Prestige | fini et fusionné (temple, ambassade, manoir, Sénat, Concorde, obélisque, place, centrale à fusion, arcologie) |
+| 7. Eau | fini et fusionné (puits, château d'eau) |
+| 8. Militaire | 8a et 8b finis et fusionnés (tours de garde et du camp, caserne, batterie, ville de garnison). 8c en cours : `frontInfirmary`, `frontForge`, `fort` |
 | 9 à 11 | à faire |
-| 12. Mahina (Polynésiens) | à faire, compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
+| 12. Mahina (Polynésiens) | 12a (production, et les pièces communes) et 12b (défenses) en cours. Compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
@@ -39,6 +40,8 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 - Dessiner avec `Lean` (`maquette.ts`) plutôt qu'avec `Fr` : il retire les faces cachées, 700 à 900 triangles rendus par modèle.
 - Un test de recoloriage mahina ne doit pas prendre un bâtiment façon maquette.
 - Le banc de mesure ne pose ni un bâtiment réservé à une île alliée, ni un bâtiment qui veut de l'eau. Le noter « pas mesuré » et avancer.
+- Voir en jeu un bâtiment réservé à une île (tête de pont, concession) : `jeu.mjs` le pose quand même au village d'essai si ses cases sont libres (24 déc.).
+- Une pièce qui tourne est dessinée aussi de loin : elle s'ajoute aux triangles de la version de loin, que le test ne compte pas (le radar moderne : 489 + 1 018). La garder légère.
 - Lots 8 et 9 : ces modèles passent par `zoneModel` (`src/render/models/`), pas par le `switch` de `getModel`, avec un style par peuple. Leur nombre réel peut dépasser le compte.
 - Trop de choses tue la scène : la miellerie moderne a perdu la moitié de ses scènes (24 déc., « trop chargée »), et le toit de l'hôtel-Dieu tout en gros losanges faisait « pixels ». Un grand pan uni et une seule frise se lisent mieux.
 - Maisons, ferme et puits : très nombreux dans un village. En refaire un seul, le mesurer, puis fixer le plafond de triangles.
@@ -53,36 +56,13 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 
 Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'Antiquité qui utilisent des pièces `.glb` en ont plus que le chiffre écrit.
 
-### 6. Lieux de prestige : 2 bâtiments, 2 modèles (en cours)
+### 8. Militaire : 3 bâtiments, 10 modèles (lot 8c, en cours)
 
 | Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
 |---|---|---|---|
-| Centrale à fusion (`fusion`) | 3×3 | Fut. | 3936 |
-| Arcologie (`arcology`) | 3×3 | Fut. | 7648 |
-
-### 7. Eau : 2 bâtiments, 9 modèles
-
-| Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
-|---|---|---|---|
-| Point d’eau / Puits / Puits couvert / Pompe / Fontaine / Capteur de brume (`well`) | 1×1 | Préh., Ant., Méd., Ind., Mod., Fut. | 76, 2614, 1802, 1278, 1538, 1558 |
-| Château d’eau / Réservoir suspendu (`watertower`) | 1×1 | Ind., Mod., Fut. | 3790, 1916, 3640 |
-
-### 8. Militaire : 12 bâtiments, 34 modèles
-
-| Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
-|---|---|---|---|
-| Caserne de la garnison (`garrison`) | 2×2 | Mod., Fut. | 4328, 3682 |
-| Hôpital militaire (`milHospital`) | 2×2 | Mod., Fut. | 4116, 3280 |
-| Foyer du soldat (`soldierClub`) | 2×2 | Mod., Fut. | 4166, 3428 |
-| Héliport militaire (`milHeliport`) | 2×2 | Mod., Fut. | 3824, 2912 |
-| Station radar (`radar`) | 2×2 | Mod., Fut. | 3398, 3494 |
-| Batterie côtière / Batterie de lanceurs (`battery`) | 2×2 | Ind., Mod., Fut. | 3848, 3400, 3000 |
 | Forge du front / Atelier d’armement (`frontForge`) | 2×2 | Ind., Mod., Fut. | 4164, 4124, 3692 |
 | Infirmerie de campagne / Poste de secours / Module médical (`frontInfirmary`) | 2×2 | Méd., Ind., Mod., Fut. | 3912, 4258, 4164, 3564 |
 | Fort de la tête de pont / Citadelle de la tête de pont (`fort`) | 6×6 | Ind., Mod., Fut. | 8362, 8594, 8524 |
-| Base militaire / Base de défense (`barracks`) | 2×2 | Mod., Fut. | 3734, 5066 |
-| Tour de garde / Tour de guet / Poste de défense / Tour de défense (`watchtower`) | 1×1 | Ant., Méd., Ind., Mod., Fut. | 3660, 4480, 5024, 2254, 3000 |
-| Tour de guet du camp / Mirador blindé / Tour de défense du camp (`frontTower`) | 1×1 | Méd., Ind., Mod., Fut. | 4480, 5024, 2254, 3000 |
 
 ### 9. Alliés et bâtiments communs : 9 bâtiments, 28 modèles
 

@@ -46,11 +46,18 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   // lot 8a : tours de garde, caserne, batterie
   ['watchtower', [0, 1, 2, 3, 4, 5], 1], ['frontTower', [2, 3, 4, 5], 1], ['barracks', [4, 5], 2], ['battery', [3, 4, 5], 2],
   // lot 8b : ville de garnison
+  ['garrison', [4, 5], 2], ['milHospital', [4, 5], 2], ['soldierClub', [4, 5], 2], ['milHeliport', [4, 5], 2], ['radar', [4, 5], 2],
   // lot 8c : tête de pont
   // ports
   ['harbor', [1, 2, 3, 4, 5], 3, 9500, 1.4], ['pier', [1, 2, 3, 4, 5], 1, 6500, 0.35]];
 
 describe('bâtiments façon maquette', () => {
+  it('l’antenne du radar et les rotors de l’héliport militaire tournent', () => {
+    const turns = (kind: KindId, age: number) => (getModel(kind, age, { v: 0, L: false, R: false, F: true }).sways ?? []).filter((w) => w.spin).length;
+    for (const age of [4, 5]) expect(turns('radar', age), `radar à l’âge ${age}`).toBeGreaterThan(0);
+    expect(turns('milHeliport', 4)).toBeGreaterThanOrEqual(2);
+  });
+
   it('tout modèle qui a une version de loin est dans la liste ci-dessus, donc sous son plafond', () => {
     for (const kind of KIND_ORDER)
       for (let age = KINDS[kind].minAge; age < 6; age++)

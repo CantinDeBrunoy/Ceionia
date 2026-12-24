@@ -74,6 +74,11 @@ import { watchtowerModel } from './watchtower';
 import { barracksModel } from './barracks';
 import { batteryModel } from './battery';
 // façon maquette, lot 8b : ville de garnison
+import { garrisonModel } from './garrison';
+import { milHospitalModel } from './milhospital';
+import { soldierClubModel } from './soldierclub';
+import { milHeliportModel } from './milheliport';
+import { radarStationModel } from './radarstation';
 // façon maquette, lot 8c : tête de pont : infirmerie, forge, fort
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
@@ -83,7 +88,7 @@ import { racetrack } from './racetrack';
 import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
 import { rod, shipHull } from './models/orientShips';
-import { frontInfirmary, frontForge, fortModel, garrisonBarracks, milHospital, soldierClub, garrisonHouse, milHeliport, radarStation, type FrontKit } from './models/frontline';
+import { frontInfirmary, frontForge, fortModel, garrisonHouse, type FrontKit } from './models/frontline';
 import { allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, setConcessionSepti, type ConcessionKit } from './models/concession';
 import type { People } from '../world/archipelago';
 import { currentCiv, civDone, setCiv } from '../civ';
@@ -8543,12 +8548,12 @@ function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[
     // façon maquette, lot 8a : batterie (et frontTower, plus haut)
     case 'battery': batteryModel(p, age, MAQUETTE_KIT, v); return true;
     // façon maquette, lot 8b : ville de garnison
-    case 'garrison': sink(0.012); garrisonBarracks(p, age, F); return true;
-    case 'milHospital': sink(0.012); milHospital(p, age, F); return true;
-    case 'soldierClub': sink(0.012); soldierClub(p, age, F); return true;
+    case 'garrison': garrisonModel(p, age, MAQUETTE_KIT, v); return true;
+    case 'milHospital': milHospitalModel(p, age, MAQUETTE_KIT, v); return true;
+    case 'soldierClub': soldierClubModel(p, age, MAQUETTE_KIT, v); return true;
     case 'garrisonHouse': sink(0.012); garrisonHouse(p, age, v, F); return true;
-    case 'milHeliport': sink(0.012); milHeliport(p, age, F); return true;
-    case 'radar': sink(0.012); radarStation(p, age, F); return true;
+    case 'milHeliport': milHeliportModel(p, age, MAQUETTE_KIT, v); return true;
+    case 'radar': radarStationModel(p, age, MAQUETTE_KIT, v); return true;
     case 'allyBarracks': sink(0.012); allyBarracks(p, age, a, K); return true;
     case 'allyShipyard': sink(0.012); allyShipyard(p, age, a, K); return true;
     case 'allyHospital': sink(0.012); allyHospital(p, age, a, K); return true;

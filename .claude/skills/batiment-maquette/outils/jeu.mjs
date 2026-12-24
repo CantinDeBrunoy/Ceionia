@@ -1,5 +1,6 @@
 // Captures en jeu sans fenêtre : une rue d'essai avec le bâtiment et ses voisins, à chaque âge, de jour et de nuit.
 //   node .claude/skills/batiment-maquette/outils/jeu.mjs <sorte> <âges, ex. 2,3,4,5> [voisins, ex. tavern,barber] [civilisation, ex. polynesiens]
+// Un bâtiment réservé à une île (tête de pont, concession) est posé quand même, si ses cases sont libres : seule l'image compte
 // Par âge : jour de près (1366 × 768), nuit de près (1280 × 720), jour de plus loin (1024 × 768)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -22,7 +23,7 @@ for (const age of ages.split(',').map(Number)) {
     if (!best) return ['pas de place pour la rue : essayer un autre bâtiment voisin, ou noter « pas vu en jeu »'];
     const [x0, z0] = best, zr = z0 + haut;
     for (let i = 0; i < long; i++) w.setRoad(x0 + i, zr, true);
-    const pose = (l, z) => { let x = x0; for (const q of l) { const d = taille(q), why = w.canPlace(q, x, z(d)); if (why === null) { const b = w.place(q, x, z(d), 0, true, g.sim.age, false); put.push(q + ' âge ' + b.age); } else put.push(q + ' REFUSÉ : ' + why); x += d; } };
+    const pose = (l, z) => { let x = x0; for (const q of l) { const d = taille(q), libre = () => { for (let i = 0; i < d; i++) for (let j = 0; j < d; j++) if (w.canPlace('house', x + i, z(d) + j) !== null) return false; return true; }, why = w.canPlace(q, x, z(d)); if (why === null || libre()) { const b = w.place(q, x, z(d), 0, true, g.sim.age, false); put.push(q + ' âge ' + b.age); } else put.push(q + ' REFUSÉ : ' + why); x += d; } };
     pose(nord, (d) => zr - d); pose(sud, () => zr + 1);
     window.__c = [x0 + long / 2, zr]; window.__l = long;
     const st = document.createElement('style'); st.textContent = '#ui, .overlay { visibility: hidden !important; }'; document.head.append(st);
