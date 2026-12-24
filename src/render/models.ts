@@ -84,6 +84,7 @@ import { infirmaryModel } from './infirmary';
 import { frontForgeModel } from './frontforge';
 import { fortModel } from './fort';
 // façon maquette, lot 9a : alliés, la guerre
+import { allyBarracksModel } from './allybarracks';
 // façon maquette, lot 9b : alliés, le commerce et les Jeux
 // façon maquette, lot 9c : alliés, l'école et la science
 // façon maquette, lot 10 : la Préhistoire restante
@@ -96,7 +97,7 @@ import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
 import { rod, shipHull } from './models/orientShips';
 import { garrisonHouse, type FrontKit } from './models/frontline';
-import { allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, setConcessionSepti, type ConcessionKit } from './models/concession';
+import { allyShipyard, allyHospital, merchantPort, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, setConcessionSepti, type ConcessionKit } from './models/concession';
 import type { People } from '../world/archipelago';
 import { currentCiv, civDone, setCiv } from '../civ';
 import { mahinaLook, setFigureAge, skinSwapOf } from './figCiv';
@@ -8563,7 +8564,7 @@ function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[
     case 'milHeliport': milHeliportModel(p, age, MAQUETTE_KIT, v); return true;
     case 'radar': radarStationModel(p, age, MAQUETTE_KIT, v); return true;
     // façon maquette, lot 9a : alliés, la guerre
-    case 'allyBarracks': sink(0.012); allyBarracks(p, age, a, K); return true;
+    case 'allyBarracks': allyBarracksModel(p, age, a, K, v); return true;
     case 'allyShipyard': sink(0.012); allyShipyard(p, age, a, K); return true;
     case 'allyHospital': sink(0.012); allyHospital(p, age, a, K); return true;
     // façon maquette, lot 9b : alliés, le commerce et les Jeux
