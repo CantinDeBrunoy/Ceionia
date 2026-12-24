@@ -23,7 +23,7 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   // lot 3 : commerces et loisirs
   ['tavern', [2, 3, 4, 5], 1], ['baths', [2, 3, 4, 5], 2], ['barber', [1, 2, 3, 4, 5], 1], ['tennis', [3, 4, 5], 1], ['basket', [4, 5], 1],
   // lot 4 : services
-  ['health', [0, 2, 3, 4, 5], 2],
+  ['health', [0, 2, 3, 4, 5], 2], ['school', [0, 3], 2],
   ['police', [2, 3, 4, 5], 2],
   ['fire', [0, 2, 3, 4, 5], 2],
   ['lab', [3, 4, 5], 1],
