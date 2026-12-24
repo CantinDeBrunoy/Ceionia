@@ -13,7 +13,7 @@ import { discWater } from './buildingWater';
  * qu'on a, et un malade au moins préférerait être ailleurs.
  * - Préhistoire, le camp du guérisseur : l'infirmerie dans un squelette de mammouth tendu de peaux, la danse du guérisseur, la
  *   source chaude et son macaque, la dent attachée au rocher, le petit tigre à la patte bandée qui attend son tour.
- * - Moyen Âge, l'hôtel-Dieu : le grand toit de tuiles vernissées en losanges, les lits à rideaux rouges sous les arcades, le
+ * - Moyen Âge, l'hôtel-Dieu : le grand toit de tuiles à frise de losanges vernissés, les lits à rideaux rouges sous les arcades, le
  *   chevalier hérissé de flèches, le médecin au bec, l'apothicaire et son alambic, le miraculé qui jette ses béquilles.
  * - Âge industriel, l'hôpital : l'amphithéâtre d'opération ouvert sur la cour, les galeries où l'on prend le soleil, les rayons X,
  *   le malade en chemise qui fuit la grosse seringue, la course de fauteuils roulants.
@@ -141,17 +141,17 @@ function far0(q: Parts, HIDE: number, PAINT: number) {
 // ---------- Moyen Âge : l'hôtel-Dieu ----------
 
 /**
- * Pan de toit couvert de tuiles vernissées en losanges, de l'égout (y0, z0) au faîte (y1, z1), entre x0 et x1 : `nx` × `ny`
- * carreaux, les voisins de même couleur fondus en un seul ; `cols` : cœur, losange, liseré, fond
+ * Pan de toit de tuiles unies, de l'égout (y0, z0) au faîte (y1, z1), entre x0 et x1, avec une seule frise de `n` losanges
+ * vernissés au-dessus des lucarnes ; `cols` : tuile, fond de la frise, liseré, losange, cœur ; `near` : rangs de tuiles et cœurs
  */
-function enamel(f: Lean, x0: number, x1: number, y0: number, z0: number, y1: number, z1: number, nx: number, ny: number, cols: number[]) {
-  const P = 6, sets = cols.map(() => [] as number[]), at = (i: number, j: number): V3 => [x0 + ((x1 - x0) * i) / nx, y0 + ((y1 - y0) * j) / ny, z0 + ((z1 - z0) * j) / ny];
-  const pick = (i: number, j: number) => { const d = Math.abs((i % P) - 2.5) + Math.abs((j % P) - 2.5); return d < 1.5 ? 0 : d < 2.5 ? 1 : d < 3.5 ? 2 : 3; };
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx;) {
-    const c = pick(i, j); let e = i + 1; while (e < nx && pick(e, j) === c) e++;
-    const a = at(i, j), b = at(e, j), u = at(e, j + 1), w = at(i, j + 1); sets[c].push(...(z0 > z1 ? [a, b, u, a, u, w] : [b, a, w, b, w, u]).flat()); i = e;
-  }
-  sets.forEach((t, k) => { if (!t.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(t, 3)); f.add(g, 0, 0, 0, cols[k]); });
+function glazed(f: Lean, x0: number, x1: number, y0: number, z0: number, y1: number, z1: number, cols: number[], n: number, near = true) {
+  const L = Math.hypot(y1 - y0, z1 - z0), front = z0 > z1, ny = Math.abs(z1 - z0) / L, nz = ((front ? 1 : -1) * (y1 - y0)) / L, [TILE, BAND, EDGE, GEM, HEART] = cols, m = 0.75, h = 0.12;
+  // des quadrilatères en coordonnées du pan (u : largeur, w : pente, de 0 à 1), posés à `lift` au-dessus de lui
+  const lay = (quads: [number, number][][], c: number, lift: number) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(quads.flatMap((q) => { const [a, b, d, e] = q.map(([u, w]): V3 => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * w + ny * lift, z0 + (z1 - z0) * w + nz * lift]); return (front ? [a, b, d, a, d, e] : [a, d, b, a, e, d]).flat(); }), 3)); f.add(g, 0, 0, 0, c); };
+  const strip = (w0: number, w1: number): [number, number][] => [[0, w0], [1, w0], [1, w1], [0, w1]], gems = (k: number) => Array.from({ length: n }, (_, i): [number, number][] => { const u = (i + 0.5) / n, a = k / n, b = h * k * 2; return [[u - a, m], [u, m - b], [u + a, m], [u, m + b]]; });
+  const rows = near ? 10 : 2; for (const q of [0, 1]) lay(Array.from({ length: rows / 2 }, (_, k) => strip((2 * k + q) / rows, (2 * k + q + 1) / rows)), dk(TILE, q ? 0.94 : 1.04), 0);
+  lay([strip(m - h - 0.045, m + h + 0.045)], EDGE, 0.003); lay([strip(m - h - 0.015, m + h + 0.015)], BAND, 0.005); if (near) lay([strip(0, 0.05), strip(0.955, 1)], BAND, 0.004);
+  lay(gems(0.47), EDGE, 0.007); lay(gems(0.33), GEM, 0.009); if (near) lay(gems(0.12), HEART, 0.011);
 }
 /** Sœur hospitalière : robe, tablier, voile et cornette aux ailes relevées */
 function nun(K: ModelKit, f: Lean, x: number, z: number, ry: number, robe: number, o: FolkO = {}): Lean {
@@ -168,7 +168,7 @@ function beaky(K: ModelKit, f: Lean, x: number, z: number, ry: number, o: FolkO 
 }
 function age2(p: Parts, K: ModelKit, v: number) {
   const f = new Lean(p), ST = 0xd0c4ac, DS = dk(ST, 0.84), TRIM = 0xe6dcc6, WOOD = C.darkwood, CURT = [0xb8342c, 0x2f5a9a, 0x7a3a7a][v], ROBE = [0x4a5c80, 0x7a6a58, 0x5a7068][v];
-  const TILES = [[0x4a7a4a, 0xa83c2c, 0x4a3024, 0xe0ae48], [0xe0ae48, 0x3a6a8a, 0x3a3034, 0xb4604a], [0xa83c2c, 0xe6c05a, 0x3e3428, 0x5a8a58]][v];
+  const TILES = [[0x9c4c36, 0x5e3428, 0xd09a48, 0x55704c, 0xd8c49c], [0x84604a, 0x3e3a48, 0xd09a48, 0x46708c, 0xd8c49c], [0x8a4438, 0x3c3630, 0xd8c49c, 0xa8442e, 0xd09a48]][v], EAVE = dk(TILES[0], 0.86);
   f.box(1.86, 0.003, 1.2, 0, -0.009, 0.33, 0xd8c8a4); cobbles(f, -0.2, 0.16, -0.24, 0.94, 3, 11, 0xc8bca6, 61, 0.1); cobbles(f, -0.92, 0.6, -0.3, -0.12, 13, 2, 0xc8bca6, 62, 0.1);
   // la grande salle : murs de pierre, galerie à cinq arches ; dans quatre, un lit clos à rideaux ; au milieu, la porte
   const bx = -0.2, W = 1.42, zb = -0.92, zf = -0.38, HT = 0.36, x0 = bx - W / 2, x1 = bx + W / 2;
@@ -182,12 +182,12 @@ function age2(p: Parts, K: ModelKit, v: number) {
   { const x = bx, z = zf - 0.228; f.plate(0.13, 0.2, 0.012, x, 0.02, z, C.door); f.plate(0.11, 0.03, 0.013, x, 0.225, z, LIT, true); for (const y of [0.06, 0.15]) f.plate(0.13, 0.01, 0.016, x, y, z, IRON); nun(K, f, x + 0.03, zf - 0.1, 0.4, ROBE, { y: 0.02, L: [-0.012, 0.13, 0.055], R: [0.02, 0.13, 0.055] }).box(0.05, 0.01, 0.04, 0.004, 0.13, 0.07, LINEN); lantern(p, f.X(x, zf), 0.29, f.Z(x, zf - 0.03)); }
   // un chat dort sur les pieds d'un malade ; les lanternes des piles
   { const x = x0 + 0.162 + 3 * 0.274; f.box(0.045, 0.02, 0.028, x, 0.1, zf - 0.075, 0xd8843a); f.box(0.02, 0.02, 0.02, x + 0.028, 0.105, zf - 0.07, 0xd8843a); } for (const i of [1, 4]) lantern(p, f.X(x0 + 0.025 + i * 0.274, 0), 0.25, f.Z(0, zf + 0.05));
-  // le grand toit : deux pans de losanges vernissés, pignons de pierre, faîtage de plomb, trois hautes lucarnes
+  // le grand toit : deux pans de tuiles à frise de losanges vernissés, pignons de pierre, faîtage de plomb, trois hautes lucarnes
   const ey = HT, RH = 0.54, zr = (zb + zf) / 2 - 0.0, e0 = zf + 0.075, e1 = zb - 0.045;
-  f.sub(bx, zr).gable(W - 0.01, RH, zf - zb, 0, ey, 0, ST); enamel(f, x0 - 0.03, x1 + 0.03, ey - 0.055, e0, ey + RH + 0.012, zr, 30, 12, TILES); enamel(f, x0 - 0.03, x1 + 0.03, ey - 0.05, e1, ey + RH + 0.012, zr, 18, 6, TILES);
+  f.sub(bx, zr).gable(W - 0.01, RH, zf - zb, 0, ey, 0, ST); glazed(f, x0 - 0.03, x1 + 0.03, ey - 0.055, e0, ey + RH + 0.012, zr, TILES, 13); glazed(f, x0 - 0.03, x1 + 0.03, ey - 0.05, e1, ey + RH + 0.012, zr, TILES, 13);
   f.add(new THREE.CylinderGeometry(0.014, 0.014, W + 0.07, 5).rotateZ(PI / 2), bx, ey + RH + 0.012, zr, 0x8a929c); for (let k = 0; k < 7; k++) f.wall(0, 0.009, 0.03, 4, x0 + 0.06 + k * 0.2, ey + RH + 0.02, zr, 0x8a929c); for (const s of [-1, 1]) f.box(W, 0.012, 0.012, bx, ey - 0.062, s > 0 ? e0 : e1, WOOD);
-  for (const x of [-0.6, 0.2]) { dormer(f, bx + x, ey + 0.1, zf + 0.0, 0.22, TRIM, TILES[1], LIT); f.wall(0, 0.008, 0.07, 4, bx + x, ey + 0.235, zf + 0.015, 0x8a929c); f.ball(0.01, bx + x, ey + 0.3, zf + 0.015, C.gold); }
-  { const x = bx - 0.2, y = ey + 0.06, z = zf + 0.035; f.box(0.17, 0.2, 0.26, x, y, z - 0.13, TRIM); f.sub(x, z - 0.12, PI / 2).gable(0.31, 0.12, 0.21, 0, y + 0.195, 0, TILES[1]); f.plate(0.07, 0.1, 0.006, x, y + 0.05, z, LIT, true); f.add(new THREE.CircleGeometry(0.035, 6, 0, PI), x, y + 0.15, z + 0.0065, LIT, true); f.plate(0.006, 0.13, 0.01, x, y + 0.05, z, TRIM); cross(f, x, y + 0.235, z + 0.028, 0.045, RED); f.wall(0, 0.009, 0.09, 4, x, y + 0.31, z + 0.02, 0x8a929c); }
+  for (const x of [-0.6, 0.2]) { dormer(f, bx + x, ey + 0.1, zf + 0.0, 0.22, TRIM, EAVE, LIT); f.wall(0, 0.008, 0.07, 4, bx + x, ey + 0.235, zf + 0.015, 0x8a929c); f.ball(0.01, bx + x, ey + 0.3, zf + 0.015, C.gold); }
+  { const x = bx - 0.2, y = ey + 0.06, z = zf + 0.035; f.box(0.17, 0.2, 0.26, x, y, z - 0.13, TRIM); f.sub(x, z - 0.12, PI / 2).gable(0.31, 0.12, 0.21, 0, y + 0.195, 0, EAVE); f.plate(0.07, 0.1, 0.006, x, y + 0.05, z, LIT, true); f.add(new THREE.CircleGeometry(0.035, 6, 0, PI), x, y + 0.15, z + 0.0065, LIT, true); f.plate(0.006, 0.13, 0.01, x, y + 0.05, z, TRIM); cross(f, x, y + 0.235, z + 0.028, 0.045, RED); f.wall(0, 0.009, 0.09, 4, x, y + 0.31, z + 0.02, 0x8a929c); }
   for (const x of [-0.5, 0, 0.5]) f.shell('rltbf', 0.08, 0.13, 0.005, bx + x, 0.13, zb - 0.002, LIT, true); for (const x of [-0.71, -0.25, 0.25, 0.71]) { f.box(0.05, 0.25, 0.05, bx + x * 0.98, 0, zb - 0.012, DS); f.box(0.05, 0.02, 0.05, bx + x * 0.98, 0.25, zb - 0.008, TRIM); }
   // la flèche de la chapelle, à cheval sur le toit ; au pignon, le grand vitrail
   { const x = 0.3, y = ey + RH - 0.1; f.shell('b', 0.13, 0.2, 0.13, x, y, zr, WOOD); for (let k = 0; k < 4; k++) { const a = (k * PI) / 2, g = f.sub(x + Math.sin(a) * 0.066, zr + Math.cos(a) * 0.066, a); for (const s of [-1, 1]) g.plate(0.03, 0.09, 0.004, s * 0.026, y + 0.09, 0, 0x2a2420); g.shell('b', 0.02, 0.05, 0.02, 0.066, y + 0.2, 0, WOOD); g.wall(0, 0.014, 0.05, 4, 0.066, y + 0.25, 0, 0x8a929c); g.add(new THREE.ConeGeometry(0.05, 0.08, 3), 0, y + 0.235, -0.01, 0x7c858f); }
@@ -231,8 +231,8 @@ function age2(p: Parts, K: ModelKit, v: number) {
 function far2(q: Parts, TILES: number[], CURT: number, ROBE: number) {
   const f = new Lean(q), ST = 0xd0c4ac, bx = -0.2, W = 1.42, zb = -0.92, zf = -0.38, HT = 0.36, RH = 0.54, zr = -0.65, x0 = bx - W / 2, x1 = bx + W / 2;
   f.box(1.86, 0.004, 1.2, 0, -0.009, 0.33, 0xd2c4a4); f.shell('bt', W, HT, 0.3, bx, 0, zb + 0.15, ST); for (let i = 0; i < 6; i++) f.shell('tb', 0.06, 0.24, 0.05, x0 + 0.03 + i * 0.272, 0, zf, ST); f.box(W, 0.1, 0.05, bx, 0.26, zf, ST); for (const i of [0, 1, 3, 4]) { f.shell('b', 0.2, 0.09, 0.2, x0 + 0.162 + i * 0.274, 0, zf - 0.12, CURT); f.plate(0.2, 0.05, 0.006, x0 + 0.162 + i * 0.274, 0.21, zf - 0.02, CURT); }
-  for (const i of [1, 2, 4]) f.box(0.03, 0.03, 0.03, x0 + 0.025 + i * 0.274, 0.2, zf + 0.05, 0xffc070, true); f.sub(bx, zr).gable(W - 0.01, RH, zf - zb, 0, HT, 0, ST); enamel(f, x0 - 0.03, x1 + 0.03, HT - 0.055, zf + 0.075, HT + RH + 0.012, zr, 18, 6, TILES); f.sub(bx, zr).gable(W + 0.05, RH + 0.05, 0.6, 0, HT - 0.055, -0.012, TILES[3]);
-  for (const [x, h] of [[-0.6, 0.1], [0.2, 0.1], [-0.2, 0.14]]) { f.box(0.11, 0.1 + h * 0.6, 0.2, bx + x, HT + 0.07, zf - 0.08, 0xe6dcc6); f.plate(0.06, 0.08, 0.006, bx + x, HT + 0.12, zf + 0.022, LIT, true); f.sub(bx + x, zf - 0.08, PI / 2).gable(0.24, 0.08, 0.15, 0, HT + 0.17 + h * 0.6, 0, TILES[1]); }
+  for (const i of [1, 2, 4]) f.box(0.03, 0.03, 0.03, x0 + 0.025 + i * 0.274, 0.2, zf + 0.05, 0xffc070, true); f.sub(bx, zr).gable(W - 0.01, RH, zf - zb, 0, HT, 0, ST); glazed(f, x0 - 0.03, x1 + 0.03, HT - 0.055, zf + 0.075, HT + RH + 0.012, zr, TILES, 9, false); f.sub(bx, zr).gable(W + 0.05, RH + 0.05, 0.6, 0, HT - 0.055, -0.012, TILES[0]);
+  for (const [x, h] of [[-0.6, 0.1], [0.2, 0.1], [-0.2, 0.14]]) { f.box(0.11, 0.1 + h * 0.6, 0.2, bx + x, HT + 0.07, zf - 0.08, 0xe6dcc6); f.plate(0.06, 0.08, 0.006, bx + x, HT + 0.12, zf + 0.022, LIT, true); f.sub(bx + x, zf - 0.08, PI / 2).gable(0.24, 0.08, 0.15, 0, HT + 0.17 + h * 0.6, 0, dk(TILES[0], 0.86)); }
   f.box(0.13, 0.2, 0.13, 0.3, HT + RH - 0.1, zr, C.darkwood); f.wall(0, 0.085, 0.56, 6, 0.3, HT + RH + 0.1, zr, 0x828b95); f.sub(x1, zr, PI / 2).plate(0.15, 0.34, 0.008, 0, 0.17, 0.002, 0xe0a04a, true); f.box(0.09, 0.97, 0.11, x0 + 0.03, 0, zr - 0.12, dk(ST, 0.84)); for (const x of [-0.5, 0, 0.5]) f.shell('rltbf', 0.08, 0.13, 0.005, bx + x, 0.13, zb - 0.002, LIT, true);
   { const g = f.sub(0.76, -0.16, -0.12); g.box(0.36, 0.25, 0.18, 0, 0, -0.05, 0xeadfc8); g.plate(0.3, 0.13, 0.006, 0, 0.09, 0.041, 0x8a7a5a); g.gable(0.43, 0.15, 0.36, 0, 0.25, 0, 0x9a5a40); } f.cyl(0.055, 0.065, 0.17, 6, 0.56, 0, 0.1, 0xc8783a); f.box(0.28, 0.17, 0.01, 0.78, 0.09, -0.62, WHITE);
   for (const [k, [x, z]] of ([[-0.76, 0.16], [-0.46, 0.16], [-0.76, 0.46], [-0.46, 0.46]] as [number, number][]).entries()) { f.box(0.23, 0.03, 0.2, x, 0, z, 0x8a6a48); f.box(0.18, 0.045, 0.15, x, 0.03, z, [0x7ab05a, 0xb58ad8, 0xe8c84a, 0x5a9a4a][k]); } f.cyl(0.085, 0.095, 0.1, 6, -0.36, 0, -0.04, ST); f.wall(0, 0.07, 0.1, 4, -0.36, 0.2, -0.04, IRON); f.wall(0.02, 0.06, 0.15, 6, -0.88, 0.0, -0.12, 0xdcb85e);
