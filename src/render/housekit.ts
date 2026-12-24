@@ -94,7 +94,7 @@ export class Pitch {
       for (let k = 0; k < n; k++) this.flat(s, r0, r1, (k * sl) / n - (k ? 0.012 : 0), ((k + 1) * sl) / n - (k === n - 1 ? 0.012 : 0), t - 0.004, t + 0.012, dk(c, [0.9, 1.0, 0.94][k % 3]));
       for (const e of [-1, 1]) if (this.free(e) || this.step) { const u = e < 0 ? r0 : r1, q = [this.on(s, u, sl - 0.012, 0), this.on(s, u, 0, 0), this.on(s, u, 0, t), this.on(s, u, sl - 0.012, t)]; facet(f, s * e > 0 ? q : q.reverse(), edge); }
     }
-    f.shell('bd', r1 - r0, 0.03, 0.055, (r0 + r1) / 2, this.y + this.rh + 0.008, this.zc, dk(c, 0.76));
+    f.shell('b', r1 - r0, 0.03, 0.055, (r0 + r1) / 2, this.y + this.rh + 0.008, this.zc, dk(c, 0.76));
   }
 }
 

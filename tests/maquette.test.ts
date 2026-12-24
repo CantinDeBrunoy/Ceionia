@@ -62,7 +62,7 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   // lot 10 : la Préhistoire restante
   ['workshop', [0], 2], ['lumber', [0], 1], ['quarry', [0], 1], ['apiary', [0], 1], ['pier', [0], 1, 6500, 0.35],
   // lot 11 : les maisons (de une à trois cents dans un village : plafond bas, version de loin très légère)
-  ['house', [0, 1, 2, 3], 1, 3200],
+  ['house', [0, 1, 2, 3, 4], 1, 3200],
   // ports
   ['harbor', [1, 2, 3, 4, 5], 3, 9500, 1.4], ['pier', [1, 2, 3, 4, 5], 1, 6500, 0.35]];
 
@@ -111,7 +111,7 @@ describe('bâtiments façon maquette', () => {
 
   /** Les maisons façon maquette : par âge, la hauteur au-dessus de laquelle il n'y a que le toit, et celle du toit au bord de la case */
   // (la hauteur des toits au bord de la case, là où deux maisons se touchent ; 0 : la hutte ne touche pas ses voisines)
-  const HOUSES: [age: number, above: number, top: (v: number) => number][] = [[0, 0.55, () => 0], [1, 0.4, (v) => [0.48, 0.64, 0.51][v % 3]], [2, 0.55, () => 1], [3, 0.55, (v) => (v % 3 === 1 ? 0.72 : 0.77)]];
+  const HOUSES: [age: number, above: number, top: (v: number) => number][] = [[0, 0.55, () => 0], [1, 0.4, (v) => [0.48, 0.64, 0.51][v % 3]], [2, 0.55, () => 1], [3, 0.55, (v) => (v % 3 === 1 ? 0.72 : 0.77)], [4, 0.45, (v) => [0.65, 0.67, 1.03][v % 3]]];
   for (const [age, above, tall] of HOUSES)
     it(`les maisons de l’âge ${age} se rejoignent, de près comme de loin, et restent légères dans tous leurs voisinages, avec et sans scène`, () => {
       const reach = (g: THREE.BufferGeometry, side: number) => { const a = g.attributes.position; let m = -9; for (let i = 0; i < a.count; i++) if (a.getY(i) > above) m = Math.max(m, side * a.getX(i)); return m; };
