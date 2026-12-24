@@ -149,6 +149,7 @@ Chantier du 20 déc. 2026 : refaire un par un les bâtiments les plus pauvres, b
 Un fichier par sorte dans `src/render/models/mahina/maquette/`, qui exporte `MODELS` (taille, âges, plafond s'il est à part). `mahina/maquette.ts` les charge tous, sans liste à tenir, et `mahinaModel` les essaie avant les anciens dessins des vagues, avec le kit des modèles façon maquette (`MAQUETTE_KIT`, donc `far`). Ils sont dessinés à leur taille, jamais agrandis (`UPSCALE`). Un âge pas encore refait, ou une parcelle restée plus petite dans une vieille sauvegarde, garde l'ancien dessin. `tests/maquetteMahina.test.ts` les trouve tout seul.
 
 #### Lot 12a : la production
+- **Les pièces communes** (`mahina/pieces.ts`, 24 déc. 2026) : les formes signatures de `kit.ts` redessinées avec `Lean`, sans faces cachées, pour tous les lots 12. `paepae`, `carvedPost`, `posts`, `lash` (ligature noire et rouge), `tapaBand` et `tapaRing` (frises), `palmRoof` et `tinRoof` (le grand toit arrondi, de palmes ou de tôle peinte), `hullRoof` et `ribs` (coque de béton, côtes de bois lamellé), `nacreShell`, `clawSail` et `solarSail`, `canoeHull` et `vaa`, `cocotier`, `frond`, `starRing` (compas d'étoiles), `torch`, `cocoLamp`. Aides : `up` (le même repère plus haut), `pod` (coque en stade), `soup` et `facet` (triangles en vrac), `smokeAt`. Le nombre de triangles est au-dessus de chacune ; les grandes masses ont leur version de loin (`far: true`). On y ajoute, on ne change plus une signature.
 
 #### Lot 12b : les défenses
 
