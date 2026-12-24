@@ -3,9 +3,9 @@ import type { KindId } from '../../../build/catalog';
 import type { ModelOpts } from '../../models';
 import { hash2 } from '../../../core/rng';
 import { TEAM_B, TEAM_BANNER, TEAM_FLAG } from '../../teamPaint';
-import { COCO, Fr, K, LAMP, P0, P1, P2, P3, P4, P5, TARO, WATER, bush, carvedPost, cloth, cocos, dark, drum, fareRoof, hullRoof, ironRoof, nacreShell, paepae, sand, shell, solarSail, stadium, stilts, tapa, tapaFrame, taroPatch, torch, umu, vaa } from './kit';
+import { COCO, Fr, K, LAMP, P0, P1, P2, P3, P4, P5, TARO, WATER, bush, carvedPost, cloth, cocos, dark, drum, fareRoof, hullRoof, ironRoof, paepae, sand, shell, stadium, stilts, tapa, tapaFrame, taroPatch, torch, umu, vaa } from './kit';
 import { PA, doubleCanoe as paCanoe, kumara, palisade, pataka, terrace, whare } from './pa';
-import { bike, breadfruit, canoeOnTrestles, car, coralGarden, dog, flowerBed, gourds as ipu, hammock, hen, kavaBowl, kid, pig, rolledMats, shellLamp, stonePath, surfboards } from './vie';
+import { bike, breadfruit, canoeOnTrestles, car, coralGarden, dog, flowerBed, gourds as ipu, hammock, hen, kavaBowl, kid, pig, rolledMats, stonePath, surfboards } from './vie';
 
 /**
  * Vague 5 des Mahina : les services et les maisons du chef. L'enclos des bêtes (cochons, poules et chiens, les bêtes des
@@ -683,54 +683,6 @@ function manor4(F: Fr) {
   stonePath(F, [[-0.4, 0.94], [-0.36, 0.5], [-0.5, 0.06]], seed, P4.concreteD, 0.08);
 }
 
-function manor5(F: Fr) {
-  const seed = 5500;
-  F.box(1.96, 0.02, 1.96, 0, 0, 0, P5.shellD);
-  // la villa bioclimatique : une large coque nacrée basse posée sur ses pilotis au-dessus du jardin, son toit de jardins
-  // (pas une tour de coques : c'est la maison), et la haute voile solaire qui l'alimente
-  const y0 = 0.02;
-  stilts(F, -0.14, -0.4, 0.46, 0.3, 0.14 + y0, P5.shellD, 0.014, 2);
-  nacreShell(F, -0.14, y0 + 0.14, -0.4, 0.5, 0.42, 0.28);
-  shell(F, -0.14, y0 + 0.42, -0.4, 0.5, [[0.29, 0], [0.24, 0.03], [0, 0.04]], P5.algae, { segs: 4 });
-  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, r = i % 2 ? 0.2 : 0.12; F.add(new THREE.ConeGeometry(0.03, 0.07, 4), -0.14 + Math.cos(a) * (r + 0.2 * Math.abs(Math.cos(a))), y0 + 0.44, -0.4 + Math.sin(a) * r * 0.8, i % 3 ? TARO : 0x4f8a3e, a); }
-  for (let k = 0; k < 3; k++) F.sphere(0.04, -0.3 + k * 0.16, y0 + 0.47, -0.4, 0x4a8a3e, 0.8);
-  // l'escalier de nacre qui descend au jardin, la terrasse devant
-  for (let k = 0; k < 4; k++) F.box(0.16, 0.012, 0.05, -0.14, y0 + 0.13 - k * 0.035, -0.04 + k * 0.05, P5.shell);
-  F.box(0.6, 0.02, 0.2, -0.14, y0, 0.22, P5.shell);
-  // les voiles solaires
-  solarSail(F, 0.66, y0, -0.72, 1.0, -0.4);
-  solarSail(F, -0.86, y0, -0.82, 0.6, 0.6);
-  // la nacelle des invités, plus petite, sur ses pilotis ; sa passerelle
-  stilts(F, 0.64, -0.12, 0.06, 0.1, 0.22, P5.shellD, 0.01, 2);
-  nacreShell(F, 0.64, y0 + 0.22, -0.12, 0.08, 0.14, 0.16, P5.weave, { ry: 0.4 });
-  F.box(0.4, 0.012, 0.06, 0.36, y0 + 0.2, -0.22, P5.shell, 0.4);
-  // le jardin bioclimatique : terrasses en arc d'algues et de taros, le bassin d'eau de pluie et ses coraux, l'éolienne
-  for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) {
-    const a = Math.PI * (0.55 + (i / 8) * 0.4), R = 0.5 + r * 0.14, x = 0.2 + Math.cos(a) * R, z = 0.18 + Math.sin(a) * R * 0.7;
-    F.box(0.12, 0.03 + (2 - r) * 0.02, 0.1, x, y0, z, r % 2 ? P5.shell : P5.weave, -a);
-    F.add(new THREE.ConeGeometry(0.026, 0.06, 4), x, y0 + 0.03 + (2 - r) * 0.02, z, (i + r) % 2 ? TARO : P5.algae, i);
-  }
-  F.cyl(0.24, 0.26, 0.04, 12, 0.46, y0, 0.46, P5.shell);
-  F.add(new THREE.CircleGeometry(0.22, 12).rotateX(-Math.PI / 2), 0.46, y0 + 0.042, 0.46, WATER);
-  coralGarden(F.sub(0, y0 + 0.02, 0), 0.46, 0.46, 0.14, seed, 8);
-  F.add(new THREE.TorusGeometry(0.24, 0.006, 3, 20).rotateX(Math.PI / 2), 0.46, y0 + 0.044, 0.46, P5.neon, 0, 'neon');
-  const W = F.sub(0.86, y0, 0.0);
-  W.cyl(0.008, 0.012, 0.56, 5, 0, 0, 0, P5.shellD);
-  for (let k = 0; k < 3; k++) W.add(new THREE.BoxGeometry(0.006, 0.2, 0.05).translate(0.04, 0, 0), 0, 0.5, 0, P5.shell, (k * Math.PI * 2) / 3, false, 0.15);
-  W.sphere(0.012, 0, 0.62, 0, P5.neon2, 1, 'neon');
-  // la vie : la famille sur la terrasse, les enfants au bassin, le chien, la capsule, les lanternes de nacre, les palmiers
-  F.fig(-0.3, 0.2, cloth(5, 1), 0.4, true, 'idle', y0 + 0.02);
-  F.fig(-0.02, 0.24, cloth(5, 2), -0.6, false, 'idle', y0 + 0.02);
-  kid(F, 0.2, 0.36, cloth(5, 3), 0.6, 'run'); kid(F, 0.28, 0.62, cloth(5, 4), -2.2, 'cheer');
-  dog(F, 0.0, 0.5, 1.0, 0xc8a070);
-  car(F, -0.62, 0.72, 0.2, P5.shell);
-  for (const [x, z] of [[-0.4, 0.42], [0.1, 0.84], [-0.86, 0.36]] as [number, number][]) shellLamp(F.sub(0, y0, 0), x, z, 0.26);
-  for (const [x, z, h] of [[-0.92, 0.88, 0.7], [0.92, 0.86, 0.64], [0.92, -0.92, 0.76]] as [number, number, number][]) { F.cyl(0.06, 0.05, 0.05, 7, x, y0, z, P5.shell); F.palm(x, z, h); }
-  hammock(F.sub(0, y0, 0), -0.62, 0.1, 0.4, 0.22, P5.neon2);
-  surfboards(F.sub(0, y0, 0), -0.88, -0.2, Math.PI / 2, 3);
-  vaa(F.sub(0, y0, 0), 0.0, 0.86, 0.1, 0.26, P5.shell);
-}
-
 // ---------- Les guetteurs ----------
 
 /** Tour de guet de quatre perches liées qui se resserrent vers le haut, son plancher, l'échelle, le garde-corps */
@@ -1319,8 +1271,8 @@ export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: numbe
       [pen0, pen1, pen2][age](F);
       return true;
     case 'manor':
-      if (age < 2) return false;
-      [manor2, (G: Fr) => manor3(G, o.v), manor4, manor5][age - 2](F);
+      if (age < 2 || age > 4) return false;
+      [manor2, (G: Fr) => manor3(G, o.v), manor4][age - 2](F);
       return true;
     case 'fire':
       if (age > 2) return false;

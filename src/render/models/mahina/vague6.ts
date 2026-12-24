@@ -4,9 +4,9 @@ import type { ModelOpts } from '../../models';
 import { hash2 } from '../../../core/rng';
 import { TEAM_B, TEAM_BANNER, TEAM_FLAG } from '../../teamPaint';
 import { WATER_SURF, fallWater, rectWater, sheetWater, splashWater, waterSeed } from '../../buildingWater';
-import { COCO, Fr, K, LAMP, P0, P1, P2, P3, P4, bush, carvedPost, cloth, cocos, dark, drum, fareRoof, paepae, sand, shell, stadium, tapa, tapaFrame, torch, umu, vaa } from './kit';
+import { COCO, Fr, K, LAMP, P0, P1, P2, P3, P4, bush, carvedPost, cloth, cocos, dark, drum, fareRoof, paepae, sand, shell, stadium, tapa, tapaFrame, torch, umu } from './kit';
 import { PA, doubleCanoe as paCanoe, kumara, palisade, pataka, terrace, whare } from './pa';
-import { bench, bike, breadfruit, canoeOnTrestles, clothesLine, dog, fishNet, gourds as ipu, hen, kavaBowl, kid, pig, rolledMats, shellLamp, stall, stonePath, streetLamp } from './vie';
+import { bench, bike, breadfruit, clothesLine, dog, gourds as ipu, hen, kavaBowl, kid, pig, rolledMats, shellLamp, stall, stonePath, streetLamp } from './vie';
 
 /**
  * Vague 6 des Mahina : les loisirs et la vie publique. La place des chants et la maison des danses (théâtre), la conque de
@@ -234,15 +234,6 @@ function slitDrum(F: Fr, u: number, w: number, ry: number, len = 0.3, player = t
   G.box(len * 0.8, 0.008, 0.014, 0, 0.102, 0, 0x2a2220);
   for (const s of [-1, 1]) G.cyl(0.044, 0.044, 0.012, 7, s * len * 0.4, 0.022, 0, P1.carvedD);
   if (player) G.fig(0, -0.1, cloth(age, 2), 0, false, 'cheer');
-}
-
-/** Pirogue tirée sur le sable, sa pagaie et son panier de poissons */
-function beached(F: Fr, u: number, w: number, ry: number) {
-  vaa(F, u, w, ry, 0.34);
-  const G = F.sub(u, 0, w, ry);
-  G.box(0.016, 0.004, 0.12, -0.12, 0.003, -0.08, P0.post, 0.4);
-  G.cyl(0.026, 0.02, 0.03, 6, 0.1, 0, -0.08, P0.sennit);
-  for (let k = 0; k < 3; k++) G.add(new THREE.ConeGeometry(0.008, 0.035, 4).rotateZ(Math.PI / 2), 0.09 + k * 0.01, 0.034, -0.085, 0x8a9aa4, k);
 }
 
 // ---------- Théâtre ----------
@@ -856,54 +847,6 @@ function acropolis(F: Fr, age: number) {
 
 // ---------- Forum ----------
 
-function forum1(F: Fr) {
-  const seed = 7101;
-  sand(F, seed, 8, 0.9);
-  // le marché du rivage : une place de corail sous le grand banian, des nattes d'ombre et leurs vivres, la plate-forme du
-  // chef du marché qui juge les disputes, les pirogues tirées sur le sable devant, le poteau à la conque qui appelle
-  F.box(1.04, 0.006, 0.8, 0, 0, -0.02, P1.coral);
-  for (let i = 0; i < 14; i++) F.box(0.1, 0.007, 0.1, -0.45 + (i % 7) * 0.15, 0, i < 7 ? -0.38 : 0.34, (i + Math.floor(i / 7)) % 2 ? P1.coralD : P0.basaltL);
-  banyan(F, 0.6, -0.6, 1.1, 2);
-  // la plate-forme du chef du marché : il juge assis, deux plaideurs devant lui
-  paepae(F, -0.54, -0.62, 0.44, 0.3, 0.1, seed);
-  const J = F.sub(0, 0.1, 0);
-  carvedPost(J, -0.7, -0.7, 0.46, 0.018);
-  J.add(new THREE.ConeGeometry(0.018, 0.06, 6).rotateZ(Math.PI / 2), -0.7, 0.52, -0.7, P1.nacre);
-  J.box(0.16, 0.004, 0.12, -0.5, 0, -0.66, P1.mat);
-  J.fig(-0.5, -0.66, cloth(1, 0), 0, true, 'idle', -0.05);
-  F.fig(-0.6, -0.3, cloth(1, 2), Math.PI);
-  F.fig(-0.42, -0.32, cloth(1, 4), Math.PI - 0.3, false, 'cheer');
-  // les nattes d'ombre en cercle, leurs vivres et leurs marchandes ; les acheteurs
-  const stalls: [number, number, number, number][] = [[-0.66, -0.04, Math.PI / 2, 0], [0.66, -0.06, -Math.PI / 2, 1], [-0.34, 0.5, 0.25, 2], [0.36, 0.52, -0.25, 3], [0.02, -0.6, Math.PI, 5]];
-  stalls.forEach(([x, z, r, k], i) => {
-    matAwning(F, x, z, 0.3, 0.22, 0.2, r);
-    const G = F.sub(x, 0, z, r);
-    goodsMat(G, 0, 0.02, 0, k, seed + i);
-    G.fig(0, -0.07, cloth(1, i), 0, true, 'idle', -0.05);
-    if (i < 4) G.fig(0.04, 0.2, cloth(1, i + 2), Math.PI);
-  });
-  // le poteau à la conque au milieu de la place, ses flammes de tapa
-  carvedPost(F, 0.04, 0.06, 0.66, 0.022);
-  F.add(new THREE.ConeGeometry(0.02, 0.07, 6).rotateZ(Math.PI / 2), 0.04, 0.74, 0.06, P1.nacre);
-  streamers(F, 0.04, 0.06, 0.7, [P0.tapa, P0.tapaBrown, P0.tapaBlack]);
-  // le rivage : pirogues tirées au sec, le filet qui sèche, la pirogue sur ses tréteaux, un porteur et sa palanche
-  beached(F, -0.62, 0.84, 0.15);
-  beached(F, -0.2, 0.9, -0.1);
-  fishNet(F, 0.3, 0.88, 0, 0.22);
-  canoeOnTrestles(F, 0.7, 0.8, 0.3, 0.3);
-  F.fig(0.12, 0.68, cloth(1, 3), -0.3);
-  F.rod(0.004, 0.24, 0.12, 0.17, 0.68, P0.bamboo, -0.3);
-  for (const s of [-1, 1]) F.sphere(0.03, 0.12 + s * 0.11, 0.11, 0.68 - s * 0.034, P0.sennit, 0.9);
-  // les bêtes et les enfants, les cocos, les cordylines
-  pig(F, 0.86, 0.3, 2.6); pig(F, 0.9, 0.44, 1.8, 0x8a5a3a);
-  hen(F, -0.3, 0.2, 0.4); hen(F, -0.26, 0.26, 2.2, 0x3a3230);
-  kid(F, 0.24, 0.22, cloth(1, 1), 1.2);
-  dog(F, -0.84, 0.4, 1.4, 0xc8a070, true);
-  cocos(F, 0.84, -0.32, 6);
-  for (const [x, z] of [[-0.9, -0.88], [-0.92, 0.12], [0.92, 0.12]] as [number, number][]) ti(F, x, z, 0.15, x < 0);
-  F.palm(-0.9, 0.92, 0.76); F.palm(0.94, 0.94, 0.68); F.palm(-0.92, -0.3, 0.7);
-}
-
 function forum2(F: Fr) {
   const seed = 7201;
   sand(F, seed, 7, 0.9);
@@ -938,101 +881,6 @@ function forum2(F: Fr) {
   dog(F, 0.6, 0.94, 1.8, 0x4a3a30, true);
   kid(F, 0.2, 0.94, cloth(2, 2), 0.4);
   F.palm(0.95, 0.95, 0.68);
-}
-
-/** Le « truck » des îles : châssis de camion, caisse de bois peinte à bancs, ouverte sur les côtés */
-function truck(F: Fr, u: number, w: number, ry: number) {
-  const G = F.sub(u, 0, w, ry);
-  for (const [a, b] of [[-0.11, -0.05], [0.11, -0.05], [-0.11, 0.05], [0.11, 0.05]]) G.add(new THREE.CylinderGeometry(0.022, 0.022, 0.014, 7).rotateX(Math.PI / 2), a, 0.022, b * 1.05, 0x2a2826);
-  G.box(0.3, 0.02, 0.1, 0, 0.026, 0, 0x2a2826);
-  G.box(0.07, 0.07, 0.1, 0.13, 0.046, 0, P3.paintBlue);
-  G.box(0.004, 0.03, 0.08, 0.167, 0.08, 0, P3.win, 0, true);
-  G.box(0.2, 0.012, 0.11, -0.04, 0.046, 0, P0.post);
-  for (const s of [-1, 1]) { G.box(0.2, 0.026, 0.006, -0.04, 0.058, s * 0.053, s > 0 ? P3.paintRust : P3.paintGreen); G.box(0.2, 0.01, 0.006, -0.04, 0.084, s * 0.053, 0xe0b04a); }
-  for (const x of [-0.13, -0.04, 0.05]) for (const s of [-1, 1]) G.box(0.008, 0.07, 0.008, x, 0.058, s * 0.05, P0.postD);
-  G.box(0.22, 0.012, 0.12, -0.04, 0.128, 0, P3.lime);
-  G.fig(-0.06, 0.02, cloth(3, 2), Math.PI / 2, true, 'idle', -0.01);
-}
-
-/** Parasol de marchande : son mât, sa toile en cône de couleur */
-function umbrella(F: Fr, u: number, w: number, c: number) {
-  F.cyl(0.003, 0.003, 0.2, 3, u, 0, w, 0x2a2826);
-  F.add(new THREE.ConeGeometry(0.1, 0.05, 8).translate(0, 0.025, 0), u, 0.19, w, c);
-}
-
-function forum3(F: Fr) {
-  const seed = 7301;
-  F.box(1.96, 0.01, 1.96, 0, 0, 0, P3.limeD);
-  for (let k = 0; k < 7; k++) F.box(1.96, 0.002, 0.008, 0, 0.01, -0.84 + k * 0.28, dark(P3.limeD, 0.9));
-  // les halles de fer : colonnes de fonte peintes en vert, grande voûte de tôle et ses arceaux, lanterne vitrée au faîte,
-  // pignons de chaux à grand œil-de-bœuf, l'entrée à fronton et son horloge ; dehors, les vendeuses de couronnes de fleurs
-  // sous leurs parasols, le « truck » des îles, les réverbères
-  const L = 1.5, r = 0.46, zc = -0.32, eh = 0.3, ky = 0.55;
-  F.box(L + 0.04, 0.05, 2 * r + 0.04, 0, 0.01, zc, P3.lime);
-  for (const s of [-1, 1]) for (let k = 0; k < 9; k++) {
-    const x = -L / 2 + 0.03 + k * ((L - 0.06) / 8);
-    F.cyl(0.012, 0.014, eh, 6, x, 0.06, zc + s * (r - 0.02), P3.paintGreen);
-    F.box(0.034, 0.02, 0.034, x, 0.06 + eh - 0.02, zc + s * (r - 0.02), dark(P3.paintGreen, 0.8));
-  }
-  for (const s of [-1, 1]) F.box(L, 0.03, 0.03, 0, 0.06 + eh, zc + s * (r - 0.02), dark(P3.paintGreen, 0.85));
-  const vault = new THREE.CylinderGeometry(r, r, L, 10, 1, true, Math.PI, Math.PI).rotateZ(-Math.PI / 2).scale(1, ky, 1);
-  F.add(vault, 0, 0.06 + eh + 0.02, zc, P3.iron);
-  // les arceaux de la voûte, les traînées de rouille
-  for (let k = 0; k <= 8; k++) F.add(new THREE.TorusGeometry(r + 0.006, 0.006, 3, 8, Math.PI).rotateY(Math.PI / 2).scale(1, ky, 1), -L / 2 + (k * L) / 8, 0.06 + eh + 0.02, zc, dark(P3.iron, 0.75));
-  for (let k = 0; k < 5; k++) { const x = -0.6 + hash2(k, 1, seed) * 1.2; F.add(new THREE.PlaneGeometry(0.03, 0.18).rotateX(-0.9), x, 0.06 + eh + 0.12, zc + r * 0.62, P3.ironRust); }
-  // la lanterne vitrée au faîte et son petit toit
-  const yt = 0.06 + eh + 0.02 + r * ky;
-  F.box(1.1, 0.06, 0.16, 0, yt - 0.01, zc, P3.win, 0, true);
-  for (let k = 0; k < 12; k++) F.box(0.008, 0.06, 0.17, -0.54 + k * 0.098, yt - 0.01, zc, dark(P3.paintGreen, 0.8));
-  F.add(new THREE.CylinderGeometry(0.1, 0.1, 1.14, 6, 1, false, Math.PI, Math.PI).rotateZ(-Math.PI / 2).scale(1, 0.5, 1), 0, yt + 0.05, zc, P3.iron);
-  // les pignons de chaux, leur œil-de-bœuf et ses rayons
-  for (const s of [-1, 1]) {
-    const G = F.sub(s * (L / 2 + 0.006), 0.06, zc, (s * Math.PI) / 2);
-    G.box(2 * r, eh + 0.02, 0.02, 0, 0, 0, P3.lime);
-    G.add(new THREE.CircleGeometry(r, 10, 0, Math.PI).scale(1, ky, 1), 0, eh + 0.02, 0.011, P3.lime);
-    G.add(new THREE.CircleGeometry(r * 0.62, 8, 0, Math.PI).scale(1, ky, 1), 0, eh + 0.04, 0.014, P3.win, 0, true);
-    for (let k = 1; k < 6; k++) { const a = (k / 6) * Math.PI; G.add(new THREE.BoxGeometry(0.008, r * 0.6, 0.004).translate(0, r * 0.3, 0), 0, eh + 0.04, 0.018, P3.lime, 0, false, a - Math.PI / 2); }
-    G.box(0.14, 0.22, 0.008, 0, 0, 0.014, 0x3a3430);
-  }
-  // l'entrée de face : avant-corps de chaux à fronton, la grande porte cintrée, l'horloge
-  const ez = zc + r + 0.03;
-  F.box(0.42, 0.42, 0.08, 0, 0.06, ez, P3.lime);
-  F.box(0.46, 0.03, 0.1, 0, 0.47, ez, P3.limeD);
-  const pd: number[] = [];
-  quad(pd, [-0.24, 0, 0.05], [0.24, 0, 0.05], [0, 0.13, 0.05], [0, 0.13, 0.05], [0, 0, 1]);
-  quad(pd, [-0.24, 0, -0.05], [0.24, 0, -0.05], [0, 0.13, -0.05], [0, 0.13, -0.05], [0, 0, -1]);
-  quad(pd, [-0.24, 0, 0.05], [0, 0.13, 0.05], [0, 0.13, -0.05], [-0.24, 0, -0.05], [-1, 1, 0]);
-  quad(pd, [0.24, 0, 0.05], [0, 0.13, 0.05], [0, 0.13, -0.05], [0.24, 0, -0.05], [1, 1, 0]);
-  F.add(geo(pd), 0, 0.5, ez, P3.lime);
-  F.box(0.2, 0.28, 0.01, 0, 0.06, ez + 0.04, 0x3a3430);
-  F.add(new THREE.CircleGeometry(0.1, 8, 0, Math.PI), 0, 0.34, ez + 0.042, 0x3a3430);
-  F.add(new THREE.CircleGeometry(0.04, 10), 0, 0.555, ez + 0.052, 0xf4f0e8);
-  F.box(0.004, 0.03, 0.004, 0, 0.555, ez + 0.056, 0x2a2826); F.box(0.022, 0.004, 0.004, 0.009, 0.555, ez + 0.056, 0x2a2826);
-  tapa(F, 0, 0.42, ez + 0.042, 0.4, 0.035);
-  // dedans : les étals en rangs, les marchands
-  for (let k = 0; k < 4; k++) for (const s of [-1, 1]) {
-    const x = -0.54 + k * 0.36, z = zc + s * 0.18;
-    F.box(0.22, 0.06, 0.09, x, 0.06, z, P0.post);
-    for (let j = 0; j < 4; j++) F.sphere(0.015, x - 0.075 + j * 0.05, 0.13, z, [0xe0b04a, 0x7a9a3a, 0xd8484a, 0x8a9aa4][(j + k) % 4]);
-    F.fig(x, z - s * 0.1, cloth(3, k + s), s > 0 ? Math.PI : 0, false, 'idle', 0.05);
-  }
-  // les vendeuses de couronnes de fleurs sous leurs parasols
-  for (const [x, z, c] of [[-0.66, 0.42, 0xd8484a], [-0.36, 0.56, 0xe0b04a], [0.04, 0.48, P3.paintBlue]] as [number, number, number][]) {
-    umbrella(F, x, z, c);
-    F.box(0.14, 0.05, 0.08, x, 0, z + 0.04, P0.post);
-    for (let j = 0; j < 5; j++) F.sphere(0.011, x - 0.05 + j * 0.025, 0.06, z + 0.04, j % 2 ? 0xf8f4ea : 0xf2a0b0);
-    F.fig(x, z - 0.04, cloth(3, x * 10), 0, true, 'idle', -0.05);
-  }
-  F.fig(-0.5, 0.7, cloth(3, 1), Math.PI); F.fig(-0.2, 0.72, cloth(3, 4), 2.8);
-  // le truck garé, les réverbères, les bancs, les vélos, le flamboyant
-  truck(F, 0.6, 0.66, Math.PI / 2);
-  for (const [x, z] of [[-0.9, 0.2], [0.9, 0.2], [-0.12, 0.88], [0.3, 0.3]] as [number, number][]) streetLamp(F, x, z, 0.3);
-  bench(F, -0.8, 0.86, Math.PI); bench(F, 0.88, -0.86, -Math.PI / 2);
-  bike(F, 0.26, 0.86, P3.paintBlue, 0.4); bike(F, 0.94, 0.56, 0xd8786c, 1.6);
-  F.cyl(0.03, 0.04, 0.34, 6, -0.84, 0, -0.86, TRUNK);
-  for (let k = 0; k < 5; k++) { const a = k * 1.3; F.add(new THREE.IcosahedronGeometry(0.13, 0).scale(1.3, 0.45, 1.3), -0.84 + Math.cos(a) * (k ? 0.13 : 0), 0.4 + (k ? 0 : 0.05), -0.86 + Math.sin(a) * (k ? 0.13 : 0), k % 2 ? 0xd8482a : 0xe0602e, a); }
-  dog(F, 0.4, 0.92, 2.2, 0xc8a070, true);
-  kid(F, -0.04, 0.68, cloth(3, 2), 0.6);
 }
 
 // ---------- Taverne : le fare des conteurs ----------
@@ -1321,8 +1169,8 @@ export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: numbe
       acropolis(F, age);
       return true;
     case 'forum':
-      if (size < 2 || age < 1 || age > 3) return false;
-      [forum1, forum2, forum3][age - 1](F);
+      if (size < 2 || age !== 2) return false;
+      forum2(F);
       return true;
     case 'tavern':
       if (age !== 2) return false;

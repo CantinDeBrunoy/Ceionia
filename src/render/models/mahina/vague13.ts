@@ -6,13 +6,13 @@ import { TEAM_FLAG } from '../../teamPaint';
 import { WALL_E, WALL_N } from '../../hellBase';
 import { WALK, type NodeKind } from '../../ramparts';
 import { Fr, K, LEAF, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, dark, hullRoof, ironRoof, nacreShell, shell, solarSail, stadium, stilts, tapa, torch, vaa } from './kit';
-import { bench, bike, car, canoeOnTrestles, clothesLine, coralGarden, dog, flowerBed, gourds, hen, kavaBowl, kid, pig, rolledMats, shellLamp, stonePath, surfboards } from './vie';
+import { bike, car, canoeOnTrestles, clothesLine, coralGarden, dog, flowerBed, gourds, hen, kavaBowl, kid, pig, rolledMats, shellLamp, stonePath, surfboards } from './vie';
 import { PA, doubleCanoe, palisade, pataka, terrace, whare } from './pa';
 import { spar } from '../civShips';
 import { bollard, gull, headland, pile, quayGround } from './vague4';
 import {
-  BARS, GRASS, LEAF2, OIL, RAMP, type Sway, banner, barrel, bigSail, butterfly, chimney, crate, dronePad, flag, gasLamp, leaf, lightPost, limeBlock, limeWall,
-  modernLamp, palm, plumeria, pole, rampGate, rampWall, sacks, seat, shadeSail, sign, slatRoof, starRing, stool, treeFern, vault,
+  BARS, GRASS, LEAF2, RAMP, type Sway, banner, barrel, bigSail, butterfly, chimney, crate, dronePad, flag, gasLamp, leaf, limeBlock, limeWall,
+  modernLamp, palm, pole, rampGate, rampWall, sacks, seat, shadeSail, sign, slatRoof, starRing, treeFern, vault,
 } from './vague10';
 
 /**
@@ -525,93 +525,6 @@ function concord2(F: Fr, v: number) {
   bush(F, -0.88, -0.88, 1); bush(F, 0.78, 0.2, 0.8, 0xf4f0e8);
 }
 
-/** Industriel : le kiosque de la concorde, toit de tôle arrondi sur huit poteaux sculptés, socle de basalte, l'anneau de bronze tenu par deux mains, les massifs, les bancs, les réverbères */
-function concord3(F: Fr, v: number) {
-  const seed = 14000 + v, BR = 0x4e7a64;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, GRASS);
-  // l'allée de corail en croix, le rond de dalles
-  F.box(0.3, 0.006, 1.9, 0, 0.012, 0, P1.coralD); F.box(1.9, 0.006, 0.3, 0, 0.012, 0, P1.coralD);
-  F.cyl(0.62, 0.62, 0.008, 16, 0, 0.012, 0, P1.coral);
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * PI * 2; F.box(0.6, 0.002, 0.006, Math.sin(a) * 0.3, 0.021, Math.cos(a) * 0.3, dark(P1.coral, 0.88), a + PI / 2); }
-  // le socle de basalte en deux marches, le kiosque : huit poteaux, la frise de tapa, le toit de tôle rond et sa pointe
-  F.cyl(0.46, 0.48, 0.05, 10, 0, 0.012, 0, P0.basalt); F.cyl(0.4, 0.42, 0.05, 10, 0, 0.06, 0, P0.basaltL);
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * PI * 2 + PI / 8; lightPost(F.sub(0, 0.11, 0), Math.sin(a) * 0.36, Math.cos(a) * 0.36, 0.44, 0.014); }
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * PI * 2; tapa(F.sub(0, 0, 0), Math.sin(a) * 0.36, 0.5, Math.cos(a) * 0.36, 0.28, 0.03, a, k); }
-  ironRoof(F.sub(0, 0.56, 0), 0.0, 0.48, 0.3, P3.paintRust);
-  F.cyl(0.004, 0.006, 0.16, 4, 0, 0.86, 0, BARS); F.sphere(0.018, 0, 1.02, 0, OIL);
-  // la garde-corps de fer ouvragé entre les poteaux, sauf devant
-  for (let k = 1; k < 8; k++) { const a = (k / 8) * PI * 2; F.box(0.24, 0.006, 0.006, Math.sin(a) * 0.36, 0.2, Math.cos(a) * 0.36, BARS, a + PI / 2); }
-  // au milieu : le socle de chaux, les deux mains de bronze qui tiennent l'anneau, les colliers de fleurs
-  F.box(0.16, 0.16, 0.16, 0, 0.11, 0, P3.lime); F.box(0.19, 0.02, 0.19, 0, 0.27, 0, P3.limeD);
-  F.add(new THREE.TorusGeometry(0.1, 0.014, 4, 14), 0, 0.42, 0, BR);
-  for (const s of [-1, 1]) { F.add(new THREE.BoxGeometry(0.04, 0.12, 0.03).translate(0, 0.06, 0), s * 0.08, 0.29, 0, BR, 0, false, -s * 0.5); F.box(0.036, 0.03, 0.04, s * 0.11, 0.38, 0, 0x3a5c4c); }
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * PI * 2; F.sphere(0.012, Math.sin(a) * 0.1, 0.3, Math.cos(a) * 0.1, k % 2 ? 0xf2d870 : 0xd8384a); }
-  // les massifs aux quatre coins, les bancs, les réverbères, les drapeaux, les promeneurs, le marchand de glaces
-  for (const [x, z] of [[-0.66, -0.66], [0.66, -0.66], [-0.66, 0.66], [0.66, 0.66]] as number[][]) { F.box(0.34, 0.03, 0.34, x, 0.012, z, P0.basaltL); F.box(0.3, 0.012, 0.3, x, 0.03, z, 0x5a4434); bush(F, x - 0.06, z - 0.05, 0.9, x > 0 ? 0xd8484a : 0xf4f0e8); cordylines(F, x + 0.04, z + 0.1, 0.24, seed + x * 7 + z); }
-  for (const [x, z, r] of [[-0.48, 0.3, PI / 2], [0.48, 0.3, -PI / 2], [-0.48, -0.3, PI / 2], [0.48, -0.3, -PI / 2]] as number[][]) bench(F, x, z, r);
-  for (const [x, z] of [[-0.24, 0.72], [0.24, 0.72], [-0.24, -0.72], [0.24, -0.72]] as number[][]) gasLamp(F, x, z, 0.36);
-  for (const x of [-0.9, 0.9]) flag(F, x, 0.2, 0.7, P3.lime);
-  F.fig(-0.5, 0.36, cloth(3, 1), PI / 2, true); F.fig(0.5, -0.26, cloth(3, 3), -PI / 2, true);
-  F.fig(0.1, 0.5, cloth(3, 2), PI); F.fig(0.18, 0.52, cloth(3, 0), -2.8); kid(F, -0.1, 0.6, cloth(3, 4), 0.4, 'cheer');
-  F.box(0.1, 0.08, 0.06, 0.4, 0.012, 0.82, P3.paintBlue); F.box(0.12, 0.012, 0.08, 0.4, 0.13, 0.82, 0xf4f0e8); F.cyl(0.004, 0.004, 0.12, 3, 0.4, 0.012, 0.82, BARS); F.fig(0.52, 0.82, cloth(3, 1), -PI / 2);
-  plumeria(F, -0.88, 0.88, 0.32, seed);
-  palm(F, -0.9, -0.3, 0.6); palm(F, 0.9, 0.36, 0.62);
-}
-
-/** Moderne : la couronne de côtes de bois lamellé dressées en cercle autour de l'anneau de béton blanc, le miroir d'eau, le dallage à motifs de tapa, l'allée des drapeaux des peuples */
-function concord4(F: Fr, v: number) {
-  const seed = 14100 + v;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, GRASS);
-  F.box(1.6, 0.006, 1.6, 0, 0.012, 0, CONC);
-  // le dallage : des bandes de dents de tapa couchées dans le béton, sur leur fond crème
-  for (const z of [0.65, -0.65]) F.box(1.5, 0.002, 0.13, 0, 0.0175, z, P0.tapa);
-  for (let r = 0; r < 4; r++) for (let k = 0; k < 14; k++) F.add(new THREE.CircleGeometry(0.03, 3).rotateX(-PI / 2).rotateY(k % 2 ? 0 : PI), -0.7 + k * 0.105, 0.0195, r < 2 ? 0.62 + r * 0.06 : -0.62 - (r - 2) * 0.06, k % 2 ? P0.tapaBrown : P0.tapaBlack);
-  // le miroir d'eau rond, sa margelle de basalte
-  F.cyl(0.46, 0.46, 0.03, 16, 0, 0.012, 0, P0.basalt); F.cyl(0.42, 0.42, 0.006, 16, 0, 0.04, 0, WATER);
-  // l'anneau de béton blanc debout sur son socle, sa face intérieure de tapa
-  F.box(0.12, 0.08, 0.08, 0, 0.04, 0, P0.basaltL);
-  F.add(new THREE.TorusGeometry(0.22, 0.035, 5, 16), 0, 0.34, 0, P4.concrete);
-  F.add(new THREE.TorusGeometry(0.188, 0.006, 3, 16), 0, 0.34, 0, P0.tapaBrown);
-  // la couronne de côtes dressées tout autour, ouverte devant
-  staves(F, 0, 0, 0.62, 0.9, -PI * 0.78, PI * 0.78, 14);
-  // l'allée des drapeaux, les bancs de lattes, les lampadaires, les gens, les cocotiers, les cordylines
-  const C = [TEAM_FLAG, P1.nightBlue, P3.paintRust, 0xe0b04a, P3.paintGreen, 0xf4f0e8];
-  for (let k = 0; k < 6; k++) steelFlag(F, null, -0.75 + k * 0.3, 0, 0.86, 0.5, C[k]);
-  for (const [x, z, r] of [[-0.6, 0.4, PI * 0.25], [0.6, 0.4, -PI * 0.25]] as number[][]) seat(F, x, z, r, P4.glulam, 0.22);
-  for (const [x, z] of [[-0.82, -0.82], [0.82, -0.82], [-0.82, 0.5], [0.82, 0.5]] as number[][]) modernLamp(F, x, z, 0.38);
-  F.fig(-0.56, 0.42, cloth(4, 1), PI * 0.25, true); F.fig(0.1, 0.56, cloth(4, 2), PI); F.fig(0.2, 0.5, cloth(4, 3), -2.6); F.fig(-0.3, -0.5, cloth(4, 0), 0.5);
-  kid(F, 0.0, 0.5, cloth(4, 4), 0.2, 'cheer'); kid(F, -0.12, 0.48, cloth(4, 5), 0.6, 'run');
-  palm(F, -0.9, -0.3, 0.64); palm(F, 0.9, -0.3, 0.6); palm(F, -0.9, 0.9, 0.56);
-  cordylines(F, -0.4, -0.86, 0.6, seed); cordylines(F, 0.4, -0.86, 0.6, seed + 1);
-  flowerBed(F, 0.82, 0.86, 0.22, 0.14, seed);
-}
-
-/** Futuriste : l'anneau de nacre qui flotte au-dessus du bassin cerclé de néon, les pétales-lentilles autour, le compas d'étoiles au sol, les voiles tendues */
-function concord5(F: Fr, v: number) {
-  const seed = 14200 + v;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, P5.shellD);
-  for (let k = 0; k < 7; k++) F.box(1.9, 0.002, 0.006, 0, 0.014, -0.8 + k * 0.26, dark(P5.shellD, 0.92));
-  // le bassin rond, son liseré de néon, le compas d'étoiles au fond
-  F.cyl(0.6, 0.62, 0.04, 16, 0, 0.012, 0, P5.shell); F.cyl(0.56, 0.56, 0.006, 16, 0, 0.05, 0, WATER);
-  starRing(F, 0, 0.056, 0, 0.56, 0.006); starRing(F, 0, 0.057, 0, 0.3, 0.004);
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * PI * 2; F.box(0.26, 0.002, 0.008, Math.sin(a) * 0.43, 0.056, Math.cos(a) * 0.43, P5.neon2, a + PI / 2, true); }
-  // l'anneau de nacre qui flotte, sa bande de tressage, l'étoile qu'il entoure
-  F.add(new THREE.TorusGeometry(0.28, 0.04, 6, 20), 0, 0.62, 0, P5.shell);
-  F.add(new THREE.TorusGeometry(0.28, 0.042, 3, 20).scale(1, 1, 0.4), 0, 0.62, 0, P5.weave);
-  F.add(new THREE.TorusGeometry(0.33, 0.005, 3, 20), 0, 0.62, 0, P5.neon, 0, 'neon');
-  F.add(new THREE.OctahedronGeometry(0.06, 0), 0, 0.62, 0, P5.neon2, 0, 'neon');
-  // les six pétales-lentilles de nacre dressés autour du bassin
-  for (let k = 0; k < 6; k++) { const a = (k / 6) * PI * 2 + PI / 6, G = F.sub(Math.sin(a) * 0.74, 0.012, Math.cos(a) * 0.74, a); G.add(new THREE.SphereGeometry(0.12, 6, 4).scale(0.5, 1.8, 0.16), 0, 0.2, 0, k % 2 ? P5.shell : P5.weave); G.box(0.006, 0.3, 0.02, 0, 0.06, 0.02, P5.neon, 0, 'neon'); }
-  // les voiles tendues sur les bancs, les lanternes, les gens, les coraux
-  for (const s of [-1, 1]) { shadeSail(F, s * 0.7, 0.72, 0.36, 0.26, 0.24); seat(F, s * 0.7, 0.72, PI, P5.shell, 0.24); F.fig(s * 0.66, 0.74, cloth(5, s + 1), PI, true); }
-  for (const [x, z] of [[-0.88, -0.88], [0.88, -0.88], [-0.88, 0.2], [0.88, 0.2]] as number[][]) shellLamp(F, x, z, 0.32);
-  F.fig(0.0, 0.76, cloth(5, 0), PI); F.fig(0.14, 0.72, cloth(5, 3), -2.7); kid(F, -0.14, 0.7, cloth(5, 4), 2.6, 'cheer');
-  F.fig(-0.4, -0.8, cloth(5, 2), 0.3);
-  coralGarden(F, 0.86, -0.4, 0.1, seed, 6); coralGarden(F, -0.86, -0.4, 0.1, seed + 1, 6);
-  palm(F, 0.9, 0.9, 0.6); palm(F, -0.92, 0.9, 0.56);
-  solarSail(F, 0.0, 0.012, -0.92, 0.5, 0);
-}
-
 // ---------- La mine du Médiéval (mine) ----------
 
 /** Médiéval (pā) : la grotte aux herminettes, la falaise de basalte et sa bouche étayée de perches liées, les tailleurs sur leurs pierres, les meules et l'auge, le râtelier des lames, la maison du pā et le pātaka */
@@ -1013,40 +926,6 @@ function alpine4(F: Fr, v: number) {
   palm(F, -0.88, 0.88, 0.64); modernLamp(F, 0.36, 0.2, 0.3);
 }
 
-/** Futuriste : la station des crêtes, la coque nacrée sur pilotis au-dessus de la vasque, la nacelle-capsule qui file sur son câble de lumière, la voile, les marcheurs, les fougères */
-function alpine5(F: Fr, v: number) {
-  const seed = 14700 + v;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, GRASS);
-  cascade(F, 0.55, -0.8, 0.74, seed);
-  for (let i = 0; i < 6; i++) { const t = (k: number) => hash2(i, k, seed + 3); F.add(new THREE.DodecahedronGeometry(0.2 + t(1) * 0.08, 0).scale(1, 1.5, 0.9), -0.85 + t(2) * 0.4, 0.22, -0.85 + t(3) * 0.1, t(4) > 0.5 ? P0.basalt : P0.basaltL, t(5) * 3); }
-  // la gare d'arrivée de la crête : petite lentille de nacre et son anneau
-  nacreShell(F, -0.72, 0.56, -0.84, 0.1, 0.14, 0.12, P5.shell);
-  starRing(F, -0.72, 0.72, -0.84, 0.12, 0.004);
-  // la station : coque nacrée longue sur pilotis, verre perle, terrasse de nacre, voile tendue
-  stilts(F, -0.18, -0.18, 0.5, 0.22, 0.16, P5.shellD, 0.012);
-  nacreShell(F, -0.18, 0.16, -0.18, 0.5, 0.26, 0.26, P5.shell);
-  F.box(0.8, 0.02, 0.26, -0.18, 0.15, 0.2, P5.weave);
-  for (let k = 0; k < 6; k++) F.box(0.004, 0.021, 0.26, -0.5 + k * 0.13, 0.15, 0.2, P5.shellD);
-  F.box(0.8, 0.008, 0.008, -0.18, 0.24, 0.33, P5.neon, 0, 'neon');
-  for (const x of [-0.5, 0.1]) { stool(F.sub(0, 0.17, 0), x - 0.06, 0.2); F.fig(x, 0.22, cloth(5, x > 0 ? 1 : 3), PI, true, 'idle', 0.17); }
-  shadeSail(F.sub(0, 0.17, 0), -0.2, 0.2, 0.4, 0.2, 0.2);
-  // le câble de lumière, ses deux mâts de nacre, la capsule qui file
-  F.cyl(0.02, 0.03, 0.66, 6, 0.62, 0.012, 0.3, P5.shellD); F.sphere(0.03, 0.62, 0.68, 0.3, P5.neon2, 1, 'neon');
-  pole(F, [0.62, 0.66, 0.3], [-0.72, 0.68, -0.84], 0.004, P5.neon);
-  F.add(new THREE.CapsuleGeometry(0.04, 0.06, 2, 6).rotateZ(PI / 2), 0.0, 0.56, -0.24, P5.shell); F.box(0.08, 0.03, 0.084, 0.0, 0.55, -0.24, P5.pearlGlass, 0, true);
-  F.box(0.004, 0.06, 0.004, 0.0, 0.6, -0.24, P5.shellD);
-  F.cyl(0.14, 0.16, 0.04, 10, 0.62, 0.012, 0.3, P5.shell); starRing(F, 0.62, 0.06, 0.3, 0.14, 0.004);
-  // les marcheurs, le sentier lumineux, le poteau des sentiers, le drone, les fougères
-  for (let k = 0; k < 7; k++) F.box(0.08, 0.01, 0.05, 0.1 + k * 0.08, 0.014, 0.5 + k * 0.06, k % 2 ? P5.shell : P5.weave, -0.6);
-  for (const [x, z, k, r] of [[0.2, 0.6, 0, -2.4], [0.36, 0.7, 2, -2.6], [0.72, 0.5, 4, 2.6]] as number[][]) { F.fig(x, z, cloth(5, k), r); F.box(0.05, 0.07, 0.035, x - Math.sin(r) * 0.03, 0.1, z - Math.cos(r) * 0.03, k ? P5.weave : P1.nightBlue, r); }
-  carvedPost(F, 0.3, 0.42, 0.42, 0.016, true); starRing(F, 0.3, 0.46, 0.42, 0.04, 0.003);
-  F.box(0.05, 0.01, 0.05, -0.5, 0.86, 0.5, P5.shellD); for (const s of [-1, 1]) for (const t of [-1, 1]) F.cyl(0.012, 0.012, 0.003, 8, -0.5 + s * 0.03, 0.87, 0.5 + t * 0.03, P5.neon, 'neon');
-  treeFern(F, 0.92, -0.3, 0.44, 1); treeFern(F, -0.9, -0.3, 0.4, 2); treeFern(F, 0.9, 0.62, 0.38, 3); treeFern(F, -0.4, 0.76, 0.36, 4);
-  for (const [x, z] of [[-0.86, 0.3], [0.92, 0.1]] as number[][]) bush(F, x, z, 0.8, 0xd8384a);
-  for (const [x, z] of [[-0.9, 0.9], [0.92, 0.92]] as number[][]) shellLamp(F, x, z, 0.3);
-  solarSail(F, -0.88, 0.012, 0.0, 0.44, 0.8);
-}
-
 // ---------- Le château d'eau (watertower) ----------
 
 // ---------- La sculpture du Moderne (statue) ----------
@@ -1086,7 +965,7 @@ RAMP[4] = { arm: arm4, node: node4, gate: gate4, jamb: P4.concreteD, lintel: P1.
 const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) => void>>>> = {
   carworks: { 3: (F, o) => carworks3(F, o.v % 3), 4: (F, o) => carworks4(F, o.v % 3), 5: (F, o) => carworks5(F, o.v % 3) },
   refinery: { 3: (F, o) => refinery3(F, o.v % 3), 4: (F, o) => refinery4(F, o.v % 3), 5: (F, o) => refinery5(F, o.v % 3) },
-  concord: { 2: (F, o) => concord2(F, o.v % 3), 3: (F, o) => concord3(F, o.v % 3), 4: (F, o) => concord4(F, o.v % 3), 5: (F, o) => concord5(F, o.v % 3) },
+  concord: { 2: (F, o) => concord2(F, o.v % 3) },
   mine: { 2: (F, o) => mine2(F, o.v % 3) },
   harbor: { 4: (F, o) => harbor4(F, o.v % 3) },
   lighthouse: { 4: (F, o) => lighthouse4(F, o.v % 3) },
@@ -1094,7 +973,7 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
   gate: { 4: (F, o) => rampGate(F.p, o.mask ?? 0, 4) },
   embassy: { 4: (F, o) => embassy4(F, o.v % 3) },
   barracks: { 5: (F, o) => barracks5(F, o.v % 3) },
-  alpine: { 4: (F, o) => alpine4(F, o.v % 3), 5: (F, o) => alpine5(F, o.v % 3) },
+  alpine: { 4: (F, o) => alpine4(F, o.v % 3) },
   statue: { 4: (F, o) => statue4(F, o.v % 3) },
 };
 

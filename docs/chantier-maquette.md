@@ -16,7 +16,7 @@
 | 7. Eau | fini et fusionné (puits, château d'eau) |
 | 8. Militaire | fini et fusionné (tours de garde et du camp, caserne, batterie, ville de garnison, infirmerie, forge et fort de la tête de pont) |
 | 9 à 11 | à faire |
-| 12. Mahina (Polynésiens) | **12a fini et fusionné** (24 déc., production et pièces communes, dix modèles). 12b (défenses, douze modèles) et 12c (garnison, douze modèles) finis et fusionnés le même jour. 12d, 12e et 12f en cours, puis 12g. 12h attend le lot 11. Compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
+| 12. Mahina (Polynésiens) | **12a fini et fusionné** (24 déc., production et pièces communes, dix modèles). 12b à 12g finis et fusionnés le même jour : 74 des 77 modèles. 12h (les maisons) attend le lot 11. Compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
@@ -53,7 +53,7 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 - Mesurer les images par seconde sur une petite carte graphique, ou une carte ralentie.
 - Regarder en jeu les quais du chantier naval (les navires s'amarrent-ils au bon endroit ?) et la mine du Moyen Âge, sombre la nuit.
 - Pas mesurés : le comptoir et la tour de bureaux du futur.
-- **À mesurer machine au repos** : les lots 8c, 12b, 12c et 12f. Une première série du 24 déc. est faussée par trois sessions au travail. Le fort, l'infirmerie et la forge (Moderne) y tiennent leur rang : Haute 204 → 204, Réduite 262 → 282 en vue fixe. Triangles par image, qui ne dépendent pas de la machine : +1 à +3 % en Haute, -2 à -4 % en Réduite.
+- **Images par seconde des lots 8c et 12b à 12g** : mesurées le 24 déc. à 17 h, machine au repos. Au plus 4 % de moins en Haute, rien de net en Réduite (détail à la fin de la rubrique « Lot 12g » de `docs/rendu-modeles.md`). Une mesure ne vaut rien pendant que des sessions travaillent, ou sur batterie.
 
 ## Ce qui reste
 
@@ -73,7 +73,7 @@ Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'
 | Centre de recherche commun (`researchCenter`) | 2×2 | Mod., Fut. | 2856, 3116 |
 | Site des Jeux des îles (`gamesSite`) | 3×3 | Mod., Fut. | 5048, 4576 |
 
-En trois lots, le terrain est prêt (24 déc.) : **9a** la guerre (caserne, chantier naval, hôpital, 12 modèles), **9b** le commerce et les Jeux (port, halle, site des Jeux, 8), **9c** l'école et la science (école, dispensaire, recherche, 8). Un modèle se dessine dans les trois styles d'allié (Sablais, Jadéens, Septi) avec les aides de `src/render/models/concession.ts`. `tests/maquette.test.ts` les vérifie pour les trois.
+En trois lots, tous en cours depuis le 24 déc. à 17 h : **9a** la guerre (caserne, chantier naval, hôpital, 12 modèles), **9b** le commerce et les Jeux (port, halle, site des Jeux, 8), **9c** l'école et la science (école, dispensaire, recherche, 8). Un modèle se dessine dans les trois styles d'allié (Sablais, Jadéens, Septi) avec les aides de `src/render/models/concession.ts`. `tests/maquette.test.ts` les vérifie pour les trois.
 
 ### 10. Préhistoire restante : 5 bâtiments, 5 modèles
 
@@ -154,13 +154,13 @@ Le terrain est prêt (24 déc.) : un modèle refait est un fichier neuf de `src/
 | 12a (fini) | production, et les pièces communes à tous | `lumber` (0 à 3), `quarry` (0, 2), `mine` (3), `brickworks` (3), `shipyard` (3, 5) | 10 |
 | 12b (fini) | défenses | `watchtower` (2, 3, 5), `frontTower` (2 à 5), `battery` (3 à 5), `radar` (4, 5) | 12 |
 | 12c (fini) | garnison | `frontForge` et `frontInfirmary` (3 à 5), `soldierClub` et `milHeliport` (4, 5), `garrison` et `milHospital` (5) | 12 |
-| 12d | place, marché, pouvoir et sacré | `temple` (1, 5), `gather` (4, 5), `forum` (1, 3), `concord` (3 à 5), `senate` (3), `manor` (5) | 11 |
-| 12e | ateliers et bêtes | `workshop` (0, 3 à 5), `stable` (3 à 5), `pen` (4, 5), `barber` (1, 2, 5) | 12 |
+| 12d (fini) | place, marché, pouvoir et sacré | `temple` (1, 5), `gather` (4, 5), `forum` (1, 3), `concord` (3 à 5), `senate` (3), `manor` (5) | 11 |
+| 12e (fini) | ateliers et bêtes | `workshop` (0, 3 à 5), `stable` (3 à 5), `pen` (4, 5), `barber` (1, 2, 5) | 12 |
 | 12f (fini) | eau et services | `well` (0), `watertower` (3 à 5), `fire`, `police`, `school`, `baths`, `lab`, `research` (5) | 10 |
-| 12g | transports et loisirs du futur | `station`, `terminal`, `maglev`, `offshore`, `alpine`, `tavern`, `theater` (5) | 7 |
+| 12g (fini) | transports et loisirs du futur | `station`, `terminal`, `maglev`, `offshore`, `alpine`, `tavern`, `theater` (5) | 7 |
 | 12h | maisons, avec le lot 11 seulement : à mesurer d'abord | `house` (4), `garrisonHouse` (4, 5) | 3 |
 
-Les pièces communes (`mahina/pieces.ts`), écrites par le 12a, sont dans la branche de travail. Les anciens dessins des vagues sont retirés par le manager à la fusion, pas par les sessions. La râperie et l'huilerie (`mill`) à agrandir : à confier au premier lot des 142 autres.
+Les pièces communes (`mahina/pieces.ts`), écrites par le 12a, sont dans la branche de travail. Les anciens dessins des vagues sont retirés par le manager à la fusion, pas par les sessions. À chaque fusion d'un lot mahina, la suite complète : les Septi reprennent certains modèles avec un plafond plus bas (`tests/villeSepti.test.ts`). La râperie et l'huilerie (`mill`) à agrandir : à confier au premier lot des 142 autres.
 
 ### Déjà assez riches, à garder : 89 modèles
 

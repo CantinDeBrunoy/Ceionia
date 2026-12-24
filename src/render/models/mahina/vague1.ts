@@ -446,77 +446,6 @@ function gather3(F: Fr, o: ModelOpts) {
   kid(F, 0.5, 0.95, cloth(3, 5), 2.4); kid(F, 0.62, 1.0, cloth(3, 6), 2.6);
 }
 
-function gather4(F: Fr, o: ModelOpts) {
-  // le parc : pelouse, allées, le pavillon aux côtes de bois lamellé dressées en demi-cercle (comme les cases du Centre
-  // Tjibaou), sa scène, le grand motif de tapa incrusté dans le dallage
-  F.box(2.8, 0.012, 2.8, 0, 0, 0, 0x8ab86a);
-  F.box(0.4, 0.004, 2.8, 0, 0.012, 0, P4.concreteD); F.box(2.8, 0.004, 0.4, 0, 0.012, 0.3, P4.concreteD);
-  F.add(new THREE.CircleGeometry(0.75, 16).rotateX(-Math.PI / 2), 0, 0.017, 0.3, P4.concrete);
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; F.add(new THREE.CircleGeometry(0.07, 3).rotateX(-Math.PI / 2), Math.cos(a) * 0.6, 0.019, 0.3 + Math.sin(a) * 0.6, i % 2 ? P0.tapaBrown : P0.tapaBlack, -a); }
-  F.box(1.2, 0.05, 0.5, 0, 0, -0.75, P4.concreteD);
-  for (let i = 0; i < 11; i++) {
-    const a = Math.PI * (0.05 + (i / 10) * 0.9), x = Math.cos(a) * 0.62, z = -0.75 - Math.sin(a) * 0.36, h = 0.5 + Math.sin(a) * 0.45;
-    F.box(0.04, h, 0.03, x, 0.05, z, P4.glulam, -a + Math.PI / 2);
-    F.box(0.05, 0.02, 0.04, x, 0.05 + h, z, P4.glulamD, -a + Math.PI / 2);
-  }
-  shell(F, 0, 0.5, -0.8, 0.5, [[0.4, 0], [0.34, 0.08], [0, 0.14]], P4.glulam, { segs: 6 });
-  F.fig(0, -0.6, cloth(4, 1), 0, false, 'cheer', 0.05);
-  F.fig(0.2, -0.65, cloth(4, 3), 0, false, 'idle', 0.05);
-  // le public, les promeneurs, bancs, palmiers en jardinières, lampadaires, massifs
-  for (let i = 0; i < 7; i++) F.fig(-0.45 + i * 0.15, 0.05 + (i % 2) * 0.1, cloth(4, i), Math.PI, true);
-  for (let i = 0; i < 5; i++) F.fig(-1.0 + i * 0.5, 1.05 - (i % 2) * 0.15, cloth(4, i + 2), i % 2 ? 0.8 : -2.2);
-  for (const [x, z, r] of [[-0.9, 0.3, 0], [0.9, 0.3, Math.PI], [-0.4, 1.0, Math.PI / 2], [0.4, 1.0, Math.PI / 2]]) { F.box(0.22, 0.025, 0.06, x, 0.03, z, P4.glulam, r); F.box(0.22, 0.05, 0.01, x, 0.055, z, P4.glulamD, r); }
-  for (const [x, z, h] of [[-1.25, -1.2, 0.85], [1.25, -1.2, 0.85], [-1.2, 1.2, 0.8], [1.2, 1.2, 0.8], [-1.25, 0, 0.7], [1.25, 0, 0.7]]) { F.cyl(0.08, 0.07, 0.06, 8, x, 0, z, P4.concreteD); F.palm(x, z, h); }
-  for (const [x, z] of [[-0.75, -0.2], [0.75, -0.2], [-0.75, 0.8], [0.75, 0.8]]) { F.cyl(0.006, 0.008, 0.36, 4, x, 0, z, P4.steel); F.box(0.05, 0.015, 0.05, x, 0.36, z, LAMP, 0, true); }
-  for (const [x, z] of [[-0.9, -0.6], [0.9, -0.6], [-0.95, 0.75], [0.95, 0.75]]) bush(F, x, z, 1.4, x < 0 ? 0xd8484a : 0xf4f0e8);
-  // des arbres à pain, la mare aux nénuphars, le râtelier de planches de surf, les vélos, enfants et chiens
-  for (const [x, z, k] of [[-0.95, -1.0, 1], [0.95, -1.0, 2], [-0.78, 1.25, 3], [0.78, 1.25, 4]]) breadfruit(F, x, z, 0.5, k);
-  F.add(new THREE.CircleGeometry(0.2, 10).rotateX(-Math.PI / 2), -1.0, 0.016, 0.62, WATER, 0, true);
-  for (let k = 0; k < 4; k++) F.add(new THREE.CircleGeometry(0.03, 6).rotateX(-Math.PI / 2), -1.08 + k * 0.05, 0.019, 0.58 + (k % 2) * 0.08, 0x5e8f3e);
-  surfboards(F, 1.1, 0.62, -Math.PI / 2, 4);
-  bike(F, 1.1, 0.42, 0x3e6aa8, 0); bike(F, 1.16, 0.4, 0xd8484a, 0);
-  kid(F, -0.3, 0.66, cloth(4, 2), 0.5); kid(F, 0.35, 0.7, cloth(4, 4), 2.4);
-  dog(F, 0.6, 1.15, 1.2, 0xc8a070);
-  for (const [x, z] of [[-0.25, -0.2], [0.25, -0.2]]) shellLamp(F, x, z, 0.24);
-}
-
-function gather5(F: Fr, o: ModelOpts) {
-  // l'agora des cités-récifs : gradins arrondis plantés de taros et d'algues, la coque nacrée sur ses piliers, les voiles
-  // solaires, et le compas d'étoiles en néon violet incrusté dans le sol
-  F.box(2.8, 0.02, 2.8, 0, 0, 0, P5.shellD);
-  for (let k = 0; k < 3; k++) {
-    shell(F, 0, 0.02, 0, 0, [[1.3 - k * 0.15, 0], [1.3 - k * 0.15, 0.04 + k * 0.04]], k % 2 ? P5.weave : P5.shell, { segs: 10, cap: 'top' });
-    shell(F, 0, 0.06 + k * 0.04, 0, 0, [[1.25 - k * 0.15, 0], [1.25 - k * 0.15, 0.012]], P5.algae, { segs: 10 });
-  }
-  F.add(new THREE.CircleGeometry(0.82, 16).rotateX(-Math.PI / 2), 0, 0.145, 0, P5.pearlGlass);
-  F.add(new THREE.TorusGeometry(0.7, 0.012, 3, 24).rotateX(Math.PI / 2), 0, 0.15, 0, P5.neon, 0, 'neon');
-  F.add(new THREE.TorusGeometry(0.4, 0.008, 3, 20).rotateX(Math.PI / 2), 0, 0.15, 0, P5.neon2, 0, 'neon');
-  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, l = i % 4 ? 0.12 : 0.28; F.box(0.012, 0.006, l, Math.cos(a) * (0.7 - l / 2), 0.145, Math.sin(a) * (0.7 - l / 2), i % 4 ? P5.neon : P5.neon2, Math.PI / 2 - a, 'neon'); }
-  // la coque nacrée posée sur quatre piliers, et ses deux voiles solaires
-  for (const [a, b] of stadium(0.5, 0.35, 1)) F.cyl(0.02, 0.025, 0.62, 5, a, 0.145, b - 0.75, P5.shellD);
-  shell(F, 0, 0.75, -0.75, 0.5, [[0.36, 0], [0.42, 0.06], [0.3, 0.14], [0, 0.18]], P5.shell, { segs: 6, cap: 'both' });
-  shell(F, 0, 0.72, -0.75, 0.5, [[0.37, 0], [0.37, 0.03]], P5.neon, { segs: 6, glow: 'neon' });
-  for (const s of [-1, 1]) {
-    F.cyl(0.01, 0.014, 1.2, 4, s * 1.05, 0.02, -0.95, P5.shellD);
-    const sail = new THREE.BufferGeometry();
-    sail.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, s * -0.4, 0.75, 0, s * 0.05, 1.0, 0, 0, 0, 0, s * 0.05, 1.0, 0, s * -0.4, 0.75, 0], 3));
-    F.add(sail, s * 1.05, 0.2, -0.95, P4.solar, s * 0.4);
-  }
-  // les habitants, les palmiers, les bassins
-  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + 0.3; F.fig(Math.cos(a) * 0.55, Math.sin(a) * 0.55 + 0.1, cloth(5, i), -a, false, i % 3 ? 'idle' : 'cheer', 0.145); }
-  for (let i = 0; i < 5; i++) F.fig(-0.4 + i * 0.2, -0.75, cloth(5, i + 1), 0, true, 'idle', 0.145);
-  for (const [x, z, h] of [[-1.3, 1.3, 0.85], [1.3, 1.3, 0.85], [-1.3, -1.3, 0.85], [1.3, -1.3, 0.85]]) F.palm(x, z, h);
-  for (const s of [-1, 1]) { F.box(0.3, 0.03, 0.3, s * 1.1, 0.02, 0.9, P5.shell); F.box(0.26, 0.004, 0.26, s * 1.1, 0.05, 0.9, WATER); }
-  // jardins de coraux dans les bassins, lanternes de coquillage tout autour, gens assis sur les gradins, enfants
-  for (const s2 of [-1, 1]) coralGarden(F.sub(0, 0.054, 0), s2 * 1.1, 0.9, 0.1, 600 + s2, 8);
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.2; shellLamp(F.sub(0, 0.04, 0), Math.cos(a) * 1.22, Math.sin(a) * 1.22, 0.22); }
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.6; if (Math.sin(a) < -0.5) continue; F.fig(Math.cos(a) * 1.07, Math.sin(a) * 1.07, cloth(5, i + 3), -Math.PI / 2 - a, true, 'idle', 0.08); }
-  for (const [x, z, k] of [[-1.25, 0.25, 1], [1.25, 0.25, 2], [-0.5, 1.32, 3], [0.5, 1.32, 4]]) breadfruit(F, x, z, 0.55, k);
-  kid(F.sub(0, 0.145, 0), 0.15, 0.35, cloth(5, 2), 0.3); kid(F.sub(0, 0.145, 0), -0.25, 0.3, cloth(5, 4), 2.3);
-  for (const s2 of [-1, 1]) { F.cyl(0.035, 0.035, 0.14, 8, s2 * 0.85, 0.02, 1.2, P5.algae, true); F.cyl(0.04, 0.04, 0.012, 8, s2 * 0.85, 0.16, 1.2, P5.shellD); }
-  void o;
-}
-
 // ---------- La carrière (âge 1) ----------
 
 /** Bloc de basalte en prismes (les colonnes à six pans) */
@@ -587,8 +516,8 @@ export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: numbe
   switch (kind) {
     case 'house': houseM(F, age, o); return true;
     case 'gather':
-      if (size < 3) return false;
-      [gather0, gather1, gather2, gather3, gather4, gather5][age](F, o);
+      if (size < 3 || age > 3) return false;
+      [gather0, gather1, gather2, gather3][age](F, o);
       return true;
     // (les autres âges de la carrière et tout le bois : `mahina/maquette/`)
     case 'quarry': if (age !== 1) return false; quarry1(F); return true;
