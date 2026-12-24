@@ -1,11 +1,11 @@
 ---
 name: nouvelle-civilisation
-description: Rendre Ceionia jouable avec une autre civilisation (Polynésiens, Méso-Américains, Sahel, ou les Jadéens et les Sablais des îles) : la bible du peuple, l'inventaire des modèles par sorte et par âge, le découpage en vagues, la planche de contrôle, tout ce qui n'est pas un bâtiment (habitants, navires, soldats, textes, cinématiques, archipel, sauvegarde, bo) et le test de couverture. À utiliser par le manager pour préparer le chantier, et par chaque session qui en fait une vague. Chaque bâtiment se fait ensuite avec la skill nouveau-batiment.
+description: Rendre Ceionia jouable avec une autre civilisation (Polynésiens, Méso-Américains, Sahel, ou les Jadéens et les Sablais des îles) : la bible du peuple, l'inventaire des modèles par sorte et par âge, le découpage en vagues, la planche de contrôle, tout ce qui n'est pas un bâtiment (habitants, navires, soldats, textes, cinématiques, archipel, sauvegarde, bo) et le test de couverture. À utiliser par le manager pour préparer le chantier, et par chaque session qui en fait une vague. Chaque bâtiment se dessine ensuite avec la skill batiment-maquette.
 ---
 
 # Nouvelle civilisation
 
-Une civilisation jouable, c'est le village du joueur dessiné dans un autre style, de la Préhistoire au Futuriste : environ 135 sortes de bâtiments (`getModel` de `src/render/models.ts`, plus `futureModel` pour l'âge 5), et tout ce qui les entoure. Le risque n'est pas un bâtiment raté, c'est un ensemble **incohérent** : cent modèles faits par plusieurs sessions qui ne se ressemblent pas. Cette skill sert à l'éviter. Pour chaque bâtiment, la skill `nouveau-batiment` s'applique en plus (seconde passe de détails, studio, budgets).
+Une civilisation jouable, c'est le village du joueur dessiné dans un autre style, de la Préhistoire au Futuriste : environ 135 sortes de bâtiments (`getModel` de `src/render/models.ts`, plus `futureModel` pour l'âge 5), et tout ce qui les entoure. Le risque n'est pas un bâtiment raté, c'est un ensemble **incohérent** : cent modèles faits par plusieurs sessions qui ne se ressemblent pas. Cette skill sert à l'éviter. Pour chaque bâtiment, la skill `batiment-maquette` s'applique en plus : c'est la norme de détail de tous les bâtiments, quel que soit le peuple (décision de l'auteur, 24 déc. 2026), avec sa version de loin et ses budgets.
 
 Idée de l'auteur notée au backlog (section R de `.claude/backlog.md`). Règle de l'auteur pour tout ajout : que du bonus, jamais de malus. Jouer une autre civilisation ne doit rien retirer à qui joue l'Europe.
 
@@ -42,10 +42,10 @@ Les vagues, dans cet ordre. Chacune est une session, se fusionne seule, et laiss
 4. **Les loisirs et le reste** : stade, cirque, arène, parc…
 5. **Les décorations** : souvent « commun recoloré », à vérifier sur la planche.
 
-Pas plus de 15 à 20 modèles (sorte × âge) par session : au-delà, la seconde passe de détails est bâclée.
+Pas plus de 8 à 12 modèles (sorte × âge) par session, puis une session neuve : au-delà, la seconde passe de détails est bâclée. Les Mahina, faits avant la norme par vagues de 15 à 20, sont à refaire (`docs/chantier-maquette.md`).
 
 ## 4. La planche de contrôle (à chaque vague)
-Une image par âge, tous les bâtiments déjà faits côte à côte, avec deux bâtiments européens au bord pour l'échelle. Elle se fait au studio (`.claude/studio/index.html?list=<âge>:<sorte>,…`, servi par la skill `essai-en-jeu`) et se range dans `.claude/civ-<peuple>/planche-age<N>-vague<V>.png`.
+Une image par âge, tous les bâtiments déjà faits côte à côte, avec deux bâtiments européens au bord pour l'échelle. Elle se fait avec les outils de `batiment-maquette` (étape 4) et se range dans `.claude/civ-<peuple>/planche-age<N>-vague<V>.png`.
 - **Ce qu'on regarde** : les formes signatures sont-elles partout ? Les couleurs restent-elles dans la palette ? Un bâtiment paraît-il plus pauvre que ses voisins ? Un âge ressemble-t-il trop au précédent ?
 - Un bâtiment qui détonne se reprend avant la fin de la vague, pas plus tard.
 - Le manager montre la planche à l'auteur avant de fusionner la vague.
@@ -73,7 +73,7 @@ Leçon des Mahina : les trous des expéditions se sont trouvés un par un, aux e
 
 ## 6. Le test de couverture
 Un test (`tests/civ-<peuple>.test.ts`) qui, pour chaque sorte et chaque âge où elle existe :
-- construit le modèle du peuple sans erreur, sous le budget de triangles de sa taille (3 000 en 1 × 1, 4 500 en 2 × 2, 6 500 en 3 × 3) ;
+- construit le modèle du peuple sans erreur, sous le budget de triangles de `batiment-maquette`, avec une version de loin ;
 - vérifie que les paires de `CIV_DONE` ont bien un modèle propre (pas le repli recoloré) ;
 - vérifie qu'une sauvegarde sans `civ` se charge en Europe, et qu'une sauvegarde du peuple se recharge dans son peuple.
 
@@ -87,4 +87,4 @@ Un test (`tests/civ-<peuple>.test.ts`) qui, pour chaque sorte et chaque âge où
 - Sa conversation devient longue (déjà résumée une fois) : il écrit l'état du chantier dans la bible (vagues faites, prochaine vague, retours de l'auteur), et le manager lance un nouveau chef de chantier qui repart de là.
 
 ## 8. Ce qu'on attend de chaque vague
-Le chef de chantier part de : la bible (`docs/civ-<peuple>.md`), la liste exacte des modèles de la vague, la dernière planche, cette skill et `nouveau-batiment`. Son critère de fin : les modèles de sa liste faits avec leur seconde passe, la planche de chaque âge touché refaite, le test de couverture vert, `npx tsc --noEmit` et `npx vitest run` verts, les images par seconde mesurées sur un village de ce peuple (moyenne, part sous 50 et sous 30, pire 1 %), tout commité sur `civ-<peuple>`. Puis la planche à l'auteur, et le manager fusionne (skill `manager`).
+Le chef de chantier part de : la bible (`docs/civ-<peuple>.md`), la liste exacte des modèles de la vague, la dernière planche, cette skill et `batiment-maquette`. Son critère de fin : les modèles de sa liste faits avec leur seconde passe, la planche de chaque âge touché refaite, le test de couverture vert, `npx tsc --noEmit` et `npx vitest run` verts, les images par seconde mesurées sur un village de ce peuple (moyenne, part sous 50 et sous 30, pire 1 %), tout commité sur `civ-<peuple>`. Puis la planche à l'auteur, et le manager fusionne (skill `manager`).

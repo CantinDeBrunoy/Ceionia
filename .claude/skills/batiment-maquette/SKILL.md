@@ -1,14 +1,24 @@
 ---
 name: batiment-maquette
-description: Refaire un bâtiment existant de Ceionia « façon maquette » (bien plus détaillé, une scène de travail vivante, éclairé la nuit, avec une version de loin légère), de la lecture de l'ancien modèle au commit. Contient la recette, les budgets de triangles, les pièges, les planches jour, nuit et avant / après, et la mesure d'images par seconde. À utiliser pour toute refonte d'un modèle 3D existant, et par le manager pour lancer un lot du chantier. Un bâtiment qui n'existe pas encore passe par nouveau-batiment.
+description: La norme de détail de tous les bâtiments de Ceionia, et la façon de l'atteindre (« façon maquette » : bien plus détaillé, une scène vivante, éclairé la nuit, avec une version de loin légère), de la lecture de l'ancien modèle au commit. Contient la recette, les budgets de triangles, les pièges, les planches jour, nuit et avant / après, et la mesure d'images par seconde. À utiliser pour tout modèle 3D de bâtiment, refait ou neuf, notre peuple ou un autre, et par le manager pour lancer un lot du chantier. Un bâtiment qui n'existe pas encore passe d'abord par nouveau-batiment (catalogue, textes, règles), puis par celle-ci pour son modèle.
 ---
 
 # Bâtiment façon maquette
 
 But : chaque bâtiment raconte un lieu où l'on travaille, comme une petite maquette. Inspiration Foundation, **rien de copié**. Dans le style low-poly et les couleurs du jeu.
 
+## La norme (décision de l'auteur, 24 déc. 2026)
+Le niveau de détail atteint par le chantier « maquette » est la norme de **tout** nouveau bâtiment, de toute refonte et de toute civilisation jouable. Un modèle est à la norme quand :
+- il raconte un lieu où il se passe quelque chose, avec un détail qui fait sourire, et chaque âge a sa propre histoire ;
+- **une seule idée forte se lit d'un coup d'œil**, à la distance du jeu. Trop de scènes la noient : la miellerie moderne a perdu la moitié des siennes (« trop chargée »), et un toit tout en gros losanges faisait « pixels » (un grand pan uni et une seule frise se lisent mieux) ;
+- rien ne flotte, ne se traverse ni ne bouche une porte, vu de face, de dos et de dessus ;
+- il est éclairé la nuit, il a trois teintes (`v`), et sa version de loin garde sa silhouette ;
+- il tient les budgets de l'étape 2 et il est dans la liste de `tests/maquette.test.ts`.
+
+Exemples à regarder avant de dessiner : `barber.ts`, `observatory.ts` (1 × 1), `police.ts`, `temple.ts`, `embassy.ts` (2 × 2), `plaza.ts`, `harbor.ts` (3 × 3).
+
 ## 0. Avant de coder
-- Lire la section « Les bâtiments façon maquette » de `docs/rendu-modeles.md`, puis un modèle déjà refait de la même taille : `sawmill.ts` (1 × 1), `mine.ts` ou `guardpost.ts` (2 × 2), `harbor.ts` ou `aero.ts` (3 × 3).
+- Lire la section « Les bâtiments façon maquette » de `docs/rendu-modeles.md`, puis un modèle déjà refait de la même taille (exemples ci-dessus).
 - Lire l'ancienne fonction dans `src/render/models.ts` et chercher la sorte dans tout `src/` et `tests/` : navires à quai, pièces animées, fumées, tests de hauteur. Garder ce qui faisait l'âme de l'ancien modèle (la voiture qui tourne sur sa piste, la table du changeur).
 - Compiler la référence de la mesure **avant de toucher au code** : `sh .claude/skills/batiment-maquette/mesure.sh build avant <dossier temporaire>`.
 - Choix de la variante : la règle de CLAUDE.md (plan court, 2 ou 3 variantes sur une planche, l'auteur choisit), sauf si le brief dit que l'auteur laisse la session choisir.
@@ -25,10 +35,10 @@ Composition qui marche :
 
 ## 2. Dessiner
 - Un fichier neuf `src/render/<nom>.ts`, fonction `xxxModel(p, age, K: ModelKit, v)`. Il n'importe pas `models.ts` : les aides arrivent par `K`.
-- `frame.ts` : `new Fr(p, x0, z0, ry, k)`, puis `box`, `cyl`, `cone`, `ball`, `tube`, `add`, `gable`, `sub`, `w`. `person(f, x, z, ry, couleur, { y, arms, hat, hatColor, legs, pack })` : le personnage regarde vers (sin ry, cos ry).
-- `maquette.ts` : couleurs `C`, `slab` (faces vues seulement, économique), `rock`, `beam`, `ladder`, `mason` (ouvrier animé), `tiledRoof`, `ox`, `lantern`, `brazier`, `CREW` (tenue par âge), `H` (hasard stable), `dk` (assombrir). Y mettre toute pièce qui resservira.
+- **`Lean`** (`maquette.ts`) : `new Lean(p, x0, z0, ry, k)`. C'est `Fr` (`frame.ts`) sans les faces cachées, 700 à 900 triangles rendus par modèle. Il a aussi `shell`, `plate`, `wall`, `cup`. Puis `box`, `cyl`, `cone`, `ball`, `tube`, `add`, `gable`, `sub`, `w`. `person(f, x, z, ry, couleur, { y, arms, hat, hatColor, legs, pack })` : le personnage regarde vers (sin ry, cos ry).
+- `maquette.ts` : couleurs `C`, `slab` (faces vues seulement, économique), `rock`, `beam`, `ladder`, `mason` (ouvrier animé), `tiledRoof`, `ox`, `lantern`, `brazier`, `CREW` (tenue par âge), `H` (hasard stable), `dk` (assombrir). Y mettre toute pièce qui resservira (à la fin d'un lot, par le manager). `folk` (`barber.ts`) : un figurant dont on place les mains et dont un bras travaille. `neonWord` : un mot en néon ou peint.
 - `TEAM_FLAG`, `TEAM_BANNER`, `TEAM_A`, `TEAM_B` : drapeaux aux couleurs du joueur.
-- **Vie** : 2 à 4 pièces animées (`K.turn`, `K.sway`, `K.fan`, `mason`, `K.smoke`).
+- **Vie** : 2 à 4 pièces animées (`K.turn`, `K.sway`, `K.fan`, `mason`, `K.smoke`), dont deux `K.sway` et quatre fumées au plus : elles coûtent du processeur à chaque image. Une pièce animée par `K.fan` ne luit pas la nuit : un néon va dans une pièce fixe, `K.turn` ou `K.sway`.
 - **Nuit** : `glow` à `true` (lumière de nuit) ou `'neon'`. Avant l'électricité, lanternes, lampes d'argile et brasero, sinon le lieu est noir la nuit.
 - **Seconde passe, obligatoire** : outils posés, caisses, enseigne, bancs, réverbères, fleurs, animaux, joints et rangs de tuiles, une petite scène amusante.
 
@@ -52,15 +62,15 @@ Composition qui marche :
 - `tests/maquette.test.ts` : ajouter la sorte, ses âges, sa taille. La retirer des listes à ancien plafond de `tests/rendu.test.ts`.
 
 ## 4. Les planches
-Dans une copie de travail, créer `.claude/maquette/out/` (hors git) et l'entrée du serveur d'essai (skill `essai-en-jeu`).
-1. En arrière-plan : `node .claude/skills/batiment-maquette/recepteur.mjs "<copie>/.claude/maquette/out"` (port 5372 : s’il est pris, un récepteur d’avant tourne encore, l’arrêter).
-2. Ouvrir le jeu sur le serveur d'essai, à relancer après chaque changement de code.
-3. Dans la page :
-```js
-window.__planche = { cols: 3, cw: 620, ch: 460, out: 'mine.jpg', night: false, items: [['mine', 3, 0, 'Mine de charbon'], ['mine', 3, 0, 'De loin', undefined, true]] };
-await import('/.claude/skills/batiment-maquette/planche.ts?t=' + Date.now());
+Sans fenêtre et sans son, depuis la racine de la copie de travail (Mac ou Linux). `tour.py` fait la queue entre les sessions : une seule page de jeu et une seule suite de tests à la fois.
+```bash
+python3 .claude/skills/batiment-maquette/outils/tour.py page node .claude/skills/batiment-maquette/outils/planche.mjs plan.json
 ```
-4. **Avant / après** : `sh .claude/skills/batiment-maquette/avant.sh <commit d'avant>`, relancer le serveur, puis mettre `true` en septième valeur des vignettes de l'ancien modèle. À la fin, `avant.sh` sans argument efface l'ancien code.
+- `plan.json` : une ou plusieurs planches par passage (format en tête de `planche.mjs`), environ 7 secondes. Les images vont dans `.claude/maquette/out/` (hors git).
+- **En jeu**, le bâtiment dans une rue avec ses voisins, de jour, de nuit et de plus loin, aux trois tailles d'écran : `… tour.py page node …/outils/jeu.mjs <sorte> <âges> [voisins] [polynesiens]`, environ 15 secondes par âge.
+- **Triangles**, avec les lignes qui en coûtent le plus : `npx vite-node …/outils/compte.ts <sorte> <âges> <fichier.ts>`. Ceux des Mahina, à côté des modèles communs : `…/outils/mahina.ts`.
+- **Avant / après** : `sh .claude/skills/batiment-maquette/avant.sh <commit d'avant>`, puis `true` en septième valeur des vignettes de l'ancien modèle. À la fin, `avant.sh` sans argument efface l'ancien code.
+- Sans Chrome ni Python (l'ancienne façon, dans le panneau du navigateur) : `recepteur.mjs` reçoit les images et `planche.ts` les dessine, voir l'en-tête de ces fichiers.
 
 Regarder chaque planche en grand et corriger ce qui se chevauche, flotte ou dépasse. Compter deux ou trois tours. Faire le jour, la nuit, les trois variantes et la version de loin. La planche de nuit est plus sombre que le jeu : elle montre quelles fenêtres s'allument, l'ambiance se juge en jeu.
 
@@ -68,7 +78,7 @@ Regarder chaque planche en grand et corriger ce qui se chevauche, flotte ou dép
 - **En jeu** (skill `essai-en-jeu`), à côté des voisins, jour et nuit, aux trois tailles. `w.place` ramène l'âge du bâtiment à celui de la partie : lancer une partie à l'âge voulu. `g.saveNow = () => {}` protège les sauvegardes.
 - **Mahina** : un modèle commun refait se voit aussi chez eux, recoloré.
 - **Images par seconde** : `mesure.sh build apres <dossier>`, puis `mesure.sh <sorte> <âge> <dossier>` en arrière-plan. Les images par seconde sont bruitées : regarder d'abord les triangles par image. Repère des bâtiments déjà refaits : +2 à +5 % en Haute, -3 à +1 % en Réduite. « Réduite » ne doit pas reculer.
-- `npx tsc --noEmit` et `npx vitest run --maxWorkers=6`, une seule suite à la fois.
+- `npx tsc --noEmit` et la suite complète (`… tour.py tests npx vitest run`), une seule suite à la fois. Pendant le dessin, `tests/maquette.test.ts` et `tests/rendu.test.ts` suffisent.
 
 ## 6. Pièges déjà rencontrés
 - Des pièces ajoutées après le modèle, dans `getModel` : `schoolSignParts` pose un clocheton sur toutes les écoles, qui a traversé la tour du campus. Juger la planche entière, pas seulement son fichier.
@@ -85,5 +95,5 @@ Regarder chaque planche en grand et corriger ce qui se chevauche, flotte ou dép
 
 ## Pour le manager : lancer un lot
 - 8 à 12 modèles par session, puis une session neuve. Modèle le plus fort.
-- Un lot à la fois : toutes ces sessions touchent `models.ts`, `tests/maquette.test.ts` et `docs/rendu-modeles.md`. Fusionner un lot avant de lancer le suivant.
+- Plusieurs sessions en même temps touchent toutes `models.ts`, `tests/maquette.test.ts` et `docs/rendu-modeles.md` : y préparer d'avance la place de chaque lot (un commentaire « façon maquette, lot N »), chacune n'écrit que dans la sienne. Au conflit, deux fonctions voisines supprimées de chaque côté : les supprimer toutes les deux.
 - Dans le brief : les bâtiments et leurs âges, qui choisit la variante, et cette skill.

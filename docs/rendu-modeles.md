@@ -135,6 +135,8 @@ Chantier du 20 déc. 2026 : refaire un par un les bâtiments les plus pauvres, b
   - **Âge futuriste, la veillée** : un feu de camp en hologramme sur son bassin, avec ses pierres et ses bûches, un robot conteur, un ancien dont la guimauve ne cuit pas, un visiteur vert. Au-dessus, sur un anneau de lumière, galopent (`turn`) le mammouth, le cerf et le bison du premier rocher peint (`lightBeast`). Les pierres levées sont devenues des monolithes de verre, chouette comprise. Cabine de transport d'où le maître et son chien sortent avec la tête l'un de l'autre, imprimante à repas, planches volantes, drone qui promène trois chiens, arbres-lumière et robot qui arrose une plante en plastique.
   - 6 990, 8 510, 9 250, 8 500 et 8 070 triangles de près, 1 080 à 1 470 de loin (avant : 4 872, 5 622, 5 840, 5 344 et 6 218, sans version de loin). Plafond de 9 500 pour cette sorte dans `maquette.test.ts`.
 
+- **Images par seconde des lots 6a et 6b** (24 déc. 2026, temple, ambassade, manoir, Concorde et place, 36 bâtiments dans un village, avant puis après, une série, Mac M4 Max) : au futur, Haute 224 puis 219, Réduite 297 puis 301. À l'Industriel, Haute 216 puis 216 en tournant, Réduite 299 puis 305. Aucune image sous 50 : pas de recul visible. Pas mesuré sur une petite carte graphique.
+
 #### Lots 6c et 7 : fusion, arcologie, eau
 
 #### Lot 8a : tours de garde, caserne, batterie

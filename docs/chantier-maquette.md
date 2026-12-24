@@ -15,6 +15,7 @@
 | 6. Prestige | 6a et 6b finis et fusionnés (temple, ambassade, manoir, Sénat, Concorde, obélisque, place). 6c en cours, avec le lot 7 : `well`, `watertower`, `fusion`, `arcology` |
 | 8. Militaire | 8a en cours : `watchtower` (et `frontTower`, même modèle), `barracks`, `battery`. 8b en cours : `garrison`, `milHospital`, `soldierClub`, `milHeliport`, `radar`. 8c ensuite : `frontInfirmary`, `frontForge`, `fort` |
 | 9 à 11 | à faire |
+| 12. Mahina (Polynésiens) | à faire, compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Place dans l'ordre à choisir par l'auteur |
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
@@ -114,6 +115,61 @@ Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'
 | Hutte / Maison antique / Maison à colombages / Maison de brique / Résidence / Tour d’habitation (`house`) | 1×1 | Préh., Ant., Méd., Ind., Mod., Fut. | 2882, 1560, 2382, 1554, 2450, 2574 |
 | Maison de la garnison (`garrisonHouse`) | 1×1 | Mod., Fut. | 1502, 1436 |
 
+### 12. Les Mahina (Polynésiens) : 64 sortes, 219 modèles à eux
+
+Compté le 24 déc. 2026 (`.claude/skills/batiment-maquette/outils/mahina.ts`), à la demande de l'auteur : la norme de détail vaut aussi pour eux. Les Mahina ont 219 modèles de bâtiments à eux, faits avant la norme, **aucun n'a de version de loin** (plus 38 décorations et remparts, qui restent). Pour les autres paires, ils prennent le modèle commun recoloré, donc déjà ceux du chantier.
+
+À faire d'abord, les plus pauvres : 77 modèles de 42 sortes (sous 2 500 triangles en 1 × 1, 4 000 en 2 × 2, 6 000 en 3 × 3), le Futur presque partout. À voir au passage : la râperie et l'huilerie (`mill`) paraissent deux fois trop petites.
+
+| Bâtiment | Taille | Âges à refaire d'abord | Triangles à chacun de leurs âges |
+|---|---|---|---|
+| Tour de défense du camp (`frontTower`) | 1×1 | Méd., Ind., Mod., Fut. | 2498, 2244, 1521, 1332 |
+| Chantier des pirogues (`lumber`) | 1×1 | Préh., Ant., Méd., Ind. | 2179, 2135, 2157, 1706 |
+| Atelier des sculpteurs (`workshop`) | 2×2 | Préh., Ind., Mod., Fut. | 3355, 4750, 4047, 3976, 3028, 1862 |
+| Salon sous voile (`barber`) | 1×1 | Ant., Méd., Fut. | 2198, 2340, 2946, 1722 |
+| Batterie de lanceurs (`battery`) | 2×2 | Ind., Mod., Fut. | 2582, 2262, 2936 |
+| Cercle de la paix (`concord`) | 2×2 | Ind., Mod., Fut. | 5454, 3806, 3024, 2918 |
+| Atelier d’armement (`frontForge`) | 2×2 | Ind., Mod., Fut. | 1988, 2200, 2034 |
+| Module médical (`frontInfirmary`) | 2×2 | Ind., Mod., Fut. | 4170, 3118, 2752, 2628 |
+| Manège de nacre (`stable`) | 2×2 | Ind., Mod., Fut. | 4729, 4794, 2885, 3075, 2756 |
+| Tour de défense (`watchtower`) | 1×1 | Méd., Ind., Fut. | 2841, 2498, 2244, 1332 |
+| Citerne du village (`watertower`) | 1×1 | Ind., Mod., Fut. | 2482, 2037, 2472 |
+| Marché du rivage (`forum`) | 3×3 | Ant., Ind. | 5426, 7650, 5761 |
+| Maison de la garnison (`garrisonHouse`) | 1×1 | Mod., Fut. | 693, 738 |
+| Marché couvert (`gather`) | 3×3 | Mod., Fut. | 8153, 7842, 8270, 6736, 5102, 5630 |
+| Héliport militaire (`milHeliport`) | 2×2 | Mod., Fut. | 2806, 2243 |
+| Porcherie de la plantation (`pen`) | 2×2 | Mod., Fut. | 4636, 4859, 4917, 4134, 2908, 3516 |
+| Carrière de corail (`quarry`) | 1×1 | Préh., Méd. | 1744, 2713, 1916 |
+| Station radar (`radar`) | 2×2 | Mod., Fut. | 2085, 2098 |
+| Chantier des va’a (`shipyard`) | 3×3 | Ind., Fut. | 7789, 5639, 5466 |
+| Foyer du soldat (`soldierClub`) | 2×2 | Mod., Fut. | 3424, 2940 |
+| Dôme des étoiles (`temple`) | 2×2 | Ant., Fut. | 3439, 5156, 4013, 5471, 3834 |
+| Station des crêtes (`alpine`) | 2×2 | Fut. | 5242, 4042, 3694 |
+| Bains de source (`baths`) | 2×2 | Fut. | 4830, 4273, 5187, 2520 |
+| Briqueterie automatisée (`brickworks`) | 2×2 | Ind. | 3003 |
+| Poste des vigies (`fire`) | 2×2 | Fut. | 5060, 5005, 5316, 4785, 2150 |
+| Caserne de la garnison (`garrison`) | 2×2 | Fut. | 4281, 3872 |
+| Tour-récif (`house`) | 1×1 | Mod. | 2741, 2978, 3104, 2533, 2024, 3232 |
+| Laboratoire de biotech (`lab`) | 1×1 | Fut. | 2767, 1642 |
+| Gare maglev (`maglev`) | 2×2 | Fut. | 3362 |
+| Maison du chef (`manor`) | 2×2 | Fut. | 5045, 4885, 4822, 3558 |
+| Hôpital militaire (`milHospital`) | 2×2 | Fut. | 4487, 2584 |
+| Grotte aux herminettes (`mine`) | 2×2 | Ind. | 5545, 2654 |
+| Ferme marine (`offshore`) | 3×3 | Fut. | 5634 |
+| Centrale de sécurité (`police`) | 2×2 | Fut. | 5788, 6039, 5109, 2388 |
+| Institut de recherche (`research`) | 2×2 | Fut. | 3526 |
+| Maison du savoir (`school`) | 2×2 | Fut. | 5960, 5111, 5451, 5880, 5862, 3946 |
+| Fale fono (`senate`) | 2×2 | Ind. | 5713, 5684, 3935, 5049, 4304 |
+| Gare à grande vitesse (`station`) | 2×2 | Fut. | 4489, 4397, 2506 |
+| Fale du kava (`tavern`) | 1×1 | Fut. | 2974, 3589, 3083, 2108 |
+| Gare intermodale (`terminal`) | 3×3 | Fut. | 7465, 7461, 4076 |
+| Maison des danses (`theater`) | 2×2 | Fut. | 5476, 5132, 5323, 4498, 3946 |
+| Citerne de pierre (`well`) | 1×1 | Préh. | 2207, 3229, 3193 |
+
+Ensuite, les 142 autres, moins pressés : le reste des âges ci-dessus, et `acropolis`, `aerodrome`, `arcology`, `arena`, `barracks`, `carworks`, `cemetery`, `commonSchool`, `embassy`, `explorers`, `farm`, `fishmarket`, `fort`, `harbor`, `health`, `landmark`, `lighthouse`, `mill`, `pier`, `refinery`, `tradepost`, `triumph`.
+
+Avant de commencer : lire la bible (`docs/civ-polynesiens.md`, palette et formes par âge). Leurs modèles sont dans `src/render/models/mahina/`, avec leur kit (`MAHINA_KIT`), et `mahinaModel` les choisit : lui faire passer aussi `far` de `MAQUETTE_KIT`.
+
 ### Déjà assez riches, à garder : 89 modèles
 
 - Acropole (`acropolis`) : Ant., Méd., Ind., Mod., Fut.
@@ -152,4 +208,4 @@ Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'
 
 ### Hors liste
 
-Décorations, murs et portes. Les bâtiments mahina ont leurs propres modèles, à regarder à part.
+Décorations, murs et portes.
