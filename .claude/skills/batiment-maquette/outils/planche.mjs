@@ -1,7 +1,7 @@
 // Planches de vignettes sans fenêtre : node .claude/skills/batiment-maquette/outils/planche.mjs <plan.json>
-// plan.json : [{ "out": "barbier.jpg", "cols": 3, "cw": 620, "ch": 460, "night": false, "dir": [0.95, 0.85, 1.3], "same": false,
+// plan.json : [{ "out": "barbier.jpg", "cols": 3, "cw": 620, "ch": 460, "night": false, "dir": [0.95, 0.85, 1.3], "same": false, "civ": "polynesiens",
 //                "items": [[sorte, âge, variante, "titre", rayon|null, deLoin, ancien]] }, …]
-// `dir` : d'où regarde la caméra ([-0.95, 0.85, -1.3] pour le dos). `ancien` : après avant.sh <commit>
+// `civ` : les modèles d'un autre peuple (à retirer pour les nôtres). `dir` : d'où regarde la caméra ([-0.95, 0.85, -1.3] pour le dos). `ancien` : après avant.sh <commit>
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ouvrir, SORTIE } from './navigateur.mjs';

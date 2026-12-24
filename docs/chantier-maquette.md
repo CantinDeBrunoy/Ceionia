@@ -15,7 +15,7 @@
 | 6. Prestige | 6a et 6b finis et fusionnés (temple, ambassade, manoir, Sénat, Concorde, obélisque, place). 6c en cours, avec le lot 7 : `well`, `watertower`, `fusion`, `arcology` |
 | 8. Militaire | 8a en cours : `watchtower` (et `frontTower`, même modèle), `barracks`, `battery`. 8b en cours : `garrison`, `milHospital`, `soldierClub`, `milHeliport`, `radar`. 8c ensuite : `frontInfirmary`, `frontForge`, `fort` |
 | 9 à 11 | à faire |
-| 12. Mahina (Polynésiens) | à faire, compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Place dans l'ordre à choisir par l'auteur |
+| 12. Mahina (Polynésiens) | à faire, compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
@@ -168,7 +168,20 @@ Compté le 24 déc. 2026 (`.claude/skills/batiment-maquette/outils/mahina.ts`), 
 
 Ensuite, les 142 autres, moins pressés : le reste des âges ci-dessus, et `acropolis`, `aerodrome`, `arcology`, `arena`, `barracks`, `carworks`, `cemetery`, `commonSchool`, `embassy`, `explorers`, `farm`, `fishmarket`, `fort`, `harbor`, `health`, `landmark`, `lighthouse`, `mill`, `pier`, `refinery`, `tradepost`, `triumph`.
 
-Avant de commencer : lire la bible (`docs/civ-polynesiens.md`, palette et formes par âge). Leurs modèles sont dans `src/render/models/mahina/`, avec leur kit (`MAHINA_KIT`), et `mahinaModel` les choisit : lui faire passer aussi `far` de `MAQUETTE_KIT`.
+Le terrain est prêt (24 déc.) : un modèle refait est un fichier neuf de `src/render/models/mahina/maquette/`, chargé tout seul, avec sa version de loin, vérifié par `tests/maquetteMahina.test.ts`. Voir « Les bâtiments mahina façon maquette » dans `docs/rendu-modeles.md`. Les 77 en huit sessions :
+
+| Lot | Thème | Bâtiments (âges) | Modèles |
+|---|---|---|---|
+| 12a | production, et les pièces communes à tous | `lumber` (0 à 3), `quarry` (0, 2), `mine` (3), `brickworks` (3), `shipyard` (3, 5) | 10 |
+| 12b | défenses | `watchtower` (2, 3, 5), `frontTower` (2 à 5), `battery` (3 à 5), `radar` (4, 5) | 12 |
+| 12c | garnison | `frontForge` et `frontInfirmary` (3 à 5), `soldierClub` et `milHeliport` (4, 5), `garrison` et `milHospital` (5) | 12 |
+| 12d | place, marché, pouvoir et sacré | `temple` (1, 5), `gather` (4, 5), `forum` (1, 3), `concord` (3 à 5), `senate` (3), `manor` (5) | 11 |
+| 12e | ateliers et bêtes | `workshop` (0, 3 à 5), `stable` (3 à 5), `pen` (4, 5), `barber` (1, 2, 5) | 12 |
+| 12f | eau et services | `well` (0), `watertower` (3 à 5), `fire`, `police`, `school`, `baths`, `lab`, `research` (5) | 10 |
+| 12g | transports et loisirs du futur | `station`, `terminal`, `maglev`, `offshore`, `alpine`, `tavern`, `theater` (5) | 7 |
+| 12h | maisons, avec le lot 11 seulement : à mesurer d'abord | `house` (4), `garrisonHouse` (4, 5) | 3 |
+
+Le 12a part le premier : il écrit les pièces communes (`mahina/pieces.ts`), les autres partent après leur fusion. Les anciens dessins des vagues sont retirés par le manager à la fusion, pas par les sessions. La râperie et l'huilerie (`mill`) à agrandir : à confier au premier lot des 142 autres.
 
 ### Déjà assez riches, à garder : 89 modèles
 

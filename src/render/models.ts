@@ -82,6 +82,7 @@ import type { People } from '../world/archipelago';
 import { currentCiv, civDone, setCiv } from '../civ';
 import { mahinaLook, setFigureAge, skinSwapOf } from './figCiv';
 import { civRecolor, mahinaModel, type MahinaKit } from './models/civ-polynesiens';
+import { mahinaMaquette } from './models/mahina/maquette';
 import { civFreighter } from './models/civShips';
 
 /**
@@ -9283,10 +9284,10 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   // (le moulin, l'éolienne et les bureaux façon maquette, dessinés pour 2 × 2, ne sont pas agrandis ; des bureaux restés à
   // l'ancienne taille d'une case, `small`, sont réduits de moitié)
   const office = kind === 'workshop' && age >= 4 && !own;
-  const up = office ? (size >= 2 ? 1 : 0.5) : (kind === 'mill' && size >= 2) || (kind === 'temple' && age >= 2 && !own) ? 1 : upOf(kind, size);
+  const up = office ? (size >= 2 ? 1 : 0.5) : (kind === 'mill' && size >= 2) || (kind === 'temple' && age >= 2 && !own) || (own && mahinaMaquette(kind, age, size)) ? 1 : upOf(kind, size);
   lifeK = 1 / up;
   // à l'âge futuriste : le modèle dessiné pour lui, sinon celui de l'époque moderne, rehaussé (voir futureExtras)
-  const zoned = bell ? (reaversBell(p, age, BELL_KIT), true) : own ? mahinaModel(p, kind, age, o, size, MAHINA_KIT) : zoneModel(p, kind, age, o.v, size);
+  const zoned = bell ? (reaversBell(p, age, BELL_KIT), true) : own ? mahinaModel(p, kind, age, o, size, MAHINA_KIT, MAQUETTE_KIT) : zoneModel(p, kind, age, o.v, size);
   // (une variante que le peuple n'a pas dessinée : le modèle commun à sa palette)
   if (own && !zoned) setTint(civRecolor(age));
   const future = !zoned && age >= 5 && futureModel(p, kind, o, size), extras = !zoned && age >= 5 && !future;

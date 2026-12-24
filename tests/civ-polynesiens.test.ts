@@ -149,7 +149,8 @@ describe('les Mahina : les modèles', () => {
         setCiv('polynesiens');
         const own = getModel(k, a, opts);
         expect(own.body.attributes.position.count, `${k} ${a} : le repli européen`).not.toBe(eu.body.attributes.position.count);
-        expect(tris(own), `${k} ${a}`).toBeLessThanOrEqual(BUDGET[KINDS[k].size]);
+        // (un modèle à la norme de détail, avec sa version de loin, a ses plafonds dans maquetteMahina.test.ts)
+        if (!own.far) expect(tris(own), `${k} ${a}`).toBeLessThanOrEqual(BUDGET[KINDS[k].size]);
       }
     }
   });

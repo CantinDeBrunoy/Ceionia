@@ -3,13 +3,16 @@ import { getModel as neuf } from '../../../../src/render/models';
 import { mats, LIGHTS } from '../../../../src/render/materials';
 import type { KindId } from '../../../../src/build/catalog';
 import { KINDS } from '../../../../src/build/catalog';
+import { currentCiv, setCiv } from '../../../../src/civ';
 
 type Item = [string, number, number?, string?, number?, boolean?, boolean?];
-const cfg = (window as any).__planche as { items: Item[]; cols: number; cw: number; ch: number; out: string; night?: boolean; same?: boolean };
+const cfg = (window as any).__planche as { items: Item[]; cols: number; cw: number; ch: number; out: string; night?: boolean; same?: boolean; civ?: string };
 const { items, cols: COLS, cw: CW, ch: CH } = cfg;
 const AVANT = '/.claude/maquette/' + 'avant/entree.ts';
+// `civ` : les modèles de ce peuple, dans le code d'aujourd'hui comme dans l'ancien
+const peuple = currentCiv(); if (cfg.civ) setCiv(cfg.civ as never);
 let ancien = neuf;
-if (items.some((it) => it[6])) ancien = (await import(/* @vite-ignore */ AVANT)).getModel;
+if (items.some((it) => it[6])) { const a = await import(/* @vite-ignore */ AVANT); ancien = a.getModel; a.setCiv?.(cfg.civ ?? 'europe'); }
 const ROWS = Math.ceil(items.length / COLS), LH = 22;
 const cell = document.createElement('canvas'); cell.width = CW; cell.height = CH;
 const r = new THREE.WebGLRenderer({ canvas: cell, antialias: true, preserveDrawingBuffer: true });
@@ -57,7 +60,7 @@ items.forEach(([kind, age, v, title, rr, far, old], i) => {
   gx.drawImage(cell, x, y + LH); gx.fillStyle = '#f0f0f0';
   gx.fillText(title ? `${title} · ${Math.round(t)} triangles` : `${kind} · âge ${age} · ${size}×${size} · ${Math.round(t)} tri`, x + 6, y + 16);
 });
-LIGHTS.night.value = savedNight; LIGHTS.hour.value = savedHour;
+setCiv(peuple); LIGHTS.night.value = savedNight; LIGHTS.hour.value = savedHour;
 (window as any).__image = grid.toDataURL('image/jpeg', 0.88);
 r.dispose();
 (window as any).__done = true;

@@ -1,7 +1,10 @@
 // Triangles d'un modèle, par âge et par variante, et les lignes qui en coûtent le plus.
 //   npx vite-node .claude/skills/batiment-maquette/outils/compte.ts <sorte> <âges, ex. 2,3,4,5> <fichier du modèle, ex. baths.ts>
+//   CIV=polynesiens devant la commande : le modèle des Mahina
 import { getModel } from '../../../../src/render/models';
 import { Parts } from '../../../../src/render/parts';
+import { setCiv } from '../../../../src/civ';
+if (process.env.CIV) setCiv(process.env.CIV as never);
 const [kind, ages, fichier] = process.argv.slice(-3), re = new RegExp(fichier.replace('.', '\\.') + ':(\\d+)');
 const tris = (g: any) => (g ? g.attributes.position.count / 3 : 0), parLigne = new Map<number, number>();
 let on = false;

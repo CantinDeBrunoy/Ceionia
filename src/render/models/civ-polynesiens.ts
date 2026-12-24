@@ -3,6 +3,8 @@ import type { Parts } from '../parts';
 import type { KindId } from '../../build/catalog';
 import type { ModelOpts } from '../models';
 import { Fr, setKit, type MahinaKit, P0, P1, P2, P3, P4, P5 } from './mahina/kit';
+import { mahinaMaquette } from './mahina/maquette';
+import type { ModelKit } from '../frame';
 
 export { P0, P1, P2, P3, P4, P5, type MahinaKit } from './mahina/kit';
 
@@ -121,10 +123,13 @@ const WAVES = Object.entries(import.meta.glob<{ draw: Draw }>('./mahina/vague*.t
 
 /**
  * Dessine le modèle propre des Mahina pour cette sorte et cet âge ; faux s'il n'existe pas (le modèle européen recoloré le
- * remplace, une place restée en 2 × 2 par exemple). Les paires dessinées sont déclarées dans `src/civ-mahina/vagueN.ts`
+ * remplace, une place restée en 2 × 2 par exemple). Les paires dessinées sont déclarées dans `src/civ-mahina/vagueN.ts`. Un
+ * bâtiment refait à la norme de détail (`mahina/maquette/`) passe avant celui des vagues, avec le kit des modèles façon maquette
  */
-export function mahinaModel(p: Parts, kind: KindId, age: number, o: ModelOpts, size: number, kit: MahinaKit): boolean {
+export function mahinaModel(p: Parts, kind: KindId, age: number, o: ModelOpts, size: number, kit: MahinaKit, near: ModelKit): boolean {
   setKit(kit);
+  const neat = mahinaMaquette(kind, age, size);
+  if (neat) { neat(p, near, o.v % 3, o); return true; }
   const F = new Fr(p);
   return WAVES.some((d) => d(F, kind, age, o, size));
 }

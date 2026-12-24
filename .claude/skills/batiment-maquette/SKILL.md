@@ -76,7 +76,7 @@ Regarder chaque planche en grand et corriger ce qui se chevauche, flotte ou dép
 
 ## 5. Vérifier
 - **En jeu** (skill `essai-en-jeu`), à côté des voisins, jour et nuit, aux trois tailles. `w.place` ramène l'âge du bâtiment à celui de la partie : lancer une partie à l'âge voulu. `g.saveNow = () => {}` protège les sauvegardes.
-- **Mahina** : un modèle commun refait se voit aussi chez eux, recoloré.
+- **Mahina** : un modèle commun refait se voit aussi chez eux, recoloré. Un modèle à eux est un fichier de `src/render/models/mahina/maquette/`, chargé tout seul (`docs/rendu-modeles.md`, « Les bâtiments mahina façon maquette »). Pour le voir et le compter : `"civ": "polynesiens"` dans la planche, `CIV=polynesiens` devant `compte.ts`, `polynesiens` à la fin de `jeu.mjs`.
 - **Images par seconde** : `mesure.sh build apres <dossier>`, puis `mesure.sh <sorte> <âge> <dossier>` en arrière-plan. Les images par seconde sont bruitées : regarder d'abord les triangles par image. Repère des bâtiments déjà refaits : +2 à +5 % en Haute, -3 à +1 % en Réduite. « Réduite » ne doit pas reculer.
 - `npx tsc --noEmit` et la suite complète (`… tour.py tests npx vitest run`), une seule suite à la fois. Pendant le dessin, `tests/maquette.test.ts` et `tests/rendu.test.ts` suffisent.
 

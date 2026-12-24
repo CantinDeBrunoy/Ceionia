@@ -145,6 +145,23 @@ Chantier du 20 déc. 2026 : refaire un par un les bâtiments les plus pauvres, b
 
 #### Lot 8c : tête de pont
 
+### Les bâtiments mahina façon maquette (déc. 2026)
+Un fichier par sorte dans `src/render/models/mahina/maquette/`, qui exporte `MODELS` (taille, âges, plafond s'il est à part). `mahina/maquette.ts` les charge tous, sans liste à tenir, et `mahinaModel` les essaie avant les anciens dessins des vagues, avec le kit des modèles façon maquette (`MAQUETTE_KIT`, donc `far`). Ils sont dessinés à leur taille, jamais agrandis (`UPSCALE`). Un âge pas encore refait, ou une parcelle restée plus petite dans une vieille sauvegarde, garde l'ancien dessin. `tests/maquetteMahina.test.ts` les trouve tout seul.
+
+#### Lot 12a : la production
+
+#### Lot 12b : les défenses
+
+#### Lot 12c : la garnison
+
+#### Lot 12d : la place, le marché, le pouvoir et le sacré
+
+#### Lot 12e : les ateliers et les bêtes
+
+#### Lot 12f : l’eau et les services
+
+#### Lot 12g : les transports et les loisirs du futur
+
 ### Pas de socle d'herbe sous les bâtiments (nov. 2026)
 Les grands bâtiments ne sont plus posés sur une dalle vert vif qui couvrait toute leur parcelle (un « socle de maquette », retour de l'auteur) : ils reposent sur le terrain du jeu (herbe, neige, sable selon le biome et la saison). Retirée sur : cirque (`circus.ts`), arène à tous les âges où elle en avait une (Colisée, lice, palais de la boxe, `arena.ts`), stade et terrain de football du premier âge, fête foraine, zoo, tennis, aérodrome, aéroport (et ses bandes de pelouse), héliport, cosmodrome, port de pêche, plate-forme pétrolière, phare, château d'eau, enclos, écurie, rucher, scierie, ambassade, Concorde, arc de triomphe, monument, église du village, place du village au parc à la française et agora futuriste. Chacune est remplacée par `sink(…)` de son épaisseur : le modèle descend d'autant (à un centimètre près), comme les autres bâtiments sans dalle ; sur une pente, la fondation (`plinth`) fait le reste. Restent les sols utiles et limités à leur zone : pistes, courts, terrain du stade, piste d'herbe de l'aérodrome, parterres, cours intérieures, pelouses des enclos du zoo, butte du moulin. Le terrain du stade moderne et futuriste garde son parvis dallé (gris, pas vert).
 
