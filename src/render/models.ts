@@ -119,6 +119,7 @@ import { mahinaMaquette } from './models/mahina/maquette';
 import { civFreighter } from './models/civShips';
 // façon maquette, lot 11 : les maisons
 import { antiqueHouse } from './antiquehouse';
+import { brickHouse } from './brickhouse';
 import { timberHouse } from './timberhouse';
 import { heave, hutFar, hutPorch, hutScene, tipiDoor } from './hut';
 import { mirror } from './housekit';
@@ -209,8 +210,6 @@ export const C = {
   green: 0x9ccf92, darkgreen: 0x7fb87f, door: 0x7a5a48, win: 0x9db4c6, brick: 0xd98f80, darkbrick: 0xb4685c,
   glass: 0xbfe0ee, roofdark: 0x6f7c96, metal: 0x9aa3ad, flame: 0xffb15c, water: 0x8fd0e0, hide: 0xd9b99b,
 };
-const WALLS = [C.cream, C.pink, C.mint, C.sky, C.butter, C.lav];
-const ROOFS = [C.terracotta, C.teal, C.red, C.slate, C.brown, C.thatch];
 
 export interface ModelOpts {
   v: number; L: boolean; R: boolean; F: boolean;
@@ -961,7 +960,6 @@ function castle(p: Parts) {
 }
 
 function house(p: Parts, age: number, o: ModelOpts) {
-  const wall = WALLS[o.v % 6], roofC = ROOFS[(o.v * 5 + 2) % 6];
   if (age === 0) {
     // une hutte sur deux est retournée de gauche à droite, selon ses voisines (déjà dans la clé du cache : aucun modèle de plus)
     prehistoricHut(p, o.v, !!o.scene);
@@ -970,105 +968,12 @@ function house(p: Parts, age: number, o: ModelOpts) {
   }
   const x0 = -0.36 - (o.L ? 0.14 : 0), x1 = 0.36 + (o.R ? 0.14 : 0);
   const w = x1 - x0, cx = (x0 + x1) / 2, d = 0.5, zc = -0.04;
-  const zf = zc + d / 2 + 0.006;
   const rw = w + (o.L ? 0 : 0.08) + (o.R ? 0 : 0.08), rcx = cx + ((o.R ? 0 : 0.08) - (o.L ? 0 : 0.08)) / 2;
   if (age === 4) { modernHouse(p, o, x0, x1, cx, d, zc); return; }
-  // façon maquette, lot 11 : la maison à colombages
+  // façon maquette, lot 11 : une façade par variante, une petite scène sur une maison sur dix
   if (age === 2) { timberHouse(p, o, x0, x1, zc, rw, rcx, MAQUETTE_KIT); return; }
-  if (age === 3) { industrialHouse(p, o, x0, x1, cx, d, zc, rw, rcx); return; }
+  if (age === 3) { brickHouse(p, o, x0, x1, zc, rw, rcx, MAQUETTE_KIT); return; }
   if (age === 1) { antiqueHouse(p, o, x0, x1, zc, rw, rcx, MAQUETTE_KIT); return; }
-  const h = age === 3 ? 0.55 : 0.32;
-  const wc = age === 3 ? C.brick : wall;
-  const rc = age === 3 ? C.slate : roofC;
-  const frame = age === 3 ? C.white : C.wood;
-  // soubassement de pierre, murs, toit
-  p.box(w + 0.03, 0.05, d + 0.03, cx, 0, zc, age === 3 ? C.darkstone : C.stone);
-  p.box(w, h - 0.05, d, cx, 0.05, zc, wc);
-  const roofH = age === 3 ? 0.3 : 0.22;
-  roof(p, cx, h, zc, { w, d, h: roofH, color: rc, wall: wc, len: rw, dx: rcx - cx });
-  // cheminée
-  if (age === 3) {
-    p.box(0.09, 0.32, 0.09, rcx + rw * 0.25, h + 0.05, zc, C.darkbrick);
-    p.box(0.11, 0.03, 0.11, rcx + rw * 0.25, h + 0.37, zc, C.darkstone);
-    smoke(rcx + rw * 0.25, h + 0.42, zc, 0);
-  } else if (o.v % 2 === 0) {
-    p.box(0.08, roofH + 0.1, 0.08, rcx + rw * 0.27, h, zc - 0.1, C.stone);
-    p.box(0.1, 0.025, 0.1, rcx + rw * 0.27, h + roofH + 0.1, zc - 0.1, C.darkstone);
-    smoke(rcx + rw * 0.27, h + roofH + 0.15, zc - 0.1, 0);
-  }
-  // porte : encadrement, battant, marche
-  p.box(0.155, 0.215, 0.014, cx, 0, zf - 0.003, frame);
-  p.box(0.12, 0.19, 0.02, cx, 0, zf, C.door);
-  p.box(0.2, 0.025, 0.07, cx, 0, zf + 0.035, C.stone);
-  // fenêtres : cadre, vitre (s'allume la nuit), appui, volets au Moyen Âge
-  const win = (x: number, y: number) => {
-    p.box(0.135, 0.155, 0.014, x, y - 0.018, zf - 0.003, frame);
-    p.box(0.1, 0.12, 0.02, x, y, zf, C.win, 0, true);
-    p.box(0.16, 0.022, 0.045, x, y - 0.03, zf + 0.012, frame);
-  };
-  const floors = age === 3 ? [0.14, 0.36] : [0.14];
-  const off = 0.23;
-  for (const y of floors)
-    for (const sx of [-off, off]) {
-      const wx = cx + sx * (w > 0.9 ? 1.2 : 1);
-      if (Math.abs(wx - x0) < 0.1 || Math.abs(wx - x1) < 0.1) continue;
-      win(wx, y);
-    }
-  if (age === 3) win(cx, 0.36);
-  // jardinet clôturé quand la maison ne donne pas sur une route
-  if (!o.F) {
-    for (let i = 0; i < 5; i++) p.box(0.03, 0.1, 0.03, -0.4 + i * 0.2, 0, 0.46, C.wood);
-    p.box(0.84, 0.025, 0.02, 0, 0.06, 0.46, C.wood);
-    p.sphere(0.045, -0.2, 0.03, 0.37, C.pink, 0, 0.8);
-    p.sphere(0.04, 0.24, 0.03, 0.36, C.butter, 0, 0.8);
-    p.sphere(0.05, 0.36, 0.03, 0.33, C.darkgreen, 0, 0.8);
-  }
-}
-
-/**
- * L'arrière d'une maison de rangée (de l'Antiquité à l'âge industriel), vu depuis la rue de derrière : porte de service et
- * sa marche, descente d'eau (dès le Moyen Âge), et selon la maison un bûcher sous son appentis, un tonneau de pluie et des
- * caisses, un potager et son seau, ou une corde à linge où sèchent draps et chemises ; du lierre sur une maison sur trois.
- * `zb` : le mur arrière, `H` : sa hauteur ; `yard` : faux quand la maison a déjà son jardin derrière
- */
-function houseBack(p: Parts, o: ModelOpts, age: number, x0: number, x1: number, zb: number, H: number, frame: number, yard = true) {
-  const w = x1 - x0, cx = (x0 + x1) / 2, side = o.v % 2 ? 1 : -1, wood = age === 1 ? 0x6a4a34 : [0x5a4434, 0x3a4a5a, 0x4a5a3a][o.v % 3];
-  const dx = cx + side * w * (w > 0.9 ? 0.16 : 0.3), z = zb - 0.004;
-  p.add(slab(0.1, 0.18, 0.01, F_PZ).translate(0, 0.09, 0), dx, 0.02, z, wood, Math.PI);
-  p.add(slab(0.12, 0.195, 0.006, F_PZ | F_PY).translate(0, 0.0975, 0), dx, 0.02, z + 0.002, frame, Math.PI);
-  p.box(0.14, 0.02, 0.05, dx, 0, zb - 0.025, C.stone);
-  // la descente d'eau à l'angle libre (ou contre la porte, au milieu d'une rangée)
-  const px = !o.R ? x1 - 0.025 : !o.L ? x0 + 0.025 : dx - side * 0.1;
-  if (age >= 2) downpipe(p, px, zb - 0.012, H, age === 2 ? 0x7a6a5a : 0x5a6268);
-  if (o.v % 3 === 0) ivy(p, cx, zb - 0.002, side * w * 0.42, H * 0.9, Math.PI, 900 + o.v);
-  if (!yard) return;
-  const k = (o.v + age) % 4, yx = cx - side * w * 0.12, yz = zb - 0.12;
-  if (k === 0) {
-    // le bûcher : bûches rangées sous un appentis de planches contre le mur
-    for (let i = 0; i < 6; i++) log(p, 0.2, 0.02, yx, (i > 3 ? 0.04 : 0) + (i > 5 ? 0.04 : 0), zb - 0.04 - (i % 4) * 0.04, 0, i % 2 ? 0x8a6a48 : 0x9a7652);
-    for (const s of [-1, 1]) p.box(0.014, 0.17, 0.014, yx + s * 0.12, 0, zb - 0.17, wood);
-    p.add(new THREE.BoxGeometry(0.28, 0.012, 0.18), yx, 0.18, zb - 0.09, age === 1 ? C.terracotta : age === 2 ? 0x8a6a48 : C.slate, 0, false, 0, -0.35);
-  } else if (k === 1) {
-    // le tonneau de pluie sous la gouttière, des caisses empilées, un balai
-    p.cyl(0.04, 0.04, 0.1, 8, px - (px > cx ? 0.06 : -0.06), 0, zb - 0.05, 0x9a6a44);
-    p.cyl(0.042, 0.042, 0.008, 8, px - (px > cx ? 0.06 : -0.06), 0.05, zb - 0.05, C.darkwood);
-    p.box(0.08, 0.06, 0.07, yx, 0, yz, 0xb48a5e, 0.2); p.box(0.07, 0.05, 0.06, yx + 0.01, 0.06, yz, 0xc49a6a, -0.1); p.box(0.07, 0.06, 0.06, yx + 0.1, 0, yz + 0.03, 0xa47a4e, 0.5);
-    p.add(new THREE.CylinderGeometry(0.004, 0.004, 0.2, 4).translate(0, 0.1, 0), yx - 0.1, 0, zb - 0.02, C.wood, 0, false, 0, -0.25);
-    p.cone(0.02, 0.05, 5, yx - 0.1, 0, zb - 0.055, 0xd8c070);
-  } else if (k === 2) {
-    // le potager : terre retournée, rangs de salades et de choux, le seau
-    p.box(0.34, 0.01, 0.14, yx, 0, yz - 0.02, 0x7a5a42);
-    for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) p.cone(0.02, 0.03, 4, yx - 0.13 + i * 0.065, 0.01, yz - 0.065 + r * 0.045, r === 1 ? 0x8ab85a : 0x5f9a4a);
-    p.cyl(0.024, 0.02, 0.04, 7, yx + 0.21, 0, yz, age >= 3 ? C.metal : 0x8a6a48);
-  } else {
-    // la corde à linge entre deux perches : draps et chemises qui sèchent au vent
-    const lx0 = cx - w * 0.36, lx1 = cx + w * 0.36, lz = zb - 0.16;
-    for (const x of [lx0, lx1]) p.cyl(0.006, 0.008, 0.24, 4, x, 0, lz, C.wood);
-    p.box(lx1 - lx0, 0.003, 0.003, cx, 0.235, lz, 0xe8e2d4);
-    const line = sway([cx, 0.235, lz], [1, 0, 0], 0.25, 0.9);
-    [[-0.18, 0.1, 0.09, 0xf4f0e6], [-0.04, 0.06, 0.07, [0x7a9ac8, 0xd8786c, 0xc8b878][o.v % 3]], [0.09, 0.1, 0.1, 0xece6d8]].forEach(([u, cw, ch, c]) =>
-      line.add(slab(cw * w, ch, 0.004, F_PZ | F_NZ).translate(0, -ch / 2, 0), u * w, 0, 0, c));
-  }
 }
 
 // ---------- Vie du campement préhistorique : petits objets posés autour des huttes et des abris ----------
@@ -1655,123 +1560,6 @@ function prehistoricHut(p: Parts, v: number, scene = false) {
   // le sol du campement tout autour : terre battue, sentier vers la porte, herbes, cailloux, os, cendres
   const body = shape === 1 ? [[-0.2, -0.04, 0.27], [0.2, -0.04, 0.27]] : [[0, -0.02, 0.37]];
   campGround(p, 620 + v, [...body, [0.32, 0.25, 0.1], [-0.28, 0.3, 0.06], [-0.12, 0.38, 0.1], [0.4, -0.3, 0.12], [-0.38, -0.34, 0.12]], [0, 0.3], 0.47, 0, 8);
-}
-
-/**
- * Maison de l'âge industriel, qui s'accole à ses voisines en rangée : maison ouvrière de brique (bandeau, linteaux et appuis
- * de pierre, fenêtres à guillotine, porte à imposte et sa marche, souche de cheminée aux pots de terre sur le mur mitoyen,
- * parfois une lucarne), maison de ville en pierre blonde (chaînes d'angle, persiennes, balcon de fer forgé, toit mansardé à
- * lucarnes, corniche) ou maison à boutique (devanture peinte et sa vitrine éclairée, enseigne, store rayé, jardinières à
- * l'étage) ; devant, si elle ne donne pas sur la rue, une courette et sa grille de fonte
- */
-function industrialHouse(p: Parts, o: ModelOpts, x0: number, x1: number, cx: number, d: number, zc: number, rw: number, rcx: number) {
-  const kind = o.v % 3, w = x1 - x0, zf = zc + d / 2, H = 0.5;
-  const stone = 0xe8dfcc, white = 0xf2efe6, iron = 0x2a2a2e;
-  const brick = [0xa85e50, 0x9a5446, 0xb06a52, 0x96584a, 0xa86452, 0x9e5a4c][o.v % 6];
-  const wall = kind === 1 ? [0xe2d6bc, 0xd8c8a8][o.v % 2] : brick;
-  const doorC = [0x2c4a3e, 0x6a2a2a, 0x2a3a5a, 0x3a3a3e, 0x5a2a4a, 0x2c4a3e][o.v % 6];
-  const side = o.v % 2 ? 1 : -1, spread = w > 0.9 ? 1.25 : 1;
-  // fenêtre à guillotine : cadre blanc, vitres (allumées la nuit), traverse et meneau, appui et linteau de pierre
-  const sash = (x: number, y: number, ww = 0.09, hh = 0.13, shutters = 0) => {
-    p.box(ww + 0.02, hh + 0.02, 0.012, x, y - 0.01, zf + 0.002, white);
-    p.box(ww, hh, 0.016, x, y, zf + 0.004, C.win, 0, true);
-    p.box(ww, 0.008, 0.02, x, y + hh * 0.5, zf + 0.008, white); p.box(0.006, hh, 0.02, x, y, zf + 0.008, white);
-    p.box(ww + 0.05, 0.018, 0.04, x, y - 0.028, zf + 0.012, stone);
-    p.box(ww + 0.04, 0.028, 0.018, x, y + hh + 0.006, zf + 0.006, stone);
-    if (kind !== 1) p.box(0.022, 0.03, 0.02, x, y + hh + 0.004, zf + 0.01, white);
-    if (shutters) for (const s of [-1, 1]) { p.box(ww * 0.5, hh + 0.01, 0.008, x + s * (ww * 0.75 + 0.012), y - 0.005, zf + 0.008, shutters); for (let k = 1; k < 5; k++) p.box(ww * 0.5, 0.004, 0.012, x + s * (ww * 0.75 + 0.012), y - 0.005 + k * (hh / 5), zf + 0.01, dark(shutters, 0.8)); }
-  };
-  // porte à imposte : encadrement, battant, imposte vitrée, heurtoir, marche
-  const door = (x: number) => {
-    p.box(0.15, 0.24, 0.012, x, 0.04, zf + 0.002, kind === 1 ? stone : white);
-    p.box(0.11, 0.18, 0.02, x, 0.04, zf + 0.004, doorC);
-    for (const y of [0.08, 0.15]) p.box(0.08, 0.05, 0.004, x, y, zf + 0.015, dark(doorC, 0.85));
-    archTop(p, x, 0.225, zf + 0.008, 0.05, C.win, true);
-    p.box(0.012, 0.012, 0.01, x + 0.03, 0.13, zf + 0.018, C.gold);
-    p.box(0.17, 0.04, 0.07, x, 0, zf + 0.035, 0x9a948a);
-  };
-  // soubassement, murs, bandeau, corniche
-  p.box(w + 0.012, 0.05, d + 0.012, cx, 0, zc, 0x7a6e64);
-  p.box(w, H - 0.05, d, cx, 0.05, zc, wall);
-  if (kind !== 1) stones(p, cx, zf, w, 0.05, H, 0, dark(brick, 0.85), 0.38, 450 + o.v);
-  else {
-    for (let y = 0.1; y < H - 0.03; y += 0.06) p.box(w, 0.004, 0.006, cx, y, zf + 0.002, dark(wall, 0.9));
-    if (!o.L) quoins(p, x0, zf, 0.05, H, -1, 1, 0xf2ead8);
-    if (!o.R) quoins(p, x1, zf, 0.05, H, 1, 1, 0xf2ead8);
-  }
-  p.box(w + 0.01, 0.022, d + 0.012, cx, 0.255, zc, kind === 1 ? 0xf2ead8 : dark(brick, 0.72));
-  p.box(w + 0.02, 0.03, d + 0.03, cx, H - 0.025, zc, kind === 1 ? 0xf2ead8 : stone);
-  // l'arrière : fenêtres à guillotine aux deux niveaux, porte de la cour, et la vie de la cour (voir houseBack)
-  const zb = zc - d / 2;
-  wallWindows(p, cx - side * w * 0.2, zb - 0.002, 0.1, 0.09, Math.PI, 1, 0.08, 0.12, white);
-  wallWindows(p, cx, zb - 0.002, w * 0.9, 0.31, Math.PI, w > 0.9 ? 3 : 2, 0.08, 0.13, white);
-  houseBack(p, o, 3, x0, x1, zb, H, white);
-  // souche de cheminée sur le mur mitoyen de droite, pots de terre cuite, fumée
-  const chx = x1 - 0.07;
-  const top = kind === 1 ? H + 0.36 : H + 0.34;
-  p.box(0.1, top - H + 0.02, 0.15, chx, H - 0.02, zc - 0.02, kind === 1 ? 0xd8c8a8 : dark(brick, 0.9));
-  p.box(0.12, 0.025, 0.17, chx, top, zc - 0.02, stone);
-  for (const dz of [-0.045, 0, 0.045]) p.cyl(0.013, 0.017, 0.05, 6, chx, top + 0.025, zc - 0.02 + dz, 0xc0704a);
-  smoke(chx, top + 0.09, zc - 0.02, 0);
-  if (kind === 1) {
-    // maison de ville : hautes fenêtres à persiennes, balcon de fer forgé, porte au milieu, toit mansardé et ses lucarnes
-    const sh = [0x7a8a96, 0x5a7a5a][o.v % 2];
-    for (const sx of [-0.22, 0.22]) { sash(cx + sx * spread, 0.09, 0.08, 0.14, sh); sash(cx + sx * spread, 0.3, 0.08, 0.15, sh); }
-    door(cx);
-    p.box(w * 0.78, 0.014, 0.06, cx, 0.285, zf + 0.03, stone);
-    p.box(w * 0.78, 0.008, 0.008, cx, 0.35, zf + 0.058, iron);
-    for (let x = -w * 0.38; x <= w * 0.38 + 1e-6; x += 0.035) p.box(0.005, 0.06, 0.005, cx + x, 0.29, zf + 0.058, iron);
-    for (const s of [-1, 1]) p.box(0.006, 0.06, 0.06, cx + s * w * 0.39, 0.29, zf + 0.03, iron);
-    for (const sg of [1, -1]) p.add(new THREE.BoxGeometry(rw, 0.21, 0.03), rcx, H + 0.09, zc + sg * (d / 2 - 0.05), C.slate, 0, false, 0, -sg * 0.32);
-    p.box(rw - 0.04, 0.025, d - 0.16, rcx, H + 0.19, zc, dark(C.slate, 0.85));
-    p.box(rw, 0.02, d + 0.05, rcx, H + 0.005, zc, 0xf2ead8);
-    for (const s of [-1, 1]) if (s < 0 ? !o.L : !o.R) p.box(0.02, 0.2, d - 0.1, s < 0 ? x0 + 0.02 : x1 - 0.02, H, zc, C.slate);
-    for (const sx of [-0.2, 0.2]) {
-      const x = cx + sx * spread;
-      p.box(0.08, 0.1, 0.06, x, H + 0.04, zf - 0.03, 0xf2ead8); p.box(0.05, 0.065, 0.004, x, H + 0.06, zf + 0.002, C.win, 0, true);
-      p.gable(0.09, 0.04, 0.07, x, H + 0.14, zf - 0.03, C.slate);
-    }
-  } else {
-    if (kind === 2) {
-      // boutique : devanture peinte, vitrine éclairée et ses marchandises, porte vitrée, enseigne, store rayé
-      const shop = [0x2c4a3e, 0x6a2a2a, 0x2a3a5a][o.v % 3], gold = C.gold;
-      p.box(w * 0.92, 0.22, 0.03, cx, 0.03, zf + 0.012, shop);
-      p.box(w * 0.55, 0.13, 0.012, cx - side * w * 0.12, 0.07, zf + 0.03, C.win, 0, true);
-      for (let k = 0; k < 4; k++) p.box(0.03, 0.025, 0.02, cx - side * w * 0.12 - w * 0.2 + k * w * 0.13, 0.075, zf + 0.022, [0xd84a3e, 0xf2c23a, 0x3c7fd8, 0x4fa860][(k + o.v) % 4]);
-      p.box(0.09, 0.17, 0.012, cx + side * w * 0.3, 0.035, zf + 0.03, dark(shop, 0.8)); p.box(0.06, 0.09, 0.004, cx + side * w * 0.3, 0.1, zf + 0.037, C.win, 0, true);
-      p.box(w * 0.8, 0.05, 0.014, cx, 0.2, zf + 0.03, dark(shop, 0.75));
-      for (let k = 0; k < 7; k++) p.box(0.022, 0.026, 0.004, cx - 0.1 + k * 0.033, 0.212, zf + 0.039, gold);
-      const awn = [0xd84a3e, 0x3a6ab8, 0x4fa860][(o.v + 1) % 3];
-      for (let k = 0; k < 8; k++) p.add(new THREE.BoxGeometry((w * 0.86) / 8 + 0.002, 0.008, 0.13), cx - w * 0.43 + (k + 0.5) * (w * 0.86) / 8, 0.17, zf + 0.09, k % 2 ? white : awn, 0, false, 0, 0.5);
-      for (const sx of [-0.22, 0.22]) {
-        const x = cx + sx * spread;
-        sash(x, 0.3);
-        p.box(0.11, 0.025, 0.035, x, 0.272, zf + 0.03, 0x6a4a34);
-        for (let k = 0; k < 3; k++) p.sphere(0.014, x - 0.035 + k * 0.035, 0.302, zf + 0.03, [0xd84a3e, 0xf2a6c8, 0xf2d24a][k], 0, 0.9);
-      }
-    } else {
-      // maison ouvrière : la porte d'un côté, une fenêtre de l'autre, deux à l'étage
-      door(cx + side * w * 0.27);
-      sash(cx - side * w * 0.16, 0.09, 0.11, 0.13);
-      for (const sx of [-0.22, 0.22]) sash(cx + sx * spread, 0.31);
-      p.box(0.03, 0.04, 0.006, cx + side * w * 0.27 + side * 0.1, 0.17, zf + 0.004, 0x2a5aa8);
-    }
-    roof(p, cx, H, zc, { w, d, h: 0.24, color: C.slate, wall, len: rw, dx: rcx - cx, courses: true });
-    // une lucarne à fronton sur une maison sur deux
-    if (o.v % 2 === 0) {
-      const lx = cx - side * w * 0.05, lz = zf - 0.08, ly = H;
-      p.box(0.1, 0.14, 0.1, lx, ly, lz, wall); p.box(0.06, 0.07, 0.004, lx, ly + 0.05, lz + 0.052, C.win, 0, true);
-      p.box(0.07, 0.012, 0.02, lx, ly + 0.038, lz + 0.056, stone);
-      p.gable(0.1, 0.05, 0.12, lx, ly + 0.14, lz + 0.01, C.slate);
-    }
-  }
-  // courette sur l'avant, quand la maison ne donne pas sur la rue : dalles, grille de fonte et son portillon, pot de fleurs
-  if (!o.F) {
-    p.box(w, 0.008, 0.16, cx, 0, zf + 0.1, 0xb8b0a0);
-    for (let x = x0 + 0.02; x <= x1 - 0.02 + 1e-6; x += 0.05) { if (Math.abs(x - (cx + side * w * 0.27)) < 0.07) continue; p.box(0.006, 0.09, 0.006, x, 0, zf + 0.18, iron); p.cone(0.006, 0.014, 4, x, 0.09, zf + 0.18, iron); }
-    p.box(w, 0.008, 0.008, cx, 0.07, zf + 0.18, iron);
-    p.cyl(0.022, 0.016, 0.03, 6, cx - side * w * 0.3, 0.008, zf + 0.09, C.terracotta); p.sphere(0.024, cx - side * w * 0.3, 0.045, zf + 0.09, 0xd84a3e, 0, 0.8);
-  }
 }
 
 /** Charrette chargée de foin (orientée selon x) */
