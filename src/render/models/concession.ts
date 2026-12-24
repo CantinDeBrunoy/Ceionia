@@ -152,7 +152,6 @@ export function ours(age: number): Ours {
 
 const SKINS = [0xe8b894, 0xc89870, 0xf0c8a4, 0xa87850];
 const HAIRS = [0x4a3426, 0x2a2a2e, 0x8a5a30, 0x1e1e22];
-const CLOTH = [0x3a5a9a, 0xd84a3e, 0x6a8a4a, 0xf2c23a, 0x8a5a8a, 0xd8a03a, 0x86c4b8, 0xe8dcc0];
 const RED_CROSS = 0xd8302a;
 /** L'élément `i` d'une liste, en boucle */
 export const pick = <T,>(a: T[], i: number) => a[((Math.round(i) % a.length) + a.length) % a.length];
@@ -1324,95 +1323,6 @@ export function exchangeHall(p: Parts, age: number, people: People, kit: Concess
   for (let k = 0; k < 3; k++) p.box(0.1, 0.008, 0.004, -0.36, 0.2 + k * 0.025, 0.427, a >= 5 ? c.neon : 0x3a3030, 0, a >= 5 ? 'neon' : false);
   who(p, kit, -0.55, 0.6, 0xf2c23a, 0.4);
   for (let i = 0; i < 2; i++) crate(p, 0.3 + i * 0.12, 0.5, 0.08, pick([0x9a7a5a, 0xb8a070], i));
-}
-
-// =====================================================================================================================
-// L'école commune (2 × 2, Industriel au Futuriste)
-// =====================================================================================================================
-
-/**
- * L'école commune : deux styles mêlés, une aile à notre style (à gauche) et une aile au style de l'allié (à droite), reliées
- * par le porche de la cloche (puis de l'horloge) sous nos deux drapeaux ; la cour commune, ses arbres des deux îles, la
- * marelle, les enfants des deux peuples qui jouent ensemble (la ronde, la corde, le ballon), les deux maîtres, la fontaine
- * à boire, la balançoire (Moderne)
- */
-export function commonSchool(p: Parts, age: number, people: People, kit: ConcessionKit) {
-  const a = Math.min(5, Math.max(3, age)), c = pal(people, a), o = ours(a), or = people === 'orient';
-  // les deux ailes (la nôtre au style du peuple joué, s'il l'a dessinée)
-  if (kit.ourSide) kit.ourSide(p, a); else ourWing(p, kit, a, -0.54, -0.62, 0.72, 0.6, { floors: 2, fh: 0.26, door: 0.15 });
-  allyWing(p, people, a, 0.54, -0.62, 0.72, 0.6, { floors: 2, fh: 0.26, door: -0.15, mash: true });
-  // le porche de liaison : la cloche ou l'horloge, nos deux drapeaux au-dessus
-  const px = 0, pz = -0.6;
-  p.box(0.34, 0.5, 0.4, px, 0, pz, a <= 3 ? 0xe8dcc8 : a === 4 ? 0xe6e2da : 0xf4f4f0);
-  p.box(0.2, 0.26, 0.004, px, 0.05, pz + 0.2, 0x3a3030);
-  p.box(0.36, 0.03, 0.42, px, 0.5, pz, c.trim);
-  const P = new Face(p, 0, px, pz + 0.2);
-  P.add(new THREE.CircleGeometry(0.055, 10), 0, 0.43, 0.004, 0xf6f0e0, a >= 4);
-  P.add(new THREE.RingGeometry(0.055, 0.066, 10), 0, 0.43, 0.005, O.gold);
-  P.plane(0.006, 0.04, 0, 0.445, 0.007, 0x2a2a2e); P.plane(0.03, 0.006, 0.012, 0.43, 0.007, 0x2a2a2e);
-  // un rang de faïence à droite, nos briques ou nos colombages à gauche : les deux styles sur le porche même
-  P.plane(0.16, 0.03, 0.09, 0.345, 0.004, or ? O.turq : AS.red);
-  P.plane(0.16, 0.03, -0.09, 0.345, 0.004, a <= 3 ? o.wall : o.accent);
-  for (let i = 0; i < 3; i++) P.plane(0.02, 0.02, 0.04 + i * 0.05, 0.345, 0.007, or ? O.white : AS.gold, false, PI / 4);
-  if (a <= 3) {
-    // le clocheton : quatre poteaux, la cloche qui se balance, un petit toit
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.box(0.02, 0.18, 0.02, px + sx * 0.09, 0.53, pz + sz * 0.09, o.accent);
-    kit.sway([px, 0.68, pz], [1, 0, 0], 0.25, 0.6).cyl(0.02, 0.04, 0.06, 8, 0, -0.07, 0, O.gold);
-    p.pyramid(0.26, 0.14, 0.26, px, 0.71, pz, o.roof);
-  } else {
-    p.box(0.12, 0.3, 0.12, px, 0.53, pz, a >= 5 ? c.glass : o.wall, 0, a >= 5);
-    p.box(0.16, 0.02, 0.16, px, 0.83, pz, o.trim);
-    if (a >= 5) p.add(new THREE.TorusGeometry(0.1, 0.006, 3, 10).rotateX(PI / 2), px, 0.86, pz, o.neon, 0, 'neon');
-  }
-  twoFlags(p, kit, people, px, pz + 0.22, 0.24, 0.24, c.metal, 0.8, 0.53);
-  // la cour commune : dallage, marelle, la ronde, la corde à sauter, le ballon, les maîtres
-  tiles(p, -0.9, -0.24, 0.9, 0.8, 0.24, a <= 3 ? 0xd8ccae : c.ground, a <= 3 ? 0xccc0a2 : c.ground2);
-  for (let i = 0; i < 5; i++) p.add(new THREE.PlaneGeometry(0.07, 0.07).rotateX(-PI / 2), -0.25, 0.02, 0.0 + i * 0.085, 0xf8f6f0);
-  p.add(new THREE.PlaneGeometry(0.07, 0.07).rotateX(-PI / 2), -0.29, 0.02, 0.26, 0xf8f6f0);
-  const kc = [...CLOTH, troop(people, 3).coat];
-  for (let k = 0; k < 5; k++) { const an = (k / 5) * PI * 2; kid(p, kit, 0.3 + Math.cos(an) * 0.1, 0.12 + Math.sin(an) * 0.1, pick(kc, k), -an - PI / 2, 'cheer'); }
-  kid(p, kit, -0.5, 0.3, pick(kc, 5), PI / 2); kid(p, kit, -0.3, 0.3, pick(kc, 8), -PI / 2); kid(p, kit, -0.4, 0.3, pick(kc, 3), 0, 'run');
-  p.add(new THREE.TorusGeometry(0.1, 0.003, 3, 10, PI), -0.4, 0.02, 0.3, 0xe8dcc0);
-  kid(p, kit, 0.1, 0.5, pick(kc, 1), -0.6, 'run'); kid(p, kit, 0.26, 0.56, pick(kc, 6), 2.4, 'run');
-  p.sphere(0.022, 0.18, 0.034, 0.52, 0xd84a3e);
-  who(p, kit, -0.2, -0.16, a <= 3 ? 0x1e1e24 : 0x3a4a6a, 0.2); who(p, kit, 0.6, -0.16, troop(people, 3).coat, -0.3);
-  // la fontaine à boire, les cartables, le banc ; la balançoire et le toboggan (Moderne)
-  p.cyl(0.04, 0.05, 0.12, 8, -0.05, 0, 0.72, c.trim); p.box(0.01, 0.01, 0.03, -0.05, 0.13, 0.74, c.metal);
-  for (const [x, z, col] of [[0.02, -0.18, 0x6a4a2a], [0.08, -0.16, 0x3a4a6a], [0.04, -0.12, 0x8a3a2a]] as const) p.box(0.04, 0.03, 0.015, x, 0.014, z, col, x * 10);
-  bench(p, -0.55, 0.76, PI, c.wood); bench(p, 0.55, 0.76, PI, c.wood);
-  if (a >= 4) {
-    const sx = 0.66, sz = 0.42;
-    for (const s of [-1, 1]) { tubeW(p, [sx + s * 0.14, 0, sz - 0.06], [sx + s * 0.14, 0.3, sz], 0.008, a >= 5 ? c.trim : 0xd84a3e); tubeW(p, [sx + s * 0.14, 0, sz + 0.06], [sx + s * 0.14, 0.3, sz], 0.008, a >= 5 ? c.trim : 0xd84a3e); }
-    p.box(0.3, 0.012, 0.012, sx, 0.3, sz, a >= 5 ? c.neon : 0xd84a3e, 0, a >= 5 ? 'neon' : false);
-    for (const s of [-1, 1]) { const sw = kit.swing ? kit.swing([sx + s * 0.06, 0.3, sz], [1, 0, 0], 0.4, 0.5) : kit.sway([sx + s * 0.06, 0.3, sz], [1, 0, 0], 0.2, 0.5); sw.box(0.003, 0.2, 0.003, -0.02, -0.2, 0, 0x5a5a60); sw.box(0.003, 0.2, 0.003, 0.02, -0.2, 0, 0x5a5a60); sw.box(0.06, 0.008, 0.03, 0, -0.21, 0, 0xf2c23a); }
-    p.add(new THREE.BoxGeometry(0.06, 0.01, 0.3).rotateX(0.6), -0.72, 0.11, 0.32, 0x3c7fd8);
-    p.box(0.06, 0.22, 0.06, -0.72, 0, 0.17, 0xf2c23a);
-  } else if (!kit.ourSide) {
-    // le préau : la petite halle de bois à côté de notre aile
-    for (const [x, z] of [[-0.86, 0.0], [-0.6, 0.0], [-0.86, 0.3], [-0.6, 0.3]]) p.box(0.025, 0.28, 0.025, x, 0, z, o.accent);
-    p.add(new THREE.BoxGeometry(0.34, 0.02, 0.42), -0.73, 0.29, 0.15, o.roof, 0, false, -0.08);
-  }
-  // les arbres des deux îles : le nôtre à gauche, le leur à droite ; les massifs, les lanternes, la grille
-  if (!kit.ourSide) ourTree(p, -0.84, 0.62, 0.66);
-  tree(p, people, 0.8, 0.1, 0.62, 1); tree(p, people, 0.84, 0.72, 0.5, 2);
-  for (const x of [-0.25, 0.25]) shrub(p, x, -0.28, 0.04, Math.round(x * 8));
-  for (let x = -0.92; x <= 0.92; x += 0.08) if (Math.abs(x) > 0.14) p.box(0.012, 0.1, 0.012, x, 0, 0.93, a >= 5 ? c.trim : 0x3a3a3e);
-  for (const s of [-1, 1]) p.box(0.78, 0.01, 0.01, s * 0.53, 0.1, 0.93, a >= 5 ? c.neon : 0x3a3a3e, 0, a >= 5 ? 'neon' : false);
-  for (const s of [-1, 1]) { p.box(0.05, 0.16, 0.05, s * 0.14, 0, 0.93, c.trim); if (s > 0 && !or && a <= 3) lantern(p, s * 0.14, 0.22, 0.93, 0.024); else p.sphere(0.022, s * 0.14, 0.18, 0.93, s > 0 ? (or ? O.gold : AS.gold) : o.trim); }
-  // (seconde passe) les jardinières fleuries sous nos fenêtres de l'étage, les dessins à la craie, les réverbères de la grille
-  for (const u of [-0.207, 0, 0.207]) {
-    p.box(0.1, 0.03, 0.03, -0.54 + u, 0.3, -0.305, a >= 4 ? o.trim : 0x8a5a3a);
-    for (let k = 0; k < 3; k++) p.sphere(0.014, -0.54 + u - 0.03 + k * 0.03, 0.34, -0.305, k === 1 ? 0x6f9a4a : 0xd84a3e);
-  }
-  for (const [x, z, col, r] of [[0.0, 0.3, 0xf2c23a, 0.3], [0.06, 0.36, 0x86c4b8, -0.5], [-0.62, 0.1, 0xf1c9c4, 0.9]] as const) p.add(new THREE.PlaneGeometry(0.06, 0.04).rotateX(-PI / 2), x, 0.019, z, col, r);
-  p.add(new THREE.CircleGeometry(0.03, 6).rotateX(-PI / 2), 0.0, 0.019, 0.22, 0xf2c23a);
-  for (const s of [-1, 1]) lamp(p, people, a, s * 0.24, 0.86, 0.3);
-  if (a >= 4) for (let i = 0; i < 3; i++) {
-    // les vélos des maîtres et des grands, contre la grille
-    const bx = -0.82 + i * 0.12, col = pick([0x3c7fd8, 0xd84a3e, 0x2a2a30], i);
-    for (const dz of [-0.05, 0.05]) p.add(new THREE.TorusGeometry(0.028, 0.004, 3, 8), bx, 0.04, 0.86 + dz, 0x2a2a2e, PI / 2);
-    p.box(0.006, 0.006, 0.1, bx, 0.06, 0.86, col); p.box(0.006, 0.03, 0.006, bx, 0.06, 0.83, col); p.box(0.03, 0.006, 0.006, bx, 0.09, 0.9, 0x2a2a2e);
-  }
 }
 
 // =====================================================================================================================
