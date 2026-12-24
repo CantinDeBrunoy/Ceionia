@@ -29,7 +29,7 @@ function draw(fn: (p: Parts, kit: FrontKit) => void) {
 
 /** Les modèles, leur emprise (en cases) et leurs âges */
 const MODELS: [string, number, number[], (age: number) => (p: Parts, kit: FrontKit) => void][] = [
-  ...[0, 1, 2, 3, 4, 5].map((v) => [`maison ${v}`, 1, [4, 5], (a: number) => (p: Parts, k: FrontKit) => front.garrisonHouse(p, a, v, k)] as [string, number, number[], (age: number) => (p: Parts, kit: FrontKit) => void]),
+  ...[0, 1, 2, 3, 4, 5].map((v) => [`maison ${v}`, 1, [5], () => (p: Parts, k: FrontKit) => front.garrisonHouse(p, v, k)] as [string, number, number[], (age: number) => (p: Parts, kit: FrontKit) => void]),
 ];
 const CAP: Record<number, number> = { 1: 3000, 2: 4500, 3: 6500, 6: 13000 };
 
@@ -79,7 +79,7 @@ describe('modèles de la tête de pont', () => {
     }
   });
 
-  it('un âge hors bornes prend le modèle le plus proche', () => {
-    expect(draw((p, k) => front.garrisonHouse(p, 4, 13, k)).n).toBe(draw((p, k) => front.garrisonHouse(p, 4, 1, k)).n);
+  it('les variantes tournent sur douze', () => {
+    expect(draw((p, k) => front.garrisonHouse(p, 13, k)).n).toBe(draw((p, k) => front.garrisonHouse(p, 1, k)).n);
   });
 });

@@ -30,25 +30,25 @@ interface Home {
 }
 
 /** Baie vitrée, allumée la nuit : cadre fin, `n` vantaux, traverse à la hauteur `rail` (de 0 à 1) */
-function pane(g: Lean, x: number, y: number, z: number, w: number, hh: number, n = 1, rail = 0, fr = FR) {
+export function pane(g: Lean, x: number, y: number, z: number, w: number, hh: number, n = 1, rail = 0, fr = FR) {
   g.plate(w + 0.02, hh + 0.02, 0.008, x, y - 0.01, z + 0.005, fr); g.shell('rlbdt', w, hh, 0.003, x, y, z + 0.0105, C.win, true);
   for (let i = 1; i < n; i++) bar(g, x - w / 2 + (i * w) / n, y, x - w / 2 + (i * w) / n, y + hh, 0.007, z + 0.0135, fr); if (rail) bar(g, x - w / 2, y + hh * rail, x + w / 2, y + hh * rail, 0.007, z + 0.0137, fr);
 }
 /** Un store à demi baissé dans la baie, de la hauteur `t` (de 0 à 1) */
 const blind = (g: Lean, x: number, y: number, z: number, w: number, hh: number, t: number, c = 0xe8dcc4) => { g.shell('rlbdt', w, hh * t, 0.002, x, y + hh * (1 - t), z + 0.0122, c); g.shell('rlbdt', w, 0.006, 0.002, x, y + hh * (1 - t), z + 0.0126, dk(c, 0.72)); };
 /** Bardage : des lames debout, chacune son ton */
-function boards(g: Lean, a: number, b: number, y0: number, y1: number, z: number, c: number, seed: number, top?: (x: number) => number) {
+export function boards(g: Lean, a: number, b: number, y0: number, y1: number, z: number, c: number, seed: number, top?: (x: number) => number) {
   const n = Math.max(2, Math.round((b - a) / 0.045)), q = (b - a) / n; for (let i = 0; i < n; i++) { const u = a + i * q, v = u + q - 0.004; facet(g, [[u, y0, z], [v, y0, z], [v, top ? top(v) : y1, z], [u, top ? top(u) : y1, z]], dk(c, 0.9 + H(i, seed) * 0.26)); }
 }
 /** Toit plat : la couvertine et ce qu'il porte, gravier ou verdure */
 function flat(f: Lean, a: number, b: number, za: number, zb: number, y: number, rim: number, top: number) { f.shell('b', b - a, 0.032, zb - za, (a + b) / 2, y, (za + zb) / 2, rim); f.shell('rlbdf', b - a - 0.045, 0.002, zb - za - 0.045, (a + b) / 2, y + 0.0315, (za + zb) / 2, top); }
 /** Panneau solaire penché vers la rue */
-function solar(f: Lean, x: number, y: number, z: number, w: number) {
+export function solar(f: Lean, x: number, y: number, z: number, w: number) {
   const at = (u: number, t: number, n = 0): V3 => [x + u, y + 0.008 + t * 0.06 + n, z + 0.065 - t * 0.12 + n * 0.5]; facet(f, [at(-w / 2, 0), at(w / 2, 0), at(w / 2, 1), at(-w / 2, 1)], 0x2c3e74); facet(f, [at(w / 2, 0), at(-w / 2, 0), at(-w / 2, 1), at(w / 2, 1)], 0x8a9098);
   for (const u of [-w / 6, w / 6]) facet(f, [at(u - 0.0025, 0, 0.002), at(u + 0.0025, 0, 0.002), at(u + 0.0025, 1, 0.002), at(u - 0.0025, 1, 0.002)], 0x9ab0dc); for (const t of [0.02, 0.5, 0.98]) facet(f, [at(-w / 2, t - 0.025, 0.002), at(w / 2, t - 0.025, 0.002), at(w / 2, t + 0.025, 0.002), at(-w / 2, t + 0.025, 0.002)], 0x9ab0dc);
 }
 /** Garde-corps de verre et sa main courante */
-function glassRail(f: Lean, a: number, b: number, y: number, z: number, deep: number, hh = 0.065) {
+export function glassRail(f: Lean, a: number, b: number, y: number, z: number, deep: number, hh = 0.065) {
   cloth(f, [[a, y, z + deep], [b, y, z + deep], [b, y + hh, z + deep], [a, y + hh, z + deep]], PALE, 0.86); f.shell('b', b - a + 0.006, 0.007, 0.01, (a + b) / 2, y + hh, z + deep, STEEL); if (deep > 0.02) for (const [x, e] of [[a, -1], [b, 1]]) { cloth(f, e > 0 ? [[x, y, z + deep], [x, y, z], [x, y + hh, z], [x, y + hh, z + deep]] : [[x, y, z], [x, y, z + deep], [x, y + hh, z + deep], [x, y + hh, z]], dk(PALE, 0.92), 0.86); f.shell('b', 0.008, 0.007, deep, x, y + hh, z + deep / 2, STEEL); }
 }
 /** Porte d'entrée : vantail de couleur, jour vitré, barre d'acier, marches, applique allumée ; `lip` : sa casquette de béton */
@@ -58,11 +58,11 @@ function entry(h: Home, x: number, l: number, c: number, lip = true, z = h.zf) {
   const u = x + l * 0.083; g.shell('bd', 0.018, 0.034, 0.014, u, 0.165, z + 0.007, INK); g.shell('bd', 0.012, 0.022, 0.006, u, 0.171, z + 0.016, LAMP, true); g.shell('rlbdt', 0.024, 0.018, 0.003, u, 0.12, z + 0.002, INK); g.shell('rlbdt', 0.012, 0.009, 0.003, u, 0.1245, z + 0.0035, WHITE);
 }
 /** Touffe de graminées, bac de plantes */
-function tuft(f: Lean, x: number, z: number, y: number, r: number, c: number) { for (const [a, b, t] of [[0, 0, 1], [0.7, 0.3, 0.75], [-0.6, -0.2, 0.8]]) f.add(new THREE.ConeGeometry(r * 0.45, r * 2.6 * t, 4, 1, true), x + a * r, y + r * 1.3 * t, z + b * r, dk(c, 0.9 + t * 0.12)); }
-function trough(f: Lean, x: number, z: number, w: number, k: number, y = 0, c = 0x5d6168) { f.shell('b', w, 0.036, 0.05, x, y, z, c); f.shell('rlbdf', w - 0.012, 0.002, 0.038, x, y + 0.0365, z, 0x5a4636); for (let i = 0, n = Math.max(2, Math.round(w / 0.055)); i < n; i++) { const u = x - w / 2 + ((i + 0.5) * w) / n; if ((i + k) % 2) f.ball(0.024, u, y + 0.052, z, 0x6fa85a); else tuft(f, u, z, y + 0.034, 0.02, [0x9ab86a, 0x7fae5a, 0xb8b060, 0x8ab060][k]); } }
-function parasol(f: Lean, x: number, z: number, y: number, c: number, hh = 0.16, r = 0.085) { f.wall(0.004, 0.004, hh, 4, x, y, z, STEEL); f.add(new THREE.ConeGeometry(r, 0.035, 8, 1, true), x, y + hh, z, c); f.add(new THREE.ConeGeometry(r * 0.98, 0.034, 8, 1, true).scale(1, 1, -1), x, y + hh - 0.002, z, dk(c, 0.7)); }
-function lounger(f: Lean, x: number, z: number, y: number, ry: number, c: number) { const g = f.sub(x, z, ry); for (const e of [-1, 1]) g.shell('tb', 0.008, 0.024, 0.09, e * 0.02, y, 0.006, WHITE); g.shell('b', 0.05, 0.008, 0.075, 0, y + 0.024, 0.015, c); cloth(g, [[-0.025, y + 0.032, -0.02], [0.025, y + 0.032, -0.02], [0.025, y + 0.075, -0.062], [-0.025, y + 0.075, -0.062]], c, 0.75); }
-function bike(f: Lean, x: number, z: number, ry: number, c: number, y = 0) { const g = f.sub(x, z, ry); for (const e of [-1, 1]) g.add(new THREE.TorusGeometry(0.03, 0.0045, 3, 9), e * 0.046, y + 0.035, 0, INK); g.tube([-0.046, y + 0.035, 0], [-0.016, y + 0.075, 0], 0.004, c, false, 3); g.tube([-0.016, y + 0.075, 0], [0.034, y + 0.078, 0], 0.004, c, false, 3); g.tube([-0.004, y + 0.032, 0], [0.034, y + 0.078, 0], 0.004, c, false, 3); g.tube([0.046, y + 0.035, 0], [0.03, y + 0.095, 0], 0.004, c, false, 3); g.box(0.024, 0.007, 0.012, -0.02, y + 0.078, 0, INK); g.box(0.006, 0.006, 0.045, 0.03, y + 0.093, 0, INK); }
+export function tuft(f: Lean, x: number, z: number, y: number, r: number, c: number) { for (const [a, b, t] of [[0, 0, 1], [0.7, 0.3, 0.75], [-0.6, -0.2, 0.8]]) f.add(new THREE.ConeGeometry(r * 0.45, r * 2.6 * t, 4, 1, true), x + a * r, y + r * 1.3 * t, z + b * r, dk(c, 0.9 + t * 0.12)); }
+export function trough(f: Lean, x: number, z: number, w: number, k: number, y = 0, c = 0x5d6168) { f.shell('b', w, 0.036, 0.05, x, y, z, c); f.shell('rlbdf', w - 0.012, 0.002, 0.038, x, y + 0.0365, z, 0x5a4636); for (let i = 0, n = Math.max(2, Math.round(w / 0.055)); i < n; i++) { const u = x - w / 2 + ((i + 0.5) * w) / n; if ((i + k) % 2) f.ball(0.024, u, y + 0.052, z, 0x6fa85a); else tuft(f, u, z, y + 0.034, 0.02, [0x9ab86a, 0x7fae5a, 0xb8b060, 0x8ab060][k]); } }
+export function parasol(f: Lean, x: number, z: number, y: number, c: number, hh = 0.16, r = 0.085) { f.wall(0.004, 0.004, hh, 4, x, y, z, STEEL); f.add(new THREE.ConeGeometry(r, 0.035, 8, 1, true), x, y + hh, z, c); f.add(new THREE.ConeGeometry(r * 0.98, 0.034, 8, 1, true).scale(1, 1, -1), x, y + hh - 0.002, z, dk(c, 0.7)); }
+export function lounger(f: Lean, x: number, z: number, y: number, ry: number, c: number) { const g = f.sub(x, z, ry); for (const e of [-1, 1]) g.shell('tb', 0.008, 0.024, 0.09, e * 0.02, y, 0.006, WHITE); g.shell('b', 0.05, 0.008, 0.075, 0, y + 0.024, 0.015, c); cloth(g, [[-0.025, y + 0.032, -0.02], [0.025, y + 0.032, -0.02], [0.025, y + 0.075, -0.062], [-0.025, y + 0.075, -0.062]], c, 0.75); }
+export function bike(f: Lean, x: number, z: number, ry: number, c: number, y = 0) { const g = f.sub(x, z, ry); for (const e of [-1, 1]) g.add(new THREE.TorusGeometry(0.03, 0.0045, 3, 9), e * 0.046, y + 0.035, 0, INK); g.tube([-0.046, y + 0.035, 0], [-0.016, y + 0.075, 0], 0.004, c, false, 3); g.tube([-0.016, y + 0.075, 0], [0.034, y + 0.078, 0], 0.004, c, false, 3); g.tube([-0.004, y + 0.032, 0], [0.034, y + 0.078, 0], 0.004, c, false, 3); g.tube([0.046, y + 0.035, 0], [0.03, y + 0.095, 0], 0.004, c, false, 3); g.box(0.024, 0.007, 0.012, -0.02, y + 0.078, 0, INK); g.box(0.006, 0.006, 0.045, 0.03, y + 0.093, 0, INK); }
 /** La petite auto, dans l'allée, l'avant vers +z */
 function auto(f: Lean, x: number, z: number, ry: number, c: number) {
   const g = f.sub(x, z, ry); g.shell('b', 0.1, 0.034, 0.2, 0, 0.018, 0, c); const a = 0.046, b = 0.036, y0 = 0.052, y1 = 0.088, r: V3[] = [[-a, y0, 0.045], [a, y0, 0.045], [a, y0, -0.085], [-a, y0, -0.085]], t: V3[] = [[-b, y1, 0.012], [b, y1, 0.012], [b, y1, -0.066], [-b, y1, -0.066]];

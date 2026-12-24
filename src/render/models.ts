@@ -110,6 +110,7 @@ import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
 import { rod, shipHull } from './models/orientShips';
 import { garrisonHouse, type FrontKit } from './models/frontline';
+import { garrisonHouseModel } from './garrisonhouse';
 import { setConcessionSepti, type ConcessionKit } from './models/concession';
 import type { People } from '../world/archipelago';
 import { currentCiv, civDone, setCiv } from '../civ';
@@ -7411,7 +7412,7 @@ export function setModelAlly(p: People | null) { modelAlly = p ?? 'orient'; }
  * Les bâtiments des zones des îles : chacun a ses modèles par âge, futuriste compris (ni `futureModel`, ni rehausse). Rend
  * faux pour les autres sortes
  */
-function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[kind].size): boolean {
+function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[kind].size, scene = false): boolean {
   const a = modelAlly, K = CONCESSION_KIT, F = FRONT_KIT;
   switch (kind) {
     case 'frontTower': watchtowerModel(p, Math.max(2, age), MAQUETTE_KIT, v, true); return true;
@@ -7426,7 +7427,8 @@ function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[
     case 'garrison': garrisonModel(p, age, MAQUETTE_KIT, v); return true;
     case 'milHospital': milHospitalModel(p, age, MAQUETTE_KIT, v); return true;
     case 'soldierClub': soldierClubModel(p, age, MAQUETTE_KIT, v); return true;
-    case 'garrisonHouse': sink(0.012); garrisonHouse(p, age, v, F); return true;
+    // façon maquette, lot 11 : la maison de la garnison (une scène sur dix, tirée par la case)
+    case 'garrisonHouse': if (age <= 4) garrisonHouseModel(p, MAQUETTE_KIT, v, scene); else { sink(0.012); garrisonHouse(p, v, F); } return true;
     case 'milHeliport': milHeliportModel(p, age, MAQUETTE_KIT, v); return true;
     case 'radar': radarStationModel(p, age, MAQUETTE_KIT, v); return true;
     // façon maquette, lot 9a : alliés, la guerre
@@ -7514,7 +7516,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   const up = office ? (size >= 2 ? 1 : 0.5) : (kind === 'mill' && size >= 2) || (kind === 'temple' && age >= 2 && !own) || (own && mahinaMaquette(kind, age, size)) ? 1 : upOf(kind, size);
   lifeK = 1 / up;
   // à l'âge futuriste : le modèle dessiné pour lui, sinon celui de l'époque moderne, rehaussé (voir futureExtras)
-  const zoned = bell ? (reaversBell(p, age, BELL_KIT), true) : own ? mahinaModel(p, kind, age, o, size, MAHINA_KIT, MAQUETTE_KIT) : zoneModel(p, kind, age, o.v, size);
+  const zoned = bell ? (reaversBell(p, age, BELL_KIT), true) : own ? mahinaModel(p, kind, age, o, size, MAHINA_KIT, MAQUETTE_KIT) : zoneModel(p, kind, age, o.v, size, !!o.scene);
   // (une variante que le peuple n'a pas dessinée : le modèle commun à sa palette)
   if (own && !zoned) setTint(civRecolor(age));
   const future = !zoned && age >= 5 && futureModel(p, kind, o, size), extras = !zoned && age >= 5 && !future;

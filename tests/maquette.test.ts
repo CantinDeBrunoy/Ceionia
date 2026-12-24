@@ -62,7 +62,7 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   // lot 10 : la Préhistoire restante
   ['workshop', [0], 2], ['lumber', [0], 1], ['quarry', [0], 1], ['apiary', [0], 1], ['pier', [0], 1, 6500, 0.35],
   // lot 11 : les maisons (de une à trois cents dans un village : plafond bas, version de loin très légère)
-  ['house', [0, 1, 2, 3, 4, 5], 1, 3200],
+  ['house', [0, 1, 2, 3, 4, 5], 1, 3200], ['garrisonHouse', [4], 1, 3200],
   // ports
   ['harbor', [1, 2, 3, 4, 5], 3, 9500, 1.4], ['pier', [1, 2, 3, 4, 5], 1, 6500, 0.35]];
 
@@ -127,6 +127,21 @@ describe('bâtiments façon maquette', () => {
         }
       }
     });
+
+  it('les maisons de la garnison restent légères et immobiles, à nos couleurs, dans leurs douze variantes, avec et sans scène', () => {
+    for (const age of [4]) for (const scene of [false, true]) for (let v = 0; v < 12; v++) {
+      const m = getModel('garrisonHouse', age, { v, L: false, R: false, F: false, scene }), id = `âge ${age}, variante ${v}${scene ? ', scène' : ''}`;
+      expect(tris(m.body) + tris(m.glow), id).toBeLessThan(3200);
+      expect(tris(m.far!.body) + tris(m.far!.glow), `${id}, de loin`).toBeLessThanOrEqual(250);
+      expect(m.sways ?? [], id).toHaveLength(0); expect(m.crowd ?? null, id).toBeNull(); expect(m.smoke.length / 4, id).toBeLessThanOrEqual(1);
+      for (const g of [m.body, m.far!.body]) {
+        const p = g.attributes.position, c = g.attributes.color; let blason = false;
+        for (let i = 0; i < p.count; i++) { expect(Math.max(Math.abs(p.getX(i)), Math.abs(p.getZ(i))), id).toBeLessThan(0.51); if (c.getZ(i) < -0.45) blason = true; }
+        expect(blason, id).toBe(true);
+      }
+    }
+    const o = { v: 1, L: false, R: false, F: false }; expect(getModel('garrisonHouse', 4, { ...o, scene: true })).not.toBe(getModel('garrisonHouse', 4, o));
+  });
 
   it('une maison sur dix environ porte une petite scène, rarement deux voisines, et la clé du modèle les distingue', () => {
     let n = 0, pairs = 0; const N = 200;
