@@ -217,6 +217,8 @@ export interface ModelOpts {
   row?: number;
   /** tours de l'âge futuriste : rang dans la ligne d'horizon, de 0 (immeuble bas) à 3 (gratte-ciel) */
   tier?: number;
+  /** maisons : celle-ci porte une petite scène (une sur dix environ, tirée par la case dans buildings.ts) ; absent : une maison simple */
+  scene?: boolean;
   /** remparts : les côtés reliés à un autre pan (WALL_N, E, S, W de hellBase.ts), pour se raccorder aux voisins */
   mask?: number;
   /** sans ses personnages du milieu, le temps d'un spectacle qui a les siens (les combattants de l'arène, voir shows.ts) */
@@ -8209,8 +8211,8 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   const imported = own || bell ? null : importedModel(kind, age, o.v, size);
   if (imported) return imported;
   // (le bloc ne compte qu'au Moyen Âge, pour la couleur des toits ; le rang dans la ligne d'horizon, à l'âge futuriste)
-  const key = (bell ? 'bell|' : '') + kinTag + (civ === 'europe' ? '' : `${civ}${own ? '+' : '-'}|`) + (kind === 'house' ? `${kind}|${age}|${o.v}|${+o.L}${+o.R}${+o.F}|${age === 2 ? o.row ?? '' : ''}|${age >= 5 ? o.tier ?? '' : ''}`
-    : `${kind}|${age}|${o.v % 3}|${size}${age >= 5 && kind === 'workshop' ? `|${o.tier ?? ''}` : ''}${isRampart(kind) || isLinear(kind) ? `|m${o.mask ?? 0}` : ''}${o.bare ? '|bare' : ''}${ZONE_STYLED.has(kind) ? `|${modelAlly}${septiZone() ? 's' : ''}` : ''}${kind === 'garrisonHouse' ? `|v${o.v % 12}` : ''}`);
+  const key = (bell ? 'bell|' : '') + kinTag + (civ === 'europe' ? '' : `${civ}${own ? '+' : '-'}|`) + (kind === 'house' ? `${kind}|${age}|${o.v}|${+o.L}${+o.R}${+o.F}|${age === 2 ? o.row ?? '' : ''}|${age >= 5 ? o.tier ?? '' : ''}${o.scene ? '|s' : ''}`
+    : `${kind}|${age}|${o.v % 3}|${size}${age >= 5 && kind === 'workshop' ? `|${o.tier ?? ''}` : ''}${isRampart(kind) || isLinear(kind) ? `|m${o.mask ?? 0}` : ''}${o.bare ? '|bare' : ''}${ZONE_STYLED.has(kind) ? `|${modelAlly}${septiZone() ? 's' : ''}` : ''}${kind === 'garrisonHouse' ? `|v${o.v % 12}${o.scene ? 's' : ''}` : ''}`);
   let m = cache.get(key);
   if (m) return m;
   // le jeu tire six variantes, mais la clé n'en garde que trois : dessiner avec la même, sinon le premier posé (v = 3 à 5)

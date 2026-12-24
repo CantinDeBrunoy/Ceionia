@@ -1,15 +1,20 @@
 import * as THREE from 'three';
-import { Parts, type Glow } from './parts';
+import { Parts } from './parts';
 import { type ModelKit, type V3, PI } from './frame';
 import { Lean, C, IRON, ROPE, H, dk, blob, barrel } from './maquette';
 import { folk } from './barber';
 import { facet } from './garrison';
+import { type HouseO, Pitch, bar, bench, bucket, climber, flowerBox, logs, patch, pot, washing } from './housekit';
 
 /**
  * La maison à colombages (1 × 1, kind `house`, âge 2) façon maquette (chantier des bâtiments détaillés, lot 11, 24 déc. 2026),
  * façade vers +z. Le bâtiment le plus nombreux du jeu : rien n'y bouge, une fumée au plus, et sa version de loin est très légère.
  * Accolées en bloc (`L`, `R`), les maisons partagent murs, égout et faîte, et la couleur du toit (`row`).
- * Le fil : « Qui a volé… ? » Trois larcins de voisinage, une victime et un coupable à chaque fois, un par variante :
+ *
+ * Neuf maisons sur dix sont simples (`plain`), une par variante : 0, la tourelle d'angle ; 1, l'échoppe sous sa lucarne ; 2, les
+ * deux lucarnes et le bûcher ; 3, la grande lucarne et le rosier ; 4, l'échoppe à la haute cheminée ; 5, l'oriel.
+ *
+ * Une sur dix (`scene`, tirée par la case) joue une scène de « Qui a volé… ? », trois larcins, une victime et un coupable :
  * - 0, les tartes : la grand-mère en a mis à refroidir partout, un plat est vide, elle sort avec son rouleau à pâtisserie ;
  *   3, le pêcheur de tartes : un gamin à cheval sur la lucarne, une tarte au bout de sa ligne, une pile de plats vides.
  * - 1, les saucisses : la guirlande de l'étal est coupée net, le charcutier suit les perdues à l'échelle, hachoir en main ;
@@ -17,16 +22,14 @@ import { facet } from './garrison';
  * - 2, les ardoises : un trou dans le toit, une tête en bonnet de nuit en sort avec un parapluie, on a sorti les seaux ;
  *   5, le toit de toutes les couleurs : réparé avec les ardoises des autres, et le voisin en cloue encore une.
  */
-export interface HouseO { v: number; L: boolean; R: boolean; F: boolean; row?: number }
 
 const ROOF = [0x5f9a94, 0x6f86c4, 0x5f8f7a, 0xb06a52], BEAM = C.darkwood, WHITE = 0xf6f2e6, SAUSAGE = 0xc8402e, CRUST = 0xe0a24a;
 /** Ce qui change d'un tirage à l'autre : la robe, la chemise, l'auvent, le parapluie, le pelage (fond, rayures) */
 const DRESS = [0x7a5a9a, 0x3a7a8a, 0xa84a5a, 0x5a7a4a], BOY = [0xe0b040, 0xd8604a, 0x5a8a5a, 0x5a86b8], AWNING = [0xd84a3e, 0x4a8a5a, 0x4a6ab0, 0xd89030];
 const UMBRELLA = [0xe0503e, 0x3a7ac0, 0xe8b030, 0x4a9a6a], COAT = [[0xe8923a, 0xb8602a], [0x3a3a44, 0x22222a], [0x9aa0a8, 0x646a74], [0xf0e2c8, 0xc88a4a]];
 const SHUTTER = [0x86c4b8, 0xd8786c, 0x7fb87f, 0x8e9bb4], BERRY = [0xb8283a, 0x7a3a8a, 0xf0b428];
-/** Plancher de l'étage, haut des murs, hauteur du toit, encorbellement, demi-profondeur et débord du toit, épaisseur du pan */
-const G0 = 0.25, H1 = 0.54, RH = 0.42, JET = 0.04, HD = 0.29, OV = 0.09, T = 0.035;
-const ANG = Math.atan2(RH, HD), SA = Math.sin(ANG), CA = Math.cos(ANG), SL = Math.hypot(RH, HD) + OV, ROWS = 10;
+/** Plancher de l'étage, haut des murs, hauteur du toit, encorbellement, demi-profondeur du toit */
+const G0 = 0.25, H1 = 0.54, RH = 0.42, JET = 0.04, HD = 0.29, ROWS = 10;
 
 /** La maison en cours : son repère, ses bornes, ses couleurs */
 interface Home {
@@ -34,21 +37,14 @@ interface Home {
   rc: number; stone: number; wall: number; free: (s: number) => boolean;
   /** le bout libre qui porte la tourelle (1, -1), 0 sans tourelle */
   turn: number;
-  /** le tirage de la maison (0 à 3), tiré de son bloc et de sa place : ses couleurs, et la pose du chat */
+  /** le tirage de la maison (0 à 3), tiré de son bloc et de sa place : ses couleurs, son côté, ce qu'il y a derrière */
   k: number;
+  /** 1, ou -1 pour une façade composée dans l'autre sens */
+  side: number;
+  /** le toit */
+  P: Pitch;
 }
-/** Point du toit : pan `s` (1 sur la rue), à `u` le long du faîte, `t` en descendant depuis lui, `n` au-dessus du pan */
-const on = (h: Home, s: number, u: number, t: number, n: number): V3 => [u, H1 + RH - t * SA + n * CA, h.zc + s * (t * CA + n * SA)];
-/** Pièce plate posée sur un pan, de t0 (en haut) à t1 */
-function flat(h: Home, s: number, u0: number, u1: number, t0: number, t1: number, n0: number, n1: number, c: number, glow: Glow = false) {
-  const q = [on(h, s, u0, t1, n1), on(h, s, u1, t1, n1), on(h, s, u1, t0, n0), on(h, s, u0, t0, n0)];
-  facet(h.f, s > 0 ? q : q.reverse(), c, glow);
-}
-/** Pièce de bois plaquée sur une façade, d'un point à l'autre */
-function bar(g: Lean, x0: number, y0: number, x1: number, y1: number, t: number, z: number, c: number) {
-  const L = Math.hypot(x1 - x0, y1 - y0), a = (-(y1 - y0) / L) * t / 2, b = ((x1 - x0) / L) * t / 2;
-  facet(g, [[x0 - a, y0 - b, z], [x1 - a, y1 - b, z], [x1 + a, y1 + b, z], [x0 + a, y0 + b, z]], c);
-}
+const on = (h: Home, s: number, u: number, t: number, n: number) => h.P.on(s, u, t, n);
 
 /** Fenêtre à croisée, allumée la nuit : cadre, vitre, meneau, appui, volets ouverts si `sh` */
 function win(g: Lean, x: number, y: number, z: number, w: number, hh: number, sill: number, sh?: number) {
@@ -74,9 +70,10 @@ function lamp(h: Home, x: number, y = 0.2) {
 
 /**
  * Les murs : rez-de-chaussée de moellons, solives, étage en encorbellement entre ses pans de bois (croix, chevrons ou
- * écharpes selon la variante), pignons aux bouts libres, l'arrière plus simple. Rend les fenêtres de l'étage (leur milieu)
+ * écharpes selon la variante), pignons aux bouts libres, l'arrière plus simple. Rend les fenêtres de l'étage (leur milieu) ;
+ * `skip` : celle que l'oriel remplace
  */
-function walls(h: Home): number[] {
+function walls(h: Home, skip = -1): number[] {
   const { f, x0, x1, w, cx, zc, stone, wall } = h, v = h.o.v, zw = zc + 0.25, zu = zw + JET, d = 0.5, sh = SHUTTER[v % 4];
   f.shell('b', w + 0.03, 0.04, d + 0.03, cx, 0, zc, C.darkstone); f.shell('tb', w, G0 - 0.04, d, cx, 0.04, zc, stone);
   const course = (g: Lean, a: number, b: number, z: number, fill: number, seed: number) => {
@@ -105,7 +102,7 @@ function walls(h: Home): number[] {
   };
   const n = w > 0.95 ? 7 : 5, ups: number[] = [], open = (i: number) => Math.min(i, n - 1 - i) % 2 === 1;
   frame(f, x0, x1, zu, n, open);
-  for (let i = 0; i < n; i++) if (open(i)) { const x = x0 + ((i + 0.5) * w) / n; ups.push(x); win(f, x, 0.35, zu, 0.076, 0.1, BEAM, sh); }
+  for (let i = 0; i < n; i++) if (open(i)) { const x = x0 + ((i + 0.5) * w) / n; if (ups.push(x) - 1 !== skip) win(f, x, 0.35, zu, 0.076, 0.1, BEAM, sh); }
   // l'arrière : trois travées, une fenêtre en haut, une en bas, la porte de service
   const b = f.sub(cx, 0, PI), zg = -(zc - 0.25), hw = w / 2;
   frame(b, -hw, hw, zg + JET, 3, (i) => i === 1); win(b, 0, 0.35, zg + JET, 0.076, 0.09, BEAM, dk(sh, 0.92)); win(b, -hw + 0.16, 0.1, zg, 0.07, 0.08, dk(stone, 0.8));
@@ -125,34 +122,10 @@ function walls(h: Home): number[] {
   return ups;
 }
 
-/** Le toit : des rangs d'ardoises qui se recouvrent, chacune d'un ton à elle ; `patch` : la couleur d'une ardoise d'ailleurs */
-function roofing(h: Home, patch: (s: number, j: number, i: number) => number | undefined = () => undefined) {
-  const { f, r0, r1, rc } = h, rl = SL / ROWS;
-  for (const s of [1, -1]) {
-    for (let j = 0; j < ROWS; j++) {
-      // (l'appareil suit la case, pas la maison : il tombe pareil d'une maison accolée à l'autre)
-      for (let i = 0, u = -0.5 + (j % 2 ? 0.06 : 0); i < 10; i++, u += 0.115) {
-        const a = i ? Math.max(u, r0) : r0, b = Math.min(i === 9 || u + 0.115 > r1 - 0.03 ? r1 : u + 0.115, r1);
-        if (b - a < 0.005) continue;
-        flat(h, s, a, b, j * rl - (j ? 0.004 : 0), (j + 1) * rl, T - 0.001, T + 0.011, patch(s, j, i) ?? dk(rc, 0.84 + H(i + j * 11, 31 + s) * 0.26));
-        if (b >= r1) break;
-      }
-// (la tranche du rang, un peu en retrait sous le bord : pas de jour entre des ardoises qui n'ont pas les mêmes coins)
-      const t = (j + 1) * rl - 0.0015, lo = j === ROWS - 1 ? 0 : T - 0.005, q = [on(h, s, r0, t, lo), on(h, s, r1, t, lo), on(h, s, r1, t, T + 0.0108), on(h, s, r0, t, T + 0.0108)];
-      facet(f, s > 0 ? q : q.reverse(), dk(rc, 0.74));
-    }
-    // le dessous du pan, et la planche de rive aux bouts libres
-    const un = [on(h, s, r0, 0, 0), on(h, s, r1, 0, 0), on(h, s, r1, SL, 0), on(h, s, r0, SL, 0)]; facet(f, s > 0 ? un : un.reverse(), dk(BEAM, 0.8));
-    for (const e of [-1, 1]) if (h.free(e)) {
-      const u = e < 0 ? r0 : r1, k = u + e * 0.0008, q = [on(h, s, k, SL + 0.006, -0.006), on(h, s, k, 0, -0.006), on(h, s, k, 0, T + 0.014), on(h, s, k, SL + 0.006, T + 0.014)];
-      facet(f, s * e > 0 ? q : q.reverse(), dk(BEAM, 1.1));
-    }
-  }
-  // le faîtage, ses tuiles rondes, et l'épi aux bouts libres
-  for (let k = 0; k < 4; k++) f.add(new THREE.CylinderGeometry(0.03, 0.03, (r1 - r0) / 4, 5, 1, true, -PI / 2, PI).rotateX(-PI / 2).rotateY(PI / 2), r0 + ((k + 0.5) * (r1 - r0)) / 4, H1 + RH + 0.01, h.zc, dk(rc, k % 2 ? 0.7 : 0.8));
-  for (const s of [-1, 1]) if (h.free(s)) {
-    const x = (s < 0 ? r0 : r1) - s * 0.012, e = x + s * 0.0128, y = H1 + RH, q: V3[] = [[e, y - 0.006, h.zc], [e, y + 0.03, h.zc - s * 0.042], [e, y + 0.042, h.zc], [e, y + 0.03, h.zc + s * 0.042]]; facet(f, q, dk(BEAM, 1.1));
-    f.cone(0.013, 0.08, 4, x, H1 + RH + 0.03, h.zc, IRON); f.ball(0.014, x, H1 + RH + 0.05, h.zc, C.gold); }
+/** Le toit : des rangs d'ardoises, et l'épi aux bouts libres ; `patches` : le toit rapiécé */
+function roofing(h: Home, patches?: (s: number, j: number, i: number) => number | undefined) {
+  h.P.shingles(ROWS, 0.115, h.rc, patches); h.P.edges(dk(BEAM, 1.1), dk(BEAM, 0.8)); h.P.ridge(h.rc, dk(BEAM, 1.1));
+  for (const s of [-1, 1]) if (h.free(s)) { const x = (s < 0 ? h.r0 : h.r1) - s * 0.012; h.f.cone(0.013, 0.08, 4, x, H1 + RH + 0.03, h.zc, IRON); h.f.ball(0.014, x, H1 + RH + 0.05, h.zc, C.gold); }
 }
 /** Cheminée de pierre et ses deux mitrons, au fond du faîte ; rend son milieu et son sommet */
 function chimney(h: Home, up = 0, lit = true): V3 {
@@ -185,9 +158,7 @@ function turret(h: Home, s: number) {
   f.wall(0.075, 0.118, 0.11, 8, x, H1 + 0.08, z, h.rc); f.cone(0.076, 0.24, 8, x, H1 + 0.189, z, dk(h.rc, 0.9)); f.ball(0.018, x, H1 + 0.435, z, C.gold);
 }
 /** Jardinières fleuries sous les fenêtres de l'étage */
-function boxes(h: Home, ups: number[]) {
-  for (const x of ups) { h.f.shell('bd', 0.1, 0.026, 0.034, x, 0.298, h.zc + 0.32, C.wood); for (let j = 0; j < 3; j++) h.f.add(new THREE.OctahedronGeometry(0.018, 0), x - 0.032 + j * 0.032, 0.334, h.zc + 0.32, [0xd84a5a, 0xf2d24a, 0xf2a6c8, 0x5f9a4a][(j + h.o.v) % 4]); }
-}
+const boxes = (h: Home, ups: number[]) => ups.forEach((x) => flowerBox(h.f, x, 0.298, h.zc + 0.302, 0.1, h.o.v + h.k));
 /** Échoppe sur la rue : la baie, le volet du bas rabattu en étal, celui du haut relevé en auvent */
 function stall(h: Home, x: number, w: number, cloth: [number, number]) {
   const f = h.f, z = h.zc + 0.25;
@@ -215,11 +186,6 @@ function link(f: Lean, a: V3, b: V3, r = 0.0125, i = 0) {
   for (const e of [g, k]) f.add(e.applyQuaternion(q), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, dk(SAUSAGE, 0.92 + (i % 2) * 0.2));
 }
 const chain = (f: Lean, P: V3[], r?: number) => { for (let i = 0; i + 1 < P.length; i++) link(f, P[i], P[i + 1], r, i); };
-/** Seau plein d'eau */
-function bucket(f: Lean, x: number, z: number, r = 0.028, y = 0) { f.wall(r, r * 0.78, r * 1.7, 7, x, y, z, 0x9a7048); f.wall(r * 1.06, r * 1.02, 0.007, 7, x, y + r * 1.1, z, IRON); f.add(new THREE.CircleGeometry(r * 0.92, 7).rotateX(-PI / 2), x, y + r * 1.5, z, 0x7ac0e0); }
-/** Pile de bûches contre le mur */
-function logs(g: Lean, x: number, z: number) { for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) { g.add(new THREE.CylinderGeometry(0.017, 0.017, 0.075, 6, 1, true).rotateX(PI / 2), x + (i - (3 - r) / 2) * 0.036, 0.017 + r * 0.03, z, dk(C.wood, 0.8 + ((r + i) % 3) * 0.1)); g.add(new THREE.CircleGeometry(0.017, 6), x + (i - (3 - r) / 2) * 0.036, 0.017 + r * 0.03, z + 0.038, 0xdcc09a); } }
-
 /** 0, les tartes : elles refroidissent partout, un plat est vide */
 function victimTarts(h: Home, ups: number[]) {
   const f = h.f, z = h.zc + 0.25; door(h, 0.04, 0x8a4a3a, true); lamp(h, 0.15); for (const x of [-0.2, 0.235]) win(f, x, 0.1, z, 0.08, 0.085, dk(h.stone, 0.8));
@@ -296,8 +262,8 @@ function victimSlates(h: Home, ups: number[]) {
   // le trou : son bord de lattes, le grenier allumé la nuit, trois chevrons, les ardoises cassées
   const u0 = -0.12, t0 = 0.27, ring = (r: number, n: number) => Array.from({ length: 9 }, (_, k): V3 => { const a = (k / 9) * PI * 2, q = r * (0.8 + H(k, 77) * 0.4); return on(h, 1, u0 + Math.cos(a) * q * 1.15, t0 - Math.sin(a) * q, n); });
   facet(f, ring(0.135, 0.05), 0xc8a878); facet(f, ring(0.112, 0.053), 0x33261e, true);
-  for (const d of [-0.07, 0, 0.07]) flat(h, 1, u0 + d - 0.007, u0 + d + 0.007, t0 - 0.09, t0 + 0.1, 0.056, 0.056, C.wood); flat(h, 1, u0 - 0.115, u0 + 0.12, t0 + 0.03, t0 + 0.042, 0.058, 0.058, dk(C.wood, 0.85));
-  for (const [u, t, r] of [[0.05, 0.4, 0.4], [-0.05, 0.47, -0.3], [-0.27, 0.43, 0.7], [0.03, 0.51, 1.1]]) { const P = on(h, 1, u, t, 0.056); f.add(new THREE.BoxGeometry(0.058, 0.007, 0.05).rotateY(r), ...P, dk(h.rc, 0.72), false, 0, ANG); }
+  for (const d of [-0.07, 0, 0.07]) h.P.flat(1, u0 + d - 0.007, u0 + d + 0.007, t0 - 0.09, t0 + 0.1, 0.056, 0.056, C.wood); h.P.flat(1, u0 - 0.115, u0 + 0.12, t0 + 0.03, t0 + 0.042, 0.058, 0.058, dk(C.wood, 0.85));
+  for (const [u, t, r] of [[0.05, 0.4, 0.4], [-0.05, 0.47, -0.3], [-0.27, 0.43, 0.7], [0.03, 0.51, 1.1]]) { const P = on(h, 1, u, t, 0.056); f.add(new THREE.BoxGeometry(0.058, 0.007, 0.05).rotateY(r), ...P, dk(h.rc, 0.72), false, 0, h.P.ang); }
   const b0 = on(h, 1, u0, t0, 0), y = b0[1] - 0.075, g = folk(h.K, f, u0, b0[2] + 0.02, 0.15, WHITE, { y, legs: WHITE, hair: 0x8a8078, L: [-0.05, y + 0.1, 0.05], R: [0.062, y + 0.125, 0.035] });
   g.cup(0.012, 0.021, 0.035, 6, 0, y + 0.18, 0, 0xd8584a); g.tube([0, y + 0.21, 0], [-0.045, y + 0.205, -0.008], 0.009, 0xd8584a, false, 5); g.ball(0.013, -0.052, y + 0.196, -0.008, WHITE); g.shell('d', 0.034, 0.016, 0.01, 0, y + 0.137, 0.018, 0xa89c90);
   // le parapluie, penché par le vent
@@ -314,7 +280,7 @@ function thiefSlates(h: Home) {
   const f = h.f, z = h.zc + 0.25, other = ROOF.filter((c) => c !== h.rc).map((c) => dk(c, 1.12)); door(h, 0.21, 0x7a4a34); lamp(h, 0.1); win(f, 0, 0.1, z, 0.08, 0.085, dk(h.stone, 0.8));
   // l'échelle couchée sur le pan, l'homme et son marteau
   const u = 0.12; for (const s of [-1, 1]) { const a = on(h, 1, u + s * 0.036, 0.0, 0.062), q = on(h, 1, u + s * 0.036, 0.5, 0.062); f.tube(a, q, 0.0065, C.wood, false, 4); }
-  for (let k = 0; k < 7; k++) flat(h, 1, u - 0.036, u + 0.036, 0.04 + k * 0.068, 0.052 + k * 0.068, 0.066, 0.066, dk(C.wood, 0.85));
+  for (let k = 0; k < 7; k++) h.P.flat(1, u - 0.036, u + 0.036, 0.04 + k * 0.068, 0.052 + k * 0.068, 0.066, 0.066, dk(C.wood, 0.85));
   const P = on(h, 1, u, 0.38, 0.075), y = P[1], g = folk(h.K, f, u, P[2] + 0.012, PI - 0.3, BOY[(h.k + 2) % 4], { y, legs: 0x5a4a3a, hair: 0x2a2220, hat: 'cap', hatColor: 0x8a5a34, L: [-0.062, y + 0.1, 0.06], R: [0.06, y + 0.2, 0.02] });
   g.tube([0.06, y + 0.185, 0.02], [0.062, y + 0.255, 0.012], 0.005, C.wood, false, 4); g.box(0.05, 0.02, 0.02, 0.062, y + 0.25, 0.012, IRON); g.add(new THREE.BoxGeometry(0.075, 0.07, 0.009), -0.085, y + 0.11, 0.075, other[2], false, 0.15, -0.6);
   // les ardoises des autres, en pile sur le faîte, et la brouette qui en est pleine
@@ -329,10 +295,62 @@ function thiefSlates(h: Home) {
 /** Les ardoises des autres, sur le toit rapiécé : des plaques de deux ou trois rangs, chacune de la couleur d'un voisin */
 const PATCH: [number, number, number, number, number, number][] = [[1, 2, 4, 2, 4, 0], [1, 6, 8, 1, 2, 1], [1, 1, 2, 5, 6, 2], [1, 5, 6, 4, 4, 1], [1, 7, 9, 6, 7, 0], [1, 4, 5, 7, 8, 1], [1, 1, 2, 1, 1, 2], [-1, 1, 3, 2, 3, 1], [-1, 5, 7, 4, 6, 0], [-1, 3, 4, 6, 7, 2], [-1, 7, 8, 1, 2, 2]];
 
-/** De loin : la même silhouette, la même ligne de toits, et ce qui se voyait de l'histoire */
+/** Châssis de toit : la vitre du grenier, dans son cadre */
+function skylight(h: Home, u: number, t: number) { h.P.flat(1, u - 0.045, u + 0.045, t, t + 0.12, 0.053, 0.053, BEAM); h.P.flat(1, u - 0.034, u + 0.034, t + 0.012, t + 0.108, 0.056, 0.056, C.win, true); h.P.flat(1, u - 0.004, u + 0.004, t + 0.012, t + 0.108, 0.058, 0.058, BEAM); }
+/** Milieu de la porte, par variante, sur une maison qui n'est pas retournée */
+const DOOR = [0.04, -0.075, 0.2, 0, 0.09, 0.21];
+/** Les marchandises de l'échoppe, selon le tirage : pains, étoffes, poteries, légumes */
+function wares(h: Home, x: number) {
+  const f = h.f, z = h.zc + 0.3;
+  for (let i = 0; i < 4; i++) {
+    const u = x - 0.09 + i * 0.06;
+    if (h.k === 0) f.ball(0.022, u, 0.08, z, i % 2 ? 0xd8a058 : 0xc88a44, false, 1.2, 0.7, 0.9);
+    else if (h.k === 1) f.add(new THREE.CylinderGeometry(0.017, 0.017, 0.075, 6).rotateX(PI / 2), u, 0.083, z, [0xa83a5a, 0x3a5a9a, 0x5a8a4a, 0xd8b860][i]);
+    else if (h.k === 2) { f.wall(0.012, 0.022, 0.03, 7, u, 0.066, z, i % 2 ? C.terracotta : 0x6a8aa8); f.wall(0.018, 0.012, 0.012, 7, u, 0.096, z, i % 2 ? C.terracotta : 0x6a8aa8); }
+    else f.ball(0.021, u, 0.082, z, [0xd8502e, 0x7aa84a, 0xe8a030, 0x8a4a7a][i], false, 1, 0.9, 1);
+  }
+}
+/** L'oriel : une loge vitrée sous l'égout, sur ses corbeaux */
+function oriel(h: Home, x: number) {
+  const f = h.f, z = h.zc + HD, zf = z + 0.05;
+  f.shell('bt', 0.18, 0.165, 0.05, x, 0.3, z + 0.025, h.wall); f.shell('d', 0.196, 0.016, 0.058, x, 0.287, z + 0.028, BEAM); f.shell('bd', 0.196, 0.014, 0.058, x, 0.465, z + 0.028, BEAM);
+  for (const s of [-1, 1]) { f.plate(0.016, 0.165, 0.008, x + s * 0.082, 0.3, zf + 0.003, BEAM); f.shell('tbd', 0.018, 0.06, 0.03, x + s * 0.06, 0.23, z + 0.013, dk(BEAM, 0.86)); const e = f.sub(x + s * 0.09, z + 0.025, (s * PI) / 2); e.shell('rlbdt', 0.034, 0.1, 0.002, 0, 0.352, 0.002, C.win, true); }
+  f.plate(0.012, 0.165, 0.008, x, 0.3, zf + 0.003, BEAM); for (const s of [-1, 1]) { f.shell('rlbdt', 0.064, 0.1, 0.003, x + s * 0.04, 0.352, zf + 0.002, C.win, true); bar(f, x + s * 0.04, 0.352, x + s * 0.04, 0.452, 0.006, zf + 0.006, BEAM); }
+  bar(f, x - 0.09, 0.345, x + 0.09, 0.345, 0.014, zf + 0.008, BEAM);
+}
+/** Enseigne de fer forgé et son écu */
+function sign(h: Home, x: number) {
+  const f = h.f, z = h.zc + HD; f.shell('bd', 0.007, 0.007, 0.1, x, 0.32, z + 0.05, IRON); f.box(0.01, 0.055, 0.055, x, 0.255, z + 0.062, AWNING[h.k]); f.box(0.012, 0.02, 0.02, x, 0.272, z + 0.062, C.gold);
+}
+/** La cour de derrière, une sur quatre selon le tirage : le bûcher, le potager, la corde à linge, le tonneau de pluie */
+function yard(h: Home) {
+  const b = h.f.sub(h.cx, 0, PI), q = (h.o.v + h.k) % 4, z = 0.35;
+  if (q === 0) { logs(b, 0.02, z); logs(b, -0.14, z); }
+  else if (q === 1) { patch(b, 0.0, 0.39, 0.26, h.k); pot(b, -0.2, 0.37, 1, h.k); }
+  else if (q === 2) washing(b, -0.03, 0.41, 0.46, h.k);
+  else { barrel(b, 0.06, 0, z, 0.036, 0.09); b.box(0.08, 0.06, 0.07, -0.05, 0, z, 0xb48a5e, false, 0, 0.2); bench(b, -0.22, z, 0.15); }
+}
+/** Les neuf maisons sur dix : simples, chacune sa façade */
+function plain(h: Home, ups: number[]) {
+  const { f, k, side: s } = h, v = h.o.v, z = h.zc + 0.25, st = dk(h.stone, 0.8), x = DOOR[v] * s;
+  door(h, x, [[0x8a4a3a, 0x4a6a7a, 0x4a6a4a, 0x5a4a6a], [0x6a4a34, 0x7a4a34, 0x3a5a6a, 0x5a6a3a]][v % 2][k], v % 3 === 0); lamp(h, x + (v === 3 ? -0.11 : v === 0 ? 0.11 * s : -0.11 * s));
+  const low = (u: number) => win(f, u, 0.1, z, 0.08, 0.085, st), shop = (u: number) => { if (h.o.F) { stall(h, u, 0.26, [AWNING[k], WHITE]); wares(h, u); } else { low(u); bench(f, u, z + 0.05, 0.16); } };
+  boxes(h, v === 5 ? ups.filter((u) => u !== orielAt(h, ups)) : ups);
+  if (v !== 1 && v !== 3) chimney(h, v === 4 ? 0.04 : 0);
+  if (v === 0) { if (h.turn) turret(h, h.turn); else dormer(h, 0); low(-0.2 * s); low(0.235 * s); bench(f, -0.2 * s, z + 0.045, 0.15); pot(f, -0.075 * s, z + 0.05, 1, k); }
+  else if (v === 1) { shop(0.18 * s); dormer(h, 0.17 * s); sign(h, -0.0 * s); climber(f, -0.27 * s, 0.02, 0.23, z + 0.012, -s, k); pot(f, -0.29 * s, z + 0.055, 1.05); }
+  else if (v === 2) { low(-0.02 * s); logs(f, -0.27 * s, z + 0.045); for (const e of [-1, 1]) dormer(h, 0.17 * e); pot(f, 0.085 * s, z + 0.05, 1, k + 2); }
+  else if (v === 3) { dormer(h, 0); for (const e of [-1, 1]) { low(0.22 * e); pot(f, 0.125 * e, z + 0.05, 1.1, k); } bench(f, 0.24 * s, z + 0.045, 0.14); climber(f, -0.32 * s, 0.02, 0.23, z + 0.012, s, k + 1, 5); climber(f, -0.32 * s, 0.24, 0.5, z + JET + 0.012, s, k + 1, 9); }
+  else if (v === 4) { for (const u of [-0.16, 0.12]) skylight(h, u * s, 0.3); shop(-0.19 * s); low(0.25 * s); if (h.o.F) sign(h, 0.012 * s); barrel(f, 0.265 * s, 0, z + 0.05, 0.03, 0.07); }
+  else { const u = orielAt(h, ups); oriel(h, u); low(0); bench(f, u, z + 0.06, 0.16); dormer(h, 0.17 * s); pot(f, 0.09 * s, z + 0.05, 1.05, k); pot(f, 0.315 * s, z + 0.05, 1.05, k + 1); }
+  yard(h);
+}
+/** La fenêtre de l'étage que l'oriel remplace : la plus loin de la porte */
+const orielAt = (h: Home, ups: number[]) => (h.side > 0 ? ups[0] : ups[ups.length - 1]);
+
+/** De loin : la même silhouette, la même ligne de toits, et ce qui se voyait de la façade ou de la scène */
 function far(h: Home, F: Lean) {
-  const { x0, x1, w, cx, zc, r0, r1, rc } = h, n: Home = { ...h, f: F }, v = h.o.v, zu = zc + HD, e = 0.5;
-  const R0 = Math.max(r0, -e), R1 = Math.min(r1, e);
+  const { x0, x1, w, cx, zc, r0, r1, rc, side: sd } = h, P = h.P.to(F), v = h.o.v, zu = zc + HD;
   F.shell('tb', w, G0, 0.5, cx, 0, zc, h.stone); F.shell('t', w, H1 - G0, 2 * HD, cx, G0, zc, h.wall);
   for (const g of [F, F.sub(cx, 0, PI)]) {
     const s = g === F, a = s ? x0 : -w / 2, zz = (s ? zu : 0.33) + 0.004, k = w > 0.95 ? 7 : 5;
@@ -340,74 +358,66 @@ function far(h: Home, F: Lean) {
     for (let i = 0; i <= k; i++) bar(g, a + (i * w) / k + (i ? i === k ? -0.012 : 0 : 0.012), G0, a + (i * w) / k + (i ? i === k ? -0.012 : 0 : 0.012), 0.5, 0.024, zz, BEAM);
     for (let i = 1; i < k - 1; i += 2) g.shell('rlbdt', 0.085, 0.11, 0.002, a + ((i + 0.5) * w) / k, 0.35, zz + 0.002, C.win, true);
   }
-  F.shell('rlbdt', 0.12, 0.17, 0.004, [0.04, -0.075, 0.2, 0, 0.09, 0.21][v], 0.03, zc + 0.254, C.door);
-  for (const s of [1, -1]) {
-    for (let k = 0; k < 3; k++) flat(n, s, R0, R1, (k * SL) / 3 - (k ? 0.012 : 0), ((k + 1) * SL) / 3 - (k === 2 ? 0.012 : 0), T - 0.004, T + 0.012, dk(rc, [0.9, 1.0, 0.94][k]));
-    for (const q of [-1, 1]) if (h.free(q)) { const x = q < 0 ? x0 : x1; if (s > 0) { const e = F.sub(x, zc, (q * PI) / 2); facet(F, [[x, H1, zc + q * HD], [x, H1, zc - q * HD], [x, H1 + RH, zc]], h.wall); e.shell('rlbdt', 0.08, 0.1, 0.002, 0, 0.35, 0.004, C.win, true); bar(e, -HD, G0 + 0.006, HD, G0 + 0.006, 0.03, 0.005, BEAM); bar(e, -HD, H1, HD, H1, 0.024, 0.005, BEAM); bar(e, 0, H1, 0, H1 + RH, 0.024, 0.006, BEAM); for (const k of [-1, 1]) bar(e, k * 0.1, G0, k * 0.1, H1, 0.022, 0.006, BEAM); } const u = q < 0 ? R0 : R1, E = [on(n, s, u, SL - 0.012, 0), on(n, s, u, 0, 0), on(n, s, u, 0, T), on(n, s, u, SL - 0.012, T)]; facet(F, s * q > 0 ? E : E.reverse(), BEAM); }
+  F.shell('rlbdt', 0.12, 0.17, 0.004, DOOR[v] * sd, 0.03, zc + 0.254, C.door);
+  P.plain(rc, BEAM);
+  for (const q of [-1, 1]) if (h.free(q)) {
+    const x = q < 0 ? x0 : x1, e = F.sub(x, zc, (q * PI) / 2);
+    facet(F, [[x, H1, zc + q * HD], [x, H1, zc - q * HD], [x, H1 + RH, zc]], h.wall); e.shell('rlbdt', 0.08, 0.1, 0.002, 0, 0.35, 0.004, C.win, true);
+    bar(e, -HD, G0 + 0.006, HD, G0 + 0.006, 0.03, 0.005, BEAM); bar(e, -HD, H1, HD, H1, 0.024, 0.005, BEAM); bar(e, 0, H1, 0, H1 + RH, 0.024, 0.006, BEAM); for (const k of [-1, 1]) bar(e, k * 0.1, G0, k * 0.1, H1, 0.022, 0.006, BEAM);
   }
-  F.shell('bd', R1 - R0, 0.03, 0.055, (R0 + R1) / 2, H1 + RH + 0.008, zc, dk(rc, 0.76));
-  const chx = r0 + (r1 - r0) * 0.78; if (v % 2 === 0) { F.shell('b', 0.11, 0.36, 0.11, chx, 0.72, zc - 0.12, h.stone); if (v === 4) F.shell('tb', 0.128, 0.05, 0.128, chx, 1.0, zc - 0.12, SAUSAGE); }
+  const chx = r0 + (r1 - r0) * 0.78; if (h.o.scene ? v % 2 === 0 : v !== 1 && v !== 3) F.shell('b', 0.11, 0.36, 0.11, chx, 0.72, zc - 0.12, h.stone);
   const lucarne = (x: number) => { F.shell('bdt', 0.13, 0.22, 0.16, x, H1 - 0.05, zu - 0.08, h.wall); F.shell('rlbdt', 0.06, 0.08, 0.002, x, 0.6, zu + 0.003, C.win, true); F.add(new THREE.CylinderGeometry(0.098, 0.098, 0.24, 3, 1, false, PI).rotateX(PI / 2).scale(1, 0.75, 1), x, 0.755, zu - 0.09, dk(rc, 0.92)); };
+  const tourelle = () => { const x = h.turn > 0 ? x1 - 0.02 : x0 + 0.02; F.wall(0.08, 0.04, 0.45, 6, x, 0.18, zc + 0.25, h.wall); F.cone(0.11, 0.35, 6, x, H1 + 0.08, zc + 0.25, dk(rc, 0.92)); };
+  const auvent = (x: number, c: number) => { if (h.o.F) F.shell('b', 0.28, 0.02, 0.1, x, 0.19, zc + 0.3, c); };
+  if (!h.o.scene) {
+    if (v === 0) { if (h.turn) tourelle(); else lucarne(0); } else if (v === 2) { lucarne(-0.17); lucarne(0.17); F.shell('b', 0.15, 0.1, 0.07, -0.27 * sd, 0, zc + 0.295, C.wood); } else if (v !== 4) lucarne(v === 3 ? 0 : 0.17 * sd);
+    if (v === 1 || v === 4) auvent((v === 1 ? 0.18 : -0.19) * sd, AWNING[h.k]);
+    if (v === 5) { const u = orielAt(h, [cx - w * (w > 0.95 ? 2 / 7 : 0.2), cx + w * (w > 0.95 ? 2 / 7 : 0.2)]); F.shell('b', 0.196, 0.18, 0.06, u, 0.29, zu + 0.03, BEAM); F.shell('rlbdt', 0.16, 0.1, 0.002, u, 0.352, zu + 0.062, C.win, true); }
+    if (v % 2) F.shell('b', 0.05, 0.075, 0.05, [0, -0.29, 0, -0.125, 0, 0.315][v] * sd, 0, zc + 0.3, 0x5f9a4a);
+    return;
+  }
+  if (v === 4) F.shell('tb', 0.128, 0.05, 0.128, chx, 1.0, zc - 0.12, SAUSAGE);
   if (v === 0) {
-    if (h.turn) { const x = h.turn > 0 ? x1 - 0.02 : x0 + 0.02; F.wall(0.08, 0.04, 0.45, 6, x, 0.18, zc + 0.25, h.wall); F.cone(0.11, 0.35, 6, x, H1 + 0.08, zc + 0.25, dk(rc, 0.92)); }
+    if (h.turn) tourelle();
     F.shell('b', 0.24, 0.085, 0.09, -0.225, 0, 0.31, C.wood); for (const x of [-0.3, -0.225]) F.shell('b', 0.055, 0.02, 0.055, x, 0.085, 0.31, CRUST); blob(F, 0.06, 0.32, 0.02, DRESS[h.k]);
   } else if (v === 3) {
     lucarne(0); blob(F, 0, 0.21, 0.82, BOY[h.k]); F.tube([0, 0.87, 0.25], [-0.2, 1.02, 0.42], 0.007, 0x8a5a30, false, 3); F.box(0.095, 0.095, 0.02, -0.2, 0.45, 0.42, CRUST);
   } else if (v === 1) {
-    lucarne(0.17); if (h.o.F) F.shell('b', 0.28, 0.02, 0.1, 0.18, 0.19, zc + 0.3, AWNING[h.k]); bar(F, -0.275, 0, -0.275, 0.6, 0.06, 0.37, C.wood); blob(F, -0.275, 0.41, 0.29, WHITE);
-    for (let k = 0; k < 3; k++) flat(n, 1, -0.24 + k * 0.1, -0.17 + k * 0.1, 0.47 - k * 0.2, 0.5 - k * 0.2, 0.06, 0.06, SAUSAGE);
+    lucarne(0.17); auvent(0.18, AWNING[h.k]); bar(F, -0.275, 0, -0.275, 0.6, 0.06, 0.37, C.wood); blob(F, -0.275, 0.41, 0.29, WHITE);
+    for (let k = 0; k < 3; k++) P.flat(1, -0.24 + k * 0.1, -0.17 + k * 0.1, 0.47 - k * 0.2, 0.5 - k * 0.2, 0.06, 0.06, SAUSAGE);
   } else if (v === 4) {
-    if (h.o.F) F.shell('b', 0.28, 0.02, 0.1, -0.19, 0.19, zc + 0.3, 0x5a7ab8);
+    auvent(-0.19, 0x5a7ab8);
     const up = h.k % 2 === 0, c = COAT[h.k][0], q: V3 = up ? [-0.09, 0.985, zc] : [Math.min(chx, 0.38), 1.12, zc - 0.12];
     F.box(0.18, 0.09, 0.11, ...q, c); F.box(0.075, 0.075, 0.075, q[0] - 0.115, q[1] + 0.015, q[2], c); if (!up) return;
-    flat(n, 1, chx, chx + 0.03, 0, SL, 0.06, 0.06, SAUSAGE); F.shell('bd', 0.028, 0.27, 0.02, Math.min(chx + 0.015, 0.4), 0.2, 0.325, SAUSAGE); F.shell('b', 0.05, 0.1, 0.05, 0.27, 0, 0.42, 0x8a6a4a);
+    P.flat(1, chx, chx + 0.03, 0, P.sl, 0.06, 0.06, SAUSAGE); F.shell('bd', 0.028, 0.27, 0.02, Math.min(chx + 0.015, 0.4), 0.2, 0.325, SAUSAGE); F.shell('b', 0.05, 0.1, 0.05, 0.27, 0, 0.42, 0x8a6a4a);
   } else if (v === 2) {
-    flat(n, 1, -0.24, 0.0, 0.17, 0.38, 0.052, 0.052, 0x33261e, true); blob(F, -0.12, 0.14, 0.72, WHITE);
+    P.flat(1, -0.24, 0.0, 0.17, 0.38, 0.052, 0.052, 0x33261e, true); blob(F, -0.12, 0.14, 0.72, WHITE);
     for (let k = 0; k < 6; k++) { const a = (k / 6) * PI * 2, q = ((k + 1) / 6) * PI * 2; facet(F, [[0.09, 1.03, 0.19], [0.07 + Math.cos(a) * 0.14, 0.97 - Math.cos(a) * 0.05, 0.19 - Math.sin(a) * 0.14], [0.07 + Math.cos(q) * 0.14, 0.97 - Math.cos(q) * 0.05, 0.19 - Math.sin(q) * 0.14]], k % 2 ? WHITE : UMBRELLA[h.k]); }
     F.shell('b', 0.16, 0.045, 0.06, -0.05, 0, 0.345, 0x7a98a8);
   } else {
     const other = ROOF.filter((c) => c !== rc).map((c) => dk(c, 1.12));
-    for (const [s, j0, j1, i0, i1, c] of PATCH) { const a = Math.max(-0.5 + i0 * 0.115, R0), b = Math.min(-0.5 + (i1 + 1) * 0.115, R1); if (b - a > 0.02) flat(n, s, a, b, (j0 * SL) / ROWS, Math.min(((j1 + 1) * SL) / ROWS, SL - 0.014), T + 0.016, T + 0.016, other[c]); }
+    for (const [s, j0, j1, i0, i1, c] of PATCH) { const a = Math.max(-0.5 + i0 * 0.115, P.r0), b = Math.min(-0.5 + (i1 + 1) * 0.115, P.r1); if (b - a > 0.02) P.flat(s, a, b, (j0 * P.sl) / ROWS, Math.min(((j1 + 1) * P.sl) / ROWS, P.sl - 0.014), P.t + 0.016, P.t + 0.016, other[c]); }
     blob(F, 0.12, 0.2, 0.68, BOY[(h.k + 2) % 4]); F.shell('b', 0.17, 0.12, 0.09, -0.225, 0, 0.345, other[1]);
   }
 }
 
-/** Verse les pièces de `q` dans `p`, retournées de gauche à droite */
-function mirrored(q: Parts, p: Parts) {
-  for (const L of ['body', 'glow'] as const) for (const g of q[L]) {
-    for (const name of Object.keys(g.attributes)) {
-      const a = g.attributes[name] as THREE.BufferAttribute, d = a.array as Float32Array, n = a.itemSize;
-      if (name === 'position' || name === 'normal') for (let i = 0; i < d.length; i += 3) d[i] = -d[i];
-      // (deux sommets échangés par triangle : la face vue reste la face vue)
-      for (let i = 0; i < d.length; i += 3 * n) for (let c = 0; c < n; c++) { const t = d[i + n + c]; d[i + n + c] = d[i + 2 * n + c]; d[i + 2 * n + c] = t; }
-    }
-    p[L].push(g);
-  }
-}
-
 /**
- * La maison de `x0` à `x1`, au fond `zc` ; le toit de rcx - rw / 2 à rcx + rw / 2 (calculés par `house` de models.ts). Une même
- * histoire revient souvent dans un village : une maison sur deux la joue dans l'autre sens, et chaque tirage a ses couleurs.
- * Le tirage vient du bloc et de la place dans le bloc, déjà dans la clé du cache : aucun modèle de plus
+ * La maison de `x0` à `x1`, au fond `zc` ; le toit de rcx - rw / 2 à rcx + rw / 2 (calculés par `house` de models.ts). Le tirage
+ * `k` vient du bloc et de la place dans le bloc, déjà dans la clé du cache : ses couleurs et son côté ne coûtent aucun modèle de plus
  */
 export function timberHouse(p: Parts, o: HouseO, x0: number, x1: number, zc: number, rw: number, rcx: number, K: ModelKit) {
-  const v = o.v % 6, k = ((o.row ?? o.v) + (o.L ? 1 : 0) + (o.R ? 2 : 0)) % 4;
-  if (k % 2 === 0) { build(p, K, { ...o, v }, k, x0, x1, zc, rcx - rw / 2, rcx + rw / 2, K.far?.()); return; }
-  const q = new Parts(), F = K.far?.(), Q = F && new Parts();
-  build(q, { ...K, smoke: (x, y, z, s) => K.smoke(-x, y, z, s) }, { ...o, v, L: o.R, R: o.L }, k, -x1, -x0, zc, -rcx - rw / 2, -rcx + rw / 2, Q);
-  mirrored(q, p); if (F && Q) mirrored(Q, F);
-}
-function build(p: Parts, K: ModelKit, o: HouseO, k: number, x0: number, x1: number, zc: number, r0: number, r1: number, F?: Parts) {
-  const v = o.v, free = (s: number) => (s < 0 ? !o.L : !o.R);
-  const h: Home = { K, f: new Lean(p, 0, 0, 0, 1, 0), o, x0, x1, w: x1 - x0, cx: (x0 + x1) / 2, zc, r0, r1, rc: ROOF[(o.row ?? v) % 4], stone: [0xd3cbbd, 0xc6beb0][v % 2], wall: [0xf4ead8, 0xf1e4cc, 0xf6efe2][v % 3], free, turn: v ? 0 : free(1) ? 1 : free(-1) ? -1 : 0, k };
-  const ups = walls(h), other = ROOF.filter((c) => c !== h.rc);
-  roofing(h, v === 5 ? (s, j, i) => { const q = PATCH.find((a) => a[0] === s && j >= a[1] && j <= a[2] && i >= a[3] && i <= a[4]); return q && dk(other[q[5]], 1.02 + H(i + j * 7, 91) * 0.2); } : undefined);
-  if (v === 0) { chimney(h); if (h.turn) turret(h, h.turn); else dormer(h, 0); victimTarts(h, ups); }
+  const v = o.v % 6, k = ((o.row ?? v) + (o.L ? 1 : 0) + (o.R ? 2 : 0)) % 4, f = new Lean(p, 0, 0, 0, 1, 0), free = (s: number) => (s < 0 ? !o.L : !o.R);
+  const r0 = rcx - rw / 2, r1 = rcx + rw / 2, rc = ROOF[(o.row ?? v) % 4], side = o.scene || k % 2 === 0 ? 1 : -1;
+  const h: Home = { K, f, o: { ...o, v }, x0, x1, w: x1 - x0, cx: (x0 + x1) / 2, zc, r0, r1, rc, stone: [0xd3cbbd, 0xc6beb0][v % 2], wall: [0xf4ead8, 0xf1e4cc, 0xf6efe2][v % 3], free, turn: v ? 0 : free(side) ? side : free(-side) ? -side : 0, k, side, P: new Pitch(f, H1, RH, HD, zc, 0.09, r0, r1, free) };
+  const ups = walls(h, v === 5 && !o.scene ? (side > 0 ? 0 : h.w > 0.95 ? 2 : 1) : -1), other = ROOF.filter((c) => c !== rc);
+  roofing(h, v === 5 && o.scene ? (s, j, i) => { const q = PATCH.find((a) => a[0] === s && j >= a[1] && j <= a[2] && i >= a[3] && i <= a[4]); return q && dk(other[q[5]], 1.02 + H(i + j * 7, 91) * 0.2); } : undefined);
+  if (!o.scene) plain(h, ups);
+  else if (v === 0) { chimney(h); if (h.turn) turret(h, h.turn); else dormer(h, 0); victimTarts(h, ups); }
   else if (v === 3) thiefTarts(h, ups);
   else if (v === 1) victimSausages(h);
   else if (v === 4) thiefSausages(h);
   else if (v === 2) victimSlates(h, ups);
   else thiefSlates(h);
   if (!o.F) garden(h);
-  if (F) far(h, new Lean(F, 0, 0, 0, 1, 0));
+  const F = K.far?.(); if (F) far(h, new Lean(F, 0, 0, 0, 1, 0));
 }
