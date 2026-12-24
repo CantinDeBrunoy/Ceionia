@@ -36,7 +36,6 @@ const MODELS: [string, number, number[], (age: number) => (p: Parts, kit: FrontK
   ['fort ancien', 3, [3, 4, 5], (a) => (p, k) => front.fortModel(p, a, k, 3)],
   ['batterie', 2, [3, 4, 5], (a) => (p, k) => front.coastBattery(p, a, k)],
   ...[0, 1, 2, 3, 4, 5].map((v) => [`maison ${v}`, 1, [4, 5], (a: number) => (p: Parts, k: FrontKit) => front.garrisonHouse(p, a, v, k)] as [string, number, number[], (age: number) => (p: Parts, kit: FrontKit) => void]),
-  ['héliport', 2, [4, 5], (a) => (p, k) => front.milHeliport(p, a, k)],
   ['radar', 2, [4, 5], (a) => (p, k) => front.radarStation(p, a, k)],
 ];
 const CAP: Record<number, number> = { 1: 3000, 2: 4500, 3: 6500, 6: 13000 };
@@ -89,7 +88,6 @@ describe('modèles de la tête de pont', () => {
 
   it('l’antenne du radar et les rotors tournent, la forge fume, un âge hors bornes prend le modèle le plus proche', () => {
     for (const age of [4, 5]) expect(draw((p, k) => front.radarStation(p, age, k)).turns, `radar à l’âge ${age}`).toBeGreaterThan(0);
-    expect(draw((p, k) => front.milHeliport(p, 4, k)).turns).toBeGreaterThanOrEqual(2);
     for (const age of [3, 4]) expect(draw((p, k) => front.frontForge(p, age, k)).smokes, `forge à l’âge ${age}`).toBeGreaterThan(0);
     expect(draw((p, k) => front.fortModel(p, 2, k)).n).toBe(draw((p, k) => front.fortModel(p, 3, k)).n);
     expect(draw((p, k) => front.frontInfirmary(p, 6, k)).n).toBe(draw((p, k) => front.frontInfirmary(p, 5, k)).n);

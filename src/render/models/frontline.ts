@@ -6,8 +6,8 @@ import { hash2 } from '../../core/rng';
 /**
  * La tête de pont sur l'île rivale (campagne de guerre du nouveau monde) : nos bâtiments, à nos couleurs, au style de notre
  * village à l'âge donné. Infirmerie de campagne et forge du front, le fort (3 × 3, le bâtiment phare), la batterie côtière,
- * puis la ville de garnison : maisons des sous-officiers, héliport, station radar (la caserne, l'hôpital militaire et le
- * foyer, façon maquette, sont dans `garrison.ts`, `milhospital.ts` et `soldierclub.ts`).
+ * puis la ville de garnison : maisons des sous-officiers, station radar (la caserne, l'hôpital militaire, le foyer et
+ * l'héliport, façon maquette, sont dans `garrison.ts`, `milhospital.ts`, `soldierclub.ts` et `milheliport.ts`).
  * Même plan partout : origine au centre de l'emprise, 1 = une case, porte vers +z, sol à y = 0,012 (le moteur descend le
  * modèle d'autant, `sink(0.012)`) ; pas de dalle pleine, le vrai sol se voit entre les détails. Drapeaux, écus, brassards et
  * liserés au blason du joueur (sentinelles de `teamPaint.ts`). Les aides du moteur (pièces qui se balancent ou tournent, fumée,
@@ -1567,142 +1567,6 @@ export function garrisonHouse(p: Parts, age: number, v: number, kit: FrontKit) {
   const f = new Fr(p, 0, 0), k = Math.abs(Math.round(v)) % 12;
   if (age <= 4) houseModernG(f, kit, k);
   else houseFutureG(f, kit, k);
-}
-
-/* ------------------------------------------------------------------------------------------------------------------ */
-/* HÉLIPORT MILITAIRE (2 × 2)                                                                                          */
-/* ------------------------------------------------------------------------------------------------------------------ */
-
-/** Hélicoptère militaire posé, le nez vers +z : patins, fuselage, verrière, poutre de queue, dérive, ailettes et paniers de roquettes, rotors qui tournent */
-function helicopter(f: Fr, kit: FrontKit, u: number, v: number, ry: number, col = OLIVE, y = 0, spin = 0.4) {
-  const g = f.sub(u, v, ry, y);
-  for (const s of [-1, 1]) { g.box(0.008, 0.008, 0.3, s * 0.07, 0, 0.01, 0x2a2c2e); for (const c of [-0.07, 0.07]) g.box(0.006, 0.05, 0.006, s * 0.064, 0.006, c, 0x2a2c2e); }
-  g.add(new THREE.IcosahedronGeometry(1, 1).scale(0.075, 0.065, 0.16), 0, 0.12, 0.0, col);
-  g.add(new THREE.IcosahedronGeometry(1, 1).scale(0.056, 0.048, 0.07), 0, 0.135, 0.1, 0x7a9ab0);
-  for (const s of [-1, 1]) g.box(0.004, 0.05, 0.08, s * 0.072, 0.085, -0.03, 0x1e2226);
-  g.add(new THREE.CylinderGeometry(0.012, 0.026, 0.34, 6).rotateX(-PI / 2), 0, 0.15, -0.3, col);
-  g.box(0.006, 0.09, 0.05, 0, 0.14, -0.46, col); g.box(0.1, 0.006, 0.03, 0, 0.16, -0.42, col);
-  for (const s of [-1, 1]) g.box(0.003, 0.03, 0.04, s * 0.021, 0.137, -0.24, TEAM_EMBLEM);
-  g.box(0.06, 0.035, 0.1, 0, 0.175, -0.04, dk(col, 0.9)); for (const s of [-1, 1]) g.lying(0.01, 0.03, 6, s * 0.025, 0.19, -0.1, 0x2a2c2e);
-  g.box(0.22, 0.008, 0.03, 0, 0.1, -0.03, col); for (const s of [-1, 1]) { g.lying(0.014, 0.07, 6, s * 0.1, 0.09, -0.03, 0x3a3e40); g.cyl(0.012, 0.012, 0.004, 6, s * 0.1, 0.075, 0.005, 0x1e1e22); }
-  g.box(0.03, 0.012, 0.012, 0, 0.055, 0.15, 0xfff1c9, true); g.ball(0.008, 0.0, 0.2, -0.45, 0xff3a3a, true);
-  g.cyl(0.012, 0.014, 0.04, 6, 0, 0.19, -0.03, 0x3a3e40);
-  const r = new Fr(kit.turn(g.w(0, 0.235, -0.03), [0, 1, 0], spin), 0, 0, g.ry, 0);
-  r.cyl(0.022, 0.022, 0.016, 8, 0, -0.008, 0, 0x2a2c2e);
-  for (let k = 0; k < 4; k++) r.sub(0, 0, (k * PI) / 2).box(0.026, 0.004, 0.3, 0, 0, 0.16, 0x2a2c2e);
-  const ax = Math.cos(g.ry), az = -Math.sin(g.ry);
-  const tr = new Fr(kit.turn(g.w(0.012, 0.165, -0.47), [ax, 0, az], spin * 4), 0, 0, g.ry, 0);
-  tr.box(0.004, 0.09, 0.012, 0, -0.045, 0, 0x2a2c2e); tr.box(0.004, 0.012, 0.09, 0, -0.006, 0, 0x2a2c2e);
-}
-
-/** Moderne : l'aire marquée, l'hélicoptère de combat, le hangar en demi-lune, le camion-citerne, la tour de contrôle, la manche à air */
-function heliportModern(f: Fr, kit: FrontKit) {
-  const pad = 0x4f535a, yel = 0xf2c23a;
-  // l'aire : plateau de béton, anneau jaune, H blanc, balises qui luisent la nuit
-  const a = f.sub(-0.18, 0.22);
-  a.cyl(0.5, 0.52, 0.03, 16, 0, 0, 0, CONC_D); a.cyl(0.47, 0.47, 0.008, 16, 0, 0.03, 0, pad);
-  a.add(new THREE.TorusGeometry(0.4, 0.014, 3, 24).rotateX(PI / 2), 0, 0.04, 0, yel);
-  for (const s of [-1, 1]) a.box(0.05, 0.004, 0.28, s * 0.09, 0.038, 0, WHITE); a.box(0.13, 0.004, 0.05, 0, 0.038, 0, WHITE);
-  for (let k = 0; k < 10; k++) { const q = (k / 10) * PI * 2; a.box(0.022, 0.016, 0.022, Math.cos(q) * 0.49, 0.03, Math.sin(q) * 0.49, k % 2 ? 0x3aff7a : 0xffe24a, true); }
-  helicopter(a, kit, 0.02, 0.0, 0.5, OLIVE, 0.038, 0.35);
-  // le hangar en demi-lune : tôle ondulée en arceaux, fond, grande porte ouverte, intérieur sombre, enseigne, établi
-  const h = f.sub(0.62, -0.6, -PI / 2);
-  h.add(new THREE.CylinderGeometry(0.28, 0.28, 0.6, 10, 1, false, 0, PI).rotateZ(PI / 2).rotateY(PI / 2), 0, 0, 0, 0x8a9478);
-  for (let i = 0; i <= 5; i++) h.add(new THREE.TorusGeometry(0.283, 0.005, 3, 10, PI), 0, 0, -0.3 + i * 0.12, dk(0x8a9478, 0.75));
-  h.box(0.4, 0.2, 0.006, 0, 0, 0.304, 0x1e2226); h.box(0.42, 0.03, 0.01, 0, 0.2, 0.306, 0x6a7058);
-  h.box(0.1, 0.04, 0.004, 0, 0.235, 0.304, OLIVE_D); h.box(0.03, 0.03, 0.004, -0.03, 0.24, 0.308, TEAM_EMBLEM); h.box(0.04, 0.012, 0.004, 0.025, 0.248, 0.308, 0xfff1c9, true);
-  h.box(0.2, 0.012, 0.03, 0, 0.18, 0.2, 0xfff1c9, true);
-  // la tour de contrôle : socle, cabine vitrée qui luit, garde-corps, antennes, feu rouge, le contrôleur
-  const t = f.sub(-0.72, -0.62);
-  t.box(0.22, 0.3, 0.22, 0, 0, 0, CONC); t.box(0.24, 0.014, 0.24, 0, 0.3, 0, CONC_D);
-  t.box(0.2, 0.1, 0.2, 0, 0.314, 0, GLASS, true); for (const [x, z] of [[-0.1, -0.1], [0.1, -0.1], [-0.1, 0.1], [0.1, 0.1]]) t.box(0.012, 0.1, 0.012, x, 0.314, z, 0x5d6168);
-  t.box(0.24, 0.016, 0.24, 0, 0.414, 0, 0x5d6168); t.box(0.07, 0.14, 0.006, 0.05, 0, 0.112, 0x4a5a4a);
-  t.cyl(0.004, 0.006, 0.22, 4, 0.06, 0.43, -0.06, STEEL); t.ball(0.012, 0.06, 0.66, -0.06, 0xff3a3a, true); t.cyl(0.003, 0.003, 0.14, 3, -0.07, 0.43, 0.05, STEEL);
-  const bc = new Fr(kit.turn(t.w(-0.05, 0.45, -0.05), [0, 1, 0], 0.4), 0, 0, 0, 0);
-  bc.box(0.04, 0.03, 0.02, 0, 0, 0.012, 0x3aff7a, true); bc.box(0.04, 0.03, 0.02, 0, 0, -0.012, WHITE, true);
-  // la manche à air sur son mât
-  f.cyl(0.006, 0.008, 0.42, 4, -0.88, 0, -0.14, 0x9aa3ad);
-  const sock = kit.sway(f.w(-0.88, 0.4, -0.14), [0, 1, 0], 0.5, 0.4);
-  for (let k = 0; k < 4; k++) sock.add(new THREE.CylinderGeometry(0.024 - k * 0.004, 0.02 - k * 0.004, 0.032, 6).rotateZ(PI / 2), -0.03 - k * 0.032, 0, 0, k % 2 ? WHITE : 0xf28a3c);
-  // le camion-citerne de kérosène, son tuyau ; fûts, caisses, chariot de munitions ; l'équipage et le mécanicien
-  const c = f.sub(0.62, 0.55, PI);
-  c.box(0.13, 0.03, 0.38, 0, 0.035, 0, 0x2a2c2e); c.box(0.13, 0.1, 0.1, 0, 0.06, 0.13, OLIVE); c.box(0.12, 0.04, 0.006, 0, 0.11, 0.182, 0x9fc4dc);
-  c.lying(0.06, 0.24, 10, 0, 0.12, -0.07, OLIVE_D); for (const v2 of [-0.16, 0.02]) c.lying(0.062, 0.01, 10, 0, 0.12, v2, 0x2a2c2e);
-  c.box(0.05, 0.02, 0.004, 0.066, 0.1, -0.07, 0xd8c050);
-  for (const [x, z] of [[-0.066, 0.13], [0.066, 0.13], [-0.066, -0.1], [0.066, -0.1], [-0.066, -0.16], [0.066, -0.16]]) c.lying(0.03, 0.022, 8, x, 0.03, z, 0x1e1e22, 'x');
-  f.tube([0.62, 0.08, 0.76], [0.3, 0.02, 0.5], 0.006, 0x2a2a2e, false, 4);
-  for (const [u, v2, cc] of [[0.88, 0.1, 0x4a6a3a], [0.82, 0.14, 0x4a6a3a], [0.88, 0.2, 0x8a3a2a]] as V3[]) drum(f, u, v2, cc);
-  ammoStack(f, 0.36, -0.1, PI / 2, 2, 2);
-  const cart = f.sub(0.24, 0.66, 0.4); cart.box(0.1, 0.012, 0.16, 0, 0.03, 0, 0x5d6168); for (const s of [-1, 1]) for (const d of [-0.06, 0.06]) cart.lying(0.016, 0.01, 6, s * 0.05, 0.016, d, 0x1e1e22, 'x');
-  for (let i = 0; i < 2; i++) cart.lying(0.015, 0.14, 6, -0.02 + i * 0.04, 0.058, 0, 0x6a7058);
-  trooper(f, 0.16, 0.0, -0.8, OLIVE_D, 0x2a2c2e, { legs: OLIVE_D }); folk(f, kit, 0.3, 0.32, -1.2, OLIVE, OLIVE_D); folk(f, kit, 0.5, 0.3, PI / 2, 0x3a4a5a, 0x2a2a2e);
-  // le drapeau, les projecteurs, l'herbe et les buissons autour de l'aire
-  mast(f, kit, -0.88, 0.88, 0.72, 0.22, 0.12);
-  lamp(f, -0.52, -0.3, 4, 0.34, PI / 2); lamp(f, 0.32, -0.25, 4, 0.34, -PI / 2);
-  bush(f, -0.9, 0.42, 0.05); bush(f, 0.0, -0.88, 0.045); tree(f, -0.32, -0.86, 0.85);
-  // seconde passe : le tracteur de piste, le chariot extincteur, les cales, le pilote qui court vers l'appareil
-  const tw = f.sub(0.12, -0.42, 0.6); tw.box(0.08, 0.04, 0.12, 0, 0.02, 0, 0xf2c23a); tw.box(0.05, 0.03, 0.03, 0, 0.06, -0.03, 0x2a2c2e); for (const s of [-1, 1]) for (const d of [-0.04, 0.04]) tw.lying(0.02, 0.014, 6, s * 0.045, 0.02, d, 0x1e1e22, 'x'); tw.box(0.012, 0.012, 0.08, 0, 0.03, 0.1, IRON);
-  const ex = f.sub(0.22, -0.28); ex.cyl(0.022, 0.022, 0.1, 6, 0, 0.02, 0, REDX); for (const s of [-1, 1]) ex.lying(0.02, 0.008, 6, s * 0.026, 0.02, 0, 0x1e1e22, 'x'); ex.box(0.012, 0.08, 0.012, 0, 0.02, -0.03, IRON);
-  for (const s of [-1, 1]) f.sub(-0.18, 0.22, 0.5).box(0.02, 0.014, 0.03, s * 0.07, 0.038, 0.18, 0xf2c23a);
-  folk(f, kit, -0.62, 0.66, -2.4, OLIVE_D, 0x2a2c2e, false, 'run');
-  tufts(f, 14, 511, 0.95, [[-0.72, -0.32, 0.36, 0.76], [0.25, -0.9, 0.95, -0.24], [-0.88, -0.8, -0.56, -0.4], [0.36, 0.3, 0.95, 0.95], [0.7, 0.0, 0.95, 0.3]]);
-}
-
-/** Futuriste : l'aire à anneaux de lumière, l'aéronef à rotors carénés qui tournent, le hangar lisse, la tour, le robot de piste */
-function heliportFuture(f: Fr, kit: FrontKit) {
-  const a = f.sub(-0.18, 0.22);
-  a.cyl(0.5, 0.52, 0.03, 16, 0, 0, 0, FDARK); a.cyl(0.47, 0.47, 0.008, 16, 0, 0.03, 0, 0x3a4652);
-  for (const r of [0.42, 0.3]) a.add(new THREE.TorusGeometry(r, 0.008, 3, 24).rotateX(PI / 2), 0, 0.04, 0, NEON, 'neon');
-  for (const s of [-1, 1]) a.box(0.04, 0.004, 0.26, s * 0.09, 0.038, 0, NEON, 'neon'); a.box(0.13, 0.004, 0.04, 0, 0.038, 0, NEON, 'neon');
-  // l'aéronef : coque blanche en coin, verrière, ailes, deux rotors carénés qui tournent, liserés, notre écu
-  const g = a.sub(0.02, 0.0, 0.5, 0.04);
-  for (const s of [-1, 1]) g.box(0.012, 0.03, 0.16, s * 0.06, 0, 0.0, FDARK);
-  g.add(new THREE.CylinderGeometry(0.04, 0.08, 0.36, 6).rotateX(PI / 2).scale(1.1, 0.6, 1), 0, 0.08, 0, FWALL);
-  g.add(new THREE.IcosahedronGeometry(1, 1).scale(0.045, 0.035, 0.08), 0, 0.11, 0.1, FGLASS, 'neon');
-  g.box(0.46, 0.012, 0.08, 0, 0.09, -0.04, FWALL); g.box(0.46, 0.004, 0.012, 0, 0.096, 0.0, NEON, 'neon');
-  g.box(0.08, 0.06, 0.006, 0, 0.1, -0.2, FWALL); for (const s of [-1, 1]) g.box(0.003, 0.03, 0.04, s * 0.06, 0.08, -0.06, TEAM_EMBLEM);
-  for (const s of [-1, 1]) {
-    g.add(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 12, 1, true), s * 0.23, 0.08, -0.04, FDARK); g.add(new THREE.TorusGeometry(0.075, 0.006, 3, 14).rotateX(PI / 2), s * 0.23, 0.11, -0.04, NEON, 'neon');
-    const fan = new Fr(kit.turn(g.w(s * 0.23, 0.095, -0.04), [0, 1, 0], 1.2 * s), 0, 0, 0, 0);
-    for (let k = 0; k < 3; k++) fan.sub(0, 0, (k * 2 * PI) / 3).box(0.014, 0.004, 0.068, 0, 0, 0.034, 0xb8c4cc);
-    fan.cyl(0.014, 0.014, 0.01, 6, 0, -0.005, 0, FDARK);
-  }
-  // le hangar lisse : voûte blanche, nervures lumineuses, porte ouverte sur l'intérieur éclairé
-  const h = f.sub(0.62, -0.6, -PI / 2);
-  h.add(new THREE.CylinderGeometry(0.28, 0.28, 0.6, 12, 1, false, 0, PI).rotateZ(PI / 2).rotateY(PI / 2).scale(1, 0.8, 1), 0, 0, 0, 0xe8eef4);
-  for (let i = 0; i <= 4; i++) h.add(new THREE.TorusGeometry(0.283, 0.005, 3, 12, PI).scale(1, 0.8, 1), 0, 0, -0.3 + i * 0.15, i % 2 ? FDARK : NEON, i % 2 ? false : 'neon');
-  h.box(0.4, 0.18, 0.006, 0, 0, 0.304, 0x1a2a3a); h.box(0.36, 0.02, 0.008, 0, 0.02, 0.306, NEON, 'neon'); h.box(0.42, 0.012, 0.01, 0, 0.18, 0.306, NEON, 'neon');
-  // la tour de contrôle en fût, sa cabine lumineuse, son anneau qui tourne
-  const t = f.sub(-0.72, -0.62);
-  t.cyl(0.08, 0.1, 0.32, 10, 0, 0, 0, FWALL); t.cyl(0.13, 0.1, 0.1, 10, 0, 0.32, 0, FGLASS, 'neon'); t.cyl(0.14, 0.14, 0.014, 10, 0, 0.42, 0, FDARK);
-  t.cyl(0.006, 0.008, 0.2, 4, 0, 0.434, 0, FDARK); t.ball(0.014, 0, 0.64, 0, 0xff4a4a, 'neon');
-  const rg = new Fr(kit.turn(t.w(0, 0.5, 0), [0, 1, 0], 0.3), 0, 0, 0, 0);
-  rg.add(new THREE.TorusGeometry(0.06, 0.004, 3, 12).rotateX(PI / 2), 0, 0, 0, NEON, 'neon'); rg.box(0.14, 0.02, 0.006, 0, 0, 0, FDARK);
-  // la manche à air, la borne de recharge et son câble, les caisses, les pilotes, le robot de piste, le drapeau, les arbres
-  f.cyl(0.006, 0.008, 0.42, 4, -0.88, 0, -0.14, FDARK);
-  const sock = kit.sway(f.w(-0.88, 0.4, -0.14), [0, 1, 0], 0.5, 0.4);
-  for (let k = 0; k < 4; k++) sock.add(new THREE.CylinderGeometry(0.024 - k * 0.004, 0.02 - k * 0.004, 0.032, 6).rotateZ(PI / 2), -0.03 - k * 0.032, 0, 0, k % 2 ? WHITE : NEON, 0, k % 2 ? false : 'neon');
-  f.box(0.08, 0.2, 0.06, 0.4, 0, 0.0, FWALL); f.box(0.05, 0.06, 0.004, 0.4, 0.12, 0.031, NEON_G, 'neon'); f.tube([0.4, 0.06, 0.03], [0.14, 0.05, 0.16], 0.006, FDARK, false, 4);
-  for (const [u, v, r] of [[0.84, 0.1, 0.2], [0.86, 0.22, -0.1], [0.84, 0.16, 0.05]]) { const cr = f.sub(u, v, r, r === 0.05 ? 0.08 : 0); cr.box(0.09, 0.08, 0.09, 0, 0, 0, FWALL); cr.box(0.092, 0.008, 0.092, 0, 0.04, 0, NEON, 'neon'); }
-  trooper(f, 0.16, 0.0, -0.8, FWALL, team(TEAM_A, 0.9), { legs: 0x9aa8b8 }); folk(f, kit, 0.32, 0.36, -1.2, 0xdfe8f0, 0x3a3a48); robot(f, 0.52, 0.5, -0.8);
-  mast(f, kit, -0.88, 0.88, 0.74, 0.22, 0.12, FWALL, NEON);
-  lamp(f, -0.52, -0.3, 5, 0.36); lamp(f, 0.32, -0.25, 5, 0.36);
-  for (const [u, v] of [[0.84, 0.84], [0.56, 0.86]]) { f.box(0.12, 0.04, 0.12, u, 0, v, FDARK); f.sphere(0.045, u, 0.07, v, 0x5ac88a, 0, 0.9); }
-  tree(f, -0.32, -0.86, 0.85, 0x5ab87a); bush(f, -0.9, 0.42, 0.05, 0x5ac88a);
-  // seconde passe : le drone cargo qui tourne autour de la base, la palette sanglée, la table des plans, le pilote
-  const cg = new Fr(kit.turn(f.w(0.1, 0.62, -0.1), [0, 1, 0], 0.1), 0, 0, 0, 0);
-  cg.box(0.08, 0.03, 0.08, 0.7, 0, 0, FWALL); for (const [a, c] of [[0.06, 0.06], [-0.06, 0.06], [0.06, -0.06], [-0.06, -0.06]]) cg.add(new THREE.TorusGeometry(0.026, 0.003, 3, 8).rotateX(PI / 2), 0.7 + a, 0.02, c, NEON, 'neon'); cg.box(0.05, 0.05, 0.05, 0.7, -0.06, 0, 0xd8a040);
-  const pal = f.sub(-0.5, -0.22, 0.3); pal.box(0.2, 0.02, 0.16, 0, 0, 0, FDARK); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) pal.box(0.08, 0.07, 0.06, -0.05 + i * 0.1, 0.02, -0.035 + j * 0.07, FWALL); pal.box(0.006, 0.08, 0.17, 0, 0.02, 0, NEON, 'neon');
-  holo(f, 0.62, 0.62, -0.6, 0.16);
-  folk(f, kit, -0.62, 0.66, -2.4, FWALL, team(TEAM_A, 0.9), false, 'run');
-  tufts(f, 10, 521, 0.95, [[-0.72, -0.32, 0.36, 0.76], [0.25, -0.9, 0.95, -0.24], [-0.88, -0.8, -0.56, -0.4], [0.36, 0.0, 0.95, 0.95]], false);
-}
-
-/** L'héliport militaire de la garnison (2 × 2), moderne (4) ou futuriste (5) */
-export function milHeliport(p: Parts, age: number, kit: FrontKit) {
-  const f = new Fr(p, 0, 0);
-  if (age <= 4) heliportModern(f, kit);
-  else heliportFuture(f, kit);
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */
