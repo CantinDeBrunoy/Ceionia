@@ -58,6 +58,7 @@ import { vfarmModel } from './vfarm';
 // façon maquette, lot 6a : temple, ambassade, manoir
 // façon maquette, lot 6b : place et monuments
 // façon maquette, lots 6c et 7 : fusion, arcologie, eau
+import { wellModel } from './well';
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
 import { airportModel } from './airport';
@@ -80,7 +81,7 @@ import { civFreighter } from './models/civShips';
  */
 const IMPORTED: Partial<Record<KindId, (ModelName[] | null)[]>> = {};
 /** Part de la case occupée par un modèle importé (sa plus grande largeur) ; les maisons laissent une ruelle entre voisines */
-const FIT: Partial<Record<KindId, number>> = { well: 0.62, mill: 0.9, landmark: 0.95, house: 0.84 };
+const FIT: Partial<Record<KindId, number>> = { mill: 0.9, landmark: 0.95, house: 0.84 };
 /**
  * Rangs d'un toit importé : sur chaque pan incliné, des baguettes à hauteurs régulières, d'un ton plus sombre que le pan
  * (ardoises, tuiles ou bottes de chaume en rangs), là où le modèle n'a qu'une grande face lisse
@@ -124,15 +125,7 @@ function roofLines(g: THREE.BufferGeometry, step: number): THREE.BufferGeometry 
  * poules et fermier à la petite ferme
  */
 function importedExtras(p: Parts, kind: KindId, age: number) {
-  if (kind === 'well' && (age === 1 || age === 2)) {
-    p.cyl(0.42, 0.43, 0.008, 14, 0, 0, 0, age === 1 ? 0xd9cdb6 : 0xb8b0a0);
-    for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; p.box(0.08, 0.004, 0.05, Math.sin(a) * 0.36, 0.008, Math.cos(a) * 0.36, dark(age === 1 ? 0xd9cdb6 : 0xb8b0a0, 0.86 + (i % 3) * 0.06), a); }
-    p.box(0.22, 0.06, 0.08, 0.3, 0.008, 0.32, C.stone, -0.6); waterRect(p, 0.3, 0.06 + 0.006, 0.32, 0.19, 0.06, -0.6);
-    for (const [x, z] of [[-0.34, 0.2], [-0.4, 0.1]]) { p.cyl(0.025, 0.02, 0.04, 7, x, 0.008, z, C.wood); p.cyl(0.026, 0.026, 0.005, 7, x, 0.03, z, C.darkwood); }
-    figure(p, -0.28, 0.34, age === 1 ? 0xf2ead8 : 0x8a5a3a, 2.4, false, 0x2a2420);
-    p.cyl(0.016, 0.022, 0.05, 7, -0.24, 0.1, 0.3, age === 1 ? C.terracotta : 0x9a7a5a);
-    for (const [x, z, c] of [[0.38, -0.3, 0xf2a6c8], [0.34, -0.38, 0xf2d24a]] as number[][]) p.sphere(0.03, x, 0.02, z, c, 0, 0.7);
-  } else if (kind === 'gather' && age === 2) {
+  if (kind === 'gather' && age === 2) {
     for (const [x, z] of [[0.4, 0.4], [-0.4, 0.38]]) { p.cyl(0.04, 0.04, 0.09, 8, x, 0, z, 0x9a6a44); for (const y of [0.02, 0.07]) p.cyl(0.042, 0.042, 0.008, 8, x, y, z, C.darkwood); }
     p.box(0.08, 0.07, 0.08, 0.32, 0, 0.44, 0xb48a5e, 0.3); p.sphere(0.035, -0.32, 0.03, 0.44, 0xd8c49a, 0, 0.8);
     p.box(0.1, 0.06, 0.07, -0.42, 0, -0.38, C.wood); for (let k = 0; k < 2; k++) p.sphere(0.014, -0.44 + k * 0.03, 0.07, -0.38, C.white);
@@ -343,12 +336,6 @@ function attach(names: ModelName[], v: number, width: number, x: number, z: numb
   attachOut.push(g.scale(1, sy, 1).translate(x, 0, z));
   return true;
 }
-
-/** Recolore le rouge vif d'un modèle importé (toiles, tuiles) : peaux tannées, chaume… pour la Préhistoire */
-const unRed = (to: number) => {
-  const t = new THREE.Color(to);
-  return (c: THREE.Color) => { if (c.r > c.g * 1.6 && c.r > c.b * 1.6) { const l = c.r * 0.6 + 0.55; c.copy(t).multiplyScalar(Math.min(1.15, l)); } };
-};
 
 /** Soulève le dernier modèle posé (sur un dallage, un socle) */
 const lift = (h: number) => { attachOut[attachOut.length - 1].translate(0, h, 0); };
@@ -2189,214 +2176,6 @@ function waterJet(p: Parts, x: number, y: number, z: number, h: number, pool?: n
   }
   p.water(fallWater(new THREE.IcosahedronGeometry(0.012, 0), 0.012, -0.012), x, y + h, z, 0xf2fbff);
   if (pool !== undefined) p.water(splashWater(Math.min(pool * 0.8, Math.max(0.025, h * 0.5)), 10), x, y + 0.003, z, waterTint(color, pool));
-}
-
-/**
- * Puits de l'Antiquité : cour dallée, margelle de marbre en grand appareil sur son degré, eau sombre ; deux colonnes portent
- * l'architrave, le treuil et sa manivelle, sous un petit toit de tuiles ; corde et seau de bronze, hydries sur la margelle,
- * amphores debout et couchée, vigne qui grimpe à une colonne et ses grappes, la porteuse d'eau
- */
-function antiqueWell(p: Parts) {
-  sink(0.012);
-  const B = 0.012, marble = 0xeee4d0, stone = 0xd8ccb4;
-  // dallage : grandes dalles aux joints sombres, un peu de jeu de teintes
-  for (let i = 0; i < 5; i++) for (let k = 0; k < 5; k++) p.box(0.168, B, 0.168, -0.36 + i * 0.18, 0, -0.36 + k * 0.18, dark(stone, 0.9 + hash2(i, k, 740) * 0.12));
-  p.cyl(0.28, 0.3, 0.025, 12, 0, B, 0, dark(stone, 0.95)); p.cyl(0.27, 0.27, 0.004, 12, 0, B + 0.025, 0, marble);
-  // margelle : trois assises de blocs décalés, couronnement mouluré
-  const R = 0.19, n = 10;
-  for (let row = 0; row < 3; row++)
-    for (let i = 0; i < n; i++) {
-      const a = ((i + (row % 2) * 0.5) / n) * Math.PI * 2;
-      p.box(0.118, 0.054, 0.05, Math.cos(a) * R, B + 0.029 + row * 0.056, Math.sin(a) * R, dark(marble, 0.86 + hash2(i, row, 741) * 0.14), -a + Math.PI / 2);
-    }
-  p.add(new THREE.TorusGeometry(R, 0.03, 4, 14).rotateX(Math.PI / 2), 0, B + 0.2, 0, marble);
-  p.add(new THREE.CylinderGeometry(R - 0.02, R - 0.02, 0.06, 12, 1, true).scale(-1, 1, 1).translate(0, 0.03, 0), 0, B + 0.14, 0, 0x2a3a40);
-  waterPool(p, 0, B + 0.16, 0, R - 0.03, 12, false);
-  // colonnes, architrave, toit de tuiles
-  for (const s of [-1, 1]) column(p, s * 0.27, 0, 0.42, B + 0.025, 0.026);
-  p.box(0.62, 0.035, 0.07, 0, B + 0.445, 0, marble); p.box(0.64, 0.012, 0.08, 0, B + 0.48, 0, dark(marble, 0.9));
-  roof(p, 0, B + 0.492, 0, { w: 0.62, d: 0.2, h: 0.09, color: C.terracotta, wall: marble, rows: true, len: 0.7, ov: 0.04 });
-  // treuil : le rouleau sur ses paliers, la manivelle, la corde enroulée qui descend au seau de bronze
-  for (const s of [-1, 1]) p.box(0.03, 0.06, 0.03, s * 0.2, B + 0.39, 0, dark(marble, 0.85));
-  p.add(new THREE.CylinderGeometry(0.022, 0.022, 0.38, 8).rotateZ(Math.PI / 2), 0, B + 0.42, 0, C.darkwood);
-  for (let k = 0; k < 3; k++) p.add(new THREE.TorusGeometry(0.024, 0.005, 3, 6).rotateY(Math.PI / 2), -0.04 + k * 0.014, B + 0.42, 0, 0xc8b08a);
-  p.add(new THREE.BoxGeometry(0.008, 0.07, 0.008).translate(0, -0.035, 0), 0.25, B + 0.42, 0, C.metal); p.add(new THREE.CylinderGeometry(0.006, 0.006, 0.04, 4).rotateZ(Math.PI / 2), 0.27, B + 0.355, 0, C.darkwood);
-  p.box(0.004, 0.2, 0.004, -0.02, B + 0.2, 0.02, 0xc8b08a);
-  p.cyl(0.032, 0.026, 0.05, 8, -0.02, B + 0.16, 0.02, 0xb8843a); p.add(new THREE.TorusGeometry(0.03, 0.003, 3, 8, Math.PI), -0.02, B + 0.21, 0.02, 0x8a6a3a);
-  // hydries sur la margelle et au pied, amphores, seau posé
-  const hydria = (x: number, y: number, z: number, c: number) => { p.cyl(0.024, 0.018, 0.05, 8, x, y, z, c); p.sphere(0.026, x, y + 0.05, z, c, 0, 0.8); p.cyl(0.012, 0.018, 0.025, 8, x, y + 0.065, z, c); p.add(new THREE.TorusGeometry(0.012, 0.003, 3, 6, Math.PI), x + 0.022, y + 0.06, z, dark(c, 0.8), 0, false, -Math.PI / 2); };
-  hydria(0.12, B + 0.23, 0.13, 0xb8704e); hydria(0.33, B, 0.3, 0xc07a52); hydria(0.39, B, 0.22, 0x9c5a3e);
-  for (const [x, z] of [[-0.36, -0.36], [-0.28, -0.4]]) if (!attach(['a_amphora'], 0, 0.1, x, z)) { p.cyl(0.03, 0.012, 0.14, 8, x, B, z, C.terracotta); p.cyl(0.012, 0.018, 0.04, 8, x, B + 0.14, z, C.terracotta); }
-  p.add(new THREE.CylinderGeometry(0.028, 0.014, 0.15, 8).rotateZ(Math.PI / 2), -0.38, B + 0.03, -0.22, C.terracotta, 0.4);
-  // vigne : le cep tordu qui grimpe à la colonne de gauche et file sur l'architrave, feuilles et grappes
-  for (let k = 0; k < 4; k++) p.add(new THREE.CylinderGeometry(0.008, 0.01, 0.12, 4), -0.3 + (k % 2) * 0.012, B + 0.03 + k * 0.1, 0.02, 0x6a4a30, 0, false, (k % 2 ? 0.3 : -0.3));
-  for (let k = 0; k < 9; k++) p.sphere(0.03 - (k % 3) * 0.004, -0.3 + k * 0.045 - (k > 5 ? 0.1 : 0), B + 0.47 + (k % 2) * 0.02 - (k < 3 ? 0.16 - k * 0.05 : 0), 0.04 - (k % 2) * 0.05, k % 2 ? 0x6f9a4a : 0x5a8a3e, 0, 0.7);
-  for (const [x, y] of [[-0.24, 0.42], [-0.08, 0.43], [0.06, 0.44]]) for (let k = 0; k < 4; k++) p.add(new THREE.OctahedronGeometry(0.01, 0), x + (k % 2) * 0.01, B + y - k * 0.011, 0.065, 0x5a2a5a);
-  // la porteuse d'eau, une hydrie sur l'épaule ; un massif de lauriers dans le coin
-  figure(p, 0.3, 0.12, 0xf2ead8, -2.2, false, 0x2a2420);
-  hydria(0.33, B + 0.17, 0.1, 0xb8704e);
-  for (const [x, z, r] of [[0.38, -0.36, 0.05], [0.33, -0.4, 0.04]]) p.sphere(r, x, B + r * 0.8, z, 0x6f8a5a, 0, 0.9);
-}
-
-/**
- * Puits couvert du Moyen Âge : margelle de moellons irréguliers, couronnée de pierres de taille ; bâti de chêne à deux poteaux
- * contreventés, toit d'ardoises à deux pans ; treuil et sa roue, corde, seau cerclé de fer qui pend ; auge de pierre
- * pleine, seaux, pavés tout autour, la puiseuse
- */
-function medievalWell(p: Parts) {
-  sink(0.012);
-  const B = 0.012, grey = 0xa8a296;
-  cobbles(p, -0.46, -0.46, 0.46, 0.46, 0x9d9890, 0, 750, 0.15, 0.11);
-  p.cyl(0.29, 0.3, B, 12, 0, 0, 0, 0x8a857c);
-  const R = 0.2, n = 9;
-  for (let row = 0; row < 4; row++)
-    for (let i = 0; i < n; i++) {
-      const a = ((i + (row % 2) * 0.5 + hash2(i, row, 751) * 0.2) / n) * Math.PI * 2, h = 0.04 + hash2(i, row, 752) * 0.012;
-      p.add(new THREE.BoxGeometry(0.11 + hash2(i, row, 754) * 0.03, h, 0.05), Math.cos(a) * R, B + 0.022 + row * 0.046, Math.sin(a) * R, dark(grey, 0.78 + hash2(i, row, 753) * 0.26), -a + Math.PI / 2);
-    }
-  p.add(new THREE.CylinderGeometry(R - 0.02, R - 0.01, 0.2, 10, 1, true).scale(-1, 1, 1).translate(0, 0.1, 0), 0, B, 0, dark(grey, 0.7));
-  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; p.box(0.13, 0.03, 0.07, Math.cos(a) * (R + 0.005), B + 0.2, Math.sin(a) * (R + 0.005), dark(C.stone, 0.92 + (i % 3) * 0.04), -a + Math.PI / 2); }
-  p.add(new THREE.CylinderGeometry(R - 0.035, R - 0.035, 0.05, 10, 1, true).scale(-1, 1, 1).translate(0, 0.025, 0), 0, B + 0.15, 0, 0x2a3a40);
-  waterPool(p, 0, B + 0.17, 0, R - 0.045, 10, false);
-  // bâti de chêne, contrefiches, toit d'ardoises
-  const oak = 0x6a5040;
-  for (const s of [-1, 1]) {
-    p.box(0.045, 0.52, 0.045, s * 0.25, B, 0, oak);
-    p.box(0.07, 0.04, 0.12, s * 0.25, B, 0, dark(grey, 0.85));
-    for (const e of [-1, 1]) p.add(new THREE.BoxGeometry(0.018, 0.16, 0.018), s * 0.25, B + 0.07, e * 0.06, oak, 0, false, 0, e * 0.6);
-    p.add(new THREE.BoxGeometry(0.018, 0.13, 0.018), s * 0.21, B + 0.48, 0, oak, 0, false, s * 0.7);
-  }
-  p.box(0.6, 0.04, 0.05, 0, B + 0.52, 0, oak);
-  roof(p, 0, B + 0.56, 0, { w: 0.56, d: 0.34, h: 0.2, color: C.slate, wall: oak, rows: true, len: 0.66, ov: 0.05 });
-  // treuil : rouleau, roue à rayons du côté droit, corde, seau cerclé
-  p.add(new THREE.CylinderGeometry(0.026, 0.026, 0.46, 8).rotateZ(Math.PI / 2), 0, B + 0.4, 0, C.darkwood);
-  for (let k = 0; k < 3; k++) p.add(new THREE.TorusGeometry(0.028, 0.005, 3, 6).rotateY(Math.PI / 2), -0.05 + k * 0.014, B + 0.4, 0, 0xc8b08a);
-  p.add(new THREE.TorusGeometry(0.08, 0.008, 4, 12).rotateY(Math.PI / 2), 0.3, B + 0.4, 0, C.darkwood);
-  for (let k = 0; k < 4; k++) p.add(new THREE.BoxGeometry(0.008, 0.16, 0.008), 0.3, B + 0.4, 0, C.darkwood, 0, false, 0, (k * Math.PI) / 4);
-  p.box(0.004, 0.17, 0.004, 0.01, B + 0.24, 0.0, 0xc8b08a);
-  p.cyl(0.034, 0.028, 0.055, 8, 0.01, B + 0.19, 0, 0x8a6a48);
-  for (const y of [0.2, 0.235]) p.cyl(0.035, 0.035, 0.006, 8, 0.01, B + y, 0, 0x3c3c40);
-  p.add(new THREE.TorusGeometry(0.032, 0.003, 3, 8, Math.PI), 0.01, B + 0.245, 0, 0x3c3c40);
-  // auge de pierre pleine d'eau, seaux, pavés, la puiseuse
-  p.box(0.3, 0.08, 0.12, -0.24, B, 0.34, grey);
-  waterRect(p, -0.24, B + 0.084, 0.34, 0.25, 0.075, 0, false);
-  for (const [x, z] of [[0.3, 0.3], [0.36, 0.22]]) { p.cyl(0.028, 0.022, 0.05, 8, x, B, z, 0x8a6a48); p.cyl(0.029, 0.029, 0.005, 8, x, B + 0.03, z, 0x3c3c40); }
-  figure(p, 0.16, 0.3, 0x8a5a3a, Math.PI + 0.4, false, 0x4a3426);
-  for (const [x, z, c] of [[-0.4, -0.38, 0xd84a3e], [-0.36, -0.42, 0xf2d24a], [0.4, -0.4, 0x8a6abf]] as number[][]) { p.sphere(0.03, x, B + 0.02, z, 0x6f9e5a, 0, 0.7); p.sphere(0.012, x, B + 0.05, z, c); }
-}
-
-function well(p: Parts, age: number) {
-  // Préhistoire : margelle de pierre, seau et petit toit de chaume (puits de Quaternius, tuiles recolorées)
-  if (age === 0 && attach(['p_well'], 0, 0.6, 0, 0, Math.PI, unRed(C.thatch))) {
-    // sol piétiné et humide autour de la margelle (des taches de boue, pas un disque plein), eau sombre sous son rebord
-    for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3, d = 0.2 + (i % 3) * 0.04; p.add(new THREE.CircleGeometry(0.07 + (i % 2) * 0.03, 6).rotateX(-Math.PI / 2).scale(1.5, 1, 0.8), Math.cos(a) * d, 0.002 + i * 0.0004, Math.sin(a) * d, dark(C.dirt, 0.62 + (i % 3) * 0.08), a + Math.PI / 2); }
-    waterPool(p, 0, 0.17 + 0.012, 0.052, 0.155, 14);
-    // jarres à eau, auge creusée dans un tronc, touffes de roseaux, pierres plates pour ne pas patauger
-    pots(p, 0.3, 0.22, 3);
-    p.add(new THREE.CylinderGeometry(0.04, 0.04, 0.22, 7).rotateZ(Math.PI / 2), -0.3, 0.035, 0.26, C.wood);
-    waterRect(p, -0.3, 0.06 + 0.012, 0.26, 0.18, 0.05, 0, false);
-    for (const [x, z] of [[-0.36, -0.3], [0.34, -0.34], [-0.4, 0.0]]) for (let k = 0; k < 5; k++) p.add(new THREE.BoxGeometry(0.008, 0.1 + k * 0.012, 0.008).translate(0, 0.05, 0), x + Math.cos(k * 1.7) * 0.025, 0, z + Math.sin(k * 1.7) * 0.025, k % 2 ? 0x6f9e4e : 0x8aae5a, 0, false, Math.cos(k) * 0.2);
-    for (const [x, z] of [[0.05, 0.38], [0.14, 0.44], [-0.06, 0.43]]) p.sphere(0.03, x, 0.004, z, C.stone, 0, 0.35);
-    // la porteuse d'eau et son outre, une autre outre qui attend, la flaque boueuse, coupe-vent de branchages au fond
-    trampled(p, 0, 0.36, 0.16, 660, 0);
-    caveFolk(p, -0.15, 0.38, Math.PI - 0.3, 2);
-    p.add(new THREE.IcosahedronGeometry(0.026, 0).scale(1.3, 0.8, 1), -0.19, 0.09, 0.4, 0x9a7a52);
-    waterSkin(p, 0.23, 0.4, 0.4);
-    p.add(new THREE.CircleGeometry(0.06, 8).rotateX(-Math.PI / 2).scale(1.4, 1, 0.8), 0.16, 0.01, 0.3, 0x5a8aa0, 0.4);
-    branchFence(p, -0.24, -0.44, 0.22, -0.45, 661, 0.12);
-    const busy = [[0, 0, 0.36], [0.32, 0.24, 0.1], [-0.3, 0.26, 0.13], [-0.15, 0.38, 0.06], [0.23, 0.4, 0.05], [0, -0.45, 0.06]];
-    campGround(p, 632, busy, [0, 0.32]);
-    // fougères qui aiment l'eau, cailloux
-    workGround(p, 646, busy, { ferns: 3, pebbles: 4 });
-    return;
-  }
-  if (age === 1) { antiqueWell(p); return; }
-  if (age === 2) { medievalWell(p); return; }
-  if (age <= 2) {
-    p.cyl(0.22, 0.24, 0.2, 8, 0, 0, 0, C.stone);
-    waterPool(p, 0, 0.19 + 0.02, 0, 0.17, 8);
-    if (age === 0) { p.box(0.03, 0.4, 0.03, -0.2, 0, 0, C.wood); p.box(0.03, 0.4, 0.03, 0.2, 0, 0, C.wood); p.box(0.44, 0.03, 0.03, 0, 0.4, 0, C.wood); }
-    else {
-      p.box(0.04, 0.42, 0.04, -0.21, 0, 0, C.wood); p.box(0.04, 0.42, 0.04, 0.21, 0, 0, C.wood);
-      if (age === 1) p.gable(0.56, 0.18, 0.42, 0, 0.4, 0, C.terracotta);
-      else p.pyramid(0.56, 0.24, 0.5, 0, 0.4, 0, C.slate, 0);
-      p.box(0.07, 0.07, 0.07, 0, 0.22, 0.0, C.wood);
-    }
-  } else if (age === 3) {
-    // la place de la pompe : pavés, une femme qui pompe, des seaux, un banc, un réverbère
-    p.cyl(0.44, 0.45, 0.008, 14, 0, 0, 0, 0xb8b0a0);
-    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; p.box(0.08, 0.004, 0.05, Math.sin(a) * 0.38, 0.008, Math.cos(a) * 0.38, dark(0xb8b0a0, 0.86 + (i % 3) * 0.06), a); }
-    figure(p, -0.28, -0.08, 0x6a4a6a, Math.PI / 2, false, 0x4a3426);
-    for (const [x, z] of [[0.28, 0.32], [0.36, 0.26]]) p.cyl(0.03, 0.025, 0.05, 8, x, 0.008, z, C.metal);
-    p.box(0.2, 0.02, 0.06, -0.3, 0.05, 0.32, C.wood, 0.4); for (const d of [-0.07, 0.07]) p.box(0.015, 0.05, 0.05, -0.3 + d * Math.cos(0.4), 0.008, 0.32 - d * Math.sin(0.4), 0x3c4a44, 0.4);
-    lampPost(p, 0.34, -0.32, 0.32);
-    // la pompe de fonte sur son auge de pierre : socle mouluré, fût cannelé à bagues, chapiteau et son pommeau, balancier
-    // courbe et sa poignée, bec et son goulot, seau suspendu ; l'auge à margelle, l'eau, le trop-plein ; une rigole pavée
-    const iron = 0x2c3a34, gilt = 0xc8a24a, stone = 0xb8b2a4;
-    p.box(0.42, 0.1, 0.2, 0.0, 0, 0.1, stone);
-    for (const s of [-1, 1]) { p.box(0.44, 0.025, 0.022, 0, 0.1, 0.1 + s * 0.09, dark(stone, 0.92)); p.box(0.022, 0.025, 0.2, s * 0.21, 0.1, 0.1, dark(stone, 0.92)); }
-    for (const s of [-1, 1]) p.box(0.06, 0.03, 0.22, s * 0.16, 0, 0.1, dark(stone, 0.8));
-    waterRect(p, 0.0, 0.1 + 0.02, 0.1, 0.38, 0.16, 0);
-    p.box(0.1, 0.04, 0.1, -0.12, 0, -0.1, dark(stone, 0.85));
-    p.cyl(0.05, 0.06, 0.05, 8, -0.12, 0.04, -0.1, iron); p.cyl(0.045, 0.045, 0.012, 8, -0.12, 0.09, -0.1, gilt);
-    p.cyl(0.032, 0.04, 0.34, 8, -0.12, 0.1, -0.1, iron);
-    for (let k = 0; k < 8; k++) { const a = (k / 8) * 6.283; p.box(0.004, 0.3, 0.004, -0.12 + Math.cos(a) * 0.034, 0.12, -0.1 + Math.sin(a) * 0.034, dark(iron, 1.3)); }
-    for (const y of [0.22, 0.42]) p.cyl(0.04, 0.04, 0.012, 8, -0.12, y, -0.1, gilt);
-    p.cyl(0.05, 0.036, 0.04, 8, -0.12, 0.44, -0.1, iron); p.cyl(0.04, 0.05, 0.02, 8, -0.12, 0.48, -0.1, iron);
-    p.sphere(0.022, -0.12, 0.52, -0.1, gilt);
-    // le bec qui avance au-dessus de l'auge, et son goulot
-    p.add(new THREE.CylinderGeometry(0.014, 0.018, 0.16, 6).rotateX(Math.PI / 2 - 0.25), -0.12, 0.33, -0.02, iron);
-    p.cyl(0.012, 0.016, 0.03, 6, -0.12, 0.29, 0.06, iron);
-    p.cyl(0.004, 0.006, 0.17, 4, -0.12, 0.12, 0.065, 0xcfeff8);
-    // le balancier : levier courbe articulé sur le chapiteau, sa poignée
-    rod(p, [-0.12, 0.47, -0.1], [-0.02, 0.5, -0.16], 0.008, iron);
-    rod(p, [-0.02, 0.5, -0.16], [0.08, 0.44, -0.2], 0.007, iron);
-    p.add(new THREE.CylinderGeometry(0.01, 0.01, 0.05, 6).rotateX(Math.PI / 2), 0.085, 0.44, -0.2, 0x6a4a32);
-    rod(p, [-0.09, 0.47, -0.12], [-0.08, 0.38, -0.13], 0.005, iron);
-    // le seau accroché au crochet du bec
-    p.cyl(0.03, 0.024, 0.05, 8, -0.04, 0.1, 0.12, C.metal); p.add(new THREE.TorusGeometry(0.026, 0.002, 3, 8, Math.PI), -0.04, 0.15, 0.12, C.metal);
-  } else {
-    // fontaine de la place : dallage en couronnes, bassin octogonal à margelle, vasques étagées, jets en gerbe vers le
-    // centre, lumières sous l'eau la nuit, bancs tournés vers elle, bornes lumineuses, jardinières fleuries
-    const rim = 0xf2ece0, jet = 0xcdeef7;
-    p.cyl(0.47, 0.47, 0.012, 16, 0, 0, 0, 0xd8d2c4);
-    p.cyl(0.41, 0.41, 0.004, 16, 0, 0.012, 0, 0xc8c0b0);
-    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; p.box(0.004, 0.003, 0.06, Math.cos(a) * 0.44, 0.012, Math.sin(a) * 0.44, 0xb8b0a0, -a); }
-    p.cyl(0.32, 0.34, 0.1, 8, 0, 0.016, 0, 0xe8e2d4, false, Math.PI / 8);
-    // margelle en anneau (le bassin plein laissait l'eau dessous, invisible), eau dégradée qui ride, lumières sous l'eau
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; p.box(0.27, 0.022, 0.05, Math.cos(a) * 0.3, 0.112, Math.sin(a) * 0.3, rim, -a + Math.PI / 2); }
-    waterPool(p, 0, 0.122, 0, 0.29, 8, true, Math.PI / 8);
-    for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 8) * Math.PI * 2; p.box(0.024, 0.004, 0.024, Math.cos(a) * 0.24, 0.12, Math.sin(a) * 0.24, 0xbfe8ff, 0, true); }
-    // vasques et jet central
-    p.cyl(0.05, 0.07, 0.16, 8, 0, 0.1, 0, rim);
-    p.cyl(0.16, 0.06, 0.045, 12, 0, 0.255, 0, rim);
-    waterPool(p, 0, 0.292 + 0.008, 0, 0.14, 12);
-    p.cyl(0.03, 0.04, 0.12, 8, 0, 0.3, 0, rim);
-    p.cyl(0.085, 0.035, 0.03, 10, 0, 0.415, 0, rim);
-    waterPool(p, 0, 0.44 + 0.006, 0, 0.07, 10);
-    p.water(fallWater(new THREE.CylinderGeometry(0.01, 0.018, 0.16, 6).translate(0, 0.08, 0), 0, 0.16), 0, 0.44, 0, jet);
-    p.water(fallWater(new THREE.IcosahedronGeometry(0.028, 1), 0.03, -0.03), 0, 0.61, 0, 0xe4f6ff);
-    // les vasques débordent : rideaux d'eau d'une vasque à l'autre, l'écume tourne à leur pied ; gerbes de la margelle vers le centre
-    p.water(curtainWater(0.085, 0.095, 0.145, 10), 0, 0.3, 0, jet);
-    p.water(splashRing(0.095, 0.02, 12), 0, 0.303, 0, waterTint(WATER, 0.045));
-    p.water(curtainWater(0.16, 0.172, 0.178, 12), 0, 0.122, 0, jet);
-    p.water(splashRing(0.172, 0.035, 16), 0, 0.125, 0, waterTint(WATER, 0.118));
-    for (let i = 0; i < 8; i++) {
-      const a = ((i + 0.5) / 8) * Math.PI * 2;
-      p.water(fallWater(new THREE.CylinderGeometry(0.005, 0.009, 0.17, 4).translate(0, 0.085, 0), 0, 0.17).rotateZ(0.62).rotateY(-a), Math.cos(a) * 0.29, 0.11, Math.sin(a) * 0.29, jet);
-    }
-    // bancs, bornes lumineuses, jardinières
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2 + Math.PI / 4, x = Math.cos(a) * 0.405, z = Math.sin(a) * 0.405;
-      p.box(0.14, 0.018, 0.045, x, 0.04, z, C.wood, -a + Math.PI / 2);
-      for (const d of [-0.05, 0.05]) p.box(0.016, 0.03, 0.04, x - Math.sin(a) * d, 0.012, z + Math.cos(a) * d, 0x5d6878, -a + Math.PI / 2);
-    }
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2, x = Math.cos(a) * 0.43, z = Math.sin(a) * 0.43;
-      if (i % 2) { p.cyl(0.012, 0.014, 0.08, 6, x, 0.012, z, 0x5d6878); p.cyl(0.016, 0.016, 0.016, 6, x, 0.09, z, 0xffe2a0, true); }
-      else { p.box(0.08, 0.05, 0.08, x, 0.012, z, 0x8a8a8a); for (let k = 0; k < 4; k++) p.sphere(0.018, x + (k % 2 ? 0.018 : -0.018), 0.075, z + (k < 2 ? 0.018 : -0.018), [C.pink, C.butter, 0xd84a3e, C.lav][k], 0, 0.8); }
-    }
-  }
 }
 
 /**
@@ -8551,47 +8330,6 @@ function futureHouse(p: Parts, o: ModelOpts) {
 }
 
 /**
- * Capteur de brume : mât blanc haubané et ses deux filets tendus sur leurs cadres, qui boivent le brouillard ; gouttière qui
- * mène l'eau au bassin cerclé de lumière ; fontaine à boire, bancs courbes, bacs plantés, borne d'information holographique
- * et deux habitants qui viennent boire ; dalles autour
- */
-function futureWell(p: Parts) {
-  p.cyl(0.44, 0.45, 0.012, 16, 0, 0, 0, 0xd8dde2);
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; p.box(0.004, 0.002, 0.1, Math.cos(a) * 0.38, 0.012, Math.sin(a) * 0.38, 0xb8c0c8, -a); }
-  p.cyl(0.24, 0.26, 0.06, 14, 0, 0.012, 0, F.pearl);
-  waterPool(p, 0, 0.062 + 0.012, 0, 0.2, 14);
-  neonRing(p, 0.245, 0.074, 0, 0, F.neon, 0.006);
-  p.cyl(0.018, 0.026, 0.72, 8, 0, 0.06, 0, F.white);
-  for (const y of [0.3, 0.5]) p.cyl(0.03, 0.03, 0.012, 8, 0, y, 0, F.steel);
-  for (const s of [-1, 1]) {
-    // le cadre du filet, la toile (deux pans, l'un plus clair), la gouttière qui recueille les gouttes
-    p.box(0.004, 0.34, 0.2, s * 0.06, 0.3, 0, 0xd8e4ea, 0, false, s * 0.08);
-    for (const y of [0.3, 0.64]) p.box(0.012, 0.012, 0.21, s * (0.06 + (y - 0.47) * 0.08), y, 0, F.steel);
-    for (const z of [-0.105, 0.105]) p.add(new THREE.BoxGeometry(0.01, 0.35, 0.01), s * 0.06, 0.3 + 0.175, z, F.steel, 0, false, s * 0.08);
-    for (let k = 1; k < 4; k++) p.add(new THREE.BoxGeometry(0.005, 0.34, 0.003), s * 0.061, 0.47, -0.105 + k * 0.0525, 0xb8c8d0, 0, false, s * 0.08);
-    p.box(0.024, 0.012, 0.22, s * 0.075, 0.286, 0, F.white);
-    rod(p, [s * 0.075, 0.29, 0.11], [s * 0.16, 0.08, 0.16], 0.005, F.white);
-    // les haubans du mât, ancrés dans la margelle
-    rod(p, [0, 0.74, 0], [s * 0.22, 0.072, s * 0.1], 0.0015, 0x8a929c);
-  }
-  p.cyl(0.04, 0.03, 0.04, 8, 0, 0.77, 0, F.white); p.sphere(0.02, 0, 0.82, 0, F.neon);
-  // la fontaine à boire, son filet d'eau
-  p.box(0.05, 0.08, 0.05, 0.3, 0.012, 0.18, F.white); p.box(0.06, 0.012, 0.06, 0.3, 0.092, 0.18, F.pearl);
-  p.cyl(0.004, 0.004, 0.03, 4, 0.3, 0.1, 0.165, 0xcfeff8); p.box(0.04, 0.004, 0.004, 0.3, 0.06, 0.205, F.neon, 0, 'neon');
-  // bancs courbes, bacs plantés, borne holographique
-  for (const a of [2.3, 3.9]) {
-    p.add(new THREE.CylinderGeometry(0.34, 0.34, 0.02, 10, 1, false, a, 0.6), 0, 0.05, 0, F.white);
-    p.add(new THREE.CylinderGeometry(0.34, 0.34, 0.006, 10, 1, false, a, 0.6), 0, 0.044, 0, F.neon, 0, 'neon');
-    for (const d of [0.08, 0.52]) p.box(0.02, 0.04, 0.03, Math.sin(a + d) * 0.34, 0.012, Math.cos(a + d) * 0.34, F.pearl, a + d);
-  }
-  for (const [x, z] of [[-0.32, -0.28], [0.34, -0.26]]) { p.cyl(0.06, 0.05, 0.06, 8, x, 0.012, z, F.white); p.sphere(0.05, x, 0.1, z, F.leaf, 0, 0.9); p.sphere(0.03, x + 0.03, 0.14, z, F.leaf2, 0, 0.9); }
-  p.cyl(0.014, 0.02, 0.12, 6, -0.3, 0.012, 0.22, F.white);
-  p.box(0.08, 0.06, 0.004, -0.3, 0.15, 0.22, F.neon, 0.6, 'neon'); p.box(0.06, 0.008, 0.005, -0.3, 0.19, 0.22, F.white, 0.6, 'neon');
-  figure(p, 0.22, 0.24, 0xe8e8f0, 2.2, false, 0x2a2420);
-  figure(p, -0.1, 0.36, 0x3a6ab8, 3.4, false, 0x8a5a3a);
-}
-
-/**
  * Château d'eau futuriste (1 case, entrée vers +z) : globe à demi plein d'une eau claire qui luit la nuit sous sa calotte de
  * verre, ceint de méridiens blancs et d'un anneau lumineux, porté par trois jambes blanches en vrille autour d'une gaine
  * vitrée que parcourent deux filets de lumière ; couronne de pétales solaires, mât et feu ; au pied, le pavillon de
@@ -9311,7 +9049,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     // façon maquette, lots 6c et 7 : fusion, arcologie, eau
     case 'fusion': fusion(p); return true;
     case 'arcology': arcology(p, o.v); return true;
-    case 'well': futureWell(p); return true;
+    case 'well': wellModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'watertower': futureWatertower(p); return true;
     // défense
     case 'watchtower': defTower(p, 5, DEF_KIT); return true;
@@ -10291,7 +10029,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     // façon maquette, lots 6c et 7 : fusion, arcologie, eau
     case 'fusion': fusion(p); break;
     case 'arcology': arcology(p, o.v); break;
-    case 'well': well(p, age); break;
+    case 'well': wellModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'watertower': watertower(p, Math.max(3, age)); break;
     // défense
     case 'watchtower': defTower(p, age, DEF_KIT); break;
