@@ -401,7 +401,9 @@ describe('les gestes des premiers âges', () => {
       const o = { v: 0, L: false, R: false, F: false };
       const full = getModel('arena', age, o), bare = getModel('arena', age, { ...o, bare: true });
       expect(bare).not.toBe(full);
-      expect(bare.body.getAttribute('position').count).toBeLessThan(full.body.getAttribute('position').count);
+      // les chevaliers galopent : ils sont avec la foule animée, pas dans le corps du modèle
+      const n = (m: typeof full) => m.body.getAttribute('position').count + (m.crowd?.getAttribute('position').count ?? 0);
+      expect(n(bare)).toBeLessThan(n(full));
       expect(getModel('arena', age, o)).toBe(full);
     }
   });

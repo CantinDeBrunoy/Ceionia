@@ -10198,7 +10198,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'basket': basketModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'alpine': alpineModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'theater': playhouseModel(p, 5, MAQUETTE_KIT, o.v); return true;
-    case 'arena': sink(0.012); arena(p, 5, ARENA_KIT, !!o.bare); return true;
+    case 'arena': arena(p, 5, MAQUETTE_KIT, !!o.bare, o.v); return true;
     // façon maquette, lot 4 : services
     case 'police': onParcel(p, size, (K) => policeModel(p, 5, K, o.v)); return true;
     case 'fire': onParcel(p, size, (K) => fireModel(p, 5, K, o.v)); return true;
@@ -11170,7 +11170,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'barber': barberModel(p, Math.max(1, age), MAQUETTE_KIT, o.v); break;
     case 'alpine': alpineModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); break;
     case 'theater': if (age >= 2) playhouseModel(p, age, MAQUETTE_KIT, o.v); else theater(p); break;
-    case 'arena': sink(0.012); arena(p, Math.max(1, age), ARENA_KIT, !!o.bare); break;
+    case 'arena': if (age >= 2) arena(p, age, MAQUETTE_KIT, !!o.bare, o.v); else { sink(0.012); arena(p, 1, ARENA_KIT, !!o.bare); } break;
     case 'tennis': tennisModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); break;
     case 'basket': basketModel(p, Math.max(4, age), MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 4 : services
