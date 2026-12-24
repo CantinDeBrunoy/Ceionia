@@ -914,45 +914,6 @@ function farm3(F: Fr, o: ModelOpts) {
 
 // ---------- Le point d'eau ----------
 
-function well0(F: Fr, o: ModelOpts) {
-  const v = o.v, seed = 3200 + v;
-  sand(F, seed, 3, 0.4);
-  // la source : un creux d'eau claire entre les pierres de basalte moussues, les fougères
-  F.add(new THREE.CircleGeometry(0.17, 9).rotateX(-Math.PI / 2).scale(1.3, 1, 1), 0, 0.006, -0.06, 0x4a6a6a);
-  F.add(new THREE.CircleGeometry(0.15, 9).rotateX(-Math.PI / 2).scale(1.3, 1, 1), 0, 0.01, -0.06, WATER);
-  for (let i = 0; i < 13; i++) { const a = (i / 13) * Math.PI * 2, r = 0.17 + hash2(i, 1, seed) * 0.03; F.add(new THREE.DodecahedronGeometry(0.03 + hash2(i, 2, seed) * 0.02, 0).scale(1, 0.6, 1), Math.cos(a) * r * 1.3, 0.01, Math.sin(a) * r - 0.06, i % 3 ? P0.basalt : 0x4f6a3e, i); }
-  for (const [x, z] of [[-0.3, -0.24], [0.3, -0.28], [-0.12, -0.3]]) for (let k = 0; k < 4; k++) F.add(new THREE.ConeGeometry(0.012, 0.1, 3).translate(0, 0.05, 0).rotateZ(0.5), x, 0, z, 0x4f8a3e, k * 1.6);
-  // au fond, l'eau qui sourd entre deux blocs, guidée par une demi-tige de bambou ; les pierres plates pour s'approcher
-  for (const s of [-1, 1]) F.add(new THREE.DodecahedronGeometry(0.06, 0).scale(1, 1.2, 0.8), s * 0.06, 0.04, -0.27, P0.basalt, s);
-  F.add(new THREE.CylinderGeometry(0.01, 0.01, 0.12, 5).rotateX(Math.PI / 2 - 0.35), 0, 0.09, -0.21, P0.bamboo);
-  F.box(0.01, 0.06, 0.01, 0, 0.02, -0.16, WATER);
-  for (let k = 0; k < 3; k++) F.add(new THREE.CylinderGeometry(0.04, 0.045, 0.014, 6), -0.06 + k * 0.03, 0.004, 0.14 + k * 0.08, P0.basaltL, k);
-  // la natte de palmes tressées où l'on pose calebasses et noix
-  F.box(0.14, 0.004, 0.1, -0.22, 0, 0.3, P1.mat, 0.3);
-  cocos(F, -0.24, 0.3, 4);
-  // les calebasses et les bambous à eau, la femme qui puise à genoux, l'enfant qui attend
-  for (let k = 0; k < 3; k++) gourd(F, 0.18 + k * 0.05, 0.16 + (k % 2) * 0.03);
-  for (let k = 0; k < 3; k++) F.add(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 5).translate(0, 0.1, 0), -0.28 + k * 0.025, 0, 0.18, P0.bamboo, 0, false, 0.2 + k * 0.05);
-  F.fig(0.0, 0.14, cloth(0, v), Math.PI, true);
-  F.fig(0.14, 0.3, cloth(0, v + 2), Math.PI * 0.8, false);
-  F.palm(-0.38, 0.32, 0.55);
-  if (v % 2) F.palm(0.42, -0.4, 0.5); else banana(F, 0.4, -0.38, 0.18);
-  bush(F, 0.38, 0.38, 0.7, 0xf4f0e8);
-  // le cochon qui vient boire, les poules, le chien couché, les nattes roulées à l'ombre
-  pig(F, 0.38, 0.1, 2.8);
-  hen(F, -0.04, 0.42, 0.6); hen(F, 0.04, 0.44, -1.4, 0xe8dcc0);
-  dog(F, 0.3, -0.12, 2.2, 0xc8a070, true);
-  rolledMats(F, -0.38, 0.08, Math.PI / 2, 3);
-  // le bambou qui amène l'eau d'en haut, posé sur des fourches de plus en plus hautes vers la colline, et le poteau gardien
-  const pts: V3[] = [[0, 0.12, -0.24], [0.12, 0.2, -0.34], [0.24, 0.28, -0.42], [0.36, 0.36, -0.46]];
-  for (let i = 1; i < pts.length; i++) {
-    const [x, y, z] = pts[i];
-    for (const s of [-1, 1]) strut(F, [x, 0, z], [x + s * 0.02, y, z], 0.007, P0.postD);
-  }
-  for (let i = 0; i + 1 < pts.length; i++) strut(F, pts[i], pts[i + 1], 0.011, P0.bamboo, 5);
-  carvedPost(F, -0.3, -0.3, 0.42, 0.018);
-}
-
 function well1(F: Fr, o: ModelOpts) {
   const v = o.v, seed = 3300 + v;
   sand(F, seed, 3, 0.4);
@@ -1045,7 +1006,7 @@ export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: numbe
     case 'temple': if (age < 1) return false; [temple1, temple2, temple3, temple4, temple5][age - 1](F, o); return true;
     case 'workshop': [workshop0, workshop1, workshop2, workshop3, workshop4, workshop5][age](F, o); return true;
     case 'farm': if (age > 3) return false; [farm0, farm1, farm2, farm3][age](F, o); return true;
-    case 'well': if (age > 2) return false; [well0, well1, well2][age](F, o); return true;
+    case 'well': if (age < 1 || age > 2) return false; [well1, well2][age - 1](F, o); return true;
   }
   void size;
   return false;

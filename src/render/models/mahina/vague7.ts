@@ -1050,55 +1050,6 @@ function arcology5(F: Fr, v: number) {
 
 // ---------- L'institut de recherche (2 × 2) ----------
 
-/** Le grand anneau dressé du compas d'étoiles, les laboratoires en coques, le bassin à vagues et sa pirogue d'essai */
-function research5(F: Fr, v: number) {
-  const seed = 8200 + v, cz = -0.32, cy = 0.74;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, P5.shellD);
-  paepae(F, 0, cz, 0.7, 0.4, 0.08, seed, P0.basaltL, false);
-  // l'anneau : deux cercles de nacre croisés, le néon, la sphère de verre perle au centre, les étoiles
-  F.add(new THREE.TorusGeometry(0.58, 0.03, 4, 28), 0, cy, cz, P5.shell);
-  F.add(new THREE.TorusGeometry(0.54, 0.008, 3, 28), 0, cy, cz, P5.neon, 0, 'neon');
-  F.add(new THREE.TorusGeometry(0.46, 0.022, 4, 24), 0, cy, cz, P5.shellD, PI / 2);
-  F.add(new THREE.TorusGeometry(0.4, 0.018, 4, 22).rotateX(PI / 2), 0, cy, cz, P5.weave);
-  F.sphere(0.1, 0, cy - 0.05, cz, P5.pearlGlass, 1, true);
-  for (let k = 0; k < 10; k++) { const a = (k / 10) * PI * 2; F.add(new THREE.OctahedronGeometry(0.018), Math.cos(a) * 0.58, cy + Math.sin(a) * 0.58, cz + 0.03, P5.neon2, 0, 'neon'); }
-  for (const s of [-1, 1]) { pole(F, [s * 0.3, 0.08, cz], [s * 0.42, cy - 0.38, cz], 0.026, P0.basalt); F.box(0.14, 0.06, 0.14, s * 0.3, 0.08, cz, P0.basaltL); }
-  // les deux laboratoires : longues coques nacrées sur pilotis, leurs passerelles
-  for (const s of [-1, 1]) {
-    const x = s * 0.66, z = -0.4;
-    stilts(F, x, z, 0.16, 0.16, 0.12, P5.shellD, 0.01);
-    F.box(0.3, 0.02, 0.58, x, 0.12, z, P5.shellD);
-    nacreShell(F, x, 0.14, z, 0.26, 0.13, 0.22, P5.shell, { ry: PI / 2 });
-    F.box(0.006, 0.08, 0.1, x - s * 0.15, 0.17, z + 0.1, P5.pearlGlass, 0, true);
-    F.box(0.2, 0.012, 0.08, s * 0.44, 0.12, z + 0.12, P5.shell);
-  }
-  // le bassin à vagues : la cuve de verre perle, l'eau, la pirogue d'essai, les batteurs de houle, le portique et sa nacelle
-  const bx = 0.3, bw = 0.5, bzz = 0.42;
-  F.box(bw + 0.06, 0.08, 0.5, bx, 0, bzz, P5.shell);
-  F.box(bw, 0.004, 0.44, bx, 0.078, bzz, WATER);
-  for (let k = 0; k < 4; k++) F.box(bw - 0.04, 0.008, 0.012, bx, 0.08, bzz - 0.16 + k * 0.1, 0x7aa8b8);
-  vaa(F.sub(0, 0.08, 0), bx, bzz + 0.02, 0.4, 0.22, P5.shellD);
-  for (let k = 0; k < 4; k++) F.box(0.1, 0.06, 0.012, bx - 0.18 + k * 0.12, 0.08, bzz - 0.24, P5.shellD);
-  for (const s of [-1, 1]) F.box(0.02, 0.4, 0.02, bx + s * 0.3, 0.0, bzz, P5.shellD);
-  F.box(0.62, 0.03, 0.03, bx, 0.4, bzz, P5.shell);
-  F.cyl(0.003, 0.003, 0.12, 3, bx + 0.12, 0.28, bzz, P2.lashBlack);
-  F.sphere(0.04, bx + 0.12, 0.25, bzz, P5.pearlGlass, 1, true);
-  F.add(new THREE.TorusGeometry(0.04, 0.005, 3, 10).rotateX(PI / 2), bx + 0.12, 0.25, bzz, P5.neon, 0, 'neon');
-  // la serre des graines et des plants du pays, sous ses arceaux
-  const gx = -0.5, gz = 0.46;
-  for (let k = 0; k < 4; k++) F.add(new THREE.TorusGeometry(0.14, 0.008, 3, 10, PI), gx - 0.15 + k * 0.1, 0, gz, P5.shellD, PI / 2);
-  F.add(new THREE.CylinderGeometry(0.14, 0.14, 0.32, 10, 1, true, 0, PI).rotateZ(PI / 2).rotateX(-PI / 2).rotateY(PI / 2), gx, 0.0, gz, P5.pearlGlass, PI / 2, true);
-  for (let k = 0; k < 6; k++) F.sphere(0.03, gx - 0.12 + (k % 3) * 0.12, 0.02, gz - 0.05 + Math.floor(k / 3) * 0.1, k % 2 ? TARO : 0x6fae4e, 0.8);
-  // les chercheurs, la voile solaire, les lanternes, le drone, les bancs
-  for (const [x, z, k, r] of [[0.06, 0.1, 0, 0.4], [-0.08, 0.14, 1, -0.6], [0.62, 0.42, 2, -PI / 2], [-0.22, 0.4, 3, 1.4], [0.4, 0.06, 4, 2.4]] as number[][]) F.fig(x, z, cloth(5, k), r);
-  solarSail(F, 0.84, 0.0, 0.84, 0.6, -0.6);
-  for (const x of [-0.9, 0.9]) shellLamp(F, x, 0.1, 0.3);
-  seat(F, -0.1, 0.76, 0, P5.shellD, 0.2);
-  F.box(0.05, 0.01, 0.05, -0.5, 0.86, 0.1, P5.shellD);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) F.cyl(0.012, 0.012, 0.003, 8, -0.5 + s * 0.03, 0.87, 0.1 + t * 0.03, P5.neon, 'neon');
-  coralGarden(F, -0.84, -0.86, 0.08, seed, 6);
-}
-
 // ---------- La ferme marine (3 × 3) ----------
 
 /** La ferme perlière et ses algues : le lagon et ses lignes de nacre, la maison de greffe sur pilotis, la grande voile-éolienne */
@@ -1191,7 +1142,6 @@ function offshore5(F: Fr, v: number) {
 
 const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) => void>>>> = {
   arcology: { 5: (F, o) => arcology5(F, o.v % 3) },
-  research: { 5: (F, o) => research5(F, o.v % 3) },
   offshore: { 5: (F, o) => offshore5(F, o.v % 3) },
   terminal: { 3: (F, o) => terminal3(F, o.v % 3) },
   station: { 3: (F, o) => station3(F, o.v % 3), 4: (F, o) => station4(F, o.v % 3), 5: (F, o) => station5(F, o.v % 3) },
@@ -1203,7 +1153,7 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
 };
 
 /** La taille pour laquelle chaque sorte est dessinée (une ancienne restée plus petite garde le modèle commun recoloré) */
-const SIZE: Partial<Record<KindId, number>> = { arcology: 3, research: 2, offshore: 3, terminal: 3, station: 2, maglev: 2, watchtower: 1, barracks: 2, wall: 1, gate: 1 };
+const SIZE: Partial<Record<KindId, number>> = { arcology: 3, offshore: 3, terminal: 3, station: 2, maglev: 2, watchtower: 1, barracks: 2, wall: 1, gate: 1 };
 
 /** Dessine la paire si elle est de cette vague */
 export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: number): boolean {

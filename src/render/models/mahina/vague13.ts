@@ -5,7 +5,7 @@ import { hash2 } from '../../../core/rng';
 import { TEAM_FLAG } from '../../teamPaint';
 import { WALL_E, WALL_N } from '../../hellBase';
 import { WALK, type NodeKind } from '../../ramparts';
-import { Fr, K, LEAF, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, dark, hullRoof, ironRoof, nacreShell, shell, solarSail, stadium, stilts, tapa, taroPatch, torch, vaa } from './kit';
+import { Fr, K, LEAF, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, dark, hullRoof, ironRoof, nacreShell, shell, solarSail, stadium, stilts, tapa, torch, vaa } from './kit';
 import { bench, bike, car, canoeOnTrestles, clothesLine, coralGarden, dog, flowerBed, gourds, hen, kavaBowl, kid, pig, rolledMats, shellLamp, stonePath, surfboards } from './vie';
 import { PA, doubleCanoe, palisade, pataka, terrace, whare } from './pa';
 import { spar } from '../civShips';
@@ -1049,73 +1049,6 @@ function alpine5(F: Fr, v: number) {
 
 // ---------- Le château d'eau (watertower) ----------
 
-/** Moderne : la coupe de béton blanc sur son fût dans ses côtes de bois dressées, la ceinture de tapa, le petit toit en coque, la pompe au toit papillon, la fontaine où l'on remplit les bidons */
-function watertower4(F: Fr, v: number) {
-  const seed = 14800 + v, X = 0, Z = -0.08;
-  F.box(0.96, 0.012, 0.96, 0, 0, 0, GRASS);
-  F.box(0.5, 0.006, 0.5, X, 0.012, Z, CONC);
-  // le fût et ses côtes dressées, la coupe, sa ceinture de tapa, le toit en coque, l'antenne
-  F.cyl(0.06, 0.08, 0.6, 8, X, 0.012, Z, P4.concrete);
-  staves(F, X, Z, 0.14, 0.58, 0, PI * 2 * (7 / 8), 8, P4.glulam, false);
-  shell(F, X, 0.56, Z, 0, [[0.06, 0], [0.22, 0.14], [0.25, 0.28], [0.24, 0.34]], P4.concrete, { segs: 6, cap: 'top' });
-  tapaRing(F, X, 0.79, Z, 0.25, 22, 0.02);
-  F.cyl(0.25, 0.25, 0.02, 12, X, 0.71, Z, P1.nightBlue);
-  hullRoof(F, X, 0.9, Z, 0.0, 0.2, 0.1, P4.glulam, P4.glulamD);
-  F.cyl(0.003, 0.003, 0.16, 3, X + 0.06, 0.98, Z, P4.steel); F.sphere(0.008, X + 0.06, 1.14, Z, 0xff6a5a, 1);
-  for (let k = 0; k < 9; k++) F.box(0.04, 0.004, 0.004, X, 0.08 + k * 0.06, Z + 0.09, P4.steel);
-  // la petite maison de la pompe, son toit papillon, ses panneaux, le tuyau
-  F.box(0.22, 0.16, 0.18, -0.3, 0.012, -0.32, P4.concrete);
-  tapa(F, -0.3, 0.13, -0.228, 0.2, 0.024);
-  butterfly(F, -0.3, 0.18, -0.32, 0.28, 0.24, 0.04);
-  solarAt(F, 0.3, 0.012, -0.36, 2, 0.12, 0.08);
-  pole(F, [-0.19, 0.06, -0.32], [X - 0.06, 0.06, Z], 0.01, P4.steel);
-  // la fontaine du village : la borne, le bac, ceux qui remplissent leurs bidons, le vélo
-  F.box(0.06, 0.16, 0.06, 0.24, 0.012, 0.22, P4.concrete); F.box(0.02, 0.02, 0.04, 0.24, 0.13, 0.26, P4.steel);
-  F.box(0.2, 0.04, 0.1, 0.24, 0.012, 0.32, P4.concreteD); F.box(0.18, 0.004, 0.08, 0.24, 0.052, 0.32, WATER);
-  for (const [x, c] of [[0.16, 0xe0b04a], [0.32, P1.nightBlue], [0.38, 0xe0b04a]] as number[][]) F.box(0.04, 0.06, 0.03, x, 0.012, 0.42, c);
-  F.fig(0.12, 0.3, cloth(4, 1), PI / 2); F.fig(0.36, 0.22, cloth(4, 2), -2.4); kid(F, 0.0, 0.36, cloth(4, 3), 0.6, 'cheer');
-  bike(F, -0.3, 0.3, P3.paintBlue, 0.4);
-  // le jardin de taros au pied, les cordylines, le cocotier, le lampadaire
-  taroPatch(F, -0.3, 0.12, 0.22, 0.16, seed);
-  cordylines(F, 0.0, 0.44, 0.4, seed);
-  palm(F, 0.4, -0.38, 0.58); modernLamp(F, -0.42, 0.42, 0.3);
-}
-
-/** Futuriste : le réservoir suspendu, la lentille de nacre tenue par trois côtes courbes au-dessus d'un bassin cerclé de néon, les gouttes qui luisent, le jardin d'algues */
-function watertower5(F: Fr, v: number) {
-  const seed = 14900 + v, X = 0, Z = -0.06;
-  F.box(0.96, 0.012, 0.96, 0, 0, 0, P5.shellD);
-  F.cyl(0.32, 0.34, 0.04, 14, X, 0.012, Z, P5.shell); F.cyl(0.29, 0.29, 0.006, 14, X, 0.05, Z, WATER); starRing(F, X, 0.056, Z, 0.29, 0.005);
-  // les trois côtes courbes qui montent du bassin et tiennent la lentille
-  for (let k = 0; k < 3; k++) {
-    const a = (k / 3) * PI * 2 + PI / 6, p = (r: number, y: number): V3 => [X + Math.sin(a) * r, y, Z + Math.cos(a) * r];
-    pole(F, p(0.3, 0.05), p(0.33, 0.35), 0.018, P5.shell); pole(F, p(0.33, 0.35), p(0.28, 0.62), 0.016, P5.shell); pole(F, p(0.28, 0.62), p(0.18, 0.78), 0.014, P5.weave);
-    F.box(0.006, 0.3, 0.014, X + Math.sin(a) * 0.335, 0.2, Z + Math.cos(a) * 0.335, P5.neon, a, 'neon');
-  }
-  nacreShell(F, X, 0.72, Z, 0, 0.26, 0.24, P5.shell);
-  F.cyl(0.004, 0.004, 0.14, 3, X, 0.96, Z, P5.shellD); F.sphere(0.016, X, 1.1, Z, P5.neon2, 1, 'neon');
-  // la colonne d'eau qui descend, les gouttes de lumière
-  F.cyl(0.02, 0.02, 0.66, 6, X, 0.056, Z, P5.pearlGlass, true);
-  for (let k = 0; k < 5; k++) F.sphere(0.01, X + 0.04 * Math.sin(k * 2.3), 0.1 + k * 0.12, Z + 0.04 * Math.cos(k * 2.3), P5.neon2, 1, 'neon');
-  // les jardins d'algues en gradins, les gens, la borne, les lanternes, le cocotier
-  for (let r = 0; r < 2; r++) for (let k = 0; k < 5; k++) F.sphere(0.022, -0.36 + k * 0.08, 0.03 + r * 0.02, 0.36 + r * 0.06, k % 2 ? P5.algae : dark(P5.algae, 0.8), 0.7);
-  F.box(0.05, 0.14, 0.05, 0.3, 0.012, 0.3, P5.shell); F.box(0.04, 0.01, 0.01, 0.3, 0.12, 0.33, P5.neon, 0, 'neon');
-  F.fig(0.2, 0.36, cloth(5, 1), 2.4); kid(F, 0.36, 0.4, cloth(5, 3), -2.6, 'cheer'); F.fig(-0.2, 0.3, cloth(5, 2), 0.6);
-  for (const [x, z] of [[-0.44, -0.08], [0.4, -0.4]] as number[][]) shellLamp(F, x, z, 0.28);
-  coralGarden(F, -0.38, 0.12, 0.06, seed, 4);
-  // le pavillon de la pompe : petite lentille sur pilotis, sa conduite de lumière vers le bassin
-  stilts(F, -0.32, -0.36, 0.06, 0.08, 0.06, P5.shellD, 0.008, 2);
-  nacreShell(F, -0.32, 0.06, -0.36, 0.06, 0.1, 0.1, P5.weave, { neon: false });
-  F.box(0.05, 0.05, 0.006, -0.32, 0.08, -0.26, P5.pearlGlass, 0, true);
-  lath(F, [-0.24, 0.06, -0.3], [-0.16, 0.06, -0.22], 0.01, P5.pearlGlass);
-  // les gradins d'algues derrière le bassin, en arc, les enfants assis sur la margelle, le banc et sa voile
-  for (let k = 0; k < 7; k++) { const a = PI + (k - 3) * 0.32; F.sphere(0.024, X + Math.sin(a) * 0.4, 0.03 + (k % 2) * 0.015, Z + Math.cos(a) * 0.4, k % 2 ? P5.algae : dark(P5.algae, 0.8), 0.7); }
-  kid(F, 0.12, 0.24, cloth(5, 0), PI, 'idle'); kid(F, -0.1, 0.25, cloth(5, 4), PI * 0.9, 'cheer');
-  F.sub(0, 0.05, 0).fig(0.26, 0.14, cloth(5, 3), -2.4, true);
-  F.box(0.14, 0.012, 0.04, 0.0, 0.05, 0.42, P5.shell); F.fig(0.0, 0.44, cloth(5, 1), PI, true);
-  palm(F, 0.42, 0.06, 0.56);
-}
-
 // ---------- La sculpture du Moderne (statue) ----------
 
 /** Moderne : la grande sculpture de bois lamellé et de basalte, une proue de pirogue stylisée qui se relève comme une vague, sur son socle de béton à frise de tapa, le bassin, les bancs, les promeneurs */
@@ -1162,13 +1095,12 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
   embassy: { 4: (F, o) => embassy4(F, o.v % 3) },
   barracks: { 5: (F, o) => barracks5(F, o.v % 3) },
   alpine: { 4: (F, o) => alpine4(F, o.v % 3), 5: (F, o) => alpine5(F, o.v % 3) },
-  watertower: { 4: (F, o) => watertower4(F, o.v % 3), 5: (F, o) => watertower5(F, o.v % 3) },
   statue: { 4: (F, o) => statue4(F, o.v % 3) },
 };
 
 /** La taille pour laquelle chaque sorte est dessinée (une ancienne restée plus petite garde le modèle commun recoloré) */
 const SIZE: Partial<Record<KindId, number>> = {
-  carworks: 2, refinery: 3, concord: 2, mine: 2, harbor: 3, lighthouse: 2, wall: 1, gate: 1, embassy: 2, barracks: 2, alpine: 2, watertower: 1, statue: 1,
+  carworks: 2, refinery: 3, concord: 2, mine: 2, harbor: 3, lighthouse: 2, wall: 1, gate: 1, embassy: 2, barracks: 2, alpine: 2, statue: 1,
 };
 
 /** Dessine la paire si elle est de cette vague */

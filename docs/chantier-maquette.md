@@ -53,7 +53,7 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 - Mesurer les images par seconde sur une petite carte graphique, ou une carte ralentie.
 - Regarder en jeu les quais du chantier naval (les navires s'amarrent-ils au bon endroit ?) et la mine du Moyen Âge, sombre la nuit.
 - Pas mesurés : le comptoir et la tour de bureaux du futur.
-- **À mesurer machine au repos** : les lots 8c, 12b et 12c. Une première série du 24 déc. est faussée par trois sessions au travail. Le fort, l'infirmerie et la forge (Moderne) y tiennent leur rang : Haute 204 → 204, Réduite 262 → 282 en vue fixe. Triangles par image, qui ne dépendent pas de la machine : +1 à +3 % en Haute, -2 à -4 % en Réduite.
+- **À mesurer machine au repos** : les lots 8c, 12b, 12c et 12f. Une première série du 24 déc. est faussée par trois sessions au travail. Le fort, l'infirmerie et la forge (Moderne) y tiennent leur rang : Haute 204 → 204, Réduite 262 → 282 en vue fixe. Triangles par image, qui ne dépendent pas de la machine : +1 à +3 % en Haute, -2 à -4 % en Réduite.
 
 ## Ce qui reste
 
@@ -156,7 +156,7 @@ Le terrain est prêt (24 déc.) : un modèle refait est un fichier neuf de `src/
 | 12c (fini) | garnison | `frontForge` et `frontInfirmary` (3 à 5), `soldierClub` et `milHeliport` (4, 5), `garrison` et `milHospital` (5) | 12 |
 | 12d | place, marché, pouvoir et sacré | `temple` (1, 5), `gather` (4, 5), `forum` (1, 3), `concord` (3 à 5), `senate` (3), `manor` (5) | 11 |
 | 12e | ateliers et bêtes | `workshop` (0, 3 à 5), `stable` (3 à 5), `pen` (4, 5), `barber` (1, 2, 5) | 12 |
-| 12f | eau et services | `well` (0), `watertower` (3 à 5), `fire`, `police`, `school`, `baths`, `lab`, `research` (5) | 10 |
+| 12f (fini) | eau et services | `well` (0), `watertower` (3 à 5), `fire`, `police`, `school`, `baths`, `lab`, `research` (5) | 10 |
 | 12g | transports et loisirs du futur | `station`, `terminal`, `maglev`, `offshore`, `alpine`, `tavern`, `theater` (5) | 7 |
 | 12h | maisons, avec le lot 11 seulement : à mesurer d'abord | `house` (4), `garrisonHouse` (4, 5) | 3 |
 

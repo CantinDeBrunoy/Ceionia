@@ -717,46 +717,6 @@ function school4(F: Fr) {
   kid(F, 0.62, 0.16, cloth(4, 2), 0.4, 'run'); kid(F, 0.7, 0.2, cloth(4, 4), -2.2, 'cheer');
 }
 
-function school5(F: Fr) {
-  // le campus des cités-récifs : socle nacré, bassin, et le planétarium des navigateurs, longue coque nacrée que
-  // ceinturent les anneaux du compas d'étoiles en néon violet (une coque, jamais une coupole)
-  F.box(1.96, 0.03, 1.96, 0, 0, 0, P5.shellD);
-  F.box(0.6, 0.004, 1.9, 0.68, 0.03, 0, WATER);
-  for (let k = 0; k < 2; k++) {
-    shell(F, -0.3, 0.03 + k * 0.05, -0.35, 0.5, [[0.5 - k * 0.1, 0], [0.5 - k * 0.1, 0.05]], k ? P5.weave : P5.shell, { segs: 6, cap: 'top' });
-    shell(F, -0.3, 0.07 + k * 0.05, -0.35, 0.5, [[0.48 - k * 0.1, 0], [0.48 - k * 0.1, 0.014]], P5.algae, { segs: 6 });
-  }
-  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; F.add(new THREE.ConeGeometry(0.022, 0.04, 4), -0.3 + Math.cos(a) * 0.68 * (Math.abs(Math.cos(a)) > 0.3 ? 1 : 0.9), 0.084, -0.35 + Math.sin(a) * 0.44, 0x4f8a3e, a); }
-  nacreShell(F, -0.3, 0.13, -0.35, 0.44, 0.28, 0.32);
-  shell(F, -0.3, 0.45, -0.35, 0.44, [[0.19, 0], [0.1, 0.05], [0, 0.065]], P5.pearlGlass, { segs: 5, glow: true });
-  F.add(new THREE.TorusGeometry(0.5, 0.008, 3, 26).rotateX(Math.PI / 2).scale(1.35, 1, 1), -0.3, 0.3, -0.35, P5.neon, 0, 'neon');
-  F.add(new THREE.TorusGeometry(0.46, 0.006, 3, 24).rotateX(Math.PI / 2 + 0.3).scale(1.35, 1, 1), -0.3, 0.44, -0.35, P5.neon2, 0, 'neon');
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; F.sphere(0.016, -0.3 + Math.cos(a) * 0.64, 0.6 + (i % 2) * 0.08, -0.35 + Math.sin(a) * 0.4, P5.neon2, 1, 'neon'); }
-  // l'aile des salles : pas de tour comme les maisons, une longue coque tressée couchée sur pilotis au-dessus du bassin,
-  // sa passerelle, et la rangée de voiles solaires dressées sur son dos
-  stilts(F, 0.66, -0.36, 0.34, 0.12, 0.16, P5.shellD, 0.012);
-  nacreShell(F, 0.66, 0.16, -0.36, 0.34, 0.16, 0.2, P5.weave, { ry: Math.PI / 2 });
-  F.box(0.24, 0.016, 0.08, 0.36, 0.22, -0.36, P5.pearlGlass, 0, true);
-  for (let k = 0; k < 3; k++) solarSail(F, 0.66, 0.36, -0.7 + k * 0.32, 0.34, 0.6);
-  // la place du savoir : la carte des étoiles qui luit dans le sol, les étudiants, les jardins, les voiles solaires
-  F.add(new THREE.CircleGeometry(0.28, 14).rotateX(-Math.PI / 2), -0.2, 0.034, 0.56, P5.pearlGlass);
-  F.add(new THREE.TorusGeometry(0.26, 0.006, 3, 18).rotateX(Math.PI / 2), -0.2, 0.036, 0.56, P5.neon, 0, 'neon');
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, l = i % 2 ? 0.08 : 0.16; F.box(0.008, 0.004, l, -0.2 + Math.cos(a) * (0.26 - l / 2), 0.036, 0.56 + Math.sin(a) * (0.26 - l / 2), i % 2 ? P5.neon : P5.neon2, Math.PI / 2 - a, 'neon'); }
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.3; F.fig(-0.2 + Math.cos(a) * 0.36, 0.56 + Math.sin(a) * 0.3, cloth(5, i), -Math.PI / 2 - a, true, 'idle', 0.03); }
-  F.fig(-0.2, 0.56, cloth(5, 2), 0.3, false, 'cheer', 0.036);
-  for (const [x, z] of [[0.3, 0.3], [0.2, 0.86], [-0.7, 0.36]] as [number, number][]) F.fig(x, z, cloth(5, x * 7), 1.2, false, 'idle', 0.03);
-  vaa(F, 0.7, 0.5, Math.PI / 2, 0.42, P5.shellD);
-  for (const [x, z] of [[-0.9, 0.88], [-0.9, -0.9]] as [number, number][]) { F.cyl(0.07, 0.06, 0.06, 7, x, 0.03, z, P5.shell); F.palm(x, z, 0.66); }
-  solarSail(F, 0.4, 0.03, 0.9, 0.5, -0.4);
-  // (passe de vie) les jardins de coraux du bassin, les lanternes de nacre, les planches de surf, les enfants
-  const D = F.sub(0, 0.03, 0);
-  coralGarden(D, 0.7, 0.08, 0.16, 3150, 9);
-  coralGarden(D, 0.7, 0.84, 0.1, 3151, 5);
-  for (const [x, z] of [[0.3, 0.6], [-0.66, 0.84], [0.3, 0.04]] as [number, number][]) shellLamp(D, x, z, 0.26);
-  surfboards(D, 0.34, 0.9, 0, 3);
-  kid(D, 0.36, 0.4, cloth(5, 2), 0.8, 'run'); kid(D, 0.04, 0.26, cloth(5, 4), -2.0, 'cheer');
-}
-
 // ---------- La résidence du grand chef, qu'on garde à travers les âges ----------
 
 /** Les trois gradins de basalte de la résidence, l'escalier ; rend la hauteur du dessus */
@@ -1262,7 +1222,7 @@ export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: numbe
       if (age === 4) return false;
       [health0, health1, health2, (G: Fr) => health3(G, o.v), () => false, health5][age](F);
       return true;
-    case 'school': [school0, school1, school2, (G: Fr) => school3(G, o.v), school4, school5][age](F); return true;
+    case 'school': if (age > 4) return false; [school0, school1, school2, (G: Fr) => school3(G, o.v), school4][age](F); return true;
     case 'landmark':
       if (age < 2) return false;
       [landmark2, (G: Fr) => landmark3(G, o.v), landmark4, landmark5][age - 2](F);
