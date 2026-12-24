@@ -55,6 +55,7 @@ import { farmModel } from './farm';
 import { vfarmModel } from './vfarm';
 // façon maquette, lot 6a : temple, ambassade, manoir
 // façon maquette, lot 6b : place et monuments
+import { senateModel } from './senate';
 // façon maquette, lots 6c et 7 : fusion, arcologie, eau
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
@@ -7941,68 +7942,12 @@ function forum(p: Parts, age: number) {
 }
 
 /**
- * Sénat (2 × 2) : curie romaine de brique à fronton, portes de bronze, Victoire dorée et enseignes à l'aigle ; palais communal
- * à arcades et son beffroi à horloge au Moyen Âge ; puis palais à coupole et péristyle, jardin à la française, drapeaux et
+ * Sénat (2 × 2) après l'Antiquité (sa curie est dans senate.ts) : palais communal à arcades et son beffroi à horloge au Moyen
+ * Âge ; puis palais à coupole et péristyle, jardin à la française, drapeaux et
  * projecteurs à l'époque moderne
  */
 function senate(p: Parts, age: number) {
-  const marble = 0xf2ead8;
-  if (age <= 1) {
-    sink(0.02);
-    for (let i = 0; i < 12; i++) p.box(0.26, 0.004, 0.18, -0.38 + (i % 4) * 0.25, 0.02, 0.32 + Math.floor(i / 4) * 0.2, dark(0xe0d6c4, 0.9 + hash2(i, 2, 82) * 0.1));
-    // la curie : haute salle de brique, façade enduite, fronton de tuiles, trois grandes baies, portes de bronze
-    const brick = 0xc98a6a, stucco = 0xf0e4cc;
-    p.box(0.9, 0.62, 0.8, 0, 0.02, -0.25, brick);
-    for (const s of [-1, 1]) stones(p, s * 0.45, -0.25, 0.8, 0.02, 0.64, s * Math.PI / 2, dark(brick, 0.9), 0.45, 83 + s);
-    p.box(0.92, 0.62, 0.014, 0, 0.02, 0.155, stucco);
-    roof(p, 0, 0.64, -0.25, { w: 0.82, d: 0.94, h: 0.22, color: C.terracotta, wall: stucco, tiles: true, ry: Math.PI / 2, ov: 0.04 });
-    for (const x of [-0.22, 0, 0.22]) { p.box(0.1, 0.13, 0.012, x, 0.4, 0.164, 0x5a4a3a); archTop(p, x, 0.53, 0.164, 0.05, 0x5a4a3a); }
-    p.box(0.94, 0.03, 0.03, 0, 0.36, 0.17, marble);
-    for (let k = 0; k < 4; k++) p.box(0.035, 0.03, 0.006, -0.06 + k * 0.04, 0.6, 0.164, 0x8a6a3a);
-    p.box(0.2, 0.26, 0.02, 0, 0.1, 0.163, marble); p.box(0.16, 0.24, 0.014, 0, 0.1, 0.172, 0x9a7a44);
-    p.box(0.004, 0.24, 0.016, 0, 0.1, 0.18, 0x6a5430);
-    for (let k = 0; k < 4; k++) p.box(0.5 + k * 0.04, 0.025 * (4 - k), 0.05, 0, 0.02, 0.19 + k * 0.05, marble);
-    // la Victoire dorée au sommet du fronton
-    p.cone(0.02, 0.07, 5, 0, 0.86, 0.15, C.gold); p.sphere(0.014, 0, 0.94, 0.15, C.gold);
-    for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.05, 0.006, 0.025), s * 0.03, 0.9, 0.14, C.gold, 0, false, s * 0.5);
-    // enseignes à l'aigle de part et d'autre des marches
-    for (const s of [-1, 1]) {
-      const x = s * 0.38;
-      p.cyl(0.006, 0.008, 0.5, 5, x, 0.02, 0.42, C.darkwood);
-      { const f = sway([x, 0.46, 0.425], [1, 0, 0], 0.18, 0.8); f.box(0.08, 0.1, 0.006, 0, -0.1, 0, TEAM_BANNER); f.box(0.08, 0.012, 0.008, 0, -0.006, 0, TEAM_B); }
-      p.box(0.02, 0.025, 0.02, x, 0.52, 0.42, C.gold); for (const t of [-1, 1]) p.add(new THREE.BoxGeometry(0.04, 0.006, 0.016), x + t * 0.022, 0.545, 0.42, C.gold, 0, false, t * 0.5);
-    }
-    for (const s of [-1, 1]) { cypress(p, s * 0.76, -0.72, 0.3); tree(p, s * 0.76, 0.76, 0.9, 0x6f9f6a); }
-    for (const [x, z, c, r] of [[-0.3, 0.62, 0xf2ead8, 0.3], [-0.18, 0.7, 0xf2ead8, 2.8], [0.3, 0.58, 0xe9e2d4, 3.6], [0.48, 0.74, 0xf2ead8, 1.4]] as number[][]) figure(p, x, z, c, r);
-    // au pied de la curie : statues des grands hommes sur leurs socles, parterres le long des murs, muret qui ferme la
-    // place côté rue, bancs de marbre
-    for (const s of [-1, 1]) { statue(p, s * 0.62, 0.02, 0.3, s > 0 ? -0.6 : 0.6); parterre(p, s * 0.68, 0.02, -0.3, 0.2, 0.5, 790 + s); }
-    for (const s of [-1, 1]) muret(p, s * 0.86, 0.88, s * 0.2, 0.88, 0.02);
-    marbleBench(p, 0.55, 0.02, 0.55, Math.PI / 2); marbleBench(p, -0.55, 0.02, 0.55, Math.PI / 2);
-    // la façade ordonnancée : pilastres à chapiteaux aux deux niveaux, fronton sculpté (le Sénat entre deux génies, les
-    // fleuves allongés dans les angles), inscription dorée sous la corniche
-    for (const [xs, y0, y1] of [[[-0.42, -0.14, 0.14, 0.42], 0.02, 0.36], [[-0.42, -0.11, 0.11, 0.42], 0.39, 0.62]] as [number[], number, number][])
-      for (const x of xs) {
-        p.add(slab(0.036, y1 - y0, 0.016, F_PZ | F_PX | F_NX), x, (y0 + y1) / 2, 0.168, marble);
-        p.add(slab(0.05, 0.02, 0.024, F_PZ | F_PY | F_PX | F_NX), x, y1 - 0.01, 0.17, marble);
-      }
-    pediment(p, 0, 0.645, 0.16, 0.92, 0.2, marble, 0xe2d4b8);
-    for (let k = 0; k < 9; k++) p.add(slab(0.022, 0.016, 0.004, F_PZ), -0.16 + k * 0.04, 0.38, 0.188, C.gold);
-    // les côtés : hautes baies cintrées, corniche sous le toit, descentes d'eau aux angles, lierre au pied du mur
-    for (const s of [-1, 1]) {
-      wallWindows(p, s * 0.458, -0.25, 0.7, 0.36, s * Math.PI / 2, 3, 0.07, 0.14, marble, -1, true);
-      p.add(slab(0.03, 0.025, 0.84, F_PY | (s > 0 ? F_PX : F_NX)), s * 0.46, 0.625, -0.25, marble);
-      downpipe(p, s * 0.462, -0.64, 0.62, 0x8a6a4a, 0.02);
-      ivy(p, s * 0.452, -0.25, 0.28, 0.5, s * Math.PI / 2, 795 + s);
-    }
-    // au dos : l'abside en hémicycle sous son toit de tuiles, ses baies, la porte de service ; jarres et bois pour l'hiver
-    p.add(new THREE.CylinderGeometry(0.22, 0.22, 0.46, 10, 1, false, Math.PI / 2, Math.PI), 0, 0.25, -0.65, brick);
-    p.add(new THREE.CylinderGeometry(0.02, 0.25, 0.14, 10, 1, false, Math.PI / 2, Math.PI), 0, 0.55, -0.65, C.terracotta);
-    for (const a of [-0.7, 0, 0.7]) wallWindows(p, Math.sin(Math.PI + a) * 0.222, -0.65 + Math.cos(Math.PI + a) * 0.222, 0.1, 0.28, Math.PI + a, 1, 0.045, 0.1, marble, -1, true);
-    for (const s of [-1, 1]) { p.box(0.08, 0.17, 0.012, s * 0.33, 0.02, -0.656, 0x5a4a3a); p.add(slab(0.11, 0.02, 0.02, F_NZ | F_PY), s * 0.33, 0.2, -0.66, marble); }
-    amphorae(p, 0.3, 0.02, -0.82, 2); amphorae(p, -0.36, 0.02, -0.8, 1);
-    for (let k = 0; k < 4; k++) log(p, 0.16, 0.022, 0.52, 0.02 + (k > 2 ? 0.04 : 0), -0.84 + (k % 3) * 0.045, Math.PI / 2, 0x8a6a48);
-  } else if (age === 2) {
+  if (age === 2) {
     sink(0.02);
     // le palais communal : arcades au rez-de-chaussée, baies gothiques à l'étage, créneaux, toit d'ardoise
     const st = C.stone, W = 1.2, zf = -0.3 + 0.275;
@@ -10664,7 +10609,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'embassy': embassy(p, Math.max(2, age)); break;
     case 'manor': manor(p, Math.max(2, age)); break;
     // façon maquette, lot 6b : place et monuments
-    case 'senate': senate(p, Math.max(1, age)); break;
+    case 'senate': if (age <= 1) senateModel(p, MAQUETTE_KIT, o.v); else senate(p, age); break;
     case 'concord': concord(p, Math.max(2, age)); break;
     case 'triumph': triumph(p, Math.max(2, age)); break;
     case 'gather': if (size >= 3) gatherPlaza(p, age, o); else gather(p, age, o); break;
