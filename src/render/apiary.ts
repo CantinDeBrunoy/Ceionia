@@ -1,18 +1,17 @@
 import * as THREE from 'three';
 import { Parts } from './parts';
-import { Fr, person, quad, type ModelKit, PI } from './frame';
+import { Fr, person, type ModelKit, PI } from './frame';
 import { Lean, C, GRASS, GRASSD, LEAF, IRON, H, dk, slab, beam, mason, tiledRoof, lantern, brazier, blob, CREW } from './maquette';
 import { folk } from './barber';
 import { ground, tufts, tilted, backPlate, backWin } from './stable';
 import { lampPost } from './police';
-import { discWater } from './buildingWater';
 
 /**
  * Le rucher, façon maquette (chantier des bâtiments détaillés, 20 et 24 déc. 2026), âges 1 à 5 : le mur à ruches d'argile du jardin
  * antique (lanternes, lampes d'argile et brasero pour la nuit), l'abri à paniers de paille et la cabane du miel au Moyen Âge, les ruches à cadres et la miellerie de brique de l'âge
- * industriel ; à l'époque moderne la miellerie, son pot géant et le village des ruches ; au futur le grand rayon dont chaque
+ * industriel ; à l'époque moderne la miellerie, son pot géant et deux ruches peintes ; au futur le grand rayon dont chaque
  * alvéole a sa scène. La Préhistoire garde son modèle (models.ts). Pas de dalle : les ruches sont dans le pré.
- * Le fil des deux derniers âges : l'ours, qui fait la queue avec son pot vide, puis prend son bain de miel, la même dame derrière lui.
+ * Le fil des deux derniers âges : l'ours, qui fait la queue avec son pot vide, puis prend son bain de miel.
  * Une case : de -0,5 à 0,5, façade vers +z
  */
 const HONEY = 0xe8a83a, WAX = 0xf2d27a, CLAY = 0xc9a77c, TERRA = 0xd9876c, VEIL = 0xeceae0, STONE = 0xcfcac2;
@@ -314,21 +313,15 @@ const hexPlate = (r: number, d = 0.008) => { const g = new THREE.CylinderGeometr
 const waxCap = (r: number) => { const g = new THREE.CylinderGeometry(r * 0.72, r, 0.012, 6, 1, false, PI / 6).rotateX(PI / 2); g.setIndex(Array.from(g.index!.array).slice(0, 54)); return g; };
 /** Fleur des champs : une tige et sa tête */
 function bloom(f: Lean, x: number, z: number, c: number, h = 0.05) { f.add(new THREE.ConeGeometry(0.008, h, 3, 1, true), x, h / 2, z, 0x6a9a48); f.add(new THREE.OctahedronGeometry(0.013).scale(1, 0.7, 1), x, h, z, c); }
-/** Ruche de l'école, chacune déguisée en bâtiment ; l'entrée est vers +z local */
-function funHive(f0: Lean, x: number, z: number, ry: number, kind: 'tour' | 'maison' | 'château' | 'chalet' | 'église', c: number) {
-  const f = f0.sub(x, z, ry), w = 0.1, d = 0.1, n = kind === 'tour' ? 5 : 1; for (const s of [-1, 1]) f.shell('tb', 0.012, 0.03, d, s * 0.036, 0, 0, C.darkwood);
+/** Ruche peinte en petite maison ; l'entrée est vers +z local */
+function funHive(f0: Lean, x: number, z: number, ry: number, kind: 'maison' | 'chalet', c: number) {
+  const f = f0.sub(x, z, ry), w = 0.1, d = 0.1, T = 0.136; for (const s of [-1, 1]) f.shell('tb', 0.012, 0.03, d, s * 0.036, 0, 0, C.darkwood);
   f.box(w, 0.06, d, 0, 0.03, 0, c); f.plate(0.05, 0.009, 0.004, 0, 0.036, d / 2, INK); f.box(0.07, 0.005, 0.026, 0, 0.03, d / 2 + 0.012, C.wood);
-  for (let k = 0; k < n; k++) f.shell('b', w - 0.002, 0.04, d - 0.002, 0, 0.093 + k * 0.043, 0, dk(c, k % 2 ? 1.12 : 0.88)); f.box(w + 0.004, 0.004, d + 0.004, 0, 0.09, 0, dk(c, 0.7));
-  const T = 0.093 + n * 0.043;
-  if (kind === 'tour') { for (let k = 0; k < n; k++) for (let i = 0; i < 4; i++) f.plate(0.013, 0.018, 0.004, -0.033 + i * 0.022, 0.104 + k * 0.043, d / 2, (i + k * 3) % 4 ? LIT : 0x4a6a7a, (i + k * 3) % 4 > 0); f.box(w + 0.016, 0.012, d + 0.016, 0, T, 0, 0x5a6470); f.box(0.03, 0.02, 0.03, -0.02, T + 0.012, -0.01, 0x9aa3ad); f.tube([0.025, T, 0], [0.025, T + 0.075, 0], 0.002, 0xd8dce0, false, 3); f.ball(0.006, 0.025, T + 0.078, 0, 0xff4a3a, true); }
-  else if (kind === 'château') { for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { f.wall(0.018, 0.018, T - 0.02, 6, a * 0.048, 0.03, b * 0.048, dk(c, 0.92)); f.wall(0, 0.024, 0.04, 6, a * 0.048, T + 0.01, b * 0.048, 0x6a7ab8); } f.plate(0.024, 0.032, 0.004, 0, 0.096, d / 2, 0x8a5a3a); f.tube([0, T - 0.01, 0], [0, T + 0.07, 0], 0.002, 0xd8dce0, false, 3); quad(f.p, f.w(0, T + 0.07, 0), f.w(0, T + 0.04, 0), f.w(0.036, T + 0.046, 0), f.w(0.036, T + 0.064, 0), 0xf2c23a, false, true); }
-  else {
-    const rc = kind === 'maison' ? 0xd2603a : kind === 'chalet' ? 0x7a5238 : 0x5a6a86, h = kind === 'chalet' ? 0.038 : 0.052; f.gable(w, h, d, 0, T, 0, c); for (const s of [-1, 1]) f.add(slab(0.14, 0.008, Math.hypot(0.07, h)).translate(0, 0, (s * Math.hypot(0.07, h)) / 2).rotateX(s * Math.atan2(h, 0.05)), 0, T + h + 0.004, 0, dk(rc, s > 0 ? 1 : 0.88));
-    f.plate(0.022, 0.03, 0.004, -0.026, 0.094, d / 2, dk(rc, 0.8)); f.plate(0.024, 0.02, 0.004, 0.02, 0.102, d / 2, LIT, true);
-    if (kind === 'maison') { f.shell('b', 0.016, 0.04, 0.016, 0.03, T + h * 0.5, -0.02, 0xb86a4a); for (let k = 0; k < 3; k++) f.ball(0.006, 0.011 + k * 0.009, 0.1, d / 2 + 0.005, [0xe85a7a, 0xffffff, 0xf2c23a][k]); }
-    if (kind === 'chalet') for (let k = 0; k < 5; k++) f.plate(0.012, 0.016, 0.005, -0.04 + k * 0.02, 0.09, d / 2 + 0.004, 0xf4ead0);
-    if (kind === 'église') { f.shell('b', 0.034, 0.1, 0.034, 0, T, 0.028, dk(c, 1.02)); f.wall(0, 0.028, 0.06, 4, 0, T + 0.1, 0.028, rc); f.plate(0.012, 0.02, 0.003, 0, T + 0.066, 0.045, INK); f.ball(0.006, 0, T + 0.165, 0.028, 0xf2c23a); }
-  }
+  f.shell('b', w - 0.002, 0.04, d - 0.002, 0, 0.093, 0, dk(c, 0.88)); f.box(w + 0.004, 0.004, d + 0.004, 0, 0.09, 0, dk(c, 0.7));
+  const rc = kind === 'maison' ? 0xd2603a : 0x7a5238, h = kind === 'chalet' ? 0.038 : 0.052; f.gable(w, h, d, 0, T, 0, c); for (const s of [-1, 1]) f.add(slab(0.14, 0.008, Math.hypot(0.07, h)).translate(0, 0, (s * Math.hypot(0.07, h)) / 2).rotateX(s * Math.atan2(h, 0.05)), 0, T + h + 0.004, 0, dk(rc, s > 0 ? 1 : 0.88));
+  f.plate(0.022, 0.03, 0.004, -0.026, 0.094, d / 2, dk(rc, 0.8)); f.plate(0.024, 0.02, 0.004, 0.02, 0.102, d / 2, LIT, true);
+  if (kind === 'maison') { f.shell('b', 0.016, 0.04, 0.016, 0.03, T + h * 0.5, -0.02, 0xb86a4a); for (let k = 0; k < 3; k++) f.ball(0.006, 0.011 + k * 0.009, 0.1, d / 2 + 0.005, [0xe85a7a, 0xffffff, 0xf2c23a][k]); }
+  if (kind === 'chalet') for (let k = 0; k < 5; k++) f.plate(0.012, 0.016, 0.005, -0.04 + k * 0.02, 0.09, d / 2 + 0.004, 0xf4ead0);
 }
 
 /** Époque moderne : la miellerie, sa chaîne de mise en pots et le pot géant où l'on vend le miel, même à un ours */
@@ -351,8 +344,6 @@ function age4(p: Parts, K: ModelKit, v: number) {
   for (let k = 0; k < 14; k++) f.add(new THREE.OctahedronGeometry(0.012 + H(k, 90) * 0.008).scale(1, 0.8, 1), bx - 0.22 + H(k, 91) * 0.46, ry0 + 0.004, bz - 0.11 + H(k, 92) * 0.23, [0xf2c84b, 0xffffff, 0xe88ab0, 0x94c264, 0x6a9a48][k % 5]);
   for (const x of [0.06, 0.17]) { f.add(new THREE.BoxGeometry(0.1, 0.006, 0.1), bx + x, ry0 + 0.036, bz - 0.04, 0x2a4a7a, false, 0, 0.42); for (const s of [-1, 1]) f.add(new THREE.BoxGeometry(0.003, 0.007, 0.101), bx + x + s * 0.018, ry0 + 0.0375, bz - 0.04, 0x9ab8d0, false, 0, 0.42); f.shell('tb', 0.06, 0.045, 0.006, bx + x, ry0, bz - 0.075, STEEL); }
   [[0, 0], [0, 1], [1, 0], [1, 1], [0, 2], [2, 1], [1, 2], [0, 3], [2, 0], [1, 3]].forEach(([i, j], k) => f.add(hexPlate(0.0265, 0.012), bx - 0.125 + i * 0.041, 0.145 + (j + (i % 2) / 2) * 0.047, zf + 0.008, [AMBER, 0xf6cc5a, 0xe08a20][k % 3], k % 3 === 1));
-  // la grosse abeille qui se balance sur son mât
-  { const x = bx - 0.15, z = bz + 0.02, y = ry0 + 0.16; f.tube([x, ry0, z], [x, y - 0.03, z], 0.006, STEEL, false, 5); f.cup(0.03, 0.036, 0.012, 8, x, ry0, z, STEEL); const piv = f.w(x, y - 0.03, z); bee(f.on(K.sway(piv, [1, 0, 0], 0.13, 0.55), piv), x, y, z, 0.55, 1.75); }
   // le pot géant : verre doré, miel qui déborde, étiquette, la cuillère à miel plantée la tête en l'air
   const jx = 0.27, jz = -0.28, R = 0.155;
   f.cup(R + 0.02, R + 0.026, 0.02, 14, jx, 0, jz, 0xb8b2a6); f.wall(R, R - 0.012, 0.3, 14, jx, 0.02, jz, AMBER, true); f.wall(R - 0.024, R, 0.035, 14, jx, 0.32, jz, 0xf8d27a, true); f.wall(R - 0.018, R - 0.018, 0.022, 14, jx, 0.355, jz, 0xfbe6b4); f.add(new THREE.RingGeometry(R - 0.034, R - 0.018, 14).rotateX(-PI / 2), jx, 0.377, jz, 0xfbe6b4); f.add(new THREE.CircleGeometry(R - 0.032, 14).rotateX(-PI / 2), jx, 0.37, jz, 0xf6b93a, true);
@@ -365,41 +356,29 @@ function age4(p: Parts, K: ModelKit, v: number) {
   { const z = jz + R; f.plate(0.17, 0.17, 0.012, jx, 0.02, z - 0.012, 0x5a3a24); for (const s of [-1, 1]) f.shell('tb', 0.01, 0.18, 0.01, jx + s * 0.112, 0, z + 0.115, WHITE); for (let k = 0; k < 7; k++) f.add(new THREE.BoxGeometry(0.036, 0.007, 0.16), jx - 0.108 + k * 0.036, 0.202, z + 0.054, k % 2 ? WHITE : TRIM, false, 0, 0.26); for (let k = 0; k < 7; k++) f.plate(0.036, 0.02, 0.004, jx - 0.108 + k * 0.036, 0.16, z + 0.13, k % 2 ? WHITE : TRIM);
     f.shell('b', 0.23, 0.075, 0.045, jx, 0, z + 0.1, WOOD); f.box(0.246, 0.008, 0.06, jx, 0.075, z + 0.1, 0xf2e6cc); for (let k = 0; k < 3; k++) f.add(hexPlate(0.02), jx - 0.07 + k * 0.07, 0.038, z + 0.126, k === 1 ? 0xf6cc5a : AMBER);
     for (const [x, y] of [[0.05, 0], [0.079, 0], [0.108, 0], [0.0645, 0.031], [0.0935, 0.031], [0.079, 0.062]]) pot(f, jx + x - 0.005, 0.083 + y, z + 0.1, 1.05, TRIM); folk(K, f, jx - 0.03, z + 0.045, 0, TRIM, { legs: 0x4a4a52, apron: WHITE, long: true, hair: 0x7a3a22, L: [-0.045, 0.1, 0.05], R: [0.026, 0.115, 0.066] }); pot(f, jx - 0.004, 0.105, z + 0.112, 1.1); lantern(p, jx - 0.1, 0.185, z + 0.085); }
-  // la file : la cliente, l'ours et son pot vide, la dame derrière lui qui regarde l'heure
+  // la file : la cliente, l'ours et son pot vide
   { const m = folk(K, f, jx - 0.03, 0.055, PI, 0x8a5ac8, { skirt: 0x5a3a8a, long: true, hair: 0x3a2a20, R: [0.03, 0.115, 0.05], L: [-0.05, 0.08, 0.012] }); m.wall(0.024, 0.018, 0.028, 7, -0.054, 0.05, 0.012, 0xc89a5a); }
   { const g = bear(f, 0.085, 0, 0.1, PI / 2 - 0.15, 0.98, { L: [-0.02, 0.115, 0.07], R: [0.022, 0.115, 0.07], scarf: 0xd2483a }); g.wall(0.022, 0.02, 0.034, 8, 0, 0.112, 0.082, 0xdcecf0); g.wall(0.023, 0.023, 0.006, 8, 0, 0.142, 0.082, 0x9ab0b8); }
-  { const m = folk(K, f, -0.06, 0.12, PI / 2 - 0.1, 0xb86a8a, { skirt: 0x6a5a6a, hair: 0xe0dcd6, look: { amp: 0.25, freq: 0.6 }, L: [-0.012, 0.115, 0.045], R: [0.05, 0.072, 0.01] }); m.ball(0.015, 0, 0.187, -0.018, 0xe0dcd6); m.box(0.036, 0.03, 0.016, 0.054, 0.032, 0.01, 0x3a2a3a); m.box(0.01, 0.006, 0.01, -0.012, 0.122, 0.045, 0xf2c23a); }
-  // la petite qui monte à l'échelle pour tremper son doigt
-  { const a: [number, number, number] = [0.485, 0, -0.17], b: [number, number, number] = [0.428, 0.36, -0.24]; for (const s of [-1, 1]) f.tube([a[0] - s * 0.014, a[1], a[2] + s * 0.018], [b[0] - s * 0.014, b[1], b[2] + s * 0.018], 0.005, C.wood, false, 4); for (let k = 1; k < 8; k++) { const u = k / 8, x = a[0] + (b[0] - a[0]) * u, z = a[2] + (b[2] - a[2]) * u; f.tube([x - 0.014, 0.36 * u, z + 0.018], [x + 0.014, 0.36 * u, z - 0.018], 0.004, C.wood, false, 3); } const q = f.sub(0.462, -0.19, -2.2, 0.76); folk(K, q, 0, 0, 0, 0xe85a4a, { y: 0.3, legs: 0x3a5a8a, hair: 0xd8a04a, long: true, L: [-0.03, 0.42, 0.05], R: [0.012, 0.5, 0.07] }); }
-  // le village des ruches, peintes par l'école : la tour, la maison, le château, le chalet, l'église
-  funHive(f, -0.42, -0.06, 0.25, 'tour', 0x6fb4dc); funHive(f, -0.43, 0.13, 0.4, 'maison', 0xf2c84b); funHive(f, -0.27, 0.23, 0.25, 'château', 0xf0a0b4); funHive(f, -0.42, 0.34, 0.5, 'chalet', 0x8ccaa0); funHive(f, -0.11, 0.33, 0.1, 'église', 0xf4f0e6);
-  // l'apiculteur sur son escabeau, un rayon à la main ; l'enfumoir posé
-  { const q = f.sub(-0.295, 0.02, -PI / 2 - 0.25); q.box(0.06, 0.006, 0.05, 0, 0.09, 0, WOOD); q.box(0.06, 0.006, 0.04, 0, 0.045, -0.034, WOOD); for (const s of [-1, 1]) { q.tube([s * 0.028, 0, -0.06], [s * 0.028, 0.092, 0], 0.004, STEEL, false, 3); q.tube([s * 0.028, 0, 0.04], [s * 0.028, 0.092, 0], 0.004, STEEL, false, 3); }
-    const m = folk(K, q, 0, 0, 0, VEIL, { y: 0.096, legs: VEIL, hat: 'brim', hatColor: 0xf6e8b8, L: [-0.026, 0.2, 0.058], work: { s: 1, amp: 0.16, freq: 0.7, tool: (g, a) => { g.box(0.066, 0.05, 0.006, a[0] - 0.026, a[1] - 0.05, a[2] + 0.01, AMBER); g.box(0.078, 0.007, 0.009, a[0] - 0.026, a[1], a[2] + 0.01, C.wood); } }, R: [0.026, 0.2, 0.058] }); m.shell('b', 0.044, 0.036, 0.044, 0, 0.167, 0, 0xd8d4c4); }
-  f.wall(0.015, 0.015, 0.034, 7, -0.2, 0, 0.09, STEEL); f.wall(0.004, 0.014, 0.02, 7, -0.2, 0.034, 0.09, STEEL); f.box(0.02, 0.026, 0.02, -0.22, 0.006, 0.096, 0x7a4a2e); { const [a, b, c] = f.w(-0.2, 0.06, 0.09); K.smoke(a, b, c, 0); }
-  // l'homme à la barbe d'abeilles, raide comme un piquet, et son amie qui le photographie
-  { const m = folk(K, f, 0.06, 0.4, 0.75, 0x4a8a7a, { legs: 0x4a4a5a, hair: 0x3a2a20, L: [-0.094, 0.13, 0.004], R: [0.094, 0.13, 0.004] }); m.ball(0.032, 0, 0.12, 0.018, 0x7a4e1c, false, 0.95, 1.35, 0.7); for (let k = 0; k < 16; k++) { const a = H(k, 95) * PI - PI / 2, y = 0.083 + H(k, 96) * 0.082, r = 0.03 * Math.sqrt(Math.max(0.15, 1 - ((y - 0.12) / 0.046) ** 2)); m.add(new THREE.OctahedronGeometry(0.0068).scale(1.3, 0.8, 1), Math.sin(a) * r, y, 0.02 + Math.cos(a) * r * 0.74, k % 3 ? 0xf6c23c : INK); } }
-  { const m = folk(K, f, 0.22, 0.44, -PI / 2 - 0.15, 0xe88a3a, { legs: 0x3a5a8a, long: true, hair: 0x2a2024, L: [-0.018, 0.148, 0.055], R: [0.018, 0.148, 0.055] }); m.box(0.036, 0.022, 0.005, 0, 0.142, 0.064, 0x2a2a32); m.box(0.008, 0.008, 0.004, 0, 0.149, 0.068, 0xfff2c0, 'neon'); }
-  // deux enfants déguisés en abeilles, qui courent les bras ouverts
-  for (const [x, z, ry, ph] of [[0.4, 0.2, -0.5, 0], [0.42, 0.38, 0.1, 1.6]]) { const q = f.sub(x, z, ry, 0.74), draw = (g: Parts) => { const m = q.on(g, [0, 0, 0]); const n = folk({ ...K, fan: undefined }, m, 0, 0, 0, 0xf6c23c, { legs: INK, step: 0.026, hair: INK, L: [-0.09, 0.15, -0.01], R: [0.09, 0.15, -0.01] }); for (const y of [0.078, 0.112]) n.shell('tb', 0.058, 0.014, 0.038, 0, y, 0, INK); for (const s of [-1, 1]) { n.add(new THREE.OctahedronGeometry(0.044).scale(0.9, 1, 0.12), s * 0.034, 0.13, -0.03, 0xe4f2f6, false, s * -0.6); n.tube([s * 0.01, 0.18, 0], [s * 0.02, 0.212, 0.006], 0.0025, INK, false, 3); n.ball(0.007, s * 0.02, 0.214, 0.006, 0xf6c23c); } };
-    if (K.fan) K.fan(draw, q.w(0, 0.02, 0), [Math.cos(ry), 0, -Math.sin(ry)], 0.12, 2.2, ph, 0.05); else draw(p); }
-  // les fleurs, la lavande, l'abreuvoir aux cailloux, le réverbère ; la chaise devant la porte
-  for (let k = 0; k < 26; k++) { const a = H(k, 97), side = k % 3; const [x, z] = side === 0 ? [-0.485 + a * 0.05, -0.18 + H(k, 98) * 0.64] : side === 1 ? [-0.46 + a * 0.92, 0.455 + H(k, 98) * 0.03] : [-0.36 + a * 0.32, 0.4 + H(k, 98) * 0.06]; bloom(f, x, z, FLOWERS[k % 5], 0.036 + H(k, 99) * 0.03); }
-  for (const [x, z] of [[-0.47, -0.17], [0.475, -0.02], [0.47, 0.08]]) { f.ball(0.03, x, 0.018, z, 0x8a9a6a, false, 1, 0.8, 1); for (let k = 0; k < 5; k++) f.wall(0, 0.007, 0.05, 3, x + Math.cos(k * 1.3) * 0.018, 0.028, z + Math.sin(k * 1.3) * 0.018, 0x9a7ad8); }
-  f.wall(0.044, 0.05, 0.03, 9, 0.26, 0, 0.27, STONE); f.add(new THREE.CircleGeometry(0.04, 9).rotateX(-PI / 2), 0.26, 0.018, 0.27, 0x3f7a88); p.water(discWater(0.041, 9, 0.02), f.X(0.26, 0.27), 0.012 + 0.024, f.Z(0.26, 0.27), 0x6ab4c8); for (let k = 0; k < 4; k++) f.ball(0.009, 0.245 + k * 0.011, 0.026, 0.262 + (k % 2) * 0.018, 0x9d9890); bee(f, 0.264, 0.045, 0.28, 2.2, 0.34, { lite: true });
-  lampPost(f, -0.47, 0.455, 0.27, 0x4a545c); tufts(f, [[0.34, 0.46], [-0.02, 0.24], [-0.34, 0.46], [0.47, 0.47]]);
+  // deux ruches peintes en maisons ; l'apiculteur, un rayon à la main, et son enfumoir posé
+  funHive(f, -0.4, 0.09, 0.4, 'maison', 0xf2c84b); funHive(f, -0.37, 0.32, 0.5, 'chalet', 0x8ccaa0);
+  { const m = folk(K, f, -0.2, 0.2, -1.2, VEIL, { legs: VEIL, hat: 'brim', hatColor: 0xf6e8b8, L: [-0.026, 0.105, 0.058], work: { s: 1, amp: 0.16, freq: 0.7, tool: (g, a) => { g.box(0.066, 0.05, 0.006, a[0] - 0.026, a[1] - 0.05, a[2] + 0.01, AMBER); g.box(0.078, 0.007, 0.009, a[0] - 0.026, a[1], a[2] + 0.01, C.wood); } }, R: [0.026, 0.105, 0.058] }); m.shell('b', 0.044, 0.036, 0.044, 0, 0.072, 0, 0xd8d4c4); }
+  f.wall(0.015, 0.015, 0.034, 7, -0.18, 0, 0.33, STEEL); f.wall(0.004, 0.014, 0.02, 7, -0.18, 0.034, 0.33, STEEL); f.box(0.02, 0.026, 0.02, -0.2, 0.006, 0.336, 0x7a4a2e); { const [a, b, c] = f.w(-0.18, 0.06, 0.33); K.smoke(a, b, c, 0); }
+  // les fleurs, la lavande, le réverbère
+  for (let k = 0; k < 14; k++) { const a = H(k, 97), [x, z] = k % 2 ? [-0.46 + a * 0.92, 0.45 + H(k, 98) * 0.03] : [-0.485 + a * 0.05, -0.1 + H(k, 98) * 0.55]; bloom(f, x, z, FLOWERS[k % 5], 0.036 + H(k, 99) * 0.03); }
+  for (const [x, z] of [[0.475, 0.02], [0.47, 0.12]]) { f.ball(0.03, x, 0.018, z, 0x8a9a6a, false, 1, 0.8, 1); for (let k = 0; k < 5; k++) f.wall(0, 0.007, 0.05, 3, x + Math.cos(k * 1.3) * 0.018, 0.028, z + Math.sin(k * 1.3) * 0.018, 0x9a7ad8); }
+  lampPost(f, -0.47, 0.455, 0.27, 0x4a545c); tufts(f, [[0.34, 0.46], [-0.02, 0.4], [0.47, 0.47]]);
   // au dos : fenêtre haute, bidons de miel, la vigne vierge
   const zr = bz - D / 2; for (const x of [-0.12, 0.08]) backWin(f, bx + x, 0.13, zr, 0.07, 0.05, WOOD); for (let k = 0; k < 9; k++) backPlate(f, 0.012, h - 0.004, bx - W / 2 + 0.03 + k * 0.055, 0.022, zr, k % 2 ? WOOD : dk(WOOD, 0.86)); for (let k = 0; k < 3; k++) { f.wall(0.024, 0.024, 0.06, 8, bx - 0.06 + k * 0.054, 0, zr - 0.026, [AMBER, STEEL, TRIM][k]); f.add(new THREE.CircleGeometry(0.024, 8).rotateX(-PI / 2), bx - 0.06 + k * 0.054, 0.06, zr - 0.026, WHITE); }
-  swarm(K, -0.36, 0.26, 0.09, 13, 0.2, 1.1, 5);
+  swarm(K, -0.36, 0.26, 0.2, 9, 0.18, 1.1, 5);
 }
 function far4(q: Parts, v: number) {
   const f = new Lean(q), TRIM = [0xf2c23a, 0xe8705a, 0x5aa8d0][v], WOOD = [0xd0985c, 0xb8784a, 0x9a7050][v], bx = -0.2, bz = -0.335;
   f.shell('b', 0.5, 0.268, 0.24, bx, 0.02, bz, 0xfaf8f2); f.box(0.54, 0.022, 0.3, bx, 0.288, bz, 0x4c5560); f.shell('b', 0.52, 0.014, 0.27, bx, 0.31, bz, 0x7fb052); f.plate(0.31, 0.22, 0.01, bx + 0.08, 0.03, bz + 0.12, LIT, true); f.plate(0.17, 0.25, 0.01, bx - 0.165, 0.02, bz + 0.12, WOOD); f.plate(0.31, 0.07, 0.02, bx + 0.08, 0.02, bz + 0.12, 0xb8c0c8); f.plate(0.12, 0.12, 0.014, bx - 0.09, 0.13, bz + 0.12, AMBER);
-  for (const x of [0.06, 0.17]) f.add(new THREE.BoxGeometry(0.1, 0.006, 0.1), bx + x, 0.36, bz - 0.04, 0x2a4a7a, false, 0, 0.42); bee(f, bx - 0.15, 0.484, bz + 0.02, 0.55, 1.75, { lite: true }); f.shell('tb', 0.012, 0.13, 0.012, bx - 0.15, 0.324, bz + 0.02, 0xb8c0c8);
+  for (const x of [0.06, 0.17]) f.add(new THREE.BoxGeometry(0.1, 0.006, 0.1), bx + x, 0.36, bz - 0.04, 0x2a4a7a, false, 0, 0.42);
   f.wall(0.155, 0.143, 0.3, 10, 0.27, 0.02, -0.28, AMBER, true); f.wall(0.131, 0.155, 0.035, 10, 0.27, 0.32, -0.28, 0xf8d27a, true); f.add(new THREE.CircleGeometry(0.135, 10).rotateX(-PI / 2), 0.27, 0.36, -0.28, 0xf6b93a, true); f.plate(0.15, 0.09, 0.01, 0.27, 0.222, -0.13, 0xfaf8f2); f.tube([0.25, 0.34, -0.28], [0.3, 0.5, -0.29], 0.011, C.wood, false, 4); f.ball(0.04, 0.32, 0.55, -0.3, 0xe89018);
   f.add(new THREE.BoxGeometry(0.25, 0.007, 0.16), 0.27, 0.202, -0.07, TRIM, false, 0, 0.26); f.box(0.24, 0.083, 0.05, 0.27, 0, -0.025, WOOD);
-  for (const [x, z, h, c, r] of [[-0.42, -0.06, 0.31, 0x6fb4dc, 0x5a6470], [-0.43, 0.13, 0.14, 0xf2c84b, 0xd2603a], [-0.27, 0.23, 0.14, 0xf0a0b4, 0x6a7ab8], [-0.42, 0.34, 0.14, 0x8ccaa0, 0x7a5238], [-0.11, 0.33, 0.14, 0xf4f0e6, 0x5a6a86]] as const) { f.box(0.1, h, 0.1, x, 0, z, c); f.cone(0.08, 0.05, 4, x, h, z, r); }
-  blob(f, 0.24, 0.055, 0, 0x8a5ac8); f.box(0.1, 0.24, 0.09, 0.085, 0, 0.1, FUR); blob(f, -0.06, 0.12, 0, 0xb86a8a); blob(f, -0.295, 0.02, 0.09, VEIL); blob(f, 0.06, 0.4, 0, 0x4a8a7a); blob(f, 0.22, 0.44, 0, 0xe88a3a); for (const z of [0.2, 0.38]) f.box(0.1, 0.12, 0.05, 0.41, 0, z, 0xf6c23c);
+  for (const [x, z, h, c, r] of [[-0.4, 0.09, 0.14, 0xf2c84b, 0xd2603a], [-0.37, 0.32, 0.14, 0x8ccaa0, 0x7a5238]] as const) { f.box(0.1, h, 0.1, x, 0, z, c); f.cone(0.08, 0.05, 4, x, h, z, r); }
+  blob(f, 0.24, 0.055, 0, 0x8a5ac8); f.box(0.1, 0.24, 0.09, 0.085, 0, 0.1, FUR); blob(f, -0.2, 0.2, 0, VEIL);
 }
 
 /** Les colonnes du grand rayon : nombre d'alvéoles, de gauche à droite */
