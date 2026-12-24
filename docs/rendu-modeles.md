@@ -218,6 +218,7 @@ Un fichier par sorte dans `src/render/models/mahina/maquette/`, qui exporte `MOD
 #### Lot 12e : les ateliers et les bêtes
 
 #### Lot 12f : l’eau et les services
+- **Le point d'eau** (`mahina/maquette/well.ts`, 1 × 1, âge 0), la lune tombée dans la source. La pleine lune s'est décrochée dans l'eau (un disque clair, en néon : il luit la nuit). Un homme couché sur un cocotier penché la pêche à l'épuisette (`sway`), deux épuisettes crevées sont déjà par terre. Sa femme attend, les calebasses vides font la queue avec une poule, l'ancien montre la vraie lune, le cochon boit l'autre, et une petite fille rentre chez elle avec la lune dans son bol. Le fichier porte aussi l'eau de tout le lot 12f : `pool` (nappe ronde), `sheet` (rectangle), `foam`, `spout` (filet en cloche). Elles passent par `p.water` : une eau posée par `Lean.add` perd sa graine d'animation et reste figée. De près 1 829 triangles (3 000 au plus : un village en compte beaucoup), de loin 151.
 
 #### Lot 12g : les transports et les loisirs du futur
 
