@@ -121,6 +121,7 @@ import { civFreighter } from './models/civShips';
 import { antiqueHouse } from './antiquehouse';
 import { brickHouse } from './brickhouse';
 import { modernHouse } from './modernhouse';
+import { futureHouse } from './futurehouse';
 import { timberHouse } from './timberhouse';
 import { heave, hutFar, hutPorch, hutScene, tipiDoor } from './hut';
 import { mirror } from './housekit';
@@ -6098,20 +6099,10 @@ const F = {
   leaf: 0x6fc87a, leaf2: 0x58b068, neon: 0x5af0ff, pink: 0xff5ad8, mint: 0x7affc0, gold: 0xffd25a, warm: 0xfff1c9,
 };
 const NEONS = [F.neon, F.pink, F.mint, F.gold];
-/** Hauteur des tours d'habitation futuristes selon leur rang dans la ligne d'horizon (immeuble bas, tour, grande tour, gratte-ciel) */
-export const FUTURE_HOUSE_H = [2.0, 2.7, 3.4, 3.9];
 
 /** Anneau lumineux couché, de rayon r, à la hauteur y */
 function neonRing(p: Parts, r: number, y: number, x: number, z: number, color: number, tube = 0.006, seg = 28) {
   p.add(new THREE.TorusGeometry(r, tube, 4, seg).rotateX(Math.PI / 2), x, y, z, color, 0, 'neon');
-}
-
-/** Jardin suspendu posé à la hauteur y : pelouse, arbustes ronds et un arbre */
-function skyGarden(p: Parts, x: number, y: number, z: number, r: number, seed: number) {
-  p.cyl(r, r, 0.014, 10, x, y, z, F.leaf2);
-  for (let k = 0; k < 4; k++) { const a = seed + k * 1.57; p.sphere(0.028 + (k % 2) * 0.012, x + Math.cos(a) * r * 0.65, y + 0.03, z + Math.sin(a) * r * 0.65, k % 2 ? F.leaf : F.leaf2, 0, 0.8); }
-  p.cyl(0.008, 0.01, 0.07, 5, x, y + 0.014, z, C.wood);
-  p.sphere(0.05, x, y + 0.1, z, F.leaf, 0, 1.1);
 }
 
 /** Petit drone (rotors, ventre lumineux), dessiné en (x, y, z), cap `ry` ; une caisse sous le ventre s'il livre */
@@ -6139,178 +6130,6 @@ function holoSign(x: number, y: number, z: number, s: number, color: number) {
   q.box(0.2 * s, 0.09 * s, 0.004, 0, 0.02 * s, 0, color, 0, 'neon');
   q.box(0.16 * s, 0.012 * s, 0.006, 0, 0.06 * s, 0, F.white, 0, 'neon');
   q.add(new THREE.TorusGeometry(0.13 * s, 0.005, 4, 24), 0, 0.065 * s, 0, color, 0, 'neon');
-}
-
-/**
- * Vitre allumée posée à plat sur une façade (normale de cap ry), base à la hauteur y : deux triangles au lieu des douze d'une
- * boîte, ce qui laisse aux tours de la nuit leurs centaines de fenêtres sans alourdir la ville
- */
-function pane(p: Parts, w: number, h: number, x: number, y: number, z: number, color: number, ry: number, glow: Glow) {
-  p.add(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0.003), x, y, z, color, ry, glow);
-}
-
-/** Fenêtres allumées la nuit sur une façade plane (normale de cap `ry`), au hasard réglé par `seed` */
-function lights(p: Parts, cx: number, cz: number, ry: number, half: number, y0: number, y1: number, step: number, seed: number) {
-  const ux = Math.cos(ry), uz = -Math.sin(ry);
-  for (let y = y0; y < y1; y += step) for (let u = -half + 0.04; u < half - 0.02; u += 0.07) {
-    if (Math.abs(Math.round(u * 40) * 7 + Math.round(y * 30) * 3 + seed) % 5 > 1) continue;
-    pane(p, 0.045, 0.055, cx + ux * u, y, cz + uz * u, F.warm, ry, true);
-  }
-}
-
-/**
- * Socle commun des tours d'habitation : boutiques vitrées sur toute la largeur (les tours accolées forment une rue), auvent
- * blanc, liseré lumineux, enseigne ; jardinet devant quand la tour ne donne pas sur une route
- */
-function towerPodium(p: Parts, o: ModelOpts, x0: number, x1: number, cx: number, d: number, zc: number, accent: number) {
-  const w = x1 - x0, zf = zc + d / 2;
-  p.box(w + 0.02, 0.03, d + 0.08, cx, 0, zc, 0xd8dde2);
-  p.box(w, 0.2, d, cx, 0.03, zc, F.pearl);
-  p.box(w * 0.86, 0.13, 0.012, cx, 0.05, zf + 0.004, F.glass, 0, true);
-  p.box(w + 0.02, 0.016, 0.1, cx, 0.2, zf + 0.04, F.white);
-  p.box(w, 0.006, 0.006, cx, 0.196, zf + 0.09, accent, 0, 'neon');
-  p.box(0.16, 0.03, 0.006, cx + w * 0.22, 0.215, zf + 0.004, accent, 0, 'neon');
-  p.box(0.09, 0.16, 0.014, cx - w * 0.28, 0.03, zf + 0.006, F.smoke);
-  // vitrines : montants, porte coulissante et ses deux vantaux, bornes lumineuses, bacs plantés, arceaux à vélos, affiche
-  for (let k = 1; k < 6; k++) p.box(0.006, 0.13, 0.016, cx - w * 0.43 + (k * w * 0.86) / 6, 0.05, zf + 0.006, F.white);
-  p.box(0.004, 0.14, 0.016, cx - w * 0.28, 0.03, zf + 0.015, F.steel);
-  for (const s of [-1, 1]) p.box(0.04, 0.13, 0.004, cx - w * 0.28 + s * 0.022, 0.035, zf + 0.016, F.glass2, 0, true);
-  p.box(w * 0.86, 0.01, 0.02, cx, 0.03, zf + 0.012, F.dark);
-  for (const s of [-1, 1]) {
-    p.box(0.06, 0.04, 0.05, cx + s * w * 0.4, 0.03, zf + 0.06, F.white); p.sphere(0.028, cx + s * w * 0.4, 0.085, zf + 0.06, F.leaf, 0, 0.8);
-    p.cyl(0.008, 0.008, 0.06, 6, cx + s * w * 0.12, 0.03, zf + 0.09, F.white); p.cyl(0.009, 0.009, 0.01, 6, cx + s * w * 0.12, 0.09, zf + 0.09, accent, 'neon');
-  }
-  for (let k = 0; k < 3; k++) p.add(new THREE.TorusGeometry(0.018, 0.003, 3, 8, Math.PI), cx + w * 0.05 + k * 0.03, 0.03, zf + 0.07, F.steel, Math.PI / 2);
-  p.box(0.05, 0.08, 0.006, cx + w * 0.33, 0.07, zf + 0.008, CYBER[(o.v + 1) % 4], 0, 'neon');
-  p.box(0.04, 0.06, 0.007, cx + w * 0.33, 0.08, zf + 0.009, F.smoke);
-  if (!o.F) {
-    p.box(w * 0.9, 0.006, 0.12, cx, 0.03, zf + 0.12, 0x8fcf7e);
-    hedge(p, cx + w * 0.2, zf + 0.17, w * 0.4, 0.04, 0.05, 0.03);
-    tree(p, cx - w * 0.3, zf + 0.16, 0.6, F.leaf);
-  }
-}
-
-/**
- * Flèche d'un gratte-ciel : socle blanc, mât effilé cerclé d'anneaux lumineux de plus en plus petits, feu rouge à la pointe.
- * Les plus hautes tours se reconnaissent de loin, la nuit aussi
- */
-function spire(p: Parts, x: number, y: number, z: number, h: number, accent: number) {
-  p.cyl(0.07, 0.09, 0.06, 8, x, y, z, F.white);
-  p.cyl(0.008, 0.04, h, 8, x, y + 0.06, z, F.pearl);
-  for (let k = 0; k < 3; k++) neonRing(p, 0.06 - k * 0.014, y + 0.14 + k * h * 0.22, x, z, accent, 0.005, 14);
-  p.sphere(0.016, x, y + h + 0.07, z, 0xff4a3a);
-}
-
-/**
- * Tour d'habitation futuriste, trois allures : tour ronde aux balcons blancs en anneaux, plantés un étage sur trois, et son
- * jardin sur le toit ; tour en quinconce aux étages qui tournent l'un sur l'autre, terrasses plantées et aire des drones ;
- * tour à ailerons courbes et jardin suspendu à mi-hauteur. Toutes sur un socle de boutiques ; les gratte-ciel portent une flèche
- */
-function futureHouse(p: Parts, o: ModelOpts) {
-  const x0 = -0.36 - (o.L ? 0.14 : 0), x1 = 0.36 + (o.R ? 0.14 : 0);
-  const w = x1 - x0, cx = (x0 + x1) / 2, d = 0.5, zc = -0.04;
-  // la hauteur suit le rang de la tour dans la ligne d'horizon (immeuble bas, tour, grande tour, gratte-ciel), nuancée d'une
-  // maison à l'autre : plus de rangées de clones à la même hauteur
-  // (« Night City » : de vraies tours, de 1,6 à 3,2 fois la maison moderne (et la flèche des gratte-ciel), sans toucher à l'emprise d'une case)
-  const tier = o.tier ?? 1, H = FUTURE_HOUSE_H[tier] + ((o.v >> 1) % 3) * 0.12;
-  const kind = o.v % 3, accent = NEONS[(o.v >> 1) % 4], y0 = 0.23;
-  towerPodium(p, o, x0, x1, cx, d, zc, accent);
-  // les tours accolées se tiennent par une passerelle vitrée, chacune en dessine la moitié jusqu'à la limite de sa case
-  if (o.L) skyBridge(p, x0, zc, cx, zc, 1.05, accent);
-  if (o.R) skyBridge(p, cx, zc, x1, zc, 1.05, accent);
-  // l'enseigne verticale de la rue, accrochée au flanc de la tour, une maison sur deux
-  if (o.v % 2) vSign(p, cx + 0.3, 0.32, zc + 0.12, 0.5 + tier * 0.12, CYBER[o.v % 4], Math.PI / 2, o.v);
-  if (kind === 0) {
-    // les gratte-ciel s'affinent en gradins vers le haut
-    const r0 = 0.21, step = tier === 3 ? y0 + (H - y0) * 0.62 : Infinity, rAt = (y: number) => (y > step ? r0 * 0.78 : r0);
-    p.cyl(r0, r0, Math.min(H, step) - y0, 12, cx, y0, zc, F.glass);
-    if (step < H) { p.cyl(r0 + 0.04, r0 + 0.04, 0.03, 12, cx, step, zc, F.white); p.cyl(r0 * 0.78, r0 * 0.78, H - step, 12, cx, step, zc, F.glass); }
-    // nervures blanches du haut en bas, une sur deux plus saillante
-    for (let k = 0; k < 8; k++) {
-      const a = k * 0.785 + 0.2, t = k % 2 ? 0.014 : 0.024;
-      p.box(0.016, Math.min(H, step) - y0, t, cx + Math.cos(a) * r0, y0, zc + Math.sin(a) * r0, F.white, Math.PI / 2 - a);
-      if (step < H && k % 2 === 0) p.box(0.014, H - step, t, cx + Math.cos(a) * r0 * 0.78, step, zc + Math.sin(a) * r0 * 0.78, F.white, Math.PI / 2 - a);
-    }
-    for (let y = y0 + 0.14, i = 0; y < H - 0.05; y += 0.15, i++) {
-      const r = rAt(y);
-      p.cyl(r + 0.055, r + 0.055, 0.02, 10, cx, y, zc, F.white);
-      // garde-corps de verre un étage sur deux, sur trois aux gratte-ciel (les tours sont nombreuses : rester sobre en triangles)
-      if (tier < 3 ? i % 2 : i % 3 === 1) p.add(new THREE.CylinderGeometry(r + 0.05, r + 0.05, 0.035, 10, 1, true).translate(0, 0.0375, 0), cx, y, zc, 0xbfe0ee);
-      if (i % 4 === 1) p.add(new THREE.CylinderGeometry(r + 0.052, r + 0.052, 0.006, 10, 1, true), cx, y + 0.07, zc, accent, 0, 'neon');
-      if ((i + o.v) % 3 === 0) for (let k = 0; k < 3; k++) { const a = k * 2.1 + i; p.sphere(0.026, cx + Math.cos(a) * (r + 0.035), y + 0.035, zc + Math.sin(a) * (r + 0.035), F.leaf, 0, 0.8); }
-      for (let k = 0; k < 8; k++) if ((k * 3 + i * 5 + o.v) % 7 < 2) { const a = k * 0.785 + 0.4; pane(p, 0.05, 0.07, cx + Math.cos(a) * (r + 0.002), y - 0.1, zc + Math.sin(a) * (r + 0.002), F.warm, Math.PI / 2 - a, true); }
-    }
-    const r = rAt(H);
-    p.cyl(r + 0.05, r + 0.04, 0.05, 12, cx, H, zc, F.white);
-    neonRing(p, r + 0.05, H + 0.025, cx, zc, accent);
-    if (tier === 3) spire(p, cx, H + 0.05, zc, 0.8, accent);
-    else {
-      skyGarden(p, cx, H + 0.05, zc, r, o.v);
-      p.cyl(0.006, 0.012, 0.32, 5, cx + r * 0.55, H + 0.05, zc - 0.06, F.steel); p.sphere(0.012, cx + r * 0.55, H + 0.38, zc - 0.06, 0xff4a3a);
-    }
-  } else if (kind === 1) {
-    const fw = Math.min(0.5, w * 0.72), fd = 0.38, n = Math.max(6, Math.round((H - y0) / 0.15));
-    let top = y0;
-    for (let i = 0; i < n; i++) {
-      const y = y0 + i * 0.15, ry = Math.sin(i * 0.8 + o.v) * 0.32, dx = Math.sin(i * 1.3 + o.v) * 0.025;
-      p.box(fw, 0.12, fd, cx + dx, y, zc, F.glass, ry);
-      p.box(fw + 0.04, 0.03, fd + 0.04, cx + dx, y + 0.12, zc, F.white, ry);
-      lights(p, cx + dx + Math.sin(ry) * (fd / 2 + 0.003), zc + Math.cos(ry) * (fd / 2 + 0.003), ry, fw / 2, y + 0.03, y + 0.06, 0.1, i * 7 + o.v);
-      // montants sombres sur les deux grandes faces ; un balcon vitré un étage sur deux, de face, un côté puis l'autre
-      for (const fz of [1, -1]) for (let k = 1; k < 4; k++) {
-        const u = -fw / 2 + (k * fw) / 4, ff = fz * (fd / 2 + 0.004);
-        pane(p, 0.008, 0.12, cx + dx + Math.cos(ry) * u + Math.sin(ry) * ff, y, zc - Math.sin(ry) * u + Math.cos(ry) * ff, F.dark, fz > 0 ? ry : ry + Math.PI, false);
-      }
-      if (i % 2 === 0 && i > 0) {
-        const u = (i % 4 ? 1 : -1) * fw * 0.22, bz = fd / 2 + 0.035;
-        const bx = cx + dx + Math.cos(ry) * u + Math.sin(ry) * bz, bzz = zc - Math.sin(ry) * u + Math.cos(ry) * bz;
-        p.box(fw * 0.4, 0.012, 0.07, bx, y, bzz, F.white, ry);
-        p.box(fw * 0.4, 0.04, 0.004, bx + Math.sin(ry) * 0.033, y + 0.012, bzz + Math.cos(ry) * 0.033, 0xbfe0ee, ry);
-        p.sphere(0.018, bx - Math.cos(ry) * fw * 0.14, y + 0.03, bzz + Math.sin(ry) * fw * 0.14, F.leaf2, 0, 0.9);
-      }
-      if (i % 3 === 1) for (const s of [-1, 1]) p.sphere(0.03, cx + dx + Math.cos(ry) * s * fw * 0.42, y + 0.17, zc - Math.sin(ry) * s * fw * 0.42, F.leaf, 0, 0.8);
-      top = y + 0.15;
-    }
-    p.cyl(0.15, 0.15, 0.02, 12, cx, top, zc, F.dark);
-    neonRing(p, 0.13, top + 0.024, cx, zc, accent, 0.005);
-    if (tier === 3) spire(p, cx, top + 0.02, zc, 0.75, accent);
-    else {
-      p.box(0.012, 0.004, 0.08, cx - 0.03, top + 0.021, zc, F.white); p.box(0.012, 0.004, 0.08, cx + 0.03, top + 0.021, zc, F.white); p.box(0.06, 0.004, 0.012, cx, top + 0.021, zc, F.white);
-      drone(p, cx + 0.07, top + 0.035, zc + 0.06, 0.5);
-    }
-  } else {
-    const tw = Math.min(0.44, w * 0.6), td = 0.34, mid = y0 + (H - y0) * 0.55;
-    p.box(tw, mid - 0.1 - y0, td, cx, y0, zc, F.glass);
-    p.box(tw, H - mid - 0.05, td, cx, mid + 0.05, zc, F.glass);
-    for (let y = y0 + 0.13; y < H - 0.02; y += 0.13) if (Math.abs(y - mid) > 0.12) p.box(tw + 0.012, 0.014, td + 0.012, cx, y, zc, F.white);
-    lights(p, cx, zc + td / 2 + 0.004, 0, tw / 2, y0 + 0.04, H - 0.06, 0.13, o.v);
-    lights(p, cx, zc - td / 2 - 0.004, Math.PI, tw / 2, y0 + 0.04, H - 0.06, 0.13, o.v + 3);
-    // meneaux sur les deux faces, balcons à garde-corps de verre tous les trois étages, de part et d'autre du jardin
-    for (const fz of [1, -1]) for (let k = 1; k < 6; k++) {
-      const u = -tw / 2 + (k * tw) / 6;
-      pane(p, 0.007, mid - 0.1 - y0, cx + u, y0, zc + fz * (td / 2 + 0.005), F.dark, fz > 0 ? 0 : Math.PI, false);
-      pane(p, 0.007, H - mid - 0.05, cx + u, mid + 0.05, zc + fz * (td / 2 + 0.005), F.dark, fz > 0 ? 0 : Math.PI, false);
-    }
-    for (let y = y0 + 0.26, i = 0; y < H - 0.1; y += 0.39, i++) {
-      if (Math.abs(y - mid) < 0.2) continue;
-      const bx = cx + (i % 2 ? 0.08 : -0.08);
-      p.box(tw * 0.42, 0.012, 0.07, bx, y, zc + td / 2 + 0.035, F.white);
-      p.box(tw * 0.42, 0.04, 0.004, bx, y + 0.012, zc + td / 2 + 0.068, 0xbfe0ee);
-      p.box(0.06, 0.02, 0.02, bx - tw * 0.12, y + 0.012, zc + td / 2 + 0.05, F.leaf2);
-    }
-    p.box(0.12, 0.07, 0.1, cx + tw * 0.25, H + 0.035, zc - td * 0.25, F.pearl);
-    for (let k = 0; k < 3; k++) p.cyl(0.012, 0.012, 0.03, 6, cx - tw * 0.3 + k * 0.035, H + 0.035, zc - td * 0.3, F.steel);
-    // le jardin suspendu : dalle, colonnes blanches, arbres
-    p.box(tw + 0.08, 0.03, td + 0.08, cx, mid - 0.1, zc, F.white);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.cyl(0.01, 0.01, 0.15, 6, cx + sx * tw * 0.45, mid - 0.07, zc + sz * td * 0.42, F.white);
-    skyGarden(p, cx, mid - 0.07, zc, Math.min(tw, td) * 0.45, o.v);
-    // ailerons courbes de part et d'autre, toit blanc, panneaux solaires
-    for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.035, 0.035, H - y0, 8, 1, false, s > 0 ? 0 : Math.PI, Math.PI).translate(0, (H - y0) / 2, 0), cx + s * tw / 2, y0, zc, F.white);
-    p.box(tw + 0.03, 0.035, td + 0.03, cx, H, zc, F.white);
-    if (tier === 3) spire(p, cx, H + 0.035, zc, 0.7, accent);
-    else for (let k = 0; k < 2; k++) p.add(new THREE.BoxGeometry(tw * 0.38, 0.008, 0.14), cx - tw * 0.2 + k * tw * 0.4, H + 0.06, zc, 0x2a3a6a, 0, false, 0, -0.3);
-    p.box(tw + 0.034, 0.006, 0.006, cx, H + 0.015, zc + td / 2 + 0.015, accent, 0, 'neon');
-  }
 }
 
 /**
@@ -6733,20 +6552,11 @@ function holoBoard(p: Parts, x: number, y: number, z: number, w: number, h: numb
   for (let k = 0; k < 3; k++) { const g = hash2(k, seed, 985); p.box((w - 0.06) * (0.4 + g * 0.5), 0.012, 0.024, x - c * (w * 0.1) * (g - 0.5), y + 0.09 + k * (h - 0.06) / 3, z + s * (w * 0.1) * (g - 0.5), 0xffffff, ry, 'neon'); }
 }
 
-/** Passerelle vitrée entre deux tours, de (x0, z0) à (x1, z1) à la hauteur y : tablier sombre, verrière allumée, liseré dessous */
-function skyBridge(p: Parts, x0: number, z0: number, x1: number, z1: number, y: number, accent: number) {
-  const L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-  p.box(0.1, 0.02, L, mx, y, mz, NC.dark, ry);
-  p.box(0.084, 0.056, L, mx, y + 0.02, mz, 0x8ac8e8, ry, true);
-  p.box(0.1, 0.014, L, mx, y + 0.076, mz, NC.dark, ry);
-  p.box(0.008, 0.006, L, mx, y - 0.005, mz, accent, ry, 'neon');
-}
-
 /**
 /** Les bâtiments qui ont, à l'âge futuriste, un modèle à eux (les autres prennent celui de l'époque moderne, rehaussé) ; vrai s'il est dessiné */
 function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolean {
   switch (kind) {
-    case 'house': futureHouse(p, o); return true;
+    case 'house': futureHouse(p, o, MAQUETTE_KIT); return true;
     case 'workshop': officeModel(p, 5, MAQUETTE_KIT, o.v, o.tier ?? 1); return true;
     case 'lamp': futureLamp(p); return true;
     case 'hedge': case 'fence': case 'flowerbed': case 'bench': case 'statue': case 'paving': case 'fountain': case 'pond': case 'coralpool': decorModel(p, kind, 5, o.v, o.mask ?? 0, DECOR_KIT); return true;
