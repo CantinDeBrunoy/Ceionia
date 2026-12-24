@@ -138,6 +138,14 @@ Chantier du 20 déc. 2026 : refaire un par un les bâtiments les plus pauvres, b
 #### Lots 6c et 7 : fusion, arcologie, eau
 
 #### Lot 8a : tours de garde, caserne, batterie
+- **La tour de garde** (`watchtower.ts`, `watchtowerModel`, kind `watchtower`, âges 1 à 5, 1 × 1, lot 8a du 24 déc. 2026, une proposition par âge ; l'âge 5 est un vrai modèle, branché dans `futureModel` ; les Mahina ont les leurs aux âges 1, 2, 3 et 5, et prennent celle-ci à l'âge 4). La tour de guet du camp (`frontTower`, âges 2 à 5, `zoneModel`) est la même, avec `camp` : une tente au coin arrière et devant une chicane de pieux, de sacs de sable ou d'écrans de lumière (`campBits`). À chaque âge, une bête prend la garde plus au sérieux que les soldats, ou s'en moque.
+  - **Antiquité, les oies du Capitole** : le légionnaire dort devant la porte, les oies font la relève au pas derrière celle qui a mis son casque. Un Gaulois monte à l'échelle, une oie pendue à sa culotte, trois autres l'attendent en haut. Galerie de bois, grand toit de tuiles, feu de veille et torche de signal.
+  - **Moyen Âge, monter la garde à cheval** : le chevalier l'a pris au mot, on hisse son cheval en housse au palan (`sway`), deux hommes au treuil, l'écuyer l'attire avec une carotte au bout d'une perche. Donjon carré à talus, mâchicoulis, poivrière d'angle.
+  - **Âge industriel, le télégraphe à bras** : ses grands bras basculent (`sway`) sous les pigeons voyageurs, sans travail depuis qu'il existe. L'officier lit le message à la longue-vue, le commis chasse les oiseaux au balai, un pigeon sur la tête, et les cages sont ouvertes. Tour de brique à chaînes de pierre, balcon de fonte.
+  - **Époque moderne, le poste déguisé en sapin** : des branches de tôle peinte (`tier`) cachent la cabine vitrée, les feux de position font des boules et le radar une étoile (`turn`). Un bûcheron y a cru et attaque une racine, la sentinelle proteste, et un chien lève la patte sur le soldat déguisé en buisson. Les caisses de munitions ont des rubans.
+  - **Âge futuriste, l'hologramme qui doit faire peur** : un vrai chat s'est assis sur le capteur, la tour projette un chat géant en tranches de lumière (`slice`), dont la tête suit les passants (`sway`). Le garde agite un poisson pour déloger l'original, en bas un chien aboie au monstre et la souris mécanique file.
+  - **Ce qui ne bouge pas** : le demi-côté du fût à la hauteur du chemin de ronde (`TOWER_R` de `ramparts.ts`), car les remparts et la porte s'y raccordent par les côtés, donc rien n'y dépasse ; la place de la sentinelle (`WALK[…].tower`), laissée vide à chaque âge ; la hauteur, à 10 % près (barre de vie, tirs). La version de loin ne redessine pas ce qui bouge : ces pièces restent affichées.
+  - 3 753, 3 384, 3 181, 2 671 et 2 804 triangles de près, 276 à 386 de loin (avant : 3 660, 4 480, 5 024, 2 254 et 3 380, sans version de loin) ; au camp, environ 130 de plus.
 
 #### Lot 8b : ville de garnison
 

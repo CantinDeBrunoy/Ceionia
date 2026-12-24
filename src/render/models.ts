@@ -11,7 +11,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { bakeFit, hasModel, ModelName } from './assets';
 import { hash2 } from '../core/rng';
 import { drawRocket } from './rocket';
-import { defTower, defBarracks, type DefKit } from './defenses';
+import { defBarracks, type DefKit } from './defenses';
 import { circus, type CircusKit } from './circus';
 import { arena, type ArenaKit } from './arena';
 import { explorersHouse } from './explorers';
@@ -66,6 +66,7 @@ import { triumphModel } from './triumph';
 import { plazaModel } from './plaza';
 // façon maquette, lots 6c et 7 : fusion, arcologie, eau
 // façon maquette, lot 8a : tours de garde, caserne, batterie
+import { watchtowerModel } from './watchtower';
 // façon maquette, lot 8b : ville de garnison
 // façon maquette, lot 8c : tête de pont : infirmerie, forge, fort
 // façon maquette, transports et eau
@@ -8387,7 +8388,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'watertower': futureWatertower(p); return true;
     // défense
     // façon maquette, lot 8a : tours de garde, caserne
-    case 'watchtower': defTower(p, 5, DEF_KIT); return true;
+    case 'watchtower': watchtowerModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'barracks': defBarracks(p, 5, DEF_KIT); return true;
     case 'wall': rampartWall(p, 5, o.mask ?? 0, DEF_KIT); return true;
     case 'gate': rampartGate(p, 5, o.mask ?? 0, DEF_KIT); return true;
@@ -9190,7 +9191,7 @@ export function setModelAlly(p: People | null) { modelAlly = p ?? 'orient'; }
 function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[kind].size): boolean {
   const a = modelAlly, K = CONCESSION_KIT, F = FRONT_KIT;
   switch (kind) {
-    case 'frontTower': defTower(p, Math.max(2, age), DEF_KIT); return true;
+    case 'frontTower': watchtowerModel(p, Math.max(2, age), MAQUETTE_KIT, v, true); return true;
     // façon maquette, lot 8c : tête de pont
     case 'frontInfirmary': sink(0.012); frontInfirmary(p, age, F); return true;
     case 'frontForge': sink(0.012); frontForge(p, age, F); return true;
@@ -9371,7 +9372,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'watertower': watertower(p, Math.max(3, age)); break;
     // défense
     // façon maquette, lot 8a : tours de garde, caserne
-    case 'watchtower': defTower(p, age, DEF_KIT); break;
+    case 'watchtower': watchtowerModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'barracks': defBarracks(p, age, DEF_KIT); break;
     case 'wall': rampartWall(p, age, o.mask ?? 0, DEF_KIT); break;
     case 'gate': rampartGate(p, age, o.mask ?? 0, DEF_KIT); break;
