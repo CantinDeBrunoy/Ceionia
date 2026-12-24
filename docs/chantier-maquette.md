@@ -11,16 +11,13 @@
 | 2. Transports (1c) | dans `dev` |
 | 3. Commerces et loisirs | en cours, branche `claude/xenodochial-mendel-9a8146` : la taverne, les bains, le barbier, le tennis et le basket sont fusionnés. En cours : `alpine`, `theater`, `arena` (dernière vague du lot) |
 | 4. Services | la police, les pompiers et le laboratoire sont fusionnés. En cours : `health`, `school`, `research`, `observatory` (dernière vague du lot) |
-| 5. Campagne | l'écurie et l'enclos sont fusionnés. En cours : `farm`, `apiary`, `vfarm` (dernière vague du lot) |
-| 6 à 11 | à faire |
+| 5. Campagne | fini et fusionné (écurie, enclos, ferme, rucher, ferme verticale) |
+| 6. Prestige | 6a en cours : `temple`, `embassy`, `manor`. Ensuite 6b : `senate`, `concord`, `triumph`, `gather`. Puis 6c, avec le lot 7 : `fusion`, `arcology`, `well`, `watertower` |
+| 7 à 11 | à faire |
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
-**En pause depuis le 24 déc. à 1 h 45, à la demande de l'auteur. Ne reprendre qu'à son signal.** Rien de cette vague n'est encore relu ni fusionné. Les copies de travail et les sessions restent en place :
-- lot 3, `claude/maquette-lot3-spectacles-bba4a1` : `alpine` (`5ff7bfa4`) et `theater` (`8030b790`) commités ; `arena` en cours, pas commité (`arena.ts`, `champions.ts`).
-- lot 4, `claude/maquette-lot4-savoir-5b44fb` : `health` (`8a81b5a5`), `school` (`5c52892b`) et `research` (`6c1033b1`) commités ; `observatory` dessiné, pas commité, sa suite de tests arrêtée avant la fin (à relancer).
-- lot 5, `claude/maquette-lot5-fermes-4f10d7` : `farm` (`aca93e4f`), `apiary` (`0ea292bb`) et `vfarm` (`938690aa`) finis. À la fusion, corriger dans `docs/rendu-modeles.md` les phrases sur les fermes et le rucher (lignes 20, 22, 44, 61). À demander à l'auteur : le texte du catalogue dit encore de la ferme verticale « une tour de verre » (`src/build/catalog.ts`).
-- À corriger aussi : `fishmarket` prend une couleur absente pour certains poissons (indice négatif dans `FC[… % 5]`, `models.ts`), donc des poissons blancs.
+À demander à l'auteur : le texte du catalogue dit encore de la ferme verticale « une tour de verre » (`src/build/catalog.ts`, traduit en anglais et en indonésien). C'est maintenant une commode géante aux tiroirs plantés.
 
 ## Comment continuer
 - Accord de l'auteur du 24 déc. : le manager fusionne chaque bâtiment vérifié dans `claude/xenodochial-mendel-9a8146`, sans redemander. Ni dans `dev`, ni en ligne.
@@ -29,7 +26,7 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
   - les fichiers communs sont rangés par lot : imports et aiguillages de `models.ts` (« façon maquette, lot N »), liste de `tests/maquette.test.ts`, rubriques « Lot N » de `docs/rendu-modeles.md`. Chacune n'écrit que dans son lot ;
   - `maquette.ts` ne change pas pendant un lot : une pièce nouvelle reste dans le fichier du bâtiment, le manager la remonte ensuite si elle resservira. `neonWord` a maintenant toutes les lettres et les chiffres, en néon ou peintes ;
   - ce fichier et `CLAUDE.md` sont tenus par le manager, qui mesure aussi les images par seconde à la fusion.
-- L'auteur a dit « n'attends pas mon go » (confirmé le 22 déc.) : la session choisit seule une version par âge et montre le résultat. Les lots s'enchaînent jusqu'à son « stop ».
+- L'auteur a dit « n'attends pas mon go » (confirmé le 22 déc.) : la session choisit seule une version par âge et montre le résultat. Les lots s'enchaînent jusqu'à son « stop » (redit le 24 déc. au matin : « continue, n'attends pas mon go pour enchaîner les bâtiments »).
 - Un commit par bâtiment, doc comprise.
 
 ### Leçons des lots faits
@@ -68,14 +65,6 @@ Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'
 | Cercle des anciens / École (`school`) | 2×2 | Préh., Ind. | 3160, 4692 |
 | Institut de recherche (`research`) | 2×2 | Fut. | 3594 |
 | Observatoire / Radiotélescope (`observatory`) | 1×1 | Mod., Fut. | 2866, 3106 |
-
-### 5. Campagne : 3 bâtiments, 9 modèles
-
-| Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
-|---|---|---|---|
-| Séchoir à grains / Ferme / Grange / Ferme à silo / Serre / Ferme hydroponique (`farm`) | 1×1 | Préh., Ant., Méd., Ind., Mod., Fut. | 1899, 436, 1896, 2704, 2042, 2416 |
-| Miellerie / Rucher connecté (`apiary`) | 1×1 | Mod., Fut. | 2723, 2963 |
-| Ferme verticale (`vfarm`) | 1×1 | Fut. | 2096 |
 
 ### 6. Lieux de prestige : 9 bâtiments, 25 modèles
 
