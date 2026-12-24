@@ -42,7 +42,7 @@ function sails(R0: Lean, at: V3, cols: number[][], K: ModelKit) {
     const b = a + PI / 3, r = L * 0.97, off = -0.05, p = (t: number): V3 => [-Math.sin(t + off * -1) * r, Math.cos(t + off * -1) * r, 0.006]; R.tube(p(a), p(b), 0.0035, P0.sennit, false, 3); R.add(new THREE.OctahedronGeometry(0.022).scale(1, 1.3, 1), -Math.sin(a) * (L + 0.02), Math.cos(a) * (L + 0.02), 0.01, LIT, true);
   }
   R.add(new THREE.CylinderGeometry(0.055, 0.07, 0.07, 8).rotateX(PI / 2), 0, 0, 0.0, P2.lashRed); R.add(new THREE.CylinderGeometry(0.03, 0.05, 0.04, 6).rotateX(PI / 2), 0, 0, 0.055, BLACK);
-  tilted(R, 0, 0, 0, 0, PI / 3, (h) => { h.tube([0.24, 0.5, 0.02], [0.24, 0.42, 0.03], 0.004, P0.sennit, false, 3); folk(K, h.sub(0.24, 0.03, 0, 0.8), 0, 0, 0, cloth(2, 1), { y: 0.33, L: [-0.012, 0.21, 0.0], R: [0.012, 0.21, 0.0] }); });
+  tilted(R, 0, 0, 0, 0, PI / 3, (h) => { h.tube([0.24, 0.5, 0.02], [0.24, 0.42, 0.03], 0.004, P0.sennit, false, 3); folk(K, h.sub(0.24, 0.03, 0, 0.8), 0, 0, 0, cloth(2, 1), { y: 0.33, L: [-0.012, 0.54, 0.0], R: [0.012, 0.54, 0.0] }); });
 }
 
 function sailors(p: Parts, K: ModelKit, v: number) {
