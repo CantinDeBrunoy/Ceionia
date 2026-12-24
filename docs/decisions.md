@@ -19,6 +19,10 @@ Raison : <pourquoi>.
 
 ## Journal
 
+### 24 déc. 2026 : une petite scène sur une maison sur dix, au hasard
+Raison : une maison est posée par centaines. Avec une scène sur chacune, on revoyait toujours les mêmes (le chat aux saucisses, le toit rapiécé). Vaut pour les maisons de tous les âges et de tous les peuples (`house`, `garrisonHouse`), pas pour les autres bâtiments.
+Écarté : une scène drôle sur chaque maison (première version de `timberhouse.ts`). Les neuf autres sont simples et belles : fleurs, banc, bois, volets.
+
 ### 24 déc. 2026 : le détail du chantier « maquette » devient la norme
 Raison : « ce niveau de détails qu'on arrive à atteindre devra être la nouvelle norme pour les prochains bâtiments ». Elle vaut pour tout bâtiment neuf ou refait, Mahina compris, et s'écrit à un seul endroit : la skill `batiment-maquette`.
 Écarté le même jour : tout remplir. La miellerie moderne était « trop chargée », et le toit de l'hôtel-Dieu tout en gros losanges « pas très beau ». Une idée forte, un grand pan calme.

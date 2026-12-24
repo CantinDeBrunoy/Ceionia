@@ -48,6 +48,7 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 - Une pièce qui tourne est dessinée aussi de loin : elle s'ajoute aux triangles de la version de loin, que le test ne compte pas (le radar moderne : 489 + 1 018). La garder légère.
 - Lots 8 et 9 : ces modèles passent par `zoneModel` (`src/render/models/`), pas par le `switch` de `getModel`, avec un style par peuple. Leur nombre réel peut dépasser le compte.
 - Trop de choses tue la scène : la miellerie moderne a perdu la moitié de ses scènes (24 déc., « trop chargée »), et le toit de l'hôtel-Dieu tout en gros losanges faisait « pixels ». Un grand pan uni et une seule frise se lisent mieux.
+- Une scène drôle sur chaque maison lasse vite : une maison sur dix, au hasard (choix de l'auteur, 24 déc., voir `docs/decisions.md`).
 - Maisons, ferme et puits : très nombreux dans un village. En refaire un seul, le mesurer, puis fixer le plafond de triangles.
 - À alléger plutôt qu'à enrichir : le stade de football (52 000 triangles aux âges 4 et 5, compte du 22 déc.).
 
