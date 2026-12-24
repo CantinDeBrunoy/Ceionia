@@ -23,7 +23,8 @@ const flat = (a: V3, b: V3) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + M
 const tri = (pos: number[], a: V3, b: V3, c: V3) => { if (!flat(a, b) && !flat(b, c) && !flat(a, c)) pos.push(...a, ...b, ...c); };
 /** Coins d'un pan vus de dehors : bas gauche, bas droite, haut droite, haut gauche (les deux du haut peuvent se confondre) */
 export type Quad = [V3, V3, V3, V3];
-function plane([a, b, c, d]: Quad) {
+/** Un point du pan : `u` en travers, `w` en montant (0 à 1), `n` au-dessus */
+export function plane([a, b, c, d]: Quad) {
   const at = (u: number, w: number, n = 0): V3 => [0, 1, 2].map((i) => (a[i] * (1 - u) + b[i] * u) * (1 - w) + (d[i] * (1 - u) + c[i] * u) * w + N[i] * n) as V3;
   const e = [0, 1, 2].map((i) => b[i] - a[i]), g = [0, 1, 2].map((i) => (c[i] + d[i]) / 2 - (a[i] + b[i]) / 2), N = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]], L = Math.hypot(...N) || 1; for (let i = 0; i < 3; i++) N[i] /= L;
   return at;
@@ -53,15 +54,30 @@ export function plain(f: Lean, q: Quad, c: number) { facet(f, flat(q[2], q[3]) ?
 export function pans(x: number, y: number, z0: number, z1: number, w: number, h: number, rise = 0): [Quad, Quad] {
   return [[[x + w, y, z1], [x + w, y, z0], [x, y + h, z0], [x, y + h + rise, z1]], [[x - w, y, z0], [x - w, y, z1], [x, y + h + rise, z1], [x, y + h, z0]]];
 }
+/** Les quatre pans d'un toit en pavillon : demi-largeurs à l'égout (`w`, `d`) et au faîte (`rw`, `rd`). Devant, droite, derrière, gauche */
+export function hips(x: number, y: number, z: number, w: number, d: number, h: number, rw = 0, rd = 0): [Quad, Quad, Quad, Quad] {
+  const e = (a: number, b: number): V3 => [x + a * w, y, z + b * d], r = (a: number, b: number): V3 => [x + a * rw, y + h, z + b * rd];
+  return [[e(-1, 1), e(1, 1), r(1, 1), r(-1, 1)], [e(1, 1), e(1, -1), r(1, -1), r(1, 1)], [e(1, -1), e(-1, -1), r(-1, -1), r(1, -1)], [e(-1, -1), e(-1, 1), r(-1, 1), r(-1, -1)]];
+}
 /** Perche entre deux points. 8 triangles */
 export function rod(f: Lean, a: V3, b: V3, r = 0.007, c: number = P0.postD, glow: Glow = false) { f.tube(a, b, r, c, glow, 4); }
 /** Étoffe vue des deux côtés. 4 triangles */
 export function sheetOf(f: Lean, q: V3[], c: number, back = 0.8) { facet(f, q, c); facet(f, [...q].reverse(), dark(c, back)); }
 
+/**
+ * Façade de roseaux ou de bambous, face à +z tourné de `ry` : le fond, `n` montants, la lumière qui passe entre eux (`gaps`), la
+ * porte ouverte (`door` : son centre, `dw` sa largeur) et son store relevé. 4 + 4 par montant + 2 par jour + 14 pour la porte
+ */
+export function reeds(f: Lean, x: number, y: number, z: number, w: number, h: number, ry: number, n: number, o: { c?: number; post?: number; gaps?: number; door?: number; dw?: number; glow?: number; screen?: number } = {}) {
+  const g = f.sub(x, z, ry), c = o.c ?? P1.mat, dw = o.dw ?? 0.09; g.shell('dtblr', w, h, 0.004, 0, y, 0, c); for (let i = 0; i <= n; i++) { const u = -w / 2 + (i * w) / n; if (o.door !== undefined && Math.abs(u - o.door) < dw / 2) continue; g.plate(0.009, h, 0.008, u, y, 0.004, i % 2 ? dark(c, 0.7) : o.post ?? P0.post); }
+  for (let i = 0; i < (o.gaps ?? 0); i++) { const u = -w / 2 + ((i * 2 + 1.5) * w) / n; if (o.door !== undefined && Math.abs(u - o.door) < dw / 2 + 0.02) continue; g.shell('rlbdt', Math.min(0.022, (w / n) * 0.4), h * 0.5, 0.001, u, y + h * 0.28, 0.0035, o.glow ?? 0xffb868, true); }
+  if (o.door === undefined) return; g.shell('rlbdt', dw, h * 0.88, 0.001, o.door, y, 0.004, 0x2a201a); g.shell('rlbdt', dw * 0.72, h * 0.6, 0.001, o.door, y + 0.002, 0.0055, o.glow ?? 0xffa85a, true); g.shell('b', dw + 0.02, 0.05, 0.004, o.door, y + h * 0.8, 0.014, o.screen ?? P0.thatchL);
+}
+
 // ---------- Le jardin ----------
 
 /** Cocotier du jardin : il penche vers la case, pour que son bouquet n'en sorte pas. 126 triangles, 26 de loin */
-export function palm(f: Lean, x: number, z: number, h: number, seed: number, o: { leaf?: number; crown?: number; far?: boolean; nuts?: boolean } = {}) { const S = o.crown ?? 0.185, m = 0.51 - S * 1.15, c = (u: number) => Math.max(-m, Math.min(m, u)), dx = c(x) - x, dz = c(z) - z; cocotier(f, x, z, h, seed, { ...o, crown: S, lean: Math.hypot(dx, dz), ry: Math.atan2(-dz, dx) }); }
+export function palm(f: Lean, x: number, z: number, h: number, seed: number, o: { leaf?: number; crown?: number; far?: boolean; nuts?: boolean } = {}) { const S = o.crown ?? 0.185, m = 0.5 - S * 1.18, c = (u: number) => Math.max(-m, Math.min(m, u)), dx = c(x) - x, dz = c(z) - z; cocotier(f, x, z, h, seed, { ...o, crown: S, lean: Math.hypot(dx, dz), ry: Math.atan2(-dz, dx) }); }
 
 /** Four de terre : l'anneau de pierres, les feuilles et la braise dessous. 60 triangles */
 export function umu(f: Lean, x: number, z: number, seed = 1) { for (let i = 0; i < 6; i++) { const a = i * 1.05; stone(f, x + Math.cos(a) * 0.052, 0, z + Math.sin(a) * 0.052, 0.02, i % 2 ? P0.basalt : P0.basaltL, seed + i); } f.cone(0.046, 0.034, 6, x, 0.004, z, 0x6f8a3e); f.add(new THREE.CircleGeometry(0.05, 6).rotateX(-PI / 2), x, 0.006, z, 0xe8602a, true); }
