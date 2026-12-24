@@ -10,9 +10,9 @@
 | 1. Travail et industrie (1a et 1b) | dans `dev` |
 | 2. Transports (1c) | dans `dev` |
 | 3. Commerces et loisirs | en cours, branche `claude/xenodochial-mendel-9a8146` : la taverne, les bains, le barbier, le tennis et le basket sont fusionnés. En cours : `alpine`, `theater`, `arena` (dernière vague du lot) |
-| 4. Services | la police, les pompiers et le laboratoire sont fusionnés. En cours : `health`, `school`, `research`, `observatory` (dernière vague du lot) |
+| 4. Services | fini et fusionné (police, pompiers, laboratoire, santé, école, laboratoire quantique, observatoire) |
 | 5. Campagne | fini et fusionné (écurie, enclos, ferme, rucher, ferme verticale) |
-| 6. Prestige | 6a en cours : `temple`, `embassy`, `manor`. Ensuite 6b : `senate`, `concord`, `triumph`, `gather`. Puis 6c, avec le lot 7 : `fusion`, `arcology`, `well`, `watertower` |
+| 6. Prestige | 6a en cours : `temple`, `embassy`, `manor`. 6b en cours : `senate`, `concord`, `triumph`, `gather`. Ensuite 6c, avec le lot 7 : `fusion`, `arcology`, `well`, `watertower` |
 | 7 à 11 | à faire |
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
@@ -30,6 +30,7 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 - Un commit par bâtiment, doc comprise.
 
 ### Leçons des lots faits
+- Une pièce animée par `K.fan` ne luit pas : un néon y est dessiné comme une couleur ordinaire (corrigé le 24 déc., avant il disparaissait sans erreur). Pour qu'il luise, le mettre dans une pièce fixe, `K.turn` ou `K.sway`.
 - Deux branches qui suppriment chacune une ancienne fonction voisine de `models.ts` se gênent à la fusion : supprimer les deux.
 - Au plus une ou deux pièces qui se balancent (`K.sway`) par bâtiment : elles coûtent du processeur à chaque image. Les drapeaux restent immobiles.
 - Pas plus de quatre ou cinq fumées (`K.smoke`) par bâtiment : sept sur le spa se voyaient sur les pires images par seconde.
@@ -56,15 +57,6 @@ Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'
 | Club alpin / Station de montagne / Station d’altitude (`alpine`) | 2×2 | Ind., Mod., Fut. | 2874, 2700, 3140 |
 | Théâtre de tréteaux / Opéra / Salle de spectacle / Salle immersive (`theater`) | 2×2 | Méd., Ind., Mod., Fut. | 4112, 4462, 4302, 3250 |
 | Champ de joute / Arène de lutte / Palais de la boxe / Arène des robots (`arena`) | 3×3 | Méd., Ind., Mod., Fut. | 5288, 5320, 5322, 4914 |
-
-### 4. Services : 4 bâtiments, 10 modèles
-
-| Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
-|---|---|---|---|
-| Camp du guérisseur / Hôtel-Dieu / Hôpital / Centre hospitalier / Clinique du futur (`health`) | 2×2 | Préh., Méd., Ind., Mod., Fut. | 3222, 4820, 4238, 4476, 4044 |
-| Cercle des anciens / École (`school`) | 2×2 | Préh., Ind. | 3160, 4692 |
-| Institut de recherche (`research`) | 2×2 | Fut. | 3594 |
-| Observatoire / Radiotélescope (`observatory`) | 1×1 | Mod., Fut. | 2866, 3106 |
 
 ### 6. Lieux de prestige : 9 bâtiments, 25 modèles
 

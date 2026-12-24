@@ -246,6 +246,8 @@ type V3 = [number, number, number];
 function animPart(draw: (q: Parts) => void, pivot: V3, axis: V3, amp: number, freq: number, phase: number, bounce = 0) {
   const q = new Parts();
   draw(q);
+  // une pièce animée n'a pas de lumières à elle : un néon ou une fenêtre y est dessiné comme le reste, sans luire (il disparaissait)
+  for (const g of q.glow.splice(0)) { g.deleteAttribute('aLight'); q.body.push(g); }
   if (!q.body.length) return;
   const g = q.build(false).body, n = g.attributes.position.count;
   const piv = new Float32Array(n * 3), ax = new Float32Array(n * 3), an = new Float32Array(n * 4);
