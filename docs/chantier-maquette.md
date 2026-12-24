@@ -37,6 +37,7 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 - Deux branches qui suppriment chacune une ancienne fonction voisine de `models.ts` se gênent à la fusion : supprimer les deux, puis les aides que plus personne ne lit (`npx tsc --noEmit` les nomme).
 - Au plus une ou deux pièces qui se balancent (`K.sway`) par bâtiment : elles coûtent du processeur à chaque image. Les drapeaux restent immobiles.
 - Une mesure avant / après ne vaut que sur la même carte, avec les mêmes bâtiments posés. Regarder la graine (`seed`) et la liste des bâtiments posés dans les deux relevés avant de lire les images par seconde : le 24 déc., deux mesures avaient l'air bonnes et ne valaient rien.
+- Mesurer entre deux vagues de sessions, pas pendant : trois sessions au travail font passer le même code de 280 à 130 images par seconde.
 - Pas plus de quatre ou cinq fumées (`K.smoke`) par bâtiment : sept sur le spa se voyaient sur les pires images par seconde.
 - Dessiner avec `Lean` (`maquette.ts`) plutôt qu'avec `Fr` : il retire les faces cachées, 700 à 900 triangles rendus par modèle.
 - Un test de recoloriage mahina ne doit pas prendre un bâtiment façon maquette.
@@ -52,6 +53,7 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 - Mesurer les images par seconde sur une petite carte graphique, ou une carte ralentie.
 - Regarder en jeu les quais du chantier naval (les navires s'amarrent-ils au bon endroit ?) et la mine du Moyen Âge, sombre la nuit.
 - Pas mesurés : le comptoir et la tour de bureaux du futur.
+- **À mesurer machine au repos** : les lots 8c, 12b et 12c. Une première série du 24 déc. est faussée par trois sessions au travail. Le fort, l'infirmerie et la forge (Moderne) y tiennent leur rang : Haute 204 → 204, Réduite 262 → 282 en vue fixe. Triangles par image, qui ne dépendent pas de la machine : +1 à +3 % en Haute, -2 à -4 % en Réduite.
 
 ## Ce qui reste
 
