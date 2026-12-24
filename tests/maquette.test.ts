@@ -37,6 +37,10 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   ['embassy', [2, 3, 4, 5], 2],
   ['manor', [2, 3, 4, 5], 2],
   // lot 6b : place et monuments
+  ['senate', [1], 2],
+  ['concord', [2, 3, 4, 5], 2],
+  ['triumph', [2], 2],
+  ['gather', [0, 2, 3, 4, 5], 3, 9500],
   // lots 6c et 7 : fusion, arcologie, eau
   // ports
   ['harbor', [1, 2, 3, 4, 5], 3, 9500, 1.4], ['pier', [1, 2, 3, 4, 5], 1, 6500, 0.35]];

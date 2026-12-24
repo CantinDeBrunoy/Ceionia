@@ -60,6 +60,10 @@ import { templeModel } from './temple';
 import { embassyModel } from './embassy';
 import { manorModel } from './manor';
 // façon maquette, lot 6b : place et monuments
+import { senateModel } from './senate';
+import { concordModel } from './concord';
+import { triumphModel } from './triumph';
+import { plazaModel } from './plaza';
 // façon maquette, lots 6c et 7 : fusion, arcologie, eau
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
@@ -1108,7 +1112,7 @@ function pots(p: Parts, x: number, z: number, n = 2) {
 
 // ---------- Préhistoire : sol piétiné, branchages, os, outils de silex, paillasses, fumoirs, gens du campement ----------
 
-const BONE = 0xece2cc, FLINT = 0x5e5a54, FUR = 0x6a4a34, OCHRE = 0xb5553c;
+const BONE = 0xece2cc, FLINT = 0x5e5a54, FUR = 0x6a4a34;
 /** Tuniques de peau et de fourrure des gens de la Préhistoire */
 const HIDES = [0xb8946c, 0x8a6a4a, 0xc9a77c, 0x7a5a3e, 0xa07a52];
 
@@ -2886,238 +2890,37 @@ function kidAt(p: Parts, x: number, z: number, body: number, ry: number, pose: P
 }
 
 /**
- * La place du village, sur ses 3 × 3 cases, sans porte ni façade : on y arrive de tous côtés. Au milieu, le lieu de rencontre
- * de l'âge (le dessin d'une case, agrandi, ses personnages à la taille des habitants : le feu du clan, la fontaine de l'agora,
- * les étals du marché, le parc à la française, la place et son bassin, l'agora holographique) ; tout autour, la place
- * elle-même et sa vie : pierres levées, fumoirs et peaux du campement ; portique, statues et tribune de l'agora ; étals,
- * charrette et croix du marché ; allées, kiosque à musique et tilleuls du parc ; arbres, terrasse de café, jeux et vélos de la
- * place ; pylônes, jardinières et bancs lumineux de l'agora holographique ; et partout des habitants
+ * L'agora de l'Antiquité, sur ses 3 × 3 cases, sans porte ni façade : on y arrive de tous côtés. Au milieu, la fontaine (le
+ * dessin d'une case, agrandi, ses personnages à la taille des habitants) ; tout autour, le portique, les statues, la tribune
+ * de l'orateur, les bancs de marbre et leurs promeneurs. Les autres âges de la place sont dans plaza.ts
  */
-function gatherPlaza(p: Parts, age: number, o: ModelOpts) {
+function gatherPlaza(p: Parts, o: ModelOpts) {
   const H = 1.47;
-  if (age === 0) {
-    // le grand feu du clan au milieu ; le sol battu tout autour
-    trampled(p, 0, 0, 1.05, 671);
-    trampled(p, 0.5, -0.45, 0.6, 673);
-    placed(p, 0, 0, 0, 1.35, () => gather(p, 0, o));
-    // le cercle de pierres levées, ouvert de tous côtés
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2 + 0.31, r = 1.27 + hash2(i, 1, 680) * 0.08, h = 0.15 + hash2(i, 2, 680) * 0.17, w = 0.06 + hash2(i, 3, 680) * 0.03;
-      p.add(new THREE.BoxGeometry(w, h, w * 0.75).translate(0, h / 2, 0), Math.cos(a) * r, 0, Math.sin(a) * r, i % 3 ? C.darkstone : 0x8a857c, -a, false, (hash2(i, 4, 680) - 0.5) * 0.18);
-      p.sphere(w * 0.45, Math.cos(a) * r, h, Math.sin(a) * r, 0x8a9a6a, 0, 0.4);
-    }
-    // quatre torches plantées aux angles du cercle
-    for (const [x, z] of [[-0.98, -0.98], [0.98, -0.98], [-0.98, 0.98], [0.98, 0.98]]) {
-      pole(p, 0.008, 0.3, x, z, C.darkwood);
-      p.cyl(0.02, 0.014, 0.03, 5, x, 0.29, z, 0x6a4a34);
-      p.cone(0.022, 0.07, 5, x, 0.315, z, C.flame, true);
-    }
-    // le mât totem au fond : têtes peintes à l'ocre, ramure de cerf au sommet
-    const tx = 0, tz = -1.05;
-    p.cyl(0.032, 0.038, 0.14, 6, tx, 0, tz, 0x8a6a4a); p.cyl(0.036, 0.032, 0.1, 6, tx, 0.14, tz, OCHRE); p.cyl(0.03, 0.036, 0.1, 6, tx, 0.24, tz, 0x6a5040);
-    for (const y of [0.18, 0.28]) { p.box(0.05, 0.012, 0.012, tx, y, tz + 0.033, 0x2a2018); for (const s of [-1, 1]) p.box(0.01, 0.01, 0.01, tx + s * 0.013, y + 0.022, tz + 0.034, BONE); }
-    for (const s of [-1, 1]) { p.add(new THREE.CylinderGeometry(0.004, 0.006, 0.12, 3).translate(0, 0.06, 0), tx + s * 0.02, 0.34, tz, 0xc8b08a, 0, false, -s * 0.6); p.add(new THREE.CylinderGeometry(0.003, 0.004, 0.05, 3).translate(0, 0.025, 0), tx + s * 0.06, 0.4, tz, 0xc8b08a, 0, false, s * 0.2); }
-    // les fumoirs à viande et à poisson, le cadre où sèche une peau que l'on gratte
-    smokeRack(p, -1.02, 0.62, 0.4);
-    smokeRack(p, 1.0, -0.62, -0.3);
-    const fx = 0.3, fz = 1.06;
-    for (const s of [-1, 1]) pole(p, 0.008, 0.26, fx + s * 0.13, fz, C.darkwood);
-    p.add(new THREE.CylinderGeometry(0.005, 0.005, 0.3, 4).rotateZ(Math.PI / 2), fx, 0.25, fz, C.wood);
-    p.add(new THREE.BoxGeometry(0.22, 0.2, 0.008), fx, 0.14, fz, C.hide, 0, false, 0.04);
-    caveFolk(p, fx, fz - 0.12, Math.PI, 4);
-    // le tailleur de silex assis devant ses outils, les paillasses, les fagots, les os et les outres
-    flintKit(p, -0.76, -0.74, 0.5);
-    caveSeated(p, -0.7, -0.6, Math.PI + 0.3, 2);
-    pallet(p, -1.18, -0.12, Math.PI / 2); pallet(p, 1.15, -0.02, -Math.PI / 2, 0x8a6a4a);
-    fagot(p, 0.55, -1.15, 0.2); fagot(p, 0.62, -1.08, 0.5);
-    bonePile(p, -0.42, -1.18, 0.3);
-    waterSkin(p, 0.58, 1.12, 0.4); waterSkin(p, 0.64, 1.18, 1.6);
-    // le joueur de tambour, le chasseur qui rentre sa lance à l'épaule, les enfants qui courent autour du cercle
-    caveSeated(p, -0.5, 1.02, faceIn(-0.5, 1.02), 1);
-    p.cyl(0.035, 0.03, 0.06, 7, -0.44, 0, 0.94, 0x8a6a4a); p.cyl(0.036, 0.036, 0.004, 7, -0.44, 0.06, 0.94, 0xe0d0b0);
-    caveFolk(p, 1.16, -1.06, faceIn(1.16, -1.06), 0);
-    pole(p, 0.004, 0.36, 1.2, -1.04, C.darkwood, 0.2, -0.35, 0.05);
-    p.add(new THREE.ConeGeometry(0.01, 0.04, 3), 1.32, 0.38, -0.98, FLINT, 0, false, -0.35);
-    kidAt(p, -1.12, 0.92, HIDES[2], 2.4, 'run', 0x8a4a2a);
-    kidAt(p, 1.12, 0.62, HIDES[3], 0.3, 'run');
-    return;
-  }
-  if (age === 1) {
-    // l'agora : un dallage de travertin d'un bord à l'autre, liseré de marbre ; la fontaine au milieu
-    p.box(2.94, 0.01, 2.94, 0, 0, 0, 0xe2d6c0);
-    flagJoints(p, -H, -H, H, H, 0.0105, 0.245, 0xc4b69c);
-    for (const s of [-1, 1]) { p.box(2.94, 0.006, 0.03, 0, 0.01, s * 1.455, MARBLE); p.box(0.03, 0.006, 2.94, s * 1.455, 0.01, 0, MARBLE); }
-    placed(p, 0, 0, 0, 1.5, () => gather(p, 1, o));
-    // le portique (stoa) au fond : colonnade, mur des boutiques, entablement et toit de tuiles ; des jarres à l'abri
-    for (let i = 0; i < 7; i++) column(p, -1.2 + i * 0.4, -1.1, 0.42, 0.01, 0.03, 6);
-    p.box(2.7, 0.46, 0.05, 0, 0.01, -1.42, 0xe9e2d4);
-    for (const x of [-0.8, 0, 0.8]) p.box(0.14, 0.22, 0.01, x, 0.01, -1.39, 0x5a4a3a);
-    p.box(2.74, 0.05, 0.4, 0, 0.42, -1.25, MARBLE);
-    p.add(new THREE.BoxGeometry(2.78, 0.03, 0.46), 0, 0.5, -1.25, C.terracotta, 0, false, 0, 0.22);
-    for (let i = 0; i < 16; i++) p.add(new THREE.BoxGeometry(0.012, 0.012, 0.46), -1.33 + i * 0.177, 0.52, -1.25, dark(C.terracotta, 0.82), 0, false, 0, 0.22);
-    amphorae(p, -0.95, 0.01, -1.3); amphorae(p, 0.62, 0.01, -1.32, 1);
-    figure(p, -0.6, -1.28, 0xc8a0d8, 0, false, 0x2a2420);
-    // la tribune de l'orateur et son public
-    p.box(0.26, 0.05, 0.22, 1.08, 0.01, 0.0, MARBLE); p.box(0.2, 0.04, 0.16, 1.1, 0.06, 0.0, TRAVERTINE);
-    actor(p, 1.12, 0.1, 0.0, -Math.PI / 2, 0xf2ead8);
-    for (const [x, z, c] of [[0.8, -0.22, 0xf2ead8], [0.78, 0.2, 0xe9e2d4], [0.84, 0.36, 0xb8443a]] as number[][]) figure(p, x, z, c, Math.atan2(1.1 - x, -z));
-    // statues sur leurs socles aux deux angles de devant, cyprès, bancs de marbre et leurs promeneurs
-    statue(p, -1.22, 0.01, 1.22, faceIn(-1.22, 1.22), 1.5);
-    statue(p, 1.22, 0.01, 1.22, faceIn(1.22, 1.22), 1.5);
-    for (const [x, z] of [[-1.3, 0.55], [-1.3, -0.62], [1.3, 0.62], [1.3, -0.6]]) cypress(p, x, z, 0.34);
-    marbleBench(p, -1.12, 0.01, 0.0, Math.PI / 2); seated(p, -1.11, 0.05, -0.04, Math.PI / 2, 0xf2ead8, 0xd8d4cc);
-    marbleBench(p, 0.0, 0.01, 1.2, 0); seated(p, 0.05, 0.05, 1.2, Math.PI, 0xd8a03a);
-    for (const [x, z, c, r] of [[-0.4, 1.12, 0xe9e2d4, 2.6], [-0.28, 1.2, 0x3a5a9a, -2.8], [0.55, -0.92, 0xf2ead8, 0.4]] as number[][]) figure(p, x, z, c, r);
-    return;
-  }
-  if (age === 2) {
-    // le marché : pavés tout autour des étals du milieu
-    // (sous les pavés, la terre battue des joints : la place est pleine, sans herbe entre les pierres)
-    const pave = 0xb8ae9a, c = 0.58;
-    p.box(2.94, 0.004, 2.94, 0, 0, 0, 0x8a7a62);
-    cobbles(p, -H, -H, H, -c, pave, 0.004, 701, 0.16, 0.11); cobbles(p, -H, c, H, H, pave, 0.004, 702, 0.16, 0.11);
-    cobbles(p, -H, -c, -c, c, pave, 0.004, 703, 0.16, 0.11); cobbles(p, c, -c, H, c, pave, 0.004, 704, 0.16, 0.11);
-    // les étals du milieu, à peine agrandis : à la taille de ceux du pourtour
-    placed(p, 0, 0, 0, 1.18, () => gather(p, 2, o));
-    const folk = [0x8a3a3a, 0x3a5a7a, 0x5a6a3a, 0x6a4a7a, 0xb8843a, 0x4a3a2a];
-    // des étals sous leurs auvents rayés, tournés vers la place : deux au nord, un au sud
-    placed(p, -0.78, -1.12, 0, 1, () => { awning(p, 0, 0, 0.34, 0xd8584e, 0xf4e8d0); stall(p, 0, 0.02, [0xd84a3e, 0x8ab84a, 0xf2a03a], folk[0], 0.3); });
-    placed(p, 0.78, -1.12, 0, 1, () => { awning(p, 0, 0, 0.34, 0x4f7fc4, 0xf4e8d0); stall(p, 0, 0.02, [0xf2d27a, 0xe8c45a, 0xd8c49a], folk[1], 0.3); });
-    placed(p, 0.0, 1.12, Math.PI, 1, () => { awning(p, 0, 0, 0.34, 0x6fae6a, 0xf4e8d0); stall(p, 0, 0.02, [0x9ab8c8, 0xc8904a, 0xf2f0ea], folk[2], 0.3); });
-    // la charrette de choux et son cheval, à l'est
-    horse(p, 1.18, -0.3, Math.PI / 2, 0x7a5236, 0);
-    p.box(0.14, 0.05, 0.24, 1.18, 0.07, 0.05, C.wood);
-    for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.06, 0.06, 0.016, 8).rotateZ(Math.PI / 2), 1.18 + s * 0.08, 0.06, 0.08, C.darkwood);
-    for (const s of [-1, 1]) p.box(0.008, 0.008, 0.2, 1.18 + s * 0.04, 0.09, -0.15, C.wood);
-    for (let k = 0; k < 5; k++) p.sphere(0.028, 1.15 + (k % 2) * 0.05, 0.14, -0.03 + k * 0.04, 0x7cb45a, 0, 0.8);
-    figure(p, 1.32, 0.3, 0x8a6a4a, -Math.PI / 2, false, 0x2a1e18);
-    // la croix du marché sur ses marches, à l'ouest ; le ménestrel et son luth, ceux qui l'écoutent
-    p.box(0.24, 0.035, 0.24, -1.14, 0, 0.1, C.stone); p.box(0.17, 0.035, 0.17, -1.14, 0.035, 0.1, C.stone);
-    p.cyl(0.016, 0.022, 0.3, 6, -1.14, 0.07, 0.1, C.stone); p.box(0.1, 0.018, 0.018, -1.14, 0.3, 0.1, C.stone);
-    seated(p, -1.12, 0.07, 0.24, Math.PI / 2, 0x6a3a8a, 0xc8a070);
-    p.add(new THREE.BoxGeometry(0.024, 0.008, 0.06), -1.09, 0.1, 0.24, 0x9a6a3a, 0.5);
-    for (const [x, z, r] of [[-0.82, 0.32, -1.6], [-0.86, 0.48, -2.0]] as number[][]) figure(p, x, z, folk[3 + (x > -0.84 ? 1 : 0)], r);
-    // les tilleuls des angles, tonneaux, cageots, les poules qui picorent, les chalands
-    for (const [x, z] of [[-1.24, -1.24], [1.24, -1.24], [-1.24, 1.24], [1.24, 1.24]]) tree(p, x, z, 1.7, 0x7fae6a);
-    for (const [x, z] of [[-1.3, -0.5], [-1.2, -0.56]]) { p.cyl(0.04, 0.04, 0.1, 8, x, 0, z, 0x9a6a44); for (const y of [0.02, 0.07]) p.cyl(0.042, 0.042, 0.008, 8, x, y, z, C.darkwood); }
-    p.box(0.1, 0.07, 0.08, 0.5, 0, 1.3, 0xb48a5e, 0.3); p.box(0.08, 0.06, 0.08, 0.6, 0, 1.24, C.wood, -0.2);
-    for (const [x, z, r] of [[-0.35, -0.82, 0.4], [-0.28, -0.88, 2.1], [0.4, 0.9, 1.2]] as number[][]) { p.box(0.025, 0.022, 0.035, x, 0, z, C.white, r); p.box(0.01, 0.01, 0.01, x + Math.sin(r) * 0.015, 0.022, z + Math.cos(r) * 0.015, 0xd84a3e); }
-    for (const [x, z, c, r] of [[0.5, -0.82, folk[4], 0.3], [-0.3, 1.0, folk[5], 2.9], [0.98, 0.78, folk[3], -2.4], [-0.95, -0.82, 0x3a6ab8, 0.7]] as number[][]) figure(p, x, z, c, r);
-    return;
-  }
-  if (age === 3) {
-    // le parc à la française : la pelouse et le grand parterre du milieu, l'allée de ceinture et les quatre allées qui y
-    // mènent depuis chaque bord (on entre de partout)
-    const gravel = 0xe8dcc0, edge = 0xd2c8b0, leaf = 0x5f9a56;
-    sink(0.008);
-    placed(p, 0, 0, 0, 1.5, () => gather(p, 3, o));
-    for (const s of [-1, 1]) {
-      p.box(2.06, 0.004, 0.18, 0, 0.009, s * 0.94, gravel); p.box(0.18, 0.004, 2.06, s * 0.94, 0.009, 0, gravel);
-      p.box(0.2, 0.004, 0.62, 0, 0.009, s * 1.16, gravel); p.box(0.62, 0.004, 0.2, s * 1.16, 0.009, 0, gravel);
-      for (const e of [-1, 1]) { p.box(2.06, 0.008, 0.008, 0, 0.009, s * (0.94 + e * 0.09), edge); p.box(0.008, 0.008, 2.06, s * (0.94 + e * 0.09), 0.009, 0, edge); }
-    }
-    // les tilleuls taillés en rideau tout autour, les réverbères à gaz aux angles de l'allée et au bout des allées
-    for (const s of [-1, 1]) for (const u of [-0.9, -0.55, 0.55, 0.9]) { clipped(p, u, s * 1.3, 'cube', 0.95, 0.008, leaf); clipped(p, s * 1.3, u, 'cube', 0.95, 0.008, leaf); }
-    for (const [x, z] of [[-0.94, -0.94], [0.94, -0.94], [-0.94, 0.94], [0.94, 0.94]]) gasLamp(p, x, z, 0.3);
-    for (const s of [-1, 1]) { gasLamp(p, 0.16, s * 1.36, 0.28); gasLamp(p, s * 1.36, -0.16, 0.28); }
-    // le kiosque à musique, dans l'angle du nord-ouest : socle, colonnettes de fonte, toit en pavillon, la fanfare
-    const kx = -1.2, kz = -1.2;
-    p.cyl(0.21, 0.22, 0.06, 8, kx, 0, kz, 0xd8d0bc); p.cyl(0.215, 0.215, 0.008, 8, kx, 0.06, kz, 0xb8a888);
-    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; p.cyl(0.006, 0.006, 0.2, 4, kx + Math.cos(a) * 0.18, 0.066, kz + Math.sin(a) * 0.18, 0x3f6a5a); }
-    p.cone(0.25, 0.12, 8, kx, 0.266, kz, 0x3f6a5a); p.sphere(0.014, kx, 0.39, kz, C.gold);
-    seated(p, kx - 0.06, 0.07, kz + 0.04, 0.6, 0x2a3a6a, 0x2a2420); seated(p, kx + 0.07, 0.07, kz - 0.02, 1.2, 0x2a3a6a, 0x4a3426);
-    p.add(new THREE.TorusGeometry(0.02, 0.006, 4, 8), kx + 0.02, 0.15, kz + 0.1, C.gold, 0.6);
-    // la buvette dans l'angle du sud-est : petit pavillon à toit rayé, guéridons
-    const bx = 1.2, bz = 1.2;
-    p.box(0.2, 0.16, 0.16, bx, 0, bz, 0xf2ead8); p.box(0.12, 0.08, 0.005, bx, 0.06, bz - 0.083, 0xffe2a0, 0, true);
-    for (let k = 0; k < 4; k++) p.add(new THREE.BoxGeometry(0.06, 0.008, 0.22), bx - 0.09 + k * 0.06, 0.18, bz, k % 2 ? 0xf4e8d0 : 0xb8443a, 0, false, 0, 0.25);
-    for (const [x, z] of [[0.92, 1.24], [1.24, 0.92]]) { p.cyl(0.03, 0.03, 0.005, 8, x, 0.06, z, C.white); p.cyl(0.004, 0.004, 0.06, 4, x, 0, z, 0x2e3632); }
-    seated(p, 0.92, 0.04, 1.18, Math.PI, 0x8a3a5a, 0x8a5a3a);
-    // un massif fleuri et une statue dans les deux autres angles
-    p.cyl(0.18, 0.19, 0.03, 10, 1.22, 0, -1.22, 0x7a5a42);
-    for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2; p.sphere(0.03, 1.22 + Math.cos(a) * 0.12, 0.04, -1.22 + Math.sin(a) * 0.12, [0xd84a5a, 0xf2d25a, 0xf4f2ee][k % 3], 0, 0.8); }
-    clipped(p, 1.22, -1.22, 'ball', 0.9, 0.03, leaf);
-    statue(p, -1.22, 0.008, 1.22, faceIn(-1.22, 1.22), 1.4);
-    // les bancs de l'allée de ceinture, et les promeneurs
-    for (const [x, z, r] of [[0.48, -1.07, 0], [-0.48, 1.07, Math.PI], [-1.07, 0.48, Math.PI / 2], [1.07, -0.48, -Math.PI / 2]] as number[][]) parkBench(p, x, z, r);
-    seated(p, 0.48, 0.05, -1.06, 0, 0x5a4a6a);
-    for (const [x, z, c, r, h] of [[0.94, 0.4, 0x8a3a5a, Math.PI, 0x8a5a3a], [0.92, 0.5, 0x2a2e3a, Math.PI, 0x2a2420], [-0.94, -0.45, 0x6a7a4a, 0, 0x4a3426], [0.3, 0.95, 0x3a4a6a, -Math.PI / 2, 0x2a2420]] as number[][]) figure(p, x, z, c, r, false, h);
-    kidAt(p, -0.62, 0.95, 0xd84a3e, 1.4, 'run', 0xc8a070);
-    return;
-  }
-  if (age === 4) {
-    // la place : un dallage clair d'un bord à l'autre ; le bassin et ses jets au milieu
-    p.box(2.94, 0.01, 2.94, 0, 0, 0, 0xe2ded6);
-    for (let i = 1; i < 10; i++) { const u = -H + i * 0.294; p.box(2.94, 0.003, 0.006, 0, 0.01, u, 0xc8c4bc); p.box(0.006, 0.003, 2.94, u, 0.01, 0, 0xc8c4bc); }
-    placed(p, 0, 0, 0, 1.5, () => gather(p, 4, o));
-    // les arbres dans leurs grilles tout autour, les bancs entre eux, les lampadaires aux angles
-    for (const [x, z] of [[-1.2, -0.48], [-1.2, 0.48], [1.2, -0.48], [1.2, 0.48], [-0.48, -1.2], [0.48, -1.2], [-0.48, 1.2], [0.48, 1.2]]) {
-      p.box(0.18, 0.006, 0.18, x, 0.01, z, 0x5d6168);
-      tree(p, x, z, 1.5, 0x6fa85a);
-    }
-    for (const [x, z, r] of [[0, -1.18, 0], [0, 1.18, Math.PI], [-1.18, 0, Math.PI / 2], [1.18, 0, -Math.PI / 2]] as number[][]) bench(p, x, z, r);
-    seated(p, 0.04, 0.05, 1.17, Math.PI, 0x3a6ab8); seated(p, -1.17, 0.05, -0.04, Math.PI / 2, 0xd8786c, 0x8a5a3a);
-    for (const [x, z] of [[-0.95, -0.95], [0.95, 0.95]]) lampPost(p, x, z, 0.34);
-    // la terrasse du café, à l'angle du nord-est : guéridons, parasols, consommateurs
-    for (const [x, z] of [[1.08, -1.25], [1.28, -1.02]]) {
-      p.cyl(0.035, 0.035, 0.006, 8, x, 0.07, z, C.white); p.cyl(0.004, 0.004, 0.07, 4, x, 0.01, z, 0x3c3c40);
-      p.cyl(0.004, 0.004, 0.24, 4, x, 0.01, z, C.metal); p.cone(0.15, 0.05, 8, x, 0.25, z, x > 1.2 ? 0xd84a3e : 0xf4ecd8);
-      seated(p, x - 0.07, 0.05, z, Math.PI / 2, x > 1.2 ? 0x2a2a2e : 0xf2c23a, 0x4a3426);
-    }
-    seated(p, 1.08, 0.05, -1.17, Math.PI, 0x8a3a6a, 0x2a2420);
-    // les jeux d'enfants, au sud-est : toboggan, balançoire, l'enfant qui court
-    p.box(0.05, 0.14, 0.05, 1.3, 0.01, 1.05, 0xd84a3e); p.add(new THREE.BoxGeometry(0.05, 0.008, 0.24), 1.3, 0.08, 1.2, 0xf2c23a, 0, false, 0, 0.62);
-    for (const s of [-1, 1]) pole(p, 0.006, 0.2, 1.0 + s * 0.12, 1.34, 0x3a6ab8);
-    p.add(new THREE.CylinderGeometry(0.005, 0.005, 0.26, 4).rotateZ(Math.PI / 2), 1.0, 0.2, 1.34, 0x3a6ab8);
-    for (const s of [-1, 1]) { p.box(0.004, 0.13, 0.004, 1.0 + s * 0.05, 0.07, 1.34, 0x8a8f96); p.box(0.05, 0.006, 0.03, 1.0 + s * 0.05, 0.065, 1.34, 0x2a2a2e); }
-    kidAt(p, 0.86, 1.12, 0xf2c23a, -2.2, 'run');
-    // les vélos au sud-ouest, une sculpture au nord-ouest, et les passants
-    bike(p, -1.3, 1.0, 0x3a6ab8, 0); bike(p, -1.18, 1.02, 0xd84a3e, 0);
-    p.box(0.12, 0.03, 0.12, -1.18, 0.01, -1.18, 0x8a8f96); p.add(new THREE.TorusGeometry(0.08, 0.018, 6, 12), -1.18, 0.14, -1.18, 0xd8a03a, 0.7);
-    for (const [x, z, c, r] of [[0.32, -0.92, 0x2a2a2e, 0.3], [-0.85, 0.82, 0xf2c23a, -2.6], [0.9, 0.3, 0x3a6ab8, -1.4], [-0.6, -1.0, 0x8a3a6a, 2.8]] as number[][]) figure(p, x, z, c, r, false, 0x2a2420);
-    return;
-  }
-  // l'agora holographique, un jardin plus qu'une place (la place moderne est toute dallée) : pelouse menthe, le parvis rond
-  // de nacre et ses quatre allées lumineuses vers les bords, le globe au milieu
-  sink(0.01);
-  p.cyl(1.0, 1.0, 0.014, 32, 0, 0, 0, 0xf2f6f8);
-  for (const r of [0, Math.PI / 2]) {
-    p.box(0.36, 0.013, 2.94, 0, 0, 0, 0xf2f6f8, r);
-    for (const s of [-1, 1]) p.box(0.012, 0.004, 0.42, r ? s * 1.22 : 0, 0.013, r ? 0 : s * 1.22, NEONS[(o.v + 2) % 4], r, 'neon');
-  }
-  for (const s of [-1, 1]) { p.box(2.9, 0.004, 0.012, 0, 0.012, s * 1.42, NEONS[(o.v + 1) % 4], 0, 'neon'); p.box(0.012, 0.004, 2.9, s * 1.42, 0.012, 0, NEONS[(o.v + 1) % 4], 0, 'neon'); }
-  neonRing(p, 1.0, 0.016, 0, 0, NEONS[o.v % 4], 0.008, 32);
-  placed(p, 0, 0, 0, 1.5, () => futureGather(p, o));
-  // dans les quatre pelouses : arbres-lumière (tronc blanc, ombelle qui luit), massifs hexagonaux aux bulbes phosphorescents
-  for (const [x, z, k] of [[-1.22, -0.42, 0], [-0.42, -1.22, 1], [1.22, 0.42, 2], [0.42, 1.22, 3], [1.22, -0.42, 1], [-1.22, 0.42, 3]] as number[][]) {
-    p.cyl(0.018, 0.03, 0.42, 6, x, 0.01, z, F.white);
-    p.add(new THREE.CylinderGeometry(0.17, 0.07, 0.04, 9), x, 0.42, z, F.white);
-    p.add(new THREE.IcosahedronGeometry(0.18, 1).scale(1, 0.55, 1), x, 0.48, z, NEONS[(k + o.v) % 4], 0, 'neon');
-    neonRing(p, 0.08, 0.016, x, z, NEONS[(k + o.v + 1) % 4], 0.008, 12);
-  }
-  for (const [x, z, k] of [[0.9, -1.25, 0], [-0.9, 1.25, 2]] as number[][]) {
-    p.cyl(0.2, 0.21, 0.09, 6, x, 0.01, z, F.white); p.cyl(0.185, 0.185, 0.01, 6, x, 0.1, z, 0x34404a);
-    for (let i = 0; i < 3; i++) { const a = i * 2.1 + k; p.sphere(0.06, x + Math.cos(a) * 0.08, 0.14, z + Math.sin(a) * 0.08, [0x2fbf8a, 0x7a62d8, 0x26a6b8][i], 0, 0.75); }
-    for (let i = 0; i < 3; i++) { const a = i * 2.1 + 1 + k; p.cyl(0.004, 0.005, 0.16, 4, x + Math.cos(a) * 0.05, 0.1, z + Math.sin(a) * 0.05, 0x3a9a6a); p.add(new THREE.IcosahedronGeometry(0.026, 0), x + Math.cos(a) * 0.05, 0.27, z + Math.sin(a) * 0.05, NEONS[(i + k) % 4], 0, 'neon'); }
-  }
-  // les pylônes aux quatre angles : fût blanc, liserés et panneau holographique qui flotte
-  for (const [x, z] of [[-1.18, -1.18], [1.18, -1.18], [-1.18, 1.18], [1.18, 1.18]]) {
-    p.cyl(0.04, 0.05, 0.4, 8, x, 0.012, z, F.white);
-    p.box(0.006, 0.36, 0.006, x + 0.04, 0.03, z, NEONS[(o.v + 2) % 4], 0, 'neon');
-    p.box(0.16, 0.1, 0.006, x, 0.44, z, NEONS[(o.v + 3) % 4], faceIn(x, z), 'neon');
-    p.sphere(0.03, x, 0.42, z, F.white);
-  }
-  // les bancs courbes dans les pelouses, tournés vers le globe
-  for (let k = 0; k < 4; k++) {
-    const a = (k / 4) * Math.PI * 2 + Math.PI / 4 - 0.28;
-    p.add(new THREE.TorusGeometry(1.24, 0.03, 4, 6, 0.56).rotateX(Math.PI / 2), 0, 0.05, 0, F.white, -a);
-    p.add(new THREE.TorusGeometry(1.24, 0.004, 3, 6, 0.56).rotateX(Math.PI / 2), 0, 0.02, 0, NEONS[k % 4], -a, 'neon');
-  }
-  seated(p, Math.cos(Math.PI / 4) * 1.2, 0.07, Math.sin(Math.PI / 4) * 1.2, faceIn(0.85, 0.85), 0x9fe8f0, 0x2a2420);
-  seated(p, -Math.cos(Math.PI / 4) * 1.2, 0.07, -Math.sin(Math.PI / 4) * 1.2, faceIn(-0.85, -0.85), 0xd8c8f4);
-  // le drone de la place qui fait sa ronde, et ses passants
-  circlingDrone(0, 0.85, 0, 1.0, 0.07);
-  for (const [x, z, c, r] of [[0.95, -0.4, 0xf4f6f8, -1.2], [-0.45, 0.98, 0x9fe8f0, 2.6], [-1.0, -0.6, 0xd8c8f4, 1.0], [0.62, 0.95, 0xffc8f0, -2.4]] as number[][]) figure(p, x, z, c, r, false, 0x2a2420);
+  // l'agora : un dallage de travertin d'un bord à l'autre, liseré de marbre ; la fontaine au milieu
+  p.box(2.94, 0.01, 2.94, 0, 0, 0, 0xe2d6c0);
+  flagJoints(p, -H, -H, H, H, 0.0105, 0.245, 0xc4b69c);
+  for (const s of [-1, 1]) { p.box(2.94, 0.006, 0.03, 0, 0.01, s * 1.455, MARBLE); p.box(0.03, 0.006, 2.94, s * 1.455, 0.01, 0, MARBLE); }
+  placed(p, 0, 0, 0, 1.5, () => gather(p, 1, o));
+  // le portique (stoa) au fond : colonnade, mur des boutiques, entablement et toit de tuiles ; des jarres à l'abri
+  for (let i = 0; i < 7; i++) column(p, -1.2 + i * 0.4, -1.1, 0.42, 0.01, 0.03, 6);
+  p.box(2.7, 0.46, 0.05, 0, 0.01, -1.42, 0xe9e2d4);
+  for (const x of [-0.8, 0, 0.8]) p.box(0.14, 0.22, 0.01, x, 0.01, -1.39, 0x5a4a3a);
+  p.box(2.74, 0.05, 0.4, 0, 0.42, -1.25, MARBLE);
+  p.add(new THREE.BoxGeometry(2.78, 0.03, 0.46), 0, 0.5, -1.25, C.terracotta, 0, false, 0, 0.22);
+  for (let i = 0; i < 16; i++) p.add(new THREE.BoxGeometry(0.012, 0.012, 0.46), -1.33 + i * 0.177, 0.52, -1.25, dark(C.terracotta, 0.82), 0, false, 0, 0.22);
+  amphorae(p, -0.95, 0.01, -1.3); amphorae(p, 0.62, 0.01, -1.32, 1);
+  figure(p, -0.6, -1.28, 0xc8a0d8, 0, false, 0x2a2420);
+  // la tribune de l'orateur et son public
+  p.box(0.26, 0.05, 0.22, 1.08, 0.01, 0.0, MARBLE); p.box(0.2, 0.04, 0.16, 1.1, 0.06, 0.0, TRAVERTINE);
+  actor(p, 1.12, 0.1, 0.0, -Math.PI / 2, 0xf2ead8);
+  for (const [x, z, c] of [[0.8, -0.22, 0xf2ead8], [0.78, 0.2, 0xe9e2d4], [0.84, 0.36, 0xb8443a]] as number[][]) figure(p, x, z, c, Math.atan2(1.1 - x, -z));
+  // statues sur leurs socles aux deux angles de devant, cyprès, bancs de marbre et leurs promeneurs
+  statue(p, -1.22, 0.01, 1.22, faceIn(-1.22, 1.22), 1.5);
+  statue(p, 1.22, 0.01, 1.22, faceIn(1.22, 1.22), 1.5);
+  for (const [x, z] of [[-1.3, 0.55], [-1.3, -0.62], [1.3, 0.62], [1.3, -0.6]]) cypress(p, x, z, 0.34);
+  marbleBench(p, -1.12, 0.01, 0.0, Math.PI / 2); seated(p, -1.11, 0.05, -0.04, Math.PI / 2, 0xf2ead8, 0xd8d4cc);
+  marbleBench(p, 0.0, 0.01, 1.2, 0); seated(p, 0.05, 0.05, 1.2, Math.PI, 0xd8a03a);
+  for (const [x, z, c, r] of [[-0.4, 1.12, 0xe9e2d4, 2.6], [-0.28, 1.2, 0x3a5a9a, -2.8], [0.55, -0.92, 0xf2ead8, 0.4]] as number[][]) figure(p, x, z, c, r);
 }
 
 function temple(p: Parts, age: number) {
@@ -3297,16 +3100,14 @@ function mill(p: Parts, age: number) {
 }
 
 /**
- * Le monument de la victoire (2 × 2, la guerre des deux îles gagnée aux côtés de notre allié), sur une esplanade pavée que
- * traverse l'avenue. Au Médiéval, un obélisque de pierre claire gravé de frises, à bague et pyramidion dorés, sur un socle à
- * degrés orné de couronnes de laurier ; à ses pieds les trophées pris à l'ennemi (boucliers rouges, lances, un casque sur sa
- * hampe), deux gardes, des cyprès et des massifs. Dès l'Industriel, il devient un arc de triomphe : deux piles à colonnes
- * engagées et reliefs sculptés, la voûte à caissons, la clé ornée d'une couronne, l'attique et sa frise dorée sous un char
- * attelé de quatre chevaux, des statues aux angles ; réverbères le long de l'avenue, bancs et promeneurs. À l'époque moderne,
- * la flamme du souvenir brûle sous l'arche, cerclée de bornes et d'une chaîne, et les visiteurs la photographient
+ * L'arc de triomphe (2 × 2, la guerre des deux îles gagnée aux côtés de notre allié), dès l'Industriel (l'obélisque du Moyen
+ * Âge est dans triumph.ts), sur une esplanade pavée que traverse l'avenue : deux piles à colonnes engagées et reliefs
+ * sculptés, la voûte à caissons, la clé ornée d'une couronne, l'attique et sa frise dorée sous un char attelé de quatre
+ * chevaux, des statues aux angles ; réverbères le long de l'avenue, bancs et promeneurs. À l'époque moderne, la flamme du
+ * souvenir brûle sous l'arche, cerclée de bornes et d'une chaîne, et les visiteurs la photographient
  */
 function triumph(p: Parts, age: number) {
-  const STONE = 0xeee6d4, PALE = 0xf7f1e4, SHADE = dark(0xeee6d4, 0.8), FOE = 0xc0392e, OURS = TEAM_A, ALLY = 0x2aa8a0, LAUREL = 0x5f8f4a;
+  const STONE = 0xeee6d4, PALE = 0xf7f1e4, SHADE = dark(0xeee6d4, 0.8), OURS = TEAM_A, ALLY = 0x2aa8a0, LAUREL = 0x5f8f4a;
   sink(0.012);
   // l'esplanade pavée, sa bordure, et l'avenue d'avant en arrière
   p.box(1.42, 0.012, 1.42, 0, 0.002, 0, dark(STONE, 0.86));
@@ -3324,99 +3125,64 @@ function triumph(p: Parts, age: number) {
     p.add(new THREE.TorusGeometry(r, r * 0.28, 4, 12), x, y, z, LAUREL, ry);
     p.box(r * 0.5, r * 0.5, r * 0.3, x, y - r - r * 0.1, z, C.gold, ry);
   };
-  if (age < 3) {
-    // le socle à trois degrés, ses couronnes de laurier, la plaque gravée
-    p.box(0.66, 0.05, 0.66, 0, 0.012, 0, STONE);
-    p.box(0.5, 0.05, 0.5, 0, 0.062, 0, PALE);
-    p.box(0.36, 0.13, 0.36, 0, 0.112, 0, STONE);
-    p.box(0.38, 0.02, 0.38, 0, 0.242, 0, SHADE);
-    for (const [ry, dx, dz] of [[0, 0, 1], [Math.PI / 2, 1, 0], [0, 0, -1], [Math.PI / 2, -1, 0]] as [number, number, number][]) wreath(dx * 0.183, 0.18, dz * 0.183, 0.035, ry);
-    p.box(0.16, 0.05, 0.006, 0, 0.12, 0.182, C.gold);
-    // l'obélisque effilé : sa bague dorée, ses frises gravées sur les quatre faces, son pyramidion
-    p.add(new THREE.CylinderGeometry(0.085, 0.13, 0.95, 4).rotateY(Math.PI / 4).translate(0, 0.475, 0), 0, 0.262, 0, PALE);
-    p.box(0.19, 0.025, 0.19, 0, 0.262, 0, C.gold);
-    for (let k = 0; k < 5; k++) {
-      const y = 0.38 + k * 0.15, half = 0.13 - (0.045 * (y - 0.262)) / 0.95;
-      for (const [ry, dx, dz] of [[0, 0, 1], [Math.PI / 2, 1, 0], [0, 0, -1], [Math.PI / 2, -1, 0]] as [number, number, number][]) {
-        p.box(half * 0.9, 0.008, 0.004, dx * half * 0.99, y, dz * half * 0.99, SHADE, ry);
-        p.box(0.012, 0.05, 0.004, dx * half * 0.99, y + 0.02, dz * half * 0.99, SHADE, ry);
-      }
-    }
-    p.pyramid(0.12, 0.1, 0.12, 0, 1.212, 0, C.gold);
-    p.sphere(0.012, 0, 1.32, 0, C.gold);
-    // les trophées pris à l'ennemi : des tas de boucliers rouges, deux lances croisées derrière chacun
-    for (const [x, z, r] of [[-0.42, 0.24, 0.3], [0.42, 0.24, -0.3], [-0.42, -0.32, -0.4], [0.42, -0.32, 0.4]] as [number, number, number][]) {
-      for (let k = 0; k < 3; k++) p.add(new THREE.CylinderGeometry(0.055, 0.055, 0.012, 10).rotateX(Math.PI / 2 - 0.35), x + k * 0.045 - 0.045, 0.07 + k * 0.012, z, k % 2 ? FOE : 0xa83226, r);
-      for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.005, 0.005, 0.32, 4), x, 0.16, z - 0.05, C.darkwood, r, false, s * 0.5);
-    }
-    // un trophée d'armes : un casque et une cuirasse ennemis sur leur hampe
-    p.cyl(0.006, 0.008, 0.36, 5, 0.3, 0.012, 0.42, C.darkwood);
-    p.box(0.07, 0.08, 0.04, 0.3, 0.24, 0.42, FOE); p.sphere(0.03, 0.3, 0.35, 0.42, 0x9aa3ad, 0, 0.9); p.box(0.08, 0.008, 0.008, 0.3, 0.31, 0.42, C.darkwood);
-    // les cyprès de part et d'autre, deux gardes à l'entrée de l'avenue
-    for (const s of [-1, 1]) for (const z of [-0.5, 0.5]) cypress(p, s * 0.62, z, 0.26);
-    figure(p, -0.27, 0.66, OURS, 0); figure(p, 0.27, 0.66, OURS, 0);
-    for (const s of [-1, 1]) p.cyl(0.004, 0.004, 0.2, 4, s * 0.27 + s * 0.035, 0.012, 0.66, C.darkwood);
-    figure(p, 0.5, -0.1, ALLY, -2.2); figure(p, 0.58, -0.02, C.butter, -2.6, false, 0x6a4a2a);
-  } else {
-    // l'arc : deux piles, chacune avec ses colonnes engagées, ses reliefs, sa corniche
-    const W = 0.34, H = 0.62, D = 0.42, GAP = 0.32, spring = 0.07 + H * 0.62;
-    for (const s of [-1, 1]) {
-      const x = s * (GAP / 2 + W / 2);
-      p.box(W + 0.05, 0.05, D + 0.05, x, 0.012, 0, STONE);
-      p.box(W, H, D, x, 0.062, 0, PALE);
-      for (const fz of [-1, 1]) {
-        for (const cx of [-0.11, 0.11]) p.add(new THREE.CylinderGeometry(0.022, 0.025, H - 0.06, 8, 1, false, 0, Math.PI).rotateY(fz > 0 ? 0 : Math.PI), x + cx, 0.062 + (H - 0.06) / 2, fz * (D / 2), PALE);
-        // les reliefs : un cadre et ses personnages en léger relief
-        p.box(0.16, 0.2, 0.006, x, 0.16, fz * (D / 2 + 0.002), SHADE);
-        for (let k = 0; k < 3; k++) { p.box(0.022, 0.07, 0.008, x - 0.05 + k * 0.05, 0.19, fz * (D / 2 + 0.005), PALE); p.sphere(0.012, x - 0.05 + k * 0.05, 0.27, fz * (D / 2 + 0.006), PALE); }
-        p.box(0.16, 0.05, 0.006, x, 0.42, fz * (D / 2 + 0.002), SHADE);
-        wreath(x, 0.445, fz * (D / 2 + 0.008), 0.018);
-      }
-      p.box(W + 0.02, 0.022, D + 0.02, x, spring, 0, STONE);
-    }
-    // la voûte : l'arche, ses caissons, sa clé couronnée
-    p.add(new THREE.TorusGeometry(GAP / 2, 0.045, 6, 12, Math.PI).scale(1, 1, D / 0.09), 0, spring, 0, PALE);
-    p.box(GAP, 0.12, D, 0, 0.062 + H - 0.12, 0, PALE);
-    for (let k = 0; k < 3; k++) p.box(GAP * 0.7, 0.003, 0.08, 0, spring + GAP / 2 - 0.01, -0.13 + k * 0.13, SHADE);
-    for (const fz of [-1, 1]) { p.box(0.05, 0.07, 0.01, 0, spring + GAP / 2 - 0.03, fz * (D / 2 + 0.003), STONE); wreath(0, spring + GAP / 2 + 0.06, fz * (D / 2 + 0.01), 0.03); }
-    // l'attique : sa frise dorée, son inscription, sa corniche
-    const top = 0.062 + H;
-    p.box(GAP + W * 2 + 0.07, 0.04, D + 0.07, 0, top, 0, STONE);
-    p.box(GAP + W * 2, 0.17, D, 0, top + 0.04, 0, PALE);
+  // l'arc : deux piles, chacune avec ses colonnes engagées, ses reliefs, sa corniche
+  const W = 0.34, H = 0.62, D = 0.42, GAP = 0.32, spring = 0.07 + H * 0.62;
+  for (const s of [-1, 1]) {
+    const x = s * (GAP / 2 + W / 2);
+    p.box(W + 0.05, 0.05, D + 0.05, x, 0.012, 0, STONE);
+    p.box(W, H, D, x, 0.062, 0, PALE);
     for (const fz of [-1, 1]) {
-      p.box(GAP + W * 2 - 0.1, 0.05, 0.006, 0, top + 0.09, fz * (D / 2 + 0.002), C.gold);
-      for (let k = 0; k < 9; k++) p.box(0.04, 0.012, 0.004, -0.4 + k * 0.1, top + 0.105, fz * (D / 2 + 0.006), SHADE);
+      for (const cx of [-0.11, 0.11]) p.add(new THREE.CylinderGeometry(0.022, 0.025, H - 0.06, 8, 1, false, 0, Math.PI).rotateY(fz > 0 ? 0 : Math.PI), x + cx, 0.062 + (H - 0.06) / 2, fz * (D / 2), PALE);
+      // les reliefs : un cadre et ses personnages en léger relief
+      p.box(0.16, 0.2, 0.006, x, 0.16, fz * (D / 2 + 0.002), SHADE);
+      for (let k = 0; k < 3; k++) { p.box(0.022, 0.07, 0.008, x - 0.05 + k * 0.05, 0.19, fz * (D / 2 + 0.005), PALE); p.sphere(0.012, x - 0.05 + k * 0.05, 0.27, fz * (D / 2 + 0.006), PALE); }
+      p.box(0.16, 0.05, 0.006, x, 0.42, fz * (D / 2 + 0.002), SHADE);
+      wreath(x, 0.445, fz * (D / 2 + 0.008), 0.018);
     }
-    p.box(GAP + W * 2 + 0.05, 0.025, D + 0.05, 0, top + 0.21, 0, STONE);
-    // le char de la victoire et ses quatre chevaux, tout d'or ; une statue à chaque angle de l'attique
-    const q = top + 0.235;
-    p.box(0.12, 0.06, 0.1, 0, q, -0.04, C.gold);
-    for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 10).rotateZ(Math.PI / 2), s * 0.065, q + 0.03, -0.06, C.gold);
-    for (let k = 0; k < 4; k++) {
-      const hx = -0.09 + k * 0.06;
-      p.box(0.026, 0.055, 0.1, hx, q + 0.025, 0.08, C.gold);
-      p.box(0.02, 0.045, 0.03, hx, q + 0.075, 0.14, C.gold, 0, false, -0.5);
-      for (const lz of [0.04, 0.12]) p.box(0.008, 0.04, 0.008, hx, q - 0.012, lz, C.gold);
-    }
-    p.box(0.025, 0.1, 0.025, 0, q + 0.06, -0.06, C.gold); p.sphere(0.016, 0, q + 0.17, -0.06, C.gold);
-    for (const sx of [-1, 1]) for (const fz of [-1, 1]) { p.box(0.05, 0.03, 0.05, sx * 0.47, q - 0.01, fz * 0.17, STONE); p.box(0.022, 0.08, 0.022, sx * 0.47, q + 0.02, fz * 0.17, PALE); p.sphere(0.014, sx * 0.47, q + 0.11, fz * 0.17, PALE); }
-    // à l'époque moderne : la flamme du souvenir sous l'arche, ses bornes et sa chaîne ; des visiteurs qui la photographient
-    if (age >= 4) {
-      p.cyl(0.075, 0.085, 0.025, 10, 0, 0.012, 0, 0x6a6a72);
-      p.cone(0.04, 0.12, 6, 0, 0.037, 0, C.flame, true); p.cone(0.022, 0.08, 5, 0.01, 0.04, 0.01, 0xffe08a, true);
-      for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3; p.cyl(0.008, 0.01, 0.06, 6, Math.cos(a) * 0.13, 0.012, Math.sin(a) * 0.13, 0x3a3a40); }
-      p.add(new THREE.TorusGeometry(0.13, 0.003, 3, 18).rotateX(Math.PI / 2), 0, 0.06, 0, 0x3a3a40);
-      figure(p, 0.12, 0.42, C.red, Math.PI); figure(p, -0.1, 0.46, C.sky, Math.PI, false, 0xc8a060);
-      p.box(0.02, 0.014, 0.01, 0.12, 0.2, 0.395, 0x2a2a30);
-    } else {
-      figure(p, 0.1, 0.4, OURS, Math.PI); figure(p, -0.12, -0.42, ALLY, 0);
-    }
-    // l'avenue bordée de réverbères, des bancs et des promeneurs
-    for (const s of [-1, 1]) for (const z of [-0.6, 0.6]) lampPost(p, s * 0.26, z);
-    for (const s of [-1, 1]) bench(p, s * 0.55, 0.58, 0);
-    figure(p, 0.55, 0.62, C.lav, Math.PI, true); figure(p, -0.6, -0.3, C.mint, 1.2);
-    for (const s of [-1, 1]) for (const z of [-0.45, 0.45]) tree(p, s * 0.68, z, 0.9);
+    p.box(W + 0.02, 0.022, D + 0.02, x, spring, 0, STONE);
   }
+  // la voûte : l'arche, ses caissons, sa clé couronnée
+  p.add(new THREE.TorusGeometry(GAP / 2, 0.045, 6, 12, Math.PI).scale(1, 1, D / 0.09), 0, spring, 0, PALE);
+  p.box(GAP, 0.12, D, 0, 0.062 + H - 0.12, 0, PALE);
+  for (let k = 0; k < 3; k++) p.box(GAP * 0.7, 0.003, 0.08, 0, spring + GAP / 2 - 0.01, -0.13 + k * 0.13, SHADE);
+  for (const fz of [-1, 1]) { p.box(0.05, 0.07, 0.01, 0, spring + GAP / 2 - 0.03, fz * (D / 2 + 0.003), STONE); wreath(0, spring + GAP / 2 + 0.06, fz * (D / 2 + 0.01), 0.03); }
+  // l'attique : sa frise dorée, son inscription, sa corniche
+  const top = 0.062 + H;
+  p.box(GAP + W * 2 + 0.07, 0.04, D + 0.07, 0, top, 0, STONE);
+  p.box(GAP + W * 2, 0.17, D, 0, top + 0.04, 0, PALE);
+  for (const fz of [-1, 1]) {
+    p.box(GAP + W * 2 - 0.1, 0.05, 0.006, 0, top + 0.09, fz * (D / 2 + 0.002), C.gold);
+    for (let k = 0; k < 9; k++) p.box(0.04, 0.012, 0.004, -0.4 + k * 0.1, top + 0.105, fz * (D / 2 + 0.006), SHADE);
+  }
+  p.box(GAP + W * 2 + 0.05, 0.025, D + 0.05, 0, top + 0.21, 0, STONE);
+  // le char de la victoire et ses quatre chevaux, tout d'or ; une statue à chaque angle de l'attique
+  const q = top + 0.235;
+  p.box(0.12, 0.06, 0.1, 0, q, -0.04, C.gold);
+  for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 10).rotateZ(Math.PI / 2), s * 0.065, q + 0.03, -0.06, C.gold);
+  for (let k = 0; k < 4; k++) {
+    const hx = -0.09 + k * 0.06;
+    p.box(0.026, 0.055, 0.1, hx, q + 0.025, 0.08, C.gold);
+    p.box(0.02, 0.045, 0.03, hx, q + 0.075, 0.14, C.gold, 0, false, -0.5);
+    for (const lz of [0.04, 0.12]) p.box(0.008, 0.04, 0.008, hx, q - 0.012, lz, C.gold);
+  }
+  p.box(0.025, 0.1, 0.025, 0, q + 0.06, -0.06, C.gold); p.sphere(0.016, 0, q + 0.17, -0.06, C.gold);
+  for (const sx of [-1, 1]) for (const fz of [-1, 1]) { p.box(0.05, 0.03, 0.05, sx * 0.47, q - 0.01, fz * 0.17, STONE); p.box(0.022, 0.08, 0.022, sx * 0.47, q + 0.02, fz * 0.17, PALE); p.sphere(0.014, sx * 0.47, q + 0.11, fz * 0.17, PALE); }
+  // à l'époque moderne : la flamme du souvenir sous l'arche, ses bornes et sa chaîne ; des visiteurs qui la photographient
+  if (age >= 4) {
+    p.cyl(0.075, 0.085, 0.025, 10, 0, 0.012, 0, 0x6a6a72);
+    p.cone(0.04, 0.12, 6, 0, 0.037, 0, C.flame, true); p.cone(0.022, 0.08, 5, 0.01, 0.04, 0.01, 0xffe08a, true);
+    for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3; p.cyl(0.008, 0.01, 0.06, 6, Math.cos(a) * 0.13, 0.012, Math.sin(a) * 0.13, 0x3a3a40); }
+    p.add(new THREE.TorusGeometry(0.13, 0.003, 3, 18).rotateX(Math.PI / 2), 0, 0.06, 0, 0x3a3a40);
+    figure(p, 0.12, 0.42, C.red, Math.PI); figure(p, -0.1, 0.46, C.sky, Math.PI, false, 0xc8a060);
+    p.box(0.02, 0.014, 0.01, 0.12, 0.2, 0.395, 0x2a2a30);
+  } else {
+    figure(p, 0.1, 0.4, OURS, Math.PI); figure(p, -0.12, -0.42, ALLY, 0);
+  }
+  // l'avenue bordée de réverbères, des bancs et des promeneurs
+  for (const s of [-1, 1]) for (const z of [-0.6, 0.6]) lampPost(p, s * 0.26, z);
+  for (const s of [-1, 1]) bench(p, s * 0.55, 0.58, 0);
+  figure(p, 0.55, 0.62, C.lav, Math.PI, true); figure(p, -0.6, -0.3, C.mint, 1.2);
+  for (const s of [-1, 1]) for (const z of [-0.45, 0.45]) tree(p, s * 0.68, z, 0.9);
   // les bannières de notre village et de l'allié aux quatre coins de l'esplanade
   for (const [x, z, col] of [[-0.68, 0.84, OURS], [0.68, 0.84, ALLY], [-0.68, -0.84, ALLY], [0.68, -0.84, OURS]] as [number, number, number][]) {
     p.cyl(0.007, 0.009, 0.62, 5, x, 0.012, z, C.metal);
@@ -3431,92 +3197,6 @@ function triumph(p: Parts, age: number) {
     if (age < 3) { p.cyl(0.03, 0.02, 0.1, 6, x, 0.012, 0.3, 0x5a5048); p.cone(0.025, 0.06, 5, x, 0.112, 0.3, C.flame, true); }
     else { p.cyl(0.05, 0.035, 0.06, 8, x, 0.012, -0.62, STONE); for (let k = 0; k < 4; k++) p.sphere(0.018, x + Math.cos(k * 1.6) * 0.025, 0.08, -0.62 + Math.sin(k * 1.6) * 0.025, [C.pink, 0xd84a3e, C.butter, C.lav][k]); }
   }
-}
-
-/**
- * Le monument de la concorde (2 × 2, voir la diplomatie de l'archipel) : sur une place ronde, trois piliers, un par peuple,
- * se tiennent sous un même anneau doré. Le nôtre est une colonne de pierre ; celui des Sablais, un fût blanc à bandeau
- * turquoise coiffé d'un bulbe doré ; celui des Jadéens, un pilier laqué de rouge sous deux petits toits verts. Au centre,
- * une vasque et la colombe ; autour, trois mâts aux couleurs des trois peuples, des massifs fleuris et quelques promeneurs.
- * Les réverbères arrivent à l'époque moderne (l'âge futuriste ajoute ses rehauts habituels, `futureExtras`)
- */
-function concord(p: Parts, age: number) {
-  const STONE = 0xe8e0cf, PALE = 0xf4efe4, TURQ = 0x2aa8a0, LACQ = 0xc0392e, JADE = 0x2f7a5a;
-  sink(0.012);
-  // la place ronde, sa bordure et l'allée vers l'avant
-  p.cyl(0.78, 0.8, 0.03, 24, 0, 0, 0, STONE);
-  p.add(new THREE.TorusGeometry(0.79, 0.014, 3, 24).rotateX(Math.PI / 2), 0, 0.03, 0, dark(STONE, 0.85));
-  p.box(0.3, 0.014, 0.2, 0, 0.012, 0.86, 0xe2d6bc);
-  // les trois piliers, à 120° les uns des autres (le nôtre face à l'allée)
-  const R = 0.36, H = 0.62, at = (k: number) => { const a = Math.PI / 2 + k * (Math.PI * 2) / 3; return [Math.cos(a) * R, Math.sin(a) * R] as [number, number]; };
-  {
-    const [x, z] = at(0);
-    p.box(0.14, 0.05, 0.14, x, 0.03, z, PALE);
-    column(p, x, z, H - 0.08, 0.08, 0.045);
-    p.box(0.13, 0.04, 0.13, x, H, z, PALE);
-  }
-  {
-    const [x, z] = at(1);
-    p.cyl(0.07, 0.075, 0.05, 8, x, 0.03, z, PALE);
-    p.cyl(0.05, 0.05, H - 0.1, 8, x, 0.08, z, 0xf8f6f0);
-    for (const y of [0.22, 0.44]) p.cyl(0.054, 0.054, 0.03, 8, x, y, z, TURQ);
-    p.cyl(0.06, 0.06, 0.03, 8, x, H - 0.02, z, TURQ);
-    p.sphere(0.05, x, H + 0.04, z, C.gold, 1, 1.15);
-    p.cone(0.014, 0.05, 6, x, H + 0.09, z, C.gold);
-  }
-  {
-    const [x, z] = at(2);
-    p.box(0.13, 0.05, 0.13, x, 0.03, z, 0x7a6a5a);
-    p.cyl(0.045, 0.045, H - 0.1, 8, x, 0.08, z, LACQ);
-    for (const [y, r] of [[0.36, 0.11], [H - 0.02, 0.09]] as [number, number][]) {
-      p.cone(r, 0.05, 4, x, y, z, JADE, false, Math.PI / 4);
-      p.box(0.012, 0.012, 0.012, x, y + 0.05, z, C.gold);
-    }
-    p.cone(0.012, 0.06, 6, x, H + 0.04, z, C.gold);
-  }
-  // l'anneau doré qui les unit
-  p.add(new THREE.TorusGeometry(R, 0.022, 4, 28).rotateX(Math.PI / 2), 0, H + 0.035, 0, C.gold);
-  // au centre : la vasque, son jet d'eau et la colombe sur sa stèle
-  p.cyl(0.13, 0.14, 0.05, 14, 0, 0.03, 0, PALE);
-  p.add(new THREE.TorusGeometry(0.13, 0.01, 3, 14).rotateX(Math.PI / 2), 0, 0.08, 0, PALE);
-  waterPool(p, 0, 0.078, 0, 0.12, 14);
-  p.cyl(0.025, 0.035, 0.32, 6, 0, 0.03, 0, PALE);
-  p.sphere(0.03, 0, 0.38, 0, C.white, 0, 0.8);
-  p.sphere(0.016, 0, 0.395, 0.03, C.white);
-  for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.09, 0.006, 0.035), s * 0.045, 0.39, -0.005, C.white, 0, false, s * 0.45);
-  // les mâts aux couleurs des trois peuples, entre les piliers
-  [TEAM_FLAG, TURQ, LACQ].forEach((col, k) => {
-    const a = Math.PI / 2 + Math.PI / 3 + k * (Math.PI * 2) / 3, x = Math.cos(a) * 0.68, z = Math.sin(a) * 0.68;
-    p.cyl(0.007, 0.009, 0.62, 5, x, 0.03, z, C.metal);
-    p.sphere(0.012, x, 0.65, z, C.gold);
-    const f = sway([x, 0.6, z], [0, 1, 0], 0.25, 0.7);
-    f.box(0.004, 0.1, 0.13, 0, -0.1, 0.065, col);
-  });
-  // massifs fleuris aux coins, bancs et promeneurs
-  for (const [x, z] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) {
-    p.cyl(0.1, 0.11, 0.03, 8, x, 0.012, z, 0x8fcf7e);
-    for (let k = 0; k < 5; k++) p.sphere(0.018, x + Math.cos(k * 1.3) * 0.06, 0.05, z + Math.sin(k * 1.3) * 0.06, [C.pink, 0xd84a3e, C.butter, C.lav, C.white][k], 0, 0.8);
-  }
-  for (const s of [-1, 1]) { p.box(0.16, 0.025, 0.05, s * 0.5, 0.05, 0.62, C.wood); p.box(0.16, 0.05, 0.012, s * 0.5, 0.075, 0.645, C.wood); }
-  figure(p, -0.2, 0.55, 0x3a5a9a, Math.PI);
-  figure(p, 0.24, 0.5, TURQ, -2.6);
-  figure(p, 0.08, -0.6, LACQ, 0.4);
-  if (age >= 4) for (const s of [-1, 1]) lampPost(p, s * 0.2, 0.84);
-  // le dallage : joints rayonnants et un anneau intérieur plus clair ; au pied de chaque pilier, la plaque de bronze du traité
-  for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; p.box(0.004, 0.002, 0.5, Math.cos(a) * 0.5, 0.03, Math.sin(a) * 0.5, dark(STONE, 0.86), Math.PI / 2 - a); }
-  p.add(new THREE.RingGeometry(0.2, 0.26, 24).rotateX(-Math.PI / 2), 0, 0.031, 0, 0xf4ecda);
-  for (let k = 0; k < 3; k++) {
-    const a = Math.PI / 2 + k * (Math.PI * 2) / 3, x = Math.cos(a) * 0.48, z = Math.sin(a) * 0.48;
-    p.add(new THREE.BoxGeometry(0.1, 0.03, 0.006).rotateX(-0.6), x, 0.04, z, 0x8a6a3a, Math.PI / 2 - a);
-  }
-  // une haie basse taillée autour de la place, ouverte sur l'allée ; arbres d'alignement ; massifs le long de l'allée
-  for (let k = 0; k < 20; k++) { const a = (k / 20) * Math.PI * 2; if (Math.abs(Math.sin(a) - 1) < 0.03 || (Math.sin(a) > 0.95)) continue; p.box(0.2, 0.05, 0.05, Math.cos(a) * 0.88, 0.012, Math.sin(a) * 0.88, 0x5f9a4e, Math.PI / 2 - a); }
-  for (const [x, z] of [[-0.88, 0.0], [0.88, 0.0], [0, -0.9]]) tree(p, x, z, 0.7);
-  for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) p.sphere(0.02, sx * 0.19, 0.03, 0.78 + k * 0.05, [C.pink, C.butter, 0xd84a3e][k], 0, 0.8);
-  // pigeons sur le dallage, une enfant qui leur jette du grain, le panneau qui raconte la paix
-  for (let k = 0; k < 6; k++) { const a = k * 1.1, x = 0.3 + Math.cos(a) * 0.08, z = 0.25 + Math.sin(a) * 0.06; p.add(new THREE.IcosahedronGeometry(0.012, 0).scale(1, 0.8, 1.5), x, 0.04, z, k % 2 ? 0x9a9aa4 : 0x7a7a86, a); }
-  figure(p, 0.38, 0.36, 0xf2a6c8, -2.4, false, 0x8a5a3a);
-  p.box(0.012, 0.12, 0.012, -0.3, 0.012, 0.86, 0x5a5a60); p.box(0.14, 0.09, 0.012, -0.3, 0.1, 0.86, 0x3a4a5a); p.box(0.12, 0.07, 0.004, -0.3, 0.11, 0.867, 0xe8e0cf);
 }
 
 /**
@@ -7317,68 +6997,12 @@ function forum(p: Parts, age: number) {
 }
 
 /**
- * Sénat (2 × 2) : curie romaine de brique à fronton, portes de bronze, Victoire dorée et enseignes à l'aigle ; palais communal
- * à arcades et son beffroi à horloge au Moyen Âge ; puis palais à coupole et péristyle, jardin à la française, drapeaux et
+ * Sénat (2 × 2) après l'Antiquité (sa curie est dans senate.ts) : palais communal à arcades et son beffroi à horloge au Moyen
+ * Âge ; puis palais à coupole et péristyle, jardin à la française, drapeaux et
  * projecteurs à l'époque moderne
  */
 function senate(p: Parts, age: number) {
-  const marble = 0xf2ead8;
-  if (age <= 1) {
-    sink(0.02);
-    for (let i = 0; i < 12; i++) p.box(0.26, 0.004, 0.18, -0.38 + (i % 4) * 0.25, 0.02, 0.32 + Math.floor(i / 4) * 0.2, dark(0xe0d6c4, 0.9 + hash2(i, 2, 82) * 0.1));
-    // la curie : haute salle de brique, façade enduite, fronton de tuiles, trois grandes baies, portes de bronze
-    const brick = 0xc98a6a, stucco = 0xf0e4cc;
-    p.box(0.9, 0.62, 0.8, 0, 0.02, -0.25, brick);
-    for (const s of [-1, 1]) stones(p, s * 0.45, -0.25, 0.8, 0.02, 0.64, s * Math.PI / 2, dark(brick, 0.9), 0.45, 83 + s);
-    p.box(0.92, 0.62, 0.014, 0, 0.02, 0.155, stucco);
-    roof(p, 0, 0.64, -0.25, { w: 0.82, d: 0.94, h: 0.22, color: C.terracotta, wall: stucco, tiles: true, ry: Math.PI / 2, ov: 0.04 });
-    for (const x of [-0.22, 0, 0.22]) { p.box(0.1, 0.13, 0.012, x, 0.4, 0.164, 0x5a4a3a); archTop(p, x, 0.53, 0.164, 0.05, 0x5a4a3a); }
-    p.box(0.94, 0.03, 0.03, 0, 0.36, 0.17, marble);
-    for (let k = 0; k < 4; k++) p.box(0.035, 0.03, 0.006, -0.06 + k * 0.04, 0.6, 0.164, 0x8a6a3a);
-    p.box(0.2, 0.26, 0.02, 0, 0.1, 0.163, marble); p.box(0.16, 0.24, 0.014, 0, 0.1, 0.172, 0x9a7a44);
-    p.box(0.004, 0.24, 0.016, 0, 0.1, 0.18, 0x6a5430);
-    for (let k = 0; k < 4; k++) p.box(0.5 + k * 0.04, 0.025 * (4 - k), 0.05, 0, 0.02, 0.19 + k * 0.05, marble);
-    // la Victoire dorée au sommet du fronton
-    p.cone(0.02, 0.07, 5, 0, 0.86, 0.15, C.gold); p.sphere(0.014, 0, 0.94, 0.15, C.gold);
-    for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.05, 0.006, 0.025), s * 0.03, 0.9, 0.14, C.gold, 0, false, s * 0.5);
-    // enseignes à l'aigle de part et d'autre des marches
-    for (const s of [-1, 1]) {
-      const x = s * 0.38;
-      p.cyl(0.006, 0.008, 0.5, 5, x, 0.02, 0.42, C.darkwood);
-      { const f = sway([x, 0.46, 0.425], [1, 0, 0], 0.18, 0.8); f.box(0.08, 0.1, 0.006, 0, -0.1, 0, TEAM_BANNER); f.box(0.08, 0.012, 0.008, 0, -0.006, 0, TEAM_B); }
-      p.box(0.02, 0.025, 0.02, x, 0.52, 0.42, C.gold); for (const t of [-1, 1]) p.add(new THREE.BoxGeometry(0.04, 0.006, 0.016), x + t * 0.022, 0.545, 0.42, C.gold, 0, false, t * 0.5);
-    }
-    for (const s of [-1, 1]) { cypress(p, s * 0.76, -0.72, 0.3); tree(p, s * 0.76, 0.76, 0.9, 0x6f9f6a); }
-    for (const [x, z, c, r] of [[-0.3, 0.62, 0xf2ead8, 0.3], [-0.18, 0.7, 0xf2ead8, 2.8], [0.3, 0.58, 0xe9e2d4, 3.6], [0.48, 0.74, 0xf2ead8, 1.4]] as number[][]) figure(p, x, z, c, r);
-    // au pied de la curie : statues des grands hommes sur leurs socles, parterres le long des murs, muret qui ferme la
-    // place côté rue, bancs de marbre
-    for (const s of [-1, 1]) { statue(p, s * 0.62, 0.02, 0.3, s > 0 ? -0.6 : 0.6); parterre(p, s * 0.68, 0.02, -0.3, 0.2, 0.5, 790 + s); }
-    for (const s of [-1, 1]) muret(p, s * 0.86, 0.88, s * 0.2, 0.88, 0.02);
-    marbleBench(p, 0.55, 0.02, 0.55, Math.PI / 2); marbleBench(p, -0.55, 0.02, 0.55, Math.PI / 2);
-    // la façade ordonnancée : pilastres à chapiteaux aux deux niveaux, fronton sculpté (le Sénat entre deux génies, les
-    // fleuves allongés dans les angles), inscription dorée sous la corniche
-    for (const [xs, y0, y1] of [[[-0.42, -0.14, 0.14, 0.42], 0.02, 0.36], [[-0.42, -0.11, 0.11, 0.42], 0.39, 0.62]] as [number[], number, number][])
-      for (const x of xs) {
-        p.add(slab(0.036, y1 - y0, 0.016, F_PZ | F_PX | F_NX), x, (y0 + y1) / 2, 0.168, marble);
-        p.add(slab(0.05, 0.02, 0.024, F_PZ | F_PY | F_PX | F_NX), x, y1 - 0.01, 0.17, marble);
-      }
-    pediment(p, 0, 0.645, 0.16, 0.92, 0.2, marble, 0xe2d4b8);
-    for (let k = 0; k < 9; k++) p.add(slab(0.022, 0.016, 0.004, F_PZ), -0.16 + k * 0.04, 0.38, 0.188, C.gold);
-    // les côtés : hautes baies cintrées, corniche sous le toit, descentes d'eau aux angles, lierre au pied du mur
-    for (const s of [-1, 1]) {
-      wallWindows(p, s * 0.458, -0.25, 0.7, 0.36, s * Math.PI / 2, 3, 0.07, 0.14, marble, -1, true);
-      p.add(slab(0.03, 0.025, 0.84, F_PY | (s > 0 ? F_PX : F_NX)), s * 0.46, 0.625, -0.25, marble);
-      downpipe(p, s * 0.462, -0.64, 0.62, 0x8a6a4a, 0.02);
-      ivy(p, s * 0.452, -0.25, 0.28, 0.5, s * Math.PI / 2, 795 + s);
-    }
-    // au dos : l'abside en hémicycle sous son toit de tuiles, ses baies, la porte de service ; jarres et bois pour l'hiver
-    p.add(new THREE.CylinderGeometry(0.22, 0.22, 0.46, 10, 1, false, Math.PI / 2, Math.PI), 0, 0.25, -0.65, brick);
-    p.add(new THREE.CylinderGeometry(0.02, 0.25, 0.14, 10, 1, false, Math.PI / 2, Math.PI), 0, 0.55, -0.65, C.terracotta);
-    for (const a of [-0.7, 0, 0.7]) wallWindows(p, Math.sin(Math.PI + a) * 0.222, -0.65 + Math.cos(Math.PI + a) * 0.222, 0.1, 0.28, Math.PI + a, 1, 0.045, 0.1, marble, -1, true);
-    for (const s of [-1, 1]) { p.box(0.08, 0.17, 0.012, s * 0.33, 0.02, -0.656, 0x5a4a3a); p.add(slab(0.11, 0.02, 0.02, F_NZ | F_PY), s * 0.33, 0.2, -0.66, marble); }
-    amphorae(p, 0.3, 0.02, -0.82, 2); amphorae(p, -0.36, 0.02, -0.8, 1);
-    for (let k = 0; k < 4; k++) log(p, 0.16, 0.022, 0.52, 0.02 + (k > 2 ? 0.04 : 0), -0.84 + (k % 3) * 0.045, Math.PI / 2, 0x8a6a48);
-  } else if (age === 2) {
+  if (age === 2) {
     sink(0.02);
     // le palais communal : arcades au rez-de-chaussée, baies gothiques à l'étage, créneaux, toit d'ardoise
     const st = C.stone, W = 1.2, zf = -0.3 + 0.275;
@@ -8751,7 +8375,8 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'embassy': onParcel(p, size, (K) => embassyModel(p, 5, K, o.v)); return true;
     case 'manor': onParcel(p, size, (K) => manorModel(p, 5, K, o.v)); return true;
     // façon maquette, lot 6b : place et monuments
-    case 'gather': if (size >= 3) gatherPlaza(p, 5, o); else futureGather(p, o); return true;
+    case 'concord': concordModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'gather': if (size >= 3) plazaModel(p, 5, MAQUETTE_KIT, o.v); else futureGather(p, o); return true;
     // façon maquette, lots 6c et 7 : fusion, arcologie, eau
     case 'fusion': fusion(p); return true;
     case 'arcology': arcology(p, o.v); return true;
@@ -9728,10 +9353,10 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'embassy': onParcel(p, size, (K) => embassyModel(p, Math.max(2, age), K, o.v)); break;
     case 'manor': onParcel(p, size, (K) => manorModel(p, Math.max(2, age), K, o.v)); break;
     // façon maquette, lot 6b : place et monuments
-    case 'senate': senate(p, Math.max(1, age)); break;
-    case 'concord': concord(p, Math.max(2, age)); break;
-    case 'triumph': triumph(p, Math.max(2, age)); break;
-    case 'gather': if (size >= 3) gatherPlaza(p, age, o); else gather(p, age, o); break;
+    case 'senate': if (age <= 1) senateModel(p, MAQUETTE_KIT, o.v); else senate(p, age); break;
+    case 'concord': concordModel(p, Math.max(2, age), MAQUETTE_KIT, o.v); break;
+    case 'triumph': if (age <= 2) triumphModel(p, MAQUETTE_KIT, o.v); else triumph(p, age); break;
+    case 'gather': if (size < 3) gather(p, age, o); else if (age === 1) gatherPlaza(p, o); else plazaModel(p, age, MAQUETTE_KIT, o.v); break;
     // façon maquette, lots 6c et 7 : fusion, arcologie, eau
     case 'fusion': fusion(p); break;
     case 'arcology': arcology(p, o.v); break;
