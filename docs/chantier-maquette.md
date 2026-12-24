@@ -14,9 +14,9 @@
 | 5. Campagne | fini et fusionné (écurie, enclos, ferme, rucher, ferme verticale) |
 | 6. Prestige | fini et fusionné (temple, ambassade, manoir, Sénat, Concorde, obélisque, place, centrale à fusion, arcologie) |
 | 7. Eau | fini et fusionné (puits, château d'eau) |
-| 8. Militaire | 8a et 8b finis et fusionnés (tours de garde et du camp, caserne, batterie, ville de garnison). Reste 8c : `frontInfirmary`, `frontForge`, `fort` |
+| 8. Militaire | fini et fusionné (tours de garde et du camp, caserne, batterie, ville de garnison, infirmerie, forge et fort de la tête de pont) |
 | 9 à 11 | à faire |
-| 12. Mahina (Polynésiens) | **12a fini et fusionné** (24 déc., production et pièces communes, dix modèles). Reste 12b à 12h, 12b (défenses) et 12c (garnison) les premiers. Compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
+| 12. Mahina (Polynésiens) | **12a fini et fusionné** (24 déc., production et pièces communes, dix modèles). 12b (défenses, douze modèles) et 12c (garnison, douze modèles) finis et fusionnés le même jour. 12d, 12e et 12f en cours, puis 12g. 12h attend le lot 11. Compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
@@ -56,14 +56,6 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 ## Ce qui reste
 
 Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'Antiquité qui utilisent des pièces `.glb` en ont plus que le chiffre écrit.
-
-### 8. Militaire : 3 bâtiments, 10 modèles (lot 8c, en cours)
-
-| Bâtiment | Taille | Âges à refaire | Triangles aujourd'hui |
-|---|---|---|---|
-| Forge du front / Atelier d’armement (`frontForge`) | 2×2 | Ind., Mod., Fut. | 4164, 4124, 3692 |
-| Infirmerie de campagne / Poste de secours / Module médical (`frontInfirmary`) | 2×2 | Méd., Ind., Mod., Fut. | 3912, 4258, 4164, 3564 |
-| Fort de la tête de pont / Citadelle de la tête de pont (`fort`) | 6×6 | Ind., Mod., Fut. | 8362, 8594, 8524 |
 
 ### 9. Alliés et bâtiments communs : 9 bâtiments, 28 modèles
 
@@ -154,8 +146,8 @@ Le terrain est prêt (24 déc.) : un modèle refait est un fichier neuf de `src/
 | Lot | Thème | Bâtiments (âges) | Modèles |
 |---|---|---|---|
 | 12a (fini) | production, et les pièces communes à tous | `lumber` (0 à 3), `quarry` (0, 2), `mine` (3), `brickworks` (3), `shipyard` (3, 5) | 10 |
-| 12b | défenses | `watchtower` (2, 3, 5), `frontTower` (2 à 5), `battery` (3 à 5), `radar` (4, 5) | 12 |
-| 12c | garnison | `frontForge` et `frontInfirmary` (3 à 5), `soldierClub` et `milHeliport` (4, 5), `garrison` et `milHospital` (5) | 12 |
+| 12b (fini) | défenses | `watchtower` (2, 3, 5), `frontTower` (2 à 5), `battery` (3 à 5), `radar` (4, 5) | 12 |
+| 12c (fini) | garnison | `frontForge` et `frontInfirmary` (3 à 5), `soldierClub` et `milHeliport` (4, 5), `garrison` et `milHospital` (5) | 12 |
 | 12d | place, marché, pouvoir et sacré | `temple` (1, 5), `gather` (4, 5), `forum` (1, 3), `concord` (3 à 5), `senate` (3), `manor` (5) | 11 |
 | 12e | ateliers et bêtes | `workshop` (0, 3 à 5), `stable` (3 à 5), `pen` (4, 5), `barber` (1, 2, 5) | 12 |
 | 12f | eau et services | `well` (0), `watertower` (3 à 5), `fire`, `police`, `school`, `baths`, `lab`, `research` (5) | 10 |
