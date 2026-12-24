@@ -11,7 +11,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { bakeFit, hasModel, ModelName } from './assets';
 import { hash2 } from '../core/rng';
 import { drawRocket } from './rocket';
-import { defTower, defBarracks, type DefKit } from './defenses';
+import { defBarracks, type DefKit } from './defenses';
 import { circus, type CircusKit } from './circus';
 import { arena, type ArenaKit } from './arena';
 import { explorersHouse } from './explorers';
@@ -70,6 +70,9 @@ import { watertowerModel } from './watertower';
 import { fusionModel } from './fusion';
 import { arcologyModel } from './arcology';
 // façon maquette, lot 8a : tours de garde, caserne, batterie
+import { watchtowerModel } from './watchtower';
+import { barracksModel } from './barracks';
+import { batteryModel } from './battery';
 // façon maquette, lot 8b : ville de garnison
 // façon maquette, lot 8c : tête de pont : infirmerie, forge, fort
 // façon maquette, transports et eau
@@ -80,7 +83,7 @@ import { racetrack } from './racetrack';
 import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
 import { rod, shipHull } from './models/orientShips';
-import { frontInfirmary, frontForge, fortModel, coastBattery, garrisonBarracks, milHospital, soldierClub, garrisonHouse, milHeliport, radarStation, type FrontKit } from './models/frontline';
+import { frontInfirmary, frontForge, fortModel, garrisonBarracks, milHospital, soldierClub, garrisonHouse, milHeliport, radarStation, type FrontKit } from './models/frontline';
 import { allyBarracks, allyShipyard, allyHospital, merchantPort, exchangeHall, commonSchool, dispensary, researchCenter, gamesSite, setConcessionSepti, type ConcessionKit } from './models/concession';
 import type { People } from '../world/archipelago';
 import { currentCiv, civDone, setCiv } from '../civ';
@@ -7729,8 +7732,8 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'watertower': watertowerModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // défense
     // façon maquette, lot 8a : tours de garde, caserne
-    case 'watchtower': defTower(p, 5, DEF_KIT); return true;
-    case 'barracks': defBarracks(p, 5, DEF_KIT); return true;
+    case 'watchtower': watchtowerModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'barracks': barracksModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'wall': rampartWall(p, 5, o.mask ?? 0, DEF_KIT); return true;
     case 'gate': rampartGate(p, 5, o.mask ?? 0, DEF_KIT); return true;
   }
@@ -8532,13 +8535,13 @@ export function setModelAlly(p: People | null) { modelAlly = p ?? 'orient'; }
 function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[kind].size): boolean {
   const a = modelAlly, K = CONCESSION_KIT, F = FRONT_KIT;
   switch (kind) {
-    case 'frontTower': defTower(p, Math.max(2, age), DEF_KIT); return true;
+    case 'frontTower': watchtowerModel(p, Math.max(2, age), MAQUETTE_KIT, v, true); return true;
     // façon maquette, lot 8c : tête de pont
     case 'frontInfirmary': sink(0.012); frontInfirmary(p, age, F); return true;
     case 'frontForge': sink(0.012); frontForge(p, age, F); return true;
     case 'fort': sink(0.012); fortModel(p, age, F, size); return true;
     // façon maquette, lot 8a : batterie (et frontTower, plus haut)
-    case 'battery': sink(0.012); coastBattery(p, age, F); return true;
+    case 'battery': batteryModel(p, age, MAQUETTE_KIT, v); return true;
     // façon maquette, lot 8b : ville de garnison
     case 'garrison': sink(0.012); garrisonBarracks(p, age, F); return true;
     case 'milHospital': sink(0.012); milHospital(p, age, F); return true;
@@ -8713,8 +8716,8 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'watertower': watertowerModel(p, age, MAQUETTE_KIT, o.v); break;
     // défense
     // façon maquette, lot 8a : tours de garde, caserne
-    case 'watchtower': defTower(p, age, DEF_KIT); break;
-    case 'barracks': defBarracks(p, age, DEF_KIT); break;
+    case 'watchtower': watchtowerModel(p, age, MAQUETTE_KIT, o.v); break;
+    case 'barracks': if (age >= 4) barracksModel(p, age, MAQUETTE_KIT, o.v); else defBarracks(p, age, DEF_KIT); break;
     case 'wall': rampartWall(p, age, o.mask ?? 0, DEF_KIT); break;
     case 'gate': rampartGate(p, age, o.mask ?? 0, DEF_KIT); break;
   }
