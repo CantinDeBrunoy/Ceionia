@@ -8,11 +8,12 @@ import { CREAM, DARK, GOLD, KHAKI, LIT, OLIVE, OLIVED, RED, STEEL, TOWN, WHITE, 
 import { BLOOM, Pitch, bar, bench, bush, cloth, flowerBox, patch, pot, washing } from './housekit';
 import { bike, boards, glassRail, lounger, pane, parasol, trough } from './modernhouse';
 import { TEAM_A, TEAM_EMBLEM } from './teamPaint';
+import { beastHouse } from './beasthouse';
 
 /**
  * La maison de la garnison (1 × 1, kind `garrisonHouse`, âges 4 et 5) façon maquette (lot 11, 24 déc. 2026), façade vers +z. Le
- * logement d'un sous-officier et de sa famille : ce que l'armée avait en trop, devenu une jolie maison. Époque moderne, six
- * façades, simples neuf fois sur dix :
+ * logement d'un sous-officier et de sa famille : ce que l'armée avait en trop, devenu une jolie maison. L'âge futuriste est dans
+ * `beasthouse.ts`. Époque moderne, six façades, simples neuf fois sur dix :
  * - 0, la demi-lune de tôle vue de face ; 3, la même en long, ses lucarnes et sa véranda.
  * - 1, le pavillon à véranda ; 4, la vigie, une tour de guet devenue chambre.
  * - 2, le bunker au toit d'herbe ; 5, les deux conteneurs, l'un en travers de l'autre.
@@ -198,7 +199,8 @@ function far4(h: Home, P: Parts, scene: boolean) {
 }
 
 /** La maison de la garnison. `v` va de 0 à 11 : six façades, chacune en deux couleurs */
-export function garrisonHouseModel(p: Parts, K: ModelKit, v: number, scene = false) {
+export function garrisonHouseModel(p: Parts, age: number, K: ModelKit, v: number, scene = false) {
+  if (age >= 5) { beastHouse(p, K, v, scene); return; }
   const n = ((Math.round(v) % 12) + 12) % 12, alt = n > 5 ? 1 : 0, T = TOWN[([0, 1, 2, 1, 2, 0][n % 6] + alt) % 3], k = (n + alt * 2) % 4, f = new Lean(p, 0, 0, 0, 1, 0);
   const h: Home = { K, f, v: n % 6, k, side: k % 2 ? 1 : -1, wall: T.wall, roof: T.roof, pop: POP[k] };
   [halfMoon, bungalow, pillbox, longMoon, lookout, boxes][h.v](h, scene); garden(h, scene); if (scene) [sceneRoll, sceneGrill, sceneSwing][h.v % 3](h);

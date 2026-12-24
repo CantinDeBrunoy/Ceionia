@@ -109,7 +109,6 @@ import { racetrack } from './racetrack';
 import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
 import { rod, shipHull } from './models/orientShips';
-import { garrisonHouse, type FrontKit } from './models/frontline';
 import { garrisonHouseModel } from './garrisonhouse';
 import { setConcessionSepti, type ConcessionKit } from './models/concession';
 import type { People } from '../world/archipelago';
@@ -7402,8 +7401,7 @@ function onParcel(p: Parts, size: number, draw: (K: ModelKit) => void) {
 }
 /** L'éolienne (`turbine.ts`) : en plus, la nacelle qui se tourne face au vent et le rotor */
 const TURBINE_KIT: TurbineKit = { ...MAQUETTE_KIT, vane, spin: spinner };
-/** Les aides des modèles des zones des îles (chantier C) : la tête de pont (`models/frontline.ts`) et la concession (`models/concession.ts`) */
-const FRONT_KIT: FrontKit = { sway, turn: turning, smoke, figure };
+/** Les aides des modèles de la concession (chantier C, `models/concession.ts`) */
 const CONCESSION_KIT: ConcessionKit = { ...MAQUETTE_KIT, figure, life: lifeSize };
 /** Le peuple allié : les bâtiments de la concession prennent son style (posé par `Game` au chargement et au choix de l'allié) */
 let modelAlly: People = 'orient';
@@ -7413,7 +7411,7 @@ export function setModelAlly(p: People | null) { modelAlly = p ?? 'orient'; }
  * faux pour les autres sortes
  */
 function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[kind].size, scene = false): boolean {
-  const a = modelAlly, K = CONCESSION_KIT, F = FRONT_KIT;
+  const a = modelAlly, K = CONCESSION_KIT;
   switch (kind) {
     case 'frontTower': watchtowerModel(p, Math.max(2, age), MAQUETTE_KIT, v, true); return true;
     // façon maquette, lot 8c : tête de pont
@@ -7428,7 +7426,7 @@ function zoneModel(p: Parts, kind: KindId, age: number, v: number, size = KINDS[
     case 'milHospital': milHospitalModel(p, age, MAQUETTE_KIT, v); return true;
     case 'soldierClub': soldierClubModel(p, age, MAQUETTE_KIT, v); return true;
     // façon maquette, lot 11 : la maison de la garnison (une scène sur dix, tirée par la case)
-    case 'garrisonHouse': if (age <= 4) garrisonHouseModel(p, MAQUETTE_KIT, v, scene); else { sink(0.012); garrisonHouse(p, v, F); } return true;
+    case 'garrisonHouse': garrisonHouseModel(p, age, MAQUETTE_KIT, v, scene); return true;
     case 'milHeliport': milHeliportModel(p, age, MAQUETTE_KIT, v); return true;
     case 'radar': radarStationModel(p, age, MAQUETTE_KIT, v); return true;
     // façon maquette, lot 9a : alliés, la guerre
