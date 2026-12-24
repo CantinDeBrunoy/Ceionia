@@ -4,7 +4,7 @@ import { reaversBell, type BellKit } from './models/bell';
 import { pirateTale } from '../sim/tale';
 import { Parts, setTint, setKinTint, setSkinSwap, type Glow } from './parts';
 import { TEAM_A, TEAM_B, TEAM_BANNER, TEAM_EMBLEM, TEAM_FLAG, TEAM_FLAG_R } from './teamPaint';
-import { discWater, rectWater, ringWater, splashWater, splashRing, fallWater, curtainWater, sheetWater, waterTint } from './buildingWater';
+import { discWater, rectWater, ringWater, splashWater, splashRing, fallWater, curtainWater, waterTint } from './buildingWater';
 import { KindId, KINDS, smallSize, isRampart, isLinear } from '../build/catalog';
 import { decorModel, DecorKit } from './decor';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -56,6 +56,9 @@ import { penModel } from './pen';
 import { farmModel } from './farm';
 import { vfarmModel } from './vfarm';
 // façon maquette, lot 6a : temple, ambassade, manoir
+import { templeModel } from './temple';
+import { embassyModel } from './embassy';
+import { manorModel } from './manor';
 // façon maquette, lot 6b : place et monuments
 // façon maquette, lots 6c et 7 : fusion, arcologie, eau
 // façon maquette, transports et eau
@@ -831,78 +834,6 @@ function modernYard(p: Parts, o: ModelOpts, x0: number, x1: number, cx: number, 
   }
   p.box(w * 0.94, 0.07, 0.045, cx, 0.03, -0.47, 0x4f7a46);
   for (let k = 0; k < 4; k++) p.sphere(0.03, x0 + w * (0.15 + k * 0.23), 0.1, -0.47, dark(0x5a8a4e, 0.9 + h(k + 5) * 0.2), 0, 0.6);
-}
-
-/**
- * Église de village romane : nef de pierre aux contreforts et vitraux, toit d'ardoise en rangs, abside ronde au chevet, clocher-
- * porche à abat-sons, cadran et flèche octogonale, croix et coq dorés ; porte en plein cintre sur ses marches ; le cimetière,
- * ses croix et son if, derrière un muret
- */
-function villageChurch(p: Parts) {
-  const st = 0xd8d0c2, dk = 0xb8ae9e, sl = 0x6f7c96;
-  sink(0.012);
-  // la nef et ses contreforts, ses vitraux
-  p.box(0.44, 0.34, 0.62, -0.06, 0.012, -0.1, st);
-  for (const s of [-1, 1]) {
-    stones(p, -0.06 + s * 0.22, -0.1, 0.62, 0.012, 0.35, s * Math.PI / 2, dk, 0.5, 520 + s);
-    for (const z of [-0.36, -0.16, 0.04]) { p.box(0.05, 0.24, 0.06, -0.06 + s * 0.245, 0.012, z, dk); p.add(new THREE.BoxGeometry(0.05, 0.06, 0.06), -0.06 + s * 0.245, 0.26, z, dk, 0, false, s * 0.6); }
-    [-0.26, -0.06].forEach((z, j) => { p.box(0.012, 0.13, 0.05, -0.06 + s * 0.222, 0.13, z, j ? 0x6a7ad8 : 0xd84a3e, 0, true); p.add(new THREE.CylinderGeometry(0.025, 0.025, 0.012, 8, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), -0.06 + s * 0.222, 0.26, z, dk); });
-  }
-  roof(p, -0.06, 0.352, -0.1, { w: 0.62, d: 0.44, h: 0.26, color: sl, wall: st, ry: Math.PI / 2, ov: 0.03, courses: true });
-  // l'abside ronde au chevet, son toit en cul-de-four (elle ne déborde pas de la parcelle : les arbres voisins restent dehors)
-  p.cyl(0.15, 0.15, 0.28, 12, -0.06, 0.012, -0.39, st); p.cone(0.165, 0.16, 12, -0.06, 0.29, -0.39, sl);
-  for (const a of [-0.6, 0, 0.6]) p.box(0.01, 0.1, 0.03, -0.06 + Math.sin(a) * 0.151, 0.12, -0.39 - Math.cos(a) * 0.151, 0x6a7ad8, a, true);
-  // le clocher-porche : tour de pierre, abat-sons, cadran, flèche, croix et coq
-  const tx = -0.06, tz = 0.3;
-  p.box(0.26, 0.74, 0.26, tx, 0.012, tz, st);
-  for (const s of [-1, 1]) stones(p, tx + s * 0.13, tz, 0.26, 0.012, 0.75, s * Math.PI / 2, dk, 0.55, 530 + s);
-  stones(p, tx, tz + 0.13, 0.26, 0.3, 0.75, 0, dk, 0.55, 533);
-  for (const [qx, qz] of [[-1, 1], [1, 1]]) quoins(p, tx + qx * 0.13, tz + qz * 0.13, 0.012, 0.74, qx, qz, 0xe9e2d4);
-  for (const [nx, nz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
-    const ox = tx + nx * 0.131, oz = tz + nz * 0.131, ry = Math.atan2(nx, nz);
-    p.box(0.08, 0.12, 0.012, ox, 0.56, oz, 0x2a2622, ry);
-    for (let k = 0; k < 4; k++) p.box(0.08, 0.008, 0.016, ox, 0.575 + k * 0.026, oz, 0x8a6a4a, ry);
-  }
-  p.add(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 14).rotateX(Math.PI / 2), tx, 0.426, tz + 0.132, 0xf2ece0);
-  p.box(0.004, 0.035, 0.004, tx, 0.42, tz + 0.14, 0x2a2622); p.box(0.026, 0.004, 0.004, tx + 0.01, 0.426, tz + 0.14, 0x2a2622);
-  p.box(0.28, 0.03, 0.28, tx, 0.75, tz, dk);
-  p.cone(0.17, 0.5, 8, tx, 0.78, tz, sl);
-  p.box(0.012, 0.12, 0.012, tx, 1.26, tz, C.gold); p.box(0.06, 0.012, 0.012, tx, 1.33, tz, C.gold);
-  p.add(new THREE.ConeGeometry(0.012, 0.04, 4).rotateZ(Math.PI / 2), tx + 0.01, 1.39, tz, C.gold);
-  // la porte en plein cintre et ses marches, l'œil-de-bœuf au-dessus
-  p.box(0.09, 0.15, 0.014, tx, 0.04, tz + 0.132, 0x5a3e2c); p.add(new THREE.CylinderGeometry(0.045, 0.045, 0.016, 10, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), tx, 0.19, tz + 0.132, 0x5a3e2c);
-  p.add(new THREE.TorusGeometry(0.058, 0.012, 4, 12, Math.PI), tx, 0.19, tz + 0.136, dk);
-  for (let k = 0; k < 3; k++) p.box(0.2 - k * 0.04, 0.014, 0.045, tx, 0.012 + k * 0.014, tz + 0.155 + 0.035 * (2 - k), 0xcfc8ba);
-  p.add(new THREE.TorusGeometry(0.03, 0.008, 4, 12), tx, 0.3, tz + 0.133, dk); p.add(new THREE.CylinderGeometry(0.026, 0.026, 0.01, 10).rotateX(Math.PI / 2), tx, 0.3, tz + 0.132, 0xb48ad8, 0, true);
-  // le cimetière : muret, croix et stèles, l'if
-  p.box(0.012, 0.05, 0.6, 0.38, 0.012, -0.05, dk); p.box(0.2, 0.05, 0.012, 0.29, 0.012, -0.35, dk);
-  for (const [x, z, k] of [[0.24, -0.25, 0], [0.32, -0.12, 1], [0.24, 0.0, 1], [0.32, 0.12, 0]] as number[][]) {
-    if (k) { p.box(0.012, 0.07, 0.012, x, 0.012, z, 0x9a9488); p.box(0.04, 0.012, 0.012, x, 0.06, z, 0x9a9488); }
-    else { p.box(0.04, 0.05, 0.012, x, 0.012, z, 0x9a9488); p.box(0.03, 0.004, 0.06, x, 0.012, z + 0.03, 0x7fa86a); }
-  }
-  p.cyl(0.015, 0.02, 0.06, 5, 0.3, 0.012, 0.26, C.darkwood); p.cone(0.07, 0.24, 7, 0.3, 0.07, 0.26, 0x3f6a46);
-  // d'autres tombes : tertres herbus, croix de bois, une dalle couchée, la lanterne des morts sur sa colonnette
-  for (const [x, z, k] of [[0.2, -0.18, 2], [0.28, -0.05, 1], [0.2, 0.08, 2], [0.32, -0.3, 1], [0.17, -0.3, 3]] as number[][]) {
-    p.box(0.035, 0.012, 0.07, x, 0.012, z + 0.035, 0x6f9a5a);
-    if (k === 1) { p.box(0.008, 0.06, 0.008, x, 0.012, z, C.darkwood); p.box(0.032, 0.008, 0.008, x, 0.05, z, C.darkwood); }
-    else if (k === 2) { p.box(0.035, 0.045, 0.01, x, 0.012, z, 0xa8a294); p.add(new THREE.CircleGeometry(0.0175, 6, 0, Math.PI), x, 0.057, z + 0.001, 0xa8a294); }
-    else p.box(0.05, 0.016, 0.09, x, 0.012, z + 0.03, 0xb8b2a4);
-  }
-  p.cyl(0.012, 0.014, 0.18, 6, 0.33, 0.012, -0.2, dk); p.box(0.03, 0.04, 0.03, 0.33, 0.19, -0.2, 0xffd890, 0, true); p.pyramid(0.04, 0.04, 0.04, 0.33, 0.23, -0.2, dk);
-  for (const z of [-0.3, -0.12, 0.06]) p.box(0.016, 0.016, 0.016, 0.38, 0.062, z, dk);
-  // le calvaire sur ses degrés, le tilleul et son banc, la lanterne de la porte
-  const cx = -0.34, cz = 0.32;
-  for (let k = 0; k < 2; k++) p.box(0.09 - k * 0.03, 0.02, 0.09 - k * 0.03, cx, 0.012 + k * 0.02, cz, dk);
-  p.box(0.014, 0.16, 0.014, cx, 0.052, cz, st); p.box(0.06, 0.014, 0.014, cx, 0.17, cz, st);
-  p.cyl(0.012, 0.018, 0.12, 5, -0.36, 0.012, -0.3, C.wood); p.sphere(0.1, -0.36, 0.2, -0.3, 0x6f9a4a, 0, 0.85);
-  bench(p, -0.36, -0.18, Math.PI / 2);
-  p.box(0.006, 0.006, 0.03, tx + 0.07, 0.2, tz + 0.145, 0x3c3c40); p.box(0.022, 0.03, 0.022, tx + 0.07, 0.165, tz + 0.16, 0xffd890, 0, true);
-  // fleurs le long de la nef, le curé sur le parvis, les paroissiennes qui arrivent, l'enfant de chœur
-  for (let i = 0; i < 5; i++) p.sphere(0.018, -0.31, 0.03, -0.32 + i * 0.1, [C.pink, C.butter, C.lav, 0xd84a3e, 0xffffff][i], 0, 0.8);
-  figure(p, tx + 0.13, tz + 0.17, 0x1e1e24, 0.2, false, 0x8a8a8a);
-  figure(p, tx - 0.15, tz + 0.2, 0x6a4a7a, 2.6, false, 0xe8e0d0);
-  figure(p, tx + 0.22, tz + 0.12, 0x3a6ab8, -2.2, false, 0x4a3426);
-  figure(p, tx - 0.2, tz + 0.12, 0xece4d4, 0.6, false, 0xc8a070);
 }
 
 /**
@@ -3218,145 +3149,6 @@ function temple(p: Parts, age: number) {
     p.gable(0.8, 0.2, 0.68, 0, 0.52, 0, C.terracotta, 0);
     p.box(0.16, 0.2, 0.2, 0, 0.12, -0.05, C.stone);
     p.box(0.08, 0.1, 0.02, 0, 0.14, 0.06, C.win, 0, true);
-  } else if (age === 2) {
-    villageChurch(p);
-  } else if (age === 3) {
-    // cathédrale gothique : façade à deux tours et rosace, nef et bas-côtés, arcs-boutants, transept, flèche à la croisée, abside
-    const st = 0xd8d0c2, sl = 0x6f7c96, glass = 0x6a7ad8, rose = 0xb48ad8;
-    sink(0.012);
-    for (let i = 0; i < 18; i++) p.box(0.1, 0.004, 0.1, -0.42 + (i % 6) * 0.17, 0.012, 0.3 + Math.floor(i / 6) * 0.06, dark(0xd9d2c4, 0.9 + (i % 3) * 0.04));
-    // nef et bas-côtés
-    p.box(0.28, 0.36, 0.52, 0, 0.012, -0.1, st);
-    for (const s of [-1, 1]) stones(p, s * 0.14, -0.1, 0.52, 0.22, 0.37, s * Math.PI / 2, st, 0.4, 310 + s);
-    roof(p, 0, 0.372, -0.1, { w: 0.52, d: 0.28, h: 0.2, color: sl, wall: st, ry: Math.PI / 2, len: 0.56, ov: 0.03, courses: true });
-    for (const s of [-1, 1]) {
-      p.box(0.1, 0.2, 0.52, s * 0.19, 0.012, -0.1, st);
-      p.add(new THREE.BoxGeometry(0.13, 0.015, 0.54), s * 0.2, 0.232, -0.1, sl, 0, false, -s * 0.35);
-      for (const z of [-0.3, -0.06, 0.06]) {
-        // fenêtres hautes et basses à vitraux, contrefort, arc-boutant et pinacle
-        p.box(0.012, 0.075, 0.035, s * 0.141, 0.26, z, glass, 0, true); p.box(0.012, 0.06, 0.03, s * 0.241, 0.08, z, glass, 0, true);
-        p.box(0.035, 0.28, 0.04, s * 0.3, 0.012, z, st); p.cone(0.024, 0.08, 4, s * 0.3, 0.29, z, st);
-        p.add(new THREE.BoxGeometry(0.17, 0.02, 0.025), s * 0.22, 0.31, z, st, 0, false, -s * 0.36);
-      }
-    }
-    // transept, rosaces des croisillons, tour et flèche de la croisée
-    p.box(0.6, 0.36, 0.14, 0, 0.012, -0.2, st);
-    roof(p, 0, 0.372, -0.2, { w: 0.6, d: 0.14, h: 0.1, color: sl, wall: st, len: 0.62, ov: 0.02, courses: true });
-    for (const s of [-1, 1]) {
-      p.add(new THREE.CylinderGeometry(0.045, 0.045, 0.012, 12).rotateZ(Math.PI / 2), s * 0.301, 0.24, -0.2, rose, 0, true);
-      p.add(new THREE.TorusGeometry(0.047, 0.008, 4, 12).rotateY(Math.PI / 2), s * 0.304, 0.24, -0.2, st);
-    }
-    p.box(0.13, 0.12, 0.13, 0, 0.5, -0.2, st);
-    for (const [dx, dz, w, d] of [[0, 0.066, 0.05, 0.01], [0.066, 0, 0.01, 0.05]]) for (const s of [-1, 1]) p.box(w, 0.07, d, dx * s, 0.52, -0.2 + dz * s, 0x2a2622);
-    p.cone(0.085, 0.36, 8, 0, 0.62, -0.2, sl);
-    p.box(0.01, 0.07, 0.01, 0, 0.97, -0.2, C.gold); p.box(0.04, 0.01, 0.01, 0, 1.01, -0.2, C.gold);
-    // abside au chevet
-    p.cyl(0.14, 0.14, 0.36, 10, 0, 0.012, -0.36, st);
-    p.cone(0.16, 0.16, 10, 0, 0.372, -0.36, sl);
-    for (const a of [-0.9, 0, 0.9]) p.box(0.035, 0.075, 0.012, Math.sin(Math.PI + a) * 0.141, 0.22, -0.36 + Math.cos(Math.PI + a) * 0.141, glass, Math.PI + a, true);
-    // façade : deux tours carrées à balustrade et pinacles, galerie des rois, rosace, portails
-    for (const s of [-1, 1]) {
-      const x = s * 0.17;
-      p.box(0.13, 0.66, 0.13, x, 0.012, 0.2, st);
-      stones(p, x, 0.265, 0.13, 0.03, 0.67, 0, st, 0.45, 320 + s);
-      quoins(p, x + s * 0.065, 0.265, 0.03, 0.67, s, 1, 0xece4d4);
-      for (const y of [0.3, 0.52]) p.box(0.14, 0.015, 0.14, x, y, 0.2, 0xece4d4);
-      p.box(0.035, 0.12, 0.012, x - 0.025, 0.56, 0.266, 0x2a2622); p.box(0.035, 0.12, 0.012, x + 0.025, 0.56, 0.266, 0x2a2622);
-      for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.cone(0.012, 0.07, 4, x + dx * 0.058, 0.672, 0.2 + dz * 0.058, st);
-      p.box(0.14, 0.02, 0.14, x, 0.672, 0.2, st);
-      p.box(0.05, 0.1, 0.012, x, 0.012, 0.266, C.door); p.gable(0.014, 0.035, 0.06, x, 0.112, 0.266, st, Math.PI / 2);
-    }
-    p.box(0.21, 0.5, 0.08, 0, 0.012, 0.2, st); p.gable(0.21, 0.12, 0.08, 0, 0.512, 0.2, st);
-    for (let i = 0; i < 7; i++) p.box(0.018, 0.035, 0.008, -0.075 + i * 0.025, 0.27, 0.242, 0x5a5048);
-    p.add(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 14).rotateX(Math.PI / 2), 0, 0.38, 0.241, rose, 0, true);
-    p.add(new THREE.TorusGeometry(0.062, 0.01, 4, 14), 0, 0.38, 0.246, st);
-    for (let k = 0; k < 4; k++) p.add(new THREE.BoxGeometry(0.11, 0.006, 0.006).rotateZ((k * Math.PI) / 4), 0, 0.38, 0.248, st);
-    p.box(0.1, 0.16, 0.014, 0, 0.012, 0.241, C.door); p.gable(0.02, 0.07, 0.13, 0, 0.172, 0.243, st, Math.PI / 2);
-    p.box(0.07, 0.04, 0.006, 0, 0.18, 0.252, C.gold);
-    // parvis : réverbères, bancs, arbres
-    for (const s of [-1, 1]) {
-      p.cyl(0.006, 0.008, 0.2, 5, s * 0.32, 0.012, 0.36, 0x3c4a44); p.box(0.025, 0.03, 0.025, s * 0.32, 0.21, 0.36, 0xffe2a0, 0, true);
-      p.box(0.1, 0.012, 0.03, s * 0.32, 0.03, 0.44, C.wood); for (const d of [-0.04, 0.04]) p.box(0.008, 0.03, 0.025, s * 0.32 + d, 0.012, 0.44, 0x3c4a44);
-      tree(p, s * 0.42, 0.18, 0.8, 0x8fbf72);
-    }
-  } else {
-    // église moderne : nef blanche à lames de béton sous un grand toit d'ardoise à joints debout, verrière de vitraux
-    // colorés et grande croix en façade, auvent et perron, abside au chevet, chapelle basse, campanile ajouré (abat-sons,
-    // horloge, deux cloches, croix dorée), parvis dallé entouré d'un muret fleuri, statue sur son socle, arbres, bancs,
-    // réverbères, panneau d'affichage et vélos
-    const white = 0xf2f0ea, roofC = 0x5d6878, glassC = [0xd84a5a, 0x3c7fd8, 0xe8c66a, 0x4fa860, 0x9a5ad8];
-    sink(0.02);
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) p.box(0.075, 0.003, 0.075, -0.24 + i * 0.09, 0.02, 0.27 + j * 0.08, (i + j) % 2 ? 0xd2ccc0 : 0xdcd6ca);
-    // nef, lames de béton, toit à joints debout, abside
-    p.box(0.42, 0.3, 0.6, -0.06, 0.02, -0.1, white);
-    for (const sx of [-1, 1]) for (let k = 0; k < 6; k++) p.box(0.03, 0.3, 0.02, -0.06 + sx * 0.222, 0.02, -0.37 + k * 0.105, 0xe4e2dc);
-    p.gable(0.66, 0.2, 0.48, -0.06, 0.32, -0.1, roofC, Math.PI / 2);
-    for (let k = 0; k < 7; k++) for (const sx of [-1, 1]) p.add(new THREE.BoxGeometry(0.31, 0.008, 0.008).rotateZ(-sx * 0.695), -0.06 + sx * 0.12, 0.427, -0.4 + k * 0.1, 0x7d8a9a);
-    p.box(0.02, 0.02, 0.66, -0.06, 0.515, -0.1, 0x7d8a9a);
-    p.cyl(0.14, 0.14, 0.26, 10, -0.06, 0.02, -0.4, white);
-    p.cone(0.15, 0.1, 10, -0.06, 0.28, -0.4, roofC);
-    for (let i = 0; i < 3; i++) { const a = Math.PI + (i - 1) * 0.6; p.box(0.02, 0.12, 0.012, -0.06 + Math.sin(a) * 0.142, 0.1, -0.4 + Math.cos(a) * 0.142, glassC[i + 1], a, true); }
-    // pignon de façade, verrière de vitraux, grande croix en relief, auvent, perron, portes
-    p.gable(0.02, 0.2, 0.42, -0.06, 0.32, 0.205, white, Math.PI / 2);
-    for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) {
-      const x = -0.06 + (i - 2) * 0.05, y = 0.12 + j * 0.06, top = 0.32 + 0.2 * (1 - Math.abs(i - 2) / 2.6);
-      if (y + 0.05 < top && !(i === 2)) p.box(0.042, 0.052, 0.012, x, y, 0.205, glassC[(i + j * 2) % glassC.length], 0, true);
-    }
-    for (let i = -3; i <= 3; i++) { const dx = i * 0.05 + (i > 0 ? -0.025 : i < 0 ? 0.025 : 0); p.box(0.006, 0.31 - Math.abs(dx) * 0.95, 0.016, -0.06 + dx, 0.1, 0.21, 0x5d6878); }
-    p.box(0.03, 0.34, 0.02, -0.06, 0.12, 0.218, C.white); p.box(0.16, 0.03, 0.02, -0.06, 0.34, 0.218, C.white);
-    p.box(0.12, 0.09, 0.016, -0.06, 0.02, 0.212, C.door); p.box(0.003, 0.09, 0.018, -0.06, 0.02, 0.214, 0x5a4232);
-    for (const sx of [-1, 1]) p.box(0.006, 0.02, 0.008, -0.06 + sx * 0.012, 0.06, 0.222, C.gold);
-    p.add(new THREE.BoxGeometry(0.22, 0.012, 0.1), -0.06, 0.12, 0.25, roofC, 0, false, 0, 0.08);
-    for (const sx of [-1, 1]) p.box(0.008, 0.1, 0.008, -0.06 + sx * 0.1, 0.02, 0.29, 0x5d6878);
-    for (let k = 0; k < 2; k++) p.box(0.26 + k * 0.04, 0.01, 0.04, -0.06, 0.02 - k * 0.0, 0.24 + k * 0.035, 0xd2ccc0);
-    // fentes de lumière sur les côtés
-    for (const sx of [-1, 1]) for (const z of [-0.32, -0.21, -0.1, 0.01, 0.12]) p.box(0.012, 0.2, 0.025, -0.06 + sx * 0.212, 0.06, z + 0.05, glassC[Math.abs(Math.round(z * 100)) % 5], 0, true);
-    // chapelle basse
-    p.box(0.16, 0.16, 0.24, -0.36, 0.02, -0.22, 0xe8e4dc); p.box(0.18, 0.02, 0.26, -0.36, 0.18, -0.22, roofC);
-    p.box(0.012, 0.1, 0.05, -0.441, 0.05, -0.22, glassC[1], 0, true); p.box(0.05, 0.08, 0.012, -0.36, 0.02, -0.098, C.door);
-    // campanile ajouré : fût, horloge, abat-sons, deux cloches, toit, croix
-    const tx = 0.3, tz = -0.24;
-    p.box(0.13, 0.5, 0.13, tx, 0.02, tz, white);
-    for (const sx of [-1, 1]) p.box(0.012, 0.5, 0.135, tx + sx * 0.06, 0.02, tz, 0xe4e2dc);
-    for (let y = 0.1; y < 0.36; y += 0.12) p.box(0.02, 0.07, 0.012, tx, y, tz + 0.066, glassC[1], 0, true);
-    p.add(new THREE.CylinderGeometry(0.035, 0.035, 0.01, 14).rotateX(Math.PI / 2), tx, 0.44, tz + 0.068, C.white);
-    p.box(0.004, 0.025, 0.004, tx, 0.445, tz + 0.074, 0x2a2a2a); p.box(0.018, 0.004, 0.004, tx + 0.006, 0.44, tz + 0.074, 0x2a2a2a);
-    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.box(0.022, 0.16, 0.022, tx + dx * 0.054, 0.52, tz + dz * 0.054, white);
-    for (const [ry, dx, dz] of [[0, 0, 1], [0, 0, -1], [Math.PI / 2, 1, 0], [Math.PI / 2, -1, 0]] as [number, number, number][]) for (let k = 0; k < 3; k++) p.add(new THREE.BoxGeometry(0.08, 0.008, 0.02), tx + dx * 0.058, 0.55 + k * 0.035, tz + dz * 0.058, 0x8a96a2, ry, false, 0, 0.5);
-    // les deux cloches sonnent à toute volée pour la noce : joug, cloche évasée, battant
-    p.box(0.1, 0.008, 0.008, tx, 0.65, tz, 0x5a4a3a);
-    for (const [bx, r, ph] of [[-0.022, 0.03, 0.55], [0.026, 0.022, 0.7]]) {
-      const b = swing([tx + bx, 0.645, tz], [1, 0, 0], 0.5, ph);
-      b.box(0.01, 0.012, r * 1.4, 0, -0.008, 0, 0x5a4a3a);
-      b.cyl(r * 0.45, r, r * 1.5, 10, 0, -0.012 - r * 1.5, 0, C.gold);
-      b.cyl(r * 1.05, r * 1.05, 0.004, 10, 0, -0.014 - r * 1.5, 0, dark(C.gold, 0.8));
-      b.sphere(r * 0.25, 0, -0.016 - r * 1.6, 0, 0x6a5a3a);
-    }
-    p.box(0.15, 0.025, 0.15, tx, 0.68, tz, roofC); p.pyramid(0.14, 0.06, 0.14, tx, 0.705, tz, roofC);
-    p.box(0.012, 0.14, 0.012, tx, 0.765, tz, C.gold); p.box(0.07, 0.012, 0.012, tx, 0.85, tz, C.gold);
-    // parvis : muret fleuri, statue sur son socle, arbres, bancs, réverbères, panneau d'affichage, vélos
-    for (const sx of [-1, 1]) { p.box(0.3, 0.05, 0.03, -0.06 + sx * 0.3, 0.02, 0.46, 0xd2ccc0); for (let k = 0; k < 6; k++) p.sphere(0.02, -0.06 + sx * (0.18 + k * 0.045), 0.08, 0.46, [C.pink, C.butter, 0xd84a3e, C.lav, C.white, 0xe8a83c][k], 0, 0.8); }
-    p.box(0.06, 0.08, 0.06, 0.22, 0.02, 0.32, 0xd2ccc0); p.box(0.03, 0.08, 0.025, 0.22, 0.1, 0.32, 0xf2f2f2); p.sphere(0.016, 0.22, 0.2, 0.32, 0xf2f2f2); p.cone(0.03, 0.06, 6, 0.22, 0.1, 0.32, 0x8fb8e4);
-    for (const x of [-0.4, 0.38]) tree(p, x, 0.3, 0.7);
-    for (const x of [-0.26, 0.08]) { p.box(0.1, 0.014, 0.035, x, 0.045, 0.4, C.wood); p.box(0.1, 0.035, 0.008, x, 0.06, 0.418, C.wood); for (const d of [-0.035, 0.035]) p.box(0.012, 0.025, 0.03, x + d, 0.02, 0.4, 0x5d6878); }
-    for (const x of [-0.44, 0.44]) { p.cyl(0.006, 0.008, 0.2, 5, x, 0.02, 0.2, 0x5d6878); p.box(0.025, 0.025, 0.025, x, 0.22, 0.2, 0xffe2a0, 0, true); }
-    p.box(0.01, 0.12, 0.01, -0.36, 0.02, 0.0, 0x5d6878); p.box(0.1, 0.07, 0.01, -0.36, 0.1, 0.0, 0x8a6a4a); p.box(0.08, 0.05, 0.004, -0.36, 0.11, 0.006, 0xf2ece0);
-    for (let k = 0; k < 3; k++) { const x = 0.34 + k * 0.05; for (const d of [-0.025, 0.025]) p.add(new THREE.TorusGeometry(0.02, 0.004, 4, 10).rotateY(Math.PI / 2), x, 0.04, -0.07 + d, 0x3c3c40); p.box(0.004, 0.004, 0.05, x, 0.05, -0.07, [0xd8553c, 0x3c7fd8, 0x4fa860][k]); }
-    // la noce sur le perron : les mariés sous la pluie de riz et de pétales, les invités qui les acclament, la voiture
-    // blanche enrubannée qui les attend ; les bacs fleuris de part et d'autre de la porte
-    figure(p, -0.085, 0.3, 0xf8f6f2, 0, false, 0xc8a070, 'idle', 0.02);
-    lifeSize(p, -0.085, 0.02, 0.3, () => p.add(new THREE.ConeGeometry(0.034, 0.08, 8).translate(0, 0.04, 0), -0.085, 0.02, 0.3, 0xf8f6f2));
-    figure(p, -0.035, 0.3, 0x2a2e38, 0, false, 0x3a2a20, 'idle', 0.02);
-    for (const [x, z, c, hc] of [[-0.24, 0.37, 0x9a5ad8, 0x2a2420], [0.12, 0.38, 0x3c7fd8, 0x8a5a3a], [-0.16, 0.43, 0xe8a83c, 0xc8a070], [0.05, 0.43, 0xd8786c, 0x2a2420]] as number[][]) figure(p, x, z, c, Math.PI + (x < -0.06 ? 0.5 : -0.5), false, hc, 'cheer', 0.02);
-    for (let k = 0; k < 14; k++) p.box(0.006, 0.006, 0.006, -0.06 + (hash2(k, 1, 251) - 0.5) * 0.24, 0.2 + hash2(k, 2, 251) * 0.12, 0.34 + hash2(k, 3, 251) * 0.06, k % 3 ? 0xffffff : C.pink, hash2(k, 4, 251) * 3);
-    lifeSize(p, 0.33, 0.02, 0.12, () => {
-      car(p, 0.33, 0.12, 0, 0xf4f2ee, 0.02);
-      for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.006, 0.004, 0.24), 0.33 + s * 0.03, 0.14, 0.12, 0xffffff, 0, false, s * 0.6);
-      p.sphere(0.022, 0.33, 0.15, 0.25, 0xffffff, 0, 0.7);
-    });
-    for (const sx of [-1, 1]) { p.box(0.05, 0.04, 0.05, -0.06 + sx * 0.12, 0.02, 0.25, 0xd2ccc0); for (const d of [-0.012, 0.012]) p.sphere(0.018, -0.06 + sx * 0.12 + d, 0.07, 0.25, d < 0 ? C.white : C.pink, 0, 0.8); }
-    // les projecteurs au sol qui éclairent la façade la nuit
-    for (const sx of [-1, 1]) { p.box(0.025, 0.015, 0.02, -0.06 + sx * 0.17, 0.02, 0.24, 0x3c3c40); p.box(0.02, 0.006, 0.004, -0.06 + sx * 0.17, 0.03, 0.229, 0xfff1c9, 0, true); }
   }
 }
 
@@ -3638,131 +3430,6 @@ function triumph(p: Parts, age: number) {
   for (const x of [-0.5, 0.5]) {
     if (age < 3) { p.cyl(0.03, 0.02, 0.1, 6, x, 0.012, 0.3, 0x5a5048); p.cone(0.025, 0.06, 5, x, 0.112, 0.3, C.flame, true); }
     else { p.cyl(0.05, 0.035, 0.06, 8, x, 0.012, -0.62, STONE); for (let k = 0; k < 4; k++) p.sphere(0.018, x + Math.cos(k * 1.6) * 0.025, 0.08, -0.62 + Math.sin(k * 1.6) * 0.025, [C.pink, 0xd84a3e, C.butter, C.lav][k]); }
-  }
-}
-
-/**
- * L'ambassade (2 × 2, la paix des deux îles), derrière sa grille et son jardin. Au Médiéval, une demeure de pierre à toit de
- * tuiles et cheminées, perron, portique de quatre colonnes et fronton armorié, fenêtres à volets, trois bannières des peuples
- * réconciliés sur la façade, deux gardes à la porte, des émissaires des trois peuples qui conversent dans la cour. À
- * l'Industriel, le palais des nations : étage de plus, dôme vert-de-gris à lanternon, horloge au fronton, réverbères, fontaine
- * devant. Dès l'époque moderne, le siège des nations unies : la haute lame de verre (meneaux, planchers, couronnement), la
- * salle de l'assemblée basse à toit courbe et coupole, l'esplanade et son bassin, la sphère et le revolver noué, l'arc des
- * mâts aux couleurs des nations, des délégués et des visiteurs ; à l'âge futuriste, un globe holographique au-dessus du bassin
- */
-function embassy(p: Parts, age: number) {
-  const STONE = 0xeee6d4, PALE = 0xf7f1e4, SHADE = dark(0xeee6d4, 0.8), OURS = TEAM_A, ALLY = 0x2aa8a0, OTHER = 0xc0392e;
-  const FLAGS = [TEAM_FLAG, ALLY, OTHER, 0xe8c04a, 0x6aa84f, 0x8e5bb4, 0xe0803a, 0xf2f2f2, 0x2a2a30];
-  sink(0.012);
-  // une rangée de mâts, un drapeau par peuple ; `arc` : en demi-cercle autour d'un point
-  const mast = (x: number, z: number, h: number, col: number, k: number) => {
-    p.cyl(0.006, 0.008, h, 5, x, 0.012, z, C.metal);
-    p.sphere(0.01, x, h + 0.02, z, C.gold);
-    const f = sway([x, h - 0.03, z], [0, 1, 0], 0.25, 0.7 + k * 0.05);
-    f.box(0.004, 0.08, 0.11, 0, -0.08, 0.055, col);
-  };
-  if (age < 4) {
-    // la cour pavée, l'allée, la grille et son portail, le jardin
-    cobbles(p, -0.62, 0.22, 0.62, 0.62, 0xe2d6bc, 0.012, 11);
-    cobbles(p, -0.16, 0.62, 0.16, 0.95, 0xd4c6a8, 0.006, 12);
-    for (const s of [-1, 1]) {
-      p.box(0.7, 0.03, 0.03, s * 0.55, 0.012, 0.86, STONE);
-      for (let k = 0; k < 12; k++) p.box(0.006, 0.12, 0.006, s * (0.22 + k * 0.058), 0.042, 0.86, 0x2c2c32);
-      p.box(0.7, 0.008, 0.008, s * 0.55, 0.15, 0.86, 0x2c2c32);
-      p.box(0.06, 0.2, 0.06, s * 0.19, 0.012, 0.86, STONE); p.sphere(0.03, s * 0.19, 0.24, 0.86, C.gold);
-      hedge(p, s * 0.78, 0.4, 0.22, 0.4, 0.06, 0.012);
-      tree(p, s * 0.78, -0.62, 1);
-      for (let k = 0; k < 3; k++) p.sphere(0.018, s * (0.66 + k * 0.08), 0.05, 0.7, [C.pink, 0xd84a3e, C.butter][k], 0, 0.8);
-    }
-    // la demeure : soubassement, murs, chaînages d'angle, corniche, toit, cheminées
-    const hh = age >= 3 ? 0.44 : 0.34, top = 0.05 + hh;
-    p.box(1.3, 0.04, 0.72, 0, 0.012, -0.12, STONE);
-    p.box(1.2, hh, 0.6, 0, 0.05, -0.15, PALE);
-    for (const sx of [-1, 1]) for (let k = 0; k < Math.floor(hh / 0.06); k++) p.box(0.04, 0.03, 0.61, sx * 0.59, 0.06 + k * 0.06, -0.15, k % 2 ? STONE : SHADE);
-    if (age >= 3) p.box(1.22, 0.012, 0.62, 0, 0.27, -0.15, STONE);
-    p.box(1.26, 0.03, 0.66, 0, top, -0.15, STONE);
-    if (age < 3) {
-      // le toit de tuiles en croupe, ses rangs de tuiles et son faîtage
-      p.pyramid(1.28, 0.24, 0.68, 0, top + 0.03, -0.15, C.terracotta);
-      for (let k = 1; k < 4; k++) p.box(1.28 * (1 - k * 0.22), 0.006, 0.68 * (1 - k * 0.22) + 0.004, 0, top + 0.03 + k * 0.053, -0.15, dark(C.terracotta, 0.85));
-      for (const sx of [-0.36, 0.36]) { p.box(0.07, 0.16, 0.07, sx, top + 0.06, -0.3, STONE); p.box(0.08, 0.02, 0.08, sx, top + 0.22, -0.3, SHADE); }
-    }
-    // le portique : quatre colonnes, l'entablement, le fronton et ses armoiries
-    for (let k = 0; k < 4; k++) column(p, -0.24 + k * 0.16, 0.2, top - 0.05, 0.05, 0.028);
-    p.box(0.62, 0.035, 0.16, 0, top - 0.01, 0.2, STONE);
-    // (le fronton : un triangle de pierre, en relief sur l'entablement, son tympan plus sombre)
-    const gable = (w: number, h: number, d: number) => { const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(0, h); sh.lineTo(-w / 2, 0); return new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }); };
-    p.add(gable(0.66, 0.15, 0.16), 0, top + 0.025, 0.12, STONE);
-    p.add(gable(0.54, 0.1, 0.01), 0, top + 0.04, 0.275, SHADE);
-    p.sphere(0.03, 0, top + 0.075, 0.29, C.gold, 0, 1.1);
-    if (age >= 3) { p.add(new THREE.CylinderGeometry(0.03, 0.03, 0.008, 12).rotateX(Math.PI / 2), 0, top + 0.13, 0.286, C.white); p.box(0.003, 0.022, 0.003, 0, top + 0.12, 0.292, 0x2a2a30); }
-    // les marches du perron, la porte et ses fenêtres hautes à volets
-    for (let k = 0; k < 3; k++) p.box(0.66 - k * 0.04, 0.016, 0.08, 0, 0.012 + k * 0.016, 0.33 - k * 0.04, STONE);
-    p.box(0.11, 0.17, 0.006, 0, 0.05, 0.152, C.door); p.sphere(0.006, 0.03, 0.13, 0.156, C.gold);
-    for (const s of [-1, 1]) for (let k = 0; k < 2; k++) for (const y of age >= 3 ? [0.12, 0.31] : [0.13]) {
-      const x = s * (0.4 + k * 0.13);
-      p.box(0.06, 0.11, 0.006, x, y, 0.152, C.win);
-      for (const sh of [-1, 1]) p.box(0.022, 0.11, 0.004, x + sh * 0.042, y, 0.153, 0x3a6a5a);
-      p.box(0.07, 0.012, 0.012, x, y + 0.115, 0.155, STONE);
-    }
-    // les bannières des trois peuples sur la façade
-    [OURS, ALLY, OTHER].forEach((col, k) => { const x = -0.48 + k * 0.48; if (Math.abs(x) < 0.1) return; p.box(0.08, 0.16, 0.004, x, top - 0.2, 0.155, col === OURS ? TEAM_BANNER : col); p.box(0.09, 0.012, 0.01, x, top - 0.04, 0.156, C.gold); });
-    if (age >= 3) {
-      // le palais des nations : un tambour à fenêtres, le dôme vert-de-gris, son lanternon
-      p.cyl(0.18, 0.19, 0.13, 14, 0, top + 0.03, -0.15, PALE);
-      for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; p.box(0.03, 0.06, 0.004, Math.sin(a) * 0.187, top + 0.07, -0.15 + Math.cos(a) * 0.187, C.win, a); }
-      p.add(new THREE.SphereGeometry(0.18, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0, top + 0.16, -0.15, 0x7fb3a3);
-      for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; p.add(new THREE.TorusGeometry(0.18, 0.004, 3, 10, Math.PI / 2).rotateY(a).rotateZ(Math.PI / 2), 0, top + 0.16, -0.15, dark(0x7fb3a3, 0.8)); }
-      p.cyl(0.03, 0.035, 0.06, 8, 0, top + 0.33, -0.15, PALE); p.cone(0.03, 0.05, 8, 0, top + 0.39, -0.15, 0x7fb3a3); p.cone(0.008, 0.05, 5, 0, top + 0.44, -0.15, C.gold);
-      // devant : la fontaine, des réverbères le long de l'allée
-      fountainFr(p, 0, 0.5, 0.09);
-      for (const s of [-1, 1]) lampPost(p, s * 0.24, 0.74);
-    } else for (const s of [-1, 1]) { p.cyl(0.02, 0.016, 0.07, 6, s * 0.36, 0.012, 0.38, 0x5a5048); p.cone(0.018, 0.04, 5, s * 0.36, 0.082, 0.38, C.flame, true); }
-    // les gardes à la porte, et les émissaires des trois peuples qui conversent dans la cour
-    figure(p, -0.1, 0.4, OURS, 0); figure(p, 0.1, 0.4, OURS, 0);
-    figure(p, -0.38, 0.5, ALLY, 0.9); figure(p, -0.27, 0.56, OTHER, -2.2, false, 0x222222); figure(p, 0.4, 0.5, C.lav, -1.2, false, 0x9a7050);
-    for (let k = 0; k < 3; k++) mast(-0.25 + k * 0.25, 0.78, 0.5, FLAGS[k], k);
-  } else {
-    // l'esplanade dallée et sa bordure de gazon
-    p.box(1.7, 0.012, 1.0, 0, 0.004, 0.36, 0xd8d4cc);
-    for (let k = 0; k < 7; k++) p.box(1.7, 0.002, 0.004, 0, 0.017, -0.12 + k * 0.15, dark(0xd8d4cc, 0.9));
-    // la lame de verre du secrétariat : vitrage, meneaux, planchers, pignons de pierre, couronnement technique
-    const W = 0.6, H = age >= 5 ? 1.75 : 1.55, D = 0.2, x0 = -0.3, z0 = -0.5, GLASS = age >= 5 ? 0x9fd8e6 : 0x86b8cc;
-    p.box(W + 0.06, 0.05, D + 0.06, x0, 0.012, z0, 0xe6e2da);
-    p.box(W, H, D, x0, 0.06, z0, GLASS);
-    for (let k = 1; k < 10; k++) for (const s of [-1, 1]) p.box(0.005, H, 0.004, x0 - W / 2 + (k * W) / 10, 0.06, z0 + s * (D / 2 + 0.001), 0xe6eef2);
-    for (let f = 1; f < Math.floor(H / 0.075); f++) for (const s of [-1, 1]) p.box(W, 0.004, 0.004, x0, 0.06 + f * 0.075, z0 + s * (D / 2 + 0.002), dark(GLASS, 0.75));
-    for (const s of [-1, 1]) p.box(0.025, H, D + 0.012, x0 + s * (W / 2), 0.06, z0, 0xf0ece4);
-    p.box(W + 0.02, 0.06, D + 0.02, x0, 0.06 + H, z0, 0xf0ece4);
-    p.box(W * 0.6, 0.05, D * 0.6, x0, 0.12 + H, z0, 0xd8d4cc);
-    for (const s of [-1, 1]) p.cyl(0.004, 0.004, 0.1, 4, x0 + s * 0.12, 0.17 + H, z0, C.metal);
-    p.sphere(0.01, x0 + 0.12, 0.27 + H, z0, 0xff3a2a);
-    // la salle de l'assemblée : basse et longue, à toit courbe et petite coupole, son entrée vitrée
-    p.box(0.62, 0.2, 0.38, 0.45, 0.012, -0.32, PALE);
-    p.add(new THREE.CylinderGeometry(0.19, 0.19, 0.62, 16, 1, false, -Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).scale(1, 0.4, 1), 0.45, 0.212, -0.32, 0xd8d4cc);
-    p.add(new THREE.SphereGeometry(0.065, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0.45, 0.28, -0.32, 0xc8ccd2);
-    p.box(0.3, 0.12, 0.006, 0.45, 0.012, -0.128, 0x86b8cc);
-    for (let k = 0; k < 6; k++) p.box(0.004, 0.12, 0.008, 0.31 + k * 0.056, 0.012, -0.126, 0xe6eef2);
-    // le bassin et la fontaine de l'esplanade
-    p.box(0.5, 0.03, 0.24, 0.1, 0.012, 0.12, 0xe6e2da);
-    waterPool(p, 0.1, 0.042, 0.12, 0.1, 12);
-    p.box(0.46, 0.006, 0.2, 0.1, 0.038, 0.12, C.water);
-    for (let k = 0; k < 5; k++) p.cone(0.008, 0.05, 4, -0.08 + k * 0.09, 0.04, 0.12, 0xdff2fa);
-    // la sphère dans la sphère, et le revolver noué sur son socle
-    p.box(0.08, 0.06, 0.08, -0.62, 0.012, 0.3, 0x9a9aa0);
-    p.add(new THREE.IcosahedronGeometry(0.06, 1), -0.62, 0.13, 0.3, 0xc0a060);
-    p.box(0.06, 0.05, 0.06, 0.62, 0.012, 0.34, 0x5a5a60);
-    p.box(0.1, 0.03, 0.03, 0.62, 0.062, 0.34, 0x3a3a40); p.add(new THREE.TorusGeometry(0.022, 0.012, 5, 10), 0.66, 0.08, 0.34, 0x3a3a40);
-    // à l'âge futuriste : le globe holographique au-dessus du bassin
-    if (age >= 5) { p.add(new THREE.IcosahedronGeometry(0.08, 1), 0.1, 0.3, 0.12, 0x6ae4ff, 0, 'neon'); p.add(new THREE.TorusGeometry(0.1, 0.004, 3, 20).rotateX(Math.PI / 2), 0.1, 0.3, 0.12, 0x6ae4ff, 0, 'neon'); }
-    // l'arc des mâts aux couleurs des nations, devant l'esplanade
-    for (let k = 0; k < 9; k++) { const a = Math.PI * (0.15 + (k * 0.7) / 8); mast(Math.cos(a) * 0.8 * -1, 0.55 + Math.sin(a) * 0.3, 0.5, FLAGS[k], k); }
-    // des arbres, des bancs, des délégués et des visiteurs
-    for (const [x, z] of [[-0.82, -0.2], [-0.82, -0.62], [0.82, 0.05], [0.82, 0.32]] as [number, number][]) tree(p, x, z, 0.9);
-    bench(p, -0.4, 0.42, Math.PI); bench(p, 0.55, 0.0, Math.PI / 2);
-    figure(p, -0.1, 0.35, OURS, 0.4); figure(p, -0.02, 0.38, ALLY, -2.4, false, 0x222222); figure(p, 0.35, 0.4, OTHER, Math.PI, false, 0x8a6040);
-    figure(p, -0.4, 0.46, C.butter, Math.PI, true); figure(p, 0.62, 0.62, C.sky, 2.6);
-    for (const s of [-1, 1]) lampPost(p, s * 0.22, 0.86);
   }
 }
 
@@ -8183,150 +7850,6 @@ function aerodrome(p: Parts, age: number) {
   for (const [x, c] of [[-0.6, 0xd84a3e], [-0.45, 0x3a6ab8], [0.2, 0xf2c23a], [0.35, 0x6a4a8a], [0.9, 0x4a6a3a]] as number[][]) figure(p, x, 1.42, c, Math.PI);
 }
 
-/**
- * Manoir (2 × 2) : logis de pierre à haut toit d'ardoise, tour ronde coiffée en poivrière, aile à colombages, cheminées qui
- * fument, jardin clos de buis et sa fontaine, portail ; hôtel particulier à l'âge industriel (façade de pierre blonde,
- * toit mansardé et ses lucarnes, fronton, perron, grille dorée, cour de gravier, parterres, fiacre) ; villa contemporaine à
- * l'époque moderne (étage bardé de bois en porte-à-faux, baies vitrées, toit végétalisé, garage, piscine à débordement,
- * cuisine d'été, jardin paysager)
- */
-function manor(p: Parts, age: number) {
-  sink(0.012);
-  const y0 = 0.012;
-  if (age >= 4) {
-    // la villa contemporaine : rez-de-chaussée tout vitré sous un étage bardé de bois en porte-à-faux, toit végétalisé et
-    // panneaux solaires, garage et borne de recharge ; piscine à débordement, plage de bois, transats, parasol, cuisine
-    // d'été et brasero ; jardin paysager, clôture à lames et portail ; la famille au bord de l'eau
-    const render = 0xf4f2ee, clad = 0x8a5a3a, dk = 0x2e3238, glass = 0x9fc4dc;
-    p.box(1.9, 0.006, 1.9, 0, y0, 0, 0x8fc47e);
-    for (let k = 0; k < 8; k++) p.box(1.9, 0.002, 0.12, 0, y0 + 0.006, 0.36 + k * 0.075, k % 2 ? 0x86bc76 : 0x96cc86);
-    // le rez-de-chaussée : socle enduit, grandes baies et leurs montants, le salon qu'on voit dedans
-    p.box(1.0, 0.3, 0.56, -0.25, y0, -0.5, render);
-    p.box(0.92, 0.26, 0.012, -0.25, y0 + 0.02, -0.218, glass, 0, true);
-    for (let k = 0; k <= 6; k++) p.box(0.008, 0.26, 0.016, -0.71 + k * 0.153, y0 + 0.02, -0.214, dk);
-    p.box(0.3, 0.05, 0.12, -0.45, y0, -0.32, 0x6a7a8a); p.box(0.3, 0.06, 0.03, -0.45, y0 + 0.05, -0.37, 0x6a7a8a);
-    p.cyl(0.004, 0.004, 0.16, 4, -0.15, y0, -0.32, dk); p.cone(0.03, 0.03, 8, -0.15, y0 + 0.16, -0.32, 0xf2e2b0, true);
-    // l'étage en porte-à-faux, son bardage, son bandeau vitré, son balcon de verre
-    p.box(0.82, 0.25, 0.64, 0.05, 0.31, -0.5, clad);
-    for (let x = -0.35; x < 0.46; x += 0.035) p.box(0.006, 0.25, 0.004, x, 0.31, -0.178, dark(clad, 0.8));
-    p.box(0.62, 0.11, 0.012, 0.05, 0.38, -0.175, dk); p.box(0.6, 0.09, 0.014, 0.05, 0.39, -0.174, glass, 0, true);
-    p.box(0.5, 0.012, 0.2, -0.55, 0.31, -0.12, 0xd8d6d0); p.box(0.5, 0.07, 0.006, -0.55, 0.32, -0.02, 0xbfe0ee); p.box(0.5, 0.006, 0.008, -0.55, 0.39, -0.02, 0x8a8f96);
-    // le toit végétalisé, ses panneaux solaires, le puits de lumière
-    p.box(0.84, 0.02, 0.66, 0.05, 0.56, -0.5, 0xd8d6d0);
-    p.box(0.74, 0.012, 0.56, 0.05, 0.58, -0.5, 0x6fa85a);
-    for (let k = 0; k < 3; k++) { p.add(new THREE.BoxGeometry(0.2, 0.008, 0.14), -0.2 + k * 0.24, 0.62, -0.62, 0x2a3a6a, 0, false, 0, -0.3); for (let j = 0; j < 3; j++) p.add(new THREE.BoxGeometry(0.004, 0.009, 0.14), -0.27 + k * 0.24 + j * 0.07, 0.621, -0.62, 0x8a9ab8, 0, false, 0, -0.3); }
-    p.box(0.14, 0.03, 0.14, 0.3, 0.59, -0.38, 0xbfe0ee, 0, true);
-    // le garage, sa porte à lames de bois, la borne, la voiture, l'allée
-    p.box(0.42, 0.26, 0.5, 0.62, y0, -0.52, 0xd8d6d0); p.box(0.44, 0.02, 0.52, 0.62, 0.27, -0.52, dk);
-    p.box(0.34, 0.2, 0.012, 0.62, y0, -0.264, 0xa87a50); for (let k = 0; k < 7; k++) p.box(0.34, 0.004, 0.014, 0.62, y0 + 0.02 + k * 0.026, -0.263, 0x8a5a3a);
-    p.box(0.03, 0.08, 0.02, 0.86, y0, -0.24, dk); p.box(0.02, 0.02, 0.004, 0.86, y0 + 0.05, -0.229, 0x3aff7a, 0, true);
-    p.box(0.36, 0.006, 0.8, 0.62, y0, 0.15, 0xb8b4ac);
-    p.box(0.15, 0.07, 0.28, 0.62, y0 + 0.03, 0.0, 0x2a2e34); p.box(0.13, 0.055, 0.16, 0.62, y0 + 0.1, -0.01, 0x9fc4dc);
-    for (const z of [-0.09, 0.09]) for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 8).rotateZ(Math.PI / 2), 0.62 + s * 0.075, y0 + 0.03, z, 0x1e1e22);
-    for (const s of [-1, 1]) p.box(0.026, 0.012, 0.004, 0.62 + s * 0.05, y0 + 0.07, 0.141, 0xfff1c9, 0, true);
-    // la piscine à débordement, sa margelle, ses spots, son échelle, la bouée flamant
-    p.box(0.98, 0.03, 0.5, -0.3, y0, 0.3, 0xe8e2d4);
-    p.box(0.88, 0.012, 0.4, -0.3, y0 + 0.025, 0.3, 0x3f8fb8); waterRect(p, -0.3, y0 + 0.038, 0.3, 0.88, 0.4, 0, true, 0x4cb6d8);
-    p.box(0.88, 0.016, 0.02, -0.3, y0, 0.56, 0xd8e4ea); p.water(sheetWater(0.88, 0.022, 0.012), -0.3, y0 + 0.016, 0.502, 0xbfe8f4);
-    for (let k = 0; k < 4; k++) p.box(0.03, 0.006, 0.006, -0.66 + k * 0.24, y0 + 0.02, 0.501, 0xe8f8ff, 0, true);
-    for (const s of [-1, 1]) p.add(new THREE.TorusGeometry(0.03, 0.004, 3, 8, Math.PI), 0.12, y0 + 0.04, 0.2 + s * 0.04, 0xc4cad2, Math.PI / 2);
-    p.add(new THREE.TorusGeometry(0.04, 0.014, 5, 12).rotateX(Math.PI / 2), -0.45, y0 + 0.04, 0.32, 0xf28aa8);
-    p.cyl(0.006, 0.006, 0.05, 4, -0.41, y0 + 0.04, 0.32, 0xf28aa8); p.sphere(0.012, -0.41, y0 + 0.09, 0.33, 0xf28aa8);
-    // la plage de bois, les transats et leurs serviettes, le parasol
-    p.box(0.98, 0.012, 0.18, -0.3, y0, 0.0, 0xb08968); for (let k = 0; k < 12; k++) p.box(0.004, 0.013, 0.18, -0.77 + k * 0.08, y0, 0.0, 0x8a6a4a);
-    for (const [x, c] of [[-0.62, 0xf2c23a], [-0.42, 0x3a6ab8]] as number[][]) {
-      p.box(0.07, 0.012, 0.14, x, y0 + 0.03, 0.01, C.white); p.add(new THREE.BoxGeometry(0.07, 0.012, 0.06), x, y0 + 0.06, -0.08, C.white, 0, false, 0, 0.7);
-      p.box(0.05, 0.004, 0.1, x, y0 + 0.042, 0.02, c);
-    }
-    p.cyl(0.005, 0.005, 0.26, 4, -0.52, y0, 0.08, C.metal); p.cone(0.15, 0.05, 8, -0.52, y0 + 0.26, 0.08, 0xf4f2ee);
-    // la cuisine d'été et sa table, le brasero
-    p.box(0.26, 0.08, 0.07, 0.15, y0, -0.06, 0x5d6168); p.box(0.27, 0.01, 0.08, 0.15, y0 + 0.08, -0.06, 0xd8d6d0);
-    p.box(0.06, 0.03, 0.05, 0.08, y0 + 0.09, -0.06, 0x2a2a2e);
-    p.box(0.2, 0.012, 0.1, 0.15, y0 + 0.06, 0.12, 0xb08968); for (const s of [-1, 1]) for (const d of [-0.06, 0.06]) p.box(0.03, 0.04, 0.03, 0.15 + d, y0, 0.12 + s * 0.08, dk);
-    p.cyl(0.04, 0.035, 0.03, 10, 0.32, y0, 0.32, 0x3c3c40); p.cone(0.025, 0.04, 6, 0.32, y0 + 0.03, 0.32, 0xff9a3a, true);
-    // le jardin : haies, cyprès, oliviers en pots, graminées, pas japonais, massifs
-    hedge(p, -0.3, 0.88, 1.2, 0.05, 0.08, y0);
-    for (const x of [-0.9, 0.36]) { p.cyl(0.02, 0.03, 0.1, 5, x, y0, -0.9, C.darkwood); p.cone(0.07, 0.4, 7, x, y0 + 0.08, -0.9, 0x3f6a46); }
-    for (const [x, z] of [[-0.88, 0.1], [0.38, 0.5]]) { p.cyl(0.05, 0.04, 0.06, 8, x, y0, z, 0xd8c8b0); p.cyl(0.008, 0.01, 0.1, 4, x, y0 + 0.06, z, 0x7a6355); p.sphere(0.07, x, y0 + 0.2, z, 0x9ab07a, 0, 0.75); }
-    for (let k = 0; k < 6; k++) p.cone(0.03, 0.08, 5, -0.9 + k * 0.05, y0, 0.62 + (k % 2) * 0.04, 0xc8c47a);
-    for (let k = 0; k < 4; k++) p.box(0.08, 0.006, 0.06, 0.36, y0, 0.66 + k * 0.08, 0xd8d0c0);
-    for (const [x, z, c] of [[-0.2, 0.68, C.pink], [-0.05, 0.7, 0xd84a3e], [0.1, 0.68, C.lav]] as number[][]) p.sphere(0.035, x, y0 + 0.02, z, c, 0, 0.7);
-    // la clôture à lames, le portail, la boîte aux lettres, les bornes lumineuses
-    for (let k = 0; k < 26; k++) { const x = -0.94 + k * 0.05; if (Math.abs(x - 0.36) < 0.07 || Math.abs(x - 0.62) < 0.18) continue; p.box(0.03, 0.1, 0.008, x, y0, 0.94, 0x5a4a3a); }
-    p.box(0.04, 0.06, 0.03, 0.85, y0 + 0.05, 0.92, dk);
-    for (const x of [0.3, 0.42]) { p.box(0.016, 0.05, 0.016, x, y0, 0.92, dk); p.box(0.018, 0.01, 0.018, x, y0 + 0.05, 0.92, 0xfff1c9, 0, true); }
-    tree(p, -0.86, -0.38, 0.7);
-    // la famille : au transat, à la plancha, un enfant au bord de l'eau
-    seated(p, -0.62, y0 + 0.03, 0.02, Math.PI, 0xd84a3e);
-    figure(p, 0.15, -0.14, 0x3a6ab8, 0, false, 0x4a3426, 'idle');
-    figure(p, -0.05, 0.08, 0xf2c23a, Math.PI, false, 0x8a5a3a, 'cheer');
-    return;
-  }
-  if (age === 3) {
-    // hôtel particulier : corps de logis à deux étages, toit mansardé, lucarnes, fronton et perron
-    const st = 0xe8dcc4, cream = 0xf4ead6, x0 = 0, z0 = -0.45, W = 1.4, D = 0.5, H = 0.44;
-    p.box(W, H, D, x0, y0, z0, st);
-    for (const y of [0.2, H - 0.02]) p.box(W + 0.03, 0.025, D + 0.03, x0, y, z0, cream);
-    dressBack(p, 3, x0, z0, W, D, y0, H, 68, 2, 1);
-    const xs = [-0.55, -0.38, -0.21, 0.21, 0.38, 0.55];
-    windows(p, xs, 0.05, z0 + D / 2 + 0.01, 0.07, 0.12, cream); windows(p, xs, 0.25, z0 + D / 2 + 0.01, 0.07, 0.12, cream);
-    for (const x of xs) for (const s of [-1, 1]) p.box(0.02, 0.12, 0.006, x + s * 0.055, 0.25, z0 + D / 2 + 0.014, 0x5a7a8a);
-    p.add(new THREE.CylinderGeometry(0.62, 0.78, 0.2, 4, 1).rotateY(Math.PI / 4).scale(1.27, 1, 0.42), x0, H + y0 + 0.1, z0, C.slate);
-    p.box(1.0, 0.04, 0.18, x0, H + 0.21, z0, dark(C.slate, 0.85));
-    for (const x of [-0.45, -0.15, 0.15, 0.45]) { p.box(0.08, 0.1, 0.06, x, H + 0.04, z0 + 0.23, cream); p.box(0.05, 0.06, 0.004, x, H + 0.05, z0 + 0.262, C.win, 0, true); p.gable(0.08, 0.04, 0.06, x, H + 0.14, z0 + 0.23, C.slate); }
-    for (const s of [-1, 1]) { p.box(0.08, 0.16, 0.08, s * 0.55, H + 0.15, z0, st); p.box(0.1, 0.02, 0.1, s * 0.55, H + 0.31, z0, cream); smoke(s * 0.55, H + 0.36, z0, 1); }
-    p.box(0.36, H + 0.04, 0.06, x0, y0, z0 + D / 2 + 0.02, cream);
-    p.gable(0.4, 0.1, 0.08, x0, H + 0.05, z0 + D / 2 + 0.02, cream);
-    p.box(0.12, 0.2, 0.012, x0, 0.04, z0 + D / 2 + 0.054, 0x4a3a30); archTop(p, x0, 0.24, z0 + D / 2 + 0.054, 0.06, C.glass, true);
-    for (let k = 0; k < 3; k++) p.box(0.3 - k * 0.04, 0.03, 0.05, x0, y0 + k * 0.02, z0 + D / 2 + 0.08 + k * 0.04, cream);
-    // cour de gravier, parterres bordés de buis, grille dorée et son portail, fiacre, réverbères
-    p.box(0.5, 0.008, 0.9, 0, y0, 0.45, 0xe2d6bc);
-    for (const s of [-1, 1]) {
-      p.box(0.55, 0.012, 0.6, s * 0.62, y0, 0.45, 0x8fc47e);
-      hedge(p, s * 0.62, 0.17, 0.55, 0.035, 0.05, 0.02); hedge(p, s * 0.62, 0.73, 0.55, 0.035, 0.05, 0.02);
-      for (let k = 0; k < 5; k++) p.sphere(0.022, s * (0.42 + k * 0.1), 0.04, 0.45, [C.pink, 0xd84a3e, C.butter, C.lav, 0xf2a6c8][k], 0, 0.8);
-      lampPost(p, s * 0.28, 0.85, 0.3);
-    }
-    for (let i = 0; i <= 30; i++) { const x = -0.95 + i * 0.0633; if (Math.abs(x) < 0.2) continue; p.box(0.008, 0.16, 0.008, x, y0, 0.95, 0x2a2a2e); p.cone(0.008, 0.02, 4, x, 0.17, 0.95, C.gold); }
-    for (const s of [-1, 1]) { p.box(0.05, 0.22, 0.05, s * 0.22, y0, 0.95, st); p.sphere(0.03, s * 0.22, 0.26, 0.95, cream); p.box(0.4, 0.008, 0.01, s * 0.6, 0.06, 0.95, 0x2a2a2e); }
-    p.box(0.1, 0.08, 0.16, 0.08, 0.06, 0.32, 0x2c4a3e); p.box(0.11, 0.015, 0.17, 0.08, 0.14, 0.32, 0x1e1e22);
-    for (const [dx, dz] of [[-0.06, -0.05], [0.06, -0.05], [-0.06, 0.06], [0.06, 0.06]]) p.add(new THREE.TorusGeometry(0.03, 0.006, 3, 10).rotateY(Math.PI / 2), 0.08 + dx, 0.05, 0.32 + dz, 0x2a2a2e);
-    p.box(0.05, 0.06, 0.14, 0.08, 0.06, 0.46, 0x3e3434); p.box(0.03, 0.05, 0.04, 0.08, 0.11, 0.53, 0x3e3434);
-    for (const [x, z, c, r] of [[-0.12, 0.2, 0x2a2a2e, 0.2], [-0.05, 0.6, 0x8a3a5a, 3]] as number[][]) figure(p, x, z, c, r);
-    return;
-  }
-  // manoir : logis de pierre à haut toit, tour ronde en poivrière, aile à colombages, jardin clos
-  const stone = 0xd8d0c0, x0 = -0.15, z0 = -0.45;
-  p.box(1.0, 0.36, 0.5, x0, y0, z0, stone);
-  stones(p, x0, z0 + 0.25, 1.0, y0, 0.36, 0, dark(stone, 0.86), 0.45, 401);
-  roof(p, x0, 0.372, z0, { w: 1.0, d: 0.5, h: 0.32, color: C.slate, wall: stone, courses: true });
-  dressBack(p, 2, x0, z0, 1.0, 0.5, y0, 0.372, 67, 0, 1);
-  windows(p, [x0 - 0.3, x0 - 0.1, x0 + 0.1, x0 + 0.3], 0.18, z0 + 0.26, 0.06, 0.1, 0xece4d4);
-  p.box(0.12, 0.18, 0.016, x0, y0, z0 + 0.255, 0x5a4434); archTop(p, x0, 0.19, z0 + 0.258, 0.06, 0x5a4434);
-  for (const x of [x0 - 0.38, x0 + 0.38]) { p.box(0.09, 0.22, 0.09, x, 0.5, z0, stone); smoke(x, 0.74, z0, 1); }
-  for (const x of [x0 - 0.2, x0 + 0.2]) { p.box(0.08, 0.1, 0.08, x, 0.42, z0 + 0.16, stone); p.box(0.05, 0.06, 0.004, x, 0.43, z0 + 0.201, C.win, 0, true); p.gable(0.08, 0.06, 0.08, x, 0.52, z0 + 0.16, C.slate); }
-  // tour ronde en poivrière à l'angle, girouette
-  p.cyl(0.16, 0.17, 0.6, 12, x0 + 0.55, y0, z0 + 0.2, stone);
-  for (const y of [0.18, 0.4]) p.box(0.02, 0.07, 0.04, x0 + 0.55, y, z0 + 0.37, C.win, 0, true);
-  p.cone(0.21, 0.42, 12, x0 + 0.55, 0.61, z0 + 0.2, C.slate);
-  p.cyl(0.004, 0.004, 0.1, 4, x0 + 0.55, 1.02, z0 + 0.2, 0x3c3c40); p.box(0.06, 0.03, 0.004, x0 + 0.58, 1.1, z0 + 0.2, C.gold);
-  // aile à colombages
-  p.box(0.36, 0.28, 0.36, x0 - 0.62, y0, z0 + 0.05, C.cream);
-  for (const x of [-0.14, 0, 0.14]) p.box(0.02, 0.28, 0.006, x0 - 0.62 + x, y0, z0 + 0.233, C.darkwood);
-  p.box(0.36, 0.02, 0.006, x0 - 0.62, 0.14, z0 + 0.233, C.darkwood);
-  for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.02, 0.16, 0.006), x0 - 0.62 + s * 0.07, 0.14, z0 + 0.234, C.darkwood, 0, false, s * 0.6);
-  roof(p, x0 - 0.62, 0.292, z0 + 0.05, { w: 0.36, d: 0.36, h: 0.2, color: 0x8a5a44, wall: C.cream, ry: Math.PI / 2, courses: true });
-  // jardin clos : murets, allées, buis, fontaine, portail
-  p.box(1.9, 0.006, 1.0, 0, y0, 0.45, 0x8fc47e);
-  for (const [w, d, x, z] of [[1.9, 0.05, 0, 0.95], [0.05, 0.98, -0.95, 0.46], [0.05, 0.98, 0.95, 0.46]]) p.box(w, 0.1, d, x, y0, z, stone);
-  p.box(0.2, 0.008, 0.9, 0, y0 + 0.006, 0.47, 0xe2d6bc); p.box(1.6, 0.008, 0.16, 0, y0 + 0.006, 0.5, 0xe2d6bc);
-  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { hedge(p, sx * 0.5, 0.5 + sz * 0.25, 0.5, 0.2, 0.06, 0.02); p.sphere(0.04, sx * 0.5, 0.06, 0.5 + sz * 0.25, 0x5f9a4a, 0, 1.2); }
-  p.cyl(0.13, 0.14, 0.05, 12, 0, y0, 0.5, stone); waterPool(p, 0, 0.06 + 0.008, 0.5, 0.11, 12); p.cyl(0.015, 0.02, 0.12, 6, 0, 0.06, 0.5, stone); p.cyl(0.04, 0.03, 0.02, 8, 0, 0.18, 0.5, stone);
-  for (const s of [-1, 1]) { p.box(0.07, 0.2, 0.07, s * 0.14, y0, 0.95, stone); p.sphere(0.03, s * 0.14, 0.24, 0.95, stone); }
-  p.box(0.2, 0.14, 0.012, 0, y0, 0.95, C.darkwood);
-  tree(p, 0.75, 0.25, 0.8); figure(p, -0.3, 0.68, 0x8a3a5a, 2.6); figure(p, 0.3, 0.3, 0x5a6a3a, -0.6);
-}
-
 // ---------------- Âge futuriste ----------------
 
 /** Blanc nacré, verre bleu-vert (sombre, pour que l'eau des toits ne s'y trompe pas), acier, végétation, néons */
@@ -8709,35 +8232,6 @@ function futureGather(p: Parts, o: ModelOpts) {
     p.cyl(0.05, 0.05, 0.05, 8, Math.cos(a + 1) * 0.33, 0.02, Math.sin(a + 1) * 0.33, F.white);
   }
   for (const [x, z, c, r] of [[-0.02, 0.38, 0x9fe8f0, 0.4], [0.24, -0.16, 0xd8c8f4, 2.3], [0.1, 0.27, 0xf4f6f8, -0.3]] as number[][]) figure(p, x, z, c, r);
-}
-
-/**
- * Dôme des arts (dessiné pour une case, agrandi sur ses quatre) : trois coques blanches en éventail sur leur socle, verrières
- * fumées entre elles, liserés lumineux ; bassin miroir devant, arbres et parvis
- */
-function futureTemple(p: Parts) {
-  p.box(0.92, 0.04, 0.82, 0, 0, -0.04, F.pearl);
-  // les coques s'élancent en voiles trois fois plus hautes que larges ; derrière elles, l'aiguille lumineuse se voit de loin
-  for (const [x, z, r, a, sy] of [[-0.2, -0.12, 0.3, 0.2, 3.1], [0.08, -0.08, 0.25, -0.1, 3.0], [0.3, -0.02, 0.18, -0.4, 2.8]] as number[][]) {
-    p.add(new THREE.SphereGeometry(r, 12, 6, 0, Math.PI, 0, Math.PI / 2).scale(1, sy, 1.2), x, 0.04, z, F.white, a + Math.PI / 2);
-    p.add(new THREE.CircleGeometry(r * 0.96, 10, 0, Math.PI).scale(1, sy, 1), x, 0.04, z, F.smoke, a + Math.PI * 1.5);
-    p.add(new THREE.TorusGeometry(r, 0.006, 3, 14, Math.PI).scale(1, sy, 1), x, 0.04, z, F.neon, a + Math.PI / 2, 'neon');
-  }
-  spire(p, -0.32, 0.04, -0.34, 1.25, F.neon);
-  waterRect(p, 0, 0.04 + 0.012, 0.26, 0.6, 0.2, 0);
-  p.box(0.62, 0.02, 0.012, 0, 0.04, 0.36, F.white); p.box(0.62, 0.02, 0.012, 0, 0.04, 0.16, F.white);
-  for (const s of [-1, 1]) tree(p, s * 0.4, 0.3, 0.6, F.leaf);
-  // au pied de chaque coque, un socle de verre allumé
-  for (const [x, z, r] of [[-0.2, -0.12, 0.3, 0.2, 3.1], [0.08, -0.08, 0.25, -0.1, 3.0], [0.3, -0.02, 0.18, -0.4, 2.8]] as number[][]) {
-    p.cyl(r * 0.9, r * 0.95, 0.03, 10, x, 0.04, z, F.glass2, true);
-  }
-  // le parvis : marches devant le bassin, bornes lumineuses, bancs, une sculpture sur son socle, les visiteurs
-  for (let k = 0; k < 3; k++) p.box(0.66 - k * 0.04, 0.012, 0.04, 0, 0.04 - k * 0.013, 0.39 + k * 0.03, F.white);
-  for (const x of [-0.36, -0.12, 0.12, 0.36]) { p.cyl(0.01, 0.012, 0.06, 6, x, 0.04, 0.12, F.white); p.cyl(0.011, 0.011, 0.01, 6, x, 0.1, 0.12, F.neon, 'neon'); }
-  for (const s of [-1, 1]) { p.box(0.12, 0.02, 0.04, s * 0.38, 0.05, 0.05, F.white); p.box(0.1, 0.004, 0.03, s * 0.38, 0.046, 0.05, F.neon, 0, 'neon'); }
-  p.box(0.06, 0.08, 0.06, 0.4, 0.04, -0.3, F.pearl);
-  p.add(new THREE.TorusKnotGeometry(0.035, 0.008, 24, 4), 0.4, 0.17, -0.3, 0xd8a840);
-  for (const [x, z, c, r] of [[-0.1, 0.42, 0xf4f6f8, 0.3], [0.2, 0.4, 0x3a6ab8, 2.8], [0.05, 0.14, 0xff8ad8, 1.4]] as number[][]) figure(p, x, z, c, r);
 }
 
 /**
@@ -9173,16 +8667,6 @@ const NC = {
 };
 const CYBER = [NC.pink, NC.cyan, NC.violet, NC.amber];
 
-/** Fenêtres de la nuit sur une façade (normale de cap ry) : surtout chaudes, quelques-unes roses ou cyan derrière leurs stores */
-function cyberLights(p: Parts, cx: number, cz: number, ry: number, half: number, y0: number, y1: number, step: number, seed: number) {
-  const ux = Math.cos(ry), uz = -Math.sin(ry);
-  for (let y = y0; y < y1; y += step) for (let u = -half + 0.04; u < half - 0.03; u += 0.075) {
-    const h = hash2(Math.round(u * 50) + seed * 13, Math.round(y * 40), 977);
-    if (h > 0.28) continue;
-    pane(p, 0.045, 0.05, cx + ux * u, y, cz + uz * u, h < 0.05 ? NC.pink : h < 0.1 ? NC.cyan : NC.warm, ry, h < 0.1 ? 'neon' : true);
-  }
-}
-
 /**
  * Enseigne verticale accrochée à une façade (normale de cap ry, l'enseigne s'avance vers la rue) : potences d'acier, caisson
  * sombre, panneau de néon et idéogrammes clairs qui se lisent des deux côtés
@@ -9218,47 +8702,6 @@ function skyBridge(p: Parts, x0: number, z0: number, x1: number, z1: number, y: 
 }
 
 /**
- * Villa sur le toit de la ville (2 × 2, vers +z) : trois dalles claires en porte-à-faux qui tournent l'une sur l'autre,
- * baies de verre sombre allumées la nuit, liserés de néon sous chaque dalle, piscine à débordement sur la terrasse haute,
- * palmiers et jardin, voiture volante sur son aire, holo de bienvenue ; mur d'enceinte lumineux
- */
-function futureManor(p: Parts, v: number) {
-  const accent = CYBER[v % 4];
-  // le jardin : pelouse, allée sombre, mur bas lumineux
-  p.box(1.92, 0.012, 1.92, 0, 0, 0, 0x6fb86a);
-  p.box(0.3, 0.004, 0.9, 0.3, 0.012, 0.5, NC.pave);
-  for (const [x, z, w, d] of [[0, 0.94, 1.9, 0.04], [-0.94, 0, 0.04, 1.9], [0.94, 0, 0.04, 1.9]]) { p.box(w, 0.08, d, x, 0.012, z, NC.concrete); p.box(w, 0.006, d + 0.004, x, 0.094, z, accent, 0, 'neon'); }
-  // la villa coiffe une tour de verre sombre (le penthouse de Night City) : fût aux nez de dalle noirs, fenêtres de la nuit,
-  // arêtes de néon, hall vitré, ascenseur de verre sur le flanc
-  const P = 0.8;
-  p.box(0.92, P - 0.012, 0.58, 0, 0.012, -0.32, NC.glass);
-  for (let y = 0.16; y < P - 0.04; y += 0.12) p.box(0.93, 0.012, 0.59, 0, y, -0.32, NC.slab);
-  cyberLights(p, 0, -0.32 + 0.293, 0, 0.44, 0.2, P - 0.05, 0.12, 200 + v);
-  for (const s of [-1, 1]) p.box(0.01, P - 0.012, 0.01, s * 0.46, 0.012, -0.03, accent, 0, 'neon');
-  p.box(0.4, 0.14, 0.006, 0, 0.012, -0.027, 0x9ad8ff, 0, true);
-  p.cyl(0.05, 0.05, P + 0.25, 8, 0.5, 0.012, -0.3, 0x8ac8e8, true); p.cyl(0.056, 0.056, 0.02, 8, 0.5, P + 0.262, -0.3, NC.dark);
-  // les trois dalles en porte-à-faux
-  const lv = [[0, P, -0.3, 1.2, 0.8, 0], [0.18, P + 0.3, -0.38, 1.0, 0.7, 0.18], [-0.1, P + 0.6, -0.42, 0.8, 0.6, -0.12]];
-  for (const [x, y, z, w, d, ry] of lv) {
-    p.box(w * 0.86, 0.26, d * 0.8, x, y + 0.012, z, NC.glass, ry);
-    p.box(w, 0.04, d, x, y + 0.272, z, NC.light, ry);
-    p.box(w + 0.004, 0.006, d + 0.004, x, y + 0.268, z, accent, ry, 'neon');
-    cyberLights(p, x + Math.sin(ry) * (d * 0.4 + 0.004), z + Math.cos(ry) * (d * 0.4 + 0.004), ry, w * 0.43, y + 0.06, y + 0.25, 0.1, Math.round(y * 10) + v);
-  }
-  // la piscine à débordement sur la terrasse du milieu, son liseré
-  { const [x, y, z, , d, ry] = lv[1]; p.box(0.42, 0.04, 0.18, x + 0.2, y + 0.312, z + d * 0.32, NC.light, ry); waterRect(p, x + 0.2, y + 0.354, z + d * 0.32, 0.38, 0.14, ry); }
-  // terrasse haute : salon, palmier en bac
-  { const [x, y, z] = lv[2]; palmTree(p, x - 0.28, z + 0.1, 0.32, y + 0.312); p.box(0.14, 0.03, 0.06, x + 0.1, y + 0.312, z + 0.14, F.white); }
-  // l'aire de la voiture volante et sa voiture
-  p.cyl(0.2, 0.2, 0.012, 14, -0.56, 0.012, 0.5, NC.dark); neonRing(p, 0.2, 0.026, -0.56, 0.5, accent, 0.004);
-  flyCar(p, -0.56, 0.04, 0.5, 0.6, [F.white, 0xd83a7a, 0x3a6ab8][v % 3]);
-  // le jardin : palmiers, massifs, holo de bienvenue, promeneurs
-  for (const [x, z] of [[0.78, 0.2], [0.75, 0.68], [-0.8, -0.1]]) palmTree(p, x, z, 0.36);
-  for (const [x, z] of [[0.05, 0.55], [0.55, 0.42]]) { p.sphere(0.05, x, 0.04, z, F.leaf, 0, 0.7); p.sphere(0.03, x + 0.06, 0.03, z + 0.03, 0xff8ad8, 0, 0.8); }
-  holoSign(0.3, 0.2, 0.86, 0.7, accent);
-  figure(p, 0.35, 0.3, F.white, 2.8, false, 0x2a2420); figure(p, -0.25, 0.62, accent, 0.6, false, 0xc8a070);
-}
-
 /** Les bâtiments qui ont, à l'âge futuriste, un modèle à eux (les autres prennent celui de l'époque moderne, rehaussé) ; vrai s'il est dessiné */
 function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolean {
   switch (kind) {
@@ -9304,8 +8747,9 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'apiary': apiaryModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'vfarm': vfarmModel(p, MAQUETTE_KIT, o.v); return true;
     // façon maquette, lot 6a : temple, ambassade, manoir
-    case 'temple': futureTemple(p); return true;
-    case 'manor': futureManor(p, o.v); return true;
+    case 'temple': onParcel(p, size, (K) => templeModel(p, 5, K, o.v)); return true;
+    case 'embassy': onParcel(p, size, (K) => embassyModel(p, 5, K, o.v)); return true;
+    case 'manor': onParcel(p, size, (K) => manorModel(p, 5, K, o.v)); return true;
     // façon maquette, lot 6b : place et monuments
     case 'gather': if (size >= 3) gatherPlaza(p, 5, o); else futureGather(p, o); return true;
     // façon maquette, lots 6c et 7 : fusion, arcologie, eau
@@ -10207,7 +9651,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   // (le moulin, l'éolienne et les bureaux façon maquette, dessinés pour 2 × 2, ne sont pas agrandis ; des bureaux restés à
   // l'ancienne taille d'une case, `small`, sont réduits de moitié)
   const office = kind === 'workshop' && age >= 4 && !own;
-  const up = office ? (size >= 2 ? 1 : 0.5) : kind === 'mill' && size >= 2 ? 1 : upOf(kind, size);
+  const up = office ? (size >= 2 ? 1 : 0.5) : (kind === 'mill' && size >= 2) || (kind === 'temple' && age >= 2 && !own) ? 1 : upOf(kind, size);
   lifeK = 1 / up;
   // à l'âge futuriste : le modèle dessiné pour lui, sinon celui de l'époque moderne, rehaussé (voir futureExtras)
   const zoned = bell ? (reaversBell(p, age, BELL_KIT), true) : own ? mahinaModel(p, kind, age, o, size, MAHINA_KIT) : zoneModel(p, kind, age, o.v, size);
@@ -10280,9 +9724,9 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'apiary': if (age >= 1) apiaryModel(p, age, MAQUETTE_KIT, o.v); else apiary(p); break;
     case 'vfarm': vfarmModel(p, MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 6a : temple, ambassade, manoir
-    case 'temple': temple(p, Math.max(1, age)); break;
-    case 'embassy': embassy(p, Math.max(2, age)); break;
-    case 'manor': manor(p, Math.max(2, age)); break;
+    case 'temple': if (age >= 2) onParcel(p, size, (K) => templeModel(p, age, K, o.v)); else temple(p, Math.max(1, age)); break;
+    case 'embassy': onParcel(p, size, (K) => embassyModel(p, Math.max(2, age), K, o.v)); break;
+    case 'manor': onParcel(p, size, (K) => manorModel(p, Math.max(2, age), K, o.v)); break;
     // façon maquette, lot 6b : place et monuments
     case 'senate': senate(p, Math.max(1, age)); break;
     case 'concord': concord(p, Math.max(2, age)); break;

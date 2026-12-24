@@ -103,17 +103,34 @@ describe('rendu', () => {
 });
 
 describe('personnages', () => {
-  it('les personnages des bâtiments agrandis (temple, atelier, moulin) gardent la taille des habitants', () => {
-    // les visiteurs du dôme des arts : posé sur quatre cases, il est dessiné pour une puis agrandi, eux non
-    // (l'éolienne et les bureaux façon maquette, dessinés pour 2 × 2, ne sont plus agrandis : turbine.ts, office.ts)
-    const top = (small: boolean) => {
-      const g = getModel('temple', 5, { v: 0, L: false, R: false, F: true, small }).crowd!;
-      g.computeBoundingBox();
-      return g.boundingBox!.max.y;
-    };
-    expect(top(false)).toBeGreaterThan(HUMAN * 0.8);
-    expect(top(false)).toBeLessThan(HUMAN * 1.1);
-    expect(top(false)).toBeCloseTo(top(true), 3);
+  it('les personnages des bâtiments agrandis (atelier d’avant les bureaux) gardent la taille des habitants', () => {
+    // les ouvriers de l'atelier : posé sur quatre cases, il est dessiné pour une puis agrandi, eux non
+    // (le temple dès le Moyen Âge, l'éolienne et les bureaux, façon maquette et dessinés pour 2 × 2, ne sont plus agrandis)
+    for (const age of [2, 3]) {
+      const box = (small: boolean, what: 'crowd' | 'body') => {
+        const g = getModel('workshop', age, { v: 0, L: false, R: false, F: true, small })[what]!;
+        g.computeBoundingBox();
+        return g.boundingBox!.max.y;
+      };
+      expect(box(false, 'body') / box(true, 'body'), `atelier agrandi à l’âge ${age}`).toBeGreaterThan(1.5);
+      expect(box(false, 'crowd')).toBeGreaterThan(HUMAN * 0.8);
+      expect(box(false, 'crowd')).toBeLessThan(HUMAN * 1.1);
+      expect(box(false, 'crowd')).toBeCloseTo(box(true, 'crowd'), 2);
+    }
+  });
+
+  it('le temple façon maquette (âges 2 à 5) est dessiné à la taille de ses quatre cases, et tient en petit sur une seule', () => {
+    for (let age = 2; age <= 5; age++) {
+      const size = (small: boolean) => {
+        const g = getModel('temple', age, { v: 0, L: false, R: false, F: true, small }).body;
+        g.computeBoundingBox();
+        return g.boundingBox!;
+      };
+      const [big, small] = [size(false), size(true)];
+      expect(big.max.x - big.min.x, `largeur à l’âge ${age}`).toBeGreaterThan(1.7);
+      expect(big.max.x, `à l’âge ${age}`).toBeLessThan(1.05);
+      expect(small.max.x - small.min.x, `petit, à l’âge ${age}`).toBeLessThan(1.05);
+    }
   });
 
   it('la place du village remplit ses 3 × 3 cases à chaque âge, sans géants, sous le plafond ; l’ancienne reste d’une case', () => {
