@@ -9217,45 +9217,6 @@ function skyBridge(p: Parts, x0: number, z0: number, x1: number, z1: number, y: 
   p.box(0.008, 0.006, L, mx, y - 0.005, mz, accent, ry, 'neon');
 }
 
-/** Rideau de « pluie de lumière » sous le bord d'un auvent, centré en (x, y, z), large de w le long du cap ry : fils de néon de longueurs inégales */
-function lightRain(p: Parts, x: number, y: number, z: number, w: number, ry: number, color: number, seed = 0) {
-  const c = Math.cos(ry), s = Math.sin(ry), n = Math.max(3, Math.round(w / 0.035));
-  for (let i = 0; i < n; i++) {
-    const u = -w / 2 + (i + 0.5) * (w / n), L = 0.05 + hash2(i, seed, 991) * 0.11;
-    p.box(0.003, L, 0.003, x + c * u, y - L, z - s * u, i % 3 ? color : 0xffffff, 0, 'neon');
-  }
-}
-
-/** Bouche de vapeur sur un toit ou un trottoir : caisson à grille et son panache */
-function steamVent(p: Parts, x: number, y: number, z: number) {
-  p.box(0.06, 0.03, 0.06, x, y, z, NC.steel);
-  for (const d of [-0.016, 0, 0.016]) p.box(0.006, 0.004, 0.05, x + d, y + 0.03, z, NC.slab);
-  smoke(x, y + 0.05, z, 1);
-}
-
-/**
- * Sol des parcelles « Night City » (w × d, centré en (x, z)) : dalles sombres, flaques où se reflètent les néons, liseré
- * lumineux sur le bord côté rue (+z), bornes lumineuses
- */
-function cyberGround(p: Parts, x: number, z: number, w: number, d: number, accent: number, seed: number) {
-  p.box(w, 0.012, d, x, 0, z, NC.pave);
-  for (let u = -w / 2 + 0.12; u < w / 2 - 0.05; u += 0.24) p.box(0.006, 0.002, d - 0.02, x + u, 0.012, z, 0x4a4f58);
-  p.box(w - 0.02, 0.004, 0.008, x, 0.012, z + d / 2 - 0.01, accent, 0, 'neon');
-  for (let k = 0; k < 3; k++) {
-    const g = hash2(k, seed, 987), px = x + (g - 0.5) * w * 0.8, pz = z + d / 2 - 0.08 - hash2(k, seed, 988) * 0.12;
-    p.add(new THREE.CircleGeometry(0.035 + g * 0.03, 8).rotateX(-Math.PI / 2).scale(1.6, 1, 1), px, 0.0135, pz, k % 2 ? 0x4a3a6a : 0x2a4a62);
-  }
-}
-
-/** Arbre des rues de la nuit : bac de béton cerclé de lumière, tronc fin, couronne ronde d'un vert vif */
-function cyberTree(p: Parts, x: number, z: number, accent: number, s = 1, y = 0.012) {
-  p.cyl(0.05 * s, 0.05 * s, 0.04, 8, x, y, z, NC.concrete);
-  p.add(new THREE.TorusGeometry(0.052 * s, 0.003, 3, 10).rotateX(Math.PI / 2), x, y + 0.042, z, accent, 0, 'neon');
-  p.cyl(0.006, 0.009, 0.14 * s, 5, x, y + 0.04, z, 0x4a3a2e);
-  p.sphere(0.07 * s, x, y + 0.04 + 0.17 * s, z, F.leaf, 0, 0.9);
-  p.sphere(0.045 * s, x + 0.03 * s, y + 0.04 + 0.13 * s, z + 0.02 * s, F.leaf2, 0, 0.9);
-}
-
 /**
  * Villa sur le toit de la ville (2 × 2, vers +z) : trois dalles claires en porte-à-faux qui tournent l'une sur l'autre,
  * baies de verre sombre allumées la nuit, liserés de néon sous chaque dalle, piscine à débordement sur la terrasse haute,
