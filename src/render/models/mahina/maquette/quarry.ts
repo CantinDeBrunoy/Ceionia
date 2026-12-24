@@ -4,9 +4,10 @@ import type { Parts } from '../../../parts';
 import { tubeW, type ModelKit, type V3 } from '../../../frame';
 import { Lean, H } from '../../../maquette';
 import { folk, type FolkO } from '../../../barber';
-import { rectWater, splashWater } from '../../../buildingWater';
+import { splashWater } from '../../../buildingWater';
 import { P0, P1, P2, cloth, dark } from '../kit';
 import { adze, basket, chips, cocoLamp, cocotier, facet, fern, gourd, hen, lash, log, palmRoof, pig, smokeAt, soil, stone, tapaBand, torch } from '../pieces';
+import { sheet } from './well';
 
 /**
  * La pierre des Mahina (1 × 1) façon maquette (lot 12a, 24 déc. 2026), âges 0 et 2.
@@ -115,7 +116,7 @@ function coral(p: Parts, K: ModelKit, v: number) {
   }
   f.box(c * 8, 0.012, c * 4.4, 0, 0, -0.2, W3);
   // l'eau du lagon qui monte dans le trou, l'enfant qui nage, celui qui saute, les ronds dans l'eau
-  const [wx, wz] = at(2, 2), wy = 0.078; f.add(rectWater(c * 3 + 0.004, c * 3 + 0.004), wx, wy, wz, 0x3f7f9c); f.add(splashWater(0.07, 8), wx + 0.02, wy + 0.003, wz + 0.05, 0x6f9fb4);
+  const [wx, wz] = at(2, 2), wy = 0.078; sheet(f, wx, wy, wz, c * 3 + 0.004, c * 3 + 0.004, 0x3f7f9c); f.p.water(splashWater(0.07, 8), f.X(wx + 0.02, wz + 0.05), f.base + wy + 0.003, f.Z(wx + 0.02, wz + 0.05), 0x6f9fb4, f.ry);
   const sw = f.sub(wx - 0.08, wz - 0.06, 1.1); sw.shell('b', 0.034, 0.03, 0.034, 0, wy + 0.004, 0, 0x9a6a44); sw.shell('b', 0.037, 0.012, 0.037, 0, wy + 0.032, 0, 0x2a221e); for (const s of [-1, 1]) sw.tube([s * 0.02, wy + 0.004, 0.0], [s * 0.05, wy + 0.012, 0.03], 0.009, 0x9a6a44, false, 4);
   child(K, f, wx - 0.05, wz + 0.02, 2.2, cloth(2, 1), { y: 0.4, step: 0.05, L: [-0.06, 0.6, 0.0], R: [0.06, 0.6, 0.0] });
   child(K, f, wx + 0.02, wz - 0.225, 0.1, cloth(2, 3), { y: 0.246, L: [-0.02, 0.35, 0.05], R: [0.02, 0.35, 0.05] });

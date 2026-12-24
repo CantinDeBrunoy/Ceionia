@@ -6,9 +6,9 @@ import { Lean, H } from '../../../maquette';
 import { folk, type FolkO } from '../../../barber';
 import { beret, mast } from '../../../garrison';
 import { TEAM_A, TEAM_EMBLEM } from '../../../teamPaint';
-import { discWater, rectWater } from '../../../buildingWater';
 import { P0, P1, P2, P3, P4, P5, cloth, dark } from '../kit';
 import { basket, canoeHull, carvedPost, clawSail, cocotier, facet, fern, hen, hullRoof, lash, paepae, pig, smokeAt, soil, solarSail, soup, starRing, tapaBand, tinRoof, up } from '../pieces';
+import { pool, sheet } from './well';
 
 /**
  * La forge du front des Mahina (2 × 2) façon maquette (lot 12c, 24 déc. 2026).
@@ -181,7 +181,7 @@ function floatingTank(p: Parts, K: ModelKit, v: number) {
   { const g = troop(K, W, 0.02, 0.27, PI - 0.5, { cap: false, body: 0xd8853a, L: [-0.05, 0.22, 0.05], R: [0.05, 0.24, 0.05] }); g.tube([0.05, 0.24, 0.05], [0.02, 0.35, 0.12], 0.003, 0x34363a, false, 3); }
   W.box(0.34, 0.012, 0.12, 0.38, 0.1, -0.2, P4.glulam); for (const x of [0.23, 0.53]) W.box(0.014, 0.09, 0.1, x, 0.02, -0.2, P4.steel); for (let i = 0; i < 3; i++) shell(W, 0.28 + i * 0.045, -0.2, 0.08, 0.112); W.box(0.05, 0.04, 0.05, 0.48, 0.112, -0.2, REDX); troop(K, W, 0.4, -0.06, PI, { body: 0xd8853a, cap: false, L: [-0.03, 0.12, 0.06], R: [0.03, 0.15, 0.06], work: { s: 1, amp: 0.4, freq: 1.2 } });
   // le bassin d'essai : la margelle de béton, l'eau, l'échelle de niveau peinte, les échelons
-  const bx = -0.28, bz = 0.38, bw = 1.2, bd = 0.72, B = f.sub(bx, bz); for (const [x, z, w, d] of [[0, bd / 2, bw + 0.08, 0.08], [0, -bd / 2, bw + 0.08, 0.08], [bw / 2, 0, 0.08, bd - 0.08], [-bw / 2, 0, 0.08, bd - 0.08]]) B.shell('b', w, 0.075, d, x, 0, z, P4.concrete); B.add(rectWater(bw - 0.08, bd - 0.08), 0, 0.045, 0, 0x5f8fa8);
+  const bx = -0.28, bz = 0.38, bw = 1.2, bd = 0.72, B = f.sub(bx, bz); for (const [x, z, w, d] of [[0, bd / 2, bw + 0.08, 0.08], [0, -bd / 2, bw + 0.08, 0.08], [bw / 2, 0, 0.08, bd - 0.08], [-bw / 2, 0, 0.08, bd - 0.08]]) B.shell('b', w, 0.075, d, x, 0, z, P4.concrete); sheet(B, 0, 0.045, 0, bw - 0.08, bd - 0.08);
   tapaBand(B, 0, 0.018, bd / 2 + 0.04, bw, 0.04); for (const s of [-1, 1]) B.tube([bw / 2 - 0.03, 0.03, 0.1 + s * 0.03], [bw / 2 + 0.05, 0.15, 0.1 + s * 0.03], 0.005, P4.steel, false, 4);
   // le char à balancier : il tangue, la grande voile en pince de crabe, le flotteur au bout de ses bras liés, l'équipage qui rame,
   // celui qui écope et les fuites
@@ -209,7 +209,7 @@ function floatingTank(p: Parts, K: ModelKit, v: number) {
   colors(f, 0.7, -0.93, 0.9, 4); cocotier(f, -0.94, -0.12, 0.86, 71, { lean: 0.05, ry: PI, crown: 0.24 }); cocotier(f, 0.93, -0.3, 0.98, 73, { lean: 0.06, ry: -0.4, crown: 0.22 }); lamp4(f, 0.42, 0.82, PI); lamp4(f, -0.95, 0.9, PI * 0.8); lamp4(f, 0.95, 0.12, -0.9); for (const [x, z, s] of [[0.5, 0.94, 5], [-0.93, -0.92, 7], [0.4, -0.93, 9]]) fern(f, x, z, 0.085, s);
   if (!K.far) return;
   const Q = new Lean(K.far()), q = Q.sub(-0.26, -0.6); soil(Q, [[-0.3, 0.0, 0.55], [0.55, 0.2, 0.46]], GR, 141); hullRoof(q, 0.02, 0.42, 0, m - 0.1, R, 0.22, { far: true }); q.box(1.14, 0.42, 0.03, 0, 0, -0.3, P4.concrete); for (const x of [-0.56, 0, 0.56]) q.box(0.034, 0.44, 0.034, x, 0, 0.34, P4.glulam); q.plate(1.1, 0.12, 0.01, 0, 0.26, -0.28, 0xffe9c0, true); { const g = q.sub(-0.3, 0.12, 0.15); g.box(0.5, 0.14, 0.24, 0, 0.04, 0, c2); }
-  const b = Q.sub(bx, bz); b.shell('b', bw + 0.08, 0.07, bd + 0.08, 0, 0, 0, P4.concrete); b.add(rectWater(bw - 0.08, bd - 0.08), 0, 0.073, 0, 0x5f8fa8); // (le char à balancier tangue : il est dessiné aussi de loin, sans rien ajouter ici)
+  const b = Q.sub(bx, bz); b.shell('b', bw + 0.08, 0.07, bd + 0.08, 0, 0, 0, P4.concrete); sheet(b, 0, 0.073, 0, bw - 0.08, bd - 0.08); // (le char à balancier tangue : il est dessiné aussi de loin, sans rien ajouter ici)
   { const g = Q.sub(0.66, 0.02, -PI / 2 - 0.35); tank(g, c2, { far: true, lift: 0.1 }); g.box(0.06, 0.18, 0.05, -0.1, 0, 0.24, 0xd8a050); g.box(0.055, 0.18, 0.045, -0.24, 0, 0.27, NIGHT); } Q.box(0.46, 0.13, 0.16, 0.62, 0, -0.55, 0xb8923e); Q.box(0.055, 0.18, 0.045, 0.42, 0, 0.56, P3.lime);
   mast(Q, 0.7, -0.93, 0.9, 0.26, 0.16, 0.02, 0x9aa3a8); cocotier(Q, -0.78, -0.12, 0.86, 71, { lean: 0.02, ry: PI, crown: 0.15, far: true }); cocotier(Q, 0.83, -0.3, 0.98, 73, { lean: 0.02, ry: -0.4, crown: 0.15, far: true });
 }
@@ -246,7 +246,7 @@ function volcano(p: Parts, K: ModelKit, v: number) {
   for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2, x = wx + Math.cos(a) * 0.19, z = wz + Math.sin(a) * 0.19, hot = i < 5; M.wall(0.052, 0.052, 0.016, 8, x, 0.085, z, 0x4a4448); M.add(new THREE.CircleGeometry(0.047, 8).rotateX(-PI / 2), x, 0.097, z, [0xffb44c, 0xff8a2c, 0xe05a20, 0xb03c1c, 0x7a2c1c, 0x5a5258, 0xd8d0d4, 0x3a3438][i], hot); if (i === 6) M.add(new THREE.CircleGeometry(0.036, 8).rotateX(-PI / 2), x, 0.0985, z, TEAM_A); }
   // le démouleur et ses longues pinces, le bac où le bouclier siffle, le râtelier des boucliers finis
   { const g = folk(K, f, wx + 0.36, wz + 0.02, -PI / 2, P5.weave, { hat: 'helmet', hatColor: P5.shell, apron: 0x6a5a52, L: [-0.03, 0.11, 0.06], R: [0.03, 0.13, 0.07] }); for (const s of [-1, 1]) g.tube([s * 0.025, 0.12, 0.05], [s * 0.012, 0.11, 0.17], 0.004, P5.shellD, false, 3); }
-  f.wall(0.1, 0.085, 0.07, 10, 0.82, 0, 0.66, P5.shell); f.add(discWater(0.093, 10), 0.82, 0.055, 0.66, 0x5f8fa8); smokeAt(K, f, 0.82, 0.1, 0.66, 1); { const g = folk(K, f, 0.66, 0.78, PI / 2 + 0.55, P5.weave, { hat: 'helmet', hatColor: P5.shell, apron: 0x6a5a52, L: [-0.02, 0.13, 0.07], R: [0.03, 0.13, 0.07] }); shield(g, 0.01, 0.11, 0.17, 0.05, 0, -1.0); g.tube([0, 0.13, 0.06], [0.01, 0.125, 0.14], 0.005, P5.shellD, false, 3); }
+  f.wall(0.1, 0.085, 0.07, 10, 0.82, 0, 0.66, P5.shell); pool(f, 0.82, 0.055, 0.66, 0.093, 10); smokeAt(K, f, 0.82, 0.1, 0.66, 1); { const g = folk(K, f, 0.66, 0.78, PI / 2 + 0.55, P5.weave, { hat: 'helmet', hatColor: P5.shell, apron: 0x6a5a52, L: [-0.02, 0.13, 0.07], R: [0.03, 0.13, 0.07] }); shield(g, 0.01, 0.11, 0.17, 0.05, 0, -1.0); g.tube([0, 0.13, 0.06], [0.01, 0.125, 0.14], 0.005, P5.shellD, false, 3); }
   { const g = f.sub(0.72, -0.32, 0.35); g.box(0.46, 0.02, 0.1, 0, 0, 0, P5.shellD); g.tube([-0.22, 0.1, -0.03], [0.22, 0.1, -0.03], 0.007, P5.shellD, false, 4); for (const s of [-1, 1]) g.tube([s * 0.22, 0, -0.03], [s * 0.22, 0.1, -0.03], 0.007, P5.shellD, false, 4); for (let i = 0; i < 4; i++) shield(g, -0.165 + i * 0.11, 0.075, 0.006, 0.052); troop(K, g, -0.04, 0.2, PI, { body: NIGHT, L: [-0.04, 0.13, 0.05], R: [0.04, 0.17, 0.05] }); }
   // la section qui grille ses bananes au bord de la gouttière, sur le banc ; celui dont la brochette a pris feu
   const stick = (g: Lean, c: number, fire = false) => { g.tube([0.02, 0.115, 0.05], [0, 0.17, 0.19], 0.0035, P0.bamboo, false, 3); g.add(new THREE.CapsuleGeometry(0.011, 0.03, 1, 5).rotateZ(1.2), 0, 0.172, 0.18, c); if (fire) { g.cone(0.02, 0.06, 5, 0, 0.18, 0.18, 0xff9a3c, true); g.cone(0.01, 0.036, 4, 0.004, 0.185, 0.184, 0xffe0a0, true); } };
