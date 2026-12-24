@@ -100,6 +100,7 @@ import { toolmakerModel } from './toolmaker';
 import { beaverwoodModel } from './beaverwood';
 import { sleepingRockModel } from './sleepingrock';
 import { honeyThiefModel } from './honeythief';
+import { bigFishModel } from './bigfish';
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
 import { airportModel } from './airport';
@@ -4003,56 +4004,6 @@ function lamp(p: Parts, age: number) {
     for (let k = 0; k < 6; k++) p.sphere(0.014, Math.cos(k * 1.05) * 0.024, 0.385, 0.07 + Math.sin(k * 1.05) * 0.024, [0xf2a6c8, 0xd84a3e, 0xf2d24a][k % 3]);
     for (const a of [0.6, 2.6, 4.4]) p.box(0.006, 0.05, 0.006, Math.cos(a) * 0.03, 0.31, 0.07 + Math.sin(a) * 0.03, 0x5f9a4a);
     p.cyl(0.022, 0.019, 0.06, 8, 0, 0.06, -0.045, 0x3f6a4a); p.cyl(0.024, 0.024, 0.008, 8, 0, 0.12, -0.045, 0x2e4a38);
-  }
-}
-
-/**
- * Coin de pêche de la Préhistoire : radeau de rondins, séchoir à poissons, pirogue tirée sur la berge, panier. Les âges
- * suivants sont la jetée façon maquette (pier.ts)
- */
-function pier(p: Parts, age: number, o: ModelOpts) {
-  // poisson pendu tête en haut : corps fuselé, queue en éventail en bas
-  const fish = (x: number, y: number, z: number, c: number, ry = 0) => {
-    p.add(new THREE.IcosahedronGeometry(0.026, 1).scale(0.4, 1.45, 0.85), x, y, z, c, ry);
-    p.add(new THREE.ConeGeometry(0.022, 0.03, 4).scale(0.35, 1, 1).translate(0, -0.042, 0), x, y, z, c, ry);
-  };
-  if (age === 0) {
-    // radeau de trois rondins qui s'avance sur l'eau
-    for (const x of [-0.075, 0, 0.075]) p.add(new THREE.CylinderGeometry(0.036, 0.036, 0.72, 7).rotateX(Math.PI / 2), x, 0.03, 0.5, x ? C.wood : dark(C.wood, 0.9));
-    p.box(0.24, 0.025, 0.03, 0, 0.06, 0.24, C.darkwood); p.box(0.24, 0.025, 0.03, 0, 0.06, 0.76, C.darkwood);
-    // séchoir en A : deux croisillons, une perche, des poissons pendus
-    for (const x of [-0.2, 0.06]) for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.009, 0.011, 0.3, 5).translate(0, 0.15, 0), x, 0, -0.22 + s * 0.035, C.darkwood, 0, false, 0, -s * 0.22);
-    p.add(new THREE.CylinderGeometry(0.009, 0.009, 0.32, 5).rotateZ(Math.PI / 2), -0.07, 0.28, -0.22, C.darkwood);
-    [0xc8d4dc, 0xe8925a, 0xc8d4dc, 0xd8b28c].forEach((c, k) => fish(-0.17 + k * 0.065, 0.225, -0.22, c));
-    // canne à pêche plantée au bout du radeau, la ligne dans l'eau
-    p.add(new THREE.CylinderGeometry(0.004, 0.006, 0.4, 4).translate(0, 0.2, 0), 0.09, 0.05, 0.8, C.darkwood, 0, false, 0, 0.55);
-    p.add(new THREE.CylinderGeometry(0.0015, 0.0015, 0.3, 3).translate(0, -0.15, 0), 0.09, 0.38, 1.02, 0xeeeeee);
-    // pirogue tirée sur la berge, sa pagaie, un panier de pêche
-    p.add(new THREE.IcosahedronGeometry(1, 1).scale(0.065, 0.035, 0.2), 0.24, 0.035, -0.06, dark(C.wood, 0.75));
-    p.add(new THREE.IcosahedronGeometry(1, 1).scale(0.048, 0.012, 0.16), 0.24, 0.066, -0.06, dark(C.darkwood, 0.7));
-    p.add(new THREE.BoxGeometry(0.012, 0.012, 0.24), 0.3, 0.02, 0.06, C.wood, 0.4); p.add(new THREE.BoxGeometry(0.05, 0.008, 0.07), 0.35, 0.02, 0.17, C.wood, 0.4);
-    p.cyl(0.05, 0.038, 0.07, 8, -0.32, 0, 0.12, 0xc9a46a); p.cyl(0.052, 0.052, 0.012, 8, -0.32, 0.07, 0.12, 0x9a7452);
-    fish(-0.32, 0.085, 0.12, 0xe8925a, 1.2);
-    // pierres du foyer où l'on fume le poisson
-    for (let k = 0; k < 5; k++) { const a = (k / 5) * 6.283; p.sphere(0.025, 0.06 + Math.cos(a) * 0.06, 0.01, -0.02 + Math.sin(a) * 0.06, k % 2 ? C.stone : C.darkstone, 0, 0.6); }
-    smoke(0.06, 0.06, -0.02, 1);
-    p.box(0.03, 0.012, 0.03, 0.06, 0.004, -0.02, 0xff8a3a, 0.4, true);
-    // le pêcheur assis au bout du radeau, celle qui vide les poissons sur une pierre plate ; harpons et nasse d'osier,
-    // filet qui sèche sur deux piquets, arêtes, sol piétiné de la berge
-    trampled(p, -0.05, -0.05, 0.3, 730);
-    caveSeated(p, 0.0, 0.66, 0, 1, -0.0);
-    caveFolk(p, -0.16, 0.0, 0.8, 2);
-    p.cyl(0.05, 0.055, 0.02, 7, -0.08, 0, 0.06, C.stone); p.add(new THREE.IcosahedronGeometry(0.02, 0).scale(0.5, 0.4, 1.4), -0.08, 0.026, 0.06, 0xc8d4dc, 0.6);
-    for (const x of [-0.42, -0.38]) {
-      p.add(new THREE.CylinderGeometry(0.004, 0.005, 0.36, 4).translate(0, 0.18, 0), x, 0, -0.06, C.wood, 0.3, false, 0.15, 0);
-      p.add(new THREE.ConeGeometry(0.008, 0.03, 4).translate(0, 0.37, 0), x, 0, -0.06, BONE, 0.3, false, 0.15, 0);
-    }
-    p.add(new THREE.CylinderGeometry(0.03, 0.045, 0.12, 8, 1, true).rotateZ(Math.PI / 2), -0.3, 0.045, -0.36, 0xb8945a, 0.4);
-    for (const x of [0.22, 0.42]) pole(p, 0.006, 0.2, x, -0.38, C.darkwood);
-    p.box(0.2, 0.13, 0.004, 0.32, 0.06, -0.38, 0x8a7a5a);
-    for (let k = 0; k < 4; k++) p.box(0.2, 0.003, 0.006, 0.32, 0.075 + k * 0.03, -0.376, 0x6a5a40);
-    for (let k = 0; k < 2; k++) p.add(new THREE.BoxGeometry(0.05, 0.003, 0.012), -0.2 + k * 0.03, 0.006, 0.18, BONE, k);
-    return;
   }
 }
 
@@ -8534,7 +8485,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'station': stationModel(p, extras ? 5 : Math.max(3, age), MAQUETTE_KIT, o.v); break;
     case 'lamp': lamp(p, age); break;
     case 'hedge': case 'fence': case 'flowerbed': case 'bench': case 'statue': case 'paving': case 'fountain': case 'pond': case 'coralpool': decorModel(p, kind, age, o.v, o.mask ?? 0, DECOR_KIT); break;
-    case 'pier': if (age >= 1) pierModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); else pier(p, age, o); break;
+    case 'pier': if (age >= 1) pierModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); else bigFishModel(p, MAQUETTE_KIT, o.v); break;
     case 'baths': if (age >= 2) bathsModel(p, age, MAQUETTE_KIT, o.v); else baths(p); break;
     case 'tavern': tavernModel(p, Math.max(2, age), MAQUETTE_KIT, o.v); break;
     case 'mine': mineModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); break;
