@@ -4,11 +4,11 @@ import { TEAM_A, TEAM_B, TEAM_BANNER, TEAM_FLAG } from './teamPaint';
 import { hash2 } from '../core/rng';
 
 /**
- * La caserne (2 × 2) à chaque âge ; la tour de garde est dans `watchtower.ts`. Même faction à tous les âges
- * (oriflamme rouge à liseré d'or, boule dorée au faîte) et même plan (porte face à +z, entrée de la cour devant), mais le style
- * change : pierre claire et bois (Antiquité), pierre et hourds (Moyen Âge), brique et tôle (industriel), béton et radar
- * (moderne), composite et anneaux lumineux (futuriste). Les aides du moteur de modèles (cheminées, pièces qui se balancent)
- * arrivent par `DefKit` pour ne pas importer models.ts
+ * La caserne (2 × 2) des âges 1 à 3 ; celles des âges 4 et 5 sont dans `barracks.ts`, la tour de garde dans `watchtower.ts`.
+ * Même faction à tous les âges (oriflamme rouge à liseré d'or, boule dorée au faîte) et même plan (porte face à +z, entrée de la
+ * cour devant), mais le style change : pierre claire et bois (Antiquité), pierre et hourds (Moyen Âge), brique et tôle
+ * (industriel). Les aides du moteur de modèles (cheminées, pièces qui se balancent) arrivent par `DefKit` pour ne pas importer
+ * models.ts
  */
 type V3 = [number, number, number];
 export interface DefKit {
@@ -359,123 +359,9 @@ function barracksIndustrial(p: Parts, kit: DefKit) {
   dummy(p, 0.1, 0.1, 0, 0xd8c8a0, iron, TEAM_A, 0xb8bec6); rack(p, 0.5, -0.09, 0, 6, 'rifle', iron);
 }
 
-/* ------------------------------------------------------------------------------------------------------------------ */
-/* MODERNE : bloc de béton à baies vitrées, antennes et parabole, cour bitumée à parcours d'obstacles, véhicules, guérite  */
-/* ------------------------------------------------------------------------------------------------------------------ */
-function barracksModern(p: Parts, kit: DefKit) {
-  const conc = 0xb8b8b2, concD = 0x8e9196, concL = 0xd0d0ca, steel = 0x474d55, glassC = 0xa8d4ec, olive = 0x5a6444, oliveD = 0x3c4630, asphalt = 0x6a7078, bz = -0.5, W = 1.56, D = 0.62, zf = bz + D / 2, R = 0.88;
-  p.box(1.78, 0.01, 1.02, 0, 0, 0.37, asphalt);
-  for (let i = 0; i < 6; i++) p.box(0.14, 0.004, 0.012, -0.7 + i * 0.28, 0.01, 0.22, 0xe8e8e0); for (const x of [-0.84, 0.84]) p.box(0.012, 0.004, 0.9, x, 0.01, 0.4, 0xe8e8e0);
-  for (let i = 0; i < 4; i++) p.box(0.012, 0.004, 0.18, -0.6 + i * 0.4, 0.01, 0.78, 0xe8d04a);
-  // le bloc : deux niveaux de béton coffré, bandeaux, rangées de baies vitrées, escalier, auvent de verre
-  p.box(W + 0.05, 0.04, D + 0.05, 0, 0, bz, concD);
-  p.box(W, 0.5, D, 0, 0.04, bz, conc);
-  for (let i = 1; i < 5; i++) p.box(W + 0.008, 0.008, D + 0.008, 0, 0.04 + i * 0.1, bz, dk(conc, 0.84 + 0.1 * H(i, 41)));
-  p.box(W + 0.06, 0.02, D + 0.06, 0, 0.3, bz, concL); p.box(W + 0.08, 0.03, D + 0.08, 0, 0.54, bz, concL); p.box(W + 0.1, 0.012, D + 0.1, 0, 0.57, bz, concD);
-  for (const z of [zf, bz - D / 2]) {
-    const a = z === zf ? 0 : PI;
-    for (let i = 0; i < 7; i++) {
-      const x = -0.66 + i * 0.22;
-      if (a === 0 && Math.abs(x) < 0.15) continue;
-      for (const y of [0.1, 0.36]) { onFace(p, a, z === zf ? zf + 0.008 : -(bz - D / 2) + 0.008, a === 0 ? x : -x, y, 0.12, 0.12, 0.02, glassC, (i + (y > 0.2 ? 1 : 0)) % 3 !== 1); onFace(p, a, (z === zf ? zf : -(bz - D / 2)) + 0.014, a === 0 ? x : -x, y + 0.12, 0.14, 0.014, 0.034, steel); onFace(p, a, (z === zf ? zf : -(bz - D / 2)) + 0.012, a === 0 ? x : -x, y, 0.008, 0.12, 0.026, steel); }
-    }
-  }
-  // entrée vitrée : porte à deux battants, marquise, marches et rampe, panneau
-  p.box(0.2, 0.24, 0.02, 0, 0.04, zf + 0.01, glassC, 0, true); p.box(0.01, 0.24, 0.026, 0, 0.04, zf + 0.012, steel); p.box(0.22, 0.014, 0.03, 0, 0.28, zf + 0.012, steel);
-  tilt(p, 0.38, 0.016, 0.2, 0, 0.35, zf + 0.12, glassC, -0.15, 0, true); p.box(0.38, 0.016, 0.02, 0, 0.3, zf + 0.21, steel); for (const s of [-1, 1]) { p.box(0.016, 0.3, 0.016, s * 0.18, 0.02, zf + 0.2, steel); }
-  for (let k = 0; k < 2; k++) p.box(0.34 + k * 0.04, 0.04 - k * 0.02, 0.07, 0, 0, zf + 0.04 + k * 0.06, concD);
-  p.box(0.12, 0.05, 0.01, 0.22, 0.34, zf + 0.012, TEAM_A); p.box(0.12, 0.012, 0.012, 0.22, 0.34, zf + 0.014, TEAM_B); p.box(0.12, 0.012, 0.012, 0.22, 0.388, zf + 0.014, TEAM_B);
-  // toit-terrasse : acrotère, antennes, parabole, groupes de climatisation, escalier de service
-  for (const [, z0] of [[-W / 2, zf, W / 2, zf], [-W / 2, bz - D / 2, W / 2, bz - D / 2]] as number[][]) p.box(W + 0.1, 0.05, 0.026, 0, 0.57, z0, concL);
-  for (const s of [-1, 1]) p.box(0.026, 0.05, D + 0.1, s * (W / 2 + 0.04), 0.57, bz, concL);
-  for (const [x, z, h] of [[-0.6, bz, 0.5], [-0.46, bz + 0.08, 0.34], [0.2, bz - 0.1, 0.26]] as V3[]) { p.cyl(0.006, 0.009, h, 4, x, 0.58, z, steel); p.sphere(0.011, x, 0.58 + h, z, 0xff4a4a); }
-  p.cyl(0.012, 0.016, 0.1, 6, 0.5, 0.58, bz, steel); p.add(new THREE.SphereGeometry(0.1, 10, 5, 0, PI * 2, 0, PI / 2.6).rotateX(PI / 2.6), 0.5, 0.74, bz + 0.02, 0xe8e8e0, 0.5);
-  for (const [x, z] of [[-0.1, bz + 0.1], [0.05, bz + 0.1], [-0.25, bz - 0.1]]) { p.box(0.1, 0.07, 0.08, x, 0.58, z, 0xdcdcd4); p.add(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 8), x, 0.65, z, 0x3c4048); }
-  p.box(0.12, 0.1, 0.1, 0.72, 0.58, bz - 0.1, concL); p.box(0.12, 0.012, 0.11, 0.72, 0.68, bz - 0.1, concD);
-  // cour : parcours d'obstacles (pneus, mur à franchir et corde, poutre), mât du drapeau, projecteurs
-  for (let i = 0; i < 5; i++) p.add(new THREE.TorusGeometry(0.03, 0.012, 5, 8).rotateX(PI / 2), -0.65 + i * 0.075, 0.02, 0.3, 0x24262a);
-  p.box(0.3, 0.14, 0.03, -0.5, 0, 0.6, 0x9a7550); p.box(0.3, 0.018, 0.04, -0.5, 0.14, 0.6, 0x7a5a3c); kit.pipe(p, [-0.4, 0.14, 0.6], [-0.4, 0.24, 0.6], 0.004, 0xd8c8a0); for (let i = 0; i < 4; i++) p.box(0.012, 0.02, 0.04, -0.62 + i * 0.07, 0.03 + i * 0.03, 0.6, 0x7a5a3c);
-  p.box(0.012, 0.1, 0.012, -0.2, 0, 0.5, steel); p.box(0.012, 0.1, 0.012, 0.0, 0, 0.5, steel); p.box(0.22, 0.016, 0.03, -0.1, 0.1, 0.5, 0x7a5a3c);
-  flag(p, kit, 0.64, 0.0, 0.5, 0.78, 0.26, 0.14, 0xdcdcd4);
-  for (const [x, z] of [[-0.78, 0.2], [0.78, 0.2], [-0.78, 0.8]]) { p.cyl(0.008, 0.012, 0.4, 5, x, 0, z, steel); p.box(0.07, 0.035, 0.05, x, 0.4, z, 0x2e3238); p.box(0.05, 0.022, 0.012, x, 0.405, z + 0.03, 0xfff1c9, 0, true); }
-  dummy(p, 0.1, 0.15, 0, 0x5a6444, steel, olive, 0x3c4630); rack(p, 0.4, -0.1, 0, 5, 'rifle', steel);
-  // véhicules : jeep et camion bâché ; sacs de sable
-  const veh = (x: number, z: number, ry: number, len: number, truck: boolean) => {
-    const c = Math.cos(ry), s = Math.sin(ry), P = (u: number, v: number): [number, number] => [x + u * c + v * s, z - u * s + v * c];
-    const put = (u: number, v: number, y: number, w: number, h: number, d: number, col: number, glow = false) => { const [px, pz] = P(u, v); p.box(w, h, d, px, y, pz, col, ry, glow); };
-    put(0, 0, 0.035, 0.11, 0.045, len, olive); put(0, len * 0.3, 0.08, 0.1, 0.05, len * 0.3, oliveD); put(0, len * 0.3, 0.11, 0.09, 0.025, len * 0.26, glassC);
-    if (truck) { put(0, -len * 0.15, 0.08, 0.11, 0.09, len * 0.5, 0xb8aa7c); put(0, -len * 0.15, 0.17, 0.116, 0.012, len * 0.5, dk(0xb8aa7c, 0.8)); } else put(0, -len * 0.2, 0.08, 0.1, 0.03, len * 0.3, olive);
-    for (const [u, v] of [[-0.058, len * 0.32], [0.058, len * 0.32], [-0.058, -len * 0.32], [0.058, -len * 0.32]]) { const [px, pz] = P(u, v); p.add(new THREE.CylinderGeometry(0.027, 0.027, 0.02, 8).rotateZ(PI / 2), px, 0.027, pz, 0x24262a, ry); }
-    put(-0.03, len * 0.5, 0.05, 0.026, 0.016, 0.01, 0xfff1c9, true); put(0.03, len * 0.5, 0.05, 0.026, 0.016, 0.01, 0xfff1c9, true);
-  };
-  veh(-0.5, 0.82, 0.2, 0.24, false); veh(0.3, 0.55, -PI / 2 + 0.1, 0.34, true);
-  for (let r = 0; r < 2; r++) for (let i = 0; i < 4 - r; i++) p.box(0.1, 0.04, 0.06, 0.55 + i * 0.1 + r * 0.05, r * 0.04, 0.14, dk(0xb8a878, 0.85 + 0.2 * H(i + r * 5, 42)), 0.1 * (i % 2));
-  // clôture grillagée et guérite avec barrière à l'entrée
-  for (const [x0, z0, x1, z1] of [[-R, -0.14, -R, R], [R, -0.14, R, R], [-R, R, -0.34, R], [0.34, R, R, R]] as number[][]) {
-    const len = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, k = Math.max(2, Math.round(len / 0.22));
-    p.box(0.008, 0.2, len, mx, 0.0, mz, 0xaab4bc, a, false); p.box(0.012, 0.012, len, mx, 0.2, mz, steel, a);
-    for (let i = 0; i <= k; i++) p.box(0.016, 0.24, 0.016, x0 + ((x1 - x0) * i) / k, 0, z0 + ((z1 - z0) * i) / k, steel, a);
-  }
-  p.box(0.12, 0.2, 0.12, 0.44, 0, R - 0.06, concL); p.box(0.14, 0.02, 0.14, 0.44, 0.2, R - 0.06, concD); p.box(0.08, 0.08, 0.01, 0.44, 0.1, R, glassC, 0, true);
-  p.box(0.03, 0.1, 0.03, 0.3, 0, R, steel); kit.pipe(p, [0.3, 0.09, R], [-0.2, 0.09, R], 0.008, 0xe8e8e0); for (let i = 0; i < 4; i++) p.box(0.04, 0.012, 0.012, -0.2 + i * 0.12, 0.085, R, RED);
-  p.box(0.02, 0.012, 0.03, 0.3, 0.14, R, 0x5ae08a, 0, true);
-}
-
-/* ------------------------------------------------------------------------------------------------------------------ */
-/* FUTURISTE : hangar de composite à toit en voûte nervuré, baies lumineuses, plate-forme d'envol, clôture d'énergie       */
-/* ------------------------------------------------------------------------------------------------------------------ */
-function barracksFuture(p: Parts, kit: DefKit) {
-  const wall = 0xe4ebf1, dkc = 0x4a5664, glow = 0x5ae0ff, glass = 0x8fd4f4, panel = 0x2a4a8a, bz = -0.5, W = 1.56, D = 0.62, zf = bz + D / 2, R = 0.88;
-  p.box(1.78, 0.01, 1.02, 0, 0, 0.37, 0xb8c4cc); p.box(1.6, 0.006, 0.9, 0, 0.01, 0.42, 0x6a7684);
-  for (let i = 0; i <= 8; i++) p.box(0.006, 0.004, 0.9, -0.8 + i * 0.2, 0.016, 0.42, 0x7a8896);
-  // le hangar : socle sombre, caisson, voûte en demi-cylindre à nervures lumineuses, pignons
-  p.box(W + 0.06, 0.04, D + 0.06, 0, 0, bz, dkc);
-  p.box(W, 0.3, D, 0, 0.04, bz, wall); p.box(W + 0.02, 0.012, D + 0.02, 0, 0.1, bz, 0xcdd7e0);
-  p.add(new THREE.CylinderGeometry(D / 2 + 0.03, D / 2 + 0.03, W, 14, 1, false, 0, PI).rotateZ(PI / 2).scale(1, 0.62, 1), 0, 0.34, bz, 0xf0f4f8);
-  for (let i = 0; i <= 10; i++) { const x = -W / 2 + (W * i) / 10; p.add(new THREE.TorusGeometry(D / 2 + 0.035, 0.007, 3, 14, PI).rotateY(PI / 2).scale(1, 0.62, 1), x, 0.34, bz, i % 2 ? dkc : glow, 0, i % 2 ? false : 'neon'); }
-  p.box(W + 0.02, 0.012, 0.014, 0, 0.34 + (D / 2 + 0.03) * 0.62, bz, glow, 0, 'neon');
-  // baies vitrées lumineuses, grande porte coulissante, liserés néon
-  for (const x of [-0.58, -0.3, 0.3, 0.58]) { p.box(0.2, 0.14, 0.016, x, 0.1, zf + 0.004, 0x7ac8f0, 0, 'neon'); p.box(0.22, 0.012, 0.03, x, 0.24, zf + 0.008, dkc); p.box(0.22, 0.012, 0.03, x, 0.09, zf + 0.008, dkc); }
-  p.box(0.26, 0.26, 0.02, 0, 0.04, zf + 0.008, glass, 0, 'neon'); for (const x of [-0.13, 0.13]) p.box(0.016, 0.28, 0.034, x, 0.04, zf + 0.01, dkc); p.box(0.3, 0.02, 0.04, 0, 0.3, zf + 0.012, dkc); p.box(0.012, 0.26, 0.02, 0, 0.04, zf + 0.02, glow, 0, 'neon');
-  p.box(W, 0.012, 0.012, 0, 0.32, zf + 0.012, glow, 0, 'neon'); p.box(W, 0.008, 0.012, 0, 0.045, zf + 0.012, glow, 0, 'neon');
-  for (const s of [-1, 1]) { p.box(0.02, 0.3, D + 0.04, s * (W / 2 + 0.01), 0.04, bz, dkc); p.box(0.012, 0.1, D - 0.1, s * (W / 2 + 0.022), 0.1, bz, glow, 0, 'neon'); }
-  p.box(0.01, 0.3, D - 0.02, 0, 0.04, bz - D / 2 - 0.004, glass, 0, 'neon');
-  // toit : panneaux solaires inclinés en deux rangs, parabole, mât de balise et drapeau
-  for (const [x, z, a] of [[-0.45, bz + 0.12, 0.45], [-0.15, bz + 0.12, 0.45], [0.15, bz + 0.12, 0.45], [-0.45, bz - 0.12, -0.45], [-0.15, bz - 0.12, -0.45], [0.15, bz - 0.12, -0.45]] as V3[]) {
-    p.add(new THREE.BoxGeometry(0.26, 0.012, 0.18), x, 0.6, z, panel, 0, false, 0, a); p.add(new THREE.BoxGeometry(0.26, 0.004, 0.012), x, 0.607, z, glow, 0, 'neon', 0, a);
-  }
-  p.cyl(0.012, 0.016, 0.1, 6, 0.55, 0.58, bz, dkc); p.add(new THREE.SphereGeometry(0.09, 10, 5, 0, PI * 2, 0, PI / 2.6).rotateX(PI / 2.6), 0.55, 0.7, bz + 0.02, wall, 0.5);
-  p.cyl(0.008, 0.012, 0.44, 5, -0.72, 0.58, bz, dkc); p.sphere(0.02, -0.72, 1.04, bz, 0xff4a4a, 1); p.box(0.01, 0.01, 0.01, -0.72, 1.07, bz, 0xff4a4a, 0, 'neon');
-  p.add(new THREE.TorusGeometry(0.03, 0.005, 3, 10).rotateX(PI / 2), -0.72, 0.96, bz, glow, 0, 'neon');
-  // la plate-forme d'envol : disque à anneaux, vaisseau de transport en vol stationnaire, projecteur de piste
-  p.cyl(0.25, 0.27, 0.014, 14, 0.4, 0.01, 0.52, 0x4a5664);
-  for (const r of [0.2, 0.12]) p.add(new THREE.TorusGeometry(r, 0.006, 3, 20).rotateX(PI / 2), 0.4, 0.026, 0.52, glow, 0, 'neon');
-  p.box(0.012, 0.004, 0.4, 0.4, 0.026, 0.52, glow, 0, 'neon'); p.box(0.4, 0.004, 0.012, 0.4, 0.026, 0.52, glow, 0, 'neon');
-  const sh = kit.sway([0.4, 0.2, 0.52], [0, 0, 1], 0.03, 0.5);
-  sh.box(0.1, 0.045, 0.2, 0, 0, 0, wall); sh.add(new THREE.SphereGeometry(0.05, 8, 5).scale(1, 0.7, 1.6), 0, 0.03, 0.02, glass, 0, 'neon'); sh.box(0.26, 0.012, 0.07, 0, 0.012, -0.03, dkc);
-  sh.box(0.012, 0.02, 0.012, -0.12, 0.012, -0.03, glow, 0, 'neon'); sh.box(0.012, 0.02, 0.012, 0.12, 0.012, -0.03, glow, 0, 'neon'); sh.add(new THREE.TorusGeometry(0.04, 0.008, 3, 10).rotateX(PI / 2), 0, -0.01, 0, glow, 0, 'neon');
-  flag(p, kit, 0.7, 0.0, 0.8, 0.6, 0.18, 0.1, dkc);
-  // clôture d'énergie : pylônes lumineux et lisse de champ, portail à deux pylônes hauts et arc de plasma
-  for (const [x0, z0, x1, z1] of [[-R, -0.14, -R, R], [R, -0.14, R, R], [-R, R, -0.3, R], [0.3, R, R, R]] as number[][]) {
-    const len = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, k = Math.max(1, Math.round(len / 0.26));
-    p.box(0.01, 0.01, len, mx, 0.1, mz, glow, a, 'neon'); p.box(0.006, 0.1, len, mx, 0.0, mz, 0x7ac8f0, a, 'neon');
-    for (let i = 0; i <= k; i++) { const x = x0 + ((x1 - x0) * i) / k, z = z0 + ((z1 - z0) * i) / k; p.cyl(0.014, 0.02, 0.17, 6, x, 0, z, dkc); p.sphere(0.018, x, 0.18, z, glow, 1); }
-  }
-  for (const s of [-1, 1]) { p.cyl(0.02, 0.03, 0.38, 8, s * 0.3, 0, R, dkc); p.sphere(0.03, s * 0.3, 0.4, R, glow, 1); p.add(new THREE.TorusGeometry(0.036, 0.006, 3, 10).rotateX(PI / 2), s * 0.3, 0.2, R, glow, 0, 'neon'); }
-  p.add(new THREE.TorusGeometry(0.3, 0.008, 3, 14, PI), 0, 0.36, R, glow, 0, 'neon'); p.box(0.18, 0.15, 0.006, 0, 0.18, R + 0.01, TEAM_BANNER); p.box(0.18, 0.012, 0.01, 0, 0.318, R + 0.014, TEAM_B);
-  // cour : cibles holographiques, drones d'entraînement en orbite, râtelier d'armes à énergie
-  for (const [x, z] of [[-0.55, 0.45], [-0.25, 0.65], [0.0, 0.3]]) { p.cyl(0.02, 0.03, 0.05, 6, x, 0, z, dkc); p.box(0.1, 0.18, 0.01, x, 0.07, z, glow, 0, 'neon'); p.add(new THREE.TorusGeometry(0.04, 0.005, 3, 10), x, 0.17, z + 0.01, 0xff6a6a, 0, 'neon'); }
-  const dr = kit.turn([-0.3, 0.3, 0.5], [0, 1, 0], 0.4);
-  for (let i = 0; i < 2; i++) { const a = i * PI; dr.sphere(0.022, Math.sin(a) * 0.14, 0, Math.cos(a) * 0.14, wall, 1, 0.7); dr.add(new THREE.TorusGeometry(0.03, 0.004, 3, 8).rotateX(PI / 2), Math.sin(a) * 0.14, 0.012, Math.cos(a) * 0.14, glow, 0, 'neon'); }
-  for (let i = 0; i < 5; i++) { p.box(0.012, 0.22, 0.014, -0.7 + i * 0.05, 0.02, -0.1, dkc); p.box(0.008, 0.2, 0.01, -0.7 + i * 0.05, 0.03, -0.098, glow, 0, 'neon'); }
-  p.box(0.3, 0.012, 0.03, -0.62, 0.1, -0.1, dkc);
-}
-
-/** La caserne de l'île du portail à l'âge `age` (0 et 1 : Antiquité) */
+/** La caserne de l'île du portail, jusqu'à l'âge industriel (0 et 1 : Antiquité) */
 export function defBarracks(p: Parts, age: number, kit: DefKit) {
   if (age <= 1) barracksAntique(p, kit);
   else if (age === 2) barracksMedieval(p, kit);
-  else if (age === 3) barracksIndustrial(p, kit);
-  else if (age === 4) barracksModern(p, kit);
-  else barracksFuture(p, kit);
+  else barracksIndustrial(p, kit);
 }

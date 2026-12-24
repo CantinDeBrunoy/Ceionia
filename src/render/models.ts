@@ -67,6 +67,7 @@ import { plazaModel } from './plaza';
 // façon maquette, lots 6c et 7 : fusion, arcologie, eau
 // façon maquette, lot 8a : tours de garde, caserne, batterie
 import { watchtowerModel } from './watchtower';
+import { barracksModel } from './barracks';
 // façon maquette, lot 8b : ville de garnison
 // façon maquette, lot 8c : tête de pont : infirmerie, forge, fort
 // façon maquette, transports et eau
@@ -8389,7 +8390,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     // défense
     // façon maquette, lot 8a : tours de garde, caserne
     case 'watchtower': watchtowerModel(p, 5, MAQUETTE_KIT, o.v); return true;
-    case 'barracks': defBarracks(p, 5, DEF_KIT); return true;
+    case 'barracks': barracksModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'wall': rampartWall(p, 5, o.mask ?? 0, DEF_KIT); return true;
     case 'gate': rampartGate(p, 5, o.mask ?? 0, DEF_KIT); return true;
   }
@@ -9373,7 +9374,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     // défense
     // façon maquette, lot 8a : tours de garde, caserne
     case 'watchtower': watchtowerModel(p, age, MAQUETTE_KIT, o.v); break;
-    case 'barracks': defBarracks(p, age, DEF_KIT); break;
+    case 'barracks': if (age >= 4) barracksModel(p, age, MAQUETTE_KIT, o.v); else defBarracks(p, age, DEF_KIT); break;
     case 'wall': rampartWall(p, age, o.mask ?? 0, DEF_KIT); break;
     case 'gate': rampartGate(p, age, o.mask ?? 0, DEF_KIT); break;
   }
