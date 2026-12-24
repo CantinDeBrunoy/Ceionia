@@ -40,6 +40,8 @@ import { bathsModel } from './baths';
 import { barberModel } from './barber';
 import { tennisModel } from './tennis';
 import { basketModel } from './basket';
+import { alpineModel } from './alpineclub';
+import { playhouseModel } from './playhouse';
 // façon maquette, lot 4 : services
 import { policeModel } from './police';
 import { fireModel } from './fire';
@@ -7182,115 +7184,6 @@ function funfair(p: Parts, age: number) {
 /** Gare du bas du télésiège sur la station de montagne (repère du bâtiment) : le moyeu de sa grande roue */
 export const ALPINE_LIFT: [number, number, number] = [0.55, 0.36, 0.45];
 
-/**
- * Club alpin (2 × 2, en montagne) : chalet de pierre et de bois, pignon en façade sous un grand toit débordant, balcon
- * fleuri de géraniums, cheminée qui fume, mât aux couleurs du club, râtelier de skis de bois, cordes et piolets, poteau
- * indicateur jaune, terrasse, luge et bois de chauffe. À l'époque moderne, station de montagne : chalet-restaurant vitré et
- * sa terrasse aux transats, gare du bas du télésiège dont la grande roue tourne, skis de toutes les couleurs, dameuse,
- * panneau des pistes, manche à air
- */
-function alpine(p: Parts, age: number) {
-  sink(0.012);
-  for (let i = 0; i < 10; i++) p.sphere(0.03 + hash2(i, 5, 212) * 0.04, -0.9 + hash2(i, 6, 212) * 1.8, 0.012, -0.9 + hash2(i, 7, 212) * 0.3 + (i % 2) * 1.5, C.darkstone, 0, 0.6);
-  // poteau indicateur jaune des sentiers, sa marque blanche et rouge
-  p.cyl(0.012, 0.014, 0.4, 5, 0.78, 0.012, 0.66, C.metal);
-  [[0.35, 0.4], [0.29, -0.6], [0.23, 2.2]].forEach(([y, r]) => {
-    p.add(new THREE.BoxGeometry(0.16, 0.04, 0.008).translate(0.08, 0, 0), 0.78, y, 0.66, 0xf2c23a, r);
-    p.add(new THREE.BoxGeometry(0.03, 0.012, 0.009).translate(0.13, 0, 0), 0.78, y + 0.004, 0.66, 0xd84a3e, r);
-  });
-  if (age <= 3) {
-    const wood = 0xa0704a, roofC = 0x6a564a, bw = 0.94, bd = 0.64, cx = -0.2, cz = -0.4, fz = cz + bd / 2;
-    p.box(bw, 0.22, bd, cx, 0.012, cz, C.stone);
-    stones(p, cx, fz, bw, 0.012, 0.23, 0, C.darkstone, 0.55, 211);
-    p.box(bw + 0.02, 0.3, bd + 0.02, cx, 0.232, cz, wood);
-    for (let y = 0.26; y < 0.53; y += 0.045) p.box(bw + 0.026, 0.008, bd + 0.026, cx, y, cz, dark(wood, 0.82));
-    roof(p, cx, 0.532, cz, { w: bd + 0.02, d: bw + 0.02, h: 0.34, ry: Math.PI / 2, color: roofC, wall: wood, ov: 0.13, len: bd + 0.26, courses: true });
-    // pignon : fenêtres à volets verts, œil-de-bœuf, balcon de planches découpées et ses géraniums
-    windows(p, [cx - 0.22, cx, cx + 0.22], 0.3, fz + 0.012, 0.08, 0.1, C.cream);
-    for (const x of [cx - 0.22, cx, cx + 0.22]) for (const d of [-1, 1]) p.box(0.03, 0.11, 0.01, x + d * 0.06, 0.295, fz + 0.016, 0x3f7a5a);
-    p.add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 10).rotateX(Math.PI / 2), cx, 0.66, fz + 0.012, C.win, 0, true);
-    p.box(bw - 0.06, 0.02, 0.14, cx, 0.255, fz + 0.07, wood);
-    for (let k = 0; k <= 16; k++) p.box(0.018, 0.08, 0.008, cx - (bw - 0.08) / 2 + (k * (bw - 0.08)) / 16, 0.275, fz + 0.135, dark(wood, 0.9));
-    p.box(bw - 0.06, 0.014, 0.012, cx, 0.355, fz + 0.135, dark(wood, 0.8));
-    for (let k = 0; k < 3; k++) { const x = cx - 0.3 + k * 0.3; p.box(0.16, 0.03, 0.035, x, 0.37, fz + 0.14, C.terracotta); for (let j = 0; j < 4; j++) p.sphere(0.014, x - 0.055 + j * 0.037, 0.405, fz + 0.145, j % 2 ? 0xd84a3e : 0x5f9a4a, 0, 0.8); }
-    // rez-de-chaussée : porte, fenêtres, cordes lovées et piolets au mur, cheminée
-    p.box(0.12, 0.19, 0.02, cx, 0.012, fz + 0.002, C.door);
-    windows(p, [cx - 0.3, cx + 0.3], 0.06, fz + 0.012, 0.08, 0.09, C.stone);
-    for (const z of [cz - 0.15, cz + 0.05]) p.add(new THREE.TorusGeometry(0.035, 0.008, 4, 10).rotateY(Math.PI / 2), cx + bw / 2 + 0.012, 0.15, z, z > cz ? 0xd84a3e : 0x3c7fd8);
-    for (const d of [-0.04, 0.04]) { p.box(0.008, 0.12, 0.008, cx + bw / 2 + 0.014, 0.05, cz + 0.2 + d, C.darkwood); p.box(0.008, 0.008, 0.04, cx + bw / 2 + 0.014, 0.165, cz + 0.2 + d, C.metal); }
-    p.box(0.08, 0.24, 0.08, cx + 0.22, 0.6, cz - 0.15, C.stone); smoke(cx + 0.22, 0.86, cz - 0.15, 1);
-    // mât du club (bleu et or), râtelier de skis de bois, luge, bois de chauffe, terrasse
-    p.cyl(0.008, 0.01, 0.82, 5, 0.6, 0.012, -0.7, C.metal);
-    p.box(0.004, 0.09, 0.15, 0.6, 0.72, -0.62, TEAM_FLAG);
-    p.box(0.3, 0.014, 0.02, 0.4, 0.2, 0.02, C.darkwood); for (const d of [-0.14, 0.14]) p.box(0.016, 0.21, 0.016, 0.4 + d, 0.012, 0.02, C.darkwood);
-    for (let k = 0; k < 5; k++) p.add(new THREE.BoxGeometry(0.018, 0.34, 0.006), 0.29 + k * 0.055, 0.17, 0.05, k % 2 ? C.wood : dark(C.wood, 0.85), 0, false, 0, -0.18);
-    p.box(0.07, 0.02, 0.18, -0.62, 0.04, 0.3, C.wood); for (const d of [-0.03, 0.03]) p.box(0.008, 0.035, 0.2, -0.62 + d, 0.012, 0.3, C.darkwood);
-    logPile(p, -0.78, -0.55, 3, 0.28, Math.PI / 2);
-    p.box(0.6, 0.025, 0.36, 0.2, 0.012, 0.5, C.wood);
-    p.box(0.2, 0.02, 0.1, 0.2, 0.1, 0.5, C.darkwood); for (const s of [-1, 1]) p.box(0.2, 0.02, 0.05, 0.2, 0.065, 0.5 + s * 0.1, C.wood);
-    p.cyl(0.006, 0.006, 0.3, 4, 0.2, 0.037, 0.5, C.metal); p.cone(0.14, 0.06, 8, 0.2, 0.3, 0.5, 0xd84a3e);
-  } else {
-    // chalet-restaurant : socle de pierre, bardage, grande façade vitrée, toit à faible pente qui déborde, enseigne
-    const cx = -0.3, cz = -0.42, bw = 1.0, bd = 0.7, fz = cz + bd / 2;
-    p.box(bw, 0.16, bd, cx, 0.012, cz, C.stone);
-    stones(p, cx, fz, bw, 0.012, 0.17, 0, C.darkstone, 0.55, 213);
-    p.box(bw, 0.34, bd, cx, 0.172, cz, 0x8a6446);
-    for (let x = -bw / 2 + 0.03; x < bw / 2; x += 0.06) p.box(0.008, 0.34, bd + 0.008, cx + x, 0.172, cz, dark(0x8a6446, 0.85));
-    p.box(bw - 0.12, 0.26, 0.012, cx, 0.2, fz + 0.004, C.glass, 0, true);
-    for (let k = 0; k <= 6; k++) p.box(0.012, 0.27, 0.018, cx - (bw - 0.12) / 2 + (k * (bw - 0.12)) / 6, 0.195, fz + 0.008, 0x3c3c40);
-    p.add(new THREE.BoxGeometry(bw + 0.14, 0.035, bd + 0.16), cx, 0.54, cz, 0x9aa0a8, 0, false, 0, -0.12);
-    p.add(new THREE.BoxGeometry(bw + 0.15, 0.012, 0.03), cx, 0.512, fz + 0.075, 0x6a6f78, 0, false, 0, -0.12);
-    p.box(0.44, 0.05, 0.012, cx, 0.47, fz + 0.012, 0x3c3c40); for (let k = 0; k < 7; k++) p.box(0.04, 0.026, 0.006, cx - 0.15 + k * 0.05, 0.482, fz + 0.02, 0xffe8b0, 0, true);
-    // terrasse de bois, transats rayés et parasols
-    p.box(bw, 0.03, 0.34, cx, 0.012, fz + 0.2, C.wood);
-    for (const [x, c] of [[-0.65, 0xd84a3e], [-0.45, 0x3c7fd8], [-0.25, 0xf2c23a], [-0.05, 0x4fa860]] as [number, number][]) {
-      p.add(new THREE.BoxGeometry(0.07, 0.012, 0.16), x, 0.07, fz + 0.24, c, 0, false, 0, -0.25);
-      p.add(new THREE.BoxGeometry(0.07, 0.012, 0.08), x, 0.1, fz + 0.14, c, 0, false, 0, 0.9);
-      for (const d of [-0.03, 0.03]) p.box(0.006, 0.05, 0.006, x + d, 0.042, fz + 0.3, C.metal);
-    }
-    for (const x of [-0.55, -0.15]) { p.cyl(0.006, 0.006, 0.3, 4, x, 0.042, fz + 0.3, C.metal); p.cone(0.12, 0.05, 8, x, 0.33, fz + 0.3, x < -0.3 ? 0xf2785a : 0x8cc4e8); }
-    // gare du bas du télésiège : dalle, piliers rouges, toit, moteur et grande roue horizontale qui tourne
-    const [lx, ly, lz] = ALPINE_LIFT;
-    p.box(0.52, 0.03, 0.52, lx, 0.012, lz, 0xb8b4ac);
-    for (const [dx, dz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) p.box(0.03, ly + 0.06, 0.03, lx + dx, 0.042, lz + dz, 0xd04a3e);
-    p.box(0.48, 0.03, 0.48, lx, ly + 0.1, lz, 0xd04a3e);
-    p.box(0.12, 0.06, 0.12, lx, ly + 0.04, lz, 0x5d6878);
-    p.box(0.3, 0.012, 0.08, lx, 0.15, lz + 0.24, 0x8a8f96);
-    const wh = spinner([lx, ly, lz], [0, 1, 0], 3.3);
-    wh.add(new THREE.TorusGeometry(0.13, 0.012, 4, 20).rotateX(Math.PI / 2), 0, 0, 0, 0x3c3c40);
-    for (let k = 0; k < 4; k++) wh.add(new THREE.BoxGeometry(0.26, 0.008, 0.008), 0, 0, 0, 0x8a8f96, (k * Math.PI) / 4);
-    // skis de toutes les couleurs sur leur râtelier, dameuse rouge, panneau des pistes, manche à air
-    p.box(0.34, 0.014, 0.02, 0.05, 0.2, 0.25, C.metal); for (const d of [-0.16, 0.16]) p.box(0.016, 0.21, 0.016, 0.05 + d, 0.012, 0.25, C.metal);
-    [0xd84a3e, 0x3c7fd8, 0xf2c23a, 0x4fa860, 0xb45ad8, 0xff7ab8].forEach((c, k) => p.add(new THREE.BoxGeometry(0.018, 0.34, 0.006), -0.08 + k * 0.05, 0.17, 0.28, c, 0, false, 0, -0.18));
-    p.box(0.22, 0.1, 0.34, -0.55, 0.05, 0.55, 0xd84a3e); p.box(0.18, 0.08, 0.14, -0.55, 0.15, 0.5, 0xcfe2f0);
-    for (const s of [-1, 1]) p.box(0.06, 0.07, 0.4, -0.55 + s * 0.13, 0.012, 0.55, 0x3c3c40);
-    p.box(0.34, 0.08, 0.03, -0.55, 0.02, 0.76, 0xe8e4dc);
-    p.cyl(0.01, 0.01, 0.34, 5, 0.85, 0.012, 0.2, C.metal);
-    [0x4fa860, 0x3c7fd8, 0xd84a3e, 0x2a2a2e].forEach((c, k) => p.add(new THREE.CylinderGeometry(0.026, 0.026, 0.008, 10).rotateX(Math.PI / 2), 0.85, 0.32 - k * 0.06, 0.212, c));
-    p.cyl(0.005, 0.005, 0.5, 4, -0.85, 0.012, -0.1, 0x9aa3ad);
-    p.add(new THREE.ConeGeometry(0.025, 0.1, 6).rotateZ(Math.PI / 2), -0.8, 0.48, -0.1, 0xf28a3c);
-    // cheminée de pierre qui fume
-    p.box(0.1, 0.2, 0.1, cx - 0.3, 0.46, cz - 0.15, C.stone); p.box(0.12, 0.02, 0.12, cx - 0.3, 0.66, cz - 0.15, C.darkstone); smoke(cx - 0.3, 0.7, cz - 0.15, 1);
-    // le loueur de skis : chalet-kiosque, guichet éclairé et son comptoir, store orange, skis et planches contre le mur, un client
-    p.box(0.18, 0.18, 0.3, 0.8, 0.012, -0.36, 0xa0704a); p.box(0.22, 0.02, 0.34, 0.8, 0.192, -0.36, 0x6a564a);
-    p.box(0.006, 0.07, 0.14, 0.712, 0.1, -0.42, 0xffe8b0, 0, true); p.box(0.04, 0.012, 0.16, 0.69, 0.09, -0.42, C.wood);
-    p.add(new THREE.BoxGeometry(0.08, 0.008, 0.18), 0.67, 0.18, -0.42, 0xf28a3c, 0, false, 0.4);
-    [0x3c7fd8, 0xd84a3e, 0x2a2a2e, 0x4fa860].forEach((c, k) => p.add(new THREE.BoxGeometry(0.006, 0.2, k % 2 ? 0.04 : 0.018).translate(0, 0.1, 0), 0.69, 0.012, -0.3 + k * 0.026, c, 0, false, -0.08));
-    figure(p, 0.6, -0.44, 0xf28a3c, Math.PI / 2, false, 0x2a2420);
-    // la dameuse a sa motoneige ; les promeneurs qui attendent le télésiège, bâtons en main
-    p.box(0.07, 0.04, 0.14, -0.28, 0.03, 0.62, 0xf2c23a); p.box(0.05, 0.03, 0.06, -0.28, 0.07, 0.6, 0x2a2a2e);
-    p.add(new THREE.BoxGeometry(0.05, 0.04, 0.006), -0.28, 0.09, 0.68, 0x9fc4dc, 0, false, 0, -0.5);
-    for (const s of [-1, 1]) p.box(0.008, 0.008, 0.16, -0.28 + s * 0.03, 0.012, 0.62, 0x3c3c40);
-    for (const [x, z, c, r] of [[0.36, 0.8, 0xd84a3e, Math.PI], [0.5, 0.82, 0x3c7fd8, Math.PI - 0.2], [0.64, 0.8, 0xf2c23a, Math.PI + 0.2]]) {
-      figure(p, x, z, c, r, false, 0xf2f2ee);
-      for (const d of [-0.04, 0.04]) p.add(new THREE.CylinderGeometry(0.002, 0.002, 0.12, 3).translate(0, 0.06, 0), x + d, 0.012, z + 0.01, 0x8a8f96, 0, false, -d * 3);
-    }
-    // les clients au soleil sur la terrasse, le serveur et son plateau
-    for (const x of [-0.65, -0.25]) seated(p, x, 0.09, fz + 0.24, 0, [0xb45ad8, 0x4fa860][x < -0.4 ? 0 : 1], 0x8a5a3a);
-    figure(p, -0.36, fz + 0.12, C.white, 0.6, false, 0x2a2420); p.box(0.06, 0.004, 0.06, -0.33, 0.13, fz + 0.14, C.metal);
-  }
-}
-
 /** Personnage debout à la hauteur y (sur une scène, une tribune) : longue robe, tête ou masque */
 function actor(p: Parts, x: number, y: number, z: number, ry: number, robe: number, head = 0xe8b894) {
   if (lifeK !== 1 && !lifeIn) { lifeSize(p, x, y, z, () => actor(p, x, y, z, ry, robe, head)); return; }
@@ -7406,247 +7299,63 @@ function greekTemple(p: Parts, x: number, y: number, z: number, w: number, d: nu
 }
 
 /**
- * Théâtre (2 × 2) : théâtre antique (gradins en demi-cercle, orchestre, scène à colonnes, acteurs masqués et public),
- * tréteaux du Moyen Âge sur la place (rideau rayé, bancs, roulotte de la troupe), opéra à coupole et statues dorées, puis
- * salle de spectacle moderne sous sa coque d'aluminium, foyer vitré et enseigne lumineuse
+ * Théâtre antique (2 × 2) : gradins en demi-cercle, orchestre, scène à colonnes, acteurs masqués et public (âges 2 à 5 :
+ * `playhouseModel`, façon maquette)
  */
-function theater(p: Parts, age: number) {
+function theater(p: Parts) {
   const marble = 0xf2ead8, crowd = [0xd8786c, 0x86c4b8, 0xf2ead8, 0xe8c66a, 0x8e9bb4, 0xb48a68];
-  if (age <= 1) {
-    // dallage de la parcelle, d'une pierre plus grise que le sable alentour
-    sink(0.02);
-    const cz = 0.1, T = 7, rowC = [0xebe2d0, 0xd3c7ae], stair = 0xf8f3e8, wall = 0xbcae90;
-    // l'orchestre : cercle de marbre bordé de pierre sombre, l'autel de Dionysos et sa flamme au centre
-    p.cyl(0.335, 0.335, 0.012, 28, 0, 0.02, cz, 0x9d927c);
-    p.cyl(0.305, 0.305, 0.016, 28, 0, 0.02, cz, 0xf0e8d8);
-    p.cyl(0.035, 0.04, 0.05, 8, 0, 0.036, cz, marble); p.cone(0.018, 0.035, 5, 0, 0.086, cz, C.flame, true);
-    // les gradins : sept rangs en demi-cercle, une teinte par rang (deux rangs voisins alternent), trois escaliers en relief,
-    // murs de soutènement aux deux bouts, et le public assis face à la scène
-    for (let k = 0; k < T; k++) {
-      const r = 0.38 + k * 0.07, n = Math.ceil((Math.PI * r) / 0.06), dphi = Math.PI / n, top = 0.032 * (k + 1);
-      for (let i = 0; i < n; i++) {
-        const f = Math.PI / 2 + (i + 0.5) * dphi;
-        p.box(2 * r * Math.sin(dphi / 2) * 1.06, top, 0.074, Math.sin(f) * r, 0.02, cz + Math.cos(f) * r, rowC[k % 2], f);
-      }
-      for (const j of [1, 2, 3]) { const f = Math.PI / 2 + (j * Math.PI) / 4; p.box(0.05, 0.006, 0.074, Math.sin(f) * r, 0.02 + top, cz + Math.cos(f) * r, stair, f); }
-      for (const sd of [-1, 1]) p.box(0.07, top + 0.01, 0.035, sd * r, 0.02, cz + 0.004, wall);
-      for (let i = 0; i < 7; i++) {
-        if (k === 0 || hash2(k, i, 51) < 0.4) continue;
-        const f = Math.PI / 2 + Math.PI * (0.06 + 0.88 * ((i + 0.5 * hash2(i, k, 52)) / 7));
-        if ([1, 2, 3].some((j) => Math.abs(f - Math.PI / 2 - (j * Math.PI) / 4) < 0.08)) continue;
-        seated(p, Math.sin(f) * r, 0.02 + top, cz + Math.cos(f) * r, f + Math.PI, crowd[(i * 3 + k) % crowd.length]);
-      }
+  // dallage de la parcelle, d'une pierre plus grise que le sable alentour
+  sink(0.02);
+  const cz = 0.1, T = 7, rowC = [0xebe2d0, 0xd3c7ae], stair = 0xf8f3e8, wall = 0xbcae90;
+  // l'orchestre : cercle de marbre bordé de pierre sombre, l'autel de Dionysos et sa flamme au centre
+  p.cyl(0.335, 0.335, 0.012, 28, 0, 0.02, cz, 0x9d927c);
+  p.cyl(0.305, 0.305, 0.016, 28, 0, 0.02, cz, 0xf0e8d8);
+  p.cyl(0.035, 0.04, 0.05, 8, 0, 0.036, cz, marble); p.cone(0.018, 0.035, 5, 0, 0.086, cz, C.flame, true);
+  // les gradins : sept rangs en demi-cercle, une teinte par rang (deux rangs voisins alternent), trois escaliers en relief,
+  // murs de soutènement aux deux bouts, et le public assis face à la scène
+  for (let k = 0; k < T; k++) {
+    const r = 0.38 + k * 0.07, n = Math.ceil((Math.PI * r) / 0.06), dphi = Math.PI / n, top = 0.032 * (k + 1);
+    for (let i = 0; i < n; i++) {
+      const f = Math.PI / 2 + (i + 0.5) * dphi;
+      p.box(2 * r * Math.sin(dphi / 2) * 1.06, top, 0.074, Math.sin(f) * r, 0.02, cz + Math.cos(f) * r, rowC[k % 2], f);
     }
-    // le mur d'enceinte qui ferme le haut des gradins
-    { const r = 0.86, n = 30, dphi = Math.PI / n; for (let i = 0; i < n; i++) { const f = Math.PI / 2 + (i + 0.5) * dphi; p.box(2 * r * Math.sin(dphi / 2) * 1.05, 0.29, 0.03, Math.sin(f) * r, 0.02, cz + Math.cos(f) * r, wall, f); } }
-    // la scène : bâtiment de scène à deux niveaux (colonnade en haut, trois portes), ailes à fronton, avant-scène à colonnes
-    const st = 0xe9e2d4;
-    p.box(1.26, 0.28, 0.18, 0, 0.02, 0.59, st);
-    stones(p, 0, 0.68, 1.26, 0.02, 0.3, 0, 0xe2d8c4, 0.4, 61);
-    roof(p, 0, 0.3, 0.59, { w: 1.28, d: 0.2, h: 0.05, color: C.terracotta, wall: marble, tiles: true, ov: 0.02 });
-    for (const x of [-0.24, 0, 0.24]) { p.box(0.07, 0.12, 0.012, x, 0.14, 0.494, 0x4a3a2c); p.box(0.09, 0.014, 0.016, x, 0.26, 0.494, marble); }
-    for (let i = 0; i < 8; i++) column(p, -0.42 + i * 0.12, 0.486, 0.15, 0.14, 0.011);
-    for (const [x, c] of [[-0.36, 0xb8604a], [-0.12, 0x6a8ab8], [0.12, 0x6a8ab8], [0.36, 0xb8604a]] as [number, number][]) p.box(0.06, 0.08, 0.006, x, 0.16, 0.497, c);
-    // les masques de la comédie et de la tragédie au-dessus de la porte du milieu
-    for (const [x, c] of [[-0.024, C.white], [0.024, C.gold]] as [number, number][]) { p.add(new THREE.SphereGeometry(0.022, 8, 6).scale(0.85, 1, 0.35), x, 0.282, 0.492, c); p.box(0.006, 0.005, 0.004, x - 0.007, 0.286, 0.5, 0x2a2622); p.box(0.006, 0.005, 0.004, x + 0.007, 0.286, 0.5, 0x2a2622); }
-    for (const sd of [-1, 1]) {
-      p.box(0.16, 0.28, 0.14, sd * 0.56, 0.02, 0.43, st);
-      roof(p, sd * 0.56, 0.3, 0.43, { w: 0.14, d: 0.16, h: 0.06, color: C.terracotta, wall: marble, tiles: true, ry: Math.PI / 2, ov: 0.02 });
-      // les passages couverts entre les gradins et la scène
-      for (const x of [0.66, 0.8]) p.box(0.035, 0.22, 0.04, sd * x, 0.02, 0.3, marble);
-      p.box(0.2, 0.035, 0.06, sd * 0.73, 0.24, 0.3, marble);
-    }
-    p.box(0.96, 0.12, 0.12, 0, 0.02, 0.44, marble);
-    p.box(0.94, 0.09, 0.006, 0, 0.025, 0.378, 0x8a7a64);
-    for (let i = 0; i < 9; i++) column(p, -0.44 + i * 0.11, 0.372, 0.12, 0.02, 0.012);
-    actor(p, -0.14, 0.14, 0.44, Math.PI, 0x8a4a8a, 0xf2ead8);
-    actor(p, 0.16, 0.14, 0.45, Math.PI, 0xd8a03a, 0xe8c66a);
-    // le chœur, en blanc, danse dans l'orchestre autour de l'autel
-    for (let i = 0; i < 5; i++) { const t = Math.PI * (0.1 + i * 0.2); actor(p, Math.cos(t) * 0.18, 0.036, cz + Math.sin(t) * 0.12, t, 0xf2ead8, 0xf2ead8); }
-    p.box(0.12, 0.16, 0.012, 0, 0.02, 0.686, C.door);
-    for (const [x, z] of [[-0.86, -0.84], [0.86, -0.84], [-0.86, 0.84], [0.86, 0.84]]) cypress(p, x, z, 0.3);
-  } else if (age === 2) {
-    sink(0.02);
-    // tréteaux : l'estrade de planches sur ses chevalets, le rideau rayé tendu entre deux mâts, l'enseigne de la troupe
-    p.box(1.0, 0.14, 0.42, 0, 0.02, -0.45, C.wood);
-    for (let k = 0; k < 9; k++) p.box(0.004, 0.003, 0.42, -0.45 + k * 0.112, 0.16, -0.45, C.darkwood);
-    for (const x of [-0.42, -0.14, 0.14, 0.42]) for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.016, 0.17, 0.016), x, 0.09, -0.25, C.darkwood, 0, false, s * 0.45);
-    for (const s of [-1, 1]) p.box(0.03, 0.62, 0.03, s * 0.5, 0.02, -0.64, C.darkwood);
-    p.box(1.04, 0.03, 0.03, 0, 0.62, -0.64, C.darkwood);
-    for (let k = 0; k < 8; k++) p.box(0.122, 0.44, 0.012, -0.427 + k * 0.122, 0.17, -0.63, k % 2 ? 0xe8c66a : 0xb8443a);
-    for (const s of [-1, 1]) p.box(0.12, 0.42, 0.02, s * 0.44, 0.17, -0.27, 0xb8443a);
-    p.box(1.0, 0.04, 0.03, 0, 0.58, -0.27, 0xb8443a);
-    p.box(0.46, 0.1, 0.02, 0, 0.66, -0.64, 0x3a5a9a); p.box(0.5, 0.012, 0.024, 0, 0.66, -0.64, C.gold); p.box(0.5, 0.012, 0.024, 0, 0.75, -0.64, C.gold);
-    actor(p, -0.15, 0.16, -0.42, 0, 0x6a8ad8);
-    actor(p, 0.18, 0.16, -0.46, 0, 0xd8a03a, 0xe8b894);
-    p.cone(0.02, 0.04, 4, 0.18, 0.302, -0.46, 0xd84a3e);
-    // mâts à fanions, torches de part et d'autre de l'estrade
-    for (const s of [-1, 1]) {
-      p.cyl(0.008, 0.01, 0.78, 5, s * 0.66, 0.02, -0.3, C.darkwood);
-      sway([s * 0.66, 0, -0.3], [0, 1, 0], 0.45, 1.3).box(0.012, 0.08, 0.1, 0, 0.68, 0.05, TEAM_FLAG);
-      p.cyl(0.008, 0.01, 0.3, 5, s * 0.55, 0.02, -0.18, C.darkwood);
-      p.cone(0.02, 0.05, 5, s * 0.55, 0.32, -0.18, C.flame, true);
-    }
-    // bancs face à l'estrade, et leur public
-    for (let row = 0; row < 4; row++)
-      for (const x of [-0.34, 0.34]) {
-        const z = 0.02 + row * 0.2;
-        p.box(0.5, 0.02, 0.06, x, 0.07, z, C.wood);
-        for (const d of [-0.2, 0.2]) p.box(0.02, 0.05, 0.05, x + d, 0.02, z, C.darkwood);
-        for (let i = 0; i < 3; i++) if (hash2(row, i + (x > 0 ? 5 : 0), 53) < 0.65) seated(p, x - 0.16 + i * 0.16, 0.09, z, Math.PI, crowd[(row * 3 + i) % crowd.length]);
-      }
-    // la roulotte de la troupe, sa bâche rayée
-    p.box(0.22, 0.12, 0.36, 0.72, 0.06, 0.52, C.wood);
-    for (let k = 0; k < 4; k++) p.add(new THREE.CylinderGeometry(0.11, 0.11, 0.09, 10, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), 0.72, 0.18, 0.39 + k * 0.088, k % 2 ? 0xe8d6b0 : 0xc8643a);
-    for (const z of [0.4, 0.64]) for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 8).rotateZ(Math.PI / 2), 0.72 + s * 0.12, 0.05, z, C.darkwood);
-    tree(p, -0.82, 0.82, 1.1); tree(p, -0.84, -0.3, 1.0);
-    // les pavés de la place
-    for (let i = 0; i < 32; i++) p.box(0.14, 0.004, 0.1, -0.72 + (i % 8) * 0.19 + (Math.floor(i / 8) % 2) * 0.09, 0.02, -0.08 + Math.floor(i / 8) * 0.24, dark(0xcdbf9f, 0.86 + hash2(i, 4, 96) * 0.12));
-    // décors peints sur l'estrade : un arbre, une tour de château, le trône du roi ; chandelles de la rampe
-    p.cyl(0.006, 0.006, 0.2, 4, -0.38, 0.16, -0.58, C.darkwood); p.add(new THREE.CylinderGeometry(0.08, 0.08, 0.01, 10).rotateX(Math.PI / 2), -0.38, 0.38, -0.575, 0x5a9a4a);
-    p.box(0.12, 0.3, 0.012, 0.38, 0.16, -0.58, 0xa8a49c); for (let k = 0; k < 3; k++) p.box(0.03, 0.03, 0.012, 0.34 + k * 0.04, 0.46, -0.58, 0xa8a49c); p.box(0.04, 0.06, 0.004, 0.38, 0.26, -0.573, 0x2a2622);
-    p.box(0.08, 0.05, 0.06, 0.02, 0.16, -0.58, C.gold); p.box(0.08, 0.12, 0.012, 0.02, 0.16, -0.61, C.gold); p.box(0.05, 0.02, 0.05, 0.02, 0.21, -0.58, 0xb8443a);
-    for (let k = 0; k < 7; k++) { const x = -0.42 + k * 0.14; p.cyl(0.006, 0.006, 0.025, 5, x, 0.16, -0.25, C.white); p.cone(0.007, 0.018, 4, x, 0.185, -0.25, C.flame, true); }
-    // le bouffon jongle
-    for (let k = 0; k < 3; k++) p.sphere(0.012, 0.18 + (k - 1) * 0.035, 0.34 + (k % 2) * 0.04, -0.46, [0xd84a3e, 0x3a6ab8, 0xf2d24a][k]);
-    // guirlande de lanternes entre les mâts
-    for (let k = 0; k <= 8; k++) { const x = -0.6 + k * 0.15, y = 0.62 - Math.sin((k / 8) * Math.PI) * 0.08; p.box(0.025, 0.035, 0.025, x, y, -0.3, 0xffd68a, 0, true); }
-    // les musiciens au pied de l'estrade : luth et tambourin
-    figure(p, -0.62, -0.06, 0x6a8a4a, 0.3); p.sphere(0.03, -0.6, 0.11, -0.02, 0xa8784a, 0, 0.5); p.box(0.008, 0.008, 0.07, -0.6, 0.12, 0.03, C.darkwood);
-    figure(p, 0.62, -0.06, 0x8a3a5a, -0.3); p.add(new THREE.CylinderGeometry(0.03, 0.03, 0.025, 10).rotateX(Math.PI / 2), 0.6, 0.12, -0.01, 0xe8d6b0);
-    // le marchand de cervoise : tonneaux, comptoir, chopes
-    for (const z of [0.42, 0.52]) { p.add(new THREE.CylinderGeometry(0.04, 0.04, 0.09, 8).rotateZ(Math.PI / 2), -0.76, 0.06, z, C.wood); for (const d of [-0.03, 0.03]) p.add(new THREE.CylinderGeometry(0.042, 0.042, 0.008, 8).rotateZ(Math.PI / 2), -0.76 + d, 0.06, z, C.darkwood); }
-    p.box(0.1, 0.07, 0.24, -0.64, 0.02, 0.47, C.wood); for (let k = 0; k < 3; k++) p.cyl(0.01, 0.01, 0.02, 6, -0.64, 0.09, 0.4 + k * 0.06, 0x8a5a3a);
-    figure(p, -0.7, 0.62, 0x7a5a48, Math.PI / 2);
-    // bottes de paille où l'on s'assoit, et ceux qui regardent debout derrière les bancs
-    for (const [x, z] of [[0.5, 0.86], [0.66, 0.84]]) { p.box(0.14, 0.06, 0.08, x, 0.02, z, 0xe0c060); p.box(0.14, 0.004, 0.08, x, 0.08, z, 0xc8a848); }
-    for (const [x, c] of [[-0.42, 0x8a5a3a], [-0.22, 0x3a5a9a], [0.0, 0xb8443a], [0.22, 0x6a8a4a], [0.38, 0xd8a03a]] as [number, number][]) figure(p, x, 0.84, c, Math.PI);
-  } else if (age === 3) {
-    sink(0.02);
-    const st = 0xe8dcc4, copper = 0x6fb39a, cream = 0xf4ead6;
-    // la cage de scène au fond, son toit de cuivre et l'Apollon doré au faîte
-    p.box(1.1, 0.85, 0.36, 0, 0.02, -0.66, st);
-    roof(p, 0, 0.87, -0.66, { w: 1.12, d: 0.36, h: 0.16, color: copper, wall: st, ov: 0.03 });
-    dressBack(p, 3, 0, -0.66, 1.1, 0.36, 0.02, 0.87, 71, 0, 0);
-    p.cyl(0.012, 0.02, 0.08, 5, 0, 1.02, -0.66, C.gold); p.sphere(0.024, 0, 1.12, -0.66, C.gold);
-    // la salle, ronde sous sa coupole de cuivre et sa couronne d'or
-    p.cyl(0.42, 0.42, 0.62, 18, 0, 0.02, -0.3, st);
-    p.add(new THREE.SphereGeometry(0.44, 18, 7, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1), 0, 0.64, -0.3, copper);
-    p.cone(0.05, 0.08, 8, 0, 0.86, -0.3, C.gold);
-    // la façade : arcades éclairées, loggia à colonnes jumelées, attique et ses groupes dorés
-    p.box(1.5, 0.5, 0.5, 0, 0.02, 0.2, st);
+    for (const j of [1, 2, 3]) { const f = Math.PI / 2 + (j * Math.PI) / 4; p.box(0.05, 0.006, 0.074, Math.sin(f) * r, 0.02 + top, cz + Math.cos(f) * r, stair, f); }
+    for (const sd of [-1, 1]) p.box(0.07, top + 0.01, 0.035, sd * r, 0.02, cz + 0.004, wall);
     for (let i = 0; i < 7; i++) {
-      const x = -0.6 + i * 0.2;
-      p.box(0.11, 0.13, 0.012, x, 0.06, 0.452, 0xffe2a0, 0, true);
-      archTop(p, x, 0.19, 0.452, 0.055, 0xffe2a0, true);
-      p.box(0.06, 0.1, 0.012, x, 0.32, 0.452, 0xffe2a0, 0, true);
-      if (i < 6) for (const d of [-0.02, 0.02]) column(p, x + 0.1 + d, 0.47, 0.2, 0.275, 0.012, 5);
+      if (k === 0 || hash2(k, i, 51) < 0.4) continue;
+      const f = Math.PI / 2 + Math.PI * (0.06 + 0.88 * ((i + 0.5 * hash2(i, k, 52)) / 7));
+      if ([1, 2, 3].some((j) => Math.abs(f - Math.PI / 2 - (j * Math.PI) / 4) < 0.08)) continue;
+      seated(p, Math.sin(f) * r, 0.02 + top, cz + Math.cos(f) * r, f + Math.PI, crowd[(i * 3 + k) % crowd.length]);
     }
-    for (const y of [0.25, 0.48]) p.box(1.54, 0.025, 0.54, 0, y, 0.2, cream);
-    p.box(1.5, 0.1, 0.48, 0, 0.505, 0.2, st);
-    p.box(1.5, 0.03, 0.48, 0, 0.6, 0.2, copper);
-    for (const s of [-1, 1]) { p.box(0.08, 0.05, 0.08, s * 0.7, 0.63, 0.4, cream); p.cyl(0.018, 0.028, 0.09, 6, s * 0.7, 0.68, 0.4, C.gold); p.sphere(0.022, s * 0.7, 0.79, 0.4, C.gold); }
-    p.cone(0.06, 0.12, 6, 0, 0.63, 0.4, C.gold);
-    // les marches, les réverbères, une colonne Morris et ses affiches
-    for (let k = 0; k < 3; k++) p.box(1.3 + k * 0.04, 0.04 - k * 0.013, 0.05, 0, 0.02, 0.475 + k * 0.05, cream);
-    for (const s of [-1, 1]) lampPost(p, s * 0.62, 0.74);
-    p.cyl(0.05, 0.05, 0.22, 10, -0.82, 0.02, 0.8, 0x3f6a4a);
-    p.cyl(0.052, 0.052, 0.12, 10, -0.82, 0.07, 0.8, 0xf2e2b8);
-    p.sphere(0.052, -0.82, 0.25, 0.8, 0x3f6a4a, 0, 0.6);
-    tree(p, 0.82, 0.8, 1.1);
-    // Pégases dorés aux angles de la cage de scène
-    for (const s of [-1, 1]) {
-      p.box(0.06, 0.035, 0.1, s * 0.5, 0.88, -0.6, C.gold); p.add(new THREE.BoxGeometry(0.022, 0.07, 0.03), s * 0.5, 0.92, -0.55, C.gold, 0, false, 0, -0.5);
-      for (const w of [-1, 1]) p.add(new THREE.BoxGeometry(0.1, 0.008, 0.05), s * 0.5 + w * 0.05, 0.94, -0.61, C.gold, 0, false, w * 0.6);
-    }
-    // médaillons dorés et bustes entre les arcades, œils-de-bœuf du tambour de la coupole
-    for (let i = 0; i < 6; i++) { const x = -0.5 + i * 0.2; p.add(new THREE.CircleGeometry(0.03, 10), x, 0.43, 0.453, C.gold); p.sphere(0.016, x, 0.43, 0.46, 0xe8dcc0); }
-    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; p.add(new THREE.CircleGeometry(0.025, 8).rotateY(a), Math.sin(a) * 0.423, 0.52, -0.3 + Math.cos(a) * 0.423, 0xffe2a0, 0, true); }
-    // pavillons latéraux et leurs petites coupoles
-    for (const s of [-1, 1]) {
-      p.box(0.22, 0.46, 0.38, s * 0.87, 0.02, 0.06, st);
-      for (const z of [-0.04, 0.12]) { p.box(0.012, 0.12, 0.06, s * 0.981, 0.08, z, 0xffe2a0, 0, true); archTop(p, s * 0.981, 0.2, z, 0.03, cream); }
-      p.box(0.24, 0.025, 0.4, s * 0.87, 0.48, 0.06, cream);
-      p.add(new THREE.SphereGeometry(0.1, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2), s * 0.87, 0.5, 0.06, copper); p.sphere(0.018, s * 0.87, 0.62, 0.06, C.gold);
-    }
-    // bannières rouges des représentations, statues de bronze au pied des marches
-    for (const s of [-1, 1]) {
-      const f = sway([s * 0.42, 0.47, 0.458], [1, 0, 0], 0.08, 0.5); f.box(0.07, 0.2, 0.006, 0, -0.1, 0, 0xb8322c); f.box(0.07, 0.02, 0.008, 0, -0.19, 0, C.gold); f.box(0.04, 0.04, 0.008, 0, -0.07, 0, C.gold);
-      p.box(0.07, 0.08, 0.07, s * 0.7, 0.02, 0.56, cream); figure(p, s * 0.7, 0.56, 0x5a7a6a, s > 0 ? -2.6 : 2.6);
-    }
-    // balustrade dorée sur l'attique, marquise de verre et de fonte au-dessus des trois portes du milieu, affiches des
-    // pavillons, lanterne du pavillon, et le contrôleur en livrée à la porte
-    p.add(slab(1.44, 0.012, 0.02, F_PZ | F_PY), 0, 0.705, 0.43, C.gold);
-    for (let i = 0; i < 17; i++) p.add(slab(0.012, 0.07, 0.012, F_PZ | F_PX | F_NX), -0.68 + i * 0.085, 0.665, 0.432, cream);
-    p.add(new THREE.BoxGeometry(0.66, 0.012, 0.16), 0, 0.235, 0.53, 0x9fc4dc, 0, false, 0, 0.12);
-    p.add(slab(0.67, 0.02, 0.006, F_PZ | F_PY), 0, 0.225, 0.612, 0x2a2a2e);
-    for (const x of [-0.32, 0, 0.32]) p.add(new THREE.BoxGeometry(0.008, 0.008, 0.17), x, 0.245, 0.53, 0x2a2a2e, 0, false, 0, 0.12);
-    for (const s of [-1, 1]) {
-      p.add(slab(0.12, 0.17, 0.004, F_PZ), s * 0.87, 0.22, 0.252, s > 0 ? 0xf2d27a : 0xe8b8a0);
-      p.add(slab(0.09, 0.04, 0.005, F_PZ), s * 0.87, 0.26, 0.254, 0xb8322c);
-      p.box(0.012, 0.012, 0.04, s * 0.87, 0.4, 0.26, 0x2a2a2e); p.box(0.03, 0.04, 0.03, s * 0.87, 0.355, 0.28, 0xffe2a0, 0, true);
-    }
-    figure(p, 0.1, 0.5, 0x8a2a2a, 0.1, false, 0x2a2420); p.cyl(0.02, 0.02, 0.012, 6, 0.1, 0.184, 0.5, 0x8a2a2a);
-    // le fiacre à la porte, et les spectateurs en tenue de soirée
-    p.box(0.1, 0.08, 0.16, -0.42, 0.06, 0.86, 0x2c4a3e); p.box(0.11, 0.015, 0.17, -0.42, 0.14, 0.86, 0x1e1e22);
-    for (const [dx, dz, r] of [[-0.06, -0.05, 0.035], [0.06, -0.05, 0.035], [-0.06, 0.06, 0.028], [0.06, 0.06, 0.028]]) p.add(new THREE.TorusGeometry(r, 0.006, 3, 10).rotateY(Math.PI / 2), -0.42 + dx, r + 0.02, 0.86 + dz, 0x2a2a2e);
-    p.box(0.05, 0.06, 0.14, -0.42, 0.06, 1.0, 0x3e3434); p.box(0.03, 0.05, 0.04, -0.42, 0.11, 1.07, 0x3e3434);
-    for (const [x, z, c, r] of [[-0.2, 0.68, 0x1e1e22, Math.PI], [-0.12, 0.72, 0xb8322c, 2.9], [0.18, 0.7, 0x1e1e22, 3.2], [0.26, 0.74, 0x6a3a8a, 3.0], [0.02, 0.84, 0x2a2a2e, 0.2]] as number[][]) figure(p, x, z, c, r);
-  } else {
-    sink(0.02);
-    // la salle sous sa coque d'aluminium, posée en biais sur un socle blanc
-    p.box(1.3, 0.42, 0.9, 0, 0.02, -0.3, C.white);
-    p.add(new THREE.CylinderGeometry(0.5, 0.5, 1.4, 18, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, 0.55, 1), 0, 0.44, -0.3, 0xc8ccd2);
-    for (let k = 0; k < 7; k++) p.add(new THREE.TorusGeometry(0.5, 0.006, 3, 12, Math.PI).rotateY(Math.PI / 2).scale(1, 0.55, 1), -0.6 + k * 0.2, 0.44, -0.3, 0xa8aeb6);
-    // foyer vitré, auvent, enseigne lumineuse
-    p.box(1.4, 0.3, 0.3, 0, 0.02, 0.32, C.glass, 0, true);
-    for (let k = 0; k <= 10; k++) p.box(0.01, 0.3, 0.012, -0.7 + k * 0.14, 0.02, 0.475, C.metal);
-    dressBack(p, 4, 0, -0.3, 1.3, 0.9, 0.02, 0.44, 79, 2, 0);
-    p.box(1.5, 0.025, 0.46, 0, 0.32, 0.36, C.white);
-    p.box(0.62, 0.08, 0.02, 0, 0.35, 0.6, 0x2a2a2e);
-    for (let k = 0; k < 7; k++) p.box(0.05, 0.04, 0.006, -0.2 + k * 0.066, 0.37, 0.612, 0xcfe8ff, 0, true);
-    for (const [x, c] of [[-0.55, 0xd84a3e], [0.55, 0xf2c23a]] as [number, number][]) p.box(0.14, 0.26, 0.008, x, 0.04, 0.481, c);
-    // parvis : arbres, bancs, passants qui entrent
-    for (const s of [-1, 1]) { tree(p, s * 0.78, 0.78, 1.2); p.box(0.22, 0.03, 0.07, s * 0.5, 0.05, 0.8, C.wood); }
-    for (const [x, z, c] of [[-0.2, 0.7, 0xd8786c], [0.05, 0.62, 0x3a6ab8], [0.25, 0.76, 0xf2c23a]] as [number, number, number][]) figure(p, x, z, c, Math.PI);
-    // la cage de scène qui dépasse de la coque, son bardage sombre et sa ventilation
-    p.box(0.6, 0.86, 0.3, 0, 0.02, -0.72, 0x5d6878);
-    for (let k = 0; k < 9; k++) p.box(0.008, 0.86, 0.304, -0.26 + k * 0.065, 0.02, -0.72, 0x4a5462);
-    p.box(0.62, 0.02, 0.32, 0, 0.88, -0.72, 0x3c4450); hvac(p, 0.12, 0.9, -0.74, 0.14);
-    // spots sous l'auvent, mâts aux drapeaux qui flottent sur le côté, colonne d'affiches
-    for (let k = 0; k < 8; k++) p.box(0.03, 0.006, 0.03, -0.63 + k * 0.18, 0.314, 0.54, 0xfff1c9, 0, true);
-    [0xd84a3e, 0xf2c23a, 0x3a6ab8].forEach((c, k) => {
-      const z = -0.3 + k * 0.2;
-      p.cyl(0.006, 0.008, 0.72, 5, -0.86, 0.02, z, C.metal);
-      sway([-0.86, 0, z], [0, 1, 0], 0.4, 1.1).box(0.004, 0.1, 0.14, 0, 0.6, 0.07, c);
-    });
-    p.cyl(0.05, 0.05, 0.24, 10, -0.86, 0.02, 0.48, 0x2e5a3e); p.cyl(0.052, 0.052, 0.13, 10, -0.86, 0.07, 0.48, 0xf2e2b8);
-    for (const [a, c] of [[0.4, 0xd84a3e], [1.4, 0x3a6ab8], [-0.6, 0xf2c23a]]) p.box(0.04, 0.09, 0.004, -0.86 + Math.sin(a) * 0.053, 0.09, 0.48 + Math.cos(a) * 0.053, c, a);
-    p.sphere(0.052, -0.86, 0.26, 0.48, 0x2e5a3e, 0, 0.6);
-    // dans le foyer : les lustres allumés, le grand escalier, le bar, le public de l'entracte
-    for (const x of [-0.4, 0, 0.4]) { p.cyl(0.002, 0.002, 0.06, 3, x, 0.26, 0.32, 0x8a8f96); p.add(new THREE.OctahedronGeometry(0.035, 0), x, 0.24, 0.32, 0xfff1c9, 0, true); }
-    for (let k = 0; k < 6; k++) p.box(0.3 - k * 0.02, 0.025, 0.04, 0.42, 0.02 + k * 0.025, 0.24 + k * 0.03, k % 2 ? 0xb8322c : 0xa82a24);
-    p.box(0.3, 0.07, 0.06, -0.42, 0.02, 0.22, 0x3a2a22); p.box(0.32, 0.01, 0.07, -0.42, 0.09, 0.22, 0xd8c8a0);
-    for (const [x, z, c, r] of [[-0.5, 0.3, 0x2a2a2e, 0.3], [-0.36, 0.33, 0x8a2a4a, -0.4], [0.0, 0.38, 0xd8b04a, -2.4]] as number[][]) figure(p, x, z, c, r, false, 0x2a2420, 'idle', 0.02);
-    // le tapis rouge jusqu'à la rue, ses potelets dorés et leurs cordons, les photographes et leurs flashs
-    p.box(0.22, 0.004, 0.42, 0, 0.022, 0.68, 0xb8322c);
-    for (const s of [-1, 1]) {
-      for (let k = 0; k < 4; k++) { p.cyl(0.006, 0.01, 0.07, 4, s * 0.14, 0.02, 0.52 + k * 0.11, C.gold); p.box(0.016, 0.012, 0.016, s * 0.14, 0.09, 0.52 + k * 0.11, C.gold); }
-      for (let k = 0; k < 3; k++) p.add(new THREE.CylinderGeometry(0.003, 0.003, 0.11, 3).rotateX(Math.PI / 2), s * 0.14, 0.075, 0.575 + k * 0.11, 0x8a1a1a);
-      figure(p, s * 0.24, 0.64, 0x2a2a2e, s > 0 ? -Math.PI / 2 : Math.PI / 2, false, 0x4a3426, 'idle', 0.02);
-      p.box(0.025, 0.02, 0.02, s * 0.215, 0.15, 0.64, 0x1e1e22); p.box(0.012, 0.012, 0.004, s * 0.2, 0.17, 0.64, 0xffffff, 0, true);
-    }
-    // la terrasse sur le toit du foyer : bacs plantés, guirlande de lampions, gens qui prennent l'air
-    for (const x of [-0.6, -0.2, 0.2, 0.6]) { p.box(0.1, 0.04, 0.06, x, 0.345, 0.52, 0x9a968e); p.sphere(0.04, x, 0.4, 0.52, 0x6fa85a, 0, 0.8); }
-    for (let k = 0; k < 10; k++) p.box(0.012, 0.012, 0.012, -0.63 + k * 0.14, 0.42 - Math.abs(Math.sin(k * 1.57)) * 0.02, 0.55, BULBS[k % BULBS.length], 0, true);
-    figure(p, -0.4, 0.45, 0x6a3a8a, 0.4, false, 0xc8a070, 'idle', 0.345);
-    // les projecteurs au pied de la coque, qui l'éclairent la nuit
-    for (const s of [-1, 1]) for (const z of [-0.55, -0.1]) { p.box(0.025, 0.02, 0.03, s * 0.74, 0.02, z, 0x3c3c40); p.box(0.004, 0.006, 0.024, s * 0.727, 0.034, z, 0xfff1c9, 0, true); }
-    // sculpture de l'anneau rouge sur son socle, le taxi qui dépose, les spectateurs qui arrivent
-    p.box(0.1, 0.05, 0.1, -0.6, 0.02, 0.6, 0xd8d6d0); p.add(new THREE.TorusGeometry(0.07, 0.018, 6, 16), -0.6, 0.15, 0.6, 0xd84a3e, 0.6);
-    car(p, 0.0, 0.88, Math.PI / 2, 0x2a2a2e, 0.02); p.box(0.04, 0.02, 0.06, 0.0, 0.145, 0.88, 0xfff4b0, 0, true);
-    for (const [x, z, c, r] of [[-0.42, 0.66, 0x6a3a8a, 2.8], [-0.34, 0.72, 0x1e1e22, 3.3], [0.42, 0.64, 0xb8322c, -2.8], [0.2, 0.9, 0xf2ead8, 2.2]] as number[][]) figure(p, x, z, c, r);
   }
+  // le mur d'enceinte qui ferme le haut des gradins
+  { const r = 0.86, n = 30, dphi = Math.PI / n; for (let i = 0; i < n; i++) { const f = Math.PI / 2 + (i + 0.5) * dphi; p.box(2 * r * Math.sin(dphi / 2) * 1.05, 0.29, 0.03, Math.sin(f) * r, 0.02, cz + Math.cos(f) * r, wall, f); } }
+  // la scène : bâtiment de scène à deux niveaux (colonnade en haut, trois portes), ailes à fronton, avant-scène à colonnes
+  const st = 0xe9e2d4;
+  p.box(1.26, 0.28, 0.18, 0, 0.02, 0.59, st);
+  stones(p, 0, 0.68, 1.26, 0.02, 0.3, 0, 0xe2d8c4, 0.4, 61);
+  roof(p, 0, 0.3, 0.59, { w: 1.28, d: 0.2, h: 0.05, color: C.terracotta, wall: marble, tiles: true, ov: 0.02 });
+  for (const x of [-0.24, 0, 0.24]) { p.box(0.07, 0.12, 0.012, x, 0.14, 0.494, 0x4a3a2c); p.box(0.09, 0.014, 0.016, x, 0.26, 0.494, marble); }
+  for (let i = 0; i < 8; i++) column(p, -0.42 + i * 0.12, 0.486, 0.15, 0.14, 0.011);
+  for (const [x, c] of [[-0.36, 0xb8604a], [-0.12, 0x6a8ab8], [0.12, 0x6a8ab8], [0.36, 0xb8604a]] as [number, number][]) p.box(0.06, 0.08, 0.006, x, 0.16, 0.497, c);
+  // les masques de la comédie et de la tragédie au-dessus de la porte du milieu
+  for (const [x, c] of [[-0.024, C.white], [0.024, C.gold]] as [number, number][]) { p.add(new THREE.SphereGeometry(0.022, 8, 6).scale(0.85, 1, 0.35), x, 0.282, 0.492, c); p.box(0.006, 0.005, 0.004, x - 0.007, 0.286, 0.5, 0x2a2622); p.box(0.006, 0.005, 0.004, x + 0.007, 0.286, 0.5, 0x2a2622); }
+  for (const sd of [-1, 1]) {
+    p.box(0.16, 0.28, 0.14, sd * 0.56, 0.02, 0.43, st);
+    roof(p, sd * 0.56, 0.3, 0.43, { w: 0.14, d: 0.16, h: 0.06, color: C.terracotta, wall: marble, tiles: true, ry: Math.PI / 2, ov: 0.02 });
+    // les passages couverts entre les gradins et la scène
+    for (const x of [0.66, 0.8]) p.box(0.035, 0.22, 0.04, sd * x, 0.02, 0.3, marble);
+    p.box(0.2, 0.035, 0.06, sd * 0.73, 0.24, 0.3, marble);
+  }
+  p.box(0.96, 0.12, 0.12, 0, 0.02, 0.44, marble);
+  p.box(0.94, 0.09, 0.006, 0, 0.025, 0.378, 0x8a7a64);
+  for (let i = 0; i < 9; i++) column(p, -0.44 + i * 0.11, 0.372, 0.12, 0.02, 0.012);
+  actor(p, -0.14, 0.14, 0.44, Math.PI, 0x8a4a8a, 0xf2ead8);
+  actor(p, 0.16, 0.14, 0.45, Math.PI, 0xd8a03a, 0xe8c66a);
+  // le chœur, en blanc, danse dans l'orchestre autour de l'autel
+  for (let i = 0; i < 5; i++) { const t = Math.PI * (0.1 + i * 0.2); actor(p, Math.cos(t) * 0.18, 0.036, cz + Math.sin(t) * 0.12, t, 0xf2ead8, 0xf2ead8); }
+  p.box(0.12, 0.16, 0.012, 0, 0.02, 0.686, C.door);
+  for (const [x, z] of [[-0.86, -0.84], [0.86, -0.84], [-0.86, 0.84], [0.86, 0.84]]) cypress(p, x, z, 0.3);
 }
 
 /**
@@ -9589,57 +9298,6 @@ function futureManor(p: Parts, v: number) {
   figure(p, 0.35, 0.3, F.white, 2.8, false, 0x2a2420); figure(p, -0.25, 0.62, accent, 0.6, false, 0xc8a070);
 }
 
-/**
- * Salle des hologrammes (2 × 2, entrée vers +z) : grande coque de verre sombre en biseau, façade-écran aux cadres de néon,
- * danseuse holographique géante qui tourne au-dessus de la marquise, marquise à ampoules et sa pluie de lumière, enseignes
- * verticales, file d'attente, food-truck volant
- */
-function futureTheater(p: Parts, v: number) {
-  const accent = CYBER[v % 4], other = CYBER[(v + 1) % 4];
-  cyberGround(p, 0, 0, 1.92, 1.92, accent, 141 + v);
-  // la coque en biseau : un grand volume, et son toit qui monte vers l'arrière
-  // (la coque monte de 0,6 à 1, la cage de scène se dresse derrière : près de deux fois la salle de cinéma moderne)
-  const CH = 1.0;
-  p.box(1.5, CH, 1.1, 0, 0.012, -0.3, NC.glass);
-  p.add(new THREE.BoxGeometry(1.54, 0.05, 1.2), 0, CH + 0.08, -0.3, NC.dark, 0, false, 0, 0.12);
-  for (const s of [-1, 1]) p.box(0.012, CH, 0.012, s * 0.75, 0.012, 0.25, accent, 0, 'neon');
-  for (let y = 0.7; y < CH - 0.05; y += 0.12) for (const s of [-1, 1]) p.box(0.004, 0.03, 0.7, s * 0.754, y, -0.4, s > 0 ? accent : other, 0, 'neon');
-  // l'écran géant au-dessus des trois panneaux, la cage de scène et son écran
-  p.box(1.3, 0.3, 0.012, 0, 0.64, 0.252, NC.dark); p.box(1.26, 0.26, 0.014, 0, 0.66, 0.254, accent, 0, 'neon');
-  for (let k = 0; k < 2; k++) p.box(0.9 - k * 0.3, 0.02, 0.016, -0.1 + k * 0.2, 0.72 + k * 0.1, 0.255, 0xffffff, 0, 'neon');
-  p.box(0.9, 0.72, 0.42, 0, CH + 0.06, -0.63, NC.glass2);
-  p.box(0.94, 0.03, 0.46, 0, CH + 0.78, -0.63, NC.dark);
-  p.box(0.6, 0.36, 0.012, 0, CH + 0.26, -0.414, other, 0, 'neon');
-  for (const s of [-1, 1]) p.box(0.01, 0.72, 0.01, s * 0.45, CH + 0.06, -0.42, accent, 0, 'neon');
-  cyberLights(p, 0, -0.42, 0, 0.44, CH + 0.12, CH + 0.72, 0.12, 150 + v);
-  // la façade-écran : trois panneaux de néon dans leurs cadres
-  for (const [x, w, c] of [[-0.48, 0.4, other], [0, 0.5, accent], [0.48, 0.4, other]] as number[][]) {
-    p.box(w, 0.3, 0.012, x, 0.3, 0.252, NC.dark);
-    p.box(w - 0.03, 0.27, 0.014, x, 0.315, 0.254, c, 0, 'neon');
-    for (let k = 0; k < 3; k++) p.box((w - 0.08) * (0.5 + hash2(k, x * 10, 143) * 0.5), 0.014, 0.016, x, 0.35 + k * 0.07, 0.255, 0xffffff, 0, 'neon');
-  }
-  // la marquise à ampoules et sa pluie de lumière
-  p.box(1.2, 0.04, 0.3, 0, 0.24, 0.4, NC.light);
-  for (let x = -0.56; x <= 0.56; x += 0.08) p.box(0.016, 0.016, 0.016, x, 0.23, 0.55, BULBS[Math.round(x * 12 + 7) % BULBS.length], 0, true);
-  lightRain(p, 0, 0.23, 0.55, 1.1, 0, accent, v);
-  for (const x of [-0.56, 0.56]) p.cyl(0.012, 0.012, 0.23, 5, x, 0.012, 0.52, NC.steel);
-  p.box(0.5, 0.18, 0.01, 0, 0.012, 0.254, 0x9ad8ff, 0, true);
-  // la danseuse holographique qui tourne, sur son anneau de projection
-  p.cyl(0.24, 0.27, 0.04, 12, 0, CH + 0.13, -0.02, NC.steel); neonRing(p, 0.24, CH + 0.175, 0, -0.02, accent, 0.005);
-  const q = turning([0, CH + 0.18, -0.02], [0, 1, 0], 0.14), K = 1.8;
-  q.box(0.06 * K, 0.18 * K, 0.04 * K, 0, 0.12 * K, 0, accent, 0, 'neon'); q.sphere(0.035 * K, 0, 0.34 * K, 0, 0xffffff);
-  q.add(new THREE.ConeGeometry(0.09 * K, 0.14 * K, 8).translate(0, 0.07 * K, 0), 0, 0.05 * K, 0, other, 0, 'neon');
-  for (const s of [-1, 1]) { q.add(new THREE.BoxGeometry(0.02 * K, 0.16 * K, 0.02 * K).translate(0, 0.08 * K, 0), s * 0.04 * K, 0.26 * K, 0, accent, 0, 'neon', -s * 2.4); q.box(0.02 * K, 0.12 * K, 0.02 * K, s * 0.022 * K, 0, 0, accent, 0, 'neon'); }
-  q.add(new THREE.TorusGeometry(0.2 * K, 0.004, 4, 20).rotateX(Math.PI / 2), 0, 0.12 * K, 0, 0xffffff, 0, 'neon');
-  vSign(p, -0.76, 0.26, 0.05, 0.7, other, -Math.PI / 2, v + 19); vSign(p, 0.76, 0.26, 0.05, 0.7, accent, Math.PI / 2, v + 23);
-  // la file d'attente, le food-truck volant, les arbres
-  for (let k = 0; k < 5; k++) figure(p, -0.5 + k * 0.1, 0.72 + (k % 2) * 0.03, [NC.violet, 0x3a6ab8, F.white, 0xd8786c, NC.dark][k], Math.PI * 0.95, false, [0x2a2420, 0xff8ad8, 0x8a5a3a, 0x2a2420, 0x5af0ff][k]);
-  flyCar(p, 0.6, 0.03, 0.75, -Math.PI / 2, 0xf2c23a);
-  p.add(new THREE.BoxGeometry(0.08, 0.006, 0.06), 0.6, 0.16, 0.75, 0xff8ad8, 0, 'neon');
-  for (const x of [-0.85, 0.85]) cyberTree(p, x, 0.82, accent);
-  steamVent(p, 0.5, 0.012, -0.7 + 0.86);
-}
-
 /** Les bâtiments qui ont, à l'âge futuriste, un modèle à eux (les autres prennent celui de l'époque moderne, rehaussé) ; vrai s'il est dessiné */
 function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolean {
   switch (kind) {
@@ -9667,8 +9325,9 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'barber': barberModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'tennis': tennisModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'basket': basketModel(p, 5, MAQUETTE_KIT, o.v); return true;
-    case 'theater': futureTheater(p, o.v); return true;
-    case 'arena': sink(0.012); arena(p, 5, ARENA_KIT, !!o.bare); return true;
+    case 'alpine': alpineModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'theater': playhouseModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'arena': arena(p, 5, MAQUETTE_KIT, !!o.bare, o.v); return true;
     // façon maquette, lot 4 : services
     case 'police': onParcel(p, size, (K) => policeModel(p, 5, K, o.v)); return true;
     case 'fire': onParcel(p, size, (K) => fireModel(p, 5, K, o.v)); return true;
@@ -10640,9 +10299,9 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'maglev': maglevModel(p, MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 3 : commerces et loisirs
     case 'barber': barberModel(p, Math.max(1, age), MAQUETTE_KIT, o.v); break;
-    case 'alpine': alpine(p, Math.max(3, age)); break;
-    case 'theater': theater(p, Math.max(1, age)); break;
-    case 'arena': sink(0.012); arena(p, Math.max(1, age), ARENA_KIT, !!o.bare); break;
+    case 'alpine': alpineModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); break;
+    case 'theater': if (age >= 2) playhouseModel(p, age, MAQUETTE_KIT, o.v); else theater(p); break;
+    case 'arena': if (age >= 2) arena(p, age, MAQUETTE_KIT, !!o.bare, o.v); else { sink(0.012); arena(p, 1, ARENA_KIT, !!o.bare); } break;
     case 'tennis': tennisModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); break;
     case 'basket': basketModel(p, Math.max(4, age), MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 4 : services
