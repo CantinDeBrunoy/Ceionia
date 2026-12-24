@@ -27,7 +27,7 @@ function chute(f: Lean, P: V3[], w: number, c: number, c2: number, far = false) 
   soup(f, T[0], 0, 0, 0, c); soup(f, T[1], 0, 0, 0, dark(c, 0.9)); soup(f, J[0], 0, 0, 0, c2); soup(f, J[1], 0, 0, 0, dark(c2, 0.9));
 }
 /** Soldat à plat ventre, les bras devant, la tête vers +z local, relevé de `tilt` radians ; `cap` : son calot. 90 triangles */
-function diver(f: Lean, x: number, y: number, z: number, ry: number, tilt = 0, c = NIGHT, cap = true) {
+export function diver(f: Lean, x: number, y: number, z: number, ry: number, tilt = 0, c = NIGHT, cap = true) {
   const g = up(f.sub(x, z, ry), y), q = (u: number, h: number, w: number): V3 => [u, h * Math.cos(tilt) + w * Math.sin(tilt), w * Math.cos(tilt) - h * Math.sin(tilt)];
   for (const s of [-1, 1]) { g.tube(q(s * 0.013, 0.018, -0.03), q(s * 0.013, 0.018, 0.045), 0.0165, c, false, 5); g.tube(q(s * 0.014, 0.014, -0.03), q(s * 0.02, 0.016, -0.115), 0.0115, 0x2c3448, false, 4);  g.tube(q(s * 0.03, 0.02, 0.035), q(s * 0.026, 0.026, 0.115), 0.0105, c, false, 4); const h = q(s * 0.026, 0.026, 0.125); g.plate(0.02, 0.014, 0.022, h[0], h[1] - 0.007, h[2], SKIN); }
   const h = q(0, 0.032, 0.062); g.box(0.032, 0.03, 0.032, h[0], h[1] - 0.012, h[2], SKIN); g.box(0.035, 0.012, 0.035, h[0], h[1] + 0.018, h[2] - 0.002, 0x2a221e); if (cap) g.box(0.042, 0.013, 0.042, h[0], h[1] + 0.029, h[2], TEAM_A);

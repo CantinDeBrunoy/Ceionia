@@ -87,7 +87,7 @@ function blade(f: Lean, l: number, w: number, y: number, rise: number, drop: num
   soup(f, A, 0, 0, 0, c); soup(f, B, 0, 0, 0, dark(c, 0.8));
 }
 /** Noix volante : la bourre brune, les trois yeux d'une noix de coco (deux hublots et la bouche), les palmes du rotor. `spin` : elles tournent (de loin aussi, d'où `bare`, la noix sans palmes). 330 triangles, 50 de loin */
-function nutcopter(K: ModelKit, f: Lean, r: number, c: number, o: { spin?: boolean; leaf: number; stand?: boolean; far?: boolean; bare?: boolean }) {
+export function nutcopter(K: ModelKit, f: Lean, r: number, c: number, o: { spin?: boolean; leaf: number; stand?: boolean; far?: boolean; bare?: boolean }) {
   const n = o.far ? 5 : 9; pod(f, 0, 0, 0, 0, [[0, 0], [r * 0.62, r * 0.12], [r * 0.98, r * 0.62], [r, r * 1.05], [r * 0.78, r * 1.62], [r * 0.34, r * 1.95], [0, r * 2.02]], c, { segs: n > 5 ? 5 : 3 });
   if (o.far) { if (!o.bare) for (let k = 0; k < 4; k++) blade(f.sub(0, 0, k * 1.571 + 0.4), r * 2.3, r * 0.4, r * 2.2, r * 0.2, r * 0.2, o.leaf, false, true); f.box(r * 1.1, r * 0.5, 0.01, 0, r * 0.85, r * 0.96, P5.neon2, true); return; }
   pod(f, 0, r * 0.52, 0, 0, [[r * 0.95, 0], [r * 0.985, 0.02]], P5.neon, { segs: 5, glow: 'neon' }); for (const s of [-1, 1]) { const a = s * 0.42, g = f.sub(Math.sin(a) * r * 0.99, Math.cos(a) * r * 0.99, a); disc(g, 0, r * 1.2, 0.004, r * 0.27, 9, P5.neon2, true); g.add(new THREE.TorusGeometry(r * 0.28, 0.006, 3, 10), 0, r * 1.2, 0.002, P5.shell); } f.add(new THREE.CircleGeometry(r * 0.17, 8).rotateX(0.35), 0, r * 0.72, r * 1.0, 0x3a2a22); f.add(new THREE.TorusGeometry(r * 0.18, 0.005, 3, 9).rotateX(0.35), 0, r * 0.72, r * 1.0, P5.shell);

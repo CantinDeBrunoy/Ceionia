@@ -38,7 +38,7 @@ export function strip(f: Lean, P: V3[], W: V3[], c = BAND, c2 = BANDD) {
 /** Bandeau autour d'une tête (`y` : les pieds, `sit` : assis), et la bosse qui dépasse si `bump`. 20 à 36 triangles */
 export function headBand(g: Lean, y = 0, sit = false, bump = true) { const t = y + (sit ? 0.012 : 0.07); g.shell('tb', 0.039, 0.016, 0.039, 0, t + 0.09, 0, BAND); if (bump) { g.add(new THREE.OctahedronGeometry(0.016).scale(1, 1.2, 1), 0.006, t + 0.12, 0.002, SORE); g.box(0.022, 0.005, 0.008, 0.006, t + 0.13, 0.004, BAND, false, 0.7); } }
 /** Blessé tout emmailloté, il n'en reste que les yeux ; `ahead` : les bras tendus devant lui ; assis, son gros orteil dépasse. 150 triangles */
-function mummy(f: Lean, x: number, z: number, ry: number, o: { y?: number; sit?: boolean; ahead?: boolean; step?: number } = {}): Lean {
+export function mummy(f: Lean, x: number, z: number, ry: number, o: { y?: number; sit?: boolean; ahead?: boolean; step?: number } = {}): Lean {
   const g = f.sub(x, z, ry), y = o.y ?? 0, t = y + (o.sit ? 0.012 : 0.07);
   for (const s of [-1, 1]) if (o.sit) g.tube([s * 0.017, t + 0.004, 0.01], [s * 0.019, t + 0.01, 0.1], 0.0145, s > 0 ? BAND : BANDD, false, 5); else { g.tube([s * 0.014, t + 0.004, 0], [s * 0.015, y + 0.036, s * (o.step ?? 0) * 0.5], 0.0145, BAND, false, 5); g.tube([s * 0.015, y + 0.038, s * (o.step ?? 0) * 0.5], [s * 0.016, y, s * (o.step ?? 0)], 0.0165, BANDD, false, 5); }
   for (let k = 0; k < 4; k++) g.shell(k === 3 ? 'b' : 'tb', 0.066 - (k % 2) * 0.007, 0.0185, 0.046 - (k % 2) * 0.006, 0, t + k * 0.018, 0, k % 2 ? BANDD : BAND);
@@ -48,7 +48,7 @@ function mummy(f: Lean, x: number, z: number, ry: number, o: { y?: number; sit?:
   return g;
 }
 /** Infirmière ou infirmier : blouse blanche, tablier, petite coiffe à la croix */
-function nurse(K: ModelKit, f: Lean, x: number, z: number, ry: number, o: FolkO & { body?: number } = {}): Lean {
+export function nurse(K: ModelKit, f: Lean, x: number, z: number, ry: number, o: FolkO & { body?: number } = {}): Lean {
   const g = folk(K, f, x, z, ry, o.body ?? DOC, { apron: 0xfaf8f2, legs: 0xd8d4c8, ...o }), y = (o.y ?? 0) + (o.sit ? 0.122 : 0.18); g.shell('b', 0.036, 0.016, 0.03, 0, y, 0, 0xfaf8f2); g.plate(0.014, 0.0045, 0.002, 0, y + 0.006, 0.0155, REDX); g.plate(0.0045, 0.014, 0.003, 0, y + 0.0015, 0.0155, REDX); return g;
 }
 /** Brancard le long de z, à la hauteur `y`. 60 triangles */
