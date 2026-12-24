@@ -56,6 +56,7 @@ import { vfarmModel } from './vfarm';
 // façon maquette, lot 6a : temple, ambassade, manoir
 // façon maquette, lot 6b : place et monuments
 import { senateModel } from './senate';
+import { concordModel } from './concord';
 // façon maquette, lots 6c et 7 : fusion, arcologie, eau
 // façon maquette, transports et eau
 import { maglevModel } from './maglev';
@@ -3763,92 +3764,6 @@ function embassy(p: Parts, age: number) {
     figure(p, -0.4, 0.46, C.butter, Math.PI, true); figure(p, 0.62, 0.62, C.sky, 2.6);
     for (const s of [-1, 1]) lampPost(p, s * 0.22, 0.86);
   }
-}
-
-/**
- * Le monument de la concorde (2 × 2, voir la diplomatie de l'archipel) : sur une place ronde, trois piliers, un par peuple,
- * se tiennent sous un même anneau doré. Le nôtre est une colonne de pierre ; celui des Sablais, un fût blanc à bandeau
- * turquoise coiffé d'un bulbe doré ; celui des Jadéens, un pilier laqué de rouge sous deux petits toits verts. Au centre,
- * une vasque et la colombe ; autour, trois mâts aux couleurs des trois peuples, des massifs fleuris et quelques promeneurs.
- * Les réverbères arrivent à l'époque moderne (l'âge futuriste ajoute ses rehauts habituels, `futureExtras`)
- */
-function concord(p: Parts, age: number) {
-  const STONE = 0xe8e0cf, PALE = 0xf4efe4, TURQ = 0x2aa8a0, LACQ = 0xc0392e, JADE = 0x2f7a5a;
-  sink(0.012);
-  // la place ronde, sa bordure et l'allée vers l'avant
-  p.cyl(0.78, 0.8, 0.03, 24, 0, 0, 0, STONE);
-  p.add(new THREE.TorusGeometry(0.79, 0.014, 3, 24).rotateX(Math.PI / 2), 0, 0.03, 0, dark(STONE, 0.85));
-  p.box(0.3, 0.014, 0.2, 0, 0.012, 0.86, 0xe2d6bc);
-  // les trois piliers, à 120° les uns des autres (le nôtre face à l'allée)
-  const R = 0.36, H = 0.62, at = (k: number) => { const a = Math.PI / 2 + k * (Math.PI * 2) / 3; return [Math.cos(a) * R, Math.sin(a) * R] as [number, number]; };
-  {
-    const [x, z] = at(0);
-    p.box(0.14, 0.05, 0.14, x, 0.03, z, PALE);
-    column(p, x, z, H - 0.08, 0.08, 0.045);
-    p.box(0.13, 0.04, 0.13, x, H, z, PALE);
-  }
-  {
-    const [x, z] = at(1);
-    p.cyl(0.07, 0.075, 0.05, 8, x, 0.03, z, PALE);
-    p.cyl(0.05, 0.05, H - 0.1, 8, x, 0.08, z, 0xf8f6f0);
-    for (const y of [0.22, 0.44]) p.cyl(0.054, 0.054, 0.03, 8, x, y, z, TURQ);
-    p.cyl(0.06, 0.06, 0.03, 8, x, H - 0.02, z, TURQ);
-    p.sphere(0.05, x, H + 0.04, z, C.gold, 1, 1.15);
-    p.cone(0.014, 0.05, 6, x, H + 0.09, z, C.gold);
-  }
-  {
-    const [x, z] = at(2);
-    p.box(0.13, 0.05, 0.13, x, 0.03, z, 0x7a6a5a);
-    p.cyl(0.045, 0.045, H - 0.1, 8, x, 0.08, z, LACQ);
-    for (const [y, r] of [[0.36, 0.11], [H - 0.02, 0.09]] as [number, number][]) {
-      p.cone(r, 0.05, 4, x, y, z, JADE, false, Math.PI / 4);
-      p.box(0.012, 0.012, 0.012, x, y + 0.05, z, C.gold);
-    }
-    p.cone(0.012, 0.06, 6, x, H + 0.04, z, C.gold);
-  }
-  // l'anneau doré qui les unit
-  p.add(new THREE.TorusGeometry(R, 0.022, 4, 28).rotateX(Math.PI / 2), 0, H + 0.035, 0, C.gold);
-  // au centre : la vasque, son jet d'eau et la colombe sur sa stèle
-  p.cyl(0.13, 0.14, 0.05, 14, 0, 0.03, 0, PALE);
-  p.add(new THREE.TorusGeometry(0.13, 0.01, 3, 14).rotateX(Math.PI / 2), 0, 0.08, 0, PALE);
-  waterPool(p, 0, 0.078, 0, 0.12, 14);
-  p.cyl(0.025, 0.035, 0.32, 6, 0, 0.03, 0, PALE);
-  p.sphere(0.03, 0, 0.38, 0, C.white, 0, 0.8);
-  p.sphere(0.016, 0, 0.395, 0.03, C.white);
-  for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.09, 0.006, 0.035), s * 0.045, 0.39, -0.005, C.white, 0, false, s * 0.45);
-  // les mâts aux couleurs des trois peuples, entre les piliers
-  [TEAM_FLAG, TURQ, LACQ].forEach((col, k) => {
-    const a = Math.PI / 2 + Math.PI / 3 + k * (Math.PI * 2) / 3, x = Math.cos(a) * 0.68, z = Math.sin(a) * 0.68;
-    p.cyl(0.007, 0.009, 0.62, 5, x, 0.03, z, C.metal);
-    p.sphere(0.012, x, 0.65, z, C.gold);
-    const f = sway([x, 0.6, z], [0, 1, 0], 0.25, 0.7);
-    f.box(0.004, 0.1, 0.13, 0, -0.1, 0.065, col);
-  });
-  // massifs fleuris aux coins, bancs et promeneurs
-  for (const [x, z] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) {
-    p.cyl(0.1, 0.11, 0.03, 8, x, 0.012, z, 0x8fcf7e);
-    for (let k = 0; k < 5; k++) p.sphere(0.018, x + Math.cos(k * 1.3) * 0.06, 0.05, z + Math.sin(k * 1.3) * 0.06, [C.pink, 0xd84a3e, C.butter, C.lav, C.white][k], 0, 0.8);
-  }
-  for (const s of [-1, 1]) { p.box(0.16, 0.025, 0.05, s * 0.5, 0.05, 0.62, C.wood); p.box(0.16, 0.05, 0.012, s * 0.5, 0.075, 0.645, C.wood); }
-  figure(p, -0.2, 0.55, 0x3a5a9a, Math.PI);
-  figure(p, 0.24, 0.5, TURQ, -2.6);
-  figure(p, 0.08, -0.6, LACQ, 0.4);
-  if (age >= 4) for (const s of [-1, 1]) lampPost(p, s * 0.2, 0.84);
-  // le dallage : joints rayonnants et un anneau intérieur plus clair ; au pied de chaque pilier, la plaque de bronze du traité
-  for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; p.box(0.004, 0.002, 0.5, Math.cos(a) * 0.5, 0.03, Math.sin(a) * 0.5, dark(STONE, 0.86), Math.PI / 2 - a); }
-  p.add(new THREE.RingGeometry(0.2, 0.26, 24).rotateX(-Math.PI / 2), 0, 0.031, 0, 0xf4ecda);
-  for (let k = 0; k < 3; k++) {
-    const a = Math.PI / 2 + k * (Math.PI * 2) / 3, x = Math.cos(a) * 0.48, z = Math.sin(a) * 0.48;
-    p.add(new THREE.BoxGeometry(0.1, 0.03, 0.006).rotateX(-0.6), x, 0.04, z, 0x8a6a3a, Math.PI / 2 - a);
-  }
-  // une haie basse taillée autour de la place, ouverte sur l'allée ; arbres d'alignement ; massifs le long de l'allée
-  for (let k = 0; k < 20; k++) { const a = (k / 20) * Math.PI * 2; if (Math.abs(Math.sin(a) - 1) < 0.03 || (Math.sin(a) > 0.95)) continue; p.box(0.2, 0.05, 0.05, Math.cos(a) * 0.88, 0.012, Math.sin(a) * 0.88, 0x5f9a4e, Math.PI / 2 - a); }
-  for (const [x, z] of [[-0.88, 0.0], [0.88, 0.0], [0, -0.9]]) tree(p, x, z, 0.7);
-  for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) p.sphere(0.02, sx * 0.19, 0.03, 0.78 + k * 0.05, [C.pink, C.butter, 0xd84a3e][k], 0, 0.8);
-  // pigeons sur le dallage, une enfant qui leur jette du grain, le panneau qui raconte la paix
-  for (let k = 0; k < 6; k++) { const a = k * 1.1, x = 0.3 + Math.cos(a) * 0.08, z = 0.25 + Math.sin(a) * 0.06; p.add(new THREE.IcosahedronGeometry(0.012, 0).scale(1, 0.8, 1.5), x, 0.04, z, k % 2 ? 0x9a9aa4 : 0x7a7a86, a); }
-  figure(p, 0.38, 0.36, 0xf2a6c8, -2.4, false, 0x8a5a3a);
-  p.box(0.012, 0.12, 0.012, -0.3, 0.012, 0.86, 0x5a5a60); p.box(0.14, 0.09, 0.012, -0.3, 0.1, 0.86, 0x3a4a5a); p.box(0.12, 0.07, 0.004, -0.3, 0.11, 0.867, 0xe8e0cf);
 }
 
 /**
@@ -9632,6 +9547,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'temple': futureTemple(p); return true;
     case 'manor': futureManor(p, o.v); return true;
     // façon maquette, lot 6b : place et monuments
+    case 'concord': concordModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'gather': if (size >= 3) gatherPlaza(p, 5, o); else futureGather(p, o); return true;
     // façon maquette, lots 6c et 7 : fusion, arcologie, eau
     case 'fusion': fusion(p); return true;
@@ -10610,7 +10526,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'manor': manor(p, Math.max(2, age)); break;
     // façon maquette, lot 6b : place et monuments
     case 'senate': if (age <= 1) senateModel(p, MAQUETTE_KIT, o.v); else senate(p, age); break;
-    case 'concord': concord(p, Math.max(2, age)); break;
+    case 'concord': concordModel(p, Math.max(2, age), MAQUETTE_KIT, o.v); break;
     case 'triumph': triumph(p, Math.max(2, age)); break;
     case 'gather': if (size >= 3) gatherPlaza(p, age, o); else gather(p, age, o); break;
     // façon maquette, lots 6c et 7 : fusion, arcologie, eau
