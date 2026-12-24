@@ -44,7 +44,7 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   // lots 6c et 7 : fusion, arcologie, eau
   // lot 8a : tours de garde, caserne, batterie
   // lot 8b : ville de garnison
-  ['garrison', [4, 5], 2],
+  ['garrison', [4, 5], 2], ['milHospital', [4, 5], 2],
   // lot 8c : tête de pont
   // ports
   ['harbor', [1, 2, 3, 4, 5], 3, 9500, 1.4], ['pier', [1, 2, 3, 4, 5], 1, 6500, 0.35]];

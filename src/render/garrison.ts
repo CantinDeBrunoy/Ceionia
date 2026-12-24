@@ -178,7 +178,7 @@ export function facet(f: Lean, pts: V3[], c: number, glow: Glow = false) {
   const w = pts.map((q) => f.w(...q)), t: number[] = []; for (let k = 1; k < w.length - 1; k++) t.push(...w[0], ...w[k], ...w[k + 1]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(t), 3)); f.p.add(g, 0, 0, 0, c, 0, glow);
 }
-const mid = (q: V3[]): V3 => [0, 1, 2].map((i) => q.reduce((s, a) => s + a[i], 0) / q.length) as V3;
+export const mid = (q: V3[]): V3 => [0, 1, 2].map((i) => q.reduce((s, a) => s + a[i], 0) / q.length) as V3;
 const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 /** Écaille bombée posée sur quatre coins : `lift` au-dessus d'eux, réduite de `k` ; rend son milieu et sa normale */
 export function scute(f: Lean, q: V3[], lift: number, k: number, c: number, glow: Glow = false): [V3, THREE.Vector3] {
@@ -190,6 +190,14 @@ export function scute(f: Lean, q: V3[], lift: number, k: number, c: number, glow
 /** Pièce ronde plaquée sur une facette (`at` et `n` : ce que rend `scute`) */
 export function boss(f: Lean, at: V3, n: THREE.Vector3, r: number, seg: number, c: number, glow: Glow = false, up = 0.003) {
   f.add(new THREE.CircleGeometry(r, seg).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n)), at[0] + n.x * up, at[1] + n.y * up, at[2] + n.z * up, c, glow);
+}
+/** Tronçon d'une bête : anneaux à `seg` pans perpendiculaires à z (milieu x, y, z, demi-largeur, demi-hauteur), reliés par des facettes ; `c` : la couleur du pan k entre les anneaux i et i + 1 ; les deux bouts sont fermés. Rend les quatre coins d'un pan */
+export function loft(f: Lean, rings: [number, number, number, number, number][], seg: number, c: (i: number, k: number) => number, turn = 0): (i: number, k: number) => V3[] {
+  const at = (r: [number, number, number, number, number], k: number): V3 => { const a = ((k + 0.5) / seg) * PI * 2 + turn; return [r[0] + Math.sin(a) * r[3], r[1] + Math.cos(a) * r[4], r[2]]; };
+  const pan = (i: number, k: number) => [at(rings[i], k + 1), at(rings[i], k), at(rings[i + 1], k), at(rings[i + 1], k + 1)];
+  for (let i = 0; i + 1 < rings.length; i++) for (let k = 0; k < seg; k++) facet(f, pan(i, k), c(i, k));
+  const ks = Array.from({ length: seg }, (_, k) => k), n = rings.length - 1; facet(f, ks.map((k) => at(rings[0], k)), c(0, 0)); facet(f, ks.map((k) => at(rings[n], seg - 1 - k)), c(n - 1, 0));
+  return pan;
 }
 /** Patte de métal : la cuisse, le genou éclairé, le pied et ses ongles, tournée vers (sin a, cos a) */
 function leg(f: Lean, x: number, z: number, a: number, T: (typeof TOWN5)[0]) {

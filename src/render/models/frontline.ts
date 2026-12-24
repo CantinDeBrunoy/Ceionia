@@ -6,8 +6,8 @@ import { hash2 } from '../../core/rng';
 /**
  * La tête de pont sur l'île rivale (campagne de guerre du nouveau monde) : nos bâtiments, à nos couleurs, au style de notre
  * village à l'âge donné. Infirmerie de campagne et forge du front, le fort (3 × 3, le bâtiment phare), la batterie côtière,
- * puis la ville de garnison : hôpital militaire, foyer du soldat, maisons des sous-officiers, héliport, station radar (la
- * caserne, façon maquette, est dans `garrison.ts`).
+ * puis la ville de garnison : foyer du soldat, maisons des sous-officiers, héliport, station radar (la caserne et l'hôpital
+ * militaire, façon maquette, sont dans `garrison.ts` et `milhospital.ts`).
  * Même plan partout : origine au centre de l'emprise, 1 = une case, porte vers +z, sol à y = 0,012 (le moteur descend le
  * modèle d'autant, `sink(0.012)`) ; pas de dalle pleine, le vrai sol se voit entre les détails. Drapeaux, écus, brassards et
  * liserés au blason du joueur (sentinelles de `teamPaint.ts`). Les aides du moteur (pièces qui se balancent ou tournent, fumée,
@@ -1464,135 +1464,6 @@ function sentry(f: Fr, u: number, v: number, ry: number, fut = false) {
   for (let i = 0; i < 3; i++) g.box(0.104, 0.03, 0.104, 0, 0.02 + i * 0.06, 0, fut ? NEON : TEAM_A, fut ? 'neon' : false);
   g.pyramid(0.14, 0.06, 0.14, 0, 0.2, 0, fut ? FDARK : 0x5d6168);
   g.box(0.06, 0.12, 0.004, 0, 0.03, 0.052, 0x2a2e32); g.box(0.05, 0.03, 0.004, 0, 0.15, 0.052, GLASS, true);
-}
-
-/* ------------------------------------------------------------------------------------------------------------------ */
-/* HÔPITAL MILITAIRE (2 × 2)                                                                                           */
-/* ------------------------------------------------------------------------------------------------------------------ */
-
-/** Fauteuil roulant (grandes roues, siège, dossier) et son blessé assis, poussé par une infirmière derrière lui */
-function wheelchair(f: Fr, kit: FrontKit, u: number, v: number, ry: number, coat: number, nurse: number) {
-  const g = f.sub(u, v, ry);
-  for (const s of [-1, 1]) { g.lying(0.036, 0.008, 8, s * 0.034, 0.036, -0.005, 0x3a3c40, 'x'); g.box(0.008, 0.008, 0.03, s * 0.026, 0, 0.035, 0x3a3c40); }
-  g.box(0.06, 0.008, 0.05, 0, 0.056, 0, 0x2a4a7a); g.box(0.06, 0.05, 0.008, 0, 0.06, -0.026, 0x2a4a7a);
-  folk(g, kit, 0, 0.0, 0, coat, WHITE, true);
-  folk(g, kit, 0, -0.08, 0, nurse, nurse);
-}
-
-/** Moderne : l'hôpital de béton blanc à trois niveaux, sa croix, l'héliport du toit, l'auvent des ambulances */
-function hospitalModern(f: Fr, kit: FrontKit) {
-  const W = 1.3, D = 0.52, h = 0.54, wall = 0xeceae2, frame = 0x8a8f96, medic = 0xeeeeea;
-  const b = f.sub(-0.1, -0.52);
-  b.box(W + 0.04, 0.03, D + 0.04, 0, 0, 0, CONC_D); b.box(W, h, D, 0, 0.03, 0, wall);
-  for (const y of [0.2, 0.37]) b.box(W + 0.016, 0.014, D + 0.016, 0, y, 0, CONC_L);
-  b.box(W + 0.03, 0.03, D + 0.03, 0, h + 0.03, 0, CONC_L);
-  // bandeaux vitrés par étage, de part et d'autre du pilier central à la croix ; l'arrière plus simple
-  for (const [k, y] of [[0, 0.07], [1, 0.24], [2, 0.41]]) for (const s of [-1, 1]) {
-    const cu = s * 0.37;
-    b.box(0.5, 0.09, 0.008, cu, y, D / 2 + 0.002, GLASS, H(k, s + 5) > 0.25);
-    for (let i = 0; i <= 4; i++) b.box(0.01, 0.09, 0.012, cu - 0.25 + i * 0.125, y, D / 2 + 0.004, frame);
-    b.box(0.5, 0.08, 0.008, cu, y, -D / 2 - 0.002, GLASS, H(k, s + 9) > 0.4);
-  }
-  b.box(0.18, h, 0.02, 0, 0.03, D / 2 + 0.008, 0xf6f4ee);
-  cross(b, 0, 0.36, D / 2 + 0.02, 0.13);
-  b.box(0.14, 0.15, 0.01, 0, 0.03, D / 2 + 0.02, GLASS, true); b.box(0.004, 0.15, 0.014, 0, 0.03, D / 2 + 0.024, frame);
-  // l'auvent des ambulances : dalle sur deux poteaux, croix sur le bandeau, lampes dessous
-  b.box(0.5, 0.025, 0.24, 0, 0.2, D / 2 + 0.13, CONC_L); b.box(0.5, 0.04, 0.012, 0, 0.19, D / 2 + 0.25, REDX);
-  for (const s of [-1, 1]) b.box(0.02, 0.2, 0.02, s * 0.23, 0, D / 2 + 0.23, frame);
-  for (const s of [-1, 1]) b.box(0.04, 0.008, 0.04, s * 0.12, 0.192, D / 2 + 0.13, 0xfff8e0, true);
-  // le toit : acrotère, héliport sur plots (anneau jaune, H, feux), manche à air, cabanon d'escalier, climatiseurs, grande croix
-  const r = b.sub(0, 0, 0, h + 0.06);
-  for (const s of [-1, 1]) { r.box(W, 0.04, 0.02, 0, 0, s * D / 2, CONC_L); r.box(0.02, 0.04, D, s * W / 2, 0, 0, CONC_L); }
-  for (const [a, c] of [[0.28, -0.12], [0.52, -0.12], [0.28, 0.12], [0.52, 0.12]]) r.box(0.03, 0.04, 0.03, a, 0, c, STEEL);
-  r.cyl(0.22, 0.22, 0.016, 14, 0.4, 0.04, 0, 0x4f535a); r.add(new THREE.TorusGeometry(0.18, 0.008, 3, 18).rotateX(PI / 2), 0.4, 0.058, 0, 0xf2c23a);
-  for (const s of [-1, 1]) r.box(0.02, 0.004, 0.12, 0.4 + s * 0.04, 0.056, 0, WHITE); r.box(0.08, 0.004, 0.02, 0.4, 0.056, 0, WHITE);
-  for (let k = 0; k < 8; k++) { const q = (k / 8) * PI * 2; r.box(0.014, 0.012, 0.014, 0.4 + Math.cos(q) * 0.21, 0.052, Math.sin(q) * 0.21, 0x3aff7a, true); }
-  r.cyl(0.004, 0.004, 0.14, 4, 0.6, 0.0, -0.22, STEEL);
-  const sock = kit.sway(r.w(0.6, 0.13, -0.22), [0, 1, 0], 0.5, 0.4);
-  for (let k = 0; k < 3; k++) sock.add(new THREE.CylinderGeometry(0.014 - k * 0.003, 0.012 - k * 0.003, 0.024, 6).rotateZ(PI / 2), -0.016 - k * 0.024, 0, 0, k % 2 ? WHITE : 0xf28a3c);
-  r.box(0.14, 0.1, 0.12, -0.42, 0, -0.1, wall); r.box(0.16, 0.014, 0.14, -0.42, 0.1, -0.1, CONC_D); r.box(0.05, 0.08, 0.004, -0.42, 0, -0.038, 0x5a6a7a);
-  for (const u of [-0.2, -0.05]) { r.box(0.09, 0.05, 0.07, u, 0, 0.12, 0xd8d8d0); r.cyl(0.022, 0.022, 0.008, 8, u, 0.05, 0.12, 0x3c4048); }
-  crossFlat(r, -0.12, 0.0, -0.1, 0.18);
-  // l'ambulance garée sous l'auvent, le brancard qu'on décharge, médecins ; le blessé en fauteuil et son infirmière
-  truck(f, -0.1, 0.2, 0, OLIVE, true);
-  stretcher(f, 0.22, 0.06, PI / 2, true, OLIVE);
-  folk(f, kit, 0.22, -0.06, PI, medic, medic); folk(f, kit, 0.36, 0.08, -PI / 2, medic, 0x2a2a2e);
-  wheelchair(f, kit, 0.55, 0.42, -0.5, OLIVE, medic);
-  // le parvis : lignes des places, bancs, jardinières, arbres, réverbères, nos drapeaux et celui de la Croix-Rouge
-  for (let i = 0; i < 4; i++) f.box(0.012, 0.003, 0.2, -0.56 + i * 0.16, 0, 0.66, 0xe8e8e0);
-  car(f, -0.48, 0.66, 0, OLIVE_D);
-  for (const [u, v, r2] of [[0.42, 0.06, 0], [0.75, 0.18, -PI / 2]]) { const g = f.sub(u, v, r2); g.box(0.16, 0.012, 0.05, 0, 0.04, 0, WOOD); g.box(0.16, 0.04, 0.01, 0, 0.05, -0.022, WOOD); for (const d of [-0.06, 0.06]) g.box(0.01, 0.04, 0.044, d, 0, 0, STEEL); }
-  for (const [u, v] of [[-0.82, 0.08], [0.72, -0.08]]) { f.box(0.18, 0.05, 0.08, u, 0, v, 0x9a968e); for (const k of [-0.05, 0.0, 0.05]) f.sphere(0.03, u + k, 0.07, v, dk(LEAF, 0.9 + 6 * k), 0, 0.8); }
-  lamp(f, -0.42, 0.4, 4, 0.34, 0.4); lamp(f, 0.45, 0.82, 4, 0.34, PI);
-  mast(f, kit, 0.86, 0.86, 0.72, 0.22, 0.12); crossFlag(f, kit, 0.7, 0.88, 0.62);
-  tree(f, -0.88, 0.86, 1.0); tree(f, 0.9, 0.42, 0.85, 0x5f9a50); bush(f, -0.9, 0.48, 0.045); bush(f, 0.3, 0.9, 0.04);
-  // seconde passe : la tente de triage, le blessé sur béquilles, la perfusion, les massifs fleuris au pied de la façade
-  const tt = f.sub(-0.72, 0.38);
-  tt.add(new THREE.CylinderGeometry(0.13, 0.13, 0.3, 8, 1, false, 0, PI).rotateZ(PI / 2).rotateY(PI / 2), 0, 0, 0, OLIVE);
-  for (const v of [-0.1, 0.1]) tt.add(new THREE.TorusGeometry(0.133, 0.005, 3, 8, PI), 0, 0, v, OLIVE_D);
-  tt.box(0.08, 0.1, 0.006, 0, 0, 0.152, 0x2a2e26); cross(tt, 0, 0.1, 0.152, 0.03);
-  trooper(f, 0.64, 0.62, 0.4, OLIVE, WHITE, { legs: OLIVE_D }); for (const s of [-1, 1]) f.sub(0.64, 0.62, 0.4).roll(0.006, 0.13, 0.006, s * 0.05, 0, 0.01, 0xb8bcc2, -s * 0.12);
-  drip(f, 0.3, 0.12);
-  for (const s of [-1, 1]) { f.box(0.4, 0.04, 0.06, -0.1 + s * 0.42, 0, -0.2, 0x9a968e); for (let i = 0; i < 5; i++) f.sphere(0.022, -0.1 + s * 0.42 - 0.16 + i * 0.08, 0.05, -0.2, i % 2 ? LEAF : [0xe84a6a, 0xf2d25a][(i / 2) % 2], 0, 0.8); }
-  tufts(f, 12, 451, 0.95, [[-0.78, -0.82, 0.58, -0.2], [-0.4, -0.25, 0.65, 0.55], [-0.72, 0.5, -0.22, 0.82], [0.5, 0.7, 0.95, 0.95]]);
-}
-
-/** Futuriste : l'hôpital à la coque blanche arrondie, baies lumineuses, croix verte, drone sur le toit, ambulance volante */
-function hospitalFuture(f: Fr, kit: FrontKit) {
-  const W = 1.1, D = 0.5, h = 0.5, medic = 0xf4f8fa;
-  const b = f.sub(-0.08, -0.52);
-  b.box(W + 0.06, 0.04, D + 0.06, 0, 0, 0, FDARK); b.box(W, h, D, 0, 0.04, 0, FWALL);
-  for (const s of [-1, 1]) { b.cyl(D / 2, D / 2, h, 14, s * W / 2, 0.04, 0, FWALL); b.cyl(D / 2 + 0.004, D / 2 + 0.004, 0.012, 14, s * W / 2, 0.27, 0, NEON, 'neon'); }
-  for (const [k, y] of [[0, 0.1], [1, 0.32]]) for (const s of [-1, 1]) { b.box(0.38, 0.12, 0.008, s * 0.32, y, D / 2 + 0.002, FGLASS, 'neon'); for (let i = 0; i < 4; i++) b.box(0.008, 0.12, 0.012, s * 0.32 - 0.19 + i * 0.127, y, D / 2 + 0.004, FDARK); b.box(0.38, 0.1, 0.008, s * 0.32, y, -D / 2 - 0.002, FGLASS, k ? 'neon' : false); }
-  b.box(0.16, 0.2, 0.012, 0, 0.04, D / 2 + 0.006, FGLASS, 'neon'); b.box(0.004, 0.2, 0.016, 0, 0.04, D / 2 + 0.01, FDARK);
-  cross(b, 0, 0.3, D / 2 + 0.008, 0.14, false, FDARK, NEON_G, 'neon');
-  b.box(W, 0.012, 0.008, 0, 0.27, D / 2 + 0.004, NEON, 'neon'); b.box(W, 0.012, 0.008, 0, h + 0.02, D / 2 + 0.004, NEON, 'neon');
-  b.tilt(0.36, 0.014, 0.2, 0, 0.26, D / 2 + 0.1, 0xd8e2ea, 0.05); b.box(0.36, 0.006, 0.012, 0, 0.255, D / 2 + 0.2, NEON_G, 'neon');
-  b.box(W - 0.04, 0.03, D - 0.06, 0, h + 0.04, 0, 0xd8e2ea);
-  const r = b.sub(0.3, 0, 0, h + 0.07);
-  r.cyl(0.18, 0.18, 0.014, 14, 0, 0, 0, FDARK); r.add(new THREE.TorusGeometry(0.15, 0.006, 3, 16).rotateX(PI / 2), 0, 0.016, 0, NEON_G, 'neon');
-  r.box(0.1, 0.004, 0.03, 0, 0.016, 0, NEON_G, 'neon'); r.box(0.03, 0.004, 0.1, 0, 0.016, 0, NEON_G, 'neon');
-  const dr = new Fr(kit.sway(r.w(0, 0.12, 0), [1, 0, 0], 0.04, 0.5), 0, 0, 0, 0);
-  dr.cyl(0.06, 0.05, 0.03, 8, 0, -0.015, 0, FWALL); dr.box(0.04, 0.004, 0.012, 0, 0.016, 0, NEON_G, 'neon'); dr.box(0.012, 0.004, 0.04, 0, 0.016, 0, NEON_G, 'neon');
-  for (const [a, c] of [[0.07, 0.07], [-0.07, 0.07], [0.07, -0.07], [-0.07, -0.07]]) dr.add(new THREE.TorusGeometry(0.03, 0.004, 3, 10).rotateX(PI / 2), a, 0.0, c, NEON, 'neon');
-  for (const u of [-0.42, -0.18]) { r.add(new THREE.BoxGeometry(0.2, 0.008, 0.14).rotateX(-0.3), u - 0.3, 0.03, -0.04, 0x2a4a8a); r.add(new THREE.BoxGeometry(0.2, 0.004, 0.008).rotateX(-0.3), u - 0.3, 0.036, -0.04, NEON, 'neon'); }
-  // l'ambulance volante au-dessus de son aire, les capsules d'arrivée, robots et soignants
-  const pad = f.sub(0.5, 0.42);
-  pad.cyl(0.2, 0.21, 0.014, 14, 0, 0, 0, FDARK); pad.add(new THREE.TorusGeometry(0.17, 0.006, 3, 18).rotateX(PI / 2), 0, 0.016, 0, NEON_G, 'neon');
-  const hv = kit.sway(pad.w(0, 0.17, 0), [1, 0, 0], 0.03, 0.45), q = new Fr(hv, 0, 0, -0.6, 0);
-  q.box(0.12, 0.06, 0.26, 0, -0.03, -0.02, FWALL); q.add(new THREE.SphereGeometry(0.06, 8, 5).scale(1, 0.55, 1.4), 0, 0.0, 0.1, FGLASS, 'neon');
-  q.box(0.124, 0.01, 0.2, 0, 0.0, -0.04, NEON_G, 'neon');
-  for (const s of [-1, 1]) { cross(q.sub(s * 0.062, -0.06, s * PI / 2), 0, -0.02, 0, 0.05); q.cyl(0.026, 0.026, 0.006, 8, s * 0.08, -0.045, 0.06, NEON, 'neon'); q.cyl(0.026, 0.026, 0.006, 8, s * 0.08, -0.045, -0.1, NEON, 'neon'); }
-  for (let i = 0; i < 2; i++) { const c = f.sub(-0.62 + i * 0.22, 0.24); c.box(0.1, 0.04, 0.22, 0, 0, 0, FDARK); c.box(0.11, 0.01, 0.23, 0, 0.04, 0, FWALL); patient(c, 0, 0.05, 0.02, 0, 0xcfe8f4, team(TEAM_A, 0.8)); for (const v of [-0.05, 0.07]) c.add(new THREE.TorusGeometry(0.055, 0.005, 3, 10, PI), 0, 0.05, v, NEON_G, 'neon'); }
-  robot(f, -0.2, 0.24, 0.4); robot(f, 0.18, 0.1, -0.4, FWALL, NEON_G);
-  folk(f, kit, -0.36, 0.44, PI, medic, 0xdfe8f0); folk(f, kit, 0.06, 0.38, 0.3, medic, 0x3a3a48);
-  trooper(f, 0.25, 0.74, 0.5, FWALL, team(TEAM_A, 0.9), { legs: 0x9aa8b8 });
-  // jardinières, bancs, lampadaires, nos drapeaux, arbres
-  for (const [u, v, r2] of [[-0.8, 0.62, 0], [0.84, -0.1, PI / 2]] as V3[]) { const g = f.sub(u, v, r2); g.box(0.2, 0.05, 0.08, 0, 0, 0, FDARK); g.box(0.204, 0.006, 0.084, 0, 0.05, 0, NEON, 'neon'); for (const k of [-0.06, 0, 0.06]) g.sphere(0.03, k, 0.08, 0, 0x5ac88a, 0, 0.9); }
-  lamp(f, -0.45, 0.68, 5, 0.36); lamp(f, 0.86, 0.2, 5, 0.36);
-  mast(f, kit, -0.88, 0.88, 0.74, 0.22, 0.12, FWALL, NEON);
-  tree(f, 0.88, 0.88, 0.9, 0x5ab87a); tree(f, -0.9, 0.3, 0.85, 0x5ab87a); bush(f, 0.0, 0.9, 0.05, 0x5ac88a);
-  path(f, -0.08, 0.95, -0.08, 0.08, 0.16, 0xc8d4dc, 106, 0.1);
-  // seconde passe : la borne d'accueil à croix verte, le drone de garde qui tourne, deux bancs lumineux
-  const pl = f.sub(0.28, 0.02); pl.box(0.06, 0.34, 0.04, 0, 0, 0, FDARK); cross(pl, 0, 0.24, 0.022, 0.07, false, FDARK, NEON_G, 'neon'); pl.box(0.004, 0.2, 0.042, 0.03, 0.02, 0, NEON, 'neon');
-  const gd = new Fr(kit.turn(f.w(0, 0.7, -0.1), [0, 1, 0], -0.1), 0, 0, 0, 0); gd.cyl(0.03, 0.024, 0.016, 8, 0.6, 0, 0, FWALL); gd.add(new THREE.TorusGeometry(0.034, 0.003, 3, 8).rotateX(PI / 2), 0.6, 0.008, 0, NEON_G, 'neon');
-  for (const u of [-0.62, 0.62]) { f.box(0.16, 0.012, 0.05, u, 0.04, 0.84, FWALL); f.box(0.12, 0.04, 0.04, u, 0, 0.84, FDARK); f.box(0.162, 0.004, 0.052, u, 0.036, 0.84, NEON, 'neon'); }
-  tufts(f, 12, 461, 0.95, [[-0.92, -0.84, 0.75, -0.2], [-0.74, 0.1, 0.72, 0.62], [-0.3, 0.6, 0.2, 0.95], [0.7, -0.2, 0.95, 0.05]], false);
-}
-
-/** L'hôpital militaire de la garnison (2 × 2), moderne (4) ou futuriste (5) */
-export function milHospital(p: Parts, age: number, kit: FrontKit) {
-  const f = new Fr(p, 0, 0);
-  if (age <= 4) hospitalModern(f, kit);
-  else hospitalFuture(f, kit);
-}
-
-/** Voiture de service garée (caisse, vitres, roues, phares), l'avant vers +z une fois tournée de ry */
-function car(f: Fr, u: number, v: number, ry: number, col: number) {
-  const g = f.sub(u, v, ry);
-  g.box(0.12, 0.045, 0.24, 0, 0.022, 0, col); g.box(0.106, 0.04, 0.13, 0, 0.067, -0.015, 0x9fc4dc); g.box(0.11, 0.008, 0.11, 0, 0.107, -0.015, col);
-  for (const [a, c] of [[-0.056, 0.075], [0.056, 0.075], [-0.056, -0.075], [0.056, -0.075]]) g.lying(0.024, 0.018, 8, a, 0.024, c, 0x1e1e22, 'x');
-  for (const s of [-1, 1]) { g.box(0.024, 0.012, 0.004, s * 0.038, 0.048, 0.121, 0xfff1c9, true); g.box(0.024, 0.012, 0.004, s * 0.038, 0.048, -0.121, 0xc8302c); }
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */
