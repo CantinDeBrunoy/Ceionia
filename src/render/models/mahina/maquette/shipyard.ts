@@ -4,9 +4,9 @@ import type { Parts } from '../../../parts';
 import type { ModelKit, V3 } from '../../../frame';
 import { Lean, H } from '../../../maquette';
 import { folk, type FolkO } from '../../../barber';
-import { rectWater } from '../../../buildingWater';
 import { P0, P1, P2, P3, P4, P5, cloth, dark } from '../kit';
 import { basket, cocotier, coconutCrab, facet, fern, gourd, hen, lash, log, nacreShell, pig, pod, posts, smokeAt, soil, solarSail, soup, stone, tapaBand, tapaRing, tinRoof, up } from '../pieces';
+import { sheet } from './well';
 
 /**
  * Le chantier naval des Mahina (3 × 3) façon maquette (lot 12a, 24 déc. 2026). La cale et le quai restent à la place des anciens.
@@ -42,7 +42,7 @@ function steamYard(p: Parts, K: ModelKit, v: number) {
   soil(f, [[0.55, 0.45, 0.62], [-1.1, 0.3, 0.42], [0.7, -0.35, 0.6], [-1.0, -0.7, 0.42], [1.05, 0.55, 0.36]], SAND, 401); soil(f, [[0.62, 0.62, 0.4], [0.35, -0.35, 0.3]], dark(SAND, 0.9), 403);
   // la cale de corail, ses traverses, ses rails, et l'eau à son pied ; le quai de basalte de chaque côté, ses bittes
   f.shell('b', 0.86, 0.016, 2.3, SX, 0, -0.06, P1.coralD); for (let i = 0; i < 13; i++) f.shell('b', 0.8, 0.02, 0.05, SX, 0.014, -1.1 + i * 0.176, i % 2 ? WOOD : dark(WOOD, 0.8)); for (const s of [-1, 1]) f.shell('b', 0.022, 0.018, 2.34, SX + s * 0.3, 0.034, -0.02, 0x3a3c40);
-  f.add(rectWater(0.86, 0.36), SX, 0.012, 1.27, 0x5f8fa8);
+  sheet(f, SX, 0.012, 1.27, 0.86, 0.36);
   for (const [a, b] of [[-1.45, -0.93], [-0.07, 1.45]]) { f.shell('b', b - a, 0.045, 0.36, (a + b) / 2, 0, 1.27, P0.basalt); const n = Math.round((b - a) / 0.17), w = (b - a) / n; for (let i = 0; i < n; i++) f.shell('b', w - 0.006, 0.012, 0.36, a + (i + 0.5) * w, 0.045, 1.27, [P1.coral, P1.coralD, dark(P1.coral, 0.94)][i % 3]); }
   for (const x of [-1.2, 0.12, 0.72, 1.3]) { f.cyl(0.024, 0.02, 0.05, 6, x, 0.057, 1.38, black); f.cyl(0.032, 0.032, 0.012, 6, x, 0.105, 1.38, black); }
   // le vapeur : carène rouge, bande claire, bordé peint, plat-bord, étrave de pirogue ; un bordé manque, on voit les couples
@@ -119,7 +119,7 @@ function steamYard(p: Parts, K: ModelKit, v: number) {
   for (const [x, y, z] of [[-1.32, 0.057, 1.2], [0.44, 0.057, 1.2], [0.98, 0, 0.98]]) for (let i = 0; i < 3; i++) f.add(new THREE.TorusGeometry(0.05 - i * 0.006, 0.009, 3, 8).rotateX(PI / 2), x, y + 0.009 + i * 0.014, z, i % 2 ? P0.sennit : dark(P0.sennit, 0.86));
   tapaBand(A, 0, 0.262, ro + 0.026, 0.62, 0.03); folk(K, f, 0.98, -0.6, 0.2, cloth(3, 4), { apron: WOOD, L: [-0.05, 0.1, 0.05], R: [0.05, 0.12, 0.05] }); child(K, S, -0.04, -0.56, -0.4, cloth(3, 5), { y: dk / 0.74, L: [-0.05, dk / 0.74 + 0.1, 0.05], R: [0.07, dk / 0.74 + 0.22, 0.03] });
   if (!K.far) return;
-  const Q = new Lean(K.far()), q = Q.sub(SX, -0.1); soil(Q, [[0.55, 0.3, 0.6], [-1.1, 0.0, 0.36]], SAND, 401); Q.box(0.86, 0.03, 2.3, SX, 0, -0.06, P1.coralD); Q.add(rectWater(0.86, 0.36), SX, 0.012, 1.27, 0x5f8fa8); for (const [a, b] of [[-1.45, -0.93], [-0.07, 1.45]]) Q.box(b - a, 0.057, 0.36, (a + b) / 2, 0, 1.27, P1.coralD);
+  const Q = new Lean(K.far()), q = Q.sub(SX, -0.1); soil(Q, [[0.55, 0.3, 0.6], [-1.1, 0.0, 0.36]], SAND, 401); Q.box(0.86, 0.03, 2.3, SX, 0, -0.06, P1.coralD); sheet(Q, SX, 0.012, 1.27, 0.86, 0.36); for (const [a, b] of [[-1.45, -0.93], [-0.07, 1.45]]) Q.box(b - a, 0.057, 0.36, (a + b) / 2, 0, 1.27, P1.coralD);
   const G = up(q, 0.13); strake(G, L, 0, 0.34, 6, 0, 6, dark(P3.paintRust, 0.9)); strake(G, L, 0.34, 1, 6, 0, 6, paint); G.box(0.22, 0.01, 1.0, 0, D - 0.02, 0, 0xb49468); G.box(0.17, 0.13, 0.44, 0, dk, -0.28, P3.lime); G.box(0.21, 0.05, 0.5, 0, dk + 0.13, -0.28, roof); G.box(0.14, 0.12, 0.11, 0, dk, 0.14, P1.carved); G.wall(0.05, 0.054, 0.4, 5, 0, dk, 0, black); G.tube([0, dk, 0.42], [0, dk + 0.62, 0.42], 0.012, P0.postD, false, 3); Q.box(0.18, 0.12, 1.3, SX, 0.03, -0.1, WOOD);
   for (const z of [za, zb]) for (const s of [-1, 1]) Q.tube([fx + s * 0.235, 0, z], [fx - s * 0.02, top + 0.06, z], 0.018, 0x9a8468, false, 3); Q.tube([0.3, 0.12, rz], [1.36, 0.1, rz], 0.006, P0.sennit, false, 3); for (let i = 0; i < 8; i++) Q.box(0.05, i === 7 ? 0.11 : 0.18, 0.055, 0.42 + i * 0.122, 0, rz + (i % 2 ? 0.034 : -0.034), cloth(3, i + 2));
   Q.box(0.06, 0.24, 0.05, 0.82, 0, 0.84, 0xe0b04a); Q.box(0.06, 0.17, 0.05, 0.52, 0, 0.88, cloth(3, 5)); Q.box(0.4, 0.13, 0.3, WX + 0.05, 0, wz, dark(paint, 0.8)); Q.wall(0.075, 0.08, 0.25, 5, WX + 0.22, 0.03, wz - 0.04, COPPER); Q.box(0.13, 0.18, 0.52, 1.2, 0, -0.42, WOOD); Q.box(0.55, 0.1, 0.05, 0.93, 0.1, 0.12, 0xc8a070);
@@ -134,7 +134,7 @@ function weavingYard(p: Parts, K: ModelKit, v: number) {
   soil(f, [[SX, -0.1, 0.72], [0.75, 0.35, 0.55], [0.75, -0.75, 0.55], [-1.1, 0.6, 0.36]], 0xd8d0c8, 501);
   // la cale de nacre et ses deux lignes de lumière, l'eau à son pied ; le quai et son liseré
   f.shell('b', 0.9, 0.02, 2.3, SX, 0, -0.06, P5.shellD); for (let i = 0; i < 9; i++) f.shell('b', 0.78, 0.008, 0.1, SX, 0.02, -1.04 + i * 0.245, i % 2 ? P5.shell : tint); for (const s of [-1, 1]) f.shell('b', 0.014, 0.012, 2.3, SX + s * 0.42, 0.02, -0.06, n1, 'neon');
-  f.add(rectWater(0.86, 0.36), SX, 0.012, 1.27, 0x5f8fa8); for (const [a, b] of [[-1.45, -0.93], [-0.07, 1.45]]) { pod(f, (a + b) / 2, 0, 1.27, b - a - 0.36, [[0.18, 0], [0.17, 0.055]], P5.shell, { segs: 5, cap: true }); pod(f, (a + b) / 2, 0.03, 1.27, b - a - 0.36, [[0.179, 0], [0.178, 0.008]], n1, { segs: 5, glow: 'neon' }); }
+  sheet(f, SX, 0.012, 1.27, 0.86, 0.36); for (const [a, b] of [[-1.45, -0.93], [-0.07, 1.45]]) { pod(f, (a + b) / 2, 0, 1.27, b - a - 0.36, [[0.18, 0], [0.17, 0.055]], P5.shell, { segs: 5, cap: true }); pod(f, (a + b) / 2, 0.03, 1.27, b - a - 0.36, [[0.179, 0], [0.178, 0.008]], n1, { segs: 5, glow: 'neon' }); }
   // les deux coques : d'un côté du compas la nacre finie, tressée de deux tons, de l'autre les couples nus
   const zr = -0.12, yh = 0.3, LEN = 0.92, HW = 0.088, HD = 0.17, gap = 0.235, L: Loft = (u, t) => { const q = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), u > 0 ? 2.2 : 3)), 0.75), a = (t - 0.5) * PI; return [HW * q * Math.cos(a) + 0.0005, HD * (0.5 + 0.5 * Math.sin(a) * (0.35 + 0.65 * q)) + 0.09 * Math.pow(Math.abs(u), 3) * (u > 0 ? 1 : 0.4), u * LEN]; }, n = 16, k0 = 7, rows = 5;
   for (const s of [-1, 1]) {
@@ -188,7 +188,7 @@ function weavingYard(p: Parts, K: ModelKit, v: number) {
   for (let i = 0; i < 6; i++) { const x = 1.12 + (i % 3) * 0.12, z = -0.12 + Math.floor(i / 3) * 0.13, a = i * 1.3; f.tube([x, 0, z], [x + 0.01, 0.07, z], 0.004, 0x7a9a5a, false, 3); for (const d of [0, 2.1, 4.2]) { const c = Math.cos(a + d), e = Math.sin(a + d), w = 0.022; facet(f, [[x, 0.07, z], [x + c * 0.03 - e * w, 0.085, z + e * 0.03 + c * w], [x + c * 0.075, 0.055, z + e * 0.075], [x + c * 0.03 + e * w, 0.085, z + e * 0.03 - c * w]], d ? P5.algae : 0x86b06a, true); } }
   folk(K, f, -1.0, -0.02, PI / 2, cloth(5, 3), { L: [-0.03, 0.13, 0.06], R: [0.04, 0.2, 0.05] }); child(K, up(f, 0.055), 0.12, 1.38, 0.3, cloth(5, 0), { sit: true, L: [-0.05, 0.03, 0.0], R: [0.05, 0.13, 0.04] });
   if (!K.far) return;
-  const Q = new Lean(K.far()); Q.box(0.9, 0.028, 2.3, SX, 0, -0.06, P5.shellD); for (const s of [-1, 1]) Q.box(0.014, 0.012, 2.3, SX + s * 0.42, 0.024, -0.06, n1, 'neon'); Q.add(rectWater(0.86, 0.36), SX, 0.012, 1.27, 0x5f8fa8); for (const [a, b] of [[-1.45, -0.93], [-0.07, 1.45]]) pod(Q, (a + b) / 2, 0, 1.27, b - a - 0.36, [[0.18, 0], [0.17, 0.055]], P5.shell, { segs: 2, cap: true });
+  const Q = new Lean(K.far()); Q.box(0.9, 0.028, 2.3, SX, 0, -0.06, P5.shellD); for (const s of [-1, 1]) Q.box(0.014, 0.012, 2.3, SX + s * 0.42, 0.024, -0.06, n1, 'neon'); sheet(Q, SX, 0.012, 1.27, 0.86, 0.36); for (const [a, b] of [[-1.45, -0.93], [-0.07, 1.45]]) pod(Q, (a + b) / 2, 0, 1.27, b - a - 0.36, [[0.18, 0], [0.17, 0.055]], P5.shell, { segs: 2, cap: true });
   for (const s of [-1, 1]) { const h = up(Q.sub(SX + s * gap, 0), yh); for (const [t0, t1] of [[0, 0.5], [0.5, 1]]) { strake(h, L, t0, t1, 6, 3, 6, t0 ? P5.shell : tint); strake(h, L, t0, t1, 6, 0, 3, P4.glulam); } Q.box(0.1, 0.28, 1.2, SX + s * gap, 0.02, 0, P5.shellD); const l = Q.sub(SX + s * 0.6, zr); l.tube([0, 0, -0.2], [0, 0.6, 0], 0.025, P5.shellD, false, 3); l.tube([0, 0, 0.2], [0, 0.6, 0], 0.025, P5.shellD, false, 3); }
   Q.box(0.4, 0.016, 0.37, SX, yd, 0.25, tint); Q.ball(0.105, SX, yd + 0.01, 0.27, P5.pearlGlass, true, 1, 0.75, 1.35); Q.add(new THREE.TorusGeometry(R, 0.034, 3, 14), SX, yc, zr, P5.shell); Q.add(new THREE.TorusGeometry(R, 0.01, 3, 14), SX, yc, zr + 0.036, n1, 'neon');
   nacreShell(Q, 0.8, 0.12, -0.98, 0.5, 0.38, 0.45, { far: true }); solarSail(Q, 1.2, 0.12, -1.16, 0.62, { ry: -0.6, mast: 0.3, far: true }); solarSail(Q, 0.36, 0.1, -1.24, 0.5, { ry: 0.3, mast: 0.24, far: true }); solarSail(Q, 0.77, 0.17, 1.24, 0.5, { ry: 0.16, mast: 0.08, c: 0x3a3e6a, far: true }); Q.box(0.76, 0.08, 0.08, 0.72, 0.1, 1.24, P5.shell);

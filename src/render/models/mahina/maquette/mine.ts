@@ -4,9 +4,10 @@ import type { Parts } from '../../../parts';
 import type { ModelKit, V3 } from '../../../frame';
 import { Lean, H } from '../../../maquette';
 import { folk, type FolkO } from '../../../barber';
-import { discWater, fallWater } from '../../../buildingWater';
+import { fallWater } from '../../../buildingWater';
 import { P0, P1, P2, P3, cloth, dark } from '../kit';
 import { basket, canoeHull, carvedPost, cocotier, facet, fern, gourd, hen, lash, log, pig, pod, smokeAt, soil, soup, stone, tapaBand, tapaRing, tinRoof } from '../pieces';
+import { pool } from './well';
 
 /**
  * La mine de charbon des Mahina (2 × 2) façon maquette (lot 12a, 24 déc. 2026), âge 3 : les pirogues volantes. La galerie
@@ -124,8 +125,8 @@ function steamMine(p: Parts, K: ModelKit, v: number) {
   basket(bal, e1[0], 0.07, e1[2], 0.036, COAL); coals(bal, e1[0], 0.108, e1[2], 0.024, 0.012, 6, 51, 0.02); folk(K, bal.sub(e0[0], e0[2], 0.2, 0.7), 0, 0, 0, cloth(3, 5), { sit: true, y: 0.186, L: [-0.05, 0.33, 0.01], R: [0.05, 0.33, 0.01] });
   folk(K, f, 0.02, 0.83, PI + 0.25, cloth(3, 4), { skirt: cloth(3, 1), long: true, L: [-0.016, 0.115, 0.05], R: [0.026, 0.125, 0.045] }); f.sub(0.02, 0.83, PI + 0.25).box(0.04, 0.05, 0.006, -0.012, 0.12, 0.062, P0.tapa);
   // le bain des mineurs : la gouttière de bambou, la vasque de corail, la mousse, les pagnes propres qui attendent
-  const wx = 0.46, wz = 0.62; for (let i = 0; i < 10; i++) { const a = (i / 10) * PI * 2; stone(f, wx + Math.cos(a) * 0.165, 0.004, wz + Math.sin(a) * 0.165, 0.042, i % 2 ? P1.coral : P3.lime, i + 5, 0.85); } f.add(discWater(0.155, 10), wx, 0.036, wz, 0x4f7f98);
-  const gy = 0.3; f.tube([0.44, DECK - 0.03, z1 + 0.0], [wx, gy, wz - 0.06], 0.014, P0.bamboo, false, 6); f.tube([wx - 0.05, 0, wz - 0.19], [wx - 0.01, gy + 0.02, wz - 0.17], 0.008, P0.post, false, 4); f.add(fallWater(new THREE.CylinderGeometry(0.009, 0.02, gy - 0.036, 6, 1, true), -(gy - 0.036) / 2, (gy - 0.036) / 2), wx, 0.036 + (gy - 0.036) / 2, wz - 0.045, 0x9fc4d4);
+  const wx = 0.46, wz = 0.62; for (let i = 0; i < 10; i++) { const a = (i / 10) * PI * 2; stone(f, wx + Math.cos(a) * 0.165, 0.004, wz + Math.sin(a) * 0.165, 0.042, i % 2 ? P1.coral : P3.lime, i + 5, 0.85); } pool(f, wx, 0.036, wz, 0.155, 10, 0x4f7f98);
+  const gy = 0.3; f.tube([0.44, DECK - 0.03, z1 + 0.0], [wx, gy, wz - 0.06], 0.014, P0.bamboo, false, 6); f.tube([wx - 0.05, 0, wz - 0.19], [wx - 0.01, gy + 0.02, wz - 0.17], 0.008, P0.post, false, 4); f.p.water(fallWater(new THREE.CylinderGeometry(0.009, 0.02, gy - 0.036, 6, 1, true), (gy - 0.036) / 2, -(gy - 0.036) / 2), f.X(wx, wz - 0.045), f.base + 0.036 + (gy - 0.036) / 2, f.Z(wx, wz - 0.045), 0x9fc4d4, f.ry);
   folk(K, f, wx, wz - 0.03, 0.4, 0xa8744e, { y: -0.03, legs: P1.nightBlue, L: [-0.02, 0.19, 0.02], R: [0.024, 0.185, 0.01], work: { s: 1, amp: 0.35, freq: 1.6, axis: [0, 1, 0] } }); for (let i = 0; i < 8; i++) f.add(new THREE.OctahedronGeometry(0.015 + (i % 3) * 0.004), wx + Math.cos(i * 2.2) * 0.07 * (i % 3 ? 1.3 : 0.7), 0.044, wz + 0.03 + Math.sin(i * 2.2) * 0.07, 0xf4f4f0);
   const l0: V3 = [0.64, 0.2, 0.9], l1: V3 = [0.93, 0.2, 0.78]; for (const q of [l0, l1]) f.tube([q[0], 0, q[2]], [q[0], 0.21, q[2]], 0.008, P0.post, false, 4); f.tube(l0, l1, 0.003, P0.sennit, false, 3);
   for (let i = 0; i < 3; i++) { const U = (t: number, y1: number): V3 => [l0[0] + (l1[0] - l0[0]) * t, y1, l0[2] + (l1[2] - l0[2]) * t], t = 0.1 + i * 0.3; facet(f, [U(t, 0.199), U(t + 0.01, 0.09), U(t + 0.21, 0.094), U(t + 0.22, 0.199)], [P3.paintBlue, P0.tapa, P1.ochre][i], true); }
