@@ -57,14 +57,13 @@ export interface RoadPlan { pts: number[]; cells: number[]; why: string | null }
  * Route libre, façon Anno : du centre de la case de A à celui de la case de B, le chemin le moins coûteux (A*, 8-voisinage)
  * qui contourne bâtiments, pentes raides, cultures et eau profonde (un pont sur l'eau peu profonde ou sur une faille, quand
  * il est nettement plus court que le détour), puis tiré en lignes droites tant qu'elles restent praticables, et adouci comme la voie ferrée. La courbe la plus
- * douce dont toutes les cases sont praticables, et qui ne frôle aucun bâtiment, l'emporte. `exact` : la ligne part et arrive
- * juste à ces deux points (le chemin d'une porte), pas au milieu de leur case
+ * douce dont toutes les cases sont praticables, et qui ne frôle aucun bâtiment, l'emporte
  */
-export function planRoad(w: World, ax: number, az: number, bx: number, bz: number, exact = false): RoadPlan {
+export function planRoad(w: World, ax: number, az: number, bx: number, bz: number): RoadPlan {
   const x0 = Math.floor(ax), z0 = Math.floor(az), x1 = Math.floor(bx), z1 = Math.floor(bz);
   // (une case qu'un bâtiment posé librement effleure : la ligne y passe à l'écart du mur, pas au milieu)
   const mid = (x: number, z: number): [number, number] => { const p = w.openPoint(x, z, STREET); return [p[0], p[1]]; };
-  const A: [number, number] = exact ? [ax, az] : mid(x0, z0), B: [number, number] = exact ? [bx, bz] : mid(x1, z1);
+  const A = mid(x0, z0), B = mid(x1, z1);
   const straight = (why: string): RoadPlan => ({ pts: [A[0], A[1], B[0], B[1]], cells: [], why });
   if (!w.inCells(x0, z0) || !w.inCells(x1, z1)) return straight(tr('Hors de la carte.'));
   if (Math.hypot(x1 - x0, z1 - z0) > FREE_MAX) return straight(tr('Trop loin : une route libre fait au plus {n} cases.', { n: FREE_MAX }));

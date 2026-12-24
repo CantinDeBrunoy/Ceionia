@@ -82,6 +82,8 @@ export const ROAD_SLOPE = 1.3, SWITCH_SLOPE = 3;
  * moins de `STREET_MIN` ; lui ne se pose pas à moins de `STREET_NEAR` d'une rue déjà là (collé à elle, il en est à 0,5)
  */
 export const STREET = 0.5, STREET_NEAR = 0.42, STREET_MIN = 0.3;
+/** Ce qui reste libre autour du pas d'une porte (à une demi-case d'elle), pour que son chemin y arrive */
+export const DOOR_ROOM = 0.38;
 export const SNOW_LINE: [number, number] = [7, 8.2];
 /** Relief affiché : VR sous-sommets par case, lissé (la grille de jeu reste N×N) */
 export const VR = 2;
@@ -1417,12 +1419,16 @@ export class World {
     if (hasDoor(b.kind)) { const k = this.doorCellOf(b); if (k >= 0) this.freeDoor.set(k, b.id); }
   }
 
-  /** La case la plus proche du centre qu'un bâtiment libre peut prendre : ni rue, ni seule case d'un autre (-1 : aucune) */
+  /**
+   * La case la plus proche du centre qu'un bâtiment libre peut prendre, plutôt vers l'arrière : ni rue, ni seule case d'un
+   * autre (-1 : aucune) ; celle d'une porte, la sienne ou une autre, seulement à défaut : une route n'y passerait plus
+   */
   private lastCell(p: Pose): number {
+    const step = beforeDoor(p, 0.5), door = Math.floor(step[1]) * N + Math.floor(step[0]), [bx, bz] = beforeDoor(p, -p.s / 2 - 0.05);
     let best = -1, bd = Infinity;
     for (const [x, z] of cellsUnder(p)) {
       if (!this.inCells(x, z)) continue;
-      const k = this.ci(x, z), o = this.occ[k], d = Math.hypot(x + 0.5 - p.cx, z + 0.5 - p.cz) + (o ? 10 : 0);
+      const k = this.ci(x, z), o = this.occ[k], d = Math.hypot(x + 0.5 - bx, z + 0.5 - bz) + (o ? 10 : k === door || this.freeDoor.has(k) ? 5 : 0);
       if (this.road[k] || (o && (this.freeCells.get(o)?.length ?? 0) < 2) || d >= bd) continue;
       bd = d; best = k;
     }
@@ -1557,8 +1563,7 @@ export class World {
     for (const [dx, dz] of FRONT) {
       if (!this.inCells(cx + dx, cz + dz)) continue;
       const nk = this.ci(cx + dx, cz + dz);
-      // (deux cases de la même courbe : la courbe elle-même les relie)
-      if (!this.road[nk] || (at && this.curveAt(nk)?.ids.some((id) => at.ids.includes(id)))) continue;
+      if (!this.road[nk] || (at && !this.spliced(k, nk))) continue;
       const ex = cx + 0.5 + dx * 0.5, ez = cz + 0.5 + dz * 0.5, n = Math.max(1, Math.ceil(Math.hypot(ex - ox, ez - oz) / 0.1));
       for (let i = 1; i <= n; i++) out.push(ox + ((ex - ox) * i) / n, oz + ((ez - oz) * i) / n);
     }
@@ -1583,8 +1588,9 @@ export class World {
     if (this.roadGap(p) < STREET_NEAR) return tr('Une route est déjà ici');
     for (const b of this.around(p, 1)) {
       if (!hasDoor(b.kind)) continue;
-      const f = frontOf(b), side = doorSide(b.kind, 0) === 0 ? 1 : -1, r = sizeOf(b) / 2 + 0.35;
-      if (distTo(p, midX(b) + f[0] * side * r, midZ(b) + f[1] * side * r) < 0.1) return tr('Devant la porte d’un bâtiment : son chemin passe ici');
+      // (il reste devant elle de quoi faire passer une rue entière)
+      const f = frontOf(b), side = doorSide(b.kind, 0) === 0 ? 1 : -1, r = sizeOf(b) / 2 + 0.5;
+      if (distTo(p, midX(b) + f[0] * side * r, midZ(b) + f[1] * side * r) < DOOR_ROOM) return tr('Devant la porte d’un bâtiment : son chemin passe ici');
     }
     return this.cellsFor(p) ? null : tr('Emplacement occupé');
   }
@@ -2233,6 +2239,29 @@ export class World {
   curveAt(k: number): CurveCell | undefined {
     if (!this.curves.length || !this.road[k]) return undefined;
     return this.curveCells().get(k);
+  }
+
+  /**
+   * Faut-il un raccord entre deux cases de rue voisines ? Non si des courbes les relient déjà (la même les traverse, ou les
+   * leurs se rejoignent à deux cases de là au plus : près d'un carrefour, il ferait une tache de plus), ni contre un mur
+   */
+  spliced(k: number, nk: number): boolean {
+    const cells = this.curveCells(), a = cells.get(k)?.ids, b = cells.get(nk)?.ids;
+    if (!a || !b) return true;
+    if (a.some((id) => b.includes(id))) return false;
+    const [cx, cz, nx, nz] = [k % N, Math.floor(k / N), nk % N, Math.floor(nk / N)];
+    if (this.freeDist((cx + nx + 1) / 2, (cz + nz + 1) / 2) < STREET_MIN) return false;
+    const near: number[][] = [], got = new Set(a);
+    for (let z = Math.min(cz, nz) - 2; z <= Math.max(cz, nz) + 2; z++) for (let x = Math.min(cx, nx) - 2; x <= Math.max(cx, nx) + 2; x++) {
+      const c = this.inCells(x, z) ? cells.get(this.ci(x, z)) : undefined;
+      if (c && c.ids.length > 1) near.push(c.ids);
+    }
+    // de proche en proche, les courbes qu'un carrefour des environs relie à la première
+    for (let more = true; more;) {
+      more = false;
+      for (const ids of near) if (ids.some((id) => got.has(id))) for (const id of ids) if (!got.has(id)) { got.add(id); more = true; }
+    }
+    return !b.some((id) => got.has(id));
   }
 
   /** Cases de toutes les courbes, coupées d'abord là où une route a disparu (`trimCurves`) */

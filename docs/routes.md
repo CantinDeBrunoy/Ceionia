@@ -29,6 +29,7 @@ Une diagonale en mode « Ligne » est donc un escalier ; le mode « Libre » tra
 - Longueur maxi : `MAX_LINK = 14` cases ; `MAX_SHORE = 30` pour le ponton et le port (accès par l'arrière, jamais sur l'eau) ; `MAX_JOIN = 18` pour relier un hameau.
 - **Hameau** : un réseau qui dessert exactement `HAMLET = 3` bâtiments est relié une fois au réseau voisin le plus proche (`joinHamlet`).
 - Un bâtiment orienté de lui-même ouvre sa porte du côté commode et tourne sa façade vers le chemin ; orienté à la main, il garde sa façade.
+- **Un bâtiment posé librement** a son propre tracé, en courbe et au plus près des vrais murs (`access.ts`, `MAX_FREE = 20` cases) : voir [pose-libre.md](pose-libre.md). Son hameau se relie aussi en courbe. Ce qui suit vaut pour la grille.
 - Le chemin va droit (`TURN = 0,6` par virage), longe les façades, évite les champs (+6), pente (×1,5), forêt et rochers (+0,8), eau (`WET = 8`, nouveau franchissement `CROSS = 14`), et les terrains libres où tiendrait un grand bâtiment (`OPEN3 = 1,6`, `OPEN2 = 0,6`, `spoiled`). Il ne longe jamais une route existante, ne la rejoint qu'en un point, ne fait pas de carré de route (`square`, `TWICE = 4`), ne longe pas le flanc ni l'arrière d'un bâtiment (`FLANK = 3`, détour accepté jusqu'à `DETOUR = 7`) sauf s'il n'y a pas d'autre tracé (niveaux 0 à 3 de `wisest`).
 
 **Démolir une route** : outil Démolir, une case ou un disque ; voir [placement-construction.md](placement-construction.md). Le relief qui rend une case impraticable après sculpture la retire (`World.sanitize`).

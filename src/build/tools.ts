@@ -10,7 +10,7 @@ import { Aim, aimAt, yawToward } from './snap';
 import { getModel } from '../render/models';
 import { mats, setGhostValid } from '../render/materials';
 import { facingRoadRot, footprintOrigin, doorCells, doorSide, orientable, sideToward } from './placement';
-import { autoRoad, unlayAccess } from './autoroads';
+import { autoRoad, clearYaw, unlayAccess } from './autoroads';
 import { planRoad, RoadPlan } from './freeRoad';
 import { sampleCurve } from '../world/curves';
 import { priceIn, canPay, pay, shortLabel, refund, lastPlace, Cost, FRESH_S } from '../sim/economy';
@@ -1161,13 +1161,22 @@ export class ToolController implements ToolInput {
   private aimKey = '';
   private aimed: Site = { x: 0, z: 0 };
 
-  /** La pose fixée au premier clic, tournée vers la souris (ou comme R l'a tournée, tant que la souris n'est pas repartie) */
+  /**
+   * La pose fixée au premier clic, tournée vers la souris (ou comme R l'a tournée, tant que la souris n'est pas repartie). Vers
+   * un mur ou une cour sans issue, l'entrée passe d'elle-même du côté le plus proche d'où un chemin peut partir (`clearYaw`)
+   */
   private anchorPose(p: Pose): Pose {
     const an = this.anchor, hit = this.hit;
     if (an?.key && hit && Math.hypot(hit.x - an.key.x, hit.z - an.key.z) > 0.6) an.key = undefined;
     const yaw = an?.key?.yaw ?? (hit ? yawToward(p, hit.x, hit.z) : null);
-    return yaw === null ? p : roundPose({ ...p, yaw });
+    const o = yaw === null ? p : roundPose({ ...p, yaw }), w = this.h.world;
+    if (an?.key || !hasDoor(this.kind)) return o;
+    const key = `${this.kind}|${o.cx},${o.cz},${o.yaw}|${w.version}`;
+    if (key !== this.faceKey) { this.faceKey = key; this.faced = w.canPlace(this.kind, 0, 0, undefined, o) === null ? { ...o, yaw: clearYaw(w, o) } : o; }
+    return this.faced;
   }
+  private faceKey = '';
+  private faced: Pose = { cx: 0, cz: 0, yaw: 0, s: 1 };
 
   /** La marque du prologue au sol : visible tant qu'elle attend son bâtiment */
   private updateSpot(dt: number) {

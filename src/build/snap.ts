@@ -3,8 +3,8 @@
  * collé à elle, façade parallèle à sa ligne, calé contre le voisin ; près d'un bâtiment, dans son alignement ; ailleurs, juste
  * sous la souris. Rien ici ne modifie le monde
  */
-import { World, N, STREET } from '../world/world';
-import { Pose, distTo, frontDir, gapBetween, poseOf, rightDir, roundPose, toLocal, toWorld } from './pose';
+import { World, N, STREET, STREET_MIN } from '../world/world';
+import { Pose, beforeDoor, distTo, frontDir, gapBetween, poseOf, rightDir, roundPose, toLocal, toWorld } from './pose';
 
 /** D'où l'on est attiré par une rue : à tant de cases de l'endroit où le bâtiment la toucherait */
 const PULL = 1.6;
@@ -35,7 +35,7 @@ export function nearestStreet(w: World, x: number, z: number, r: number): { x: n
 }
 
 /** La rue finit-elle entre ce point et la souris ? (une impasse : le bâtiment la ferme, face à elle) */
-function streetEnd(w: World, qx: number, qz: number, t: [number, number], x: number, z: number) {
+export function streetEnd(w: World, qx: number, qz: number, t: [number, number], x: number, z: number) {
   const along = (x - qx) * t[0] + (z - qz) * t[1], across = Math.abs((x - qx) * t[1] - (z - qz) * t[0]);
   if (Math.abs(along) <= across) return false;
   const s = Math.sign(along);
@@ -101,24 +101,29 @@ export function aimAt(w: World, s: number, x: number, z: number, turn = 0, open 
   const first = onStreet(w, s, x, z);
   if (first) {
     // la place est prise : la plus proche le long de la rue, d'un côté ou de l'autre
-    let p = first.pose, found = !w.crowded(p);
+    // (ni prise, ni avec un voisin entre sa façade et la rue)
+    const good = (q: Pose) => { const [cx, cz] = beforeDoor(q, STREET); return !w.crowded(q) && !w.neighbours({ cx, cz, yaw: 0, s: 0.02 }, STREET_MIN).length; };
+    let p = first.pose, found = good(p);
     for (let t = SLIDE; !found && t <= s / 2 + 1.3; t += SLIDE) for (const g of [1, -1]) {
       const o = found ? null : onStreet(w, s, x + first.t[0] * t * g, z + first.t[1] * t * g);
-      if (o && !w.crowded(o.pose)) { p = o.pose; found = true; }
+      if (o && good(o.pose)) { p = o.pose; found = true; }
     }
     // tout contre le voisin : la maison d'à côté est mitoyenne, pas à trente centimètres
     if (found) for (let i = 0; i < 4; i++) {
       const g = sideGap(w, p);
       if (!g) break;
       const r = rightDir(p.yaw), f = frontDir(p.yaw), o = onStreet(w, s, p.cx + r[0] * g.dir * g.gap - f[0] * 0.05, p.cz + r[1] * g.dir * g.gap - f[1] * 0.05);
-      if (!o || w.crowded(o.pose) || Math.hypot(o.pose.cx - p.cx, o.pose.cz - p.cz) > g.gap * 2 + 0.1) break;
+      if (!o || !good(o.pose) || Math.hypot(o.pose.cx - p.cx, o.pose.cz - p.cz) > g.gap * 2 + 0.1) break;
       p = o.pose;
     }
-    return done(p, 'road');
+    if (found) return done(p, 'road');
   }
   const wall = alongWall(w, s, x, z);
   if (wall && !w.crowded(wall)) return done(wall, 'wall');
-  return done({ cx: x, cz: z, yaw: open, s }, null);
+  // aucune place le long de la rue toute proche, mais ici même il y en a une : posé là, il aura son chemin (sinon, le refus se
+  // montre là où il se serait collé)
+  const here: Pose = { cx: x, cz: z, yaw: open, s };
+  return first && w.crowded(here) ? done(first.pose, 'road') : done(here, null);
 }
 
 /** Cap choisi à la souris autour d'un endroit fixé : celui de la pose proposée, à un quart de tour près, s'il en est tout proche */

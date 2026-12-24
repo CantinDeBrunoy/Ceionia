@@ -409,8 +409,8 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
 
   /**
    * Routes en courbe : pour chaque case de route qu'une courbe traverse (hors ponts), les morceaux de sa ligne qui y passent,
-   * et un raccord, du point le plus proche de la courbe jusqu'au milieu du bord, vers chaque voisine de route qui n'est pas
-   * sur la même courbe (une rue, une autre courbe, un pont) ; le raccord rejoint ce bord au même point que la rue d'à côté
+   * et un raccord, du point le plus proche de la courbe jusqu'au milieu du bord, vers chaque voisine de route que ses courbes
+   * ne rejoignent pas déjà (une rue, une autre courbe, un pont : `World.spliced`) ; il y arrive au même point que la rue d'à côté
    */
   private curved = new Map<number, Curved>();
   private findCurved(age: number) {
@@ -431,12 +431,12 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
       }
     }
     for (const [k, cell] of out) {
-      const cx = k % N, cz = Math.floor(k / N), mine = cells.get(k)!.ids;
+      const cx = k % N, cz = Math.floor(k / N);
       for (const [dx, dz] of D4) {
         const nx = cx + dx, nz = cz + dz;
         if (!w.inCells(nx, nz) || !w.road[w.ci(nx, nz)]) continue;
         const nk = w.ci(nx, nz);
-        if (out.has(nk) && cells.get(nk)!.ids.some((id) => mine.includes(id))) continue;
+        if (out.has(nk) && !w.spliced(k, nk)) continue;
         // au bord d'un pont, pas de détour : la rampe arrive dans l'axe, au milieu exact du bord
         const e = this.straightAt(nk) ? this.edgeMid(cx, cz, dx, dz, 0) : this.warp(...this.edgeMid(cx, cz, dx, dz, j), age);
         const p = closestOn(e[0], e[1], cell.pieces) ?? cells.get(k)!.at;
