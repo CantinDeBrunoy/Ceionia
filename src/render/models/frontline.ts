@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { Parts, type Glow } from '../parts';
-import { TEAM_A, TEAM_BANNER, TEAM_EMBLEM, TEAM_FLAG, team } from '../teamPaint';
+import { TEAM_A, TEAM_EMBLEM, TEAM_FLAG, team } from '../teamPaint';
 import { hash2 } from '../../core/rng';
 
 /**
  * La tête de pont sur l'île rivale (campagne de guerre du nouveau monde) : nos bâtiments, à nos couleurs, au style de notre
- * village à l'âge donné. Infirmerie de campagne et forge du front, le fort (3 × 3, le bâtiment phare), puis les maisons des
+ * village à l'âge donné. La forge du front, le fort (3 × 3, le bâtiment phare), puis les maisons des
  * sous-officiers de la ville de garnison. Le reste est façon maquette, dans `src/render/` : la batterie côtière (`battery.ts`),
- * la tour du camp (`watchtower.ts`) et la ville de garnison (`garrison.ts`, `milhospital.ts`, `soldierclub.ts`,
+ * la tour du camp (`watchtower.ts`), l'infirmerie de campagne (`infirmary.ts`) et la ville de garnison (`garrison.ts`, `milhospital.ts`, `soldierclub.ts`,
  * `milheliport.ts`, `radarstation.ts`).
  * Même plan partout : origine au centre de l'emprise, 1 = une case, porte vers +z, sol à y = 0,012 (le moteur descend le
  * modèle d'autant, `sink(0.012)`) ; pas de dalle pleine, le vrai sol se voit entre les détails. Drapeaux, écus, brassards et
@@ -32,7 +32,7 @@ const H = (i: number, k: number) => hash2(i, k, 151);
 const dk = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k).getHex();
 const lt = (c: number, k: number) => new THREE.Color(c).lerp(new THREE.Color(0xffffff), k).getHex();
 
-const IRON = 0x3c4046, STEEL = 0x474d55, GUN = 0x2f3338, OLIVE = 0x5a6444, OLIVE_D = 0x3c4630, KHAKI = 0xb8a878, CANVAS = 0xe6dcc4;
+const IRON = 0x3c4046, STEEL = 0x474d55, GUN = 0x2f3338, OLIVE = 0x5a6444, OLIVE_D = 0x3c4630, KHAKI = 0xb8a878;
 const WHITE = 0xf2f0ea, REDX = 0xc8302c, GLASS = 0xa8d4ec, WARM = 0xffe2a0, FLAME = 0xff9a3a, GOLD = 0xe8c66a, SKIN = 0xe8b894;
 const WOOD = 0xb08968, DWOOD = 0x7a6355, LEAF = 0x6fa85a, LEAF_D = 0x4f8a4e, CONC = 0xb8b8b2, CONC_D = 0x8e9196, CONC_L = 0xd0d0ca;
 const BRICK = 0xa8502e, BRICK_D = 0x8a3e24, TIN = 0x7c858c;
@@ -99,29 +99,6 @@ function mast(f: Fr, kit: FrontKit, u: number, v: number, h: number, w = 0.2, ht
   s.box(w, ht, 0.006, w / 2 + 0.01, y + h - 0.012 - ht, 0, TEAM_FLAG);
 }
 
-/** Pavillon de la Croix-Rouge sur un mât (blanc à croix rouge, il flotte aussi) */
-function crossFlag(f: Fr, kit: FrontKit, u: number, v: number, h: number, y = 0, pole = 0xdcdcd4) {
-  f.cyl(0.006, 0.009, h, 5, u, y, v, pole);
-  f.sphere(0.012, u, y + h + 0.008, v, pole);
-  const [x, yy, z] = f.w(u, y, v), s = kit.sway([x, 0, z], [0, 1, 0], 0.3, 1.0), top = yy + h - 0.012;
-  s.box(0.15, 0.1, 0.006, 0.085, top - 0.1, 0, WHITE);
-  s.box(0.08, 0.022, 0.009, 0.085, top - 0.061, 0, REDX);
-  s.box(0.022, 0.07, 0.009, 0.085, top - 0.085, 0, REDX);
-}
-
-/** Croix rouge sur fond blanc, face à +z du repère (s : côté du carré, y : son bas) ; `lit` : le fond luit la nuit */
-function cross(f: Fr, u: number, y: number, v: number, s: number, lit: Glow = false, back = WHITE, red = REDX, redGlow: Glow = false) {
-  f.box(s, s, 0.008, u, y, v, back, lit);
-  f.box(s * 0.66, s * 0.2, 0.006, u, y + s * 0.4, v + 0.006, red, redGlow);
-  f.box(s * 0.2, s * 0.66, 0.006, u, y + s * 0.17, v + 0.006, red, redGlow);
-}
-/** La même à plat (toit, bâche), posée à la hauteur y */
-function crossFlat(f: Fr, u: number, y: number, v: number, s: number, back = WHITE) {
-  f.box(s, 0.006, s, u, y, v, back);
-  f.box(s * 0.66, 0.006, s * 0.2, u, y + 0.003, v, REDX);
-  f.box(s * 0.2, 0.006, s * 0.66, u, y + 0.003, v, REDX);
-}
-
 /** Fenêtre face à +z : vitre (qui luit la nuit si `lit`), linteau, appui */
 function win(f: Fr, u: number, y: number, v: number, w: number, h: number, lit: boolean, frame: number, glass = GLASS, sill = true) {
   f.box(w, h, 0.01, u, y, v, glass, lit);
@@ -159,24 +136,6 @@ function trooper(f: Fr, u: number, v: number, ry: number, coat: number, helm: nu
 /** Personnage animé du village posé en (u, v) du repère ; `cap` : sa coiffe (cheveux, calot, voile) */
 function folk(f: Fr, kit: FrontKit, u: number, v: number, ry: number, body: number, cap: number, sit = false, pose: FrontPose = 'idle', up = 0) {
   kit.figure(f.p, f.X(u, v), f.Z(u, v), body, f.ry + ry, sit, cap, pose, up + f.y0 - G);
-}
-
-/** Blessé couché (sur un brancard, un lit) : jambes sous la couverture, buste, tête bandée ; le long de z, la tête vers -z */
-function patient(f: Fr, u: number, y: number, v: number, ry: number, blanket: number, coat: number) {
-  const g = f.sub(u, v, ry, y);
-  g.box(0.05, 0.026, 0.1, 0, 0, 0.03, blanket);
-  g.box(0.054, 0.03, 0.06, 0, 0, -0.05, coat);
-  g.box(0.03, 0.026, 0.03, 0, 0.004, -0.095, SKIN);
-  g.box(0.032, 0.012, 0.032, 0, 0.026, -0.095, WHITE);
-}
-
-/** Brancard posé au sol (montants, toile), avec ou sans blessé */
-function stretcher(f: Fr, u: number, v: number, ry: number, hurt: boolean, coat = OLIVE, y = 0, canvas = 0xc8bc98) {
-  const g = f.sub(u, v, ry, y);
-  for (const s of [-1, 1]) g.box(0.008, 0.008, 0.28, s * 0.034, 0.024, 0, DWOOD);
-  for (const a of [-0.09, 0.09]) for (const s of [-1, 1]) g.box(0.008, 0.024, 0.008, s * 0.034, 0, a, IRON);
-  g.box(0.06, 0.005, 0.2, 0, 0.028, 0, canvas);
-  if (hurt) patient(g, 0, 0.033, 0.01, 0, 0x8a8a6a, coat);
 }
 
 /** Caisse de bois : planches, cerclage, marquage */
@@ -232,12 +191,6 @@ function tree(f: Fr, u: number, v: number, s = 1, leaf = LEAF) {
   f.cyl(0.013 * s, 0.02 * s, 0.17 * s, 5, u, 0, v, 0x7a5a3c);
   f.sphere(0.1 * s, u, 0.23 * s, v, leaf, 0, 0.9);
   f.sphere(0.07 * s, u + 0.045 * s, 0.31 * s, v - 0.02 * s, lt(leaf, 0.12), 0, 0.9);
-}
-/** Conifère : tronc, deux étages */
-function pine(f: Fr, u: number, v: number, s = 1, leaf = 0x4f7f4e) {
-  f.cyl(0.012 * s, 0.016 * s, 0.08 * s, 5, u, 0, v, 0x6a4a34);
-  f.cone(0.1 * s, 0.2 * s, 7, u, 0.06 * s, v, leaf);
-  f.cone(0.075 * s, 0.18 * s, 7, u, 0.16 * s, v, lt(leaf, 0.08));
 }
 /** Herbes folles et quelques fleurs, hors des zones occupées `busy` ([u0, v0, u1, v1]) */
 function tufts(f: Fr, n: number, seed: number, half: number, busy: number[][], flowers = true) {
@@ -303,25 +256,6 @@ function jeep(f: Fr, u: number, v: number, ry: number, col = OLIVE, roof = true)
   for (const s of [-1, 1]) { g.box(0.018, 0.014, 0.004, s * 0.035, 0.05, 0.112, 0xfff1c9, true); g.box(0.003, 0.03, 0.04, s * 0.056, 0.035, -0.02, TEAM_EMBLEM); }
 }
 
-/** Camion bâché (ou ambulance : caisson blanc à croix rouge), cabine vers +z du repère tourné de ry */
-function truck(f: Fr, u: number, v: number, ry: number, col = OLIVE, ambulance = false) {
-  const g = f.sub(u, v, ry), back = ambulance ? 0xe8e8e0 : KHAKI;
-  g.box(0.13, 0.03, 0.4, 0, 0.035, 0, dk(col, 0.6));
-  g.box(0.13, 0.1, 0.1, 0, 0.06, 0.14, col); g.box(0.12, 0.04, 0.006, 0, 0.11, 0.192, 0x9fc4dc);
-  g.box(0.13, 0.04, 0.05, 0, 0.06, 0.205, dk(col, 0.92));
-  for (const s of [-1, 1]) { g.box(0.004, 0.035, 0.06, s * 0.066, 0.1, 0.145, 0x9fc4dc); g.box(0.022, 0.016, 0.004, s * 0.04, 0.075, 0.231, 0xfff1c9, true); }
-  g.box(0.14, 0.13, 0.26, 0, 0.065, -0.06, back);
-  if (!ambulance) for (let i = 0; i < 4; i++) g.box(0.144, 0.006, 0.012, 0, 0.19, -0.17 + i * 0.075, dk(back, 0.8));
-  else {
-    for (const s of [-1, 1]) cross(g.sub(s * 0.071, -0.06, s * PI / 2), 0, 0.085, 0, 0.08);
-    cross(g.sub(0, -0.191, PI), 0, 0.085, 0, 0.07);
-    crossFlat(g, 0, 0.195, -0.06, 0.09);
-    g.box(0.04, 0.014, 0.03, 0, 0.16, 0.14, 0x3a8aff, true);
-  }
-  for (const [a, b] of [[-0.066, 0.14], [0.066, 0.14], [-0.066, -0.08], [0.066, -0.08], [-0.066, -0.15], [0.066, -0.15]]) g.lying(0.03, 0.022, 8, a, 0.03, b, 0x1e1e22, 'x');
-  if (!ambulance) g.box(0.003, 0.05, 0.06, 0.071, 0.09, -0.06, TEAM_EMBLEM);
-}
-
 /** Canon de campagne : affût et flèche, bouclier, bouche vers +z du repère tourné de ry, roues à rayons */
 function fieldGun(f: Fr, u: number, v: number, ry: number, metal = GUN, wood = 0x6e523c, elev = 0.12) {
   const g = f.sub(u, v, ry);
@@ -348,17 +282,6 @@ function shells(f: Fr, u: number, v: number, round: boolean) {
   }
 }
 
-/** Lanterne pendue (à une perche, une potence) : anse, cage, flamme qui luit la nuit, chapeau */
-function lantern(f: Fr, u: number, y: number, v: number, cage = IRON) {
-  f.box(0.004, 0.02, 0.004, u, y, v, cage);
-  f.box(0.026, 0.034, 0.026, u, y - 0.036, v, 0xffc870, true);
-  f.pyramid(0.034, 0.014, 0.034, u, y - 0.002, v, cage); f.box(0.03, 0.006, 0.03, u, y - 0.04, v, cage);
-}
-/** Pied à perfusion : socle, tige, poche */
-function drip(f: Fr, u: number, v: number) {
-  f.cyl(0.02, 0.022, 0.006, 5, u, 0, v, 0x8a8f96); f.cyl(0.003, 0.003, 0.2, 3, u, 0.006, v, 0xb8bcc2);
-  f.box(0.04, 0.004, 0.004, u, 0.2, v, 0xb8bcc2); f.box(0.016, 0.03, 0.008, u + 0.016, 0.165, v, 0xe8f0f4);
-}
 /** Écran holographique sur son pied : socle sombre, plan lumineux, quelques signes */
 function holo(f: Fr, u: number, v: number, ry: number, w = 0.16, c = 0x7ac8f0) {
   const g = f.sub(u, v, ry);
@@ -379,17 +302,6 @@ function roof2(f: Fr, u: number, y: number, v: number, W: number, D: number, h: 
   f.box(W + 2 * ov, 0.016, 0.022, u, y + h, v, dk(color, 0.7));
 }
 
-/** Cheval de trait (ou de selle) : corps, encolure, tête, crinière, pattes, queue ; face à +z du repère tourné de ry */
-function horse(f: Fr, u: number, v: number, ry: number, coat = 0x7a5236, mane = 0x2a2420) {
-  const g = f.sub(u, v, ry);
-  g.box(0.06, 0.06, 0.16, 0, 0.075, 0, coat);
-  g.tilt(0.04, 0.08, 0.04, 0, 0.11, 0.07, coat, 0.5);
-  g.box(0.034, 0.034, 0.07, 0, 0.17, 0.12, dk(coat, 0.95));
-  g.tilt(0.012, 0.07, 0.02, 0, 0.12, 0.06, mane, 0.5);
-  for (const [a, b] of [[-0.02, 0.06], [0.02, 0.06], [-0.02, -0.06], [0.02, -0.06]]) g.box(0.016, 0.08, 0.018, a, 0, b, dk(coat, 0.85));
-  g.tilt(0.012, 0.07, 0.012, 0, 0.06, -0.085, mane, -2.6);
-}
-
 /** Robot infirmier ou de service (futuriste) : socle flottant, buste en gélule, tête, œil de néon */
 function robot(f: Fr, u: number, v: number, ry: number, body = FWALL, eye = NEON) {
   const g = f.sub(u, v, ry);
@@ -399,16 +311,6 @@ function robot(f: Fr, u: number, v: number, ry: number, body = FWALL, eye = NEON
   g.sphere(0.02, 0, 0.12, 0, body, 1);
   g.box(0.028, 0.008, 0.006, 0, 0.12, 0.018, eye, 'neon');
   for (const s of [-1, 1]) g.roll(0.008, 0.05, 0.01, s * 0.03, 0.06, 0.01, FDARK, s * 0.4);
-}
-
-/** Lit de camp (pieds de bois, toile, oreiller), avec ou sans blessé ; le long de z, la tête vers -z */
-function cot(f: Fr, u: number, v: number, ry: number, hurt: boolean, wood = WOOD, blanket = 0x8a7a5a, coat = 0xe8e0d0) {
-  const g = f.sub(u, v, ry);
-  for (const s of [-1, 1]) g.box(0.01, 0.01, 0.24, s * 0.04, 0.05, 0, wood);
-  for (const a of [-0.11, 0.11]) for (const s of [-1, 1]) g.box(0.01, 0.05, 0.01, s * 0.04, 0, a, dk(wood, 0.8));
-  g.box(0.08, 0.008, 0.22, 0, 0.056, 0, 0xe8e0cc);
-  g.box(0.05, 0.014, 0.03, 0, 0.064, -0.09, WHITE);
-  if (hurt) patient(g, 0, 0.064, 0.02, 0, blanket, coat);
 }
 
 /** Corde à linge (bandages, draps) entre deux poteaux, les pièces flottent au vent */
@@ -423,170 +325,6 @@ function line(f: Fr, kit: FrontKit, u0: number, v0: number, u1: number, v1: numb
   }
 }
 
-/* ------------------------------------------------------------------------------------------------------------------ */
-/* INFIRMERIE DE CAMPAGNE (2 × 2)                                                                                      */
-/* ------------------------------------------------------------------------------------------------------------------ */
-
-/** Moyen Âge : deux tentes de toile à croix rouge, l'auvent des blessés sur leurs lits, le chaudron des tisanes, la charrette */
-function infirmaryMedieval(f: Fr, kit: FrontKit) {
-  const canvas = 0xe8dcc0, canvasD = 0xcdbc98, nun = 0xf0ece4, monk = 0x5a4a3e;
-  // la grande tente : toile sur faîtière, pans relevés devant, coutures, croix cousue au-dessus de l'entrée, haubans et piquets
-  const t = f.sub(-0.38, -0.44);
-  t.gable(0.9, 0.42, 0.68, 0, 0, 0, canvas, PI / 2);
-  const a = Math.atan2(0.34, 0.42), L = Math.hypot(0.34, 0.42);
-  for (const s of [-1, 1]) for (const v of [-0.3, 0, 0.3]) t.add(new THREE.BoxGeometry(0.008, L, 0.012).rotateZ(s * a), s * 0.173, 0.213, v, canvasD);
-  t.box(0.2, 0.25, 0.006, 0, 0, 0.452, 0x3a3026);
-  for (const s of [-1, 1]) t.add(new THREE.BoxGeometry(0.12, 0.2, 0.008).translate(0, 0.1, 0).rotateY(s * 0.9), s * 0.13, 0.02, 0.47, canvasD);
-  t.box(0.1, 0.03, 0.006, 0, 0.3, 0.455, REDX); t.box(0.03, 0.1, 0.006, 0, 0.265, 0.455, REDX);
-  t.lying(0.008, 1.02, 4, 0, 0.42, 0, DWOOD);
-  for (const v of [-0.47, 0.47]) { t.cyl(0.008, 0.01, 0.44, 4, 0, 0, v, DWOOD); t.tube([0, 0.42, v], [0, 0, v * 1.15], 0.0018, 0xc8b890, false, 3); t.box(0.012, 0.03, 0.012, 0, 0, v * 1.15, DWOOD); }
-  for (const v of [-0.35, -0.1, 0.15, 0.38]) for (const s of [-1, 1]) t.box(0.01, 0.025, 0.01, s * 0.37, 0, v, DWOOD);
-  const pen = kit.sway(t.w(0, 0.46, 0.47), [0, 1, 0], 0.4, 1.0);
-  t.cyl(0.005, 0.005, 0.08, 4, 0, 0.42, 0.47, DWOOD);
-  pen.box(0.1, 0.05, 0.005, 0.055, -0.03, 0, TEAM_FLAG);
-  // la tente ronde du chirurgien : mur de toile, toit conique, porte, croix, mât et fanion
-  const b = f.sub(0.5, -0.56);
-  b.cyl(0.25, 0.26, 0.14, 10, 0, 0, 0, canvas);
-  b.cone(0.3, 0.3, 10, 0, 0.14, 0, canvasD);
-  b.box(0.1, 0.13, 0.01, 0, 0, 0.255, 0x3a3026);
-  b.box(0.06, 0.018, 0.006, 0.12, 0.08, 0.23, REDX); b.box(0.018, 0.06, 0.006, 0.12, 0.059, 0.23, REDX);
-  b.cyl(0.006, 0.006, 0.12, 4, 0, 0.42, 0, DWOOD);
-  for (let i = 0; i < 6; i++) { const q = (i / 6) * PI * 2 + 0.3; b.tube([Math.sin(q) * 0.27, 0.14, Math.cos(q) * 0.27], [Math.sin(q) * 0.36, 0, Math.cos(q) * 0.36], 0.0016, 0xc8b890, false, 3); }
-  // l'auvent des blessés : toile tendue sur quatre perches, deux lits, le moine-médecin et la sœur
-  for (const [u, v] of [[-0.74, 0.08], [-0.06, 0.08], [-0.74, 0.42], [-0.06, 0.42]]) f.cyl(0.007, 0.009, 0.3, 4, u, 0, v, DWOOD);
-  for (let i = 0; i < 6; i++) f.add(new THREE.BoxGeometry(0.124, 0.008, 0.4).rotateX(0.18), -0.71 + i * 0.124, 0.29, 0.25, i % 2 ? canvas : team(TEAM_A, 0.9));
-  cot(f, -0.6, 0.25, 0, true, WOOD, 0x8a6a4a, team(TEAM_A, 0.8));
-  cot(f, -0.2, 0.25, 0, true, WOOD, 0x6a7a5a, team(TEAM_A, 0.8));
-  folk(f, kit, -0.4, 0.22, PI / 2, monk, 0x3a2e26);
-  folk(f, kit, -0.4, 0.5, PI, nun, nun);
-  // le feu des tisanes : pierres, bûches, flammes, chaudron sur trépied, fumée ; les bûches de réserve
-  const c = f.sub(0.25, 0.15);
-  for (let i = 0; i < 7; i++) { const q = (i / 7) * PI * 2; c.sub(Math.sin(q) * 0.065, Math.cos(q) * 0.065, q).box(0.035, 0.025, 0.03, 0, 0, 0, dk(0x9a948a, 0.85 + 0.25 * H(i, 7))); }
-  c.lying(0.012, 0.09, 5, 0, 0.014, 0, 0x6a4a34, 'x'); c.lying(0.012, 0.09, 5, 0, 0.02, 0, 0x5a3e2c);
-  c.cone(0.03, 0.08, 5, 0, 0.012, 0, FLAME, true); c.cone(0.018, 0.06, 4, 0.01, 0.016, -0.008, 0xffd060, true);
-  for (let i = 0; i < 3; i++) { const q = i * 2.094; c.tube([Math.sin(q) * 0.08, 0, Math.cos(q) * 0.08], [0, 0.2, 0], 0.004, DWOOD, false, 3); }
-  c.sphere(0.045, 0, 0.11, 0, 0x3a3634, 0, 0.8); c.cyl(0.036, 0.036, 0.006, 8, 0, 0.13, 0, 0x6a8a4a);
-  kit.smoke(...c.w(0, 0.22, 0), 1);
-  for (let i = 0; i < 3; i++) f.lying(0.016, 0.16, 6, 0.46, 0.016 + (i === 2 ? 0.026 : 0), 0.02 + (i === 2 ? 0.016 : i * 0.032), 0x7a5a3c, 'x');
-  // la corde des bandages qui sèchent
-  line(f, kit, 0.02, -0.1, 0.3, -0.18, 0.22, [WHITE, 0xe8e0cc, WHITE, 0xf0e8d8]);
-  // le banc de rondins où attend un soldat blessé, la tête bandée ; le garde à la lance
-  f.lying(0.022, 0.26, 6, 0.02, 0.022, 0.6, 0x7a5a3c, 'x');
-  folk(f, kit, 0.06, 0.6, 0, team(TEAM_A, 0.85), WHITE, true);
-  trooper(f, -0.82, 0.62, 0.3, team(TEAM_A, 0.9), 0x9aa3ad, { band: false, legs: 0x6a5a48 });
-  f.cyl(0.004, 0.004, 0.34, 4, -0.77, 0, 0.63, DWOOD); f.cone(0.008, 0.03, 4, -0.77, 0.34, 0.63, 0xc8ccd0);
-  // la table des simples : tréteaux, pots, mortier ; le tonneau d'eau et son seau
-  f.box(0.24, 0.012, 0.1, 0.72, 0.1, 0.14, WOOD);
-  for (const s of [-1, 1]) { f.roll(0.01, 0.1, 0.08, 0.72 + s * 0.09, 0, 0.14, DWOOD, 0.2 * s); f.roll(0.01, 0.1, 0.08, 0.72 + s * 0.09, 0, 0.14, DWOOD, -0.2 * s); }
-  for (let i = 0; i < 4; i++) f.cyl(0.012, 0.014, 0.03, 6, 0.64 + i * 0.05, 0.112, 0.13 + (i % 2) * 0.03, [0xb5764f, 0x8a9a7a, 0xd8c8a0, 0x6a8aa8][i]);
-  f.cyl(0.02, 0.016, 0.02, 6, 0.8, 0.112, 0.16, 0x9a948a);
-  barrel(f, 0.84, -0.14); f.cyl(0.042, 0.042, 0.004, 8, 0.84, 0.1, -0.14, 0x6a9ab8);
-  f.cyl(0.022, 0.018, 0.035, 6, 0.74, 0, -0.18, 0x8a6a48);
-  // la charrette des blessés : plateau, ridelles, roues, brancards, paille et un brancard chargé
-  const k = f.sub(0.6, 0.66, -0.5);
-  k.box(0.2, 0.02, 0.3, 0, 0.07, 0, WOOD);
-  for (const s of [-1, 1]) { k.box(0.006, 0.04, 0.3, s * 0.1, 0.09, 0, DWOOD); k.lying(0.06, 0.012, 10, s * 0.11, 0.06, -0.02, DWOOD, 'x'); k.lying(0.014, 0.02, 5, s * 0.118, 0.06, -0.02, IRON, 'x'); k.box(0.012, 0.012, 0.24, s * 0.07, 0.06, 0.24, DWOOD); }
-  k.box(0.17, 0.02, 0.24, 0, 0.09, -0.02, 0xdcc080);
-  stretcher(k, 0, 0.06, 0, true, team(TEAM_A, 0.85), 0.07);
-  // palissade d'osier au fond, bottes de foin, notre drapeau, arbres, herbes et fleurs
-  for (let i = 0; i < 6; i++) f.box(0.012, 0.16, 0.012, -0.92, 0, -0.9 + i * 0.12, DWOOD);
-  for (const y of [0.04, 0.08, 0.12]) f.box(0.01, 0.026, 0.62, -0.92, y, -0.6, 0xb8945a);
-  for (const [u, v, r] of [[0.84, 0.36, 0.3], [0.86, 0.48, -0.2]]) { f.sub(u, v, r).box(0.12, 0.07, 0.08, 0, 0, 0, 0xdcc080); f.sub(u, v, r).box(0.124, 0.006, 0.082, 0, 0.035, 0, 0xb89a50); }
-  mast(f, kit, -0.9, 0.88, 0.6, 0.2, 0.11, DWOOD);
-  tree(f, 0.9, -0.86, 1.1); tree(f, -0.1, -0.9, 0.9, 0x5f9a50); pine(f, -0.88, 0.25, 1);
-  bush(f, 0.88, 0.0, 0.05); bush(f, 0.15, -0.88, 0.04, 0x7fb06a);
-  path(f, 0.0, 0.95, -0.3, 0.5, 0.12, 0xb8a888, 11, 0.1);
-  // seconde passe : les brancardiers qui arrivent par le chemin, lanternes aux perches, linge, billot et hache, poules
-  { const g = f.sub(-0.1, 0.78, -2.55); trooper(g, 0, 0.1, 0, team(TEAM_A, 0.9), 0x9aa3ad, { band: false, legs: 0x6a5a48 }); trooper(g, 0, -0.1, 0, team(TEAM_A, 0.9), 0x9aa3ad, { band: false, legs: 0x6a5a48 }); stretcher(g, 0, 0, 0, true, team(TEAM_A, 0.8), 0.07); }
-  lantern(f, -0.07, 0.29, 0.1); lantern(f, -0.73, 0.29, 0.1); lantern(f.sub(-0.38, -0.44), 0.0, 0.4, 0.5);
-  f.cyl(0.035, 0.03, 0.04, 7, 0.36, 0, -0.24, 0xb8945a); f.cyl(0.03, 0.03, 0.006, 7, 0.36, 0.04, -0.24, WHITE);
-  f.cyl(0.03, 0.034, 0.05, 7, 0.56, 0, 0.06, 0x7a5a3c); f.add(new THREE.CylinderGeometry(0.004, 0.004, 0.08, 3).rotateZ(0.6), 0.58, 0.08, 0.06, DWOOD); f.box(0.012, 0.024, 0.03, 0.555, 0.095, 0.06, 0x8a8f96);
-  for (const [u, v, r] of [[0.62, -0.3, 0.4], [0.7, -0.22, -1.2], [0.56, -0.18, 2.2]] as V3[]) { const c = f.sub(u, v, r); c.box(0.03, 0.026, 0.04, 0, 0.012, 0, 0xf4eee0); c.box(0.016, 0.02, 0.016, 0, 0.032, 0.022, 0xf4eee0); c.box(0.004, 0.01, 0.012, 0, 0.052, 0.022, REDX); c.box(0.006, 0.012, 0.006, 0, 0, 0, 0xe8a040); }
-  tufts(f, 22, 301, 0.94, [[-0.8, -0.95, 0.85, 0.48], [0.1, 0.0, 0.94, 0.94], [-0.2, 0.4, 0.2, 0.75]]);
-}
-
-/** Industriel : le pavillon de brique des blessés, la tente ronde, l'ambulance hippomobile, infirmières et brancards */
-function infirmaryIndustrial(f: Fr, kit: FrontKit) {
-  const nurse = 0xf4f2ee, doc = 0x3a3a48, stone = 0x9a9ca0;
-  // le pavillon : soubassement, brique en assises, pilastres, corniche, fenêtres allumées, porte sous marquise, croix au pignon
-  const b = f.sub(-0.2, -0.56), W = 1.2, D = 0.46;
-  b.box(W + 0.04, 0.05, D + 0.04, 0, 0, 0, stone);
-  b.box(W, 0.26, D, 0, 0.05, 0, BRICK);
-  for (let i = 1; i < 5; i++) b.box(W + 0.006, 0.006, D + 0.006, 0, 0.05 + i * 0.052, 0, dk(BRICK, 0.84 + 0.12 * H(i, 9)));
-  for (const u of [-0.6, -0.3, 0.3, 0.6]) b.box(0.04, 0.26, 0.016, u, 0.05, D / 2 + 0.006, BRICK_D);
-  b.box(W + 0.03, 0.02, D + 0.03, 0, 0.3, 0, 0xd8d0c0);
-  winRow(b, [-0.45, -0.15, 0.15, 0.45], 0.1, D / 2 + 0.004, 0.08, 0.13, 0xe8e0d0, WARM, 12);
-  winRow(b.sub(0, 0, PI), [-0.45, -0.15, 0.15, 0.45], 0.1, D / 2 + 0.004, 0.08, 0.13, 0xe8e0d0, WARM, 13);
-  door(b, 0, D / 2 + 0.006, 0.1, 0.18, 0x5a4434, 0xe8e0d0);
-  b.tilt(0.24, 0.01, 0.12, 0, 0.24, D / 2 + 0.06, TIN, 0.25);
-  for (const s of [-1, 1]) b.tube([s * 0.1, 0.2, D / 2], [s * 0.1, 0.245, D / 2 + 0.1], 0.004, IRON);
-  roof2(b, 0, 0.32, 0, W, D, 0.16, 0x6a7078, BRICK, 0.04, 10);
-  cross(b.sub(W / 2 + 0.002, 0, PI / 2), 0, 0.34, 0, 0.07);
-  for (const u of [-0.42, 0.42]) { b.box(0.06, 0.16, 0.06, u, 0.4, -0.08, BRICK_D); b.box(0.07, 0.012, 0.07, u, 0.56, -0.08, 0x5e2c1a); }
-  kit.smoke(...b.w(-0.42, 0.58, -0.08), 0);
-  crossFlag(f, kit, 0.4, -0.3, 0.36, 0, IRON);
-  b.box(0.008, 0.28, 0.008, -W / 2 - 0.008, 0.04, D / 2 - 0.01, 0x5a5e62);
-  // la tente ronde de triage : mur de toile, toit conique, porte relevée, croix rouge, haubans
-  const t = f.sub(0.62, -0.02);
-  t.cyl(0.2, 0.21, 0.13, 10, 0, 0, 0, CANVAS);
-  t.cone(0.25, 0.22, 10, 0, 0.13, 0, 0xd8ccb0);
-  t.box(0.09, 0.12, 0.01, -0.06, 0, 0.2, 0x3a3026);
-  cross(t, 0.07, 0.035, 0.205, 0.07, false, CANVAS);
-  t.cyl(0.005, 0.005, 0.1, 4, 0, 0.34, 0, IRON);
-  for (let i = 0; i < 5; i++) { const q = (i / 5) * PI * 2 + 0.6; t.tube([Math.sin(q) * 0.21, 0.13, Math.cos(q) * 0.21], [Math.sin(q) * 0.3, 0, Math.cos(q) * 0.3], 0.0016, 0xc8b890, false, 3); }
-  // l'auvent des brancards : bâche sur perches, trois brancards, l'infirmière, le médecin en redingote, un blessé assis
-  for (const [u, v] of [[-0.85, 0.02], [-0.25, 0.02], [-0.85, 0.36], [-0.25, 0.36]]) f.cyl(0.006, 0.008, 0.26, 4, u, 0, v, IRON);
-  f.add(new THREE.BoxGeometry(0.64, 0.008, 0.38).rotateX(0.15), -0.55, 0.25, 0.19, CANVAS);
-  for (const u of [-0.75, -0.55, -0.35]) stretcher(f, u, 0.19, 0, u !== -0.35, team(TEAM_A, 0.8));
-  folk(f, kit, -0.45, 0.06, 0, nurse, nurse);
-  folk(f, kit, -0.65, 0.4, PI, doc, 0x2a2a30);
-  folk(f, kit, -0.35, 0.22, -PI / 2, team(TEAM_A, 0.9), 0x2a2a30, true);
-  // l'ambulance hippomobile : caisse, bâche en voûte à croix rouge, roues, cheval attelé
-  const w = f.sub(0.38, 0.6, -PI / 2 + 0.15);
-  w.box(0.16, 0.02, 0.3, 0, 0.07, 0, DWOOD);
-  w.add(new THREE.CylinderGeometry(0.085, 0.085, 0.3, 8, 1, false, -PI / 2, PI).rotateX(PI / 2), 0, 0.09, 0, CANVAS);
-  for (const s of [-1, 1]) {
-    w.box(0.004, 0.05, 0.05, s * 0.086, 0.1, 0, WHITE); w.box(0.006, 0.014, 0.034, s * 0.087, 0.118, 0, REDX); w.box(0.006, 0.034, 0.012, s * 0.087, 0.108, 0, REDX);
-    for (const v of [-0.1, 0.1]) { w.lying(0.06, 0.012, 10, s * 0.09, 0.06, v, DWOOD, 'x'); w.lying(0.014, 0.02, 5, s * 0.098, 0.06, v, IRON, 'x'); }
-    w.box(0.008, 0.008, 0.2, s * 0.05, 0.07, 0.24, DWOOD);
-  }
-  horse(w, 0, 0.32, 0, 0x5a3a26);
-  // becs de gaz, caisses de pansements à croix, la pompe et son abreuvoir, le drapeau, le potager
-  lamp(f, -0.05, 0.55, 3, 0.3); lamp(f, 0.3, -0.25, 3, 0.3);
-  for (const [u, v, r] of [[0.15, 0.2, 0.1], [0.24, 0.25, -0.3]]) crate(f, u, 0, v, 0.08, r, 0xe8e4d8, REDX);
-  crate(f, 0.18, 0.064, 0.22, 0.07, 0.4, 0xe8e4d8, REDX);
-  f.cyl(0.016, 0.02, 0.16, 6, 0.9, 0, 0.4, IRON); f.box(0.07, 0.01, 0.01, 0.88, 0.15, 0.4, IRON); f.box(0.07, 0.05, 0.18, 0.9, 0, 0.55, 0x8a8a84); f.box(0.06, 0.004, 0.16, 0.9, 0.05, 0.55, 0x6a9ab8);
-  barrel(f, 0.86, 0.22, 0.9);
-  mast(f, kit, -0.9, 0.86, 0.66, 0.2, 0.11, IRON);
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) f.sphere(0.026, -0.84 + j * 0.07, 0.02, 0.55 + i * 0.08, dk(0x7aa860, 0.85 + 0.25 * H(i * 4 + j, 21)), 0, 0.7);
-  for (const v of [0.5, 0.74]) f.box(0.3, 0.02, 0.012, -0.75, 0, v, DWOOD);
-  tree(f, 0.9, -0.88, 1.1); tree(f, -0.92, -0.2, 0.9, 0x5f9a50); bush(f, 0.72, -0.3, 0.05); bush(f, -0.5, 0.82, 0.045, 0x7fb06a);
-  path(f, 0.0, 0.95, 0.0, -0.3, 0.12, 0xa8a49a, 12, 0.1);
-  // seconde passe : les brancardiers qui arrivent, le poêle de la tente qui fume, le banc des blessés qui attendent
-  trooper(f, 0.07, 0.84, PI, team(TEAM_A, 0.9), 0x2a2a30, { legs: 0x4a4a5a }); trooper(f, 0.07, 0.56, PI, team(TEAM_A, 0.9), 0x2a2a30, { legs: 0x4a4a5a });
-  stretcher(f, 0.07, 0.7, 0, true, team(TEAM_A, 0.8), 0.07);
-  t.cyl(0.008, 0.008, 0.14, 4, 0.1, 0.2, -0.06, IRON); kit.smoke(...t.w(0.1, 0.36, -0.06), 0);
-  const bn = f.sub(-0.5, -0.24); bn.box(0.22, 0.012, 0.05, 0, 0.045, 0, WOOD); bn.box(0.22, 0.05, 0.01, 0, 0.05, -0.024, WOOD); for (const d of [-0.09, 0.09]) bn.box(0.01, 0.045, 0.044, d, 0, 0, IRON);
-  folk(bn, kit, -0.05, 0, 0, team(TEAM_A, 0.85), WHITE, true); folk(bn, kit, 0.06, 0, 0, team(TEAM_A, 0.85), 0x2a2a30, true);
-  tufts(f, 18, 311, 0.94, [[-0.86, -0.85, 0.46, -0.28], [-0.88, -0.02, -0.2, 0.42], [0.36, -0.26, 0.86, 0.22], [0.05, 0.35, 0.7, 0.9], [-0.08, -0.3, 0.08, 0.95]]);
-}
-
-/** Module préfabriqué posé sur plots : panneaux à joints, corniche, bandeau bas ; rend son repère (centre au sol) */
-function prefab(f: Fr, u: number, v: number, W: number, D: number, h: number, panel: number, trim: number, ry = 0) {
-  const g = f.sub(u, v, ry), n = Math.max(2, Math.round(W / 0.14));
-  for (const a of [-W / 2 + 0.06, W / 2 - 0.06]) for (const b of [-D / 2 + 0.05, D / 2 - 0.05]) g.box(0.05, 0.04, 0.05, a, 0, b, CONC_D);
-  g.box(W, h, D, 0, 0.04, 0, panel);
-  for (let i = 1; i < n; i++) g.box(0.006, h, D + 0.006, -W / 2 + (i * W) / n, 0.04, 0, dk(panel, 0.86));
-  g.box(W + 0.02, 0.02, D + 0.02, 0, 0.04 + h, 0, trim);
-  g.box(W + 0.024, 0.012, D + 0.024, 0, 0.04, 0, trim);
-  return g;
-}
-/** Marches de métal et rampe devant une porte (face à +z), du sol à la hauteur y */
-function stairs(f: Fr, u: number, v: number, y: number, w = 0.1, rail = STEEL) {
-  const n = Math.max(1, Math.round(y / 0.022));
-  for (let i = 0; i < n; i++) f.box(w, 0.008, 0.03, u, y - (i + 1) * (y / n) + 0.004, v + 0.015 + i * 0.028, 0x6a6e72);
-  for (const s of [-1, 1]) f.tube([u + s * w / 2, y + 0.06, v], [u + s * w / 2, 0.06, v + n * 0.028 + 0.02], 0.003, rail, false, 3);
-}
 /** Groupe électrogène : caisson, ouïes, pot d'échappement qui fume, câble */
 function generator(f: Fr, kit: FrontKit, u: number, v: number, ry: number, col = OLIVE) {
   const g = f.sub(u, v, ry);
@@ -596,127 +334,6 @@ function generator(f: Fr, kit: FrontKit, u: number, v: number, ry: number, col =
   g.box(0.04, 0.02, 0.01, 0.04, 0.06, 0.046, 0x2a2e32); g.box(0.01, 0.01, 0.004, 0.03, 0.065, 0.05, 0x5aff7a, true);
   g.cyl(0.008, 0.008, 0.08, 5, 0.05, 0.1, -0.02, 0x3a3a3e);
   kit.smoke(...g.w(0.05, 0.19, -0.02), 2);
-}
-
-/** Moderne : deux modules préfabriqués, la tente-tunnel à croix rouge, l'ambulance, un blessé porté sur son brancard */
-function infirmaryModern(f: Fr, kit: FrontKit) {
-  const panel = 0xe8e6de, trim = 0x7a8a6a, medic = 0xeeeeea;
-  // module des soins : fenêtres, porte et ses marches, climatiseur, croix rouge sur le toit et au mur, pavillon de la Croix-Rouge
-  const a = prefab(f, -0.42, -0.6, 0.86, 0.4, 0.24, panel, trim);
-  winRow(a, [-0.3, -0.12, 0.26], 0.12, 0.204, 0.1, 0.08, trim, GLASS, 31);
-  winRow(a.sub(0, 0, PI), [-0.3, -0.06, 0.18, 0.32], 0.12, 0.204, 0.1, 0.08, trim, GLASS, 32);
-  door(a, 0.08, 0.204, 0.08, 0.18, 0x6a7a6a, trim, 0.04, false); stairs(a, 0.08, 0.21, 0.04);
-  a.box(0.06, 0.012, 0.03, 0.08, 0.245, 0.22, 0xfff1c9, true);
-  crossFlat(a, -0.12, 0.3, 0, 0.2);
-  a.box(0.03, 0.1, 0.12, -0.46, 0.1, 0, 0xd8d8d0); for (let i = 0; i < 3; i++) a.box(0.032, 0.006, 0.1, -0.46, 0.12 + i * 0.025, 0, 0x8a8f96);
-  crossFlag(a, kit, 0.36, -0.12, 0.3, 0.3, STEEL);
-  // module de la pharmacie : fenêtres, porte, croix au mur, antenne et son feu, câble du groupe
-  const b = prefab(f, 0.5, -0.66, 0.68, 0.36, 0.22, 0xdcdad0, trim);
-  winRow(b, [0.0, 0.22], 0.12, 0.184, 0.1, 0.07, trim, GLASS, 33);
-  door(b, -0.2, 0.184, 0.08, 0.17, 0x6a7a6a, trim, 0.04, false); stairs(b, -0.2, 0.19, 0.04);
-  cross(b, 0.11, 0.12, 0.186, 0.08);
-  b.cyl(0.004, 0.006, 0.36, 4, 0.28, 0.28, -0.1, STEEL); b.ball(0.01, 0.28, 0.65, -0.1, 0xff4a4a, true);
-  b.box(0.12, 0.06, 0.09, -0.18, 0.28, -0.06, 0xd0d0c8); b.cyl(0.03, 0.03, 0.01, 8, -0.18, 0.34, -0.06, 0x3c4048);
-  generator(f, kit, 0.86, -0.22, -PI / 2);
-  f.tube([0.82, 0.03, -0.22], [0.7, 0.03, -0.46], 0.004, 0x2a2a2e, false, 3);
-  // la tente-tunnel : voûte de toile verte sur arceaux, porte, croix sur le dos, piquets et haubans
-  const t = f.sub(-0.52, 0.2);
-  t.add(new THREE.CylinderGeometry(0.2, 0.2, 0.46, 10, 1, false, 0, PI).rotateZ(PI / 2).rotateY(PI / 2), 0, 0, 0, OLIVE);
-  for (const v of [-0.16, 0, 0.16]) t.add(new THREE.TorusGeometry(0.203, 0.006, 3, 8, PI), 0, 0, v, OLIVE_D);
-  t.box(0.12, 0.15, 0.006, 0, 0, 0.232, 0x2a2e26); t.box(0.14, 0.012, 0.01, 0, 0.15, 0.234, OLIVE_D);
-  cross(t, 0, 0.165, 0.232, 0.05);
-  crossFlat(t, 0, 0.198, -0.05, 0.13);
-  for (const s of [-1, 1]) for (const v of [-0.16, 0.16]) { t.tube([s * 0.17, 0.1, v], [s * 0.3, 0, v], 0.0016, 0x8a8a7a, false, 3); t.box(0.01, 0.02, 0.01, s * 0.3, 0, v, 0x5a5048); }
-  // l'ambulance de l'armée, garée, et le blessé que deux soldats portent vers la tente
-  truck(f, 0.46, 0.3, -0.4, OLIVE, true);
-  trooper(f, -0.12, 0.66, PI, OLIVE, OLIVE_D, { legs: OLIVE_D });
-  trooper(f, -0.12, 0.38, PI, OLIVE, OLIVE_D, { legs: OLIVE_D });
-  stretcher(f, -0.12, 0.52, 0, true, OLIVE, 0.07);
-  // médecins et infirmiers, un blessé assis sur une caisse, la tête bandée
-  folk(f, kit, -0.25, 0.48, PI / 2, medic, medic);
-  folk(f, kit, 0.12, 0.08, -0.6, medic, 0x2a2a2e);
-  crate(f, 0.0, 0, -0.12, 0.08, 0.2, 0x7a8a5a, WHITE); folk(f, kit, 0.0, -0.12, 0.3, OLIVE, WHITE, true, 'idle', 0.012);
-  // sacs de sable aux coins, fûts et jerricans, réverbères, notre drapeau, haie, arbres, herbes
-  bags(f, 0.62, 0.92, 0.92, 0.92, 2); bags(f, 0.93, 0.88, 0.93, 0.6, 2);
-  bags(f, -0.93, -0.1, -0.93, -0.36, 2);
-  for (const [u, v, c] of [[0.86, 0.02, 0x4a6a3a], [0.8, 0.08, 0x4a6a3a], [0.88, 0.12, 0x8a3a2a]] as V3[]) drum(f, u, v, c);
-  for (let i = 0; i < 3; i++) f.box(0.03, 0.05, 0.045, 0.7 + i * 0.035, 0, 0.12, OLIVE_D);
-  lamp(f, 0.1, 0.62, 4, 0.32, -0.4); lamp(f, -0.86, -0.3, 4, 0.32, 0.6);
-  mast(f, kit, -0.88, 0.86, 0.72, 0.22, 0.12);
-  tree(f, -0.88, 0.5, 1.0); tree(f, 0.9, -0.92, 0.9, 0x5f9a50); bush(f, -0.7, 0.62, 0.05); bush(f, 0.25, 0.86, 0.045); bush(f, 0.0, -0.9, 0.05, 0x7fb06a);
-  path(f, 0.1, 0.95, 0.0, -0.36, 0.14, 0x9a9a92, 14, 0.1);
-  // seconde passe : perfusion près de la tente, bouteilles d'oxygène, panneau à croix sur son poteau
-  drip(f, -0.36, 0.42);
-  for (const d of [0, 0.04]) { f.cyl(0.014, 0.014, 0.1, 6, -0.3 + d, 0, -0.32, 0x3a8a4a); f.sphere(0.014, -0.3 + d, 0.1, -0.32, 0x3a8a4a); }
-  f.box(0.012, 0.24, 0.012, 0.22, 0, 0.86, STEEL); cross(f.sub(0.22, 0.868), 0, 0.17, 0, 0.09);
-  tufts(f, 18, 321, 0.94, [[-0.9, -0.84, 0.86, -0.4], [-0.78, -0.04, -0.24, 0.44], [0.2, 0.05, 0.74, 0.58], [-0.22, 0.3, 0.2, 0.95], [0.55, 0.55, 0.95, 0.95]]);
-}
-
-/** Futuriste : le module de soins aux bouts arrondis, capsules de guérison sous arceaux, ambulance volante, drone, robots */
-function infirmaryFuture(f: Fr, kit: FrontKit) {
-  const medic = 0xf4f8fa, W = 1.0, D = 0.42, h = 0.28;
-  // le module : socle sombre, coque blanche, bouts en demi-tours, baies lumineuses, liserés, croix verte au néon
-  const m = f.sub(-0.05, -0.56);
-  m.box(W + 0.06, 0.03, D + 0.04, 0, 0, 0, FDARK);
-  m.box(W, h, D, 0, 0.03, 0, FWALL);
-  for (const s of [-1, 1]) { m.cyl(D / 2, D / 2, h, 12, s * W / 2, 0.03, 0, FWALL); m.cyl(D / 2 + 0.004, D / 2 + 0.004, 0.01, 12, s * W / 2, 0.03 + h - 0.04, 0, NEON, 'neon'); }
-  for (const s of [-1, 1]) { m.box(0.34, 0.09, 0.008, s * 0.3, 0.13, D / 2 + 0.002, FGLASS, 'neon'); for (let i = 0; i < 4; i++) m.box(0.008, 0.09, 0.012, s * 0.3 - 0.17 + i * 0.113, 0.13, D / 2 + 0.004, FDARK); }
-  m.box(W, 0.01, 0.006, 0, h - 0.01, D / 2 + 0.003, NEON, 'neon'); m.box(W, 0.008, 0.006, 0, 0.05, D / 2 + 0.003, NEON, 'neon');
-  m.box(0.14, 0.2, 0.01, 0, 0.03, D / 2 + 0.004, FGLASS, 'neon'); m.box(0.004, 0.2, 0.014, 0, 0.03, D / 2 + 0.006, FDARK);
-  cross(m, 0, 0.235, D / 2 + 0.006, 0.07, false, FDARK, NEON_G, 'neon');
-  m.box(W - 0.06, 0.03, D - 0.1, 0, 0.03 + h, 0, 0xd8e2ea);
-  m.cyl(0.11, 0.11, 0.012, 12, 0.3, 0.06 + h, 0, FDARK); m.add(new THREE.TorusGeometry(0.09, 0.005, 3, 14).rotateX(PI / 2), 0.3, 0.074 + h, 0, NEON_G, 'neon');
-  m.box(0.08, 0.004, 0.024, 0.3, 0.074 + h, 0, NEON_G, 'neon'); m.box(0.024, 0.004, 0.08, 0.3, 0.074 + h, 0, NEON_G, 'neon');
-  for (const u of [-0.32, -0.12]) { m.add(new THREE.BoxGeometry(0.16, 0.008, 0.12).rotateX(-0.3), u, 0.09 + h, -0.04, 0x2a4a8a); m.add(new THREE.BoxGeometry(0.16, 0.004, 0.008).rotateX(-0.3), u, 0.096 + h, -0.04, NEON, 'neon'); }
-  // les capsules de guérison : socle, couchette, patient, deux arceaux de néon, écran holographique
-  for (let i = 0; i < 3; i++) {
-    const c = f.sub(-0.7 + i * 0.24, 0.2);
-    c.box(0.1, 0.04, 0.24, 0, 0, 0, FDARK); c.box(0.11, 0.01, 0.25, 0, 0.04, 0, FWALL); c.box(0.112, 0.004, 0.252, 0, 0.03, 0, NEON, 'neon');
-    patient(c, 0, 0.05, 0.02, 0, 0xcfe8f4, team(TEAM_A, 0.8));
-    for (const v of [-0.06, 0.08]) c.add(new THREE.TorusGeometry(0.06, 0.005, 3, 10, PI), 0, 0.05, v, NEON_G, 'neon');
-    c.cyl(0.006, 0.006, 0.12, 4, 0.07, 0, -0.1, FDARK); c.box(0.06, 0.04, 0.004, 0.07, 0.12, -0.1, NEON, 'neon');
-  }
-  // l'ambulance volante en vol stationnaire au-dessus de son aire, ses patins lumineux
-  const pad = f.sub(0.55, 0.42);
-  pad.cyl(0.2, 0.21, 0.014, 14, 0, 0, 0, FDARK); pad.add(new THREE.TorusGeometry(0.17, 0.006, 3, 18).rotateX(PI / 2), 0, 0.016, 0, NEON_G, 'neon');
-  pad.box(0.08, 0.004, 0.026, 0, 0.016, 0, NEON_G, 'neon'); pad.box(0.026, 0.004, 0.08, 0, 0.016, 0, NEON_G, 'neon');
-  const hv = kit.sway(pad.w(0, 0.18, 0), [1, 0, 0], 0.03, 0.45), q = new Fr(hv, 0, 0, pad.ry - 0.5, 0);
-  q.box(0.12, 0.06, 0.26, 0, -0.03, -0.02, FWALL); q.add(new THREE.SphereGeometry(0.06, 8, 5).scale(1, 0.55, 1.4), 0, 0.0, 0.1, FGLASS, 'neon');
-  q.box(0.124, 0.01, 0.2, 0, 0.0, -0.04, NEON_G, 'neon');
-  for (const s of [-1, 1]) { cross(q.sub(s * 0.062, -0.06, s * PI / 2), 0, -0.02, 0, 0.05, false, WHITE, REDX); q.cyl(0.03, 0.03, 0.012, 8, s * 0.08, -0.045, 0.06, FDARK); q.cyl(0.024, 0.024, 0.004, 8, s * 0.08, -0.05, 0.06, NEON, 'neon'); q.cyl(0.03, 0.03, 0.012, 8, s * 0.08, -0.045, -0.1, FDARK); q.cyl(0.024, 0.024, 0.004, 8, s * 0.08, -0.05, -0.1, NEON, 'neon'); }
-  // le drone médical qui fait le tour du camp
-  const dr = new Fr(kit.turn(f.w(0, 0.62, -0.1), [0, 1, 0], 0.12), 0, 0, 0, 0);
-  dr.cyl(0.04, 0.03, 0.02, 8, 0.45, 0, 0, FWALL); dr.add(new THREE.TorusGeometry(0.045, 0.004, 3, 10).rotateX(PI / 2), 0.45, 0.01, 0, NEON_G, 'neon');
-  dr.box(0.03, 0.004, 0.01, 0.45, 0.022, 0, NEON_G, 'neon'); dr.box(0.01, 0.004, 0.03, 0.45, 0.022, 0, NEON_G, 'neon');
-  for (const s of [-1, 1]) dr.box(0.1, 0.004, 0.008, 0.45, 0.01, s * 0.03, FDARK);
-  // robots et médecins, un soldat guéri qui repart, bancs, jardinières, lampadaires, notre drapeau
-  robot(f, -0.58, 0.42, 0.4); robot(f, -0.34, 0.0, PI, FWALL, NEON_G);
-  folk(f, kit, -0.12, 0.3, -PI / 2, medic, 0xdfe8f0); folk(f, kit, 0.2, -0.08, 0.4, medic, 0x3a3a48);
-  trooper(f, 0.15, 0.78, 0.5, FWALL, team(TEAM_A, 0.9), { legs: 0x9aa8b8 });
-  for (const [u, v, r] of [[-0.78, 0.68, 0], [0.84, -0.12, PI / 2]] as V3[]) {
-    const g = f.sub(u, v, r);
-    g.box(0.2, 0.05, 0.08, 0, 0, 0, FDARK); g.box(0.204, 0.006, 0.084, 0, 0.05, 0, NEON, 'neon');
-    for (const k of [-0.06, 0.0, 0.06]) g.sphere(0.03, k, 0.08, 0, dk(0x5ac88a, 0.9 + 0.1 * k * 10), 0, 0.9);
-  }
-  f.box(0.16, 0.012, 0.05, -0.36, 0.05, 0.72, FWALL); f.box(0.16, 0.04, 0.01, -0.36, 0.05, 0.7, FWALL); f.box(0.12, 0.05, 0.04, -0.36, 0, 0.72, FDARK);
-  lamp(f, 0.24, 0.66, 5, 0.34); lamp(f, -0.86, -0.12, 5, 0.34);
-  mast(f, kit, -0.88, 0.9, 0.74, 0.22, 0.12, FWALL, NEON);
-  tree(f, 0.9, -0.88, 1.0, 0x5ab87a); tree(f, -0.9, 0.36, 0.85, 0x5ab87a); bush(f, 0.45, -0.9, 0.05, 0x5ac88a);
-  path(f, 0.0, 0.95, -0.05, -0.32, 0.14, 0xc8d4dc, 15, 0.1);
-  // seconde passe : l'écran de suivi des capsules, les bordures lumineuses de l'allée, notre bannière au flanc du module
-  holo(f, -0.4, 0.45, 0, 0.18, 0x7ae8b0);
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) f.box(0.012, 0.012, 0.08, -0.05 + s * 0.1, 0, 0.0 + i * 0.22, NEON, 'neon');
-  m.sub(-W / 2 - D / 2 - 0.002, 0, -PI / 2).box(0.12, 0.18, 0.006, 0, 0.06, 0, TEAM_BANNER); m.sub(-W / 2 - D / 2 - 0.004, 0, -PI / 2).box(0.12, 0.01, 0.008, 0, 0.24, 0, NEON, 'neon');
-  tufts(f, 14, 331, 0.94, [[-0.92, -0.84, 0.82, -0.3], [-0.84, 0.04, 0.0, 0.36], [0.32, 0.18, 0.78, 0.66], [-0.14, -0.3, 0.14, 0.95], [-0.9, 0.6, -0.66, 0.76], [0.76, -0.24, 0.92, 0.0]], false);
-}
-
-/** L'infirmerie de campagne de la tête de pont (2 × 2), du Moyen Âge (2) au futuriste (5) */
-export function frontInfirmary(p: Parts, age: number, kit: FrontKit) {
-  const f = new Fr(p, 0, 0);
-  if (age <= 2) infirmaryMedieval(f, kit);
-  else if (age === 3) infirmaryIndustrial(f, kit);
-  else if (age === 4) infirmaryModern(f, kit);
-  else infirmaryFuture(f, kit);
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */

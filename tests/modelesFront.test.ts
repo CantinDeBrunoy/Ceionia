@@ -29,7 +29,6 @@ function draw(fn: (p: Parts, kit: FrontKit) => void) {
 
 /** Les modèles, leur emprise (en cases) et leurs âges */
 const MODELS: [string, number, number[], (age: number) => (p: Parts, kit: FrontKit) => void][] = [
-  ['infirmerie', 2, [2, 3, 4, 5], (a) => (p, k) => front.frontInfirmary(p, a, k)],
   ['forge', 2, [3, 4, 5], (a) => (p, k) => front.frontForge(p, a, k)],
   // (le fort en 6 × 6 depuis le 24 nov. 2026 ; un ancien fort resté à sa taille garde le modèle de 3 × 3)
   ['fort', 6, [3, 4, 5], (a) => (p, k) => front.fortModel(p, a, k)],
@@ -87,7 +86,6 @@ describe('modèles de la tête de pont', () => {
   it('la forge fume, un âge hors bornes prend le modèle le plus proche', () => {
     for (const age of [3, 4]) expect(draw((p, k) => front.frontForge(p, age, k)).smokes, `forge à l’âge ${age}`).toBeGreaterThan(0);
     expect(draw((p, k) => front.fortModel(p, 2, k)).n).toBe(draw((p, k) => front.fortModel(p, 3, k)).n);
-    expect(draw((p, k) => front.frontInfirmary(p, 6, k)).n).toBe(draw((p, k) => front.frontInfirmary(p, 5, k)).n);
     expect(draw((p, k) => front.garrisonHouse(p, 4, 13, k)).n).toBe(draw((p, k) => front.garrisonHouse(p, 4, 1, k)).n);
   });
 });
