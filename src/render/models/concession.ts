@@ -3,7 +3,7 @@ import { Parts, type Glow } from '../parts';
 import type { People } from '../../world/archipelago';
 import { TEAM_A, TEAM_FLAG } from '../teamPaint';
 import { Fr, person, tubeW, type ModelKit } from '../frame';
-import { O, Face, bay, door, mosaic, merlons, mashrabiya, dome, finial, cypress, jar, dark } from './oriental';
+import { O, Face, bay, door, mosaic, merlons, mashrabiya, dome, finial, cypress, dark } from './oriental';
 import { A, hipRoof as asianRoof, lantern as asianLantern, rail as asianRail, type RoofO } from './asian';
 import { Fr as MFr, P0, P1, P3, P4, shell, hullRoof, nacreShell } from './mahina/kit';
 
@@ -547,121 +547,6 @@ export function drumDome(p: Parts, age: number, x: number, y: number, z: number,
   if (age >= 5) p.add(new THREE.TorusGeometry(r * 1.06, 0.01, 3, 12).rotateX(PI / 2), x, y + r * 0.5, z, c.neon, 0, 'neon');
   finial(p, x, y + r * 1.45, z, r * 2);
   return y + r * 1.45;
-}
-
-// =====================================================================================================================
-// L'hôpital allié (2 × 2, Médiéval au Futuriste)
-// =====================================================================================================================
-
-/**
- * L'hôpital allié : le grand bâtiment à cour (deux étages, coupole ou toit courbe au-dessus de l'entrée), la croix rouge, le
- * porche, la tente des blessés, le jardin des simples et sa fontaine, les malades sur les bancs, les infirmières, nos
- * médecins, le brancard (puis la voiture d'ambulance, puis l'ambulance volante), le linge qui sèche, nos deux drapeaux
- */
-export function allyHospital(p: Parts, age: number, people: People, kit: ConcessionKit) {
-  const a = Math.min(5, Math.max(2, age)), c = pal(people, a), or = people === 'orient';
-  const top = allyWing(p, people, a, 0, -0.56, 1.6, 0.6, { floors: 2, door: 0, win: 7, mash: true, back: false }), wallT = 0.64;
-  const F = new Face(p, 0, 0, -0.26);
-  // le corps d'entrée : coupole ou pavillon à double toit
-  if (or) { p.box(0.42, top + 0.06, 0.4, 0, 0, -0.56, c.wall); p.box(0.44, 0.03, 0.42, 0, top + 0.06, -0.56, c.trim); drumDome(p, a, 0, top + 0.09, -0.56, 0.17); }
-  else {
-    // le pavillon d'entrée traverse le toit et s'élève au-dessus du faîtage
-    p.box(0.46, top - wallT + 0.18, 0.4, 0, wallT, -0.56, a <= 3 ? AS.red : c.wall);
-    p.box(0.4, 0.08, 0.005, 0, top + 0.04, -0.358, a >= 4 ? c.glass : AS.paper, 0, true);
-    crossSign(new Face(p, 0, 0, -0.36), 0, top - 0.03, 0.1, 0.004, a >= 4);
-    hipRoof(p, 0.62, 0.52, 0.22, 0, top + 0.16, -0.56, c.roof, 0, { lod: true, rows: 1, step: 0.12, ...(a >= 5 ? { glow: 'neon' as Glow, edge: c.neon, t: 0.02 } : {}) });
-  }
-  // le porche : colonnes ou poteaux laqués, dalle ou petit toit, la lanterne
-  for (const s of [-1, 1]) {
-    if (or) { p.cyl(0.018, 0.02, 0.26, 6, s * 0.16, 0, -0.08, c.trim); p.box(0.05, 0.03, 0.05, s * 0.16, 0.26, -0.08, c.trim); }
-    else p.cyl(0.018, 0.02, 0.26, 6, s * 0.16, 0, -0.08, a <= 3 ? AS.red : c.trim);
-  }
-  if (or) { p.box(0.13, 0.13, 0.012, 0, 0.33, -0.12, c.trim); crossSign(new Face(p, 0, 0, -0.114), 0, 0.395, 0.1, 0.001, a >= 4); p.box(0.42, 0.04, 0.24, 0, 0.29, -0.16, c.wall); if (a <= 3) for (let k = 0; k < 4; k++) p.box(0.06, 0.03, 0.02, -0.15 + k * 0.1, 0.33, -0.05, c.wall); else p.box(0.43, 0.012, 0.245, 0, 0.33, -0.16, a >= 5 ? c.neon : c.accent, 0, a >= 5 ? 'neon' : false); }
-  else hipRoof(p, 0.48, 0.3, 0.1, 0, 0.27, -0.15, c.roof, 0, { lod: true, rows: 0 });
-  if (people === 'asie' && a <= 3) for (const s of [-1, 1]) lantern(p, s * 0.16, 0.2, -0.06, 0.022);
-  // le jardin des simples, la fontaine ou le bassin, l'allée
-  tiles(p, -0.14, -0.04, 0.14, 0.88, 0.14, c.ground, c.ground2);
-  for (const s of [-1, 1]) {
-    p.box(0.42, 0.035, 0.26, s * 0.4, 0, 0.16, or ? O.stone : AS.stone);
-    p.box(0.38, 0.04, 0.22, s * 0.4, 0, 0.16, 0x6f9a4a);
-    for (let k = 0; k < 4; k++) p.sphere(0.028, s * 0.4 - 0.13 + k * 0.087, 0.05, 0.16 + (k % 2 ? 0.04 : -0.04), pick([0x7aa060, 0x9ab86a, 0xc8a0d8, 0xe8e0a0], k + (s > 0 ? 1 : 0)), 0, 0.8);
-  }
-  if (or) {
-    p.cyl(0.11, 0.115, 0.05, 8, 0, 0, 0.25, c.trim); p.cyl(0.095, 0.095, 0.052, 8, 0, 0, 0.25, O.water);
-    p.cyl(0.015, 0.02, 0.12, 6, 0, 0.05, 0.25, c.trim); p.cyl(0.04, 0.012, 0.025, 8, 0, 0.17, 0.25, c.trim);
-  } else {
-    p.box(0.2, 0.04, 0.14, 0, 0, 0.25, AS.stone); p.box(0.17, 0.042, 0.11, 0, 0, 0.25, AS.water);
-    for (let k = 0; k < 2; k++) p.cyl(0.018, 0.018, 0.003, 6, -0.04 + k * 0.07, 0.044, 0.24 + k * 0.02, AS.lotus);
-  }
-  // les malades sur les bancs sous leur auvent, la cruche et les gobelets, l'infirmière, nos médecins
-  const nurse = a <= 3 ? 0xf2ece0 : 0xf8f8f6;
-  for (const s of [-1, 1]) {
-    bench(p, s * 0.4, -0.06, 0, c.wood);
-    for (const u of [-0.09, 0.09]) p.box(0.008, 0.26, 0.008, s * 0.4 + u, 0, 0.0, c.wood);
-    p.add(new THREE.BoxGeometry(0.24, 0.008, 0.14), s * 0.4, 0.26, -0.06, a <= 3 ? (or ? 0xd9a43c : 0xb8402f) : c.trim, 0, false, 0, -0.25);
-  }
-  who(p, kit, -0.44, -0.07, 0x9ab0c8, 0, { sit: true }); who(p, kit, -0.36, -0.07, 0xc8b8a0, 0, { sit: true, hair: 0xa8a8a8 });
-  who(p, kit, 0.4, -0.07, 0x9ab0c8, 0, { sit: true });
-  p.box(0.06, 0.05, 0.05, 0.52, 0, -0.04, c.wood); jar(p, 0.52, -0.04, 0.3, or ? O.terra : 0x5a6a5a, 0.05);
-  who(p, kit, -0.18, 0.3, nurse, 0.6); who(p, kit, 0.24, 0.74, TEAM_A, -2.8); who(p, kit, 0.15, 0.8, nurse, 2.4);
-  // le brancard porté sur l'allée, puis l'ambulance à droite de l'entrée
-  if (a === 2) {
-    stretcher(p, 0, 0.64, 0, 0.075);
-    who(p, kit, 0, 0.47, troop(people, a).coat, 0); who(p, kit, 0, 0.82, TEAM_A, PI);
-    stretcher(p, 0.5, 0.42, PI / 2, 0.0);
-    who(p, kit, 0.58, 0.58, nurse, -2.4);
-  } else if (a === 3) {
-    // la voiture d'ambulance à cheval
-    const g = new Fr(p, 0.52, 0.62, PI / 2);
-    g.box(0.18, 0.15, 0.3, 0, 0.07, 0, 0xf2ece0); g.box(0.19, 0.02, 0.31, 0, 0.22, 0, 0x6a6a60);
-    crossSign(new Face(p, 0, 0.52, 0.62 + 0.091), 0, 0.15, 0.07, 0.0, false);
-    for (const s of [-1, 1]) for (const z of [-0.1, 0.1]) g.add(new THREE.TorusGeometry(0.045, 0.008, 3, 8).rotateY(PI / 2), s * 0.1, 0.06, z, 0x3a3a3e);
-    for (const s of [-1, 1]) g.box(0.008, 0.008, 0.18, s * 0.05, 0.07, 0.24, 0x7a5a40);
-    g.box(0.06, 0.07, 0.18, 0, 0.08, 0.36, 0x8a5a3a); g.box(0.05, 0.06, 0.06, 0, 0.13, 0.46, 0x8a5a3a);
-    for (const s of [-1, 1]) for (const z of [0.3, 0.42]) g.box(0.016, 0.08, 0.016, s * 0.02, 0, z, 0x6a4a2a);
-    stretcher(p, 0.5, 0.42, PI / 2, 0.065);
-  } else if (a === 4) {
-    const g = new Fr(p, 0.6, 0.62, PI / 2);
-    g.box(0.2, 0.17, 0.42, 0, 0.04, 0, 0xf6f6f2); g.box(0.21, 0.03, 0.43, 0, 0.09, 0, RED_CROSS);
-    g.box(0.18, 0.07, 0.006, 0, 0.13, 0.213, 0x2a3a4a, true);
-    g.box(0.06, 0.02, 0.06, 0, 0.21, 0.05, 0x3a7ad8, true);
-    for (const s of [-1, 1]) for (const z of [-0.13, 0.13]) g.add(new THREE.CylinderGeometry(0.04, 0.04, 0.02, 8).rotateZ(PI / 2), s * 0.1, 0.04, z, 0x222226);
-    stretcher(p, 0.5, 0.42, PI / 2, 0.07);
-  } else {
-    // l'ambulance volante au-dessus de son aire lumineuse
-    p.cyl(0.16, 0.16, 0.01, 12, 0.62, 0, 0.62, c.trim); p.add(new THREE.TorusGeometry(0.13, 0.006, 3, 14).rotateX(PI / 2), 0.62, 0.012, 0.62, c.neon, 0, 'neon');
-    p.box(0.1, 0.004, 0.03, 0.62, 0.012, 0.62, RED_CROSS); p.box(0.03, 0.004, 0.1, 0.62, 0.012, 0.62, RED_CROSS);
-    p.add(new THREE.CapsuleGeometry(0.06, 0.2, 3, 8).rotateX(PI / 2), 0.62, 0.3, 0.62, 0xf6f6f2);
-    p.box(0.1, 0.04, 0.16, 0.62, 0.31, 0.62, c.glass, 0, true);
-    p.box(0.125, 0.012, 0.02, 0.62, 0.27, 0.51, RED_CROSS);
-    for (const s of [-1, 1]) { p.box(0.2, 0.01, 0.02, 0.62, 0.3, 0.62 + s * 0.12, 0xdfe4e8); kit.turn([0.62 + s * 0.1, 0.32, 0.62 + s * 0.12], [0, 1, 0], 3).box(0.12, 0.003, 0.015, 0, 0, 0, 0xc8ccd0); }
-    stretcher(p, 0.5, 0.4, PI / 2, 0.07, 0x9fd8e6);
-  }
-  // la tente des blessés (puis le pavillon préfabriqué, puis la bulle)
-  const tx = -0.55, tz = 0.68;
-  if (a <= 3) {
-    p.add(new THREE.CylinderGeometry(0.001, 0.2, 0.22, 4, 1, true).rotateY(PI / 4).scale(1.2, 1, 0.9).translate(0, 0.11, 0), tx, 0, tz, or ? 0xeee6d4 : 0xe8dcc0);
-    p.cyl(0.004, 0.004, 0.3, 4, tx, 0, tz, O.darkwood);
-    p.box(0.05, 0.05, 0.004, tx, 0.1, tz + 0.12, RED_CROSS); p.box(0.016, 0.016, 0.006, tx, 0.115, tz + 0.12, 0xf8f6f0);
-    stretcher(p, tx + 0.26, tz - 0.02, 0.1, 0.0);
-  } else if (a === 4) {
-    p.box(0.34, 0.16, 0.24, tx, 0, tz, 0xe8e6e0); p.add(new THREE.CylinderGeometry(0.12, 0.12, 0.34, 8, 1, false, 0, PI).rotateZ(PI / 2).scale(1, 0.5, 1), tx, 0.16, tz, 0xdcd8d0);
-    crossSign(new Face(p, 0, tx, tz + 0.12), 0, 0.09, 0.07); stretcher(p, tx + 0.28, tz - 0.08, 0.1, 0.0);
-  } else {
-    p.add(new THREE.SphereGeometry(0.2, 10, 5, 0, PI * 2, 0, PI / 2).scale(1, 0.8, 0.9), tx, 0, tz, 0xf4f6f8);
-    p.add(new THREE.TorusGeometry(0.2, 0.006, 3, 14).rotateX(PI / 2).scale(1, 1, 0.9), tx, 0.01, tz, c.neon, 0, 'neon');
-    crossSign(new Face(p, 0, tx, tz + 0.18), 0, 0.1, 0.06, 0, true);
-  }
-  // le linge qui sèche, nos deux drapeaux, les arbres, les lanternes
-  for (const s of [-1, 1]) p.cyl(0.005, 0.006, 0.26, 4, -0.86, 0, 0.28 + s * 0.16, c.wood);
-  p.box(0.004, 0.004, 0.32, -0.86, 0.25, 0.28, 0xd8d0c0);
-  for (let i = 0; i < 3; i++) kit.sway([-0.86, 0.25, 0.18 + i * 0.1], [0, 0, 1], 0.25, 0.9 + i * 0.1).box(0.004, 0.09, 0.07, 0, -0.09, 0, i === 1 ? 0xd8e4f0 : 0xf8f6f0);
-  twoFlags(p, kit, people, 0.7, -0.08, 0.6, 0.16, c.metal);
-  tree(p, people, -0.84, -0.2, 0.6, 1); tree(p, people, 0.84, 0.3, 0.55, 2); tree(p, people, 0.82, 0.88, 0.5, 6);
-  for (const s of [-1, 1]) { if (a <= 2) torch(p, s * 0.2, 0.92, 0.24); else lamp(p, people, a, s * 0.2, 0.92, 0.3); }
-  // les lanternes de part et d'autre de la porte, allumées la nuit
-  if (or) for (const s of [-1, 1]) { F.box(0.03, 0.05, 0.03, s * 0.26, 0.2, 0.03, 0xffe2a0, true); F.box(0.034, 0.012, 0.034, s * 0.26, 0.25, 0.03, O.gold); }
-  for (const x of [-0.55, 0.55]) jar(p, x, -0.2, 0.5, or ? O.terra : 0x5a6a5a);
 }
 
 // =====================================================================================================================

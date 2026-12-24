@@ -61,6 +61,11 @@ export function stack(f: Lean, R: [number, number, number, number, number][], se
   for (let i = 0; i + 1 < R.length; i++) for (let k = 0; k < seg; k++) facet(f, [at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k)], c(i, k), o.glow?.(i, k) ?? false);
   if (o.lid !== undefined) facet(f, Array.from({ length: seg }, (_, k) => at(R.length - 1, k)), o.lid);
 }
+/** Dessine `draw` penché de `a` radians autour de l'axe `ax` qui passe par `P` (repère du modèle) */
+export function tipped(q: Parts, P: V3, ax: V3, a: number, draw: (t: Parts) => void) {
+  const t = new Parts(); draw(t); const m = new THREE.Matrix4().makeTranslation(...P).multiply(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(...ax), a)).multiply(new THREE.Matrix4().makeTranslation(-P[0], -P[1], -P[2]));
+  for (const L of ['body', 'glow'] as const) for (const g of t[L]) { g.applyMatrix4(m); q[L].push(g); }
+}
 /** Échelle de `a` à `b` (repère de `f`), large de `w` */
 export function steps(f: Lean, a: V3, b: V3, n: number, w = 0.05, c = C.wood) {
   const d = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, ux = (b[2] - a[2]) / d, uz = -(b[0] - a[0]) / d, h = w / 2;
@@ -259,7 +264,7 @@ const shin = (y: number) => { for (let i = 0; i + 1 < BOOT.length; i++) { const 
 /** Un tireur de lacet, arc-bouté en arrière, tourné vers +z local */
 function tugger(K: ModelKit, f: Lean, people: People, who: number, x: number, z: number, ry: number, phase: number) {
   const draw = (q: Parts) => { const g = new Lean(q, f.x0, f.z0, f.ry, f.k, f.base); const n = either(still(K), g, people, 4, who, x, z, ry, { L: [-0.012, 0.115, 0.07], R: [0.012, 0.13, 0.062], step: 0.034 }); void n; };
-  const c = Math.cos(f.ry + ry), s = Math.sin(f.ry + ry), P = f.w(x, 0, z), lean = (q: Parts) => { const t = new Parts(); draw(t); const m = new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(c, 0, -s), -0.38), to = new THREE.Matrix4().makeTranslation(...P).multiply(m).multiply(new THREE.Matrix4().makeTranslation(-P[0], -P[1], -P[2])); for (const L of ['body', 'glow'] as const) for (const g of t[L]) { g.applyMatrix4(to); q[L].push(g); } };
+  const c = Math.cos(f.ry + ry), s = Math.sin(f.ry + ry), P = f.w(x, 0, z), lean = (q: Parts) => tipped(q, P, [c, 0, -s], -0.38, draw);
   if (K.fan) K.fan(lean, P, [c, 0, -s], 0.08, 0.6, phase); else lean(f.p);
 }
 function boot(p: Parts, K: ConcessionKit, people: People, v: number) {
