@@ -53,7 +53,7 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 - À alléger plutôt qu'à enrichir : le stade de football (52 000 triangles aux âges 4 et 5, compte du 22 déc.).
 
 ### Avant de mettre en ligne
-- **Images par seconde des lots 9, 10 et 11, à mesurer** : Mac branché, batterie au-dessus de 40 %, sessions au repos. Le 24 déc. à 20 h, à 19 % de batterie, l'ancien code a donné 178 puis 126 images par seconde, alors que la seconde carte avait moins de triangles : ces chiffres ne valent rien.
+- **Images par seconde des lots 9 à 13c** : mesurées le 24 déc. à 22 h. Pas de perte en Haute (au plus 1 % de moins), 2 à 7 % de mieux en Réduite, et 20 % de mieux dans une ville de 367 maisons (détail à la fin de la rubrique « Lot 11 » de `docs/rendu-modeles.md`). Batterie presque vide, une mesure ne vaut rien : à 19 %, le même code donnait 178 puis 126 images par seconde.
 - Mesurer les images par seconde sur une petite carte graphique, ou une carte ralentie.
 - Regarder en jeu les quais du chantier naval (les navires s'amarrent-ils au bon endroit ?) et la mine du Moyen Âge, sombre la nuit.
 - Pas mesurés : le comptoir et la tour de bureaux du futur.
@@ -65,7 +65,7 @@ Triangles comptés le 22 déc., hors du jeu : les modèles de Préhistoire et d'
 
 ### 9. Alliés et bâtiments communs : fini le 24 déc. 2026
 
-Les 28 modèles sont refaits en trois lots (9a, 9b, 9c), dans les trois styles d'allié (Sablais, Jadéens, Septi) : voir `docs/rendu-modeles.md`. Reste à mesurer les images par seconde.
+Les 28 modèles sont refaits en trois lots (9a, 9b, 9c), dans les trois styles d'allié (Sablais, Jadéens, Septi) : voir `docs/rendu-modeles.md`.
 
 ### 11. Maisons : fini le 24 déc. 2026
 
