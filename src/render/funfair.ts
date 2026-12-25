@@ -422,8 +422,8 @@ function cabinet(f: Lean, K: ModelKit, A: number, B: number, D: number) {
   const y = 0.565; g.cup(0.06, 0.07, 0.02, 10, -0.24, y, 0.09, 0x3a3e68); g.tube([-0.24, y + 0.01, 0.09], [-0.2, y + 0.17, 0.12], 0.014, STEEL, false, 6); g.ball(0.042, -0.2, y + 0.19, 0.12, 0xff2a4a, 'neon', 1, 1, 1, 1);
   { const q = folk(K, g, -0.32, 0.13, PI / 2 + 0.3, 0xb07ac0, { y: y - 0.02, skirt: 0x8a5a9a, hair: 0xe8e4e0, long: true, L: [-0.02, 0.72, 0.09], R: [0.03, 0.72, 0.09], work: { s: 1, amp: 0.25, freq: 2.2 } }); q.ball(0.018, 0, y + 0.19, -0.012, 0xe8e4e0); pixels(q, ['a.a.a', 'aaaaa'], { a: 0xffd23a }, 0, y + 0.19, 0, 0.011, 0.03, true); }
   for (const [k, u] of [0.02, 0.16, 0.3].entries()) { g.cup(0.046, 0.05, 0.022, 10, u, y - 0.012 + (k % 2) * 0.012, 0.09 + (k % 2) * 0.04, [0xffd23a, D, B][k], 'neon'); if (k !== 1) folk(K, g, u, 0.09 + (k % 2) * 0.04, 0.4 + k, [0xf28a3c, 0, 0x4aa8e8][k], { y: y + 0.03 + k * 0.03, hair: [0x3a2a20, 0, 0xd8b060][k], step: 0.02, L: [-0.06, y + 0.19, 0], R: [0.06, y + 0.2, 0] }); }
-  // la pièce géante qui tourne au-dessus
-  { const c = f.w(x, 1.72, z - 0.25), T = f.on(K.turn(c, [0, 1, 0], 0.22), c).sub(x, z - 0.25); pixels(T, ['.ggg.', 'ggwgg', 'ggwgg', 'ggwgg', '.ggg.'], { g: 0xffc83a, w: 0xfff4b0 }, 0, 1.62, 0, 0.042, 0.04, true); }
+  // la pièce géante qui tourne au-dessus, sa fente mate (une pièce animée toute en lumière ne serait pas dessinée)
+  { const c = f.w(x, 1.72, z - 0.25), T = f.on(K.turn(c, [0, 1, 0], 0.22), c).sub(x, z - 0.25); pixels(T, ['.ggg.', 'ggwgg', 'ggwgg', 'ggwgg', '.ggg.'], { g: 0xffc83a, w: 0xfff4b0 }, 0, 1.62, 0, 0.042, 0.04, true); T.box(0.03, 0.1, 0.05, 0, 1.675, 0, 0xb8781a); }
 }
 
 /** Le dragon sorti de l'écran, en cubes, son souffle de pixels */
