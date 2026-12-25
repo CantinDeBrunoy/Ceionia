@@ -6,12 +6,19 @@ import { Lean } from '../../../maquette';
 import { folk } from '../../../barber';
 import { beret, mast } from '../../../garrison';
 import { TEAM_A } from '../../../teamPaint';
-import { P5, cloth, dark } from '../kit';
-import { chips, cocotier, coconutCrab, facet, fern, hen, nacreShell, pod, soil, solarSail, soup, starRing, up } from '../pieces';
-import { NIGHT, colors, disc, half, kid, lamp5, troop } from './frontForge';
+import { P0, P1, P3, P4, P5, cloth, dark } from '../kit';
+import { canoeHull, chips, cocotier, coconutCrab, facet, fern, hen, hullRoof, nacreShell, pig, pod, smokeAt, soil, solarSail, soup, starRing, tapaBand, up } from '../pieces';
+import { tilted } from '../../../stable';
+import { BLACK, BRASS, LIT, NIGHT, REDX, colors, disc, half, kid, lamp4, lamp5, troop } from './frontForge';
+import { dot, elder } from './temple';
 
 /**
- * La caserne de la garnison des Mahina (2 × 2) façon maquette (lot 12c, 24 déc. 2026), âge 5 : le corail aux toboggans.
+ * La caserne de la garnison des Mahina (2 × 2) façon maquette, âges 4 et 5.
+ * - Âge 4 (lot 13l, 25 déc. 2026), sa mère a fait son sac : revue de paquetage. Sur chaque natte, la même gamelle, les mêmes
+ *   bottes, la même couverture. Sur la dernière, une montagne (`luggage`), et sa mère en haut, qui repasse sa chemise. La liste
+ *   du sergent n'en finit pas. Il manquait la charrette du petit frère : la voilà.
+ *
+ * Âge 5 (lot 12c, 24 déc. 2026), le corail aux toboggans.
  * Les dortoirs sont des alvéoles de nacre au bout des branches d'un grand corail, au-dessus du long corps de logis (celui de
  * l'âge moderne, en coque tressée). À l'appel de la conque, toute la section descend par le toboggan et doit tomber dans ses
  * bottes. En bas ça s'empile, l'un remonte à contresens chercher son calot, l'officier fait l'appel. Une paire de bottes
@@ -86,4 +93,71 @@ function coral(p: Parts, K: ModelKit, v: number) {
   mast(Q, -0.86, 0.46, 0.94, 0.26, 0.16, 0.02, 0xd8d0d4); solarSail(Q, 0.74, 0, -0.8, 0.42, { ry: 0.3, far: true }); cocotier(Q, -0.83, -0.44, 0.84, 511, { lean: 0.02, ry: PI * 0.8, crown: 0.14, far: true });
 }
 
-export const MODELS: MahinaMaquettes = { garrison: { size: 2, ages: { 5: coral } } };
+// ---------- Âge 4 : sa mère a fait son sac ----------
+
+/** Une natte et son paquetage réglementaire : la couverture au carré, les bottes, la gamelle, le quart. 60 triangles */
+function kitMat(f: Lean, x: number, z: number, c: number) {
+  const g = f.sub(x, z); g.shell('bfdrl', 0.21, 0.006, 0.24, 0, 0, 0, c); for (const s of [-1, 1]) g.shell('bfdrl', 0.21, 0.007, 0.012, 0, 0, s * 0.1, 0x8a5c42);
+  g.shell('b', 0.08, 0.026, 0.055, -0.045, 0.006, -0.055, 0x5a6a4a); g.shell('b', 0.08, 0.008, 0.016, -0.045, 0.032, -0.055, P3.lime); g.cup(0.027, 0.02, 0.018, 7, 0.05, 0.006, -0.055, P4.steel); g.wall(0.012, 0.012, 0.024, 5, 0.05, 0.006, 0.0, P4.steel);
+  for (const s of [-1, 1]) { g.shell('b', 0.02, 0.04, 0.022, -0.045 + s * 0.015, 0.006, 0.03, 0x26262a); g.shell('b', 0.02, 0.016, 0.022, -0.045 + s * 0.015, 0.006, 0.05, 0x26262a); }
+  g.shell('b', 0.014, 0.008, 0.08, 0.055, 0.006, 0.055, 0xb9a86a);
+}
+/** Valise à coins de cuir */
+function trunk(g: Lean, x: number, y: number, z: number, w: number, h: number, d: number, c: number, ry = 0) { const q = up(g.sub(x, z, ry), y); q.shell('b', w, h, d, 0, 0, 0, c); for (const s of [-1, 1]) q.shell('b', w * 0.09, h * 1.03, d * 1.03, s * w * 0.3, 0, 0, dark(c, 0.62)); q.plate(0.026, 0.018, 0.006, 0, h * 0.62, d / 2 + 0.002, BRASS); }
+/** Matelas à rayures */
+function mattress(g: Lean, x: number, y: number, z: number, w: number, d: number, ry: number, rz: number) { tilted(g, x, y, z, ry, rz, (q) => { q.shell('', w, 0.045, d, 0, 0, 0, P3.lime); for (let k = 0; k < 5; k++) q.shell('', w * 0.07, 0.047, d * 1.006, (k - 2) * w * 0.21, -0.001, 0, 0x5a7aa8); }); }
+/** Le paquetage du dernier : tout ce qu'une mère juge utile. `y` de la planche à repasser : `TOP` */
+const TOP = 0.79;
+function luggage(K: ModelKit, g: Lean, c: number) {
+  // en bas : la malle, le frigo ouvert et allumé, la commode, les valises, la baignoire
+  trunk(g, -0.21, 0, 0.12, 0.24, 0.17, 0.17, REDX, 0.2); trunk(g, -0.2, 0.17, 0.1, 0.19, 0.09, 0.14, 0x3e6ea8, -0.15); { const q = g.sub(0.21, 0.06, 0.25); q.shell('bf', 0.16, 0.36, 0.14, 0, 0, 0, P4.concrete); q.shell('btrld', 0.14, 0.33, 0.004, 0, 0.012, -0.05, 0xfff0c8, true); for (const y of [0.11, 0.22]) q.shell('tbd', 0.14, 0.006, 0.1, 0, y, 0.01, P4.steel); q.box(0.012, 0.36, 0.14, 0.13, 0, 0.115, P4.concrete, false, 0, 0.55); for (const [x, y, k] of [[-0.03, 0.12, 0xe8862e], [0.03, 0.12, 0x6a9a4a], [0, 0.23, 0xd8503a], [-0.02, 0.013, 0x4a8ac0], [0.035, 0.013, 0xe0b04a]] as [number, number, number][]) q.add(new THREE.OctahedronGeometry(0.022), x, y + 0.02, 0.02, k); }
+  { const q = g.sub(-0.14, -0.15, -0.1); q.shell('b', 0.28, 0.27, 0.16, 0, 0, 0, P4.glulam); for (let k = 0; k < 3; k++) { q.plate(0.24, 0.07, 0.008, 0, 0.012 + k * 0.085, 0.083, dark(P4.glulam, 1.14)); q.ball(0.009, 0, 0.048 + k * 0.085, 0.09, BRASS); } } { const q = g.sub(0.17, -0.17, 0.3); q.cup(0.12, 0.09, 0.16, 8, 0, 0, 0, P4.steel); q.wall(0.124, 0.122, 0.02, 8, 0, 0.15, 0, P4.concrete); }
+  trunk(g, 0.02, 0, 0.2, 0.17, 0.11, 0.11, 0x6a9a4a, -0.1); trunk(g, 0.02, 0.11, 0.2, 0.13, 0.08, 0.1, 0xe0b04a, 0.15);
+  // au milieu : le matelas, le fauteuil et son cochon, la télévision, le cocotier du salon, le vélo, la cage de la poule
+  mattress(g, -0.03, 0.29, -0.02, 0.5, 0.3, 0.12, 0.05); { const q = up(g.sub(-0.13, 0.05, -0.35), 0.35), k = [0xb04a6a, 0x4a7a8a, 0xc87a3a][c]; q.shell('b', 0.16, 0.06, 0.13, 0, 0, 0, k); q.shell('b', 0.16, 0.16, 0.04, 0, 0.02, -0.06, dark(k, 0.9)); for (const s of [-1, 1]) q.shell('b', 0.035, 0.1, 0.13, s * 0.075, 0, 0.005, dark(k, 1.12)); pig(q, 0, 0.06, 0.015, -PI / 2, 0x4a3c36, 0.95); }
+  { const q = up(g.sub(0.12, 0.05, 0.3), 0.36); q.shell('b', 0.14, 0.11, 0.09, 0, 0, 0, dark(P4.glulam, 0.7)); q.plate(0.09, 0.075, 0.004, -0.014, 0.018, 0.046, 0xc8dcf0, 'neon'); for (const y of [0.03, 0.06]) q.plate(0.012, 0.012, 0.006, 0.052, y, 0.046, BRASS); for (const s of [-1, 1]) q.tube([0, 0.11, 0], [s * 0.035, 0.18, 0], 0.003, P4.steel, false, 3); }
+  g.cup(0.05, 0.036, 0.07, 7, 0.2, 0.36, -0.14, 0xb0683a); cocotier(g, 0.2, -0.14, 0.34, 91, { y: 0.42, crown: 0.15, lean: 0.07, ry: -0.6, nuts: false });
+  trunk(g, -0.06, 0.345, -0.14, 0.24, 0.14, 0.14, 0x8a5a9a, 0.1); mattress(g, -0.04, 0.53, -0.09, 0.32, 0.2, -0.15, -0.04); { const q = up(g.sub(-0.07, -0.1, 0.1), 0.575); q.shell('b', 0.24, 0.17, 0.15, 0, 0, 0, dark(P4.glulam, 0.86)); for (const s of [-1, 1]) q.plate(0.105, 0.145, 0.006, s * 0.056, 0.012, 0.076, P4.glulam); q.shell('b', 0.26, 0.016, 0.17, 0, 0.17, 0, dark(P4.glulam, 0.7)); }
+  // ce qui pend : les casseroles, la cage, le vélo, l'abat-jour allumé
+  for (let k = 0; k < 3; k++) { const x = -0.31 + k * 0.03, z = -0.06 + k * 0.05; g.add(new THREE.CylinderGeometry(0.034 - k * 0.006, 0.03 - k * 0.006, 0.03, 7).rotateZ(PI / 2), x, 0.24 - k * 0.05, z, k % 2 ? 0xb8683e : P4.steel); } for (const s of [-1, 1]) { g.add(new THREE.TorusGeometry(0.062, 0.006, 3, 10).rotateY(PI / 2), 0.315, 0.12, -0.02 + s * 0.085, BLACK); } g.tube([0.315, 0.12, 0.065], [0.315, 0.2, 0.02], 0.005, REDX, false, 3); g.tube([0.315, 0.2, 0.02], [0.315, 0.12, -0.105], 0.005, REDX, false, 3); g.tube([0.315, 0.12, 0.065], [0.315, 0.12, -0.02], 0.005, REDX, false, 3); g.tube([0.315, 0.12, -0.02], [0.315, 0.22, -0.04], 0.005, REDX, false, 3); g.tube([0.3, 0.215, 0.055], [0.345, 0.215, 0.055], 0.005, BLACK, false, 3); g.shell('', 0.025, 0.012, 0.045, 0.315, 0.22, -0.045, BLACK);
+  g.tube([-0.26, 0.34, -0.12], [-0.26, 0.68, -0.12], 0.007, BRASS, false, 4); g.wall(0.035, 0.07, 0.075, 8, -0.26, 0.66, -0.12, 0xffe2a8, 'neon'); { const q = up(g.sub(0.09, -0.12, 0.2), 0.575); for (let k = 0; k < 8; k++) { const a = (k / 8) * PI * 2; q.tube([Math.sin(a) * 0.045, 0, Math.cos(a) * 0.045], [Math.sin(a) * 0.045, 0.08, Math.cos(a) * 0.045], 0.0025, BRASS, false, 3); } q.cone(0.05, 0.035, 7, 0, 0.08, 0, BRASS); q.cyl(0.05, 0.05, 0.008, 7, 0, 0, 0, BRASS); hen(q, 0, 0, 0.8, 0xf2ece0); }
+  // la pirogue du grand-père, en travers, ses pagaies ; le tambour ; un ballot de nattes roulées
+  canoeHull(g, -0.02, 0.6, -0.2, 1.0, 0.07, 0.11, 0x9a4a2e, { ry: 0.16 }); for (const e of [-1, 1]) g.tube([-0.02 + e * 0.12, 0.68, -0.13], [-0.02 + e * 0.2, 0.7, -0.29], 0.006, P0.bamboo, false, 3); g.cup(0.06, 0.05, 0.1, 9, 0.29, 0.36, 0.04, 0x7a4a2e); g.add(new THREE.CircleGeometry(0.058, 9).rotateX(-PI / 2), 0.29, 0.462, 0.04, P0.tapa); for (const [y, z] of [[0.31, 0.12], [0.31, 0.05], [0.36, 0.085]]) g.add(new THREE.CylinderGeometry(0.032, 0.032, 0.17, 7).rotateZ(PI / 2 + 0.05), -0.3, y, z - 0.09, y > 0.32 ? 0xc89a72 : P1.mat);
+  // tout en haut : la planche à repasser, la chemise, la mère, son fer qui fume
+  const T = up(g.sub(-0.07, -0.07, 0.35), TOP - 0.03); T.shell('', 0.23, 0.01, 0.058, 0.0, 0.085, 0.045, 0xd8a8b8); for (const s of [-1, 1]) T.tube([s * 0.07, 0.0, 0.045], [-s * 0.05, 0.085, 0.045], 0.004, P4.steel, false, 3); T.shell('b', 0.09, 0.006, 0.08, -0.05, 0.095, 0.045, NIGHT); facet(T, [[-0.095, 0.1, 0.085], [-0.1, 0.03, 0.09], [-0.01, 0.025, 0.09], [-0.005, 0.1, 0.085]], NIGHT, true);
+  const M = elder(K, T, 0, -0.02, 0, 0xd8786c, { bun: true, skirt: 0xd8786c, apron: P3.lime, L: [-0.05, 0.11, 0.055], R: [0.045, 0.125, 0.06], work: { s: 1, amp: 0.28, freq: 0.7, axis: [0, 1, 0], tool: (q, m) => { q.box(0.026, 0.018, 0.05, m[0], m[1] - 0.024, m[2] + 0.01, P4.steel); q.box(0.012, 0.012, 0.036, m[0], m[1] - 0.006, m[2] + 0.01, REDX); } } }); void M; smokeAt(K, T, 0.05, 0.14, 0.07, 1);
+}
+/** La caserne : une longue coque blanche entre ses lames de bois lamellé */
+function quarters(f: Lean, far: boolean) {
+  const g = f.sub(-0.2, -0.68), W = 1.32; g.shell('b', W, 0.36, 0.36, 0, 0, 0, P4.concrete); hullRoof(g, 0, 0.36, 0, W - 0.32, 0.27, 0.2, { far, edge: P4.glulam }); if (far) { g.plate(W - 0.1, 0.09, 0.01, 0, 0.17, 0.181, LIT, true); g.plate(W, 0.05, 0.01, 0, 0.02, 0.181, P4.glulam); return; }
+  g.shell('b', W + 0.08, 0.03, 0.48, 0, 0, 0.02, P4.concreteD); for (let k = 0; k < 6; k++) { const x = -0.55 + k * 0.22; if (k === 3) { g.plate(0.12, 0.23, 0.01, x, 0.03, 0.181, P1.nightBlue); g.plate(0.09, 0.07, 0.004, x, 0.17, 0.187, LIT, true); continue; } g.plate(0.15, 0.13, 0.01, x, 0.14, 0.181, LIT, k % 2 ? true : 'neon'); g.plate(0.008, 0.13, 0.004, x, 0.14, 0.187, P4.glulam); g.plate(0.17, 0.014, 0.02, x, 0.125, 0.185, P4.glulam); }
+  { const b = g.sub(0, 0, PI); for (let k = 0; k < 5; k++) { const x = -0.48 + k * 0.24; b.plate(0.13, 0.11, 0.01, x, 0.15, 0.181, LIT, true); b.plate(0.15, 0.014, 0.024, x, 0.136, 0.185, P4.glulam); b.plate(0.15, 0.014, 0.04, x, 0.262, 0.19, P4.glulam); } tapaBand(b, 0, 0.065, 0.184, W * 0.98, 0.045); for (let k = 0; k < 4; k++) b.box(0.03, 0.05, 0.02, -0.12 + k * 0.07, 0.03, 0.21, 0x26262a); }
+  for (let k = 0; k < 7; k++) g.box(0.014, 0.34, 0.05, -0.66 + k * 0.22, 0.03, 0.2, P4.glulam); tapaBand(g, 0, 0.065, 0.184, W * 0.98, 0.045); g.plate(0.36, 0.09, 0.02, 0.11, 0.41, 0.262, P4.glulam); for (let k = 0; k < 5; k++) disc(g, -0.03 + k * 0.07, 0.455, 0.274, 0.017, 6, k % 2 ? BRASS : P3.lime);
+}
+
+const MATS: [number, number][] = [0, 1, 2].flatMap((j) => [0, 1, 2].map((i) => [-0.8 + i * 0.27, -0.12 + j * 0.36] as [number, number]));
+const PILE: [number, number, number] = [0.36, -0.02, 0.18];
+function packed(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), mat = [P1.mat, 0xc89a72, 0xb8b088][v]; soil(f, [[-0.42, 0.3, 0.48], [0.4, 0.1, 0.46], [0.56, 0.62, 0.32], [-0.2, -0.45, 0.56]], 0xd8c8a4, 521);
+  quarters(f, false); MATS.forEach(([x, z], i) => { kitMat(f, x, z, mat); if (i === 5) return; const h = i * 1.7; troop(K, f, x, z - 0.17, i === 8 || i === 2 ? 0.7 : 0, { L: i === 7 ? [-0.012, 0.13, 0.05] : undefined, R: i === 7 ? [0.014, 0.155, 0.045] : [0.02, 0.178, 0.02], look: i % 2 ? { amp: 0.7, freq: 0.16, phase: h } : undefined }); if (i === 7) f.add(new THREE.OctahedronGeometry(0.016), x, 0.17, z - 0.115, 0xe8b060); });
+  // la montagne, posée sur sa natte ; l'échelle, la corde à linge jusqu'au toit de la caserne
+  const G = f.sub(...PILE); G.shell('bfdrl', 0.21, 0.006, 0.26, -0.05, 0, 0.24, mat); luggage(K, G, v);
+  { const a = G.w(-0.18, TOP + 0.02, -0.12), b: V3 = [-0.52, 0.6, -0.5], A: V3 = [a[0], a[1] - 0.012, a[2]], at = (t: number): V3 => [A[0] + (b[0] - A[0]) * t, A[1] + (b[1] - A[1]) * t - 0.22 * t * (1 - t), A[2] + (b[2] - A[2]) * t]; for (let k = 0; k < 5; k++) f.tube(at(k / 5), at((k + 1) / 5), 0.0028, P0.sennit, false, 3);
+    const W: [number, number, number][] = [[0.13, 0.05, 0xf4f0ea], [0.3, 0.036, 0xe88aa8], [0.45, 0.06, 0xf4f0ea], [0.63, 0.036, 0x6ab0d8], [0.8, 0.05, 0xf0c040]]; W.forEach(([t, w, c], i) => { const q = at(t), o = f.sub(q[0], q[2], 0.52), y = q[1]; if (i === 2) { facet(o, [[-w, y, 0], [-w * 0.9, y - 0.06, 0.004], [-w * 0.15, y - 0.045, 0.004], [0, y - 0.03, 0.004], [w * 0.15, y - 0.045, 0.004], [w * 0.9, y - 0.06, 0.004], [w, y, 0]], c, true); for (const [u, k] of [[-0.03, 0.02], [0.0, 0.014], [0.03, 0.03]]) disc(o, u, y - k, 0.007, 0.008, 5, REDX); } else facet(o, [[-w, y, 0], [-w * (i % 2 ? 0.6 : 1), y - 0.11, 0.004], [w * (i % 2 ? 0.6 : 1), y - 0.11, 0.004], [w, y, 0]], c, true); }); }
+  // lui, au garde-à-vous, sa gourde en bandoulière et son bonnet ; le sergent et sa liste sans fin ; l'adjudant assis, le mouchoir au front
+  { const g = troop(K, f, 0.14, 0.4, 0.15, { cap: false, R: [0.02, 0.178, 0.02], L: [-0.042, 0.075, 0.03] }); g.cone(0.026, 0.05, 6, 0, 0.18, 0, REDX); g.ball(0.012, 0, 0.235, 0, P3.lime); g.wall(0.024, 0.026, 0.018, 6, 0, 0.128, 0, REDX); }
+  { const g = troop(K, f, 0.38, 0.62, PI + 0.15, { hat: 'cap', hatColor: P3.lime, L: [-0.028, 0.15, 0.062], R: [0.035, 0.12, 0.06], look: { amp: 0.25, freq: 0.3 } }); const P: V3[] = [[0, 0.165, 0.07], [0, 0.09, 0.085], [0.01, 0.02, 0.1], [0.03, 0.004, 0.02], [0.08, 0.004, -0.08], [0.2, 0.004, -0.12], [0.32, 0.004, -0.07], [0.45, 0.004, -0.1]]; for (let k = 0; k + 1 < P.length; k++) { const a = P[k], b = P[k + 1], L = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, e = k < 3, n = (q: V3, s: number): V3 => (e ? [q[0] + s * 0.024, q[1], q[2]] : [q[0] - s * ((b[2] - a[2]) / L) * 0.024, q[1], q[2] + s * ((b[0] - a[0]) / L) * 0.024]); facet(g, [n(a, -1), n(a, 1), n(b, 1), n(b, -1)], k % 2 ? 0xf4ecd6 : 0xfaf6ea, true); if (k > 3) for (let j = 1; j < 5; j++) { const t = j / 5, m: V3 = [a[0] + (b[0] - a[0]) * t, 0.0055, a[2] + (b[2] - a[2]) * t]; g.shell('bfdrl', 0.006, 0.0005, 0.03, ...m, 0x5a5a6a, false, 0, -Math.atan2(b[2] - a[2], b[0] - a[0])); } } }
+  { const g = f.sub(-0.34, 0.88, PI - 0.9); g.cup(0.05, 0.05, 0.075, 8, 0, 0, -0.01, 0x5a6a4a); const h = troop(K, g, 0, 0, 0, { sit: true, y: 0.075, cap: false, bald: true, beard: [0x2a221e, 0.014], R: [0.02, 0.215, 0.022], L: [-0.045, 0.11, 0.045] }); h.box(0.03, 0.012, 0.03, 0.01, 0.198, 0.012, P3.lime); h.box(0.042, 0.013, 0.042, -0.045, 0.118, 0.055, TEAM_A); }
+  hen(f, -0.62, 0.86, 0.5, 0xa8603a); hen(f, 0.12, 0.62, 2.4, 0xf2ece0);
+  // le petit frère arrive avec le reste : la charrette à bras, le berceau, la pastèque, le ballon
+  const C = f.sub(0.68, 0.72, -PI / 2 + 0.25); C.shell('b', 0.2, 0.05, 0.27, 0, 0.07, 0, [0x4a7a8a, 0xc87a3a, 0x6a9a4a][v]); for (const s of [-1, 1]) { C.add(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 9).rotateZ(PI / 2), s * 0.112, 0.06, -0.01, 0x3a3a40); C.add(new THREE.CylinderGeometry(0.024, 0.024, 0.026, 6).rotateZ(PI / 2), s * 0.112, 0.06, -0.01, BRASS); C.tube([s * 0.07, 0.1, 0.13], [s * 0.045, 0.115, 0.3], 0.007, P4.glulam, false, 4); } C.tube([-0.05, 0.115, 0.3], [0.05, 0.115, 0.3], 0.006, P4.glulam, false, 4);
+  { const q = up(C.sub(-0.03, -0.05, 0.2), 0.12); q.shell('b', 0.09, 0.06, 0.13, 0, 0.015, 0, P4.glulam); q.shell('bfdrl', 0.075, 0.004, 0.115, 0, 0.076, 0, 0xf4c8d8); for (const s of [-1, 1]) q.box(0.11, 0.015, 0.01, 0, 0, s * 0.05, dark(P4.glulam, 0.8)); } C.ball(0.045, 0.05, 0.165, 0.06, 0x4a7a3a, false, 1, 1, 1.3); C.ball(0.034, 0.055, 0.155, -0.07, REDX); C.tube([-0.08, 0.12, 0.1], [-0.1, 0.36, 0.1], 0.0025, P0.sennit, false, 3); C.ball(0.05, -0.1, 0.4, 0.1, 0xf0c040);
+  kid(K, C, 0, 0.35, 0, cloth(4, 3), { step: 0.045, L: [-0.05, 0.13, -0.03], R: [0.05, 0.13, -0.03] }); kid(K, C, 0.02, -0.24, 0, cloth(4, 6), { step: 0.045, long: true, L: [-0.03, 0.14, 0.06], R: [0.03, 0.14, 0.06] });
+  colors(f, 0.68, -0.88, 0.98, 4); lamp4(f, -0.92, 0.86, PI / 2 + 0.6); lamp4(f, 0.92, 0.3, -PI / 2); lamp4(f, 0.02, 0.93, PI); cocotier(f, -0.9, -0.36, 0.8, 531, { lean: 0.05, ry: 2.6, crown: 0.19 }); cocotier(f, 0.86, -0.5, 0.66, 533, { lean: 0.05, ry: 0.6, crown: 0.18 }); fern(f, 0.88, -0.2, 0.08, 535); fern(f, -0.4, 0.9, 0.07, 537);
+  if (!K.far) return;
+  const Q = new Lean(K.far()), J = Q.sub(...PILE); soil(Q, [[-0.4, 0.25, 0.48], [0.4, 0.2, 0.46]], 0xd8c8a4, 521); quarters(Q, true); MATS.forEach(([x, z], i) => { Q.shell('bfdrl', 0.21, 0.006, 0.24, x, 0, z, mat); if (i !== 5) dot(Q, x, 0, z - 0.17, NIGHT, 0.14, TEAM_A); });
+  J.shell('b', 0.24, 0.17, 0.17, -0.21, 0, 0.12, REDX); J.shell('b', 0.19, 0.09, 0.14, -0.2, 0.17, 0.1, 0x3e6ea8); J.shell('b', 0.16, 0.36, 0.14, 0.21, 0, 0.06, P4.concrete); J.shell('b', 0.28, 0.27, 0.16, -0.14, 0, -0.15, P4.glulam); J.shell('b', 0.17, 0.19, 0.11, 0.02, 0, 0.2, 0xe0b04a); J.shell('b', 0.5, 0.05, 0.3, -0.03, 0.29, -0.02, P3.lime); J.shell('b', 0.17, 0.16, 0.14, -0.13, 0.35, 0.05, [0xb04a6a, 0x4a7a8a, 0xc87a3a][v]); J.shell('b', 0.14, 0.11, 0.09, 0.12, 0.36, 0.05, dark(P4.glulam, 0.7)); J.shell('b', 0.24, 0.16, 0.14, -0.06, 0.34, -0.14, 0x8a5a9a); J.shell('b', 0.24, 0.27, 0.16, -0.07, 0.5, -0.1, dark(P4.glulam, 0.86)); J.wall(0.035, 0.07, 0.075, 5, -0.26, 0.66, -0.12, 0xffe2a8, 'neon'); cocotier(J, 0.2, -0.14, 0.34, 91, { y: 0.42, crown: 0.15, far: true }); dot(J, -0.07, TOP - 0.03, -0.08, 0xd8786c, 0.15, P3.lime);
+  dot(Q, 0.14, 0, 0.4, NIGHT, 0.14, REDX); dot(Q, 0.38, 0, 0.62, NIGHT, 0.14, P3.lime); Q.shell('b', 0.27, 0.12, 0.2, 0.68, 0.03, 0.72, [0x4a7a8a, 0xc87a3a, 0x6a9a4a][v]); dot(Q, 0.4, 0, 0.8, cloth(4, 3), 0.1); mast(Q, 0.68, -0.88, 0.98, 0.26, 0.16, 0.02, P4.steel); canoeHull(J, -0.02, 0.6, -0.2, 1.0, 0.07, 0.11, 0x9a4a2e, { ry: 0.16, far: true }); cocotier(Q, -0.84, -0.36, 0.8, 531, { lean: 0.02, crown: 0.14, far: true }); cocotier(Q, 0.84, -0.5, 0.66, 533, { lean: 0.02, crown: 0.14, far: true }); facet(Q, [[0.2, 0.76, -0.12], [0.18, 0.62, -0.13], [-0.42, 0.48, -0.42], [-0.42, 0.6, -0.44]], 0xe8dce0, true);
+}
+
+export const MODELS: MahinaMaquettes = { garrison: { size: 2, ages: { 4: packed, 5: coral } } };
