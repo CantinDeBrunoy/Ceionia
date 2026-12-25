@@ -6,7 +6,7 @@ import { TEAM_FLAG } from '../../teamPaint';
 import { WALL_E, WALL_N } from '../../hellBase';
 import { WALK, type NodeKind } from '../../ramparts';
 import { Fr, K, LEAF, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, dark, hullRoof, ironRoof, nacreShell, shell, solarSail, stadium, stilts, tapa, torch } from './kit';
-import { bike, car, canoeOnTrestles, clothesLine, coralGarden, dog, flowerBed, gourds, hen, kid, pig, rolledMats, shellLamp, stonePath, surfboards } from './vie';
+import { bike, car, canoeOnTrestles, clothesLine, coralGarden, dog, flowerBed, gourds, hen, kid, pig, rolledMats, shellLamp, surfboards } from './vie';
 import { PA, palisade, pataka, terrace, whare } from './pa';
 import { spar } from '../civShips';
 import { gull, headland } from './vague4';
@@ -15,8 +15,8 @@ import { BARS, GRASS, LEAF2, RAMP, type Sway, barrel, bigSail, butterfly, chimne
 /**
  * Vague 13 des Mahina : « le commun encore recoloré » (décision de l'auteur du 11 déc. 2026 : on le redessine avant d'ouvrir
  * le peuple). Ce qui gardait, recoloré, le dessin européen faute d'être jugé criard : l'usine automobile et la raffinerie
- * (âges 3 à 5), la mine du Médiéval, le phare et les remparts du Moderne, la caserne du Futuriste, le refuge et le château d'eau (4 et 5), la statue du Moderne. Mêmes emprises,
- * mêmes raccords (les remparts, ceux de `ramparts.ts`), seuls les dessins changent.
+ * (âges 3 à 5), la mine du Médiéval, le phare et les remparts du Moderne, la caserne du Futuriste, la statue du Moderne. Mêmes
+ * emprises, mêmes raccords (les remparts, ceux de `ramparts.ts`), seuls les dessins changent. Le reste est dans `maquette/`.
  * Le Moderne : béton blanc, côtes de bois lamellé dressées (Tjibaou), toits en coque, brise-soleil, grands motifs de tapa.
  * Le Futuriste : nacre, verre perle, voiles, néon violet, jamais la pile de coques de la maison. Origine au centre du lot,
  * façade vers +z. Paires et noms : `src/civ-mahina/vague13.ts`
@@ -156,21 +156,6 @@ function skyCar(F: Fr, u: number, v: number, w: number, ry: number, c: number) {
   G.box(0.03, 0.006, 0.07, -0.05, 0.03, 0, P5.shellD);
   for (const s of [-1, 1]) for (const t of [-1, 1]) G.add(new THREE.CylinderGeometry(0.024, 0.024, 0.012, 6, 1, true), s * 0.065, 0.035, t * 0.055, P5.shellD);
   for (const t of [-1, 1]) G.box(0.15, 0.004, 0.006, 0, 0.026, t * 0.055, P5.neon, 0, 'neon');
-}
-
-/** Un coup de rivière qui tombe d'une falaise de basalte dans sa vasque (les refuges), et ses rochers */
-function cascade(F: Fr, u: number, w: number, h: number, seed: number) {
-  // la falaise : des blocs de basalte entassés, plus petits en haut, la mousse et les fougères dans les creux
-  for (let i = 0; i < 9; i++) {
-    const t = (k: number) => hash2(i, k, seed), row = i < 4 ? 0 : i < 7 ? 1 : 2, s = 0.17 - row * 0.035 + t(1) * 0.04;
-    const x = u + (row === 0 ? -0.24 + (i % 4) * 0.16 : row === 1 ? -0.16 + ((i - 4) % 3) * 0.16 : -0.08 + ((i - 7) % 2) * 0.16);
-    F.add(new THREE.DodecahedronGeometry(s, 0).scale(1, 1.3, 0.8), x, s * 0.9 + row * h * 0.34, w - 0.02 - row * 0.02, t(4) > 0.45 ? P0.basalt : P0.basaltL, t(5) * 3);
-  }
-  for (let i = 0; i < 4; i++) F.sphere(0.04, u - 0.2 + i * 0.13, h * (0.45 + (i % 2) * 0.35), w + 0.06, i % 2 ? LEAF2 : LEAF, 0.6);
-  F.box(0.08, h - 0.04, 0.012, u, 0.05, w + 0.13, 0xcfe4ec, 0, true);
-  F.box(0.05, h * 0.6, 0.014, u + 0.012, 0.05, w + 0.132, 0xf4f8fa, 0, true);
-  F.cyl(0.26, 0.28, 0.04, 10, u, 0.012, w + 0.3, P0.basaltL); F.cyl(0.23, 0.23, 0.006, 10, u, 0.05, w + 0.3, WATER);
-  for (let i = 0; i < 4; i++) F.sphere(0.024, u - 0.06 + i * 0.04, 0.055, w + 0.15, 0xf4f8fa, 0.5);
 }
 
 /** Haie de cordylines rouges et vertes au pied d'un mur (une rangée de touffes) */
@@ -722,45 +707,6 @@ function barracks5(F: Fr, v: number) {
   palm(F, 0.06, -0.9, 0.56);
 }
 
-// ---------- Le refuge (alpine) ----------
-
-/** Moderne : la station de la vallée, chalet de béton et de lattes au toit papillon, sa terrasse sur la cascade, la gare du téléphérique et sa cabine qui monte à la crête, les fougères arborescentes, les randonneurs */
-function alpine4(F: Fr, v: number) {
-  const seed = 14600 + v;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, GRASS);
-  cascade(F, 0.6, -0.78, 0.7, seed);
-  // la crête : la falaise de basalte au fond à gauche, son pylône d'acier et la gare d'arrivée
-  for (let i = 0; i < 6; i++) { const t = (k: number) => hash2(i, k, seed + 3); F.add(new THREE.DodecahedronGeometry(0.2 + t(1) * 0.08, 0).scale(1, 1.4, 0.9), -0.85 + t(2) * 0.4, 0.2, -0.85 + t(3) * 0.1, t(4) > 0.5 ? P0.basalt : P0.basaltL, t(5) * 3); }
-  F.box(0.24, 0.14, 0.2, -0.72, 0.5, -0.86, P4.concrete); slatRoof(F, -0.72, 0.66, -0.86, 0.3, 0.24, 0.04);
-  // le chalet : béton blanc, bande de vitres, frise de tapa, toit papillon de lattes, panneaux solaires
-  const T = concreteBlock(F, -0.2, -0.22, 0.8, 0.44, 0.28, { door: -0.2 });
-  butterfly(F, -0.2, T.y + 0.02, -0.22, 0.9, 0.52, 0.08);
-  solarAt(F, -0.38, T.y + 0.07, -0.3, 2, 0.14, 0.1);
-  chimney(F, 0.1, T.y, -0.3, 0.12, 0);
-  // la terrasse de lattes devant, les parasols de pandanus, les tables, ceux qui boivent un café
-  F.box(0.86, 0.03, 0.3, -0.2, 0.012, 0.16, P4.glulam);
-  for (let k = 0; k < 7; k++) F.box(0.004, 0.031, 0.3, -0.56 + k * 0.12, 0.012, 0.16, P4.glulamD);
-  for (const x of [-0.46, -0.06]) { F.cyl(0.004, 0.004, 0.24, 3, x, 0.04, 0.18, P4.glulamD); F.add(new THREE.ConeGeometry(0.12, 0.06, 7), x, 0.3, 0.18, P0.thatch); F.cyl(0.04, 0.04, 0.01, 6, x, 0.1, 0.18, P4.concrete); F.fig(x - 0.07, 0.2, cloth(4, x > -0.3 ? 1 : 3), PI / 2, true, 'idle', 0.04); F.fig(x + 0.07, 0.16, cloth(4, 2), -PI / 2, true, 'idle', 0.04); }
-  // la gare du téléphérique : quai de béton, pylône d'acier, le câble jusqu'à la crête, la cabine qui monte
-  F.box(0.3, 0.08, 0.24, 0.62, 0.012, 0.3, P4.concrete);
-  F.box(0.04, 0.5, 0.04, 0.62, 0.09, 0.2, P4.steel); F.box(0.2, 0.03, 0.04, 0.62, 0.58, 0.2, P4.steel);
-  F.cyl(0.04, 0.04, 0.02, 8, 0.62, 0.6, 0.2, P1.nightBlue);
-  for (const dx of [-0.03, 0.03]) pole(F, [0.62 + dx, 0.6, 0.2], [-0.72 + dx, 0.66, -0.86], 0.003, BARS, 3);
-  const CX = 0.0, CY = 0.6, CZ = -0.3;
-  F.box(0.004, 0.06, 0.004, CX, CY - 0.02, CZ, BARS);
-  F.box(0.1, 0.08, 0.08, CX, CY - 0.1, CZ, P1.nightBlue); F.box(0.104, 0.04, 0.084, CX, CY - 0.08, CZ, P4.glass, 0, true);
-  F.box(0.1, 0.07, 0.08, 0.62, 0.1, 0.32, 0xf4f0e8); F.box(0.104, 0.035, 0.084, 0.62, 0.13, 0.32, P4.glass, 0, true);
-  // le sentier de pierres, le poteau des sentiers, les randonneurs, la jeep, les fougères et les gingembres
-  stonePath(F, [[-0.2, 0.36], [0.1, 0.56], [0.4, 0.72], [0.62, 0.92]], seed);
-  carvedPost(F, 0.3, 0.42, 0.42, 0.016, true);
-  for (const [y, a, c] of [[0.36, 0.6, P3.paintGreen], [0.3, -0.7, P4.concrete], [0.24, 2.2, P3.paintRust]] as V3[]) F.add(new THREE.BoxGeometry(0.14, 0.032, 0.008).translate(0.07, 0, 0), 0.3, y, 0.42, c, a);
-  for (const [x, z, k, r] of [[0.12, 0.6, 0, -2.4], [0.24, 0.7, 2, -2.6], [0.66, 0.46, 4, 2.8]] as number[][]) { F.fig(x, z, cloth(4, k), r); F.box(0.05, 0.07, 0.035, x - Math.sin(r) * 0.03, 0.1, z - Math.cos(r) * 0.03, k ? P3.paintRust : P1.nightBlue, r); }
-  car(F, -0.62, 0.66, 0.3, 0x6a7a5a);
-  treeFern(F, 0.92, -0.3, 0.44, 1); treeFern(F, -0.9, -0.3, 0.4, 2); treeFern(F, 0.9, 0.6, 0.38, 3);
-  for (const [x, z] of [[0.24, -0.6], [-0.86, 0.3], [0.92, 0.1]]) bush(F, x, z, 0.8, 0xd8384a);
-  palm(F, -0.88, 0.88, 0.64); modernLamp(F, 0.36, 0.2, 0.3);
-}
-
 // ---------- La sculpture du Moderne (statue) ----------
 
 /** Moderne : la grande sculpture de bois lamellé et de basalte, une proue de pirogue stylisée qui se relève comme une vague, sur son socle de béton à frise de tapa, le bassin, les bancs, les promeneurs */
@@ -803,13 +749,12 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
   wall: { 4: (F, o) => rampWall(F.p, o.mask ?? 0, 4) },
   gate: { 4: (F, o) => rampGate(F.p, o.mask ?? 0, 4) },
   barracks: { 5: (F, o) => barracks5(F, o.v % 3) },
-  alpine: { 4: (F, o) => alpine4(F, o.v % 3) },
   statue: { 4: (F, o) => statue4(F, o.v % 3) },
 };
 
 /** La taille pour laquelle chaque sorte est dessinée (une ancienne restée plus petite garde le modèle commun recoloré) */
 const SIZE: Partial<Record<KindId, number>> = {
-  carworks: 2, refinery: 3, mine: 2, lighthouse: 2, wall: 1, gate: 1, barracks: 2, alpine: 2, statue: 1,
+  carworks: 2, refinery: 3, mine: 2, lighthouse: 2, wall: 1, gate: 1, barracks: 2, statue: 1,
 };
 
 /** Dessine la paire si elle est de cette vague */
