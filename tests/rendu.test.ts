@@ -4,7 +4,8 @@ import { World, N, setMapSize, VEG_FOREST, MAX_H, MIN_H } from '../src/world/wor
 import { newWorld } from '../src/world/mapgen';
 import { raiseVolcano, volcanoRadius } from '../src/world/terraform';
 import { KINDS, KIND_ORDER, KindId, sizeOf } from '../src/build/catalog';
-import { getModel, ZOO_RESIDENTS } from '../src/render/models';
+import { getModel } from '../src/render/models';
+import { ZOO_RESIDENTS } from '../src/render/zooPark';
 import { BEAST_KINDS } from '../src/render/beasts';
 import { HUMAN } from '../src/render/assets';
 import { VegView, WALL_GAP, syncChunks } from '../src/render/vegetation';

@@ -42,7 +42,7 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   ['senate', [1], 2],
   ['concord', [2, 3, 4, 5], 2],
   ['triumph', [2], 2],
-  ['gather', [0, 1, 2, 3, 4, 5], 3, 9500],
+  ['gather', [0, 1, 2, 3, 4, 5], 3, 9500], ['zoo', [4, 5], 3, 9500],
   // lots 6c et 7 : fusion, arcologie, eau
   ['well', [0, 1, 2, 3, 4, 5], 1, 3000], ['watertower', [3, 4, 5], 1], ['fusion', [5], 3, 9500], ['arcology', [5], 3, 9500],
   // lot 8a : tours de garde, caserne, batterie
