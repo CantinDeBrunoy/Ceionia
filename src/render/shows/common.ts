@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BLASON_COLORS, type Blason } from '../../sim/blason';
+import { footSeats } from '../football';
 
 /**
  * Ce que partagent les spectacles des bâtiments (voir `sim/shows.ts`) : les couleurs des deux camps, les places des
@@ -135,29 +136,13 @@ export function teamColors(b: Blason) {
   return { home, homeB, away, awayB };
 }
 
-/** Aplatissement des ovales des stades (`OV` de models.ts) */
-const OV = 0.82;
-
 /**
- * Les places des tribunes du stade de football (voir `stadiumFoot`) : l'anneau de gradins de bois à l'âge industriel, les
- * trois niveaux ensuite. Le village du côté -x, les visiteurs du côté +x (le virage derrière le but qu'ils attaquent)
+ * Les places des tribunes du stade de football : deux spectateurs sur trois de ceux que le modèle assoit (`footSeats` de
+ * football.ts, dans le repère de `Lean`, 0,012 plus bas que celui du bâtiment), l'écharpe à la hauteur de leur tête. Le village
+ * du côté -x, les visiteurs du côté +x (le virage derrière le but qu'ils attaquent)
  */
 export function footSpots(age: number): Spot[] {
-  const out: Spot[] = [];
-  const tiers: [number, number, number, number, number][] = age < 4
-    ? [[0.86, 0.012, 6, 0.045, 0.028]]
-    : [[0.9, 0.012, 5, 0.032, 0.028], [1.1, 0.19, 5, 0.026, 0.03], [1.26, 0.36, 5, 0.022, 0.034]];
-  let i = 0;
-  for (const [r0, yb, rows, dr, dy] of tiers) for (let s = 0; s < rows; s += 2) {
-    const r = r0 + (s + 0.55) * dr, y = yb + (s + 1) * dy + 0.05, n = Math.round(r * 30);
-    for (let k = 0; k < n; k++) {
-      const t = ((k + 0.5 + (s % 4) * 0.25) / n) * Math.PI * 2, x = r * Math.cos(t), z = OV * r * Math.sin(t);
-      if (Math.abs(x) < 0.12 && z < 0 && age < 4) continue;
-      out.push({ x, y, z, side: x < 0 ? 0 : 1 });
-      i++;
-    }
-  }
-  return out;
+  return footSeats(age).filter((s) => (s.i + s.row) % 3 !== 0).map((s) => ({ x: s.x, y: s.y + 0.097, z: s.z, side: s.x < 0 ? 0 : 1 }));
 }
 
 /** Les places de la tribune d'honneur du stade d'athlétisme (voir `stadiumBig`), le long de x au fond (-z) */
