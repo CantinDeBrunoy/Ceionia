@@ -14,7 +14,6 @@ import { drawRocket } from './rocket';
 import { defBarracks, type DefKit } from './defenses';
 import { circus, type CircusKit } from './circus';
 import { arena, type ArenaKit } from './arena';
-import { explorersHouse } from './explorers';
 import type { ModelKit } from './frame';
 import { quarryModel } from './quarry';
 import { sawmillModel } from './sawmill';
@@ -129,6 +128,7 @@ import { mirror } from './housekit';
 // façon maquette, lot 14c : l’Antiquité, la forge et l’école
 // façon maquette, lot 14d : le cimetière et les explorateurs
 import { cemeteryModel } from './cemetery';
+import { explorersModel } from './explorers';
 // façon maquette, lot 14e : la mer
 // façon maquette, lot 14f : l’industrie
 // façon maquette, lot 14g : le sport
@@ -6611,7 +6611,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'baths': bathsModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // façon maquette, lot 14d : le cimetière et les explorateurs
     case 'cemetery': cemeteryModel(p, 5, MAQUETTE_KIT, o.v); return true;
-    case 'explorers': sink(0.012); explorersHouse(p, 5, ARENA_KIT); return true;
+    case 'explorers': explorersModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // façon maquette, lot 14e : la mer
     case 'lighthouse': lighthouse(p, 5); return true;
     case 'fishmarket': fishmarket(p, 5); return true;
@@ -7601,7 +7601,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'baths': if (age >= 2) bathsModel(p, age, MAQUETTE_KIT, o.v); else baths(p); break;
     // façon maquette, lot 14d : le cimetière et les explorateurs
     case 'cemetery': cemeteryModel(p, age, MAQUETTE_KIT, o.v); break;
-    case 'explorers': sink(0.012); explorersHouse(p, Math.max(2, age), ARENA_KIT); break;
+    case 'explorers': explorersModel(p, age, MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 14e : la mer
     case 'lighthouse': lighthouse(p, Math.max(2, age)); break;
     case 'fishmarket': fishmarket(p, Math.max(2, age)); break;

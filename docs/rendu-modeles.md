@@ -474,6 +474,11 @@ Le fil : des guerriers solides, qu'un rien arrête. Personne n'est vraiment bles
   - Âge 3, le journal : le chêne est immense, en automne. Sur le banc, un vieux monsieur lit le journal à sa femme, dont la pierre blanche touche le banc. Un chien attend sur une tombe, on lui a mis une couverture et une gamelle.
   - Âge 4, les noms : un ruban de pierre noire s'enroule autour du tertre (`ribbon`, `RIB`), quelques noms luisent la nuit. Une petite, sur des épaules, décalque celui de son grand-père. Le vieux chêne a des béquilles, la cloche de la chapelle est gardée dans une arche.
   - Âge 5, les feuilles : une couronne de lumière sur le vieux tronc, une feuille par personne (`leaves`, `leaf` : un cœur mat, des losanges en néon). Au sommet, un ancien et une enfant plantent un gland, comme au premier jour.
+- **La Maison des explorateurs** (`explorers.ts`, `explorersModel`, 2 × 2, âges 2 à 5 : 4 753, 5 649, 5 187 et 5 523 triangles de près, 684, 1 048, 944 et 658 de loin ; avant : 5 872, 7 042, 7 404 et 7 420, sans version de loin) : quatre voyages, et ce qu'on en rapporte. L'enseigne à la rose des vents et le drapeau du joueur restent d'un âge à l'autre.
+  - Âge 2, la girafe : logée dans la tour, elle a grandi. Ses sabots sont dans la porte, son flanc à la fenêtre, sa queue derrière, et le toit pointu lui est resté sur la tête. Un moine la peint pour le bestiaire : une bête à corps de tour. Le cou se balance (`sway`).
+  - Âge 3, le tour du monde en fauteuil : un ballon peint en globe terrestre (`globe`, une boule à facettes coloriée selon la longitude et la latitude) emporte le salon du Club, cheminée allumée. La maison de brique garde le trou. Le salon et le ballon ne bougent pas, sinon ils seraient aussi dessinés de loin. Seule l'échelle de corde se balance, avec le retardataire.
+  - Âge 4, le yéti : il est rentré avec eux, il a les pieds dans un bassin de glaçons. On l'escalade, et ça le chatouille.
+  - Âge 5, la porte ouverte : un grand anneau donne sur une autre planète, qui a une plage (`beyond`, un plan en `'neon'`, donc lisible la nuit). Le sable, la vague et une tortue à six pattes débordent dans la cour.
 
 #### Lot 14e : la mer
 (en cours)
