@@ -54,6 +54,7 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 - Maisons, ferme et puits : très nombreux dans un village. En refaire un seul, le mesurer, puis fixer le plafond de triangles.
 
 ### Avant de mettre en ligne
+- **Images par seconde des lots 14a à 14i** : mesurées le 25 déc. à 19 h 25. 1 à 6 % de mieux en Haute, 8 à 18 % de mieux en Réduite (détail en tête de la rubrique des lots 14 de `docs/rendu-modeles.md`).
 - **Images par seconde des lots 13f à 13m** : mesurées le 25 déc. à 13 h 30. Au plus 1 % de moins en Haute, jusqu'à 8 % de mieux en Réduite (détail à la fin de la rubrique « Lot 13m » de `docs/rendu-modeles.md`).
 - **Images par seconde des lots 12h, 13d et 13e** : mesurées le 24 déc. à 23 h. Au plus 4 % de moins en Haute, 3 à 10 % de mieux en Réduite, et 25 % de mieux dans une ville de 371 maisons mahina (détail à la fin de la rubrique « Lot 13e » de `docs/rendu-modeles.md`).
 - **Images par seconde des lots 9 à 13c** : mesurées le 24 déc. à 22 h. Pas de perte en Haute (au plus 1 % de moins), 2 à 7 % de mieux en Réduite, et 20 % de mieux dans une ville de 367 maisons (détail à la fin de la rubrique « Lot 11 » de `docs/rendu-modeles.md`). Batterie presque vide, une mesure ne vaut rien : à 19 %, le même code donnait 178 puis 126 images par seconde.
