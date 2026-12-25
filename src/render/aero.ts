@@ -1,11 +1,17 @@
 import * as THREE from 'three';
 import { Parts } from './parts';
-import { Fr, person, type ModelKit, PI } from './frame';
-import { C, GRASS, GRASSD, LEAF, IRON, H, dk, tiledRoof, lantern } from './maquette';
+import { Fr, person, type ModelKit, type V3, PI, quad } from './frame';
+import { C, GRASS, GRASSD, LEAF, IRON, H, dk, tiledRoof, lantern, Lean, parasol } from './maquette';
+import { folk, type FolkO } from './barber';
+import { helm } from './fire';
+import { still, tuft } from './health';
+import { cat } from './lighthouse';
+import { at } from './temple';
+import { disc } from './well';
 import { TEAM_FLAG } from './teamPaint';
 
 /**
- * L'aérodrome (kind `aerodrome`, 3 × 3) façon maquette (chantier des bâtiments détaillés, déc. 2026), âges 3 et 4, dessiné à
+ * L'aérodrome (kind `aerodrome`, 3 × 3) façon maquette (chantier des bâtiments détaillés, déc. 2026), âges 3 et 4 (au futur, les tapis : `carpets`), dessiné à
  * la taille de sa parcelle (de -1,5 à 1,5, façade vers +z). Le mât d'amarrage (0,95 ; -0,95, sommet à 1,05) et l'aire des
  * montgolfières (autour de 0,75 ; 0,05) restent où `airships.ts` pose le dirigeable et les ballons : leurs deux nacelles
  * se posent sur l'aire, qu'on laisse libre.
@@ -271,8 +277,144 @@ function far(q: Parts, modern: boolean) {
   f.box(2.9, 0.07, 0.02, 0, 0, 1.3, WHITE);
 }
 
+// ---------- Âge futuriste : les tapis ----------
+
+/** Couleurs d'un tapis : la bordure, le champ, les losanges, le filet, le liseré de lumière */
+type Wool = [number, number, number, number, number];
+const GOLD5 = 0xf2c23a, WOOLS: Wool[] = [[0x23325e, 0xc62f3c, 0xf4e6c8, GOLD5, 0xffc44a], [0x7a2440, 0x1f8f96, 0xf4e6c8, GOLD5, 0x6af0e0], [0xd8642a, 0x5a3a94, 0xf6dcb0, GOLD5, 0xff8ad8]];
+/** Un point d'un tapis : `t` de 0 (la queue) à 1 (le nez), `w` en travers */
+type Rug = (t: number, w: number) => V3;
+const RUN: Wool = [0x2c3450, 0x3d4768, 0xf4f0e4, GOLD5, 0x4fe0ff];
+/** Bande tissée entre les bords `a` et `b`, qui suit les plis du tapis */
+function weft(g: Lean, P: Rug, t0: number, t1: number, n: number, a: (t: number) => number, b: (t: number) => number, lift: number, c: number, glow: boolean | 'neon' = false, both = false) {
+  for (let i = 0; i < n; i++) { const u = t0 + ((t1 - t0) * i) / n, q = t0 + ((t1 - t0) * (i + 1)) / n, k = (t: number, w: number): V3 => { const r = P(t, w); return g.w(r[0], r[1] + lift, r[2]); }; quad(g.p, k(u, a(u)), k(u, b(u)), k(q, b(q)), k(q, a(q)), c, glow, both); }
+}
+/** Tapis de laine : bordure, filet d'or, champ, `m` losanges, franges aux deux bouts ; `lit` : son liseré de lumière */
+function rug(g: Lean, P: Rug, W: number, n: number, c: Wool, m: number, o: { lit?: boolean; fringe?: number; far?: boolean } = {}) {
+  const h = W / 2, e = 0.06, fix = (w: number) => () => w;
+  weft(g, P, 0, 1, n, fix(-h), fix(h), 0, c[0], false, true); weft(g, P, e, 1 - e, n, fix(-h + W * 0.13), fix(h - W * 0.13), o.far ? 0.013 : 0.003, c[1]);
+  if (o.lit) for (const s of [-1, 1]) weft(g, P, 0, 1, n, fix(s > 0 ? h : -h - 0.012), fix(s > 0 ? h + 0.012 : -h), 0.001, c[4], 'neon', true);
+  const half = 0.5 / m - 0.02;
+  for (let k = 0; k < m; k++) { const mid = e + ((1 - 2 * e) * (k + 0.5)) / m, L = half * (1 - 2 * e), d = (R: number) => (t: number) => Math.max(0, 1 - Math.abs(t - mid) / (L * R)) * h * 0.66 * R, j = Math.max(2, Math.round(n / m / 2) * 2); weft(g, P, mid - L, mid + L, j, (t) => -d(1)(t), d(1), o.far ? 0.026 : 0.005, c[2]); if (!o.far) { weft(g, P, mid - L * 0.62, mid + L * 0.62, j, (t) => -d(0.62)(t), d(0.62), 0.007, c[0]); weft(g, P, mid - L * 0.28, mid + L * 0.28, 2, (t) => -d(0.28)(t), d(0.28), 0.009, c[3]); } }
+  if (o.far) return;
+  for (const s of [-1, 1]) weft(g, P, 0, 1, n, fix(s * h * 0.84 - 0.004 - W * 0.008), fix(s * h * 0.84 + 0.004 + W * 0.008), 0.0045, c[3]);
+  const f = o.fringe ?? 9; for (const t of [0, 1]) for (let k = 0; k < f; k++) { const w = -h + (W * (k + 0.5)) / f, A = P(t, w - W * 0.018), B = P(t, w + W * 0.018), Q = P(t ? 0.97 : 0.03, w), D = Math.hypot(A[0] - Q[0], A[1] - Q[1], A[2] - Q[2]) || 1, l = 0.032 / D, z = (R: V3): V3 => [R[0] + (A[0] - Q[0]) * l, Math.max(0.002, R[1] + (A[1] - Q[1]) * l - 0.008), R[2] + (A[2] - Q[2]) * l]; quad(g.p, g.w(...A), g.w(...B), g.w(...z(B)), g.w(...z(A)), c[2], false, true); }
+}
+/** Tapis roulé, l'axe le long de z local : la tranche en spirale au bout, une ficelle */
+function roll(g: Lean, x: number, y: number, z: number, r: number, L: number, c: Wool, seg = 9) {
+  g.add(new THREE.CylinderGeometry(r, r, L, seg, 1, true).rotateX(PI / 2), x, y, z, c[1]);
+  for (const [k, q] of [[1, 0], [0.7, 2], [0.38, 3]]) g.add(new THREE.CircleGeometry(r * k, seg), x, y, z + L / 2 + 0.001 + (1 - k) * 0.004, c[q]);
+  g.add(new THREE.CylinderGeometry(r * 1.03, r * 1.03, 0.02, seg, 1, true).rotateX(PI / 2), x, y, z + L * 0.32, c[3]);
+}
+/** Le grand tapis qui décolle : la queue encore sur la piste, le nez déjà haut */
+const LIFT: Rug = (t, w) => { const e = Math.min(1, Math.max(0, (t - 0.1) / 0.8)), s = e * e * (3 - 2 * e); return [0.74 - t * 1.46 + s * 0.04, 0.016 + s * 0.37 + Math.sin(t * 15) * 0.013 * (0.3 + t) + Math.max(0, t - 0.92) * 0.6 + w * s * 0.24, 0.75 - w]; };
+/** Le vieux biplan : posé sur un tapis, c'est le tapis qui vole */
+const OLD: [number, number, number, number] = [-0.3, 0.15, -0.02, 1.15];
+const FLAT = (L: number, amp: number, freq: number): Rug => (t, w) => [(t - 0.5) * L, Math.sin(t * freq) * amp, w];
+
+/**
+ * Âge futuriste, les tapis : on ne prend plus l'avion, on prend le tapis. La piste est un tapis de couloir encore roulé au bout,
+ * le grand rouge y décolle avec ses passagers assis en tailleur. Le hangar range les tapis roulés, on les bat au grand air. Le
+ * vieux pilote n'y croit pas : il vole toujours en biplan, mais le biplan est posé sur un tapis
+ */
+function carpets(K: ModelKit, f: Lean, v: number) {
+  const W = WOOLS[v], W2 = WOOLS[(v + 1) % 3], W3 = WOOLS[(v + 2) % 3], N = RUN[4], WALL = [0xf4f2ec, 0xf0ece2, 0xecf0f4][v], ST = still(K);
+  // la piste : un tapis de couloir, ses marques tissées, le bout qu'on n'a pas fini de dérouler, ses balises
+  const y0 = 0.004; f.box(2.7, 0.006, 0.44, -0.08, 0, 0.75, RUN[0]); f.box(2.7, 0.0075, 0.36, -0.08, 0, 0.75, RUN[1]);
+  for (const s of [-1, 1]) f.box(2.7, 0.0085, 0.012, -0.08, 0, 0.75 + s * 0.196, GOLD5); for (let k = 0; k < 9; k++) f.box(0.13, 0.0085, 0.018, -1.02 + k * 0.27, 0, 0.75, RUN[2]); for (const x of [-1.33, 1.14]) for (let k = 0; k < 5; k++) f.box(0.08, 0.0085, 0.026, x, 0, 0.63 + k * 0.06, RUN[2]);
+  { const r = f.sub(1.31, 0.75); r.add(new THREE.CylinderGeometry(0.066, 0.066, 0.44, 10, 1, true).rotateX(PI / 2), 0, 0.066, 0, RUN[0]); for (const s of [-1, 1]) for (const [k, c] of [[1, RUN[0]], [0.74, GOLD5], [0.5, RUN[1]], [0.22, GOLD5]]) r.add(new THREE.CircleGeometry(0.066 * k, 10).rotateY(s > 0 ? 0 : PI), 0, 0.066, s * (0.221 + (1 - k) * 0.004), c); }
+  for (let k = 0; k < 12; k++) quad(f.p, [-1.43, y0 + f.base, 0.55 + k * 0.035], [-1.43, y0 + f.base, 0.568 + k * 0.035], [-1.465, f.base, 0.568 + k * 0.035], [-1.465, f.base, 0.55 + k * 0.035], RUN[2], false, true);
+  for (let k = 0; k <= 9; k++) for (const s of [-1, 1]) f.shell('b', 0.02, 0.022, 0.02, -1.35 + k * 0.28, 0, 0.75 + s * 0.255, N, 'neon');
+
+  // le grand tapis et ses passagers, le commandant aux deux cordons, l'hôtesse debout comme si de rien n'était
+  rug(f, LIFT, 0.46, 16, W, 4, { lit: true, fringe: 11 });
+  { const seat = (t: number, w: number, c: number, o: FolkO) => { const q = LIFT(t, w); return folk(ST, at(f, q[0], q[1] + 0.004, q[2], 0, 1), 0, 0, -PI / 2, c, { sit: true, y: 0, ...o }); }, a = LIFT(0.88, 0), n1 = LIFT(0.985, 0.19), n2 = LIFT(0.985, -0.19);
+    const cap = seat(0.88, 0, 0x22305a, { hat: 'cap', hatColor: 0x22305a, L: [-0.05, 0.07, 0.07], R: [0.05, 0.07, 0.07], beard: [0xe8e4dc, 0.02] }); cap.box(0.03, 0.006, 0.004, 0, 0.16, 0.021, GOLD5); for (const [n, w] of [[n1, -0.05], [n2, 0.05]] as [V3, number][]) f.tube([a[0] - 0.07, a[1] + 0.075, a[2] + w], n, 0.003, GOLD5, false, 3);
+    seat(0.7, 0.1, 0xe8e0d0, { hair: 0xe8e4dc, skirt: 0x8a5a9a, L: [-0.02, 0.06, 0.055], R: [0.02, 0.06, 0.055], skin: 0xf0c8a0 }).ball(0.02, 0, 0.055, 0.06, W2[1], false, 1, 1, 1, 0);
+    seat(0.7, -0.1, 0x3f7a4a, { hat: 'brim', hatColor: 0xe8dcc0, L: [-0.03, 0.05, 0.06], R: [0.05, 0.19, 0.03] });
+    seat(0.53, 0.1, 0xf2f2ee, { hair: 0x2a2420, skin: 0xa87048, L: [-0.045, 0.1, 0.055], R: [0.045, 0.1, 0.055] }).box(0.09, 0.056, 0.003, 0, 0.086, 0.064, 0xf4eedc, false);
+    seat(0.53, -0.1, 0xe87a3a, { hair: 0x7a4a28, long: true, L: [-0.06, 0.18, 0.02], R: [0.06, 0.18, 0.02] });
+    seat(0.36, 0.1, 0x2a6a9a, { hair: 0xc8743a, L: [-0.02, 0.03, 0.06], R: [0.02, 0.03, 0.06] });
+    const h = LIFT(0.3, -0.09); folk(ST, at(f, h[0], h[1], h[2]), 0, 0, -PI / 2 + 0.7, W[1], { hat: 'cap', hatColor: W[1], long: true, hair: 0x2a2420, skirt: 0x22305a, L: [-0.05, 0.12, 0.05], R: [0.05, 0.12, 0.05] }).box(0.1, 0.006, 0.05, 0, 0.112, 0.065, 0xc8d0d8);
+    for (const [x, c] of [[-0.018, 0xf2c23a], [0.022, 0xd84a3e]]) { const q = at(f, h[0], h[1], h[2], -PI / 2 + 0.7); q.wall(0.008, 0.007, 0.018, 5, x, 0.118, 0.065, c); }
+    // les valises, sanglées à la queue
+    for (const [t, w, c, k] of [[0.2, 0.08, 0x8a4a2a, 1], [0.19, -0.02, 0x3a8a8a, 0.8], [0.13, 0.02, GOLD5, 0.7]]) { const q = LIFT(t, w); f.box(0.06 * k, 0.07 * k, 0.09, q[0], q[1] + 0.004, q[2], c); f.box(0.062 * k, 0.006, 0.03, q[0], q[1] + 0.07 * k, q[2], 0x3a3e44); } }
+
+  // le hangar : une voûte blanche, les tapis roulés comme chez le marchand
+  { const r = 0.42, L = 0.84, g = f.sub(GX, GZ); g.add(new THREE.CylinderGeometry(r, r, L, 12, 1, true, PI / 2, PI).rotateX(PI / 2), 0, 0, 0, WALL);
+    const inn = new THREE.CylinderGeometry(r - 0.016, r - 0.016, L, 12, 1, true, PI / 2, PI).rotateX(PI / 2), ix = Array.from(inn.index!.array); for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } inn.setIndex(ix); g.add(inn, 0, 0, 0, 0xffdca0, true);
+    for (const z of [-0.41, 0, 0.42]) g.add(new THREE.TorusGeometry(r + 0.004, 0.011, 3, 12, PI), 0, 0, z, z > 0.3 ? W[4] : 0xb4bcc8, z > 0.3 ? 'neon' : false);
+    g.add(new THREE.CircleGeometry(r - 0.006, 12, 0, PI), 0, 0, -L / 2 + 0.06, 0xe8c890, true); g.add(new THREE.CircleGeometry(r - 0.004, 12, 0, PI).rotateY(PI), 0, 0, -L / 2 + 0.002, dk(WALL, 0.94));
+    { const b = g.sub(0, -L / 2, PI); for (const [x, w, h] of [[-0.18, 0.12, 0.16], [0, 0.14, 0.24], [0.18, 0.12, 0.16]]) { b.plate(w + 0.02, h + 0.02, 0.006, x, 0.06, 0.002, 0x8a94a2); b.plate(w, h, 0.006, x, 0.07, 0.005, 0xffe2a8, true); } }
+    const R = 0.067; for (let j = 0; j < 3; j++) for (let k = 0; k < 5 - j; k++) roll(g, (k - (4 - j) / 2) * R * 2.03, R + j * R * 1.74, 0.0 + H(k + j * 5, 600) * 0.07, R, 0.68, [W, W2, W3, RUN][(k * 2 + j * 3 + 1) % 4], 8);
+    // l'enseigne : un tapis roulé, le bout qui pend
+    g.box(0.3, 0.09, 0.02, 0, r + 0.012, L / 2 - 0.02, 0x2c3450); weft(g, (t, w) => [w, r + 0.024 + t * 0.066, L / 2 - 0.008], 0, 1, 1, () => -0.13, () => 0.09, 0, W[4], 'neon'); g.add(new THREE.TorusGeometry(0.018, 0.007, 3, 8), 0.1, r + 0.05, L / 2 - 0.004, W[4], false); }
+
+  // le grand air : deux tapis sur la corde, la grand-mère à la tapette, la poussière d'un siècle
+  { const g = f.sub(1.12, -0.5); for (const s of [-1, 1]) { g.wall(0.008, 0.011, 0.31, 5, s * 0.3, 0, 0, C.wood); g.box(0.012, 0.012, 0.07, s * 0.3, 0.3, 0, C.wood); } g.tube([-0.3, 0.3, 0], [0.3, 0.3, 0], 0.003, 0xf4f0e4, false, 3);
+    for (const [x, c, w] of [[-0.14, W3, 0.22], [0.14, W, 0.2]] as [number, Wool, number][]) { const P: Rug = (t, u) => { const d = (t - 0.5) * 0.44; return [x + u, 0.302 - Math.abs(d), Math.abs(d) < 0.01 ? 0 : -Math.sign(d) * 0.012]; }; rug(g, P, w, 4, c, 2, { fringe: 6 }); }
+    const h = folk(K, g, 0.16, 0.13, PI, 0x8a5a9a, { hair: 0xe8e4dc, skirt: 0x5a6a8a, skin: 0xf0c8a0, hat: 'none', L: [-0.045, 0.08, 0.02], R: [0.05, 0.13, 0.06], work: { s: 1, amp: 0.7, freq: 2.4, axis: [1, 0, 0], tool: (d, a) => { d.tube([a[0], a[1], a[2]], [a[0], a[1] + 0.09, a[2] + 0.03], 0.004, C.wood, false, 4); d.add(new THREE.TorusGeometry(0.024, 0.005, 3, 8), a[0], a[1] + 0.11, a[2] + 0.036, C.wood); } } }); h.ball(0.014, 0, 0.175, -0.022, 0xe8e4dc);
+    for (let k = 0; k < 5; k++) g.add(new THREE.OctahedronGeometry(0.014 + H(k, 610) * 0.012), 0.06 + H(k, 611) * 0.16, 0.12 + H(k, 612) * 0.16, 0.03 + H(k, 613) * 0.05, 0xe4dcc8, false, k); }
+
+  // le vieux pilote et son biplan, tous deux portés par un tapis
+  { const g = at(f, OLD[0], OLD[1], OLD[2], OLD[3]), q = at(g, 0, 0.012, 0, 0); rug(g.sub(0, 0, -PI / 2), FLAT(0.62, 0.014, 11), 0.5, 8, W3, 2, { lit: true, fringe: 9 }); biplane(q, K, 0, 0, 0, [CANVAS, 0xe8e0c8, 0xd8c8a0][v], [DOPE, 0x3a6ab8, 0x3a8a4a][v]);
+    const h = folk(ST, at(q, 0, 0.13, -0.045, 0), 0, 0, 0, 0x6a4a34, { sit: true, y: 0, skin: 0xe8b890, L: [0.02, 0.05, 0.035], R: [-0.02, 0.056, 0.038], beard: [0xf4f0e8, 0.026] }); helm(at(h, 0, -0.03, 0), 0, 0x5a3a2a); h.box(0.036, 0.01, 0.006, 0, 0.139, 0.019, 0x9ad0e8); h.tube([0, 0.095, -0.015], [0.03, 0.12, -0.12], 0.007, W[1], false, 4); }
+
+  // le club : la verrière sous son tapis, la terrasse aux coussins, le thé
+  { const g = f.sub(-0.04, -1.14), CW = 0.62, CD = 0.3, CH = 0.2; g.shell('b', CW, CH, CD, 0, 0, 0, WALL); for (const [z, r] of [[CD / 2, 0], [-CD / 2, PI]]) { const s = g.sub(0, z, r); s.plate(CW - 0.08, 0.15, 0.006, 0, 0.026, 0.001, 0xffdf9c, true); for (let k = 0; k < 6; k++) s.plate(0.008, 0.15, 0.006, -0.27 + k * 0.108, 0.026, 0.004, 0x8a94a2); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.wall(0.007, 0.007, 0.3, 4, sx * 0.36, 0, sz * 0.2, 0xb4bcc8); rug(g, (t, w) => [(t - 0.5) * 0.8, 0.262 + Math.sin(t * 9.4) * 0.022 + w * 0.1, w], 0.46, 10, W2, 3, { lit: true, fringe: 10 });
+    disc(g, -0.17, 0.003, 0.35, 0.15, 12, W[0]); disc(g, -0.17, 0.005, 0.35, 0.125, 12, W[1]); disc(g, -0.17, 0.007, 0.35, 0.07, 12, W[2]); g.cup(0.036, 0.03, 0.036, 8, -0.17, 0.006, 0.35, GOLD5); g.ball(0.014, -0.17, 0.052, 0.35, 0xf4f6f8);
+    for (const [a, c, k] of [[0.6, 0x3a6ab8, 0], [2.6, 0xe87a3a, 1], [4.6, 0x3f7a4a, 2]]) { const x = -0.17 + Math.sin(a) * 0.1, z = 0.35 + Math.cos(a) * 0.1; g.ball(0.034, x, 0.012, z, WOOLS[k][1], false, 1, 0.45, 1); folk(ST, g, x, z, a + PI, c, { sit: true, y: 0.02, long: k === 1, L: [-0.03, 0.05, 0.05], R: k === 2 ? [0.05, 0.19, 0.02] : [0.02, 0.08, 0.05] }); }
+    parasol(g, 0.2, 0.34, 0.24, 0.1, W[1], 0xf4eedc); g.cyl(0.036, 0.036, 0.006, 8, 0.2, 0.07, 0.34, WHITE); folk(ST, g, 0.27, 0.36, -PI / 2, 0xd84a6a, { sit: true, y: 0.045, hat: 'brim', hatColor: 0xf4eedc }); g.cup(0.03, 0.03, 0.045, 7, 0.27, 0, 0.36, W2[1]);
+    g.wall(0.004, 0.005, 0.56, 4, 0.42, 0, -0.1, C.metal); const pv = g.w(0.42, 0.52, -0.1); K.sway(pv, [0, 1, 0], 0.4, 1.1).box(0.12, 0.07, 0.004, 0.06, -0.03, 0, TEAM_FLAG); }
+
+  // la tour de contrôle : un fût blanc, sa cabine en soucoupe
+  { const g = f.sub(0.52, -1.24); g.wall(0.04, 0.07, 0.42, 9, 0, 0, 0, WALL); g.add(new THREE.TorusGeometry(0.058, 0.005, 3, 12).rotateX(PI / 2), 0, 0.14, 0, N, 'neon'); g.cup(0.12, 0.05, 0.05, 10, 0, 0.42, 0, WALL); g.wall(0.112, 0.112, 0.075, 10, 0, 0.47, 0, 0x9fe0f0, true); for (let k = 0; k < 10; k++) { const a = ((k + 0.0) / 10) * PI * 2; g.shell('btd', 0.007, 0.075, 0.007, Math.sin(a) * 0.112, 0.47, Math.cos(a) * 0.112, 0x4a5464, false, 0, a); } g.cup(0.06, 0.135, 0.035, 10, 0, 0.545, 0, WALL); g.wall(0.003, 0.004, 0.12, 3, 0, 0.58, 0, 0x8a94a2); g.ball(0.011, 0, 0.7, 0, 0xff4a3a, true); g.plate(0.05, 0.1, 0.006, 0, 0, 0.066, 0x4a5464); }
+
+  // le mât du dirigeable : un fuseau à trois haubans, sa nacelle, ses anneaux (sommet à 1,05, voir airships.ts)
+  { const g = f.sub(MX, MZ); g.wall(0.024, 0.055, 1.0, 8, 0, 0, 0, WALL); for (const [y, r] of [[0.25, 0.052], [0.5, 0.044], [0.75, 0.036]]) g.add(new THREE.TorusGeometry(r, 0.006, 3, 12).rotateX(PI / 2), 0, y, 0, N, 'neon'); for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5; g.tube([0, 0.94, 0], [Math.sin(a) * 0.24, 0, Math.cos(a) * 0.24], 0.0035, 0x8a94a2, false, 3); g.box(0.04, 0.02, 0.04, Math.sin(a) * 0.24, 0, Math.cos(a) * 0.24, 0x8a94a2); }
+    g.cyl(0.09, 0.05, 0.03, 10, 0, 0.985, 0, WALL); g.add(new THREE.TorusGeometry(0.088, 0.005, 3, 12).rotateX(PI / 2), 0, 1.045, 0, 0x8a94a2); g.cone(0.03, 0.06, 6, 0, 1.015, 0, W[1]); g.box(0.016, 0.016, 0.016, 0, 1.08, 0, 0xff3a3a, true);
+    for (let k = 0; k < 13; k++) g.plate(0.045, 0.005, 0.008, 0, 0.05 + k * 0.07, 0.058 - k * 0.0024, 0x8a94a2);
+    g.shell('b', 0.14, 0.11, 0.11, -0.26, 0, 0.06, WALL); g.box(0.16, 0.014, 0.13, -0.26, 0.11, 0.06, W[0]); g.plate(0.05, 0.05, 0.004, -0.225, 0.045, 0.116, 0xffdf9c, true); g.plate(0.036, 0.08, 0.004, -0.295, 0, 0.116, 0x4a5464); g.add(new THREE.CylinderGeometry(0.03, 0.03, 0.08, 8).rotateZ(PI / 2), -0.1, 0.05, 0.16, IRON); for (const [x, z] of [[0.2, 0.18], [-0.06, 0.28]]) g.add(new THREE.TorusGeometry(0.035, 0.01, 4, 10).rotateX(PI / 2), x, 0.01, z, 0xcdb98a); }
+  folk(K, f, MX - 0.14, MZ + 0.36, PI * 0.8, 0xf28a3c, { hat: 'helmet', hatColor: WHITE, L: [-0.045, 0.1, 0.05], R: [0.05, 0.19, 0.02] });
+
+  // l'aire des montgolfières : un tapis rond, qu'on laisse libre
+  for (const [r, y, c, r0] of [[0.4, 0.001, W[0], 0.33], [0.33, 0.002, GOLD5, 0.31], [0.31, 0.003, W[1], 0.1], [0.1, 0.004, W[0], 0]]) disc(f, PX, y, PZ, r, 22, c, r0); for (let k = 0; k < 10; k++) for (const [r0, r1, d, c, y] of [[0.12, 0.3, 0.17, W[2], 0.0045], [0.17, 0.25, 0.09, k % 2 ? W[0] : GOLD5, 0.006]]) { const a = (k / 10) * PI * 2, q = (r: number, e: number): V3 => [f.X(PX, PZ) + Math.sin(a + e) * r, f.base + y, f.Z(PX, PZ) + Math.cos(a + e) * r], m = r0 + (r1 - r0) * 0.6; quad(f.p, q(r0, 0), q(m, -d), q(r1, 0), q(m, d), c, false, true); } disc(f, PX, 0.006, PZ, 0.318, 22, W[4], 0.308, 'neon');
+  for (let k = 0; k < 26; k++) { const a = (k / 26) * PI * 2, q = (r: number, d: number): V3 => [f.X(PX, PZ) + Math.sin(a + d) * r, f.base + 0.002, f.Z(PX, PZ) + Math.cos(a + d) * r]; quad(f.p, q(0.4, -0.03), q(0.436, -0.03), q(0.436, 0.03), q(0.4, 0.03), W[2]); }
+  for (const [x, z] of [[PX - 0.36, PZ - 0.33], [PX + 0.42, PZ + 0.3]]) for (let k = 0; k < 3; k++) f.ball(0.022, x + (k % 2) * 0.034, 0.012 + Math.floor(k / 2) * 0.024, z, 0xc8b080, false, 1.3, 0.8, 1, 0);
+
+  // l'aspirateur du bout de piste, et son commandant
+  { const pv = f.w(0.86, 0, 0.75), g = f.on(K.turn(pv, [0, 1, 0], 0.5), pv), x = 0.86 + 0.11, z = 0.75; g.cup(0.07, 0.074, 0.03, 12, x, 0.01, z, 0x3c4250); g.add(new THREE.TorusGeometry(0.056, 0.005, 3, 12).rotateX(PI / 2), x, 0.042, z, N, 'neon'); cat(g, x, 0.041, z, PI, [0xe89a4a, 0x8a8f9a, 0x3a3436][v], false, 1.15); }
+  // l'enfant sur le paillasson, qui se concentre très fort
+  { const g = f.sub(0.3, 1.17, -0.3); g.box(0.15, 0.01, 0.1, 0, 0, 0, 0xa87a48); g.plate(0.1, 0.002, 0.05, 0, 0.01, 0, 0x5a3e24); folk(K, at(g, 0, 0.012, 0, PI, 0.78), 0, 0, 0, 0xf2c23a, { sit: true, y: 0, hair: 0x4a3426, L: [-0.05, 0.05, 0.03], R: [0.05, 0.05, 0.03] }); }
+  // la manche à air, la corde de velours et ses curieux, les arbres
+  { f.wall(0.006, 0.008, 0.44, 5, 1.32, 0, 0.36, 0x9aa3ad); const s = K.sway(f.w(1.32, 0.43, 0.36), [0, 1, 0], 0.5, 0.6); for (let k = 0; k < 4; k++) s.add(new THREE.CylinderGeometry(0.026 - k * 0.004, 0.03 - k * 0.004, 0.045, 7, 1, true).rotateZ(PI / 2), 0.025 + k * 0.045, 0, 0, k % 2 ? WHITE : W[1]); }
+  for (let k = 0; k <= 8; k++) { const x = -1.42 + k * 0.355; f.wall(0.006, 0.008, 0.1, 5, x, 0, 1.3, GOLD5); f.ball(0.012, x, 0.106, 1.3, GOLD5, false, 1, 1, 1, 0); if (k < 8) for (const [a, b, ya, yb] of [[0, 0.5, 0.094, 0.052], [0.5, 1, 0.052, 0.094]]) f.tube([x + a * 0.355, ya, 1.3], [x + b * 0.355, yb, 1.3], 0.006, W[1], false, 3); }
+  for (const [x, c, o] of [[-0.92, 0xd84a3e, { hat: 'cap', hatColor: 0x2a2a30, R: [0.05, 0.19, 0.03] }], [-0.76, 0x3a6ab8, { long: true, hair: 0xc8743a }], [-0.02, 0x6a4a8a, { hair: 0xe8e4dc, L: [-0.05, 0.19, 0.03], R: [0.05, 0.19, 0.03] }], [0.72, 0x3f7a4a, { hat: 'brim', hatColor: 0xe8dcc0 }]] as [number, number, FolkO][]) folk(K, f, x, 1.4, PI, c, o);
+  for (const [x, z, s] of [[-1.36, -1.36, 1.2], [1.36, 1.38, 0.9], [-1.37, -0.22, 1.05]]) { f.wall(0.02 * s, 0.03 * s, 0.2 * s, 5, x, 0, z, C.darkwood); for (const [dx, dy, dz, r, c] of [[0, 0.28, 0, 0.11, LEAF], [0.06, 0.24, 0.04, 0.08, GRASSD], [-0.06, 0.25, -0.02, 0.085, dk(LEAF, 1.1)]]) f.add(new THREE.IcosahedronGeometry(r * s, 0), x + dx * s, dy * s, z + dz * s, c, false, 0, 0, dx * 30 + x); }
+  for (const [x, z] of [[-0.42, -0.42], [0.32, -0.55], [0.27, 0.42], [-1.05, 0.3]]) { f.wall(0.005, 0.008, 0.24, 5, x, 0, z, 0x4a5464); f.ball(0.021, x, 0.25, z, 0xffe2a8, true, 1, 1, 1, 0); f.shell('b', 0.036, 0.007, 0.036, x, 0.266, z, 0x4a5464); }
+  for (let i = 0; i < 16; i++) { const x = -1.45 + H(i, 50) * 2.9, z = i % 2 ? 1.12 + H(i, 51) * 0.34 : -0.62 + H(i, 51) * 1.0; if ((Math.abs(x - PX) < 0.5 && Math.abs(z - PZ) < 0.5) || (x < -0.4 && z < 0.45 && x > -1.38) || (Math.abs(x - OLD[0]) < 0.4 && z < 0.4)) continue; tuft(f, x, z, i); }
+}
+
+/** Version de loin de l'âge futuriste : la piste, le grand tapis, le hangar, le club, la tour, le mât, l'aire, le biplan */
+function carpetsFar(q: Parts, v: number) {
+  const f = new Lean(q), W = WOOLS[v], W2 = WOOLS[(v + 1) % 3], W3 = WOOLS[(v + 2) % 3], N = RUN[4], WALL = 0xf2f0ea;
+  f.box(2.7, 0.007, 0.44, -0.08, 0, 0.75, RUN[1]); f.box(2.4, 0.009, 0.02, -0.08, 0, 0.75, RUN[2]); for (const s of [-1, 1]) f.box(2.7, 0.012, 0.018, -0.08, 0, 0.75 + s * 0.235, N, 'neon'); f.box(0.12, 0.13, 0.44, 1.31, 0, 0.75, RUN[0]);
+  rug(f, LIFT, 0.42, 7, W, 3, { lit: true, far: true }); for (const [t, w, c] of [[0.88, 0, 0x22305a], [0.7, 0.1, 0xe8e0d0], [0.7, -0.1, 0x3f7a4a], [0.53, 0.1, 0xf2f2ee], [0.53, -0.1, 0xe87a3a], [0.36, 0.1, 0x2a6a9a]]) { const r = LIFT(t, w); f.shell('b', 0.06, 0.13, 0.06, r[0], r[1], r[2], c); }
+  { const g = f.sub(GX, GZ); g.add(new THREE.CylinderGeometry(0.42, 0.42, 0.84, 8, 1, false, PI / 2, PI).rotateX(PI / 2), 0, 0, 0, WALL); g.add(new THREE.CircleGeometry(0.39, 8, 0, PI), 0, 0, 0.43, 0xffdca0, true); for (let j = 0; j < 3; j++) for (let k = 0; k < 5 - j; k++) g.add(new THREE.CircleGeometry(0.066, 6), (k - (4 - j) / 2) * 0.15, 0.074 + j * 0.13, 0.436, [W, W2, W3, RUN][(k * 2 + j * 3 + 1) % 4][1]); g.add(new THREE.TorusGeometry(0.42, 0.014, 3, 8, PI), 0, 0, 0.42, W[4], 'neon'); }
+  { const g = f.sub(-0.04, -1.14); g.box(0.62, 0.2, 0.3, 0, 0, 0, WALL); g.plate(0.54, 0.14, 0.006, 0, 0.03, 0.152, 0xffdf9c, true); rug(g, (t, w) => [(t - 0.5) * 0.8, 0.265, w], 0.46, 1, W2, 2, { lit: true, far: true }); }
+  { const g = f.sub(0.52, -1.24); g.wall(0.04, 0.07, 0.44, 5, 0, 0, 0, WALL); g.wall(0.115, 0.115, 0.075, 7, 0, 0.47, 0, 0x9fe0f0, true); g.cup(0.06, 0.135, 0.04, 7, 0, 0.545, 0, WALL); g.wall(0.12, 0.05, 0.05, 7, 0, 0.42, 0, WALL); }
+  { const g = f.sub(MX, MZ); g.wall(0.024, 0.055, 1.0, 5, 0, 0, 0, WALL); g.cyl(0.09, 0.05, 0.03, 6, 0, 0.985, 0, WALL); for (const y of [0.25, 0.5, 0.75]) g.wall(0.06 - y * 0.02, 0.06 - y * 0.02, 0.014, 5, 0, y, 0, N, 'neon'); g.box(0.15, 0.12, 0.12, -0.26, 0, 0.06, WALL); }
+  disc(f, PX, 0.004, PZ, 0.41, 12, W[0]); disc(f, PX, 0.006, PZ, 0.31, 12, W[1]); disc(f, PX, 0.008, PZ, 0.13, 10, W[2]);
+  { const g = at(f, OLD[0], OLD[1], OLD[2], OLD[3]); rug(g.sub(0, 0, -PI / 2), FLAT(0.62, 0, 1), 0.5, 1, W3, 1, { lit: true, far: true }); g.box(0.07, 0.07, 0.42, 0, 0.1, 0, CANVAS); for (const y of [0.1, 0.25]) g.box(0.66, 0.012, 0.11, 0, y, 0.07, CANVAS2); g.box(0.22, 0.09, 0.05, 0, 0.12, -0.2, DOPE); }
+  { const g = f.sub(1.12, -0.5); for (const [x, c, w] of [[-0.14, W3, 0.22], [0.14, W, 0.2]] as [number, Wool, number][]) g.box(w, 0.22, 0.03, x, 0.08, 0, c[1]); for (const s of [-1, 1]) g.wall(0.01, 0.012, 0.31, 3, s * 0.3, 0, 0, C.wood); }
+  f.box(2.84, 0.012, 0.012, 0, 0.07, 1.3, W[1]);
+  for (const [x, z, s] of [[-1.35, -1.35, 1.2], [1.36, 1.38, 0.9], [-1.37, -0.22, 1.05]]) { f.wall(0.02 * s, 0.03 * s, 0.2 * s, 3, x, 0, z, C.darkwood); f.add(new THREE.OctahedronGeometry(0.14 * s), x, 0.27 * s, z, LEAF); }
+}
+
 export function aeroModel(p: Parts, age: number, K: ModelKit, v = 0) {
   const vv = ((v % 3) + 3) % 3, f = new Fr(p), modern = age >= 4;
+  if (age >= 5) { carpets(K, new Lean(p), vv); if (K.far) carpetsFar(K.far(), vv); return; }
   if (modern) club(K, f, vv); else golden(K, f, vv);
   if (K.far) far(K.far(), modern);
 }

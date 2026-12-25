@@ -2833,6 +2833,9 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'spaceport': spaceportModel(p, MAQUETTE_KIT, o.v); return true;
     case 'gather': if (size >= 3) plazaModel(p, 5, MAQUETTE_KIT, o.v); else futureGather(p, o); return true;
     case 'zoo': zooModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    // façon maquette, lot 14j : la carrière et l’aérodrome du futur
+    case 'quarry': quarryModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'aerodrome': if (size < 3) return false; aeroModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // défense
     // façon maquette, lot 8a : tours de garde, caserne
     case 'watchtower': watchtowerModel(p, 5, MAQUETTE_KIT, o.v); return true;
@@ -3006,7 +3009,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'airport': if (size >= 4) airportModel(p, extras ? 5 : 4, MAQUETTE_KIT, o.v); else airport(p); break;
     case 'heliport': heliportModel(p, 4, MAQUETTE_KIT, o.v); break;
     case 'shipyard': shipyardModel(p, Math.max(2, age), MAQUETTE_KIT, o.v); break;
-    case 'aerodrome': if (size >= 3) aeroModel(p, extras ? 4 : Math.max(3, age), MAQUETTE_KIT, o.v); else aerodrome(p, Math.max(3, age)); break;
+    case 'aerodrome': if (size >= 3) aeroModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); else aerodrome(p, Math.max(3, age)); break;
     case 'oilwell': oilwellModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); break;
     case 'maglev': maglevModel(p, MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 3 : commerces et loisirs

@@ -1,7 +1,13 @@
 import * as THREE from 'three';
 import { Parts } from './parts';
-import { Fr, tubeW, person, type ModelKit, type V3, PI } from './frame';
-import { C, GRASS, GRASSD, LEAF, IRON, ROPE, H, dk, slab, rock, beam, ladder, mason, tiledRoof, ox, lantern, brazier, CREW } from './maquette';
+import { Fr, tubeW, person, type ModelKit, type V3, PI, quad } from './frame';
+import { C, GRASS, GRASSD, LEAF, IRON, ROPE, H, dk, slab, rock, beam, ladder, mason, tiledRoof, ox, lantern, brazier, CREW, Lean, blob } from './maquette';
+import { folk } from './barber';
+import { limb } from './fire';
+import { boulder, tuft } from './health';
+import { at, bot } from './temple';
+import { disc } from './well';
+import { hide, horns, calf, flower, skin } from './sleepingrock';
 
 /**
  * La carrière, façon maquette (chantier des bâtiments détaillés, 20 déc. 2026 : variante A, front en gradins). Une case : de -0,5 à 0,5, façade vers +z.
@@ -94,7 +100,7 @@ function wagon(p: Parts, x: number, z: number, seed: number) {
 }
 
 /**
- * Carrière façon maquette, âges 1 à 4 (le futur reçoit le modèle moderne et ses ajouts) : un front de taille en trois gradins
+ * Carrière façon maquette, âges 1 à 4 (le futur a sa scène, `quarryFuture`) : un front de taille en trois gradins
  * au fond, dessus herbu, rochers bruts aux côtés, gravats ; l'engin de levage de l'âge à gauche (chèvre et treuil à bras,
  * grue à roue, grue derrick et treuil à vapeur, pelleteuse), l'abri des tailleurs devant à gauche, les blocs empilés à droite
  * et ce qui les emporte devant (charrette et bœuf, wagonnets, tombereau). `v` : variante de la case (graines, arbuste, toit)
@@ -365,9 +371,118 @@ function quarryFar(q: Parts, age: number, v: number) {
   }
 }
 
-/** La carrière des âges 1 à 4 (la Préhistoire : `sleepingrock.ts`) et sa version de loin si le kit la prend */
+// ---------- Âge futuriste : le petit du rocher ----------
+
+/** Le gros rocher de la Préhistoire (`sleepingrock.ts`), son petit, et le bras qui scie : places et caps communs au loin */
+const BIG: [number, number, number, number, number] = [-0.212, 0.085, 0.136, 2.214, 0.76], KID: [number, number, number] = [0.226, -0.184, -0.927];
+const RHINO = [0xa8a8a6, 0xc4aa88, 0x8c9aa4], MOSS = [0x7fa04a, 0x8fa850, 0x6a9a52], STONE = [0xd8d0be, 0xe4c8a8, 0xccd4d8], NEON5 = [0x4fe0ff, 0xff7ad0, 0x8affc0], HOT = [0xff5a4a, 0xffc23a, 0xff5a4a];
+/** Gradins du futur, sciés net : [avant, arrière, hauteur, bout à droite] */
+const STEPS5: [number, number, number, number][] = [[-0.19, -0.29, 0.1, 0.0], [-0.29, -0.38, 0.21, 0.13], [-0.38, -0.475, 0.32, 0.44]];
+
+/** Le rocher debout, bien réveillé : la peau d'autrefois, les pattes, le ventre, les cornes et l'œil attendri */
+function elder(f: Lean, v: number, n: number, near: boolean) {
+  const g = at(f, BIG[0], BIG[1], BIG[2], BIG[3], BIG[4]), R = RHINO[v];
+  hide(g, R, MOSS[v], n); horns(g, near ? 6 : 4);
+  for (const s of [-1, 1]) for (const [z, r] of [[0.08, 0.052], [-0.22, 0.058]]) {
+    g.wall(r, r * 0.86, 0.16, near ? 7 : 5, s * 0.115, -BIG[1] / BIG[4], z, dk(R, z > 0 ? 0.92 : 0.88));
+    if (near) for (let k = -1; k < 2; k++) g.box(0.018, 0.018, 0.012, s * 0.115 + k * 0.024, -BIG[1] / BIG[4], z + r * 0.86, 0xf0e4c4);
+  }
+  quad(g.p, g.w(-0.18, 0.003, -0.3), g.w(0.18, 0.003, -0.3), g.w(0.16, 0.003, 0.2), g.w(-0.16, 0.003, 0.2), dk(R, 0.6), false, true);
+  return g;
+}
+/** Le petit, à moitié sorti de son bloc : tête, cou et pattes de devant (repère : le nez vers +z, le bloc derrière) */
+function pup(g: Lean, c: number, near: boolean) {
+  const W = dk(c, 1.07), D = near ? 1 : 0;
+  g.ball(0.082, 0, 0.128, -0.012, W, false, 0.92, 0.98, 1.05, D); g.ball(0.054, 0, 0.152, 0.082, W, false, 0.95, 0.95, 1.1, D); g.ball(0.04, 0, 0.13, 0.125, dk(c, 1.03), false, 0.95, 0.82, 1, D);
+  g.wall(0.002, 0.013, 0.044, 5, 0, 0.155, 0.146, 0xfcf4e0);
+  for (const s of [-1, 1]) {
+    g.wall(0.026, 0.022, 0.09, near ? 7 : 4, s * 0.043, 0, 0.03, dk(c, 1.0)); g.add(new THREE.ConeGeometry(0.02, 0.05, 5).scale(1, 1, 0.55), s * 0.044, 0.212, 0.062, W, false, -s * 0.5);
+    if (!near) continue;
+    g.add(new THREE.ConeGeometry(0.011, 0.032, 4).scale(1, 1, 0.55), s * 0.044, 0.208, 0.07, 0xf0a8a0, false, -s * 0.5); g.wall(0.001, 0.006, 0.02, 4, s * 0.0, 0.196, 0.108, 0xfcf4e0);
+    g.ball(0.0165, s * 0.04, 0.162, 0.109, 0xfffbe2, true); g.ball(0.0095, s * 0.0485, 0.163, 0.118, 0x1c1612); g.ball(0.0035, s * 0.054, 0.168, 0.122, 0xffffff, true); g.box(0.005, 0.006, 0.006, s * 0.018, 0.136, 0.158, 0x8a7a6a); g.ball(0.009, s * 0.036, 0.14, 0.122, 0xf0a8a0, false, 0.6, 0.6, 1, 0);
+    for (let k = -1; k < 2; k++) g.box(0.01, 0.012, 0.007, s * 0.043 + k * 0.012, 0, 0.05, 0xfcf4e0);
+  }
+}
+/**
+ * Âge futuriste, le petit du rocher : le plus beau rocher de la Préhistoire s'est réveillé depuis longtemps, un arbre lui a poussé
+ * sur le dos. On lui avait emporté son petit caillou : il est là, sur un coussin, et sert de modèle. On lui en taille un en grand
+ * dans le front de la carrière. La tête et les pattes de devant sont sorties du bloc, le reste y est encore, dessiné à la lumière
+ */
+function quarryFuture(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), R = RHINO[v], S = STONE[v], N = NEON5[v];
+  // le carreau : la poussière de pierre, les éclats, l'herbe qui revient
+  f.cup(0.455, 0.465, 0.012, 15, 0, 0, 0.02, DUST); for (const [x, z, r] of [[0.2, 0.3, 0.13], [-0.25, 0.34, 0.1], [0.32, 0.02, 0.1], [0.02, 0.4, 0.07]]) { f.add(new THREE.CircleGeometry(r, 7).rotateX(-PI / 2).scale(1.2, 1, 0.8), x, 0.014, z, dk(DUST, 0.9 + H(Math.round(x * 50), 501) * 0.18), false, 0, 0, x * 7); }
+  for (let k = 0; k < 26; k++) { const x = -0.36 + H(k, 502) * 0.76, z = -0.12 + H(k, 503) * 0.52; f.add(new THREE.TetrahedronGeometry(0.009 + H(k, 504) * 0.01).scale(1.2, 0.6, 1), x, 0.016, z, dk(S, 0.86 + H(k, 505) * 0.2), false, 0, 0, k); }
+  for (const [k, [x, z]] of [[0.44, 0.2], [0.46, 0.33], [-0.05, 0.47], [-0.47, 0.12], [-0.4, 0.44], [0.47, -0.06], [0.14, 0.47], [-0.47, -0.12]].entries()) tuft(f, x, z, k + v);
+  // le front : trois gradins sciés net, un lit sur deux plus ocre
+  STEPS5.forEach(([zf, zb, h, xb], k) => {
+    const xa = -0.45 + k * 0.012, rows = k + 1, hh = h / rows; f.shell('b', xb - xa - 0.01, h - 0.012, zf - zb + 0.004, (xa + xb) / 2, 0, (zf + zb) / 2 - 0.006, dk(S, 0.74));
+    for (let j = 0; j < rows; j++) { if (j < rows - 2) continue; for (let x = xa, i = 0; x < xb - 0.01; i++) { const w0 = 0.12 + H(i + j * 7, 510 + k + v * 9) * 0.09, w = xb - x - w0 < 0.06 ? xb - x : w0; f.shell(j < rows - 1 ? 'bdt' : 'bd', w - 0.005, hh - 0.005, zf - zb - 0.004, x + w / 2, j * hh, (zf + zb) / 2 + (H(i, 511 + j + k) - 0.5) * 0.007, dk(j % 2 ? S : dk(STRATA, 1.06), 0.92 + H(i + j * 5, 512 + k) * 0.13)); x += w; } }
+  });
+  // le dessus herbu, ses buissons ; au dos, le lierre et l'ammonite que personne n'a encore vue
+  f.box(0.9, 0.026, 0.1, -0.003, 0.316, -0.43, GRASS); for (let k = 0; k < 9; k++) f.ball(0.02 + H(k, 520 + v) * 0.018, -0.4 + k * 0.1, 0.342, -0.42 - H(k, 521) * 0.03, k % 2 ? GRASSD : GRASS, false, 1.2, 0.7, 1);
+  for (let k = 0; k < 7; k++) f.shell('b', 0.05 + H(k, 522) * 0.05, 0.05 + H(k, 523) * 0.1, 0.012, -0.38 + k * 0.125, 0.3 - H(k, 523) * 0.1, -0.488, dk(k % 2 ? GRASSD : LEAF, 0.94));
+  { const b = f.sub(0, -0.478, PI); for (let j = 0; j < 3; j++) for (let k = 0; k < 4; k++) { b.shell('bd', 0.206, 0.092, 0.006 + H(k, 526 + j) * 0.007, -0.322 + k * 0.212 + (j % 2) * 0.02, 0.004 + j * 0.099, 0, dk(j % 2 ? S : STRATA, 0.84 + H(k + j * 3, 527) * 0.16)); } }
+  { const b = f.sub(0.12, -0.486, PI); for (const [r, y] of [[0.062, 0.12], [0.042, 0.128], [0.024, 0.134]]) b.add(new THREE.TorusGeometry(r, 0.0115, 4, 12), 0, y, 0, dk(S, 1.12 - r * 2)); for (let k = 0; k < 8; k++) { const a = k * 0.785; b.box(0.006, 0.026, 0.006, Math.sin(a) * 0.062, 0.107 + Math.cos(a) * 0.062, 0.01, dk(S, 0.72), false, -a); } }
+  for (const [x, z, r] of [[-0.455, -0.32, 0.07], [0.45, -0.42, 0.062], [0.17, -0.34, 0.05]]) boulder(f, x > 0.4 ? 0.425 : x < -0.4 ? -0.425 : x, r * 0.55, z, r, dk(ROCK, 0.96));
+
+  // le bras qui scie : posé sur le premier gradin, la lame de lumière, le trait encore chaud
+  { const y0 = 0.1, x0 = -0.36, z0 = -0.24, Y = 0xf2c84b; f.cup(0.036, 0.044, 0.026, 9, x0, y0, z0, 0x3c4048); const piv = f.w(x0, y0 + 0.03, z0), h = f.on(K.sway(piv, [0, 1, 0], 0.22, 0.5), piv);
+    h.cup(0.028, 0.03, 0.03, 8, x0, y0 + 0.026, z0, Y); limb(h, [x0, y0 + 0.05, z0], [x0 - 0.02, 0.4, z0 + 0.03], 0.02, 0.015, Y, 6); h.ball(0.024, x0 - 0.02, 0.4, z0 + 0.03, 0x3c4048); limb(h, [x0 - 0.02, 0.4, z0 + 0.03], [x0 + 0.23, 0.47, z0 + 0.01], 0.016, 0.011, Y, 6); h.ball(0.018, x0 + 0.23, 0.47, z0 + 0.01, 0x3c4048);
+    h.tube([x0 + 0.23, 0.47, z0 + 0.01], [x0 + 0.235, 0.41, z0 - 0.01], 0.013, 0xf2f2ee, false, 6); h.tube([x0 + 0.235, 0.41, z0 - 0.01], [x0 + 0.24, 0.215, z0 - 0.042], 0.0032, HOT[v], 'neon', 4); h.ball(0.009, x0 + 0.24, 0.215, z0 - 0.042, 0xfff4c8, true); }
+  f.box(0.3, 0.005, 0.005, -0.12, 0.208, -0.287, HOT[v], 'neon');
+
+  // le rocher réveillé, ses fleurs, ses champignons, l'arbre qui a poussé, l'oiseau
+  const g = elder(f, v, 9, true), n = 9, EYE = 0x1c1612;
+  for (const s of [-1, 1]) { g.ball(0.03, s * 0.08, 0.11, 0.31, 0xfffbe2, true, 0.75, 1, 1, 1); g.ball(0.016, s * 0.099, 0.112, 0.32, EYE, false, 0.6, 1, 1); g.ball(0.005, s * 0.108, 0.12, 0.325, 0xffffff, true); g.ball(0.0335, s * 0.077, 0.12, 0.303, dk(R, 0.9), false, 0.8, 0.86, 1.02, 1); g.box(0.006, 0.006, 0.085, s * 0.071, 0.05, 0.41, dk(R, 0.6)); }
+  { const ears = (h: Lean) => { for (const s of [-1, 1]) { h.add(new THREE.ConeGeometry(0.022, 0.06, 5).scale(1, 1, 0.6), s * 0.068, 0.2, 0.22, dk(R, 0.9), false, -s * 0.5); h.add(new THREE.ConeGeometry(0.012, 0.036, 4).scale(1, 1, 0.6), s * 0.068, 0.194, 0.229, 0xd8a090, false, -s * 0.5); } }; if (K.fan) K.fan((q) => ears(g.on(q, [0, 0, 0])), g.w(0, 0.17, 0.22), [Math.cos(g.ry), 0, -Math.sin(g.ry)], 0.18, 2.1, 0); else ears(g); }
+  g.tube([0, 0.12, -0.345], [0.03, -0.01, -0.39], 0.01, dk(R, 0.9), false, 4); g.ball(0.016, 0.032, -0.014, -0.392, dk(MOSS[v], 0.7));
+  for (const [k, [i, t]] of [[2, 0.36], [3, 0.3], [3, 0.66], [4, 0.34], [2, 0.66], [1, 0.42]].entries()) { const q = skin(i, t, n, 0.99); flower(g, q[0], q[1], q[2] + 0.02, 0.026 + H(k, 530) * 0.016, [0xf4f0e4, 0xe8c040, 0xd888b8][k % 3]); }
+  for (const [i, t, r] of [[2, 0.27, 0.016], [2, 0.23, 0.011], [3, 0.25, 0.013]]) { const q = skin(i, t, n, 1); g.wall(0.005, 0.006, 0.02, 5, q[0] - 0.006, q[1], q[2] + 0.01, 0xf4eedc); g.add(new THREE.ConeGeometry(r, 0.014, 7), q[0] - 0.006, q[1] + 0.024, q[2] + 0.01, N, 'neon'); }
+  { const q = skin(2, 0.5, n), [tx, ty, tz] = [q[0], q[1], q[2] + 0.02]; limb(g, [tx, ty - 0.02, tz], [tx + 0.012, ty + 0.13, tz], 0.017, 0.011, C.darkwood, 5); limb(g, [tx + 0.008, ty + 0.08, tz], [tx - 0.04, ty + 0.13, tz + 0.02], 0.007, 0.004, C.darkwood, 4); for (const [dx, dy, dz, r, c] of [[0.015, 0.17, 0, 0.074, LEAF], [-0.05, 0.145, 0.025, 0.048, GRASSD], [0.06, 0.14, -0.03, 0.05, dk(LEAF, 1.08)], [0.01, 0.22, 0.01, 0.046, dk(LEAF, 1.14)]]) g.add(new THREE.IcosahedronGeometry(r, 0), tx + dx, ty + dy, tz + dz, c, false, 0, 0, dx * 20); }
+  // la petite, à sa place préférée : une poignée d'herbe, pour quand il aura une bouche
+  { const h = folk(K, at(g, 0, 0.262, 0.1, 0, 1.02), 0, 0, 0, [0xff8a5a, 0x4fb8c8, 0xf2c23a][v], { sit: true, y: 0, hair: 0x7a4a28, skin: 0xe8b890, long: true, legs: 0x4a5a8a, L: [-0.02, 0.05, 0.06], R: [0.03, 0.1, 0.075] }); for (let k = 0; k < 4; k++) h.add(new THREE.ConeGeometry(0.006, 0.06, 3), 0.024 + k * 0.006, 0.12, 0.085, k % 2 ? 0x7fae48 : 0x9ac85a, false, (2 - k) * 0.25, 0.6); }
+
+  // le petit et son bloc : les plans du ciseau autour du cou, et tout ce qui manque encore, tracé à la lumière
+  const b = f.sub(KID[0], KID[1], KID[2]); pup(b, S, true);
+  { const D = 0.2, W = 0.176, T = 0.232; b.shell('b', W, T, D, 0, 0, -0.05 - D / 2, S); for (const [x, y, w, h, d] of [[-0.064, 0, 0.048, 0.2, 0.026], [0.066, 0.09, 0.044, 0.142, 0.018], [0, 0.2, 0.1, 0.032, 0.03], [0.07, 0, 0.036, 0.05, 0.03]]) b.shell('bd', w, h, d, x, y, -0.05 + d / 2, dk(S, 0.95 + x));
+    for (const s of [-1, 1]) { const X = s * (W / 2 + 0.002), L: [number, number][] = [[-0.052, 0.212], [-0.12, 0.216], [-0.185, 0.196], [-0.222, 0.15], [-0.224, 0.085], [-0.2, 0.06], [-0.2, 0.006], [-0.15, 0.006], [-0.15, 0.056], [-0.1, 0.07], [-0.052, 0.066]]; for (let i = 0; i + 1 < L.length; i++) b.tube([X, L[i][1], L[i][0]], [X, L[i + 1][1], L[i + 1][0]], 0.0036, N, 'neon', 4); b.tube([X, 0.15, -0.222], [X, 0.11, -0.244], 0.0036, N, 'neon', 4); }
+    { const q = b.sub(0, -0.252, PI); for (const [y, r] of [[0.13, 0.07]]) q.add(new THREE.TorusGeometry(r, 0.0036, 3, 14), 0, y, 0, N, 'neon'); q.tube([0, 0.15, 0], [0.012, 0.09, 0], 0.0036, N, 'neon', 4); for (const s of [-1, 1]) q.box(0.006, 0.055, 0.004, s * 0.05, 0.006, 0, N, 'neon'); }
+    // le sculpteur à cheval sur le bloc, le maillet en l'air ; les coups de crayon et le numéro du bloc
+    const h = folk(K, at(b, 0, T, -0.13), 0, 0, 0, 0x4a6a8a, { sit: true, y: 0, hat: 'cap', hatColor: 0xf4eedc, beard: [0xe8e4dc, 0.034], hair: 0xe8e4dc, apron: 0xe8dcc0, L: [-0.02, 0.035, 0.07], R: [0.05, 0.12, 0.03], work: { s: 1, amp: 0.5, freq: 1.5, axis: [1, 0, 0], tool: (d, a) => { d.tube([a[0], a[1], a[2]], [a[0], a[1] + 0.055, a[2] + 0.02], 0.004, C.wood, false, 4); d.box(0.026, 0.026, 0.044, a[0], a[1] + 0.045, a[2] + 0.02, C.darkwood); } } }); h.tube([-0.02, 0.045, 0.07], [-0.012, -0.004, 0.092], 0.004, 0x9aa4b0, false, 4); }
+  for (let k = 0; k < 9; k++) f.add(new THREE.OctahedronGeometry(0.014 + H(k, 540) * 0.014).scale(1.1, 0.7, 1), 0.2 + H(k, 541) * 0.2, 0.02, -0.1 + H(k, 542) * 0.12, dk(S, 0.9 + H(k, 543) * 0.16), false, 0.4, 0.3, k);
+
+  // le petit caillou d'autrefois, retrouvé : le modèle, sur son coussin, sous sa lampe
+  { const q = f.sub(0.41, 0.06, -0.75); q.cup(0.036, 0.042, 0.086, 8, 0, 0, 0, 0xf2f2ee); q.add(new THREE.TorusGeometry(0.0385, 0.003, 3, 10).rotateX(PI / 2), 0, 0.076, 0, N, 'neon'); q.ball(0.036, 0, 0.094, 0, [0xb8452c, 0x3f7a8a, 0xc8642a][v], false, 1.05, 0.42, 1.05); calf(at(q, 0, 0.142, 0, 0, 0.72), R, MOSS[v]); }
+  // les blocs s'en vont tout seuls, ou presque : le robot n'y met qu'un doigt
+  for (const [i, [x, z, w, a, y]] of [[0.105, 0.335, 0.13, 0.22, 0.05], [0.29, 0.275, 0.11, 0.42, 0.062]].entries()) { const q = f.sub(x, z, a); q.box(w, 0.074, 0.084, 0, y, 0, dk(S, 1.04 - i * 0.05)); q.box(w * 0.8, 0.007, 0.06, 0, y - 0.009, 0, N, 'neon'); disc(q, 0, 0.016, 0, 0.05, 8, dk(N, 0.75), 0.036, 'neon'); q.plate(0.03, 0.03, 0.002, w * 0.25, y + 0.022, 0.042, HOT[v]); }
+  bot(f, -0.02, 0, 0.365, PI / 2 + 0.2, 0xf2c84b, N, { L: [0.022, 0.078, 0.05], R: [-0.055, 0.04, 0.01] });
+  // le tailleur qui compte, ses blocs, son fauteuil taillé à la pause
+  for (const [x, y, z, a, k] of [[0.415, 0, 0.375, 0.1, 1], [0.335, 0, 0.42, 0.25, 0.94], [0.385, 0.058, 0.39, 0.3, 1.06]]) f.box(0.074, 0.056, 0.082, x, y, z, dk(S, k), false, 0, a);
+  // le lampadaire derrière, les bornes basses devant : rien ne cache la rencontre
+  f.wall(0.005, 0.008, 0.25, 5, -0.465, 0, -0.06, 0x3c4048); f.ball(0.02, -0.465, 0.262, -0.06, 0xffe2a8, true, 1, 1, 1, 1); f.cyl(0.026, 0.02, 0.008, 7, -0.465, 0.278, -0.06, 0x3c4048);
+  for (const [x, z] of [[0.48, 0.22], [0.2, 0.46], [-0.16, 0.45], [-0.45, 0.33]]) { f.wall(0.008, 0.011, 0.05, 5, x, 0, z, 0x3c4048); f.shell('b', 0.018, 0.018, 0.018, x, 0.05, z, 0xffe2a8, true); }
+  if (K.far) quarryFutureFar(K.far(), v);
+}
+function quarryFutureFar(q: Parts, v: number) {
+  const f = new Lean(q), S = STONE[v], N = NEON5[v];
+  f.cup(0.45, 0.46, 0.008, 9, 0, 0, 0.02, DUST);
+  STEPS5.forEach(([zf, zb, h, xb], k) => { const xa = -0.45 + k * 0.012; f.box(xb - xa, h, zf - zb, (xa + xb) / 2, 0, (zf + zb) / 2, dk(k % 2 ? S : STRATA, 1)); });
+  f.box(0.9, 0.03, 0.1, -0.003, 0.316, -0.43, GRASS); f.box(0.3, 0.007, 0.006, -0.12, 0.206, -0.288, HOT[v], 'neon');
+  limb(f, [-0.36, 0.1, -0.24], [-0.38, 0.4, -0.21], 0.02, 0.016, 0xf2c84b, 4); limb(f, [-0.38, 0.4, -0.21], [-0.13, 0.47, -0.23], 0.016, 0.012, 0xf2c84b, 4); f.tube([-0.13, 0.46, -0.23], [-0.12, 0.215, -0.28], 0.004, HOT[v], 'neon', 3);
+  const g = elder(f, v, 5, false); for (const s of [-1, 1]) { g.box(0.03, 0.045, 0.045, s * 0.08, 0.09, 0.31, 0xfffbe2, true); g.wall(0, 0.022, 0.06, 4, s * 0.068, 0.17, 0.22, dk(RHINO[v], 0.9)); }
+  g.wall(0.012, 0.016, 0.14, 4, 0.005, 0.2, -0.2, C.darkwood); g.add(new THREE.IcosahedronGeometry(0.092, 0), 0.01, 0.41, -0.2, LEAF); { const o = g.w(0, 0, 0.1); blob(f, o[0], o[2], 0.29, [0xff8a5a, 0x4fb8c8, 0xf2c23a][v]); }
+  const b = f.sub(KID[0], KID[1], KID[2]); pup(b, S, false); b.box(0.176, 0.232, 0.2, 0, 0, -0.15, S); for (const s of [-1, 1]) { b.box(0.004, 0.006, 0.14, s * 0.09, 0.2, -0.13, N, 'neon'); b.box(0.004, 0.13, 0.006, s * 0.09, 0.07, -0.21, N, 'neon'); }
+  { const o = b.w(0, 0, -0.13); blob(f, o[0], o[2], 0.232, 0x4a6a8a); }
+  for (const [x, z, w, a] of [[0.105, 0.335, 0.13, 0.22], [0.29, 0.275, 0.11, 0.42]]) { f.box(w, 0.08, 0.084, x, 0.05, z, S, false, 0, a); f.box(w * 0.8, 0.01, 0.06, x, 0.036, z, N, 'neon', 0, a); }
+  f.box(0.05, 0.12, 0.05, -0.02, 0.01, 0.365, 0xf2c84b); f.box(0.15, 0.07, 0.09, 0.385, 0, 0.395, S); f.box(0.07, 0.09, 0.07, 0.41, 0, 0.06, 0xf2f2ee);
+  f.wall(0.007, 0.009, 0.25, 3, -0.465, 0, -0.06, 0x3c4048); f.box(0.036, 0.036, 0.036, -0.465, 0.245, -0.06, 0xffe2a8, true); for (const [x, z] of [[0.48, 0.22], [0.2, 0.46], [-0.16, 0.45], [-0.45, 0.33]]) f.shell('b', 0.022, 0.066, 0.022, x, 0, z, 0xffe2a8, true);
+}
+
+/** La carrière des âges 1 à 5 (la Préhistoire : `sleepingrock.ts`) et sa version de loin si le kit la prend */
 export function quarryModel(p: Parts, age: number, K: ModelKit, v = 0) {
   const a = Math.min(4, Math.max(1, age)), vv = ((v % 3) + 3) % 3;
+  if (age >= 5) { quarryFuture(p, K, vv); return; }
   quarryNear(p, a, K, vv);
   if (K.far) quarryFar(K.far(), a, vv);
 }
