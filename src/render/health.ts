@@ -5,14 +5,16 @@ import { Lean, C, IRON, ROPE, H, dk, slab, lantern, horse, barrel, flowers, dorm
 import { arcade, cobbles, hound, lampPost, mark, specks, tree, wheel } from './police';
 import { flames, limb, pebble, sash, sign, up } from './fire';
 import { folk, type FolkO } from './barber';
-import { discWater } from './buildingWater';
+import { discWater, fallWater, rectWater } from './buildingWater';
+import { TILES, amphora, cypress, draped, joint, lampion, pillar, roman, slope, torch } from './antique';
 
 /**
- * Les lieux de soins (2 × 2) façon maquette (chantier des bâtiments détaillés, lot 4, 24 déc. 2026), âges 0 et 2 à 5, de -1 à
- * 1, façade vers +z. Le sanctuaire d'Asclépios de l'Antiquité reste dans models.ts (`health`). À chaque âge, on soigne avec ce
- * qu'on a, et un malade au moins préférerait être ailleurs.
+ * Les lieux de soins (2 × 2) façon maquette (chantier des bâtiments détaillés, lot 4, 24 déc. 2026), âges 0 à 5 (l'Antiquité au
+ * lot 14c), de -1 à 1, façade vers +z. À chaque âge, on soigne avec ce qu'on a, et un malade au moins préférerait être ailleurs.
  * - Préhistoire, le camp du guérisseur : l'infirmerie dans un squelette de mammouth tendu de peaux, la danse du guérisseur, la
  *   source chaude et son macaque, la dent attachée au rocher, le petit tigre à la patte bandée qui attend son tour.
+ * - Antiquité, l'Asclépiéion : le bâton d'Asclépios est une tour blanche où s'enroule un serpent géant, le portique où l'on dort
+ *   pour guérir, le mur des ex-voto, le miraculé qui apporte un pied de plâtre plus gros que lui.
  * - Moyen Âge, l'hôtel-Dieu : le grand toit de tuiles à frise de losanges vernissés, les lits à rideaux rouges sous les arcades, le
  *   chevalier hérissé de flèches, le médecin au bec, l'apothicaire et son alambic, le miraculé qui jette ses béquilles.
  * - Âge industriel, l'hôpital : l'amphithéâtre d'opération ouvert sur la cour, les galeries où l'on prend le soleil, les rayons X,
@@ -136,6 +138,84 @@ function far0(q: Parts, HIDE: number, PAINT: number) {
   q.water(discWater(0.25, 8, 0), 0.56, 0.024, 0.5, WATER); for (let k = 0; k < 7; k++) { const a = 0.5 + k * 0.83; boulder(f, 0.56 + Math.sin(a) * 0.28, 0.015, 0.5 + Math.cos(a) * 0.27, 0.07, STONE); } boulder(f, 0.78, 0.08, 0.26, 0.13, STONE, 1); for (const [x, z] of [[0.46, 0.58], [0.64, 0.42]]) f.box(0.05, 0.1, 0.04, x, 0, z, sk);
   f.wall(0.075, 0.04, 0.1, 6, 0.06, 0.1, 0.4, 0x7a4a34); f.wall(0, 0.05, 0.12, 4, 0.06, 0, 0.4, 0xffa84a, true); f.box(0.62, 0.08, 0.08, -0.24, 0, 0.8, 0x8a6a48); f.box(0.52, 0.02, 0.02, 0.67, 0.35, -0.08, C.wood); f.box(0.42, 0.09, 0.03, 0.68, 0.25, -0.08, 0x6a9a48); for (const x of [0.44, 0.9]) f.box(0.02, 0.36, 0.02, x, 0, -0.08, C.darkwood);
   boulder(f, -0.5, 0.02, 0.56, 0.09, STONE); for (const [x, z, y] of [[-0.36, 0.08, 0.04], [-0.8, 0.52, 0.05], [-0.76, 0.82, 0.05], [-0.5, 0.56, 0.12], [-0.66, 0.38, 0.05], [0.22, 0.34, 0.05], [0.04, 0.6, 0.05], [-0.46, 0.8, 0.08], [-0.3, 0.8, 0.08], [-0.08, 0.81, 0.06], [0.68, 0.06, 0.03]]) blob(f, x, z, y, HIDE);
+}
+
+// ---------- Antiquité : l'Asclépiéion ----------
+
+/** La tour (le bâton d'Asclépios), le centre et les rayons du portique en croissant, ses deux bouts (0 : devant, PI : au fond) */
+const ROD: [number, number] = [0.06, -0.26], AX = 0.02, AZ = -0.07, ARC0 = 2.72, ARC1 = 5.02, SKY = 1.0;
+/** Retourne une surface : on la voit de l'autre côté */
+function flip(g: THREE.BufferGeometry): THREE.BufferGeometry { const ix = g.index!; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, a); } g.computeVertexNormals(); return g; }
+/** Paroi courbe du croissant, au rayon `r` (en bas) et `r2` (en haut) ; `inn` : vue du dedans */
+function bend(f: Lean, r: number, r2: number, y: number, h: number, seg: number, c: number, inn: boolean, e = 0) { const g = new THREE.CylinderGeometry(r2, r, h, seg, 1, true, ARC0 - e, ARC1 - ARC0 + 2 * e); f.add(inn ? flip(g) : g, AX, y + h / 2, AZ, c); }
+/** Dessus plat du croissant, entre deux rayons */
+function crescent(f: Lean, r0: number, r1: number, y: number, seg: number, c: number) { f.add(new THREE.RingGeometry(r0, r1, seg, 1, ARC0 - PI / 2, ARC1 - ARC0).rotateX(-PI / 2), AX, y, AZ, c); }
+/** Le portique où l'on dort pour guérir : mur du fond peint, toit de tuiles qui descend vers la cour */
+function abaton(f: Lean, WALL: number, DADO: number, ROOF: number, near: boolean) {
+  const seg = near ? 12 : 6, h = 0.42; bend(f, 0.9, 0.9, 0, h + 0.09, seg, WALL, false); bend(f, 0.86, 0.86, 0.03, h + 0.035, seg, WALL, true); bend(f, 0.857, 0.857, 0.03, 0.12, seg, DADO, true); crescent(f, 0.56, 0.87, 0.034, seg, 0xe8dcc4); bend(f, 0.56, 0.56, 0, 0.034, seg, 0xf4ecdc, true);
+  bend(f, 0.54, 0.93, h - 0.045, 0.16, seg, ROOF, true, 0.03); bend(f, 0.93, 0.93, h + 0.1, 0.016, seg, dk(ROOF, 0.76), false, 0.03); bend(f, 0.575, 0.575, h - 0.075, 0.045, seg, DADO, true); bend(f, 0.605, 0.605, h - 0.075, 0.045, seg, DADO, false);
+  for (const [a, s] of [[ARC0, 1], [ARC1, -1]]) { const g = f.sub(AX + Math.sin(a) * 0.74, AZ + Math.cos(a) * 0.74, a + (s * PI) / 2 + PI); g.box(0.278, h - 0.06, 0.03, 0, 0, 0, WALL); g.box(0.27, 0.14, 0.036, 0, 0, 0, DADO); const t = new THREE.Shape(); t.moveTo(-0.139, 0); t.lineTo(0.139, 0); t.lineTo(s * 0.139, 0.125); t.closePath(); g.add(new THREE.ExtrudeGeometry(t, { depth: 0.03, bevelEnabled: false }).translate(0, 0, -0.015), 0, h - 0.06, 0, WALL); }
+  const n = near ? 8 : 7; for (let i = 0; i < n; i++) { const a = ARC0 + 0.05 + (i * (ARC1 - ARC0 - 0.1)) / (n - 1), x = AX + Math.sin(a) * 0.59, z = AZ + Math.cos(a) * 0.59; if (near) pillar(f, x, 0.034, z, h - 0.109, 0.021, 0xf8f2e6, DADO, 6); else f.shell('tb', 0.036, h - 0.07, 0.036, x, 0.03, z, 0xf8f2e6, false, 0, a); }
+  if (!near) return;
+  const L = Math.hypot(0.39, 0.16), T = Math.atan2(0.16, 0.39), m = 27; for (let i = 0; i < m; i++) { const a = ARC0 - 0.02 + (i * (ARC1 - ARC0 + 0.04)) / (m - 1); f.sub(AX + Math.sin(a) * 0.93, AZ + Math.cos(a) * 0.93, a + PI).add(joint(0.024, 0.015, L + 0.006).translate(0, 0.002, L / 2 + 0.003).rotateX(T), 0, h + 0.115, 0, dk(ROOF, 0.84 + H(i, 7) * 0.08)); }
+  // (les fenêtres au milieu des pans du mur)
+  const st = (ARC1 - ARC0) / seg, k = Math.cos(st / 2); for (let i = 0; i < seg; i++) { const a = ARC0 + (i + 0.5) * st, g = f.sub(AX + Math.sin(a) * 0.9 * k, AZ + Math.cos(a) * 0.9 * k, a); g.plate(0.17, 0.1, 0.006, 0, 0, 0, DADO); if (i % 2) continue; g.plate(0.075, 0.1, 0.008, 0, 0.26, 0, DADO); g.plate(0.05, 0.08, 0.012, 0, 0.27, 0, LIT, true); const w = f.sub(AX + Math.sin(a) * 0.86 * k, AZ + Math.cos(a) * 0.86 * k, a + PI); w.plate(0.05, 0.06, 0.006, 0, 0.22, 0, LIT, true); w.plate(0.07, 0.012, 0.02, 0, 0.205, 0, 0xe0b048); }
+}
+/** Le serpent d'Asclépios : `n` anneaux de `seg` pans autour de la tour, à bandes d'or, la tête haute qui regarde l'entrée */
+function serpent(f: Lean, n: number, seg: number, GREEN: number, GOLD: number, near: boolean) {
+  const P: THREE.Vector3[] = [], R: number[] = [], th = (t: number) => ((-100 - 948 * Math.min(1, t / 0.94)) * PI) / 180, [tx, tz] = ROD;
+  for (let i = 0; i <= n; i++) { const t = i / n, a = th(t), w = t < 0.12 ? 0.012 + (t / 0.12) * 0.04 : t > 0.86 ? 0.052 - (t - 0.86) * 0.09 : 0.052, up = Math.max(0, (t - 0.94) / 0.06), y = 0.125 + 0.85 * Math.min(1, t / 0.94) + Math.sin(up * 1.6) * 0.05, r = 0.213 - 0.025 * y + w * 0.85 + up * 0.17 + (t < 0.05 ? (0.05 - t) * 1.6 : 0); P.push(new THREE.Vector3(tx + Math.sin(a) * r, y, tz + Math.cos(a) * r)); R.push(w); }
+  const out: number[][] = [[], []], ring = P.map((c, i) => { const T = P[Math.min(n, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize(), N = new THREE.Vector3(c.x - tx, 0, c.z - tz); N.addScaledVector(T, -N.dot(T)).normalize(); const B = T.clone().cross(N); return Array.from({ length: seg }, (_, j) => { const q = (j / seg) * PI * 2; return c.clone().addScaledVector(N, Math.cos(q) * R[i]).addScaledVector(B, Math.sin(q) * R[i]); }); });
+  const per = near ? 6 : 4, wide = near ? 2 : 1; for (let i = 0; i < n; i++) { const o = out[i % per < wide ? 1 : 0]; for (let j = 0; j < seg; j++) { const a = ring[i][j], b = ring[i][(j + 1) % seg], c = ring[i + 1][(j + 1) % seg], d = ring[i + 1][j]; for (const v of [a, b, c, a, c, d]) o.push(v.x, v.y, v.z); } }
+  out.forEach((o, k) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); g.computeVertexNormals(); f.add(g, 0, 0, 0, k ? GOLD : GREEN); });
+  const e = P[n], a = Math.atan2(e.x - tx, e.z - tz) - 0.15, g = f.sub(e.x, e.z, a), y = e.y; g.ball(0.066, 0, y + 0.012, 0.035, GREEN, false, 1.0, 0.78, 1.45); g.box(0.075, 0.018, 0.075, 0, y - 0.034, 0.075, dk(GREEN, 1.25)); for (const s of [-1, 1]) { if (near) g.ball(0.019, s * 0.044, y + 0.043, 0.055, GOLD); g.ball(0.0125, s * 0.05, y + 0.047, 0.067, 0xfff2b0, true); }
+  g.tube([0, y - 0.012, 0.12], [0, y - 0.035, 0.18], 0.006, 0xd83a3a, false, 3); if (near) for (const s of [-1, 1]) g.tube([0, y - 0.035, 0.18], [s * 0.022, y - 0.052, 0.21], 0.0045, 0xd83a3a, false, 3); if (near) for (let k = 0; k < 3; k++) g.wall(0, 0.013, 0.034 - k * 0.005, 3, 0, y + 0.057 - k * 0.003, 0.05 - k * 0.028, GOLD);
+}
+/** La tour : trois degrés, le fût blanc, son chapiteau peint et la pomme d'or, qui luit la nuit */
+function rod(f: Lean, DADO: number, seg: number) {
+  const [x, z] = ROD; for (let k = 0; k < 3; k++) f.cyl(0.36 - k * 0.04, 0.37 - k * 0.04, 0.03, seg, x, k * 0.03, z, k % 2 ? 0xe4d8c0 : 0xf4ecdc); f.wall(0.185, 0.21, SKY - 0.09, seg, x, 0.09, z, 0xfaf5ea); f.wall(0.213, 0.222, 0.05, seg, x, 0.09, z, DADO); f.wall(0.2, 0.184, 0.03, seg, x, SKY - 0.05, z, 0xe0b048); f.cyl(0.235, 0.19, 0.06, seg, x, SKY - 0.02, z, DADO); f.cyl(0.25, 0.25, 0.02, seg, x, SKY + 0.04, z, 0xfaf5ea); f.wall(0.05, 0.09, 0.05, 8, x, SKY + 0.06, z, 0xfaf5ea); f.add(new THREE.SphereGeometry(0.11, seg > 8 ? 9 : 6, seg > 8 ? 6 : 4).scale(1, 1.08, 1), x, SKY + 0.19, z, 0xf0b840, true);
+}
+/** Une offrande de terre cuite : 0 pied, 1 main, 2 oreille, 3 œil, 4 cœur, 5 jambe */
+function votive(g: Lean, k: number, x: number, y: number, c: number) {
+  if (k === 0) { g.plate(0.05, 0.018, 0.012, x, y - 0.02, 0, c); g.plate(0.02, 0.04, 0.012, x - 0.014, y - 0.012, 0, c); } else if (k === 1) { g.plate(0.03, 0.03, 0.01, x, y - 0.024, 0, c); for (let i = 0; i < 4; i++) g.plate(0.006, 0.026, 0.009, x - 0.012 + i * 0.008, y + 0.004, 0, c); g.plate(0.018, 0.007, 0.009, x + 0.02, y - 0.008, 0, c, false, 0.7); } else if (k === 2) { g.add(new THREE.TorusGeometry(0.017, 0.007, 3, 7, 4.6), x, y, 0.004, c, false, -1.2); g.plate(0.012, 0.012, 0.009, x - 0.004, y - 0.02, 0, c); } else if (k === 3) { g.add(new THREE.CircleGeometry(0.026, 8).scale(1.1, 0.62, 1), x, y, 0.005, 0xfaf5ea); g.add(new THREE.CircleGeometry(0.0115, 6), x, y, 0.008, 0x3a6a9a); } else if (k === 4) { for (const s of [-1, 1]) g.add(new THREE.CircleGeometry(0.014, 7), x + s * 0.01, y + 0.008, 0.006, 0xc84a3a); g.add(new THREE.CircleGeometry(0.0255, 3), x, y - 0.007, 0.006, 0xc84a3a, false, -PI / 2); } else { g.plate(0.018, 0.06, 0.012, x, y - 0.026, 0, c); g.plate(0.032, 0.013, 0.013, x + 0.007, y - 0.032, 0, c); }
+}
+function age1(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), Q = still(K), DADO = [0x3f8f86, 0x4a7ab0, 0x7a9a4a][v], WALL = [0xf4ead4, 0xf0e4d8, 0xf2e8c8][v], ROOF = TILES[v], GREEN = [0x4f9a4c, 0x3a9a72, 0x7f9a34][v], GOLD = 0xf0c048, [tx, tz] = ROD;
+  for (const [x, z, r] of [[-0.2, 0.3, 0.3], [0.1, 0.62, 0.28], [0.5, 0.76, 0.3], [-0.62, 0.62, 0.3], [0.42, 0.28, 0.24], [0.06, 0.88, 0.14]]) dirt(f, x, z, r, 0xdccba4);
+  // la cour : une ronde de carreaux au pied de la tour, l'allée
+  for (let k = 0; k < 26; k++) { const a = (k / 26) * PI * 2; f.sub(tx + Math.sin(a) * 0.43, tz + Math.cos(a) * 0.43, a).add(new THREE.PlaneGeometry(0.094, 0.075).rotateX(-PI / 2), 0, -0.0032, 0, k % 2 ? DADO : 0xf4ecdc); } for (let k = 0; k < 7; k++) f.add(new THREE.PlaneGeometry(0.2, 0.09).rotateX(-PI / 2), tx + (H(k, 3) - 0.5) * 0.02, -0.003, 0.27 + k * 0.105, dk(0xeadfc8, 0.92 + (k % 2) * 0.1));
+  abaton(f, WALL, DADO, ROOF, true);
+  // les dormeurs : on passe la nuit là, le dieu soigne en rêve ; un petit serpent vient lécher un pied
+  [[0.12, 0xb8584a], [0.37, 0x6a8ab0], [0.62, 0xd8a84a], [0.86, 0x8a6aa0]].forEach(([u, c], k) => { const a = ARC0 + u * (ARC1 - ARC0), g = f.sub(AX + Math.sin(a) * 0.745, AZ + Math.cos(a) * 0.745, Math.atan2(Math.cos(a), -Math.sin(a))); g.box(0.2, 0.012, 0.085, 0.01, 0.075, 0, C.wood); g.box(0.016, 0.05, 0.085, -0.092, 0.075, 0, C.wood); for (const s of [-1, 1]) for (const e of [-1, 1]) g.box(0.012, 0.045, 0.012, 0.01 + s * 0.085, 0.034, e * 0.034, C.darkwood); lying(g, 0.006, 0.087, 0, 0, c, { pillow: 0xfaf4e6, bandage: k === 2 }); });
+  { const a = ARC0 + 0.74 * (ARC1 - ARC0), g = f.sub(AX + Math.sin(a) * 0.7, AZ + Math.cos(a) * 0.7, a + PI); draped(K, g, 0, 0.03, -0.9, 0xfaf5ea, DADO, { y: 0.034, beard: [0x6a5a4a, 0.045], hair: 0x6a5a4a, R: [0.03, 0.15, 0.07], L: [-0.03, 0.14, 0.06], work: { s: 1, amp: 0.15, freq: 0.5, tool: (q, m) => q.cup(0.014, 0.008, 0.014, 6, m[0], m[1], m[2] + 0.006, 0xc8754a) } }); }
+  // la tour, sa porte dorée, les petites fenêtres entre les anneaux, le serpent
+  rod(f, DADO, 14); { const g = f.sub(tx, tz + 0.224); g.plate(0.13, 0.215, 0.012, 0, 0.09, -0.004, 0xe0b048); g.plate(0.096, 0.19, 0.016, 0, 0.09, -0.004, LIT, true); g.plate(0.006, 0.19, 0.02, 0, 0.09, -0.004, 0x6a4a2a); for (let k = 0; k < 2; k++) g.box(0.16, 0.03 - k * 0.0, 0.05, 0, k * 0.03, 0.148 - k * 0.04, 0xf4ecdc); }
+  for (const a of [0.25, 0.95, -0.75, 2.4, -2.2]) for (let k = 0; k < 3; k++) { const back = (((-100 * PI) / 180 - a) % (PI * 2) + PI * 2) % (PI * 2), y = 0.125 + (0.85 * (back / (PI * 2) + k + 0.5)) / (948 / 360); if (y < 0.34 || y > 0.88) continue; const r = 0.2105 - 0.025 * y, g = f.sub(tx + Math.sin(a) * r, tz + Math.cos(a) * r, a); g.plate(0.05, 0.085, 0.006, 0, y - 0.042, 0, DADO); g.plate(0.032, 0.066, 0.01, 0, y - 0.034, 0, LIT, true); }
+  serpent(f, 66, 6, GREEN, GOLD, true);
+  // le bassin sacré et ses trois jets ; celui qui y trempe, celui qui tâte l'eau du bout du pied
+  { const g = f.sub(0.7, -0.14, -0.12), W = 0.36, D = 0.72; for (const s of [-1, 1]) { g.box(0.05, 0.09, D, s * (W / 2 - 0.025), 0, 0, 0xf4ecdc); g.box(W - 0.1, 0.09, 0.05, 0, 0, s * (D / 2 - 0.025), 0xf4ecdc); g.box(0.054, 0.012, D + 0.006, s * (W / 2 - 0.025), 0.088, 0, 0xfffaf0); g.box(W - 0.1, 0.012, 0.054, 0, 0.088, s * (D / 2 - 0.025), 0xfffaf0); } for (let k = 0; k < 9; k++) g.sub(W / 2 + 0.001, -0.32 + k * 0.08, PI / 2).plate(0.045, 0.045, 0.004, 0, 0.02, 0, k % 2 ? DADO : 0xe0b048); for (let k = 0; k < 4; k++) g.plate(0.045, 0.045, 0.004, -0.12 + k * 0.08, 0.02, D / 2 + 0.001, k % 2 ? DADO : 0xe0b048);
+    g.add(new THREE.PlaneGeometry(W - 0.1, D - 0.1, 2, 4).rotateX(-PI / 2), 0, 0.045, 0, 0x3a8a96); p.water(rectWater(W - 0.1, D - 0.1, 0.02), g.X(0, 0), g.base + 0.068, g.Z(0, 0), WATER, g.ry); for (const z of [-0.2, 0, 0.2]) { g.wall(0.016, 0.022, 0.05, 6, -0.02, 0.04, z, 0xfaf5ea); p.water(fallWater(new THREE.CylinderGeometry(0.006, 0.03, 0.13, 7, 1, true).translate(0, 0.065, 0), 0.13, 0), g.X(-0.02, z), g.base + 0.07, g.Z(-0.02, z), 0xbfe6f2, 0); }
+    const b = g.sub(0.055, 0.1, 2.2); b.shell('b', 0.052, 0.05, 0.034, 0, 0.062, 0, 0xd8a078); b.shell('b', 0.032, 0.034, 0.032, 0, 0.112, 0, 0xd8a078); b.shell('b', 0.036, 0.022, 0.036, 0, 0.14, 0, 0xfaf5ea); for (const s of [-1, 1]) b.tube([s * 0.028, 0.1, 0], [s * 0.05, 0.072, 0.03], 0.011, 0xd8a078, false, 4); folk(K, g, -0.225, 0.23, PI / 2, 0xfaf5ea, { y: 0, bald: true, legs: 0xd8a078, L: [-0.06, 0.15, 0], R: [0.06, 0.15, 0], work: { s: -1, amp: 0.2, freq: 1.6, axis: [0, 0, 1] } }).wall(0.03, 0.038, 0.05, 6, 0, 0.035, 0, 0xfaf5ea); amphora(f, 0.62, 0, 0.32, 0.15, 0xc8754a, 0.7); amphora(f, 0.72, 0, 0.31, 0.12, 0xb8653e, 0.2); }
+  // le mur des ex-voto, déjà plein ; le miraculé apporte un pied de plâtre plus gros que lui, le prêtre cherche où le mettre
+  { const g = f.sub(0.65, 0.6, 0.1); g.box(0.6, 0.285, 0.06, 0, 0, 0, WALL); g.box(0.64, 0.035, 0.1, 0, 0, 0, 0xe4d8c0); slope(g, 0, 0.325, 0, 0.64, 0.055, 0.03, ROOF, 9); slope(g, 0, 0.325, 0, 0.64, 0.055, 0.03, ROOF, 9, PI); g.box(0.6, 0.02, 0.064, 0, 0.27, 0, DADO); let i = 0; for (const y of [0.228, 0.156, 0.086]) for (let k = 0; k < 7; k++) { votive(g.sub(0, 0.03), [0, 3, 1, 4, 2, 5, 0, 1, 2, 0, 5, 3, 4, 1, 5, 4, 0, 1, 3, 2, 0][i], -0.25 + k * 0.083 + (H(i, 9) - 0.5) * 0.012, y, [0xc8754a, 0xe0b088, 0xb8603e, 0xf0e0c4][i % 4]); i++; } const b = g.sub(0, -0.03, PI); for (const x of [-0.2, 0, 0.2]) { b.plate(0.1, 0.15, 0.005, x, 0.07, 0, 0xfaf5ea); for (let k = 0; k < 4; k++) b.plate(0.07, 0.008, 0.008, x, 0.19 - k * 0.03, 0, 0x8a7a68); } for (const x of [-0.25, 0.0, 0.25]) lampion(g, x, 0.035, 0.042); }
+  { const g = f.sub(0.26, 0.83, PI / 2 - 0.15); folk(K, g, 0, 0, 0, 0xd8883a, { step: 0.042, legs: 0xc89870, hair: 0x3a2a22, L: [-0.045, 0.215, 0.02], R: [0.045, 0.215, 0.02] }).wall(0.029, 0.037, 0.034, 6, 0, 0.044, 0, 0xd8883a); const PL = 0xfcf8f0, t = new THREE.Shape(([[-0.1, 0], [-0.108, 0.05], [-0.094, 0.1], [-0.092, 0.2], [-0.004, 0.2], [0.0, 0.115], [0.06, 0.075], [0.125, 0.045], [0.13, 0]] as [number, number][]).map(([a, b]) => new THREE.Vector2(a, b))); g.add(new THREE.ExtrudeGeometry(t, { depth: 0.092, bevelEnabled: false }).translate(0, 0, -0.046).rotateY(-PI / 2), 0, 0.222, 0.01, PL); g.box(0.07, 0.004, 0.066, 0, 0.422, -0.038, 0xe8b8a0); for (let i = 0; i < 5; i++) g.ball(0.0175 - i * 0.0018, -0.037 + i * 0.0185, 0.24, 0.142 - i * 0.007, PL, false, 0.8, 1, 1); }
+  draped(K, f, 0.58, 0.84, -PI / 2 + 0.1, 0xfaf5ea, DADO, { bald: true, beard: [0xe8e4dc, 0.055], hair: 0xe8e4dc, L: [-0.06, 0.205, 0.02], R: [0.075, 0.16, 0.01], work: { s: 1, amp: 0.3, freq: 1.1, axis: [0, 1, 0] } }); hound(f, 0.06, 0.9, 1.4, 0xe8d8b8);
+  // le jardin des simples, l'herboriste ; les patients qui attendent sur leur banc
+  for (const [x, z, c, k] of [[-0.62, 0.46, 0x8a6ac0, 0], [-0.62, 0.66, 0xe0c040, 1], [-0.62, 0.86, 0xd86a8a, 2]]) { f.box(0.42, 0.045, 0.14, x, 0, z, 0x8a6a4a); f.add(new THREE.PlaneGeometry(0.39, 0.11).rotateX(-PI / 2), x, 0.0458, z, 0x5a4030); for (let i = 0; i < 5; i++) { const u = x - 0.155 + i * 0.078, w = z + (i % 2 ? 0.018 : -0.018); f.ball(0.034, u, 0.066, w, 0x6a9a4a, false, 1, 0.9, 1); if (k === 1) f.wall(0, 0.02, 0.07, 4, u, 0.07, w, c); else for (let j = 0; j < 2; j++) pebble(f, u + (j - 0.5) * 0.03, 0.1, w + (j - 0.5) * 0.02, 0.016, c); } }
+  { const g = f.sub(-0.32, 0.72, -PI / 2 - 0.2); roman(K, g, 0, 0, 0, 0x7a9a5a, { apron: 0xf0e4cc, hat: 'brim', hatColor: 0xd8b86a, L: [-0.03, 0.12, 0.05], R: [0.02, 0.13, 0.07], work: { s: 1, amp: 0.3, freq: 1.2, tool: (q, m) => { q.tube([m[0], m[1], m[2]], [m[0], m[1] - 0.03, m[2] + 0.04], 0.004, IRON, false, 3); } } }); g.cup(0.036, 0.026, 0.03, 7, 0.1, 0, 0.02, 0xc8a868); g.ball(0.024, 0.1, 0.036, 0.02, 0x8a6ac0); }
+  { const g = f.sub(-0.3, 0.26, 0.5); g.box(0.34, 0.016, 0.075, 0, 0.044, 0, 0xfaf5ea); for (const s of [-1, 1]) g.box(0.03, 0.044, 0.06, s * 0.13, 0, 0, 0xe4d8c0); const a = roman(Q, g, -0.1, 0, 0.2, 0xb8584a, { sit: true, y: 0.06, bald: true, L: [-0.018, 0.15, 0.03], R: [0.018, 0.09, 0.05] }); a.shell('b', 0.037, 0.018, 0.037, 0, 0.165, 0, 0xfaf5ea); a.box(0.02, 0.02, 0.02, 0.022, 0.158, 0.006, 0xfaf5ea); const b = roman(Q, g, 0.09, 0, -0.1, 0x5a8ab0, { sit: true, y: 0.06, hair: 0xc89a4a, L: [-0.05, 0.1, 0.02], R: [0.05, 0.1, 0.02] }); b.box(0.026, 0.026, 0.085, 0.014, 0.05, 0.05, 0xfaf5ea); b.box(0.024, 0.036, 0.02, 0.014, 0.05, 0.095, 0xfaf5ea); g.box(0.07, 0.045, 0.06, 0.105, 0, 0.1, C.wood); }
+  // l'autel qui fume, les torches, les cyprès, les herbes
+  { const x = -0.16, z = 0.5; f.cyl(0.045, 0.055, 0.1, 8, x, 0, z, 0xfaf5ea); f.cyl(0.06, 0.05, 0.02, 8, x, 0.1, z, DADO); flames(f, x, 0.12, z, 0.45, 3, 1); if (K.fan) K.smoke(f.X(x, z), f.base + 0.18, f.Z(x, z), 1); } torch(f, -0.1, 0.22, 0.24); torch(f, 0.42, 0.14, 0.24); torch(f, 0.95, 0.36, 0.24); torch(f, -0.88, 0.32, 0.24); cypress(f, 0.6, -0.8, 0.52); cypress(f, 0.86, -0.72, 0.42);
+  for (const [x, z, k] of [[0.94, 0.86, 1], [-0.34, 0.94, 2], [0.46, 0.94, 3], [0.94, 0.12, 4], [-0.94, -0.7, 5], [0.4, -0.62, 6]]) tuft(f, x, z, k);
+  if (K.far) far1(K.far(), WALL, DADO, ROOF, GREEN, GOLD);
+}
+function far1(q: Parts, WALL: number, DADO: number, ROOF: number, GREEN: number, GOLD: number) {
+  const f = new Lean(q), [tx, tz] = ROD; for (const [x, z, r] of [[0.1, 0.62, 0.3], [0.5, 0.76, 0.3], [-0.2, 0.3, 0.3]]) dirt(f, x, z, r, 0xdccba4); f.add(new THREE.RingGeometry(0.38, 0.47, 12).rotateX(-PI / 2), tx, -0.003, tz, DADO);
+  abaton(f, WALL, DADO, ROOF, false); rod(f, DADO, 8); f.plate(0.1, 0.2, 0.016, tx, 0.09, tz + 0.222, LIT, true); serpent(f, 30, 4, GREEN, GOLD, false);
+  { const g = f.sub(0.7, -0.14, -0.12); g.shell('b', 0.36, 0.09, 0.72, 0, 0, 0, 0xf4ecdc); g.add(new THREE.PlaneGeometry(0.27, 0.63).rotateX(-PI / 2), 0, 0.092, 0, WATER); for (const z of [-0.2, 0, 0.2]) g.wall(0.008, 0.042, 0.11, 4, -0.02, 0.09, z, 0xd8f0f8); } { const g = f.sub(0.65, 0.6, 0.1); g.box(0.6, 0.3, 0.06, 0, 0, 0, WALL); g.gable(0.64, 0.035, 0.12, 0, 0.295, 0, ROOF); for (let k = 0; k < 10; k++) g.plate(0.04, 0.045, 0.006, -0.25 + (k % 5) * 0.12, k < 5 ? 0.19 : 0.08, 0.03, k % 3 ? 0xc8754a : 0xf0e0c4); }
+  for (const [z, c] of [[0.46, 0x8a6ac0], [0.66, 0xe0c040], [0.86, 0xd86a8a]]) { f.shell('b', 0.42, 0.045, 0.14, -0.62, 0, z, 0x8a6a4a); f.shell('b', 0.38, 0.045, 0.09, -0.62, 0.045, z, 0x6a9a4a); f.shell('b', 0.34, 0.012, 0.05, -0.62, 0.09, z, c); }
+  for (const [x, z, c] of [[0.26, 0.83, 0xd8883a], [0.58, 0.84, 0xfaf5ea], [-0.32, 0.72, 0x7a9a5a], [-0.38, 0.3, 0xb8584a], [-0.22, 0.22, 0x5a8ab0], [0.5, 0.1, 0xfaf5ea]]) blob(f, x, z, 0.03, c); { const g = f.sub(0.26, 0.83, PI / 2 - 0.15); g.box(0.09, 0.07, 0.22, 0, 0.22, 0.02, 0xfcf8f0); g.box(0.09, 0.2, 0.08, 0, 0.22, -0.04, 0xfcf8f0); }
+  for (const [x, z, h] of [[0.6, -0.8, 0.52], [0.86, -0.72, 0.42]]) f.cone(0.075, h, 5, x, 0.03, z, 0x5a8450);
 }
 
 // ---------- Moyen Âge : l'hôtel-Dieu ----------
@@ -476,7 +556,7 @@ function far5(q: Parts, HOT: number, NEON: number, SMOCK: number[]) {
   for (const [x, z, y, c] of [[-0.26, 0.6, 0.02, 0xf2963a], [-0.36, 0.6, -0.02, 0xf2963a], [-0.88, 0.6, 0.06, SMOCK[3]], [-0.72, 0.46, 0.02, S], [-0.3, 0.12, 0.12, 0xf2a6c8], [wx + 0.272, 0.11, 0.14, SMOCK[2]], [0.53, 0.52, 0.02, S], [0.66, 0.76, 0.03, 0x6a8a5a], [0.82, 0.8, 0, 0xc85a8a]]) blob(f, x, z, y, c); for (const [x, z] of [[0.27, 0.8]]) { f.box(0.03, 0.18, 0.03, x, 0, z, C.darkwood); f.ball(0.12, x, 0.25, z, 0x5ac08a); }
 }
 
-/** Les lieux de soins, aux âges 0 et 2 à 5 (l'Antiquité : `health` de models.ts) */
+/** Les lieux de soins, à tous les âges */
 export function healthModel(p: Parts, age: number, K: ModelKit, v: number) {
-  (age <= 0 ? age0 : [age2, age3, age4, age5][Math.max(2, Math.min(5, age)) - 2])(p, K, v % 3);
+  [age0, age1, age2, age3, age4, age5][Math.max(0, Math.min(5, age))](p, K, v % 3);
 }
