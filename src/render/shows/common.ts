@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BLASON_COLORS, type Blason } from '../../sim/blason';
 import { footSeats } from '../football';
+import { trackSeats } from '../athletics';
 
 /**
  * Ce que partagent les spectacles des bâtiments (voir `sim/shows.ts`) : les couleurs des deux camps, les places des
@@ -145,11 +146,14 @@ export function footSpots(age: number): Spot[] {
   return footSeats(age).filter((s) => (s.i + s.row) % 3 !== 0).map((s) => ({ x: s.x, y: s.y + 0.097, z: s.z, side: s.x < 0 ? 0 : 1 }));
 }
 
-/** Les places de la tribune d'honneur du stade d'athlétisme (voir `stadiumBig`), le long de x au fond (-z) */
-export function trackSpots(big: boolean): Spot[] {
+/**
+ * Les places de la tribune du stade d'athlétisme : deux spectateurs sur trois de ceux que le modèle assoit (`trackSeats` de
+ * athletics.ts, dans le repère de `Lean`) ; le plan réduit (2 × 2) recopie les rangs de `stadium` de models.ts
+ */
+export function trackSpots(big: boolean, age = 4): Spot[] {
+  if (big) return trackSeats(age).filter((s) => (s.i + s.row) % 3 !== 0).map((s) => ({ x: s.x, y: s.y + 0.097, z: s.z, side: s.x < 0 ? 0 : 1 }));
   const out: Spot[] = [];
-  if (big) for (let r = 0; r < 6; r += 1) for (let x = -0.98; x <= 0.98; x += 0.07) out.push({ x: x + (r % 2) * 0.035, y: 0.012 + 0.05 * (r + 1) + 0.05, z: -1.0 - r * 0.08 + 0.01, side: x < 0 ? 0 : 1 });
-  else for (let r = 0; r < 3; r++) for (let x = -0.6; x <= 0.6; x += 0.07) out.push({ x, y: 0.03 + 0.04 * (r + 1) + 0.04, z: -0.75 - r * 0.07, side: x < 0 ? 0 : 1 });
+  for (let r = 0; r < 3; r++) for (let x = -0.6; x <= 0.6; x += 0.07) out.push({ x, y: 0.03 + 0.04 * (r + 1) + 0.04, z: -0.75 - r * 0.07, side: x < 0 ? 0 : 1 });
   return out;
 }
 

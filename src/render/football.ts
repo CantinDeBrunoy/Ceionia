@@ -31,13 +31,17 @@ export const OV = 0.82;
  * marche ; `back` montre l'autre. `color(j, i)` : la bande j du profil, le pan i
  */
 export function loft(f: Lean, n: number, t0: number, t1: number, prof: (u: number) => [number, number][], color: number | ((j: number, i: number) => number | null), glow: Glow = false, back = false, ov = OV, cz = 0) {
-  const at = (i: number) => { const t = t0 + ((t1 - t0) * i) / n; return prof(i / n).map(([r, y]): V3 => f.w(r * Math.cos(t), y, cz + ov * r * Math.sin(t))); };
-  let a = at(0);
+  loftOn((r, y, t) => f.w(r * Math.cos(t), y, cz + ov * r * Math.sin(t)), f.p, n, t0, t1, prof, color, glow, back);
+}
+/** La même surface sur une autre courbe : `at(rayon, hauteur, angle)` donne le point */
+export function loftOn(at: (r: number, y: number, t: number) => V3, p: Parts, n: number, t0: number, t1: number, prof: (u: number) => [number, number][], color: number | ((j: number, i: number) => number | null), glow: Glow = false, back = false) {
+  const ring = (i: number) => prof(i / n).map(([r, y]) => at(r, y, t0 + ((t1 - t0) * i) / n));
+  let a = ring(0);
   for (let i = 0; i < n; i++) {
-    const b = at(i + 1);
+    const b = ring(i + 1);
     for (let j = 0; j + 1 < a.length; j++) {
       const c = typeof color === 'number' ? color : color(j, i); if (c === null) continue;
-      if (back) quad(f.p, a[j], a[j + 1], b[j + 1], b[j], c, glow); else quad(f.p, a[j], b[j], b[j + 1], a[j + 1], c, glow);
+      if (back) quad(p, a[j], a[j + 1], b[j + 1], b[j], c, glow); else quad(p, a[j], b[j], b[j + 1], a[j + 1], c, glow);
     }
     a = b;
   }
@@ -233,11 +237,16 @@ function scarfEnd(f: Lean, K: ModelKit, s: number, t: number) {
   const ys = [0.74, 0.68, 0.62, 0.34, 0.28, 0.22]; for (let i = 0; i < 5; i++) scarfW(h, [0.125, ys[i]], [0.125, ys[i + 1]], i % 2 || i === 2 ? TEAM_A : TEAM_B);
   h.plate(0.24, 0.24, 0.004, 0, 0.36, 0.128, TEAM_EMBLEM); for (let i = 0; i < 9; i++) h.shell('tb', 0.022, 0.085 + (i % 2) * 0.018, 0.006, (i - 4) * 0.045, 0.135 - (i % 2) * 0.018, 0.125, i % 2 ? TEAM_B : TEAM_A);
 }
-/** Le score, 2 à 1, en barres de lumière de 0,16 de haut */
-function score(g: Lean, y: number, z: number, c: number, glow: Glow, c2 = c) {
-  const D = (x: number, d: string, col: number) => { for (const [k, dx, dy, w, h] of [['a', 0, 0.14, 0.09, 0.018], ['g', 0, 0.07, 0.09, 0.018], ['d', 0, 0, 0.09, 0.018], ['b', 0.036, 0.07, 0.018, 0.088], ['c', 0.036, 0, 0.018, 0.088], ['e', -0.036, 0, 0.018, 0.088], ['f', -0.036, 0.07, 0.018, 0.088]] as [string, number, number, number, number][]) if (d.includes(k)) g.plate(w, h, 0.004, x + dx, y + dy, z, col, glow); };
-  D(-0.2, 'abged', c); D(0.2, 'bc', c2); for (const u of [0.035, 0.095]) g.plate(0.02, 0.02, 0.004, 0, y + u, z, c, glow);
+/** Un chiffre de tableau lumineux (sept barres), haut de 0,158, ou une virgule */
+const SEGS: [string, number, number, number, number][] = [['a', 0, 0.14, 0.09, 0.018], ['g', 0, 0.07, 0.09, 0.018], ['d', 0, 0, 0.09, 0.018], ['b', 0.036, 0.07, 0.018, 0.088], ['c', 0.036, 0, 0.018, 0.088], ['e', -0.036, 0, 0.018, 0.088], ['f', -0.036, 0.07, 0.018, 0.088]];
+const DIGIT: Record<string, string> = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgecd', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', ',': 'd' };
+function digit(g: Lean, d: string, x: number, y: number, z: number, c: number, glow: Glow) { if (d === ',') g.plate(0.02, 0.026, 0.004, x, y, z, c, glow); else for (const [k, dx, dy, w, h] of SEGS) if (DIGIT[d].includes(k)) g.plate(w, h, 0.004, x + dx, y + dy, z, c, glow); }
+/** Un nombre de tableau lumineux, centré */
+export function digits(g: Lean, s: string, y: number, z: number, c: number, glow: Glow) {
+  const w = (d: string) => (d === ',' ? 0.05 : 0.125); let x = -[...s].reduce((a, d) => a + w(d), 0) / 2; for (const d of s) { digit(g, d, x + w(d) / 2, y, z, c, glow); x += w(d); }
 }
+/** Le score, 2 à 1, en chiffres lumineux ou à la craie */
+function score(g: Lean, y: number, z: number, c: number, glow: Glow, c2 = c) { digit(g, '2', -0.2, y, z, c, glow); digit(g, '1', 0.2, y, z, c2, glow); for (const u of [0.035, 0.095]) g.plate(0.02, 0.02, 0.004, 0, y + u, z, c, glow); }
 /** Le buteur de bronze, en plein retourné */
 function scorer(f: Lean, x: number, z: number) {
   const g = f.sub(x, z, 0.3), B = 0xb88a4a; g.shell('b', 0.2, 0.1, 0.16, 0, 0, 0, 0xd8d4cc); g.shell('b', 0.23, 0.016, 0.19, 0, 0.1, 0, 0xb8b4ac); g.plate(0.12, 0.04, 0.004, 0, 0.035, 0.081, TEAM_A);

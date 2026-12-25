@@ -133,6 +133,7 @@ import { mirror } from './housekit';
 // façon maquette, lot 14f : l’industrie
 // façon maquette, lot 14g : le sport
 import { footballModel } from './football';
+import { athleticsModel } from './athletics';
 // façon maquette, lot 14h : les fêtes
 // façon maquette, lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
 // (fin des lots)
@@ -5594,92 +5595,7 @@ function senate(p: Parts, age: number) {
 }
 
 /** Les Tours : quatre immeubles modernes, un par quart de la parcelle de 2 × 2, de hauteurs différentes */
-/** Rangée de spectateurs assis (buste et tête) de x0 à x1, tournés vers +z (ou vers -z si `back`) ; quelques places vides */
-function crowd(p: Parts, x0: number, x1: number, y: number, z: number, seed: number, back = false, gap = 0.065) {
-  const shirts = [0xd84a3e, 0x3a6ab8, 0xf2c23a, 0xf4f2ee, 0x4fa860, 0x8a3a8a, 0x3c3c48, 0xe8885a];
-  for (let x = x0, i = 0; x <= x1 + 1e-6; x += gap, i++) {
-    if (hash2(i, seed, 71) < 0.16) continue;
-    const draw = (q: Parts) => {
-      q.box(0.034, 0.042, 0.024, x, y, z, shirts[Math.floor(hash2(i, seed, 72) * shirts.length)]);
-      q.box(0.022, 0.022, 0.022, x, y + 0.048, z + (back ? 0.003 : -0.003), 0xe8b894);
-      q.box(0.024, 0.008, 0.024, x, y + 0.068, z, hash2(i, seed, 73) < 0.5 ? 0x4a3426 : 0x2a2a2e);
-    };
-    // les supporters se lèvent l'un après l'autre : la ola fait le tour de la tribune
-    if (p === mainParts) animPart(draw, [x, y, z], [1, 0, 0], 0.04, 0.3, -x * 3 + seed * 0.7, 0.016); else draw(p);
-  }
-}
 
-/**
- * Grand stade (3 × 3) : piste d'athlétisme à six couloirs autour d'un terrain rayé et de ses buts, tribune d'honneur couverte
- * et pleine (charpente de bois à l'âge industriel, auvent d'acier ensuite), gradins de virage, tableau d'affichage, sautoir,
- * tapis de saut en hauteur, haies, coureurs dans les couloirs ; esplanade, porte d'entrée et guichets, drapeaux au vent,
- * pylônes d'éclairage à l'époque moderne
- */
-function stadiumBig(p: Parts, age: number) {
-  sink(0.012);
-  const modern = age >= 4, y0 = 0.012, cz = -0.08;
-  sink(0.012);
-  p.box(2.92, 0.008, 0.42, 0, y0, 1.25, modern ? 0xc8c4bc : 0xd8c8a8);
-  // la piste et ses couloirs, la pelouse rayée et ses lignes
-  p.add(new THREE.CylinderGeometry(1, 1, 0.01, 56).scale(1.24, 1, 0.84), 0, 0.017, cz, modern ? 0xc85a44 : 0xb88a6a);
-  p.add(new THREE.CylinderGeometry(1, 1, 0.01, 56).scale(0.94, 1, 0.54), 0, 0.02, cz, 0x6fb85e);
-  for (let k = 1; k < 7; k++) ellipseRing(p, 0.94 + k * 0.043, 0.54 + k * 0.043, 0.024, 0.003, 0xf4f2ee, 0, cz);
-  for (let k = 0; k < 7; k++) p.box(0.2, 0.004, 0.6, -0.6 + k * 0.2, 0.026, cz, k % 2 ? 0x64aa54 : 0x74bc62);
-  const L = (w: number, d: number, x: number, z: number) => p.box(w, 0.004, d, x, 0.029, z, C.white);
-  L(1.4, 0.01, 0, cz - 0.3); L(1.4, 0.01, 0, cz + 0.3); L(0.01, 0.6, -0.7, cz); L(0.01, 0.6, 0.7, cz); L(0.01, 0.6, 0, cz);
-  ellipseRing(p, 0.11, 0.11, 0.03, 0.004, C.white, 0, cz);
-  for (const sx of [-1, 1]) {
-    L(0.01, 0.34, sx * 0.52, cz); L(0.18, 0.01, sx * 0.61, cz - 0.17); L(0.18, 0.01, sx * 0.61, cz + 0.17);
-    for (const dz of [-0.09, 0.09]) p.box(0.014, 0.08, 0.014, sx * 0.71, 0.026, cz + dz, C.white);
-    p.box(0.014, 0.014, 0.2, sx * 0.71, 0.1, cz, C.white); p.box(0.05, 0.08, 0.19, sx * 0.735, 0.026, cz, 0xdfe4ea);
-  }
-  // ligne de départ, haies sur l'autre ligne droite
-  for (let k = 0; k < 6; k++) p.box(0.012, 0.004, 0.04, 0.5, 0.026, cz + 0.565 + k * 0.043, C.white);
-  // (pas de coureurs figés dans les couloirs : ils n'y viennent que pour une course, lancée de la fiche, voir render/shows/race.ts)
-  for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) { const x = -0.45 + i * 0.3, z = cz - 0.585 - k * 0.043; p.box(0.004, 0.05, 0.004, x, 0.026, z - 0.015, C.white); p.box(0.004, 0.05, 0.004, x, 0.026, z + 0.015, C.white); p.box(0.006, 0.012, 0.036, x, 0.07, z, k % 2 ? C.white : 0x2a2a2e); }
-  // sautoir de sable et sa piste d'élan (dans le virage gauche), tapis du saut en hauteur et sa barre (virage droit)
-  p.box(0.06, 0.006, 0.34, -0.86, 0.026, cz + 0.05, modern ? 0xc85a44 : 0xb88a6a); p.box(0.1, 0.01, 0.16, -0.86, 0.026, cz - 0.2, 0xe8d8a8);
-  p.box(0.16, 0.05, 0.1, 0.86, 0.026, cz, 0x3a6ab8); for (const s of [-1, 1]) p.box(0.008, 0.11, 0.008, 0.86 + s * 0.09, 0.026, cz + 0.06, C.white); p.box(0.18, 0.006, 0.006, 0.86, 0.13, cz + 0.06, 0xf2c23a);
-  figure(p, 0.86, cz + 0.2, 0xd84a3e, Math.PI); figure(p, -0.86, cz + 0.22, 0x3a6ab8, Math.PI);
-  // la tribune d'honneur, pleine, et son toit
-  const sx0 = -1.05, sx1 = 1.05, sz = -1.0, rows = 6;
-  for (let r = 0; r < rows; r++) {
-    p.box(sx1 - sx0, 0.05 * (r + 1), 0.08, 0, y0, sz - r * 0.08, modern ? 0xd8d6d0 : 0x9a7452);
-    p.box(sx1 - sx0 - 0.02, 0.012, 0.05, 0, y0 + 0.05 * (r + 1), sz - r * 0.08 + 0.01, modern ? (r % 2 ? 0x3a6ab8 : 0xf2c23a) : (r % 2 ? C.wood : C.darkwood));
-    crowd(p, sx0 + 0.05, sx1 - 0.05, y0 + 0.05 * (r + 1) + 0.012, sz - r * 0.08 + 0.01, 300 + r);
-  }
-  p.box(sx1 - sx0 + 0.04, 0.42, 0.04, 0, y0, sz - rows * 0.08 - 0.01, modern ? 0xd8d6d0 : 0x8a6448);
-  for (const s of [-1, 1]) p.box(0.04, 0.42, rows * 0.08 + 0.06, s * (sx1 + 0.02), y0, sz - (rows - 1) * 0.04, modern ? 0xd8d6d0 : 0x8a6448);
-  if (modern) {
-    // auvent d'acier en porte-à-faux, sa ferme triangulée, ses projecteurs
-    p.add(new THREE.BoxGeometry(2.2, 0.025, 0.66), 0, 0.5, sz - 0.2, C.white, 0, false, 0, 0.12);
-    for (let i = 0; i <= 6; i++) p.add(new THREE.BoxGeometry(0.014, 0.014, 0.66), -1.05 + i * 0.35, 0.53, sz - 0.2, 0x9aa3ad, 0, false, 0, 0.12);
-    for (let i = 0; i < 8; i++) p.box(0.06, 0.02, 0.02, -0.9 + i * 0.26, 0.47, sz + 0.08, 0xfff4d8, 0, true);
-  } else {
-    // charpente de bois sur poteaux, toit à un pan, lambrequin peint
-    for (let i = 0; i <= 6; i++) p.box(0.022, 0.5, 0.022, -1.02 + i * 0.34, y0, sz + 0.04, C.darkwood);
-    p.add(new THREE.BoxGeometry(2.16, 0.025, 0.66), 0, 0.53, sz - 0.22, 0x8a5a44, 0, false, 0, -0.1);
-    for (let i = 0; i < 27; i++) p.box(0.06, 0.04, 0.008, -1.04 + i * 0.08, 0.48, sz + 0.11, i % 2 ? TEAM_B : TEAM_A);
-    for (const s of [-1, 0, 1]) { p.cyl(0.005, 0.005, 0.3, 4, s * 0.7, 0.55, sz - 0.2, C.metal); sway([s * 0.7, 0.55, sz - 0.2], [0, 1, 0], 0.4, 1.1).box(0.12, 0.07, 0.004, 0.06, 0.24, 0, TEAM_FLAG); }
-  }
-  // gradins de virage, en face, plus bas
-  for (let r = 0; r < 3; r++) {
-    p.box(1.4, 0.04 * (r + 1), 0.07, 0, y0, 0.86 + r * 0.07, modern ? 0xd8d6d0 : 0x9a7452);
-    crowd(p, -0.62, 0.62, y0 + 0.04 * (r + 1), 0.86 + r * 0.07, 330 + r, true, 0.08);
-  }
-  // tableau d'affichage, au bout du virage gauche
-  for (const dz of [-0.2, 0.2]) p.box(0.03, 0.42, 0.03, -1.36, y0, cz + dz, modern ? 0x9aa3ad : C.darkwood);
-  p.box(0.04, 0.22, 0.5, -1.36, 0.32, cz, modern ? 0x2a2a2e : 0x2c3a30);
-  if (modern) p.box(0.006, 0.18, 0.44, -1.338, 0.34, cz, 0xffd27a, 0, true);
-  else for (let k = 0; k < 4; k++) p.box(0.006, 0.06, 0.06, -1.338, 0.4, cz - 0.15 + k * 0.1, C.white);
-  // l'entrée : porte et son fronton, guichets, réverbères ou pylônes
-  for (const s of [-1, 1]) { p.box(0.1, 0.36, 0.1, s * 0.32, y0, 1.32, modern ? 0xd8d6d0 : 0xa85e50); p.box(0.3, 0.16, 0.14, s * 0.62, y0, 1.3, modern ? 0xe8eaee : 0xd8c8a8); p.box(0.1, 0.06, 0.01, s * 0.62, 0.08, 1.371, C.glass, 0, true); p.box(0.32, 0.02, 0.16, s * 0.62, 0.17, 1.3, modern ? 0x3a6ab8 : 0x8a5a44); }
-  p.box(0.74, 0.08, 0.12, 0, 0.37, 1.32, modern ? 0x3a6ab8 : 0xe8dcc4);
-  for (let k = 0; k < 6; k++) p.box(0.05, 0.035, 0.006, -0.15 + k * 0.06, 0.39, 1.382, modern ? 0xffe8b0 : C.gold, 0, modern);
-  for (const [x, z, c, r] of [[-0.12, 1.18, 0xd84a3e, 0], [0.1, 1.12, 0x3a6ab8, 3], [0.5, 1.15, 0x4fa860, 2], [-0.6, 1.12, 0xf2c23a, 0.4]] as number[][]) figure(p, x, z, c, r);
-  if (modern) for (const [x, z] of [[-1.38, -1.38], [1.38, -1.38], [-1.38, 1.05], [1.38, 1.05]]) floodlight(p, x, z, 1.1);
-  else for (const s of [-1, 1]) lampPost(p, s * 1.1, 1.3, 0.32);
-}
 
 /** Voie des montagnes russes de la grande fête foraine (repère du bâtiment) : une boucle de collines, plus hautes à l'époque moderne ; le train la parcourt (`Fairground`) */
 export function coasterPath(modern: boolean): THREE.Vector3[] {
@@ -6381,11 +6297,11 @@ function holoBoard(p: Parts, x: number, y: number, z: number, w: number, h: numb
   for (let k = 0; k < 3; k++) { const g = hash2(k, seed, 985); p.box((w - 0.06) * (0.4 + g * 0.5), 0.012, 0.024, x - c * (w * 0.1) * (g - 0.5), y + 0.09 + k * (h - 0.06) / 3, z + s * (w * 0.1) * (g - 0.5), 0xffffff, ry, 'neon'); }
 }
 
-/**
 /** Le stade de football ; les vieux stades de 2 × 2 le reçoivent en plan réduit (l'échelle de `showScale`), sans version de loin */
 function soccer(p: Parts, age: number, size: number, v: number) {
   if (size >= 3) footballModel(p, age, MAQUETTE_KIT, v); else placed(p, 0, 0, 0, 0.64, () => footballModel(p, age, { ...MAQUETTE_KIT, far: undefined }, v));
 }
+/**
 /** Les bâtiments qui ont, à l'âge futuriste, un modèle à eux (les autres prennent celui de l'époque moderne, rehaussé) ; vrai s'il est dessiné */
 function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolean {
   switch (kind) {
@@ -6444,6 +6360,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'carworks': skyCarworks(p); return true;
     // façon maquette, lot 14g : le sport
     case 'football': soccer(p, 5, size, o.v); return true;
+    case 'stadium': if (size < 3) return false; athleticsModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'racetrack': sink(0.012); racetrack(p, 5, ARENA_KIT); return true;
     case 'arena': arena(p, 5, MAQUETTE_KIT, !!o.bare, o.v); return true;
     // façon maquette, lot 14h : les fêtes
@@ -7437,7 +7354,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'carworks': carworksModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 14g : le sport
     case 'football': soccer(p, age, size, o.v); break;
-    case 'stadium': if (size === 3) stadiumBig(p, Math.max(3, age)); else stadium(p, Math.max(3, age)); break;
+    case 'stadium': if (size >= 3) athleticsModel(p, age, MAQUETTE_KIT, o.v); else stadium(p, Math.max(3, age)); break;
     case 'racetrack': sink(0.012); racetrack(p, Math.max(4, age), ARENA_KIT, !!o.bare); break;
     case 'arena': if (age >= 2) arena(p, age, MAQUETTE_KIT, !!o.bare, o.v); else { sink(0.012); arena(p, 1, ARENA_KIT, !!o.bare); } break;
     // façon maquette, lot 14h : les fêtes

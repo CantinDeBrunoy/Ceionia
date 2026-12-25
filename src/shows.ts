@@ -174,7 +174,7 @@ export class ShowDirector {
     if (d.id === 'race') {
       const big = sizeOf(b) >= 3;
       // (le plan réduit d'un ancien stade a sa propre piste : pas d'échelle)
-      kit.spots = trackSpots(big);
+      kit.spots = trackSpots(big, b.age);
       kit.scale = 1;
       const times = planRace(rng(kit.seed));
       const view = new RaceView(times, big, kit, { gun: () => a.sfxClash('shot'), roar: (k) => a.sfxCrowd(k), whistle: () => a.sfxWhistle(false) });
