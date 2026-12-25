@@ -2502,40 +2502,6 @@ function health(p: Parts) {
   for (const y of [0.28, 0.36, 0.43]) p.add(new THREE.TorusGeometry(0.022, 0.006, 4, 8).rotateX(Math.PI / 2), -0.38, y, 0.0, 0x6fa35a);
 }
 
-/** Le poste des vigiles de l'Antiquité (2 × 2) ; les autres âges des pompiers sont dans `fire.ts` */
-function firehouse(p: Parts) {
-  // poste des vigiles : tour de guet de pierre au toit de tuiles, caserne tuilée, grande citerne, amphores d'eau,
-  // râtelier de seaux, échelle, tonneaux
-  sink(0.025);
-  for (let i = 0; i < 9; i++) p.box(0.2, 0.004, 0.2, -0.7 + (i % 3) * 0.24, 0.025, 0.1 + Math.floor(i / 3) * 0.24, (i % 2) ? 0xd0c2a6 : 0xcabd9f);
-  if (!attach(['a_tower'], 0, 0.66, -0.5, -0.46, Math.PI)) {
-    p.cyl(0.24, 0.27, 0.92, 9, -0.5, 0.025, -0.46, C.stone);
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; p.box(0.08, 0.08, 0.06, -0.5 + Math.cos(a) * 0.24, 0.94, -0.46 + Math.sin(a) * 0.24, C.stone, -a); }
-    p.cone(0.3, 0.26, 9, -0.5, 1.0, -0.46, C.terracotta);
-  }
-  // échelle appuyée à la tour
-  for (const x of [-0.07, 0.07]) p.box(0.016, 0.62, 0.016, -0.18 + x, 0.025, -0.2, C.wood, 0, false, 0);
-  for (let k = 0; k < 7; k++) p.box(0.15, 0.012, 0.012, -0.18, 0.08 + k * 0.08, -0.2, C.wood);
-  // caserne
-  p.box(0.74, 0.32, 0.4, 0.42, 0.025, -0.58, C.cream);
-  p.box(0.76, 0.04, 0.42, 0.42, 0.025, -0.58, 0xd9cdb8);
-  roof(p, 0.42, 0.345, -0.58, { w: 0.74, d: 0.4, h: 0.2, color: C.terracotta, wall: C.cream, tiles: true });
-  p.box(0.1, 0.17, 0.02, 0.42, 0.025, -0.375, C.door); windows(p, [0.2, 0.64], 0.15, -0.375, 0.07, 0.08);
-  dressBack(p, 1, 0.42, -0.58, 0.74, 0.4, 0.025, 0.345, 57, 1, 1);
-  // citerne : margelle épaisse, eau, bec de bronze
-  p.cyl(0.3, 0.32, 0.16, 14, 0.4, 0.025, 0.32, C.stone);
-  p.add(new THREE.TorusGeometry(0.29, 0.03, 4, 18).rotateX(Math.PI / 2), 0.4, 0.19, 0.32, 0xe6dccb);
-  waterPool(p, 0.4, 0.184 + 0.012, 0.32, 0.27, 14);
-  p.box(0.04, 0.04, 0.12, 0.4, 0.14, 0.66, 0xb08a4a);
-  // amphores d'eau
-  for (const [x, z, r] of [[-0.72, 0.22, 0], [-0.6, 0.34, 1], [-0.76, 0.44, 2], [-0.62, 0.56, 3]] as number[][])
-    if (!attach(['a_amphora'], 0, 0.08, x, z, r)) { p.cyl(0.055, 0.035, 0.16, 8, x, 0.025, z, C.terracotta); waterPool(p, x, 0.185 + 0.005, z, 0.03, 8, false); }
-  // râtelier de seaux
-  p.box(0.42, 0.02, 0.03, -0.12, 0.28, 0.7, C.wood); for (const x of [-0.32, 0.08]) p.box(0.02, 0.28, 0.02, x, 0.025, 0.7, C.wood);
-  for (let i = 0; i < 4; i++) if (!attach(['p_bucket'], 0, 0.07, -0.26 + i * 0.09, 0.71)) p.cyl(0.028, 0.022, 0.06, 6, -0.26 + i * 0.09, 0.2, 0.72, 0x9a6a44);
-  for (const [x, z] of [[0.86, -0.2], [0.78, -0.12]]) attach(['f_barrel'], 0, 0.1, x, z);
-}
-
 /** Pièce qui tourne du modèle en cours (roues d'un chevalement, coupole, abeilles) : ses pièces, posées autour de son moyeu */
 interface Spin { p: Parts; pivot: [number, number, number]; axis: [number, number, number]; speed: number }
 /** Faisceau du phare en cours (voir `Model.beam`) */
@@ -7104,7 +7070,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     // façon maquette, lot 14c : l’Antiquité, la forge et l’école
     case 'workshop': if (age >= 4) officeModel(p, 4, MAQUETTE_KIT, o.v); else if (age === 0) toolmakerModel(p, MAQUETTE_KIT, o.v); else workshopModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'school': onParcel(p, size, (K) => (age === 0 || age === 3 ? schoolModel : academyModel)(p, age, K, o.v)); break;
-    case 'fire': onParcel(p, size, (K) => (age === 1 ? firehouse(p) : fireModel(p, age, K, o.v))); break;
+    case 'fire': onParcel(p, size, (K) => (fireModel(p, age, K, o.v))); break;
     case 'health': onParcel(p, size, (K) => (age === 1 ? health(p) : healthModel(p, age, K, o.v))); break;
     case 'temple': if (age >= 2) onParcel(p, size, (K) => templeModel(p, age, K, o.v)); else temple(p, Math.max(1, age)); break;
     case 'theater': if (age >= 2) playhouseModel(p, age, MAQUETTE_KIT, o.v); else theater(p); break;
