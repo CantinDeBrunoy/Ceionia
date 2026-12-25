@@ -127,6 +127,7 @@ import { heave, hutFar, hutPorch, hutScene, tipiDoor } from './hut';
 import { mirror } from './housekit';
 // façon maquette, lot 14a : l’acropole et le forum
 // façon maquette, lot 14b : le pouvoir et les monuments
+import { castleModel } from './castle';
 // façon maquette, lot 14c : l’Antiquité, la forge et l’école
 // façon maquette, lot 14d : le cimetière et les explorateurs
 // façon maquette, lot 14e : la mer
@@ -660,101 +661,6 @@ function tiledShed(p: Parts, x: number, y: number, z: number, w: number, d: numb
 /** Rondin couché le long de x */
 function log(p: Parts, len: number, r: number, x: number, y: number, z: number, ry = 0, color = C.wood) {
   p.add(new THREE.CylinderGeometry(r, r, len, 6).rotateZ(Math.PI / 2), x, y + r, z, color, ry);
-}
-
-/**
- * Château fort (deux cases) : courtines crénelées et leur chemin de ronde, quatre tours rondes à mâchicoulis et toits en
- * poivrière et leurs bannières, châtelet d'entrée à deux tourelles, herse et pont-levis, donjon carré à meurtrières flanqué
- * d'une échauguette ; dans la cour, le puits, une charrette, des bottes de paille
- */
-function castle(p: Parts) {
-  const st = 0xc8c0b0, dk = 0xa89e8c, roofC = 0x5d6a80, banner = TEAM_A;
-  p.cyl(0.9, 0.96, 0.06, 4, 0, 0, 0, 0x8fb87e, false, Math.PI / 4);
-  const merlons = (x0: number, z0: number, x1: number, z1: number, y: number) => {
-    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.floor(len / 0.1)), ry = Math.atan2(x1 - x0, z1 - z0);
-    for (let k = 0; k <= n; k += 2) { const t = k / n; p.add(slab(0.05, 0.05, 0.05, F_PZ | F_NZ | F_PX | F_NX | F_PY), x0 + (x1 - x0) * t, y + 0.025, z0 + (z1 - z0) * t, st, ry); }
-  };
-  // les courtines, crénelées, et leur chemin de ronde
-  for (const [x, z, w, d] of [[0, -0.78, 1.4, 0.16], [-0.78, 0, 0.16, 1.4], [0.78, 0, 0.16, 1.4]] as number[][]) {
-    p.box(w, 0.42, d, x, 0.06, z, st);
-    p.box(w, 0.012, d, x, 0.48, z, dk);
-    if (w > d) { stones(p, x, z - d / 2, w, 0.06, 0.48, Math.PI, dk, 0.2, 600); merlons(x - w / 2, z + d / 2 - 0.02, x + w / 2, z + d / 2 - 0.02, 0.48); merlons(x - w / 2, z - d / 2 + 0.02, x + w / 2, z - d / 2 + 0.02, 0.48); }
-    else { const sx = Math.sign(x); stones(p, x + sx * w / 2, z, d, 0.06, 0.48, sx * Math.PI / 2, dk, 0.2, 610 + sx); merlons(x + w / 2 - 0.02, z - d / 2, x + w / 2 - 0.02, z + d / 2, 0.48); merlons(x - w / 2 + 0.02, z - d / 2, x - w / 2 + 0.02, z + d / 2, 0.48); }
-  }
-  // la façade avant, de part et d'autre du châtelet
-  for (const s of [-1, 1]) {
-    const x = s * 0.48;
-    p.box(0.44, 0.42, 0.16, x, 0.06, 0.78, st);
-    stones(p, x, 0.86, 0.44, 0.06, 0.48, 0, dk, 0.2, 620 + s);
-    merlons(x - 0.22, 0.84, x + 0.22, 0.84, 0.48); merlons(x - 0.22, 0.72, x + 0.22, 0.72, 0.48);
-    for (const z of [0.86]) p.box(0.012, 0.06, 0.004, x, 0.26, z + 0.001, 0x2a2622);
-  }
-  // les tours rondes, leurs mâchicoulis, leurs toits en poivrière, leurs bannières
-  for (const [x, z] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) {
-    p.cyl(0.19, 0.21, 0.66, 12, x, 0.06, z, st);
-    for (let k = 0; k < 3; k++) p.box(0.012, 0.07, 0.004, x + Math.sin(k * 2.1) * 0.195, 0.28 + k * 0.1, z + Math.cos(k * 2.1) * 0.195, 0x2a2622, k * 2.1);
-    p.cyl(0.235, 0.2, 0.06, 12, x, 0.66, z, dk);
-    for (let k = 0; k < 12; k += 2) p.box(0.05, 0.05, 0.05, x + Math.sin(k * 0.5236) * 0.215, 0.72, z + Math.cos(k * 0.5236) * 0.215, st, k * 0.5236);
-    p.cone(0.25, 0.42, 12, x, 0.74, z, roofC);
-    p.cyl(0.005, 0.005, 0.16, 4, x, 1.14, z, C.darkwood); p.box(0.004, 0.06, 0.1, x, 1.24, z + 0.05, TEAM_FLAG);
-  }
-  // le châtelet d'entrée : deux tourelles, la herse, le pont-levis, les blasons
-  for (const s of [-1, 1]) {
-    p.cyl(0.1, 0.11, 0.62, 10, s * 0.16, 0.06, 0.82, st);
-    p.cyl(0.125, 0.1, 0.05, 10, s * 0.16, 0.62, 0.82, dk);
-    p.cone(0.14, 0.28, 10, s * 0.16, 0.67, 0.82, roofC);
-    p.box(0.05, 0.06, 0.006, s * 0.16, 0.34, 0.925, TEAM_EMBLEM);
-  }
-  p.box(0.22, 0.48, 0.18, 0, 0.06, 0.8, st);
-  merlons(-0.11, 0.88, 0.11, 0.88, 0.54);
-  p.box(0.12, 0.2, 0.012, 0, 0.06, 0.891, 0x2a2622);
-  for (let k = 0; k < 4; k++) p.box(0.006, 0.18, 0.006, -0.045 + k * 0.03, 0.12, 0.897, 0x4a4a4e);
-  for (let k = 0; k < 4; k++) p.box(0.12, 0.006, 0.006, 0, 0.14 + k * 0.035, 0.897, 0x4a4a4e);
-  p.box(0.14, 0.014, 0.24, 0, 0.06, 1.0, C.wood); for (let k = 0; k < 5; k++) p.box(0.14, 0.004, 0.006, 0, 0.074, 0.9 + k * 0.05, C.darkwood);
-  for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.004, 0.004, 0.3), s * 0.06, 0.2, 0.96, 0x3c3c40, 0, false, 0, -0.55);
-  // le donjon carré, ses meurtrières, ses créneaux, son échauguette, sa bannière
-  p.box(0.5, 0.88, 0.5, 0, 0.06, -0.18, st);
-  for (const s of [-1, 1]) stones(p, s * 0.25, -0.18, 0.5, 0.06, 0.94, s * Math.PI / 2, dk, 0.2, 640 + s);
-  stones(p, 0, 0.07, 0.5, 0.06, 0.94, 0, dk, 0.2, 643);
-  for (const y of [0.3, 0.55, 0.78]) for (const x of [-0.12, 0.12]) p.box(0.016, 0.07, 0.004, x, y, 0.071, 0x2a2622);
-  p.box(0.54, 0.03, 0.54, 0, 0.94, -0.18, dk);
-  merlons(-0.25, 0.06, 0.25, 0.06, 0.97); merlons(-0.25, -0.42, 0.25, -0.42, 0.97); merlons(-0.25, -0.42, -0.25, 0.06, 0.97); merlons(0.25, -0.42, 0.25, 0.06, 0.97);
-  p.cyl(0.07, 0.04, 0.2, 8, 0.25, 0.82, 0.06, st); p.cone(0.09, 0.2, 8, 0.25, 1.02, 0.06, roofC);
-  p.cyl(0.006, 0.006, 0.3, 4, -0.1, 0.97, -0.3, C.darkwood); p.box(0.005, 0.1, 0.16, -0.1, 1.15, -0.22, TEAM_FLAG);
-  // la cour : le puits, une charrette, des bottes de paille
-  p.cyl(0.07, 0.07, 0.07, 10, -0.45, 0.06, 0.35, C.stone); waterPool(p, -0.45, 0.13 + 0.005, 0.35, 0.055, 10, false);
-  for (const s of [-1, 1]) p.box(0.012, 0.14, 0.012, -0.45 + s * 0.06, 0.13, 0.35, C.darkwood); p.box(0.14, 0.012, 0.012, -0.45, 0.27, 0.35, C.darkwood);
-  p.box(0.16, 0.05, 0.1, 0.45, 0.1, 0.35, C.wood); for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.04, 0.04, 0.012, 8).rotateZ(Math.PI / 2), 0.45 + s * 0.085, 0.1, 0.35, C.darkwood);
-  for (const [x, z] of [[0.5, 0.15], [0.42, 0.12]]) p.cyl(0.04, 0.04, 0.06, 8, x, 0.06, z, 0xd8c06a);
-  // le chemin de terre battue de la porte au donjon, l'escalier de bois qui monte à sa porte haute
-  p.box(0.14, 0.004, 0.62, 0, 0.06, 0.4, 0xa8906a);
-  p.box(0.08, 0.14, 0.012, 0, 0.36, 0.072, 0x5a4030);
-  for (let k = 0; k < 5; k++) p.box(0.1, 0.012, 0.05, 0, 0.06 + k * 0.06, 0.32 - k * 0.05, C.wood);
-  for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.01, 0.01, 0.4), s * 0.05, 0.25, 0.22, C.darkwood, 0, false, 0, 0.83);
-  // la forge sous son appentis contre la courtine : foyer qui rougeoie, enclume, le forgeron
-  const fx = -0.6, fz = -0.3;
-  for (const z of [fz - 0.14, fz + 0.14]) p.box(0.02, 0.22, 0.02, fx + 0.1, 0.06, z, C.darkwood);
-  p.add(new THREE.BoxGeometry(0.26, 0.014, 0.34), fx, 0.3, fz, 0x8a5a44, 0, false, -0.35);
-  p.box(0.12, 0.08, 0.12, fx - 0.04, 0.06, fz - 0.06, C.darkstone); p.box(0.07, 0.015, 0.07, fx - 0.04, 0.14, fz - 0.06, 0xff7a2a, 0, true); smoke(fx - 0.04, 0.4, fz - 0.06, 1);
-  p.cyl(0.025, 0.03, 0.05, 7, fx + 0.04, 0.06, fz + 0.06, C.wood); p.box(0.05, 0.025, 0.02, fx + 0.04, 0.11, fz + 0.06, 0x3c3c40);
-  figure(p, fx + 0.12, fz + 0.08, 0x5a4a3a, -Math.PI / 2, false, 0x2a1e18, 'idle', 0.048);
-  // l'écurie du seigneur contre l'autre courtine, le destrier caparaçonné aux couleurs du château, son écuyer
-  const sx = 0.6, sz = -0.3;
-  for (const z of [sz - 0.16, sz + 0.16]) p.box(0.02, 0.22, 0.02, sx - 0.1, 0.06, z, C.darkwood);
-  p.add(new THREE.BoxGeometry(0.26, 0.014, 0.38), sx, 0.3, sz, 0x8a5a44, 0, false, 0.35);
-  for (const [x, z] of [[sx + 0.05, sz - 0.1], [sx + 0.07, sz + 0.02]]) p.cyl(0.035, 0.035, 0.05, 7, x, 0.06, z, 0xd8c06a);
-  horse(p, sx - 0.16, sz + 0.24, Math.PI, 0xe8e0d0, 0.06);
-  p.box(0.11, 0.05, 0.062, sx - 0.16, 0.13, sz + 0.24, banner); p.box(0.112, 0.012, 0.064, sx - 0.16, 0.13, sz + 0.24, TEAM_B);
-  figure(p, sx - 0.3, sz + 0.3, 0x8a6a4a, 0.4, false, 0xc8a070, 'idle', 0.048);
-  // la quintaine où s'exercent les cavaliers : poteau, bras tournant, écu et sac de sable
-  p.box(0.025, 0.24, 0.025, 0.22, 0.06, 0.52, C.darkwood);
-  { const q = spinner([0.22, 0.29, 0.52], [0, 1, 0], 0.4); q.box(0.24, 0.016, 0.016, 0.0, 0, 0, C.wood); q.box(0.06, 0.07, 0.01, -0.12, -0.04, 0, TEAM_EMBLEM); q.add(new THREE.IcosahedronGeometry(0.025, 0).scale(1, 1.3, 1), 0.12, -0.04, 0, 0xc8b890); }
-  // la garnison : les guetteurs sur le chemin de ronde et leurs piques, les torches de la porte
-  for (const [x, z, r] of [[-0.78, 0.05, Math.PI / 2], [0.78, -0.25, -Math.PI / 2], [0.3, -0.78, Math.PI], [0.5, 0.76, 0]] as number[][]) {
-    figure(p, x, z, 0x6a6a72, r, false, 0x8a8f96, 'idle', 0.49);
-    p.cyl(0.004, 0.004, 0.3, 4, x + Math.cos(r) * 0.04, 0.49, z - Math.sin(r) * 0.04, C.wood);
-  }
-  for (const s of [-1, 1]) { p.box(0.008, 0.06, 0.008, s * 0.09, 0.3, 0.9, C.darkwood); flame(s * 0.09, 0.36, 0.9, 0.5); }
 }
 
 function house(p: Parts, age: number, o: ModelOpts) {
@@ -2130,39 +2036,6 @@ function mill(p: Parts, age: number) {
       for (const [u, w] of [[-0.02, -0.03], [0.02, -0.03], [-0.02, 0.03], [0.02, 0.03]]) p.box(0.008, 0.03, 0.008, x + u * Math.cos(ry) + w * Math.sin(ry), 0, z - u * Math.sin(ry) + w * Math.cos(ry), 0x3c3530);
     });
   }
-}
-
-/**
- * Le château, gardé à travers les âges : le château médiéval, restauré à l'âge industriel (bannières, jardin à la française,
- * allée de gravier, réverbères), château-musée à l'époque moderne (guichet, panneau d'information, projecteurs qui
- * l'illuminent la nuit, car de touristes, bancs)
- */
-function landmark(p: Parts, age: number, v = 0) {
-  if (age >= 3) {
-    sink(0.012);
-    landmark(p, 2);
-    // allée de gravier jusqu'à la porte, parterres bordés de buis, bannières aux couleurs du village
-    p.box(0.34, 0.014, 0.46, 0, 0.012, 0.72, 0xe2d6bc);
-    for (const sx of [-1, 1]) {
-      p.box(0.5, 0.014, 0.34, sx * 0.5, 0.012, 0.74, 0x8fcf7e);
-      hedge(p, sx * 0.5, 0.58, 0.5, 0.04, 0.05, 0.026); hedge(p, sx * 0.5, 0.9, 0.5, 0.04, 0.05, 0.026);
-      for (let k = 0; k < 4; k++) p.sphere(0.02, sx * (0.32 + k * 0.12), 0.04, 0.74, [C.pink, 0xd84a3e, C.butter, C.lav][k], 0, 0.8);
-      p.cyl(0.007, 0.009, 0.7, 5, sx * 0.24, 0.012, 0.5, C.metal);
-      p.box(0.005, 0.16, 0.1, sx * 0.24, 0.5, 0.55, TEAM_BANNER); p.box(0.006, 0.012, 0.1, sx * 0.24, 0.648, 0.55, TEAM_B);
-    }
-    if (age === 3) for (const sx of [-1, 1]) { p.cyl(0.012, 0.012, 0.38, 5, sx * 0.2, 0.012, 0.92, 0x3c4a44); p.box(0.04, 0.05, 0.04, sx * 0.2, 0.39, 0.92, 0xffe2a0, 0, true); p.box(0.05, 0.014, 0.05, sx * 0.2, 0.44, 0.92, 0x3c4a44); }
-    else {
-      // guichet, panneau d'information, projecteurs au pied des murs, car de touristes, bancs
-      p.box(0.2, 0.16, 0.14, 0.62, 0.012, 0.5, 0xe8e4dc); p.box(0.22, 0.02, 0.16, 0.62, 0.17, 0.5, 0x3a6ab8); p.box(0.12, 0.06, 0.012, 0.62, 0.08, 0.572, C.glass, 0, true);
-      p.box(0.1, 0.12, 0.012, -0.3, 0.06, 0.9, 0x3a5a4a); p.box(0.012, 0.06, 0.012, -0.3, 0.012, 0.9, 0x3c3c40);
-      for (const [x, z] of [[-0.6, 0.34], [0.6, 0.3], [-0.2, 0.36], [0.2, 0.36]]) { p.box(0.04, 0.03, 0.04, x, 0.012, z, 0x3c3c40); p.box(0.03, 0.02, 0.012, x, 0.04, z - 0.02, 0xfff1c9, 0, true); }
-      p.box(0.18, 0.13, 0.46, -0.72, 0.03, 0.5, 0xf2c23a); p.box(0.182, 0.05, 0.4, -0.72, 0.1, 0.5, 0xcfe2f0); p.box(0.184, 0.02, 0.46, -0.72, 0.06, 0.5, 0x3a6ab8);
-      for (const z of [0.36, 0.64]) for (const s2 of [-1, 1]) p.add(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 8).rotateZ(Math.PI / 2), -0.72 + s2 * 0.09, 0.03, z, 0x2e2a2c);
-      for (const x of [0.3, 0.8]) { p.box(0.16, 0.02, 0.05, x, 0.06, 0.86, C.wood); for (const d2 of [-0.06, 0.06]) p.box(0.014, 0.04, 0.04, x + d2, 0.02, 0.86, C.metal); }
-    }
-    return;
-  }
-  if (age === 2) castle(p);
 }
 
 /** Gare centrale (2 × 2) : la grande gare de brique de l'âge industriel, la gare centrale à verrière de l'époque moderne */
@@ -6324,6 +6197,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     // façon maquette, lot 14b : le pouvoir et les monuments
     case 'senate': senateModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'triumph': triumphModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'landmark': castleModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // façon maquette, lot 14c : l’Antiquité, la forge et l’école
     case 'workshop': officeModel(p, 5, MAQUETTE_KIT, o.v, o.tier ?? 1); return true;
     case 'school': if (size < 2) return false; campusModel(p, MAQUETTE_KIT, o.v); return true;
@@ -7313,7 +7187,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     // façon maquette, lot 14b : le pouvoir et les monuments
     case 'senate': senateModel(p, Math.max(1, age), MAQUETTE_KIT, o.v); break;
     case 'triumph': triumphModel(p, age, MAQUETTE_KIT, o.v); break;
-    case 'landmark': landmark(p, Math.max(2, age), o.v); break;
+    case 'landmark': castleModel(p, Math.max(2, age), MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 14c : l’Antiquité, la forge et l’école
     case 'workshop': if (age >= 4) officeModel(p, 4, MAQUETTE_KIT, o.v); else if (age === 0) toolmakerModel(p, MAQUETTE_KIT, o.v); else workshop(p, age, o); break;
     case 'school': onParcel(p, size, (K) => (age === 0 || age === 3 ? schoolModel(p, age, K, o.v) : school(p, age))); break;
