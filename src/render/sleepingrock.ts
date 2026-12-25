@@ -18,24 +18,24 @@ const BONE = 0xf0e4c4, WOOD = 0x8a6444, INK = 0x1c1612, SK = [0xc89870, 0xd8a882
 /** Le rhinocéros couché, du derrière au museau : (où, demi-largeur, hauteur) */
 const HULL: [number, number, number][] = [[-0.36, 0.03, 0.05], [-0.33, 0.12, 0.15], [-0.22, 0.19, 0.225], [-0.08, 0.205, 0.235], [0.05, 0.19, 0.285], [0.14, 0.145, 0.24], [0.2, 0.1, 0.17], [0.27, 0.1, 0.17], [0.34, 0.08, 0.13], [0.42, 0.07, 0.105], [0.462, 0.05, 0.07], [0.476, 0.042, 0.002]];
 /** Point du dos : la tranche `i`, le tour `t` de 0 (le sol à gauche) à 1 (le sol à droite) */
-const skin = (i: number, t: number, n: number, k = 1): V3 => { const [z, w, h] = HULL[i], e = Math.round(t * n), j = e > 0 && e < n ? 0.95 + H(i * 11 + e, 301) * 0.1 : 1; return [-Math.cos(t * PI) * w * j * k, Math.sin(t * PI) ** 0.72 * h * j * k, z]; };
+export const skin = (i: number, t: number, n: number, k = 1): V3 => { const [z, w, h] = HULL[i], e = Math.round(t * n), j = e > 0 && e < n ? 0.95 + H(i * 11 + e, 301) * 0.1 : 1; return [-Math.cos(t * PI) * w * j * k, Math.sin(t * PI) ** 0.72 * h * j * k, z]; };
 /** Sa peau de pierre : des pans gris, la mousse sur le dessus */
-function hide(g: Lean, rock: number, moss: number, n: number) {
+export function hide(g: Lean, rock: number, moss: number, n: number) {
   for (let i = 0; i + 1 < HULL.length; i++) for (let k = 0; k < n; k++) {
     const u = (k + 0.5) / n, top = u > 0.34 && u < 0.66 && i < 6 && H(k + i * 9, 302) < 0.78, c = top ? dk(moss, 0.86 + H(k + i * 7, 303) * 0.26) : dk(rock, 0.84 + H(k + i * 7, 304) * 0.26);
     quad(g.p, g.w(...skin(i + 1, k / n, n)), g.w(...skin(i + 1, (k + 1) / n, n)), g.w(...skin(i, (k + 1) / n, n)), g.w(...skin(i, k / n, n)), c);
   }
 }
 /** Les deux cornes, celle de devant la plus grande */
-function horns(g: Lean, seg = 6) {
+export function horns(g: Lean, seg = 6) {
   for (const [a, b, r, s, c] of [[[0, 0.075, 0.415], [0, 0.17, 0.47], 0.036, 0.027, 0xc8b088], [[0, 0.17, 0.47], [0, 0.255, 0.482], 0.027, 0.015, BONE], [[0, 0.255, 0.482], [0, 0.32, 0.465], 0.015, 0.002, 0xfcf4e0], [[0, 0.11, 0.335], [0, 0.185, 0.355], 0.024, 0.003, BONE]] as [V3, V3, number, number, number][]) limb(g, a, b, r, s, c, seg);
 }
 /** Fleur des champs sur sa tige */
-function flower(f: Lean, x: number, y: number, z: number, h: number, c: number) { f.wall(0.002, 0.003, h, 3, x, y, z, 0x5e8f3e); f.add(new THREE.CylinderGeometry(0.013, 0.007, 0.008, 5), x, y + h + 0.003, z, c); f.ball(0.005, x, y + h + 0.009, z, 0xf8d848); }
+export function flower(f: Lean, x: number, y: number, z: number, h: number, c: number) { f.wall(0.002, 0.003, h, 3, x, y, z, 0x5e8f3e); f.add(new THREE.CylinderGeometry(0.013, 0.007, 0.008, 5), x, y + h + 0.003, z, c); f.ball(0.005, x, y + h + 0.009, z, 0xf8d848); }
 /** Pic en bois de cerf : le manche, la pointe, l'andouiller ; `a` le bas du manche, `b` le haut */
 function antler(h: Lean, a: V3, b: V3, n: V3) { limb(h, a, b, 0.005, 0.0065, WOOD, 4); const q = (s: number, y: number): V3 => [b[0] + n[0] * s, b[1] + n[1] * s + y, b[2] + n[2] * s]; limb(h, b, q(0.06, 0.004), 0.0085, 0.0015, BONE, 4); limb(h, b, q(-0.03, 0.014), 0.0075, 0.003, BONE, 4); limb(h, q(0.015, 0), q(0.028, 0.03), 0.0045, 0.0015, BONE, 3); }
 /** Le petit : un caillou, une corne, quatre pattes en l'air */
-function calf(g: Lean, rock: number, moss: number) {
+export function calf(g: Lean, rock: number, moss: number) {
   g.ball(0.04, 0, 0, 0, rock, false, 0.9, 0.85, 1.25); g.ball(0.022, 0, 0.026, -0.012, moss, false, 1.2, 0.7, 1.4); g.ball(0.027, 0, 0.004, 0.054, dk(rock, 1.08), false, 0.9, 0.9, 1.15); g.wall(0.001, 0.0095, 0.032, 5, 0, 0.018, 0.074, BONE);
   for (const s of [-1, 1]) { g.ball(0.0085, s * 0.021, 0.012, 0.064, 0xfff4c8); g.box(0.006, 0.008, 0.007, s * 0.0265, 0.008, 0.067, INK); g.add(new THREE.ConeGeometry(0.008, 0.018, 4), s * 0.018, 0.034, 0.042, dk(rock, 0.8)); for (const z of [-0.026, 0.024]) g.box(0.016, 0.024, 0.016, s * 0.026, -0.05, z, dk(rock, 0.86)); }
 }

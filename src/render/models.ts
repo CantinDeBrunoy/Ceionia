@@ -2840,6 +2840,8 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'spaceport': spaceportModel(p, MAQUETTE_KIT, o.v); return true;
     case 'gather': if (size >= 3) plazaModel(p, 5, MAQUETTE_KIT, o.v); else futureGather(p, o); return true;
     case 'zoo': zooModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    // façon maquette, lot 14j : la carrière du futur
+    case 'quarry': quarryModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // défense
     // façon maquette, lot 8a : tours de garde, caserne
     case 'watchtower': watchtowerModel(p, 5, MAQUETTE_KIT, o.v); return true;
