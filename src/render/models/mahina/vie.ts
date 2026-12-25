@@ -119,14 +119,6 @@ export function kavaBowl(F: Fr, u: number, w: number, people = 3, age = 1) {
   for (let k = 0; k < people; k++) { const a = (k / people) * Math.PI * 2 + 1; F.fig(u + Math.cos(a) * 0.12, w + Math.sin(a) * 0.12, [0xe9dcc0, 0xb0683a, 0x7a3f22, 0x24466e][(k + age) % 4], Math.PI / 2 - a + Math.PI, true); }
 }
 
-/** Râtelier de poissons qui sèchent, les poissons pendus */
-export function fishRack(F: Fr, u: number, w: number, ry = 0) {
-  const G = F.sub(u, 0, w, ry);
-  for (const s of [-1, 1]) G.cyl(0.005, 0.006, 0.12, 4, s * 0.08, 0, 0, P0.postD);
-  G.box(0.17, 0.006, 0.006, 0, 0.115, 0, P0.postD);
-  for (let k = 0; k < 5; k++) G.add(new THREE.ConeGeometry(0.009, 0.04, 4).rotateX(Math.PI), -0.06 + k * 0.03, 0.09, 0, k % 2 ? 0x8a9aa4 : 0x7a8a8a);
-}
-
 /** Citerne de pluie en tôle ondulée sur son socle (Industriel, Moderne) */
 export function waterTank(F: Fr, u: number, w: number, c = 0x4f7a5a, s = 1) {
   F.box(0.1 * s, 0.03 * s, 0.1 * s, u, 0, w, P0.basaltL);

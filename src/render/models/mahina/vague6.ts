@@ -11,11 +11,9 @@ import { bike, breadfruit, clothesLine, dog, gourds as ipu, hen, kavaBowl, kid, 
 /**
  * Vague 6 des Mahina : les loisirs et la vie publique. La place des chants et la maison des danses (théâtre), la conque de
  * spectacle du Moderne, le terrain de lutte et l'arène des champions, les bassins d'eau douce et les bains de source
- * (thermes), la plateforme des chefs (acropole, la même aux deux âges), le marché du rivage, sa halle du pā et les halles de
- * fer (forum), le fare des conteurs (taverne). Le cimetière et le trilithe de la victoire, à la norme de détail, sont dans
- * `maquette/`. Origine au centre du lot, façade vers +z. Le forum est dessiné
- * pour 2 × 2 (le jeu l'agrandit en 3 × 3), le théâtre et les thermes aussi ; l'arène et
- * l'acropole pour 3 × 3, la taverne pour une case. Paires et noms : `src/civ-mahina/vague6.ts`
+ * (thermes), la plateforme des chefs (acropole, la même aux deux âges), le fare des conteurs (taverne). Le marché, le
+ * cimetière et le trilithe de la victoire, à la norme de détail, sont dans `maquette/`. Origine au centre du lot, façade vers
+ * +z. Le théâtre et les thermes sont dessinés pour 2 × 2, l'arène et l'acropole pour 3 × 3, la taverne pour une case. Paires et noms : `src/civ-mahina/vague6.ts`
  */
 
 const POOL = 0x4f8fa8, HOT = 0x7fb0bc, SINTER = 0xeee4d8, SINTER_P = 0xe2c8bc;
@@ -829,44 +827,6 @@ function acropolis(F: Fr, age: number) {
   dog(F, 0.5, 1.36, 2.4, 0x4a3a30, true);
 }
 
-// ---------- Forum ----------
-
-function forum2(F: Fr) {
-  const seed = 7201;
-  sand(F, seed, 7, 0.9);
-  // la halle du marché du pā : une cour close de palissade, sa porte sculptée ; au fond, la longue halle ouverte ; au milieu,
-  // le haut whata où s'entassent les vivres du chef sur six poteaux rouges ; deux greniers sur leur poteau ; des rangs de
-  // nattes chargées, les porteurs, la foule
-  terrace(F, 0, -0.06, 1.86, 1.66, 0.05, seed, false);
-  const T = F.sub(0, 0.05, 0);
-  palisade(T, [[-0.24, 0.76], [-0.9, 0.76], [-0.9, -0.86], [0.9, -0.86], [0.9, 0.76], [0.24, 0.76]], 0.24, 0.17, 4);
-  gate(T, 0, 0.76, 0.4, 0.46);
-  whare(T, 0, -0.62, { wd: 0.4, d: 1.5, h: 0.2, open: true, ry: Math.PI / 2, roof: PA.reedD });
-  for (let k = 0; k < 5; k++) { goodsMat(T, -0.56 + k * 0.28, -0.62, 0, k, seed + k); T.fig(-0.56 + k * 0.28, -0.72, cloth(2, k), 0, true, 'idle', -0.05); }
-  // le whata : plate-forme haute sur six poteaux sculptés rouges, son échelle, les paniers et les poissons secs
-  const wz = -0.06, wh = 0.36;
-  for (const x of [-0.3, 0, 0.3]) for (const s of [-1, 1]) { T.cyl(0.013, 0.015, wh, 5, x, 0, wz + s * 0.14, PA.red); T.cyl(0.018, 0.018, 0.012, 5, x, wh * 0.6, wz + s * 0.14, PA.redD); }
-  T.box(0.72, 0.016, 0.34, 0, wh, wz, P1.carvedD);
-  for (let k = 0; k < 9; k++) T.sphere(0.034, -0.28 + (k % 5) * 0.14, wh + 0.04 + Math.floor(k / 5) * 0.05, wz - 0.06 + (k % 2) * 0.1, k % 3 ? P0.sennit : P1.mat, 0.85);
-  for (let k = 0; k < 5; k++) T.add(new THREE.ConeGeometry(0.01, 0.05, 4).rotateX(Math.PI), -0.24 + k * 0.12, wh - 0.01, wz + 0.17, 0x8a9a9a);
-  T.add(new THREE.BoxGeometry(0.03, wh * 1.2, 0.016).translate(0, wh * 0.6, 0), 0.4, 0, wz + 0.12, P0.post, 0, false, 0.32);
-  T.fig(0.12, wz, cloth(2, 3), 0.4, false, 'cheer', wh + 0.016);
-  // les deux greniers sur leur poteau, les rangs de nattes dans la cour, les acheteurs, les porteurs et leurs palanches
-  pataka(T, -0.7, 0.3, 0.5, 0.8);
-  pataka(T, 0.72, 0.28, -0.5, 0.8);
-  for (let k = 0; k < 4; k++) { const x = -0.42 + k * 0.28; goodsMat(T, x, 0.42, Math.PI, (k + 2) % 6, seed + 10 + k); T.fig(x, 0.52, cloth(2, k + 1), Math.PI, true, 'idle', -0.05); }
-  for (const [x, z, r] of [[-0.3, 0.22, 0.4], [0.2, 0.26, -0.3], [0.5, -0.2, -1.2], [-0.54, -0.18, 1.4]] as [number, number, number][]) T.fig(x, z, cloth(2, x * 10), r);
-  for (const [x, z] of [[-0.52, 0.06], [0.48, 0.1]] as [number, number][]) { T.fig(x, z, cloth(2, 4), 0.3); T.rod(0.004, 0.24, x, 0.17, z, P0.bamboo, 0.3); for (const s of [-1, 1]) T.sphere(0.028, x + s * 0.11, 0.11, z - s * 0.034, s > 0 ? P0.sennit : 0x8a9aa4, 0.9); }
-  // les torches de la porte, la bannière, le tambour ; dehors, les cochons et le chien
-  for (const s of [-1, 1]) torch(F, s * 0.34, 0.92, 0.3);
-  banner(T, 0.84, -0.3, 0.6);
-  drum(T, -0.8, -0.3, 0.12);
-  pig(F, -0.7, 0.92, 0.6); pig(F, -0.56, 0.96, 2.4, 0x8a5a3a);
-  dog(F, 0.6, 0.94, 1.8, 0x4a3a30, true);
-  kid(F, 0.2, 0.94, cloth(2, 2), 0.4);
-  F.palm(0.95, 0.95, 0.68);
-}
-
 // ---------- Taverne : le fare des conteurs ----------
 
 function tavern2(F: Fr) {
@@ -903,10 +863,6 @@ function tavern2(F: Fr) {
   hen(F, -0.18, 0.44, 2.6);
 }
 
-// ---------- Cimetière ----------
-
-// ---------- Monument de la victoire ----------
-
 // ---------- L'aiguillage de la vague ----------
 
 export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: number): boolean {
@@ -926,10 +882,6 @@ export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: numbe
     case 'acropolis':
       if (size < 3 || age < 1 || age > 2) return false;
       acropolis(F, age);
-      return true;
-    case 'forum':
-      if (size < 2 || age !== 2) return false;
-      forum2(F);
       return true;
     case 'tavern':
       if (age !== 2) return false;

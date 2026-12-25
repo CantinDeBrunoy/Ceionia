@@ -1,7 +1,7 @@
 import type { KindId } from '../build/catalog';
 
 /**
- * Vague 5 des Mahina (modèles : `render/models/mahina/vague5.ts`) : les services et les maisons du chef. L'enclos des bêtes,
+ * Vague 5 des Mahina (modèles : `render/models/mahina/maquette/`) : les services et les maisons du chef. L'enclos des bêtes,
  * la maison du chef, les guetteurs, le poste des gardes, la maison des explorateurs et le lieu du conseil. Une case vide :
  * le nom européen reste. La traduction anglaise des noms va dans `i18n/en/catalog.ts`
  */
