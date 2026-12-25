@@ -4,20 +4,23 @@ import type { Parts } from '../../../parts';
 import type { ModelKit, V3 } from '../../../frame';
 import { Lean, H } from '../../../maquette';
 import { folk } from '../../../barber';
-import { tilted } from '../../../stable';
+import { tilted, wheel } from '../../../stable';
 import { discWater } from '../../../buildingWater';
 import { P0, P1, P2, P4, P5, cloth, dark } from '../kit';
-import { basket, canoeHull, carvedPost, clawSail, cocotier, facet, fern, gourd, hen, lash, nacreShell, paepae, palmRoof, soil, solarSail, soup, starRing, tapaBand, torch, up } from '../pieces';
-import { kid, lamp5 } from './frontForge';
+import { basket, canoeHull, carvedPost, clawSail, cocotier, facet, fern, gourd, hen, lash, nacreShell, paepae, palmRoof, soil, solarSail, soup, smokeAt, starRing, tapaBand, tinRoof, torch, up } from '../pieces';
+import { gasLamp, kid, lamp5 } from './frontForge';
+import { sitDog } from './temple';
 import { hang, post, spin } from './workshop';
 
 /**
- * Le coiffeur des Mahina (1 × 1) façon maquette (lot 12e, 24 déc. 2026), âges 1, 2 et 5. On n'y rit que des cheveux : les
+ * Le coiffeur des Mahina (1 × 1) façon maquette (lots 12e et 13g, 25 déc. 2026), âges 1, 2, 3 et 5. On n'y rit que des cheveux : les
  * motifs sont des frises générales, jamais un tatouage.
  * - Le Temps des Marae, le grand chignon : la coiffure de fête est plus haute que le fare. On y travaille sur un échafaudage,
  *   un oiseau y a déjà fait son nid, et le fiancé attend depuis si longtemps que sa barbe touche terre.
  * - L'Âge des Pirogues, le retour de voyage : l'équipage rentre après des mois en mer, on ne voit plus que des poils, le chien
  *   compris. L'un a une poule dans les cheveux, l'autre un poisson. Un ancien tresse les mèches en cordage.
+ * - Le Comptoir des Vapeurs, la vague : la machine à vapeur ne sait faire qu'une coiffure, une grande vague qui déferle, avec son
+ *   écume de tiaré. Le chef, la grand-mère, le bébé, le chien, le balai et la boutique y sont passés. Le barbier, lui, est chauve.
  * - Les Cités-Récifs, l'oursin : un oursin géant vient se faire couper les piquants. Une moitié est déjà en brosse.
  */
 const PI = Math.PI, HAIR = 0x241a16, HAIRL = 0x46322a, TIARE = 0xfbf6ea, HIBIS = 0xd8403a, GOLDF = 0xf0b83a, SKIN = 0xa8744e;
@@ -105,6 +108,69 @@ function sails(p: Parts, K: ModelKit, v: number) {
   for (const [a, b, c] of [[-0.03, 0.36, 0xc8502e], [0.27, 0.27, 0xc89a72], [0.42, 0.24, 0xc89a72], [0.13, -0.04, cloth(2, 1)], [0.13, 0.13, cloth(2, 3)], [0.4, -0.1, cloth(2, 5)]]) post(q, a, b, c, b === -0.04 ? Y : 0); canoeHull(q, -0.4, 0, -0.15, 0.6, 0.055, 0.075, P1.carved, { ry: PI / 2, sheer: 0.06, far: true }); clawSail(q, -0.4, 0.26, -0.3, 0.6, { ry: 0.35, c: sail, far: true }); q.box(0.02, 0.24, 0.02, -0.4, 0.02, -0.3, P1.carved);
 }
 
+// ---------- Le Comptoir des Vapeurs : la vague ----------
+
+/** Une vague de cheveux : bord du dehors, bord du dedans, demi-épaisseur, du pied à la pointe */
+type Curl = { o: [number, number][]; i: [number, number][]; w: number[] };
+/** La seule coiffure de la machine : elle se lève à gauche de la tête, déferle à droite et s'enroule */
+const WAVE: Curl = { o: [[-0.036, 0], [-0.049, 0.03], [-0.046, 0.066], [-0.026, 0.096], [0.007, 0.11], [0.041, 0.103], [0.065, 0.079], [0.068, 0.05], [0.05, 0.032]], i: [[0.034, 0], [0.013, 0.015], [0.0, 0.037], [-0.002, 0.06], [0.01, 0.077], [0.028, 0.079], [0.041, 0.067], [0.044, 0.053], [0.046, 0.034]], w: [0.03, 0.034, 0.037, 0.038, 0.037, 0.033, 0.027, 0.018, 0.005] };
+/** Celle de la boutique, large comme la façade */
+const CREST: Curl = { o: [[-0.27, 0], [-0.3, 0.07], [-0.27, 0.16], [-0.18, 0.235], [-0.05, 0.27], [0.085, 0.25], [0.175, 0.185], [0.19, 0.11], [0.135, 0.06]], i: [[0.27, 0], [0.15, 0.024], [0.05, 0.065], [0.005, 0.115], [0.015, 0.16], [0.06, 0.185], [0.105, 0.165], [0.122, 0.13], [0.126, 0.068]], w: [0.085, 0.092, 0.098, 0.1, 0.096, 0.086, 0.07, 0.046, 0.014] };
+/** La vague `W`, posée en (x, y, z), le déferlement vers +x tourné de `ry`, peignée en `n` mèches qui suivent la courbe. `foam` : l'écume, en fleurs de tiaré */
+function curl(f: Lean, x: number, y: number, z: number, ry: number, s: number, c: number, o: { W?: Curl; c2?: number; n?: number; foam?: number; far?: boolean } = {}) {
+  const W = o.W ?? WAVE, g = up(f, y).sub(x, z, ry, s), c2 = o.c2 ?? dark(c, 1.5), n = o.far ? 1 : o.n ?? 2, I = o.far ? [0, 2, 4, 6, 8] : [0, 1, 2, 3, 4, 5, 6, 7, 8], P = (i: number, u: number, e: number): V3 => [W.o[i][0] + (W.i[i][0] - W.o[i][0]) * u, W.o[i][1] + (W.i[i][1] - W.o[i][1]) * u, e * W.w[i]];
+  for (let k = 0; k + 1 < I.length; k++) { const i = I[k], j = I[k + 1]; for (let b = 0; b < n; b++) { const u = b / n, m = (b + 1) / n, q = o.far ? (k % 2 ? c2 : c) : b % 2 ? c : c2; facet(g, [P(i, u, 1), P(i, m, 1), P(j, m, 1), P(j, u, 1)], q); if (!o.far || b === 0) facet(g, [P(j, u, -1), P(j, m, -1), P(i, m, -1), P(i, u, -1)], q); } facet(g, [P(i, 0, 1), P(j, 0, 1), P(j, 0, -1), P(i, 0, -1)], k % 2 ? c : dark(c, 1.2)); if (!o.far) facet(g, [P(i, 1, -1), P(j, 1, -1), P(j, 1, 1), P(i, 1, 1)], dark(c, 0.8)); }
+  if (o.foam && !o.far) for (const [i, e] of [[3, 0.7], [4, -0.3], [5, 0.7], [6, 0.1], [7, 0.8], [8, 0]]) g.add(new THREE.OctahedronGeometry(i === 8 ? 0.0135 : 0.0115), P(i, 0, e)[0], P(i, 0, e)[1], e * W.w[i], o.foam, false, i, i);
+}
+
+function steam(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), BLUE = [0x3e5f86, 0x4f7a5a, 0x8e4a34][v], TRIM = [0xf4efe2, 0xf6f0de, 0xf0f0e6][v], ROOF = [0x9a4a32, 0xb08a3a, 0x3e5f86][v], WALL = [0xf1ede4, 0xf4e8d2, 0xe8eee8][v], leaf = [0x5f9440, 0x548a4a, 0x6f9a3c][v], BRASS = 0xc8963c, COPPER = 0xb8683a, IRON = 0x3a3c40, WHITE = 0xe8e4da;
+  f.shell('b', 0.94, 0.012, 0.5, 0, 0, 0.22, 0xcdc2a8); for (let k = 0; k < 7; k++) f.plate(0.005, 0.0005, 0.5, -0.4 + k * 0.133, 0.0122, 0.22, 0xa89c84); for (let k = 0; k < 3; k++) f.plate(0.94, 0.0005, 0.005, 0, 0.0123, 0.08 + k * 0.14, 0xa89c84);
+
+  // la boutique : ses murs de chaux, sa façade de planches peintes, deux fenêtres rondes ; elle aussi est passée à la machine
+  { const X = 0.06, Z = -0.26; f.shell('b', 0.56, 0.27, 0.32, X, 0, Z, WALL); tinRoof(f, X, 0.27, Z - 0.02, 0.24, 0.2, 0.12, ROOF, { segs: 4 }); const g = f.sub(X, Z + 0.17); g.box(0.6, 0.4, 0.024, 0, 0, 0, BLUE); g.box(0.64, 0.024, 0.045, 0, 0.4, 0, TRIM); for (const s of [-1, 1]) { g.box(0.032, 0.4, 0.032, s * 0.3, 0, 0.002, TRIM); g.plate(0.02, 0.3, 0.002, s * 0.3, 0.05, 0.019, BLUE); } for (let k = 0; k < 8; k++) g.plate(0.003, 0.39, 0.001, -0.245 + k * 0.07, 0.005, 0.0125, dark(BLUE, 0.8));
+    for (const s of [-1, 1]) { g.add(new THREE.CircleGeometry(0.05, 12), s * 0.13, 0.305, 0.0135, 0xffd890, true); g.add(new THREE.TorusGeometry(0.052, 0.008, 4, 12), s * 0.13, 0.305, 0.014, TRIM); g.box(0.1, 0.005, 0.004, s * 0.13, 0.3025, 0.014, TRIM); g.box(0.005, 0.1, 0.004, s * 0.13, 0.255, 0.014, TRIM); }
+    g.plate(0.1, 0.19, 0.004, 0.0, 0.012, 0.0135, 0xffd890, true); for (const s of [-1, 1]) g.box(0.014, 0.2, 0.012, s * 0.056, 0, 0.014, TRIM); g.box(0.13, 0.014, 0.014, 0, 0.2, 0.014, TRIM); g.box(0.1, 0.006, 0.004, 0, 0.1, 0.016, TRIM);
+    for (let k = 0; k < 4; k++) { const x0 = -0.1 + k * 0.05, c = k % 2 ? ROOF : TRIM; facet(g, [[x0, 0.215, 0.09], [x0 + 0.05, 0.215, 0.09], [x0 + 0.05, 0.245, 0.013], [x0, 0.245, 0.013]], c, true); facet(g, [[x0, 0.215, 0.09], [x0 + 0.025, 0.198, 0.091], [x0 + 0.05, 0.215, 0.09]], c, true); }
+    // le tableau des douze coupes au choix : douze fois la même
+    g.box(0.17, 0.15, 0.01, 0.195, 0.05, 0.016, TRIM); g.box(0.186, 0.014, 0.014, 0.195, 0.2, 0.016, BRASS); for (let k = 0; k < 12; k++) { const x = 0.141 + (k % 4) * 0.036, y = 0.066 + Math.floor(k / 4) * 0.045; facet(g, [[x - 0.012, y, 0.022], [x + 0.006, y, 0.022], [x - 0.002, y + 0.016, 0.022], [x - 0.008, y + 0.026, 0.022], [x - 0.014, y + 0.016, 0.022]], 0x241a16); facet(g, [[x - 0.008, y + 0.026, 0.022], [x - 0.002, y + 0.016, 0.022], [x + 0.014, y + 0.012, 0.022], [x + 0.01, y + 0.027, 0.022]], 0x241a16); }
+    // le mât rayé de tapa, sa boule ; et la grande vague, avec son écume
+    g.wall(0.014, 0.014, 0.24, 6, 0.345, 0.0, 0.035, TRIM); for (let k = 0; k < 4; k++) g.wall(0.0155, 0.0155, 0.022, 6, 0.345, 0.025 + k * 0.055, 0.035, k % 2 ? P0.tapaBlack : P0.tapaBrown); g.ball(0.02, 0.345, 0.256, 0.035, 0xffc870, true);
+curl(g, 0, 0.42, -0.02, 0, 1, HAIR, { W: CREST, c2: HAIRL, n: 5 }); for (let k = 0; k < 17; k++) { const T = 2.4 + (k / 16) * 5.6, a = Math.min(7, Math.floor(T)), u = T - a, m = (A: number, B: number) => A + (B - A) * u; g.add(new THREE.OctahedronGeometry(0.019 + H(k, 6) * 0.01), m(CREST.o[a][0], CREST.o[a + 1][0]), 0.422 + m(CREST.o[a][1], CREST.o[a + 1][1]), -0.02 + (k % 3 === 2 ? -0.3 : 0.9) * m(CREST.w[a], CREST.w[a + 1]), k % 4 === 3 ? 0xf2d88a : TIARE, false, k, k); } }
+
+  // la machine : la chaudière de cuivre, son foyer, son manomètre, sa grande roue ; au bout du tuyau, le moule
+  { const X = -0.37, Z = 0.0; f.box(0.17, 0.02, 0.17, X, 0.012, Z, IRON); f.wall(0.068, 0.074, 0.2, 12, X, 0.03, Z, COPPER); for (const y of [0.04, 0.12, 0.215]) f.wall(0.0765, 0.0765, 0.012, 12, X, y, Z, BRASS); f.add(new THREE.SphereGeometry(0.07, 10, 3, 0, PI * 2, 0, PI / 2), X, 0.228, Z, COPPER); f.wall(0.02, 0.024, 0.2, 7, X, 0.285, Z, IRON); f.wall(0.034, 0.022, 0.03, 7, X, 0.485, Z, IRON); smokeAt(K, f, X, 0.52, Z, 1); f.plate(0.06, 0.045, 0.006, X, 0.045, Z + 0.075, 0xff9a3a, true); f.box(0.072, 0.008, 0.02, X, 0.036, Z + 0.076, IRON);
+    f.add(new THREE.CircleGeometry(0.026, 10), X, 0.17, Z + 0.078, 0xfbf7ee); f.add(new THREE.TorusGeometry(0.027, 0.005, 3, 10), X, 0.17, Z + 0.077, BRASS); f.tube([X, 0.17, Z + 0.08], [X + 0.018, 0.178, Z + 0.08], 0.0025, 0xb0402e, false, 3);
+    { const pv = f.w(X + 0.092, 0.13, Z - 0.03), T = f.on(K.turn(pv, [1, 0, 0], 1.6), pv), W = T.sub(X + 0.092, Z - 0.03, PI / 2); wheel(W, 0, 0.13, 0, 0.066, BRASS, 3); for (let k = 0; k < 10; k++) { const a = (k / 10) * PI * 2; W.box(0.014, 0.014, 0.012, Math.cos(a) * 0.072, 0.123 + Math.sin(a) * 0.072, 0, BRASS); } f.tube([X + 0.06, 0.13, Z - 0.03], [X + 0.11, 0.13, Z - 0.03], 0.008, IRON, false, 5); }
+    // le client sous le moule ; la vapeur lui sort par les oreilles
+    const cx = -0.17, cz = 0.13; f.tube([X, 0.27, Z], [X + 0.05, 0.4, Z + 0.03], 0.012, COPPER, false, 6); f.tube([X + 0.05, 0.4, Z + 0.03], [cx, 0.4, cz], 0.012, COPPER, false, 6); f.tube([cx, 0.41, cz], [cx, 0.32, cz], 0.012, COPPER, false, 6); f.ball(0.018, X + 0.05, 0.4, Z + 0.03, BRASS); f.ball(0.018, cx, 0.4, cz, BRASS); curl(f, cx, 0.19, cz, 0.6, 1.3, BRASS, { c2: 0xe0b45a }); for (const s of [-1, 1]) { const [a, b] = [Math.cos(0.6) * s, -Math.sin(0.6) * s]; for (let k = 0; k < 2; k++) f.add(new THREE.OctahedronGeometry(0.014 + k * 0.007), cx + a * (0.055 + k * 0.032), 0.178 + k * 0.018, cz + b * (0.055 + k * 0.032), 0xffffff, false, k); }
+    { const g = f.sub(cx, cz, 0.6); g.box(0.075, 0.016, 0.075, 0, 0.055, 0, 0x7a2e24); g.box(0.075, 0.09, 0.014, 0, 0.065, -0.036, 0x7a2e24); g.wall(0.012, 0.012, 0.045, 5, 0, 0.012, 0, IRON); g.wall(0.032, 0.036, 0.008, 8, 0, 0.012, 0, IRON); folk(K, g, 0, 0, 0, WHITE, { sit: true, y: 0.06, skirt: WHITE, L: [-0.055, 0.12, 0.035], R: [0.055, 0.12, 0.035] }); }
+    // le barbier au levier, très fier ; il est chauve
+    { const g = f.sub(-0.045, -0.02, 0.4); g.box(0.05, 0.03, 0.05, -0.05, 0.012, 0.02, IRON); g.tube([-0.05, 0.04, 0.02], [-0.045, 0.14, 0.05], 0.006, BRASS, false, 4); g.ball(0.011, -0.045, 0.145, 0.05, 0xb0402e); folk(K, g, 0, 0, 0, 0xfbf7ee, { y: 0.012, bald: true, apron: BLUE, beard: [0x3a2a20, 0.012, 0.05], L: [-0.045, 0.15, 0.05], R: [0.06, 0.215, 0.02], look: { amp: 0.4, freq: 0.6 } }); } }
+
+  // à la sortie : le chef et son petit chapeau tout en haut, la grand-mère, la mère et le landau, le petit, le chien, et le balai
+  const Y = 0.012, done = (x: number, z: number, ry: number, c: number, h: number, s: number, o: Parameters<typeof folk>[6] = {}) => { const g = folk(K, f, x, z, ry, c, { y: Y, L: [-0.045, 0.1, 0.0], R: [0.045, 0.1, 0.0], ...o, hair: h }); curl(f, x, Y + 0.174, z, ry, s, h, { c2: dark(h, h === HAIR ? 1.7 : 0.9), foam: TIARE }); return g; };
+  { const g = done(0.15, 0.13, 0.6, 0x3f5a7a, HAIR, 1.02, { legs: 0x2a2a30, L: [-0.05, 0.12, 0.02], R: [0.05, 0.12, 0.03] }); g.plate(0.012, 0.045, 0.002, 0, 0.075, 0.0245, 0xb0402e); for (const s of [-1, 1]) facet(g, [[0, 0.115, 0.026], [s * 0.02, 0.135, 0.02], [s * 0.012, 0.09, 0.026]], 0xfbf7ee, true); const h = up(f.sub(0.15, 0.13, 0.6), Y + 0.174); h.cup(0.019, 0.017, 0.03, 7, 0.008, 0.113, 0, 0x1c1c22); h.wall(0.028, 0.028, 0.005, 8, 0.008, 0.112, 0, 0x1c1c22); h.add(new THREE.CircleGeometry(0.019, 7).rotateX(-PI / 2), 0.008, 0.143, 0, 0x1c1c22); }
+  { done(0.35, 0.08, 0.6, cloth(3, 3), 0xf0ece2, 1.02, { skirt: cloth(3, 5), L: [-0.035, 0.11, 0.065], R: [0.035, 0.11, 0.065] }); const b = f.sub(0.35, 0.08, 0.6).sub(0, 0.125); b.shell('t', 0.085, 0.045, 0.1, 0, 0.055, 0, 0x5a3a24); b.plate(0.07, 0.001, 0.085, 0, 0.088, 0, 0xfbf7ee); for (const s of [-1, 1]) { b.tube([s * 0.036, 0.095, -0.05], [s * 0.034, 0.105, -0.07], 0.004, BRASS, false, 3); for (const u of [-0.032, 0.032]) wheel(b.sub(s * 0.045, u, PI / 2), 0, 0.034, 0, 0.026, 0x3a3432, 2); } b.box(0.028, 0.026, 0.026, 0, 0.092, 0.018, SKIN); b.box(0.05, 0.012, 0.045, 0, 0.09, -0.02, 0xd8c8e0); curl(b, 0, 0.116, 0.018, 0, 0.8, HAIR, { c2: HAIRL, foam: TIARE }); }
+  { const x = 0.17, z = 0.34, ry = 0.65; kid(K, f, x, z, ry, cloth(3, 0), { y: Y, L: [-0.06, 0.2, 0.0], R: [0.06, 0.2, 0.0] }); curl(f, x, Y + 0.13, z, ry, 0.88, HAIR, { c2: HAIRL, foam: TIARE }); }
+  sitDog(f, 0.02, 0.37, 0.6, 0xc8905a, Y); curl(f, 0.028, Y + 0.095, 0.378, 0.6, 0.68, 0xa86a3a, { c2: 0xc8905a, foam: TIARE });
+  { const x = 0.46, z = -0.03; f.tube([x, Y, z], [x - 0.004, 0.2, z - 0.028], 0.0065, 0x9a7048, false, 4); f.wall(0.02, 0.012, 0.022, 6, x - 0.005, 0.192, z - 0.028, 0xb0402e); curl(f, x - 0.005, 0.212, z - 0.026, 0.5, 0.95, 0xd8b458, { c2: 0xe8cc7a }); }
+
+  hen(up(f, Y), 0.36, 0.38, 0.9, 0xe8e0d0); curl(f, 0.374, Y + 0.062, 0.391, 0.6, 0.42, 0xb0402e, { c2: 0xd8603a, foam: TIARE });
+
+  // ceux qui attendent sur le banc : la tignasse, les nattes, le crâne lisse qui espère ; un quatrième se sauve
+  { const X = -0.41; f.shell('b', 0.075, 0.012, 0.27, X, 0.055, 0.32, 0x8a6240); for (const z of [0.21, 0.43]) f.shell('b', 0.06, 0.055, 0.014, X, 0, z, 0x5a4030); const W: [number, number, Parameters<typeof folk>[6]][] = [[0.235, 2, { hair: 0x6a3a22 }], [0.32, 1, { long: true, skirt: cloth(3, 3), L: [-0.02, 0.17, 0.045], R: [0.02, 0.17, 0.045] }], [0.405, 5, { bald: true, L: [-0.012, 0.13, 0.06], R: [0.012, 0.13, 0.06] }]]; W.forEach(([z, c, o], i) => { folk(K, f, X, z, PI / 2 + 0.1, cloth(3, c), { sit: true, y: 0.067, L: [-0.03, 0.1, 0.05], R: [0.03, 0.1, 0.05], look: { amp: 0.3, freq: 0.8, phase: i * 2 }, ...o }); }); f.add(new THREE.IcosahedronGeometry(0.042, 0), X, 0.2, 0.235, 0x6a3a22); f.add(new THREE.IcosahedronGeometry(0.03, 0), X - 0.02, 0.185, 0.262, 0x7a4a2e); f.add(new THREE.IcosahedronGeometry(0.03, 0), X - 0.01, 0.18, 0.205, 0x5a301c); for (const s of [-1, 1]) f.tube([X, 0.17, 0.32 + s * 0.02], [X + 0.012, 0.095, 0.32 + s * 0.032], 0.0065, HAIR, false, 4);
+    folk(K, f, -0.12, 0.42, 1.25, cloth(3, 4), { y: Y, step: 0.05, hair: 0x4a3020, L: [-0.03, 0.195, 0.01], R: [0.03, 0.195, 0.01], look: { amp: 0.9, freq: 0.5 } }); }
+
+  // le réverbère, le cocotier au coin ; les cheveux tombés, balayés en vague eux aussi
+  curl(f, -0.27, 0.014, 0.44, 0.5, 0.62, 0x6a3a22, { c2: 0x8a5232 }); gasLamp(f, -0.45, 0.12, 0.28); cocotier(f, 0.4, -0.38, 0.6, 1231, { lean: 0.03, ry: 2.4, leaf }); fern(f, -0.3, -0.42, 0.06, 1232, leaf); fern(f, -0.43, -0.26, 0.05, 1233, leaf);
+
+  if (!K.far) return;
+  const q = new Lean(K.far()); q.plate(0.94, 0.012, 0.5, 0, 0.003, 0.22, 0xcdc2a8); { const X = 0.06, Z = -0.26; q.shell('b', 0.56, 0.27, 0.32, X, 0, Z, WALL); tinRoof(q, X, 0.27, Z - 0.02, 0.24, 0.2, 0.12, ROOF, { far: true }); const g = q.sub(X, Z + 0.17); g.shell('b', 0.6, 0.41, 0.03, 0, 0, 0, BLUE); g.shell('b', 0.64, 0.024, 0.045, 0, 0.4, 0, TRIM); for (const s of [-1, 1]) g.add(new THREE.CircleGeometry(0.055, 7), s * 0.13, 0.305, 0.017, 0xffd890, true); g.plate(0.1, 0.19, 0.004, 0, 0.012, 0.018, 0xffd890, true); g.plate(0.17, 0.15, 0.003, 0.195, 0.05, 0.018, TRIM); facet(g, [[-0.1, 0.215, 0.09], [0.1, 0.215, 0.09], [0.1, 0.245, 0.016], [-0.1, 0.245, 0.016]], ROOF, true); curl(g, 0, 0.42, -0.02, 0, 1, HAIR, { W: CREST, c2: HAIRL, far: true }); for (const i of [3, 4, 5, 6, 7]) g.add(new THREE.OctahedronGeometry(0.032), CREST.o[i][0], 0.42 + CREST.o[i][1], 0.04, TIARE); }
+  { const X = -0.37; q.wall(0.07, 0.076, 0.21, 7, X, 0.02, 0, COPPER); q.wall(0, 0.07, 0.06, 7, X, 0.23, 0, COPPER); q.wall(0.026, 0.024, 0.24, 4, X, 0.275, 0, IRON); q.plate(0.06, 0.045, 0.006, X, 0.045, 0.078, 0xff9a3a, true); q.tube([X, 0.4, 0.02], [-0.17, 0.4, 0.13], 0.013, COPPER, false, 3); q.wall(0.013, 0.013, 0.09, 3, -0.17, 0.32, 0.13, COPPER); curl(q, -0.17, 0.186, 0.13, 0.6, 1.36, BRASS, { c2: 0xe0b45a, far: true }); q.shell('b', 0.07, 0.17, 0.07, -0.17, 0.012, 0.13, WHITE); }
+  for (const [x, z, c, h, s, H0] of [[0.15, 0.13, 0x3f5a7a, HAIR, 1.02, 0.18], [0.35, 0.08, cloth(3, 3), 0xf0ece2, 1.02, 0.18], [0.42, 0.18, 0x5a3a24, HAIR, 0.8, 0.12], [0.17, 0.34, cloth(3, 0), HAIR, 0.88, 0.14], [0.02, 0.37, 0xc8905a, 0xa86a3a, 0.68, 0.09]] as const) { q.shell('b', 0.055, H0, 0.045, x, 0.01, z, c); curl(q, x, H0, z, 0.55, s, h, { c2: dark(h, 0.9), far: true }); } q.shell('b', 0.06, 0.2, 0.26, -0.41, 0, 0.32, cloth(3, 2)); q.shell('b', 0.05, 0.18, 0.045, -0.045, 0.01, -0.02, 0xfbf7ee); q.shell('b', 0.05, 0.18, 0.045, -0.12, 0.01, 0.42, cloth(3, 4)); q.wall(0.009, 0.012, 0.28, 3, -0.45, 0, 0.12, 0x2f3a3a); q.box(0.04, 0.05, 0.04, -0.45, 0.28, 0.12, 0xffc870, true); cocotier(q, 0.38, -0.38, 0.6, 1231, { lean: 0.02, ry: 2.4, leaf, far: true, crown: 0.12 });
+}
+
 // ---------- Les Cités-Récifs : l'oursin ----------
 
 /** Un piquant de l'oursin : trois faces, du corps à la pointe (`cap` : coupé net) */
@@ -142,4 +208,4 @@ function reefs(p: Parts, K: ModelKit, v: number) {
   nacreShell(q, -0.31, 0, -0.33, 0.04, 0.13, 0.24, { ry: 0.7, c: tint, far: true }); solarSail(q, 0.08, 0, -0.44, 0.64, { ry: 0.0, mast: 0.26, far: true }); q.box(0.03, 0.27, 0.03, 0.4, 0, 0.33, P5.shellD); cocotier(q, -0.4, -0.4, 0.56, 3, { lean: 0.03, ry: 2.4, crown: 0.08, far: true });
 }
 
-export const MODELS: MahinaMaquettes = { barber: { size: 1, ages: { 1: marae, 2: sails, 5: reefs } } };
+export const MODELS: MahinaMaquettes = { barber: { size: 1, ages: { 1: marae, 2: sails, 3: steam, 5: reefs } } };
