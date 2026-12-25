@@ -36,6 +36,7 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 - Un commit par bâtiment, doc comprise.
 
 ### Leçons des lots faits
+- Une pièce animée (`K.turn`, `K.sway`) faite seulement de lumière n'était pas dessinée, sans erreur (trouvé par le lot 14h). Corrigé le 25 déc. dans `getModel` : elle reçoit un point mat invisible. Il en manquait une au chantier naval, à l'école et à la statue du futur, et à l'héliport moderne.
 - Une pièce animée par `K.fan` ne luit pas : un néon y est dessiné comme une couleur ordinaire (corrigé le 24 déc., avant il disparaissait sans erreur). Pour qu'il luise, le mettre dans une pièce fixe, `K.turn` ou `K.sway`.
 - Deux branches qui suppriment chacune une ancienne fonction voisine de `models.ts` se gênent à la fusion : supprimer les deux, puis les aides que plus personne ne lit (`npx tsc --noEmit` les nomme).
 - Au plus une ou deux pièces qui se balancent (`K.sway`) par bâtiment : elles coûtent du processeur à chaque image. Les drapeaux restent immobiles.
@@ -148,15 +149,15 @@ Choix de l'auteur, 25 déc. 2026 : « Oui, refais-les ». Recomptés ce jour-là
 
 | Lot | Thème | Bâtiments (âges) | Modèles | État |
 |---|---|---|---|---|
-| 14a | l'acropole et le forum | `acropolis`, `forum` (1 à 5) | 10 | en cours |
-| 14b | le pouvoir et les monuments | `senate` (2 à 5), `triumph` (3 à 5), `landmark` (2 à 5) | 11 | à faire |
+| 14a | l'acropole et le forum | `acropolis`, `forum` (1 à 5) | 10 | fini et fusionné |
+| 14b | le pouvoir et les monuments | `senate` (2 à 5), `triumph` (3 à 5), `landmark` (2 à 5) | 11 | en cours |
 | 14c | l'Antiquité, la forge et l'école | `workshop` (1 à 3), `school` (1, 2, 4), `fire`, `health`, `temple`, `theater`, `baths` (1) | 11 | en cours |
-| 14d | le cimetière et les explorateurs | `cemetery` (0 à 5), `explorers` (2 à 5) | 10 | à faire |
-| 14e | la mer | `lighthouse`, `fishmarket` (2 à 5), `offshore` (4, 5) | 10 | en cours |
-| 14f | l'industrie | `refinery`, `brickworks` (3 à 5), `powerplant` (4, 5), `carworks` (5) | 9 | en cours |
+| 14d | le cimetière et les explorateurs | `cemetery` (0 à 5), `explorers` (2 à 5) | 10 | en cours |
+| 14e | la mer | `lighthouse`, `fishmarket` (2 à 5), `offshore` (4, 5) | 10 | fini et fusionné |
+| 14f | l'industrie | `refinery`, `brickworks` (3 à 5), `powerplant` (4, 5), `carworks` (5) | 9 | fini et fusionné |
 | 14g | le sport | `football`, `stadium` (3 à 5), `racetrack` (4, 5), `arena` (1) | 9 | en cours |
-| 14h | les fêtes | `circus` (2 à 5), `funfair` (3 à 5), `waterpark` (4, 5) | 9 | en cours |
-| 14i | gare, cosmodrome, caserne, place, zoo | `terminal` (3 à 5), `spaceport` (5), `barracks` (1 à 3), `gather` (1), `zoo` (4, 5) | 10 | à faire |
+| 14h | les fêtes | `circus` (2 à 5), `funfair` (3 à 5), `waterpark` (4, 5) | 9 | fini et fusionné |
+| 14i | gare, cosmodrome, caserne, place, zoo | `terminal` (3 à 5), `spaceport` (5), `barracks` (1 à 3), `gather` (1), `zoo` (4, 5) | 10 | en cours |
 
 La liste d'origine :
 

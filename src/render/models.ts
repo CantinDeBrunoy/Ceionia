@@ -5426,6 +5426,8 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   // roues d'un chevalement, coupole d'un observatoire, abeilles d'un rucher
   const spin = spinOut as Spin | null;
   if (spin) m.rotor = { geo: spin.p.build(false).body, pivot: spin.pivot, axis: spin.axis, speed: spin.speed };
+  // une pièce animée toute en lumière (un hologramme, une orbite) : un point mat, invisible, pour qu'elle ait un maillage à elle
+  for (const sw of swayOut) if (!sw.p.body.length && sw.p.glow.length) sw.p.add(new THREE.PlaneGeometry(1e-4, 1e-4), 0, 0, 0, 0);
   if (swayOut.length) m.sways = swayOut.filter((sw) => sw.p.body.length).map((sw) => { const bb = sw.p.build(false); return { geo: bb.body, glow: bb.glow, pivot: [...sw.pivot] as [number, number, number], axis: sw.axis, amp: sw.amp, freq: sw.freq, spin: sw.spin, steady: sw.steady }; });
   mainParts = null;
   if (crowdOut.length) { m.crowd = mergeGeometries(crowdOut, false); for (const g of crowdOut) g.dispose(); crowdOut = []; }
