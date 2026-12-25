@@ -10,7 +10,7 @@ import { decorModel, DecorKit } from './decor';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bakeFit, hasModel, ModelName } from './assets';
 import { hash2 } from '../core/rng';
-import { defBarracks, type DefKit } from './defenses';
+import { type DefKit } from './defenses';
 import { circus, type CircusKit } from './circus';
 import { arena, type ArenaKit } from './arena';
 import { explorersHouse } from './explorers';
@@ -7333,7 +7333,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     // défense
     // façon maquette, lot 8a : tours de garde, caserne
     case 'watchtower': watchtowerModel(p, age, MAQUETTE_KIT, o.v); break;
-    case 'barracks': if (age >= 4) barracksModel(p, age, MAQUETTE_KIT, o.v); else defBarracks(p, age, DEF_KIT); break;
+    case 'barracks': barracksModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'wall': rampartWall(p, age, o.mask ?? 0, DEF_KIT); break;
     case 'gate': rampartGate(p, age, o.mask ?? 0, DEF_KIT); break;
   }
