@@ -467,7 +467,13 @@ Le fil : des guerriers solides, qu'un rien arrête. Personne n'est vraiment bles
 (en cours)
 
 #### Lot 14d : le cimetière et les explorateurs
-(en cours)
+- **Le cimetière** (`cemetery.ts`, `cemeteryModel`, 2 × 2, âges 0 à 5 ; les Mahina ont le leur aux âges 0 à 3) : un seul lieu, six âges, et jamais une blague sur les morts. Le tertre des premiers ne bouge pas (`mound`, `hill(x, z)` donne sa hauteur, `E(angle, distance)` un point du tertre). Restent toujours sa porte de pierre et la petite lampe allumée derrière (`door`), les mains à l'ocre sur les pierres (`hand`), le banc de pierre plate (`bench`) et le chêne planté au sommet, qui grandit (`oak`, `OX`, `OZ`). À chaque âge, quelqu'un vient. L'allée et un rond de rayon 0,36 autour de (0 ; 0,42), ou (0 ; 0,6) à l'âge 5, restent plats et libres : le cortège s'y arrête, face à la porte (`Game.burial`, `funeral.ts`). Près / loin, pièces animées comprises : 3 440 / 372, 3 518 / 336, 3 769 / 327, 3 702 / 490, 3 591 / 504, 4 123 / 420. Avant : 4 344, 8 868, 8 070, 13 920, 8 264, 7 596, sans version de loin.
+  - Âge 0, le gland : au sommet, l'ancien et une enfant plantent le chêne. En bas, chacun laisse sa main sur la grande pierre, un père soulève le plus petit. Mur de quartz blanc de part et d'autre de la porte, cercle de pierres à spirales (`spiral`).
+  - Âge 1, la place gardée : le tertre est ceint de marbre et de cyprès (`drum`). Une famille déjeune là, une place reste vide, son assiette est servie.
+  - Âge 2, la chapelle sur la butte (`chapel`, `steps`), et des stèles rondes, chacune à son métier (`trade` : ciseaux, marteau, pain, clé, poisson). Le gardien allume la lanterne des morts au bout de sa perche.
+  - Âge 3, le journal : le chêne est immense, en automne. Sur le banc, un vieux monsieur lit le journal à sa femme, dont la pierre blanche touche le banc. Un chien attend sur une tombe, on lui a mis une couverture et une gamelle.
+  - Âge 4, les noms : un ruban de pierre noire s'enroule autour du tertre (`ribbon`, `RIB`), quelques noms luisent la nuit. Une petite, sur des épaules, décalque celui de son grand-père. Le vieux chêne a des béquilles, la cloche de la chapelle est gardée dans une arche.
+  - Âge 5, les feuilles : une couronne de lumière sur le vieux tronc, une feuille par personne (`leaves`, `leaf` : un cœur mat, des losanges en néon). Au sommet, un ancien et une enfant plantent un gland, comme au premier jour.
 
 #### Lot 14e : la mer
 (en cours)
