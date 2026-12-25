@@ -454,6 +454,36 @@ Le fil : des guerriers solides, qu'un rien arrête. Personne n'est vraiment bles
   - Âge 5, parti en voyage : la maison est montée sur une pirogue double de nacre (`flyingHouse`, `SHIP`), au-dessus de ses gradins vides, avec les trous des poteaux et le paillasson. Les gardes retiennent la corde : l'un plante ses talons, l'autre s'envole avec, et il rit, enfin (`mood: 'laugh'`, `kick`). Les visiteurs arrivent trop tard, le billet à la main. La bande des voiles s'allume la nuit.
 - **Images par seconde des lots 13f à 13m** (25 déc. 2026, sessions au repos, avant puis après, même carte, une série, Mac M4 Max branché, parties mahina, 36 bâtiments dans un village), vue fixe puis en tournant. Grands Voyages (atelier, chantier naval, caserne, résidence, arène, danses) : Haute 227 → 228 et 222 → 223, Réduite 297 → 320 et 299 → 317. La Vapeur (usine, raffinerie, gare, planeurs, expéditions, bains, caserne, halle) : Haute 229 → 233 et 221 → 218, Réduite 320 → 336 et 305 → 316. Cités-Récifs, pouvoir et fêtes (Sénat, ambassade, villa, marché, comptoir, coiffeur, danses, kava, caserne, résidence) : Haute 229 → 227 et 220 → 221, Réduite 329 → 328 et 315 → 315. Cités-Récifs, les très grands (plateforme des chefs, arcologie, raffinerie, usine, planeurs, phare) : Haute 237 → 235 et 231 → 230, Réduite 314 → 330 et 304 → 319. Au plus 1 % de moins en Haute, jusqu'à 8 % de mieux en Réduite, jamais sous 50. Triangles par image : -0,3 à +0,9 % en Haute, -2 à -7 % en Réduite. Pas mesuré sur une petite carte graphique.
 
+### Les modèles déjà riches, refaits à leur tour (lots 14, à partir du 25 déc. 2026)
+89 modèles de notre peuple que le compte du 22 décembre classait « déjà assez riches ». L'auteur a voulu les refaire aussi (25 déc.) : même norme de détail, une version de loin (ils n'en avaient pas), et souvent moins de triangles qu'avant. Découpage dans [chantier-maquette.md](chantier-maquette.md).
+
+#### Lot 14a : l’acropole et le forum
+(en cours)
+
+#### Lot 14b : le pouvoir et les monuments
+(en cours)
+
+#### Lot 14c : l’Antiquité, la forge et l’école
+(en cours)
+
+#### Lot 14d : le cimetière et les explorateurs
+(en cours)
+
+#### Lot 14e : la mer
+(en cours)
+
+#### Lot 14f : l’industrie
+(en cours)
+
+#### Lot 14g : le sport
+(en cours)
+
+#### Lot 14h : les fêtes
+(en cours)
+
+#### Lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
+(en cours)
+
 ### Pas de socle d'herbe sous les bâtiments (nov. 2026)
 Les grands bâtiments ne sont plus posés sur une dalle vert vif qui couvrait toute leur parcelle (un « socle de maquette », retour de l'auteur) : ils reposent sur le terrain du jeu (herbe, neige, sable selon le biome et la saison). Retirée sur : cirque (`circus.ts`), arène à tous les âges où elle en avait une (Colisée, lice, palais de la boxe, `arena.ts`), stade et terrain de football du premier âge, fête foraine, zoo, tennis, aérodrome, aéroport (et ses bandes de pelouse), héliport, cosmodrome, port de pêche, plate-forme pétrolière, phare, château d'eau, enclos, écurie, rucher, scierie, ambassade, Concorde, arc de triomphe, monument, église du village, place du village au parc à la française et agora futuriste. Chacune est remplacée par `sink(…)` de son épaisseur : le modèle descend d'autant (à un centimètre près), comme les autres bâtiments sans dalle ; sur une pente, la fondation (`plinth`) fait le reste. Restent les sols utiles et limités à leur zone : pistes, courts, terrain du stade, piste d'herbe de l'aérodrome, parterres, cours intérieures, pelouses des enclos du zoo, butte du moulin. Le terrain du stade moderne et futuriste garde son parvis dallé (gris, pas vert).
 

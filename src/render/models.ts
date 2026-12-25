@@ -125,6 +125,16 @@ import { futureHouse } from './futurehouse';
 import { timberHouse } from './timberhouse';
 import { heave, hutFar, hutPorch, hutScene, tipiDoor } from './hut';
 import { mirror } from './housekit';
+// façon maquette, lot 14a : l’acropole et le forum
+// façon maquette, lot 14b : le pouvoir et les monuments
+// façon maquette, lot 14c : l’Antiquité, la forge et l’école
+// façon maquette, lot 14d : le cimetière et les explorateurs
+// façon maquette, lot 14e : la mer
+// façon maquette, lot 14f : l’industrie
+// façon maquette, lot 14g : le sport
+// façon maquette, lot 14h : les fêtes
+// façon maquette, lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
+// (fin des lots)
 
 /**
  * Bâtiments importés (CC0), par sorte puis par âge : leurs variantes ; null ou absent, le modèle procédural. Il n'en reste
@@ -6557,38 +6567,20 @@ function holoBoard(p: Parts, x: number, y: number, z: number, w: number, h: numb
 function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolean {
   switch (kind) {
     case 'house': futureHouse(p, o, MAQUETTE_KIT); return true;
-    case 'workshop': officeModel(p, 5, MAQUETTE_KIT, o.v, o.tier ?? 1); return true;
     case 'lamp': futureLamp(p); return true;
     case 'hedge': case 'fence': case 'flowerbed': case 'bench': case 'statue': case 'paving': case 'fountain': case 'pond': case 'coralpool': decorModel(p, kind, 5, o.v, o.mask ?? 0, DECOR_KIT); return true;
-    case 'spaceport': spaceport(p); return true;
     case 'maglev': maglevModel(p, MAQUETTE_KIT, o.v); return true;
     case 'shipyard': shipyardModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'heliport': heliportModel(p, 5, MAQUETTE_KIT, o.v); return true;
-    case 'lighthouse': lighthouse(p, 5); return true;
-    case 'fishmarket': fishmarket(p, 5); return true;
-    case 'offshore': offshore(p, 5); return true;
-    case 'carworks': skyCarworks(p); return true;
     case 'tavern': tavernModel(p, 5, MAQUETTE_KIT, o.v); return true;
-    case 'baths': bathsModel(p, 5, MAQUETTE_KIT, o.v); return true;
-    case 'zoo': zooBig(p, 5); return true;
-    case 'circus': sink(0.012); circus(p, 5, CIRCUS_KIT); return true;
-    case 'explorers': sink(0.012); explorersHouse(p, 5, ARENA_KIT); return true;
-    case 'cemetery': sink(0.012); cemetery(p, 5, ARENA_KIT); return true;
-    case 'racetrack': sink(0.012); racetrack(p, 5, ARENA_KIT); return true;
-    case 'powerplant': sink(0.012); powerplant(p, 5, ARENA_KIT); return true;
     // façon maquette, lot 3 : commerces et loisirs
     case 'barber': barberModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'tennis': tennisModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'basket': basketModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'alpine': alpineModel(p, 5, MAQUETTE_KIT, o.v); return true;
-    case 'theater': playhouseModel(p, 5, MAQUETTE_KIT, o.v); return true;
-    case 'arena': arena(p, 5, MAQUETTE_KIT, !!o.bare, o.v); return true;
     // façon maquette, lot 4 : services
     case 'police': onParcel(p, size, (K) => policeModel(p, 5, K, o.v)); return true;
-    case 'fire': onParcel(p, size, (K) => fireModel(p, 5, K, o.v)); return true;
     case 'lab': labModel(p, 5, MAQUETTE_KIT, o.v); return true;
-    case 'health': onParcel(p, size, (K) => healthModel(p, 5, K, o.v)); return true;
-    case 'school': if (size < 2) return false; campusModel(p, MAQUETTE_KIT, o.v); return true;
     case 'research': researchModel(p, MAQUETTE_KIT, o.v); return true;
     case 'observatory': observatoryModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // façon maquette, lot 5 : campagne
@@ -6598,17 +6590,44 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'apiary': apiaryModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'vfarm': vfarmModel(p, MAQUETTE_KIT, o.v); return true;
     // façon maquette, lot 6a : temple, ambassade, manoir
-    case 'temple': onParcel(p, size, (K) => templeModel(p, 5, K, o.v)); return true;
     case 'embassy': onParcel(p, size, (K) => embassyModel(p, 5, K, o.v)); return true;
     case 'manor': onParcel(p, size, (K) => manorModel(p, 5, K, o.v)); return true;
     // façon maquette, lot 6b : place et monuments
     case 'concord': concordModel(p, 5, MAQUETTE_KIT, o.v); return true;
-    case 'gather': if (size >= 3) plazaModel(p, 5, MAQUETTE_KIT, o.v); else futureGather(p, o); return true;
     // façon maquette, lots 6c et 7 : fusion, arcologie, eau
     case 'fusion': fusionModel(p, MAQUETTE_KIT, o.v); return true;
     case 'arcology': arcologyModel(p, MAQUETTE_KIT, o.v); return true;
     case 'well': wellModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'watertower': watertowerModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    // façon maquette, lot 14a : l’acropole et le forum
+    // façon maquette, lot 14b : le pouvoir et les monuments
+    // façon maquette, lot 14c : l’Antiquité, la forge et l’école
+    case 'workshop': officeModel(p, 5, MAQUETTE_KIT, o.v, o.tier ?? 1); return true;
+    case 'school': if (size < 2) return false; campusModel(p, MAQUETTE_KIT, o.v); return true;
+    case 'fire': onParcel(p, size, (K) => fireModel(p, 5, K, o.v)); return true;
+    case 'health': onParcel(p, size, (K) => healthModel(p, 5, K, o.v)); return true;
+    case 'temple': onParcel(p, size, (K) => templeModel(p, 5, K, o.v)); return true;
+    case 'theater': playhouseModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'baths': bathsModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    // façon maquette, lot 14d : le cimetière et les explorateurs
+    case 'cemetery': sink(0.012); cemetery(p, 5, ARENA_KIT); return true;
+    case 'explorers': sink(0.012); explorersHouse(p, 5, ARENA_KIT); return true;
+    // façon maquette, lot 14e : la mer
+    case 'lighthouse': lighthouse(p, 5); return true;
+    case 'fishmarket': fishmarket(p, 5); return true;
+    case 'offshore': offshore(p, 5); return true;
+    // façon maquette, lot 14f : l’industrie
+    case 'powerplant': sink(0.012); powerplant(p, 5, ARENA_KIT); return true;
+    case 'carworks': skyCarworks(p); return true;
+    // façon maquette, lot 14g : le sport
+    case 'racetrack': sink(0.012); racetrack(p, 5, ARENA_KIT); return true;
+    case 'arena': arena(p, 5, MAQUETTE_KIT, !!o.bare, o.v); return true;
+    // façon maquette, lot 14h : les fêtes
+    case 'circus': sink(0.012); circus(p, 5, CIRCUS_KIT); return true;
+    // façon maquette, lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
+    case 'spaceport': spaceport(p); return true;
+    case 'gather': if (size >= 3) plazaModel(p, 5, MAQUETTE_KIT, o.v); else futureGather(p, o); return true;
+    case 'zoo': zooBig(p, 5); return true;
     // défense
     // façon maquette, lot 8a : tours de garde, caserne
     case 'watchtower': watchtowerModel(p, 5, MAQUETTE_KIT, o.v); return true;
@@ -7522,16 +7541,12 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   if (extras && kind !== 'pier') age = 4;
   if (!future && !zoned) switch (kind) {
     case 'house': house(p, age, o); break;
-    case 'workshop': if (age >= 4) officeModel(p, 4, MAQUETTE_KIT, o.v); else if (age === 0) toolmakerModel(p, MAQUETTE_KIT, o.v); else workshop(p, age, o); break;
     case 'mill': if (age >= 4 && size >= 2) turbineModel(p, extras ? 5 : 4, TURBINE_KIT, o.v); else if (size >= 2) windmillModel(p, Math.max(2, age), TURBINE_KIT, o.v); else mill(p, Math.max(2, age)); break;
-    case 'landmark': landmark(p, Math.max(2, age), o.v); break;
     case 'tradepost': tradepostModel(p, extras ? 5 : Math.max(2, age), MAQUETTE_KIT, o.v); break;
-    case 'terminal': if (size >= 3) terminalBig(p, Math.max(3, age)); else terminal(p, Math.max(3, age)); break;
     case 'station': stationModel(p, extras ? 5 : Math.max(3, age), MAQUETTE_KIT, o.v); break;
     case 'lamp': lamp(p, age); break;
     case 'hedge': case 'fence': case 'flowerbed': case 'bench': case 'statue': case 'paving': case 'fountain': case 'pond': case 'coralpool': decorModel(p, kind, age, o.v, o.mask ?? 0, DECOR_KIT); break;
     case 'pier': if (age >= 1) pierModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); else bigFishModel(p, MAQUETTE_KIT, o.v); break;
-    case 'baths': if (age >= 2) bathsModel(p, age, MAQUETTE_KIT, o.v); else baths(p); break;
     case 'tavern': tavernModel(p, Math.max(2, age), MAQUETTE_KIT, o.v); break;
     case 'mine': mineModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); break;
     case 'lumber': if (age >= 1) sawmillModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); else beaverwoodModel(p, MAQUETTE_KIT, o.v); break;
@@ -7540,41 +7555,17 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'airport': if (size >= 4) airportModel(p, extras ? 5 : 4, MAQUETTE_KIT, o.v); else airport(p); break;
     case 'heliport': heliportModel(p, 4, MAQUETTE_KIT, o.v); break;
     case 'shipyard': shipyardModel(p, Math.max(2, age), MAQUETTE_KIT, o.v); break;
-    case 'lighthouse': lighthouse(p, Math.max(2, age)); break;
-    case 'fishmarket': fishmarket(p, Math.max(2, age)); break;
-    case 'offshore': offshore(p, Math.max(4, age)); break;
-    case 'carworks': carworksModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); break;
     case 'aerodrome': if (size >= 3) aeroModel(p, extras ? 4 : Math.max(3, age), MAQUETTE_KIT, o.v); else aerodrome(p, Math.max(3, age)); break;
-    case 'stadium': if (size === 3) stadiumBig(p, Math.max(3, age)); else stadium(p, Math.max(3, age)); break;
-    case 'football': if (size >= 3) stadiumFoot(p, Math.max(3, age)); else placed(p, 0, 0, 0, 0.64, () => stadiumFoot(p, Math.max(3, age))); break;
-    case 'waterpark': if (size >= 3) waterparkBig(p); else waterpark(p); break;
-    case 'funfair': if (size === 3) funfairBig(p, Math.max(3, age)); else funfair(p, Math.max(3, age)); break;
-    case 'zoo': zooBig(p, Math.max(4, age)); break;
-    case 'circus': sink(0.012); circus(p, Math.max(2, age), CIRCUS_KIT); break;
-    case 'explorers': sink(0.012); explorersHouse(p, Math.max(2, age), ARENA_KIT); break;
-    case 'cemetery': sink(0.012); cemetery(p, age, ARENA_KIT); break;
-    case 'racetrack': sink(0.012); racetrack(p, Math.max(4, age), ARENA_KIT, !!o.bare); break;
-    case 'powerplant': sink(0.012); powerplant(p, Math.max(4, age), ARENA_KIT); break;
-    case 'acropolis': acropolis(p, age); break;
-    case 'forum': forum(p, Math.max(1, age)); break;
     case 'oilwell': oilwellModel(p, extras ? 5 : age, MAQUETTE_KIT, o.v); break;
-    case 'refinery': if (age >= 4) refineryModern(p); else refineryIndustrial(p); break;
-    case 'brickworks': brickworks(p, Math.max(3, age)); break;
-    case 'spaceport': spaceport(p); break;
     case 'maglev': maglevModel(p, MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 3 : commerces et loisirs
     case 'barber': barberModel(p, Math.max(1, age), MAQUETTE_KIT, o.v); break;
     case 'alpine': alpineModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); break;
-    case 'theater': if (age >= 2) playhouseModel(p, age, MAQUETTE_KIT, o.v); else theater(p); break;
-    case 'arena': if (age >= 2) arena(p, age, MAQUETTE_KIT, !!o.bare, o.v); else { sink(0.012); arena(p, 1, ARENA_KIT, !!o.bare); } break;
     case 'tennis': tennisModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); break;
     case 'basket': basketModel(p, Math.max(4, age), MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 4 : services
     case 'police': onParcel(p, size, (K) => (age <= 1 ? guardPostModel(p, K, o.v) : policeModel(p, age, K, o.v))); break;
-    case 'fire': onParcel(p, size, (K) => (age === 1 ? firehouse(p) : fireModel(p, age, K, o.v))); break;
     case 'lab': labModel(p, age, MAQUETTE_KIT, o.v); break;
-    case 'health': onParcel(p, size, (K) => (age === 1 ? health(p) : healthModel(p, age, K, o.v))); break;
-    case 'school': onParcel(p, size, (K) => (age === 0 || age === 3 ? schoolModel(p, age, K, o.v) : school(p, age))); break;
     case 'research': researchModel(p, MAQUETTE_KIT, o.v); break;
     case 'observatory': observatoryModel(p, 4, MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 5 : campagne
@@ -7584,19 +7575,56 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'apiary': if (age >= 1) apiaryModel(p, age, MAQUETTE_KIT, o.v); else honeyThiefModel(p, MAQUETTE_KIT, o.v); break;
     case 'vfarm': vfarmModel(p, MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 6a : temple, ambassade, manoir
-    case 'temple': if (age >= 2) onParcel(p, size, (K) => templeModel(p, age, K, o.v)); else temple(p, Math.max(1, age)); break;
     case 'embassy': onParcel(p, size, (K) => embassyModel(p, Math.max(2, age), K, o.v)); break;
     case 'manor': onParcel(p, size, (K) => manorModel(p, Math.max(2, age), K, o.v)); break;
     // façon maquette, lot 6b : place et monuments
-    case 'senate': if (age <= 1) senateModel(p, MAQUETTE_KIT, o.v); else senate(p, age); break;
     case 'concord': concordModel(p, Math.max(2, age), MAQUETTE_KIT, o.v); break;
-    case 'triumph': if (age <= 2) triumphModel(p, MAQUETTE_KIT, o.v); else triumph(p, age); break;
-    case 'gather': if (size < 3) gather(p, age, o); else if (age === 1) gatherPlaza(p, o); else plazaModel(p, age, MAQUETTE_KIT, o.v); break;
     // façon maquette, lots 6c et 7 : fusion, arcologie, eau
     case 'fusion': fusionModel(p, MAQUETTE_KIT, o.v); break;
     case 'arcology': arcologyModel(p, MAQUETTE_KIT, o.v); break;
     case 'well': wellModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'watertower': watertowerModel(p, age, MAQUETTE_KIT, o.v); break;
+    // façon maquette, lot 14a : l’acropole et le forum
+    case 'acropolis': acropolis(p, age); break;
+    case 'forum': forum(p, Math.max(1, age)); break;
+    // façon maquette, lot 14b : le pouvoir et les monuments
+    case 'senate': if (age <= 1) senateModel(p, MAQUETTE_KIT, o.v); else senate(p, age); break;
+    case 'triumph': if (age <= 2) triumphModel(p, MAQUETTE_KIT, o.v); else triumph(p, age); break;
+    case 'landmark': landmark(p, Math.max(2, age), o.v); break;
+    // façon maquette, lot 14c : l’Antiquité, la forge et l’école
+    case 'workshop': if (age >= 4) officeModel(p, 4, MAQUETTE_KIT, o.v); else if (age === 0) toolmakerModel(p, MAQUETTE_KIT, o.v); else workshop(p, age, o); break;
+    case 'school': onParcel(p, size, (K) => (age === 0 || age === 3 ? schoolModel(p, age, K, o.v) : school(p, age))); break;
+    case 'fire': onParcel(p, size, (K) => (age === 1 ? firehouse(p) : fireModel(p, age, K, o.v))); break;
+    case 'health': onParcel(p, size, (K) => (age === 1 ? health(p) : healthModel(p, age, K, o.v))); break;
+    case 'temple': if (age >= 2) onParcel(p, size, (K) => templeModel(p, age, K, o.v)); else temple(p, Math.max(1, age)); break;
+    case 'theater': if (age >= 2) playhouseModel(p, age, MAQUETTE_KIT, o.v); else theater(p); break;
+    case 'baths': if (age >= 2) bathsModel(p, age, MAQUETTE_KIT, o.v); else baths(p); break;
+    // façon maquette, lot 14d : le cimetière et les explorateurs
+    case 'cemetery': sink(0.012); cemetery(p, age, ARENA_KIT); break;
+    case 'explorers': sink(0.012); explorersHouse(p, Math.max(2, age), ARENA_KIT); break;
+    // façon maquette, lot 14e : la mer
+    case 'lighthouse': lighthouse(p, Math.max(2, age)); break;
+    case 'fishmarket': fishmarket(p, Math.max(2, age)); break;
+    case 'offshore': offshore(p, Math.max(4, age)); break;
+    // façon maquette, lot 14f : l’industrie
+    case 'refinery': if (age >= 4) refineryModern(p); else refineryIndustrial(p); break;
+    case 'brickworks': brickworks(p, Math.max(3, age)); break;
+    case 'powerplant': sink(0.012); powerplant(p, Math.max(4, age), ARENA_KIT); break;
+    case 'carworks': carworksModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); break;
+    // façon maquette, lot 14g : le sport
+    case 'football': if (size >= 3) stadiumFoot(p, Math.max(3, age)); else placed(p, 0, 0, 0, 0.64, () => stadiumFoot(p, Math.max(3, age))); break;
+    case 'stadium': if (size === 3) stadiumBig(p, Math.max(3, age)); else stadium(p, Math.max(3, age)); break;
+    case 'racetrack': sink(0.012); racetrack(p, Math.max(4, age), ARENA_KIT, !!o.bare); break;
+    case 'arena': if (age >= 2) arena(p, age, MAQUETTE_KIT, !!o.bare, o.v); else { sink(0.012); arena(p, 1, ARENA_KIT, !!o.bare); } break;
+    // façon maquette, lot 14h : les fêtes
+    case 'circus': sink(0.012); circus(p, Math.max(2, age), CIRCUS_KIT); break;
+    case 'funfair': if (size === 3) funfairBig(p, Math.max(3, age)); else funfair(p, Math.max(3, age)); break;
+    case 'waterpark': if (size >= 3) waterparkBig(p); else waterpark(p); break;
+    // façon maquette, lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
+    case 'terminal': if (size >= 3) terminalBig(p, Math.max(3, age)); else terminal(p, Math.max(3, age)); break;
+    case 'spaceport': spaceport(p); break;
+    case 'gather': if (size < 3) gather(p, age, o); else if (age === 1) gatherPlaza(p, o); else plazaModel(p, age, MAQUETTE_KIT, o.v); break;
+    case 'zoo': zooBig(p, Math.max(4, age)); break;
     // défense
     // façon maquette, lot 8a : tours de garde, caserne
     case 'watchtower': watchtowerModel(p, age, MAQUETTE_KIT, o.v); break;

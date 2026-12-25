@@ -63,6 +63,15 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   ['workshop', [0], 2], ['lumber', [0], 1], ['quarry', [0], 1], ['apiary', [0], 1], ['pier', [0], 1, 6500, 0.35],
   // lot 11 : les maisons (de une à trois cents dans un village : plafond bas, version de loin très légère)
   ['house', [0, 1, 2, 3, 4, 5], 1, 3200], ['garrisonHouse', [4, 5], 1, 3200],
+  // lot 14a : l’acropole et le forum
+  // lot 14b : le pouvoir et les monuments
+  // lot 14c : l’Antiquité, la forge et l’école
+  // lot 14d : le cimetière et les explorateurs
+  // lot 14e : la mer
+  // lot 14f : l’industrie
+  // lot 14g : le sport
+  // lot 14h : les fêtes
+  // lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
   // ports
   ['harbor', [1, 2, 3, 4, 5], 3, 9500, 1.4], ['pier', [1, 2, 3, 4, 5], 1, 6500, 0.35]];
 
