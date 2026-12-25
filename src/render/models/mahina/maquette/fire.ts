@@ -146,7 +146,7 @@ export function snake(f: Lean, P: [number, number, number, number][], col: (k: n
   for (let k = 0; k + 1 < R.length; k++) { const T: number[] = [], [c, g] = col(k); for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (P[k][3] > 1e-3) T.push(...R[k][i], ...R[k][j], ...R[k + 1][j]); if (P[k + 1][3] > 1e-3) T.push(...R[k][i], ...R[k + 1][j], ...R[k + 1][i]); } soup(f, T, 0, 0, 0, c, g); }
 }
 /** Une langue de feu, jaune au pied et rouge au bout */
-const lick = (f: Lean, P: [number, number, number, number][], shift = 0, n = 6) => snake(f, P, (k) => [FL[Math.min(4, k + shift)], 'neon'], n);
+export const lick = (f: Lean, P: [number, number, number, number][], shift = 0, n = 6) => snake(f, P, (k) => [FL[Math.min(4, k + shift)], 'neon'], n);
 /** Flamme droite : trois pointes de tailles inégales */
 function blaze(f: Lean, x: number, y: number, z: number, s: number, seed: number, n = 4) { for (let k = 0; k < n; k++) { const a = k * 2.4 + seed, r = k ? 0.055 * s : 0, h = (k ? 0.11 + H(k, seed) * 0.09 : 0.26) * s; f.wall(0, (k ? 0.03 : 0.052) * s, h, 5, x + Math.sin(a) * r, y, z + Math.cos(a) * r, FL[[1, 3, 2, 0][k % 4]], true); } }
 /** Les joues gonflées d'un figurant de `folk` posé au même endroit */
