@@ -53,6 +53,7 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 - À alléger plutôt qu'à enrichir : le stade de football (52 000 triangles aux âges 4 et 5, compte du 22 déc.).
 
 ### Avant de mettre en ligne
+- **Images par seconde des lots 12h, 13d et 13e** : mesurées le 24 déc. à 23 h. Au plus 4 % de moins en Haute, 3 à 10 % de mieux en Réduite, et 25 % de mieux dans une ville de 371 maisons mahina (détail à la fin de la rubrique « Lot 13e » de `docs/rendu-modeles.md`).
 - **Images par seconde des lots 9 à 13c** : mesurées le 24 déc. à 22 h. Pas de perte en Haute (au plus 1 % de moins), 2 à 7 % de mieux en Réduite, et 20 % de mieux dans une ville de 367 maisons (détail à la fin de la rubrique « Lot 11 » de `docs/rendu-modeles.md`). Batterie presque vide, une mesure ne vaut rien : à 19 %, le même code donnait 178 puis 126 images par seconde.
 - Mesurer les images par seconde sur une petite carte graphique, ou une carte ralentie.
 - Regarder en jeu les quais du chantier naval (les navires s'amarrent-ils au bon endroit ?) et la mine du Moyen Âge, sombre la nuit.
