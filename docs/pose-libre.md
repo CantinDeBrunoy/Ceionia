@@ -36,6 +36,7 @@ Demande de l'auteur, 24 déc. 2026 : « tout est un peu cubique ». Un bâtiment
 - Le port descend au fond de son bassin d'un côté : `groundOf` rend la hauteur de son quai, et `besideLevels` l'ignore.
 - `freeDoor` garde une liste par case : deux portes face à face donnent sur la même.
 - Connu, sans gravité : sur une pente, un bâtiment libre peut changer un peu de hauteur au premier rechargement (17 sur 805 dans un essai, 0,19 au pire), puis plus jamais (`repairFootprints`).
+- À vérifier (lu dans le code, pas reproduit) : une route libre tracée à la main peut, en dernier recours, garder une ligne brisée sans vérifier qu'elle évite les murs (`planRoad`, `src/build/freeRoad.ts`).
 - Connu : une maison libre a plus souvent un voisin trop près pour devenir manoir (un tiers des cas dans des villages tirés au hasard, un dixième sur la grille). À trancher avec l'auteur s'il s'en plaint.
 
 - Une petite maison à cheval sur quatre cases n'en prend qu'une dans `occ` (`lastCell`) : jamais celle de sa porte, sinon aucune route n'y arriverait.
