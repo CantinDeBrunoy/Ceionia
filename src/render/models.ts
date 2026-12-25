@@ -130,6 +130,7 @@ import { mirror } from './housekit';
 // façon maquette, lot 14c : l’Antiquité, la forge et l’école
 // façon maquette, lot 14d : le cimetière et les explorateurs
 // façon maquette, lot 14e : la mer
+import { lighthouseModel, type BeaconKit } from './lighthouse';
 // façon maquette, lot 14f : l’industrie
 // façon maquette, lot 14g : le sport
 // façon maquette, lot 14h : les fêtes
@@ -3639,234 +3640,6 @@ function harbor(p: Parts, age: number) {
 export const HELIPADS: [number, number, number][] = [[-0.45, 0.06, 0.35], [0.45, 0.06, 0.35]];
 
 /**
- * Phare (2 × 2) : sur son rocher au bord de l'eau, une tour élancée qui s'affine vers le haut, sa galerie, sa lanterne et sa
- * girouette, et le faisceau tournant (`beamOut`, voir `beacon.ts`). Moyen Âge : tour de pierre claire en assises à cordons,
- * meurtrières, parapet crénelé sur corbeaux, salle du feu ouverte aux quatre vents (quatre piliers, arcs) où brûle un grand
- * feu, toit de pierre en cône ; industriel : bandes rouges et blanches, galerie de fonte à balustres, lanterne vitrée à
- * montants et sa lentille de Fresnel, coupole de cuivre rouge ; moderne : béton blanc à deux bandes rouges, coupole sombre,
- * antennes et radar ; futur : fût blanc lisse cerclé de lumière. Perron, porte en plein cintre, logis du gardien, enclos,
- * ponton, barques, bouées, mouettes (pas d'eau dessinée : celle du jeu s'y raccorde)
- */
-function lighthouse(p: Parts, age: number) {
-  const X = -0.2, Z = -0.15, fut = age >= 5, old = age <= 2, ind = age === 3, mod = age === 4;
-  // (une tour élancée : près de huit fois plus haute que large au pied, la lanterne et sa coupole par-dessus)
-  const h = old ? 1.45 : ind ? 1.6 : mod ? 1.65 : 1.8, base = 0.2;
-  const r0 = fut ? 0.18 : 0.21, r1 = fut ? 0.08 : 0.1;
-  const rad = (y: number) => r0 + (r1 - r0) * Math.min(1, Math.max(0, (y - base) / (h - base)));
-  // le sol, la grève de galets sur le bord gauche (sèche : l'eau est celle du jeu), les galets du rivage
-  sink(0.012);
-  p.box(0.5, 0.02, 1.9, -0.7, 0, 0, fut ? 0xdfe6ec : old ? 0xb8ab8a : 0xc9bd9c);
-  for (let i = 0; i < 9; i++) p.sphere(0.04 + (i % 3) * 0.012, -0.44 + ((i * 37) % 7) * 0.012, 0.0, -0.9 + i * 0.22, i % 2 ? 0xd6c9a4 : 0xc2b48e, 0, 0.5);
-  // le rocher : amas de blocs sous la tour, des rochers épars
-  for (const [x, z, r] of [[X, Z, 0.5], [X + 0.3, Z + 0.22, 0.28], [X - 0.32, Z + 0.1, 0.24], [X + 0.05, Z - 0.42, 0.26], [X + 0.4, Z - 0.2, 0.2], [X - 0.25, Z - 0.3, 0.22], [-0.52, 0.0, 0.14], [-0.62, -0.62, 0.12]])
-    p.sphere(r, x, 0.0, z, dark(C.darkstone, 0.88 + Math.abs((x * 7) % 1) * 0.1), 1, 0.5);
-  // le soubassement : un socle à pans de pierre taillée sur le rocher, son bandeau, quelques moellons qui saillent
-  const foot = old ? 0x9a9488 : ind ? 0x8a3a2e : 0xb8b4ac, stoneT = 0xd6cfc0;
-  p.cyl(0.28, 0.31, base, old ? 8 : 16, X, 0, Z, foot);
-  p.cyl(0.29, 0.29, 0.02, old ? 8 : 16, X, base - 0.02, Z, dark(foot, 1.18));
-  for (let i = 0; i < 9; i++) { const a = i * 0.7; p.box(0.05, 0.03, 0.03, X + Math.sin(a) * 0.285, 0.03 + (i % 3) * 0.05, Z + Math.cos(a) * 0.285, dark(foot, 0.85 + (i % 3) * 0.1), a); }
-  // le fût, élancé et qui s'affine : pierre claire en assises au Moyen Âge (cordons tous les deux tronçons), bandes rouges et
-  // blanches à l'âge industriel et moderne, blanc lisse au futur
-  const n = 10, seg = old ? 8 : 16;
-  const RED = 0xc8392c, WHITE = 0xf4f2ec;
-  for (let i = 0; i < n; i++) {
-    const ya = base + (i * (h - base)) / n, yb = base + ((i + 1) * (h - base)) / n;
-    const band = Math.floor(i / 2) % 2 === 1;
-    const col = old ? dark(stoneT, 0.9 + ((i * 53) % 7) * 0.02) : ind ? (band ? RED : WHITE) : mod ? (i === 3 || i === 4 || i === 7 || i === 8 ? RED : 0xf2f4f6) : 0xf6f8fa;
-    p.cyl(rad(yb), rad(ya), yb - ya + 0.002, seg, X, ya, Z, col, false, old ? Math.PI / 8 : 0);
-    if (old && i % 2 === 0 && i > 0) p.cyl(rad(ya) + 0.01, rad(ya) + 0.012, 0.016, seg, X, ya - 0.006, Z, 0xb8b0a0, false, Math.PI / 8);
-  }
-  if (old) for (let i = 0; i < 18; i++) { const a = i * 2.3, y = base + 0.06 + ((i * 0.37) % 1) * (h - base - 0.15); p.box(0.04, 0.022, 0.016, X + Math.sin(a) * (rad(y) + 0.004), y, Z + Math.cos(a) * (rad(y) + 0.004), dark(stoneT, 0.72 + (i % 4) * 0.07), a); }
-  if (fut) for (const k of [0.25, 0.5, 0.75]) p.add(new THREE.TorusGeometry(rad(base + k * (h - base)) + 0.004, 0.006, 3, 20).rotateX(Math.PI / 2), X, base + k * (h - base), Z, 0x6ae4ff, 0, 'neon');
-  // fenêtres qui montent en spirale (meurtrières au Moyen Âge) : encadrement, vitre allumée la nuit
-  for (let i = 0; i < 6; i++) {
-    const y = base + 0.1 + (i * (h - base - 0.3)) / 5, a = 0.7 + i * 1.25, r = rad(y) + 0.004, wx = X + Math.sin(a) * r, wz = Z + Math.cos(a) * r;
-    if (old) { p.box(0.03, 0.07, 0.014, wx, y - 0.01, wz, 0xb8b0a0, a); p.box(0.014, 0.05, 0.02, wx, y, wz, C.win, a, true); }
-    else { p.box(0.044, 0.06, 0.016, wx, y - 0.005, wz, ind ? WHITE : 0x4a4f58, a); p.box(0.03, 0.044, 0.02, wx, y + 0.003, wz, fut ? 0x6ae4ff : C.win, a, fut ? 'neon' : true); }
-  }
-  // la porte en plein cintre, son perron et ses marches, la lanterne de porche
-  const dz = Z + 0.3;
-  const doorC = old ? C.darkwood : ind ? 0x2c4a9a : 0x4a4f58;
-  p.box(0.1, 0.15, 0.03, X, 0.005, dz - 0.02, doorC);
-  p.add(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 8, 1, false, 0, Math.PI).rotateX(Math.PI / 2), X, 0.155, dz - 0.015, doorC);
-  p.add(new THREE.TorusGeometry(0.06, 0.012, 3, 8, Math.PI), X, 0.155, dz - 0.005, dark(foot, 1.15));
-  for (let k = 0; k < 3; k++) p.box(0.2 - k * 0.03, 0.02 * (3 - k), 0.07, X, 0, dz + 0.02 + k * 0.05, k % 2 ? dark(foot, 1.12) : foot);
-  for (const s of [-1, 1]) p.box(0.016, 0.07, 0.15, X + s * 0.11, 0, dz + 0.05, dark(foot, 0.9));
-  p.box(0.014, 0.02, 0.014, X + 0.09, 0.15, dz + 0.02, 0xffd86b, 0, true);
-  // la galerie sous la lanterne : corbeaux, plate-forme, balustrade (créneaux et mâchicoulis au Moyen Âge)
-  const top = h, rg = r1 + 0.09, metal = ind ? 0x2e3238 : mod ? 0x5a6068 : fut ? 0xe8eef4 : C.darkstone;
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; p.add(new THREE.BoxGeometry(0.03, 0.05, 0.05).translate(0, 0, 0.025), X + Math.sin(a) * r1, top - 0.06, Z + Math.cos(a) * r1, old ? 0xb8b0a0 : metal, a, false, 0, -0.5); }
-  p.cyl(rg, r1 + 0.02, 0.03, old ? 8 : 16, X, top - 0.02, Z, old ? 0xb8b0a0 : metal, false, old ? Math.PI / 8 : 0);
-  if (old) {
-    // parapet crénelé : huit merlons, une meurtrière dans chacun
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-      p.box(0.075, 0.07, 0.03, X + Math.sin(a) * (rg - 0.015), top + 0.01, Z + Math.cos(a) * (rg - 0.015), stoneT, a);
-      const b = a + Math.PI / 8;
-      p.box(0.06, 0.03, 0.028, X + Math.sin(b) * (rg - 0.015), top + 0.01, Z + Math.cos(b) * (rg - 0.015), dark(stoneT, 0.92), b);
-    }
-  } else {
-    for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2; p.box(0.006, 0.07, 0.006, X + Math.sin(a) * (rg - 0.006), top + 0.01, Z + Math.cos(a) * (rg - 0.006), metal); }
-    p.add(new THREE.TorusGeometry(rg - 0.006, 0.006, 3, 20).rotateX(Math.PI / 2), X, top + 0.08, Z, metal);
-    p.add(new THREE.TorusGeometry(rg - 0.006, 0.003, 3, 20).rotateX(Math.PI / 2), X, top + 0.045, Z, metal);
-  }
-  // la lanterne : son cœur (là où naît le faisceau) à `ly`
-  const lb = top + 0.01, LH = old ? 0.17 : 0.16, LR = old ? 0.09 : 0.085, ly = lb + LH * 0.5;
-  const beamCol = old ? 0xffc070 : fut ? 0xbff4ff : 0xfff0c8;
-  if (old) {
-    // salle du feu de pierre : quatre piliers, arcs ouverts aux quatre vents, le brasero et son grand feu au milieu,
-    // toit de pierre en cône à pans, son épi, la girouette
-    p.cyl(LR + 0.01, LR + 0.012, 0.02, 8, X, lb, Z, 0xb8b0a0, false, Math.PI / 8);
-    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + Math.PI / 4; p.box(0.04, LH, 0.04, X + Math.sin(a) * LR, lb + 0.02, Z + Math.cos(a) * LR, stoneT, a); }
-    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; p.add(new THREE.CylinderGeometry(LR * 0.72, LR * 0.72, 0.03, 8, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI), X + Math.sin(a) * LR, lb + LH + 0.02, Z + Math.cos(a) * LR, stoneT, a); }
-    p.cyl(LR + 0.025, LR + 0.025, 0.03, 8, X, lb + LH + 0.02, Z, 0xb8b0a0, false, Math.PI / 8);
-    p.cone(LR + 0.04, 0.2, 8, X, lb + LH + 0.05, Z, 0x6a7080, false, Math.PI / 8);
-    p.sphere(0.014, X, lb + LH + 0.26, Z, C.gold);
-    p.cyl(0.05, 0.035, 0.04, 8, X, lb + 0.02, Z, C.metal);
-    p.cone(0.045, 0.1, 6, X, lb + 0.06, Z, C.flame, true);
-    p.cone(0.025, 0.12, 5, X, lb + 0.06, Z, 0xffe08a, true);
-    smoke(X, lb + LH + 0.3, Z, 1);
-  } else {
-    // salle de la lanterne : soubassement plein, vitrage à montants (sans vitre pleine : on voit la lentille), corniche, coupole
-    // (cuivre rouge à l'âge industriel, sombre ensuite, blanche au futur), ventilateur en boule, paratonnerre
-    const dome = ind ? 0xb8452e : fut ? 0xf2f6fa : 0x3a3f48, frame = ind ? 0x2e3238 : fut ? 0xdde8f0 : 0x4a4f58;
-    p.cyl(LR + 0.008, LR + 0.012, 0.04, 16, X, lb, Z, ind ? WHITE : frame);
-    p.cyl(LR, LR, LH - 0.04, 12, X, lb + 0.04, Z, fut ? 0xbff4ff : 0xcfe6ee, true);
-    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; p.box(0.007, LH - 0.04, 0.007, X + Math.sin(a) * (LR + 0.002), lb + 0.04, Z + Math.cos(a) * (LR + 0.002), frame); }
-    p.add(new THREE.TorusGeometry(LR + 0.003, 0.004, 3, 16).rotateX(Math.PI / 2), X, lb + 0.04 + (LH - 0.04) / 2, Z, frame);
-    // la lentille de Fresnel : anneaux de verre doré étagés autour du foyer
-    for (let k = 0; k < 5; k++) { const yy = lb + 0.055 + k * 0.018, rr = 0.045 - Math.abs(k - 2) * 0.008; p.cyl(rr, rr, 0.012, 10, X, yy, Z, 0xffe8a0, true); }
-    p.sphere(0.022, X, ly, Z, 0xfffaf0);
-    p.cyl(LR + 0.022, LR + 0.012, 0.02, 16, X, lb + LH, Z, dome);
-    p.add(new THREE.SphereGeometry(LR + 0.012, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2), X, lb + LH + 0.02, Z, dome);
-    p.cyl(0.016, 0.02, 0.03, 8, X, lb + LH + LR + 0.02, Z, dome); p.sphere(0.024, X, lb + LH + LR + 0.06, Z, dome);
-    // la petite passerelle autour de la lanterne (pour laver les vitres) et sa main courante
-    p.add(new THREE.TorusGeometry(LR + 0.03, 0.003, 3, 16).rotateX(Math.PI / 2), X, lb + 0.07, Z, frame);
-  }
-  // le paratonnerre et la girouette (flèche, coq ou étoile, et ses points cardinaux) qui s'oriente au vent
-  const rodY = lb + LH + (old ? 0.27 : LR + 0.08);
-  p.cyl(0.003, 0.003, 0.16, 4, X, rodY, Z, C.metal);
-  p.cone(0.007, 0.025, 4, X, rodY + 0.16, Z, C.gold);
-  p.box(0.08, 0.003, 0.003, X, rodY + 0.06, Z, C.metal); p.box(0.003, 0.003, 0.08, X, rodY + 0.06, Z, C.metal);
-  {
-    const v = sway([X, 0, Z], [0, 1, 0], 0.5, 0.5);
-    v.box(0.08, 0.01, 0.003, 0, rodY + 0.1, 0, C.gold); v.cone(0.012, 0.026, 4, 0.05, rodY + 0.1, 0, C.gold);
-    v.box(0.026, 0.026, 0.003, -0.045, rodY + 0.1, 0, C.gold);
-  }
-  // le faisceau tournant (voir beacon.ts) : un tour en 10 à 14 secondes selon l'âge
-  beamOut = { pivot: [X, ly, Z], color: beamCol, speed: old ? 0.07 : fut ? 0.1 : 0.085 };
-  // les marques propres à chaque âge
-  if (mod) {
-    // mât d'antennes, balise rouge, radar sur la galerie
-    p.cyl(0.004, 0.004, 0.2, 4, X + 0.12, top + 0.01, Z - 0.08, C.metal);
-    p.box(0.09, 0.004, 0.004, X + 0.12, top + 0.15, Z - 0.08, C.metal); p.box(0.06, 0.004, 0.004, X + 0.12, top + 0.19, Z - 0.08, C.metal);
-    p.sphere(0.01, X + 0.12, top + 0.21, Z - 0.08, 0xff5a4a, 0);
-    p.box(0.1, 0.012, 0.02, X - 0.13, top + 0.06, Z + 0.06, 0xe8ecf0, 0.6);
-  }
-  if (fut) for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.16, 0.006, 0.08), X + s * 0.24, top + 0.02, Z, 0x2a4a8a, 0, false, s * 0.35);
-  // le logis du gardien : murs, soubassement, toit, auvent, porte, fenêtres à volets, cheminée qui fume, perron
-  const gx = 0.52, gz = 0.5;
-  if (!fut) {
-    const wall = old ? C.cream : ind ? 0xf4f0e8 : 0xe8e8e4, roof = old ? C.thatch : ind ? 0xc8402e : C.slate;
-    p.box(0.5, 0.025, 0.38, gx, 0.0, gz, old ? C.darkstone : 0x9a9fa6);
-    p.box(0.46, 0.22, 0.34, gx, 0.012, gz, wall);
-    p.gable(0.54, 0.18, 0.42, gx, 0.232, gz, roof);
-    if (old) for (let i = 0; i < 5; i++) p.box(0.52, 0.006, 0.01, gx, 0.236 + i * 0.03, gz + 0.205 - i * 0.034, dark(roof, 1.1));
-    else for (let i = 0; i < 5; i++) p.box(0.54, 0.004, 0.01, gx, 0.24 + i * 0.03, gz + 0.2 - i * 0.034, dark(roof, 0.88));
-    p.box(0.07, 0.13, 0.02, gx - 0.1, 0.012, gz + 0.175, C.door);
-    p.gable(0.14, 0.05, 0.07, gx - 0.1, 0.145, gz + 0.19, roof, Math.PI / 2 * 0);
-    for (const s of [0.06, 0.16]) {
-      p.box(0.07, 0.07, 0.016, gx + s, 0.075, gz + 0.175, 0xf4f0e8);
-      p.box(0.052, 0.052, 0.02, gx + s, 0.084, gz + 0.176, C.win, 0, true);
-      for (const t of [-1, 1]) p.box(0.02, 0.07, 0.01, gx + s + t * 0.047, 0.075, gz + 0.178, C.green);
-    }
-    p.box(0.05, 0.16, 0.05, gx + 0.15, 0.3, gz - 0.05, C.darkbrick); p.box(0.065, 0.015, 0.065, gx + 0.15, 0.455, gz - 0.05, dark(C.darkbrick, 0.8));
-    smoke(gx + 0.15, 0.47, gz - 0.05, 0);
-    p.box(0.09, 0.02, 0.06, gx - 0.1, 0.0, gz + 0.22, 0xb8b4ac);
-    // tonneau d'eau de pluie, tas de bûches, échelle appuyée
-    p.cyl(0.035, 0.04, 0.08, 8, gx + 0.3, 0.0, gz + 0.12, C.wood); p.cyl(0.037, 0.037, 0.008, 8, gx + 0.3, 0.075, gz + 0.12, C.metal);
-    for (let i = 0; i < 6; i++) p.cyl(0.012, 0.012, 0.08, 5, gx + 0.3 + (i % 3) * 0.026, (i > 2 ? 0.022 : 0.0), gz - 0.08, C.wood, false, 0);
-    for (const s of [-1, 1]) p.box(0.007, 0.2, 0.007, gx - 0.23, 0, gz + s * 0.03, C.wood, 0, false, 0.1);
-    if (ind) { p.cyl(0.006, 0.006, 0.14, 4, gx - 0.28, 0, gz + 0.2, 0x2e3238); p.sphere(0.02, gx - 0.28, 0.14, gz + 0.2, 0xffe08a, 0); p.box(0.02, 0.025, 0.02, gx - 0.28, 0.135, gz + 0.2, 0xffd86b, 0, true); }
-    if (mod) {
-      for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.2, 0.008, 0.16), gx + s * 0.1, 0.33, gz + 0.1, 0x2a4a8a, 0, false, 0, 0.8);
-    }
-  } else {
-    // module blanc à dôme de verre, liseré néon, arbre à lumière
-    p.cyl(0.28, 0.3, 0.14, 14, gx, 0.0, gz, 0xe8eef4);
-    p.cone(0.29, 0.14, 14, gx, 0.14, gz, 0xc4ccd6);
-    p.add(new THREE.SphereGeometry(0.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), gx, 0.2, gz, 0xbfefff, 0, true);
-    p.add(new THREE.TorusGeometry(0.3, 0.007, 4, 24).rotateX(Math.PI / 2), gx, 0.04, gz, 0x6ae4ff, 0, 'neon');
-    p.box(0.1, 0.1, 0.02, gx - 0.12, 0.0, gz + 0.28, 0x6ae4ff, 0.4, 'neon');
-    p.cyl(0.006, 0.006, 0.3, 5, gx + 0.3, 0.0, gz - 0.28, C.metal);
-    p.sphere(0.03, gx + 0.3, 0.32, gz - 0.28, 0x6ae4ff, 0);
-    p.add(new THREE.IcosahedronGeometry(0.035, 0), gx + 0.3, 0.32, gz - 0.28, 0x6ae4ff, 0, 'neon');
-  }
-  // le mât du drapeau, près du logis : le drapeau flotte
-  p.cyl(0.006, 0.008, 0.5, 5, 0.85, 0.0, 0.1, C.metal);
-  p.sphere(0.012, 0.85, 0.5, 0.1, C.gold);
-  { const f = sway([0.85, 0, 0.1], [0, 1, 0], 0.4, 0.8); f.box(0.2, 0.11, 0.004, 0.1, 0.38, 0, TEAM_FLAG); }
-  // l'enclos : potager derrière le logis, clôture de piquets et lisses, rangs de légumes, quelques poules
-  const ex = 0.6, ez = -0.4, ew = 0.62, ed = 0.46;
-  p.box(ew - 0.06, 0.008, ed - 0.06, ex, 0.012, ez, old ? 0x6b4a2e : 0x5e4630);
-  for (let i = 0; i < 5; i++) { p.box(ew - 0.12, 0.014, 0.025, ex, 0.018, ez - 0.16 + i * 0.08, 0x3f2e1e); for (let j = 0; j < 6; j++) p.sphere(0.022, ex - 0.22 + j * 0.088, 0.03, ez - 0.16 + i * 0.08, i % 2 ? 0x6fa85a : 0xd8863a, 0, 0.8); }
-  for (const [cx, cz, w, d] of [[ex, ez - ed / 2, ew, 0.012], [ex, ez + ed / 2, ew, 0.012], [ex - ew / 2, ez, 0.012, ed], [ex + ew / 2, ez, 0.012, ed]]) {
-    p.box(w, 0.012, d, cx, 0.05, cz, C.wood); p.box(w, 0.012, d, cx, 0.09, cz, C.wood);
-  }
-  for (let i = 0; i <= 6; i++) for (const e of [-1, 1]) {
-    p.box(0.014, 0.12, 0.014, ex - ew / 2 + (i * ew) / 6, 0.0, ez + e * ed / 2, C.darkwood);
-    if (i % 3 === 0) p.box(0.014, 0.12, 0.014, ex + e * ew / 2, 0.0, ez - ed / 2 + (i * ed) / 6, C.darkwood);
-  }
-  p.box(0.04, 0.03, 0.034, ex + 0.2, 0.012, ez + 0.1, 0xf4f0e8); p.box(0.03, 0.012, 0.016, ex + 0.2, 0.042, ez + 0.1, 0xd84a3e);
-  p.box(0.024, 0.02, 0.028, ex - 0.25, 0.012, ez - 0.05, 0xa8663a);
-  // le ponton de planches sur la grève, l'échelle, les bittes, les bouées, les caisses et le filet
-  const pc = fut ? 0xdfe6ec : old ? C.wood : 0x8a6a48;
-  p.box(0.55, 0.022, 0.12, -0.6, 0.025, 0.55, pc);
-  for (let i = 0; i < 6; i++) p.box(0.004, 0.003, 0.11, -0.84 + i * 0.09, 0.047, 0.55, dark(pc, 0.8));
-  for (const x of [-0.84, -0.72, -0.6, -0.48]) for (const s of [-1, 1]) p.cyl(0.011, 0.011, 0.07, 5, x, 0.0, 0.55 + s * 0.05, C.darkwood);
-  for (const x of [-0.86, -0.4]) p.cyl(0.014, 0.017, 0.035, 6, x, 0.047, 0.5, 0x3a3f48);
-  for (const s of [-1, 1]) p.box(0.008, 0.1, 0.008, -0.86, 0.0, 0.55 + s * 0.035, C.metal);
-  for (let k = 0; k < 4; k++) p.box(0.04, 0.006, 0.008, -0.86, 0.01 + k * 0.02, 0.55, C.metal);
-  p.add(new THREE.TorusGeometry(0.022, 0.009, 4, 10), -0.44, 0.075, 0.45, 0xd84a3e, 0);
-  p.add(new THREE.TorusGeometry(0.02, 0.009, 4, 10).rotateX(Math.PI / 2), -0.5, 0.05, 0.62, 0xf4f4f0, 0);
-  p.add(new THREE.TorusGeometry(0.03, 0.01, 4, 10).rotateX(Math.PI / 2), 0.25, 0.03, 0.9 - 0.2, 0xd84a3e, 0);
-  p.cyl(0.02, 0.02, 0.02, 8, -0.2, 0.012, 0.85, 0xd84a3e); p.cyl(0.018, 0.018, 0.008, 8, -0.2, 0.032, 0.85, 0xf4f4f0); p.sphere(0.016, -0.2, 0.04, 0.85, 0xd84a3e, 0);
-  p.sphere(0.02, 0.0, 0.026, 0.82, 0xf4f4f0, 0); p.sphere(0.02, 0.05, 0.026, 0.86, 0xd84a3e, 0);
-  for (const [x, z, k] of [[-0.38, 0.3, 0], [-0.32, 0.32, 1], [-0.35, 0.28, 2]]) p.box(0.065, 0.045 + (k === 2 ? 0.0 : 0.0), 0.05, x, 0.012 + (k === 2 ? 0.045 : 0), z, k % 2 ? 0x8a6a48 : 0xa8804f, k * 0.3);
-  p.cyl(0.03, 0.032, 0.06, 8, -0.28, 0.012, 0.42, C.wood);
-  for (let i = 0; i < 5; i++) p.box(0.006, 0.05, 0.006, -0.1 + i * 0.03, 0.0, 0.62, C.darkwood);
-  p.box(0.13, 0.002, 0.07, -0.04, 0.05, 0.62, 0xb8ab92); p.box(0.13, 0.002, 0.01, -0.04, 0.05, 0.62, 0xb8ab92, 0.0);
-  // la barque tirée à sec près du ponton, calée sur deux chantiers : bois et voile carrée, coque de tôle, vedette, canot lisse
-  const bx = -0.72, bz = 0.8, hullc = fut ? 0xf2f6fa : mod ? 0xf4f4f0 : ind ? 0x3a3f48 : 0x9a6a44;
-  for (const dz of [-0.1, 0.1]) p.box(0.14, 0.02, 0.025, bx, 0.012, bz + dz, C.darkwood);
-  p.add(new THREE.IcosahedronGeometry(1, 1).scale(0.07, 0.035, 0.22), bx, 0.038, bz, hullc, 0.0);
-  p.add(new THREE.IcosahedronGeometry(1, 0).scale(0.052, 0.012, 0.19), bx, 0.058, bz, dark(hullc, 0.6), 0.0);
-  p.box(0.12, 0.012, 0.014, bx, 0.058, bz - 0.04, C.wood); p.box(0.12, 0.012, 0.014, bx, 0.058, bz + 0.05, C.wood);
-  if (old || ind) { p.cyl(0.004, 0.004, 0.24, 4, bx, 0.058, bz - 0.01, C.darkwood); p.box(0.14, 0.12, 0.004, bx, 0.12, bz - 0.01, old ? 0xf0e8d0 : 0xeae4d6); p.box(0.14, 0.012, 0.005, bx, 0.17, bz - 0.01, 0xd84a3e); }
-  else p.box(0.06, 0.05, 0.08, bx, 0.06, bz + 0.02, fut ? 0xbfefff : 0x7fa0b8, 0, true);
-  p.box(0.004, 0.004, 0.2, bx + 0.05, 0.02, bz - 0.2 + 0.12, 0xb8ab92);
-  // la barque tirée sur la grève, à sec : coque retournée, rames, filet
-  p.add(new THREE.IcosahedronGeometry(1, 1).scale(0.07, 0.035, 0.2), 0.0, 0.032, 0.45 + 0.0, 0x8a5a38, 0.5);
-  p.box(0.012, 0.012, 0.22, 0.04, 0.05, 0.4, C.wood, 0.5); p.box(0.012, 0.012, 0.2, -0.04, 0.05, 0.46, C.wood, 0.5);
-  // des mouettes : sur la lanterne, sur le toit, sur une bitte, au sol
-  const gull = (x: number, y: number, z: number, ry = 0) => {
-    const co = Math.cos(ry), si = Math.sin(ry), P = (u: number, hh: number): [number, number, number] => [x + co * u, y + hh, z - si * u];
-    p.add(new THREE.IcosahedronGeometry(0.03, 0).scale(1.5, 0.85, 0.9), ...P(0, 0.03), 0xf4f4f0, ry);
-    p.add(new THREE.BoxGeometry(0.06, 0.008, 0.05), ...P(-0.005, 0.054), 0x9aa3ad, ry);
-    p.add(new THREE.ConeGeometry(0.01, 0.034, 3).rotateZ(Math.PI / 2 + 0.2), ...P(-0.05, 0.044), 0x6a727c, ry);
-    p.add(new THREE.IcosahedronGeometry(0.017, 0), ...P(0.043, 0.055), 0xf4f4f0, ry);
-    p.add(new THREE.ConeGeometry(0.006, 0.02, 4).rotateZ(-Math.PI / 2), ...P(0.064, 0.052), 0xf2c23a, ry);
-  };
-  gull(X + rg - 0.02, top + 0.0, Z + 0.0, 0.8);
-  gull(gx + 0.1, 0.4 - 0.02, gz + 0.0, 2.5);
-  gull(-0.86, 0.047, 0.52, 0.2);
-  gull(-0.1, 0.01, 0.95, 1.0);
-  // quelques buissons et des herbes hautes
-  for (const [x, z] of [[0.82, -0.8], [0.15, -0.75], [-0.1, 0.85], [0.88, 0.8]]) p.sphere(0.06, x, 0.02, z, 0x6fa85a, 0, 0.8);
-  for (const [x, z] of [[0.3, 0.1], [0.28, 0.12], [0.1, -0.7]]) p.cone(0.012, 0.07, 4, x, 0.0, z, 0x8ab86a);
-}
-
-/**
  * Halle aux poissons (2 × 2) : au fond la halle (poteaux, tables à glace, rail à crochets, balance qui oscille, tonneaux de
  * saumure, blocs de glace) et son annexe ; devant, trois étals sous auvent rayé, filet qui sèche, séchoir, caisses de poissons
  * empilées, enseigne qui balance, pavé mouillé, mouettes et chat. Moyen Âge : soubassement de pierre, colombage, chaume,
@@ -6613,7 +6386,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'cemetery': sink(0.012); cemetery(p, 5, ARENA_KIT); return true;
     case 'explorers': sink(0.012); explorersHouse(p, 5, ARENA_KIT); return true;
     // façon maquette, lot 14e : la mer
-    case 'lighthouse': lighthouse(p, 5); return true;
+    case 'lighthouse': lighthouseModel(p, 5, BEACON_KIT, o.v); return true;
     case 'fishmarket': fishmarket(p, 5); return true;
     case 'offshore': offshore(p, 5); return true;
     // façon maquette, lot 14f : l’industrie
@@ -7420,6 +7193,8 @@ function onParcel(p: Parts, size: number, draw: (K: ModelKit) => void) {
 }
 /** L'éolienne (`turbine.ts`) : en plus, la nacelle qui se tourne face au vent et le rotor */
 const TURBINE_KIT: TurbineKit = { ...MAQUETTE_KIT, vane, spin: spinner };
+/** Le phare (`lighthouse.ts`) : en plus, le faisceau qui tourne au cœur de la lanterne */
+const BEACON_KIT: BeaconKit = { ...MAQUETTE_KIT, beam: (x, y, z, color, speed) => { beamOut = { pivot: [x, y, z], color, speed }; } };
 /** Les aides des modèles de la concession (chantier C, `models/concession.ts`) */
 const CONCESSION_KIT: ConcessionKit = { ...MAQUETTE_KIT, figure, life: lifeSize };
 /** Le peuple allié : les bâtiments de la concession prennent son style (posé par `Game` au chargement et au choix de l'allié) */
@@ -7603,7 +7378,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'cemetery': sink(0.012); cemetery(p, age, ARENA_KIT); break;
     case 'explorers': sink(0.012); explorersHouse(p, Math.max(2, age), ARENA_KIT); break;
     // façon maquette, lot 14e : la mer
-    case 'lighthouse': lighthouse(p, Math.max(2, age)); break;
+    case 'lighthouse': lighthouseModel(p, Math.max(2, age), BEACON_KIT, o.v); break;
     case 'fishmarket': fishmarket(p, Math.max(2, age)); break;
     case 'offshore': offshore(p, Math.max(4, age)); break;
     // façon maquette, lot 14f : l’industrie
