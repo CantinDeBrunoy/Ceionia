@@ -12,7 +12,6 @@ import { bakeFit, hasModel, ModelName } from './assets';
 import { hash2 } from '../core/rng';
 import { drawRocket } from './rocket';
 import { defBarracks, type DefKit } from './defenses';
-import { circus, type CircusKit } from './circus';
 import { arena, type ArenaKit } from './arena';
 import { explorersHouse } from './explorers';
 import { cemetery } from './cemetery';
@@ -133,6 +132,7 @@ import { mirror } from './housekit';
 // façon maquette, lot 14f : l’industrie
 // façon maquette, lot 14g : le sport
 // façon maquette, lot 14h : les fêtes
+import { circusModel } from './circus';
 // façon maquette, lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
 // (fin des lots)
 
@@ -6623,7 +6623,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'racetrack': sink(0.012); racetrack(p, 5, ARENA_KIT); return true;
     case 'arena': arena(p, 5, MAQUETTE_KIT, !!o.bare, o.v); return true;
     // façon maquette, lot 14h : les fêtes
-    case 'circus': sink(0.012); circus(p, 5, CIRCUS_KIT); return true;
+    case 'circus': circusModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // façon maquette, lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
     case 'spaceport': spaceport(p); return true;
     case 'gather': if (size >= 3) plazaModel(p, 5, MAQUETTE_KIT, o.v); else futureGather(p, o); return true;
@@ -7405,8 +7405,6 @@ function zooBig(p: Parts, age: number) {
 
 /** Les aides du moteur de modèles dont les défenses de l'île du portail (defenses.ts) ont besoin */
 const DEF_KIT: DefKit = { sway, smoke, turn: turning, pipe, roof };
-/** Les aides dont le cirque (circus.ts) a besoin */
-const CIRCUS_KIT: CircusKit = { sway, turn: turning, smoke };
 /** Les aides dont l'arène (arena.ts) a besoin : en plus, le balancement régulier des coups et la foule animée */
 const ARENA_KIT: ArenaKit = { sway, turn: turning, smoke, swing, fan: animPart };
 /** La carrière (`quarry.ts`) : les aides des modèles hors de ce fichier, et sa version de loin */
@@ -7617,7 +7615,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'racetrack': sink(0.012); racetrack(p, Math.max(4, age), ARENA_KIT, !!o.bare); break;
     case 'arena': if (age >= 2) arena(p, age, MAQUETTE_KIT, !!o.bare, o.v); else { sink(0.012); arena(p, 1, ARENA_KIT, !!o.bare); } break;
     // façon maquette, lot 14h : les fêtes
-    case 'circus': sink(0.012); circus(p, Math.max(2, age), CIRCUS_KIT); break;
+    case 'circus': circusModel(p, Math.max(2, age), MAQUETTE_KIT, o.v); break;
     case 'funfair': if (size === 3) funfairBig(p, Math.max(3, age)); else funfair(p, Math.max(3, age)); break;
     case 'waterpark': if (size >= 3) waterparkBig(p); else waterpark(p); break;
     // façon maquette, lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo

@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { Parts } from '../parts';
 import { mats } from '../materials';
+import { DOOR } from '../circus';
 import { makeFolk, folkStep, holdFolk, type Folk, type FolkPose, type FolkRole } from '../folk';
 import { tr } from '../../i18n';
 import { Puffs, disposeTree, glowSprite, type Kit, type ShowView } from './common';
 
 /**
- * La grande parade du cirque (repère du cirque, l'entrée du chapiteau face à +z, voir `circus` de circus.ts) : la troupe sort
+ * La grande parade du cirque (repère du cirque, l'entrée du chapiteau face à +z, voir `DOOR` de circus.ts) : la troupe sort
  * du chapiteau et fait le tour des rues du village, en file : Monsieur Loyal en habit rouge et haut-de-forme, le tambour, deux
  * clowns (nez rouge, collerette, grandes chaussures) qui lancent des confettis, deux jongleurs, le cracheur de feu qui
  * souffle de grandes flammes, et l'éléphant de la ménagerie, sa couverture brodée et l'écuyère sur son dos. La musique joue
@@ -56,8 +57,8 @@ export class ParadeView implements ShowView {
   constructor(private kit: Kit, route: [number, number, number][], private ev: ParadeEvents = {}) {
     let s = (kit.seed >>> 0) || 17;
     this.rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-    // le chapiteau (voir STYLE de circus.ts) : son entrée, le parvis
-    const tf = kit.age <= 2 ? -0.28 + 0.74 : -0.3 + 0.8;
+    // le chapiteau : le seuil de son entrée, le parvis devant
+    const tf = DOOR[Math.max(0, Math.min(5, kit.age))];
     this.entry = new THREE.Vector3(0, 0.012, tf - 0.1);
     const pts: THREE.Vector3[] = [this.entry.clone(), new THREE.Vector3(0, 0.012, tf + 0.35)];
     for (const [x, y, z] of route) pts.push(new THREE.Vector3(x, y, z));
