@@ -1942,47 +1942,9 @@ function gather(p: Parts, age: number, o: ModelOpts) {
   }
 }
 
-// ---------- La place du village (3 × 3) : le cœur du village, à chaque âge ----------
-
-/** Cap d'un personnage posé en (x, z) qui regarde le milieu de la place */
-const faceIn = (x: number, z: number) => Math.atan2(-x, -z);
 /** Un enfant (plus petit qu'un habitant), posé en (x, z) */
 function kidAt(p: Parts, x: number, z: number, body: number, ry: number, pose: Pose = 'idle', hair = 0x4a3426) {
   lifeSize(p, x, 0, z, () => figure(p, x, z, body, ry, false, hair, pose), 0.72);
-}
-
-/**
- * L'agora de l'Antiquité, sur ses 3 × 3 cases, sans porte ni façade : on y arrive de tous côtés. Au milieu, la fontaine (le
- * dessin d'une case, agrandi, ses personnages à la taille des habitants) ; tout autour, le portique, les statues, la tribune
- * de l'orateur, les bancs de marbre et leurs promeneurs. Les autres âges de la place sont dans plaza.ts
- */
-function gatherPlaza(p: Parts, o: ModelOpts) {
-  const H = 1.47;
-  // l'agora : un dallage de travertin d'un bord à l'autre, liseré de marbre ; la fontaine au milieu
-  p.box(2.94, 0.01, 2.94, 0, 0, 0, 0xe2d6c0);
-  flagJoints(p, -H, -H, H, H, 0.0105, 0.245, 0xc4b69c);
-  for (const s of [-1, 1]) { p.box(2.94, 0.006, 0.03, 0, 0.01, s * 1.455, MARBLE); p.box(0.03, 0.006, 2.94, s * 1.455, 0.01, 0, MARBLE); }
-  placed(p, 0, 0, 0, 1.5, () => gather(p, 1, o));
-  // le portique (stoa) au fond : colonnade, mur des boutiques, entablement et toit de tuiles ; des jarres à l'abri
-  for (let i = 0; i < 7; i++) column(p, -1.2 + i * 0.4, -1.1, 0.42, 0.01, 0.03, 6);
-  p.box(2.7, 0.46, 0.05, 0, 0.01, -1.42, 0xe9e2d4);
-  for (const x of [-0.8, 0, 0.8]) p.box(0.14, 0.22, 0.01, x, 0.01, -1.39, 0x5a4a3a);
-  p.box(2.74, 0.05, 0.4, 0, 0.42, -1.25, MARBLE);
-  p.add(new THREE.BoxGeometry(2.78, 0.03, 0.46), 0, 0.5, -1.25, C.terracotta, 0, false, 0, 0.22);
-  for (let i = 0; i < 16; i++) p.add(new THREE.BoxGeometry(0.012, 0.012, 0.46), -1.33 + i * 0.177, 0.52, -1.25, dark(C.terracotta, 0.82), 0, false, 0, 0.22);
-  amphorae(p, -0.95, 0.01, -1.3); amphorae(p, 0.62, 0.01, -1.32, 1);
-  figure(p, -0.6, -1.28, 0xc8a0d8, 0, false, 0x2a2420);
-  // la tribune de l'orateur et son public
-  p.box(0.26, 0.05, 0.22, 1.08, 0.01, 0.0, MARBLE); p.box(0.2, 0.04, 0.16, 1.1, 0.06, 0.0, TRAVERTINE);
-  actor(p, 1.12, 0.1, 0.0, -Math.PI / 2, 0xf2ead8);
-  for (const [x, z, c] of [[0.8, -0.22, 0xf2ead8], [0.78, 0.2, 0xe9e2d4], [0.84, 0.36, 0xb8443a]] as number[][]) figure(p, x, z, c, Math.atan2(1.1 - x, -z));
-  // statues sur leurs socles aux deux angles de devant, cyprès, bancs de marbre et leurs promeneurs
-  statue(p, -1.22, 0.01, 1.22, faceIn(-1.22, 1.22), 1.5);
-  statue(p, 1.22, 0.01, 1.22, faceIn(1.22, 1.22), 1.5);
-  for (const [x, z] of [[-1.3, 0.55], [-1.3, -0.62], [1.3, 0.62], [1.3, -0.6]]) cypress(p, x, z, 0.34);
-  marbleBench(p, -1.12, 0.01, 0.0, Math.PI / 2); seated(p, -1.11, 0.05, -0.04, Math.PI / 2, 0xf2ead8, 0xd8d4cc);
-  marbleBench(p, 0.0, 0.01, 1.2, 0); seated(p, 0.05, 0.05, 1.2, Math.PI, 0xd8a03a);
-  for (const [x, z, c, r] of [[-0.4, 1.12, 0xe9e2d4, 2.6], [-0.28, 1.2, 0x3a5a9a, -2.8], [0.55, -0.92, 0xf2ead8, 0.4]] as number[][]) figure(p, x, z, c, r);
 }
 
 function temple(p: Parts, age: number) {
@@ -7328,7 +7290,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     // façon maquette, lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
     case 'terminal': if (size >= 3) terminalModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); else terminal(p, Math.max(3, age)); break;
     case 'spaceport': spaceportModel(p, MAQUETTE_KIT, o.v); break;
-    case 'gather': if (size < 3) gather(p, age, o); else if (age === 1) gatherPlaza(p, o); else plazaModel(p, age, MAQUETTE_KIT, o.v); break;
+    case 'gather': if (size < 3) gather(p, age, o); else plazaModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'zoo': zooBig(p, Math.max(4, age)); break;
     // défense
     // façon maquette, lot 8a : tours de garde, caserne
