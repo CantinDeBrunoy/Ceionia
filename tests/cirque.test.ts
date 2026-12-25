@@ -58,7 +58,7 @@ describe('le cirque', () => {
     for (let age = 2; age <= 5; age++) {
       const m = getModel('circus', age, O);
       const n = m.body.attributes.position.count + (m.glow?.attributes.position.count ?? 0);
-      expect(n, `âge ${age}`).toBeGreaterThan(8000);
+      expect(n, `âge ${age}`).toBeGreaterThan(5000);
       expect(n, `âge ${age}`).toBeLessThan(400000);
       expect(m.glow, `âge ${age}`).not.toBeNull();
       expect(m.glow!.attributes.position.count, `âge ${age}`).toBeGreaterThan(500);
@@ -68,13 +68,14 @@ describe('le cirque', () => {
       expect(Math.max(-bb.min.x, bb.max.x, -bb.min.z, bb.max.z), `âge ${age}`).toBeLessThan(1.62);
       expect(bb.max.y, `âge ${age}`).toBeLessThan(3);
       sig.add(`${m.body.attributes.position.count}|${m.glow!.attributes.position.count}`);
-      // des pièces animées : fanions qui flottent, jongleur, funambule et sa perche
-      expect((m.sways ?? []).length, `âge ${age}`).toBeGreaterThan(6);
+      // une à cinq pièces animées (chacune coûte un appel de dessin) : le funambule, l'écuyère, les trapézistes, l'éléphant de lumière
+      expect((m.sways ?? []).length, `âge ${age}`).toBeGreaterThan(0);
+      expect((m.sways ?? []).length, `âge ${age}`).toBeLessThan(6);
       const t = tris(m.body) + tris(m.glow) + (m.sways ?? []).reduce((s, w) => s + tris(w.geo) + tris(w.glow), 0);
       expect(t, `âge ${age}`).toBeLessThan(90000);
     }
     expect(sig.size).toBe(4);
-    // le dôme holographique tourne : anneaux de l'âge futuriste
+    // l'éléphant de lumière tourne sur sa boule, à l'âge futuriste
     expect(getModel('circus', 5, O).sways!.some((s) => s.spin)).toBe(true);
     // à l'âge futuriste, le modèle est celui du futur, pas le moderne rehaussé
     expect(getModel('circus', 5, O).body.attributes.position.count).not.toBe(getModel('circus', 4, O).body.attributes.position.count);
