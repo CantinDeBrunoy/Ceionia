@@ -139,7 +139,7 @@ export class BlightView {
         const nx = x + Math.cos(a) * step, nz = z + Math.sin(a) * step;
         // la fissure s'arrête où la contamination faiblit (lisière, halo d'une défense), au rivage, contre un bâtiment
         const mx = (x + nx) / 2, mz = (z + nz) / 2, ci = Math.floor(mx), cj = Math.floor(mz);
-        if (blightAt(b, mx, mz) < 0.2 || w.hAt(mx, mz) < SEA + 0.08 || !w.inCells(ci, cj) || w.occ[w.ci(ci, cj)] || w.road[w.ci(ci, cj)]) return;
+        if (blightAt(b, mx, mz) < 0.2 || w.hAt(mx, mz) < SEA + 0.08 || !w.inCells(ci, cj) || w.foot[w.ci(ci, cj)] || w.road[w.ci(ci, cj)]) return;
         const wa = w0 * (1 - t0 * 0.8), wb = w0 * (1 - t1 * 0.8), px = -Math.sin(a), pz = Math.cos(a);
         const d0 = Math.hypot(x - b.x, z - b.z), d1 = Math.hypot(nx - b.x, nz - b.z);
         const h0 = (1 - t0) * (depth ? 0.6 : 1), h1 = (1 - t1) * (depth ? 0.6 : 1);
@@ -175,7 +175,7 @@ export class BlightView {
       for (let cx = b.x - R; cx < b.x + R && n < cap; cx++) {
         if (!w.inCells(cx, cz) || w.inPortal(cx, cz)) continue;
         const k = w.ci(cx, cz), bk = blightAt(b, cx + 0.5, cz + 0.5);
-        if (bk < 0.38 || w.occ[k] || w.road[k] || w.cellAvg(cx, cz) < 0.2 || hash2(cx, cz, 7201) > 0.06 + bk * 0.1) continue;
+        if (bk < 0.38 || w.foot[k] || w.road[k] || w.cellAvg(cx, cz) < 0.2 || hash2(cx, cz, 7201) > 0.06 + bk * 0.1) continue;
         const x = cx + 0.2 + hash2(cx, cz, 7203) * 0.6, z = cz + 0.2 + hash2(cx, cz, 7205) * 0.6;
         const sc = (0.7 + hash2(cx, cz, 7207) * 0.7) * (0.6 + 0.6 * bk);
         e.set((hash2(cx, cz, 7209) - 0.5) * 0.3, hash2(cx, cz, 7211) * 6.28, (hash2(cx, cz, 7213) - 0.5) * 0.3);

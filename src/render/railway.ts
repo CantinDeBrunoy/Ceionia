@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { World, N } from '../world/world';
 import type { Streams } from './streams';
-import { Building, sizeOf } from '../build/catalog';
+import { Building, sizeOf, midX, midZ } from '../build/catalog';
 import { Railway, Train, Stop, Seg, Leg, TRAIN_LEN, OVER, stopKey } from '../sim/railway';
 import { Parts } from './parts';
 import { mats } from './materials';
@@ -538,7 +538,7 @@ export class RailView {
     for (const o of [...this.cands.children]) { this.cands.remove(o); (o as THREE.Mesh).geometry?.dispose(); }
     const w = this.world;
     for (const b of list) {
-      const sz = sizeOf(b), x = b.x + sz / 2, z = b.z + sz / 2, y = w.hAt(x, z), r = sz * 0.75 + 0.55;
+      const sz = sizeOf(b), x = midX(b), z = midZ(b), y = w.hAt(x, z), r = sz * 0.75 + 0.55;
       const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.22, r, 40).rotateX(-Math.PI / 2), this.candMat);
       ring.position.set(x, y + 0.08, z); ring.renderOrder = 6;
       const disc = new THREE.Mesh(new THREE.CircleGeometry(r - 0.22, 40).rotateX(-Math.PI / 2), this.candMat);
@@ -561,7 +561,7 @@ export class RailView {
     for (const o of [...this.preview.children]) { this.preview.remove(o); (o as THREE.Mesh).geometry?.dispose(); }
     if (!stops.length) return;
     const w = this.world, mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthTest: false });
-    const pts = stops.map((b) => { const s = sizeOf(b), x = b.x + s / 2, z = b.z + s / 2; return new THREE.Vector3(x, w.hAt(x, z) + 1.1, z); });
+    const pts = stops.map((b) => { const x = midX(b), z = midZ(b); return new THREE.Vector3(x, w.hAt(x, z) + 1.1, z); });
     pts.forEach((p, i) => {
       const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.02, 0.5, 8).translate(0, -0.2, 0), mat);
       pin.position.copy(p); pin.renderOrder = 5; this.preview.add(pin);

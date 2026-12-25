@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { World } from '../world/world';
-import { Building, sizeOf } from '../build/catalog';
+import { Building, midX, midZ, yawOf } from '../build/catalog';
 import { Parts } from './parts';
 import { mats } from './materials';
 import { tube } from './festivities';
@@ -252,9 +252,7 @@ export class FounderStaff {
   private staffY = 0;
 
   sync(plaza: Building | null, state: StaffState) {
-    const w = this.world, s = plaza ? sizeOf(plaza) : 0;
-    const hs: number[] = [];
-    if (plaza) for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) hs.push(w.h(plaza.x + i, plaza.z + j));
+    const w = this.world, hs = plaza ? w.footHeights(plaza) : [];
     const key = plaza ? `${plaza.id}|${plaza.x},${plaza.z}|${plaza.rot}|${plaza.age}|${state}|${hs.map((h) => h.toFixed(3)).join(',')}` : '';
     if (key === this.key) return;
     this.key = key;
@@ -264,7 +262,7 @@ export class FounderStaff {
     hs.sort((a, b) => a - b);
     const lo = hs[0], mid = hs.length >> 1, median = hs.length % 2 ? hs[mid] : (hs[mid - 1] + hs[mid]) / 2;
     const draped = hs[hs.length - 1] - lo > 0.03, flat = Math.max(lo, median - 0.08);
-    const cx = plaza.x + s / 2, cz = plaza.z + s / 2, ry = (plaza.rot * Math.PI) / 2;
+    const cx = midX(plaza), cz = midZ(plaza), ry = yawOf(plaza);
     const age = Math.max(0, Math.min(5, plaza.age)), [x, z] = STAFF_SLOTS[age];
     const wx = cx + x * Math.cos(ry) + z * Math.sin(ry), wz = cz - x * Math.sin(ry) + z * Math.cos(ry);
     const y = (draped ? w.surfaceAt(wx, wz) : flat) + 0.01;

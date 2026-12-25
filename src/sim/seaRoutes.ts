@@ -1,6 +1,6 @@
 import type { World } from '../world/world';
 import type { Building } from '../build/catalog';
-import { sizeOf } from '../build/catalog';
+import { sizeOf, midX, midZ } from '../build/catalog';
 import type { People } from '../world/archipelago';
 import { townPlan } from '../world/rivalTown';
 import { tr } from '../i18n';
@@ -146,7 +146,7 @@ function seaOf(w: World) {
  * `harborBerths`)
  */
 export function quayOf(b: Building): { at: P; f: P } {
-  const s = sizeOf(b), big = s >= 3, cx = b.x + s / 2, cz = b.z + s / 2, r = (b.rot * Math.PI) / 2, co = Math.cos(r), si = Math.sin(r);
+  const s = sizeOf(b), big = s >= 3, cx = midX(b), cz = midZ(b), r = (b.rot * Math.PI) / 2, co = Math.cos(r), si = Math.sin(r);
   const lx = big ? -0.32 : 0, lz = big ? 1.76 : 1.38;
   return { at: [cx + lx * co + lz * si, cz - lx * si + lz * co], f: [si, co] };
 }
@@ -210,7 +210,7 @@ export function litPath(w: World, tower: Building, d: RouteDest): RoutePath | nu
   if (paths.has(key)) return paths.get(key)!;
   if (paths.size > 64) paths.clear();
   let out: RoutePath | null = null;
-  const s = sizeOf(tower), start = w.isles ? nearestWater(w, tower.x + s / 2, tower.z + s / 2, SHALLOW, 0, 12, seaOf(w)) : null, goal = start ? destAnchor(w, d) : null;
+  const start = w.isles ? nearestWater(w, midX(tower), midZ(tower), SHALLOW, 0, 12, seaOf(w)) : null, goal = start ? destAnchor(w, d) : null;
   const pts = start && goal ? waterPath(w, start, goal, SHALLOW, 0.5) : null;
   if (pts) {
     let len = 0;

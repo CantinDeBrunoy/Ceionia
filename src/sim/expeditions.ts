@@ -5,7 +5,7 @@ import { Agents, Kit } from './agents';
 import { MISSIONS, Mission, Choice, DestKind, Effect, applyEffects, effectSummary, penHerds, redoEffects, RECENT_EVENTS, VOLCANIC, isLegendary, noteTry, TRY_SENT, TRY_OK, TRY_FAIL, TRY_LOST } from './missions';
 import { noteGoalEvent } from './goals';
 import { nearestVolcano, volcanoIsle, volcanoGate, crossTo, landCell } from './volcano';
-import { AGES, KINDS, KindId, isDecor, sizeOf, lineOf, reqLine, type Building } from '../build/catalog';
+import { AGES, KINDS, KindId, isDecor, sizeOf, lineOf, reqLine, type Building, midX, midZ } from '../build/catalog';
 import { GEAR_BY, Gear, GearId, Pack, loadout, packLabel, gearShort, gearCost, gearCostLabel, payGear, dangersOf, huntWeapon, gearKnown } from './gear';
 import { ExpEvent, optionOpen, pickEvent, roadNeeds, roadTake, waitTime } from './events';
 import { missionOffered, missionWhy, tributePerDay, isleOf, rivalOf, talkRisk, isleOffered, isleWhy } from './diplomacy';
@@ -583,8 +583,7 @@ export class Expeditions {
     const w = this.world, base = this.base(), out: { b: Building; path: RoutePath | null; d: number }[] = [];
     for (const b of w.buildings.values()) {
       if (b.kind !== 'harbor' || !w.inMain(b.x, b.z)) continue;
-      const s = sizeOf(b);
-      out.push({ b, path: routePath(w, b, to), d: base ? Math.hypot(b.x + s / 2 - base[0], b.z + s / 2 - base[1]) : 0 });
+      out.push({ b, path: routePath(w, b, to), d: base ? Math.hypot(midX(b) - base[0], midZ(b) - base[1]) : 0 });
     }
     return out.sort((p, q) => p.d - q.d);
   }
@@ -615,7 +614,7 @@ export class Expeditions {
       const x = Math.floor(at[0]) + dx, z = Math.floor(at[1]) + dz;
       if (!w.inCells(x, z)) continue;
       const k = w.ci(x, z);
-      if (w.occ[k] || w.lake[k] || w.isWet(x, z) || w.cellAvg(x, z) <= 0.1) continue;
+      if (w.foot[k] || w.lake[k] || w.isWet(x, z) || w.cellAvg(x, z) <= 0.1) continue;
       cand.push([x + 0.5, z + 0.5, Math.hypot(x + 0.5 - at[0], z + 0.5 - at[1])]);
     }
     cand.sort((p, q) => p[2] - q[2]);
@@ -987,7 +986,7 @@ export class Expeditions {
       const [gx, gz] = volcanoGate(w, v.f, c, base), a = Math.atan2(base[1] - v.f.z, base[0] - v.f.x);
       for (const k of [1.1, 1.25, 1, 1.4]) for (const da of [0, 0.3, -0.3, 0.6, -0.6]) {
         const x = Math.floor(v.f.x + Math.cos(a + da) * v.f.r * k), z = Math.floor(v.f.z + Math.sin(a + da) * v.f.r * k);
-        if (landCell(w, x, z) && !w.occ[w.ci(x, z)] && this.agents.findPath(from, w.ci(x, z))) return { dest: [x + 0.5, z + 0.5], sea: false, cross: 0 };
+        if (landCell(w, x, z) && !w.foot[w.ci(x, z)] && this.agents.findPath(from, w.ci(x, z))) return { dest: [x + 0.5, z + 0.5], sea: false, cross: 0 };
       }
       void gx; void gz;
       return null;
@@ -996,13 +995,13 @@ export class Expeditions {
     for (let z = 1; z < N - 1; z++)
       for (let x = 1; x < N - 1; x++) {
         const k = w.ci(x, z);
-        if (isle[k] || w.occ[k] || w.lake[k] || w.decor[k] || w.cellAvg(x, z) < 0.12) continue;
+        if (isle[k] || w.foot[k] || w.lake[k] || w.decor[k] || w.cellAvg(x, z) < 0.12) continue;
         const sea = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dz]) => w.cellAvg(x + dx, z + dz) < -0.3 && !w.lake[w.ci(x + dx, z + dz)]);
         if (!sea) continue;
         // l'équipe se retrouve une case en retrait de la berge : sur une rive à pic, la moitié de la case de berge est déjà
         // sous l'eau, et l'équipe y pataugeait en arrivant (la barque s'amarre tout près, voir `findWater`)
         const ix = x - sea[0], iz = z - sea[1];
-        if (!landCell(w, ix, iz) || w.cellAvg(ix, iz) < 0.25 || w.occ[w.ci(ix, iz)] || isle[w.ci(ix, iz)]) continue;
+        if (!landCell(w, ix, iz) || w.cellAvg(ix, iz) < 0.25 || w.foot[w.ci(ix, iz)] || isle[w.ci(ix, iz)]) continue;
         cand.push([ix + 0.5, iz + 0.5, Math.hypot(x + 0.5 - v.f.x, z + 0.5 - v.f.z), x + 0.5, z + 0.5]);
       }
     cand.sort((p, q) => p[2] - q[2]);
@@ -1039,7 +1038,7 @@ export class Expeditions {
       const x = cx + dx, z = cz + dz;
       if (!w.inCells(x, z)) return false;
       const i = w.ci(x, z), v = w.veg[i];
-      if (w.occ[i] || w.lake[i] || w.decor[i] || w.cellAvg(x, z) < 0.1 || v === VEG_FOREST || v === VEG_ROCKS) return false;
+      if (w.foot[i] || w.lake[i] || w.decor[i] || w.cellAvg(x, z) < 0.1 || v === VEG_FOREST || v === VEG_ROCKS) return false;
     }
     return true;
   }
@@ -1059,7 +1058,7 @@ export class Expeditions {
         const ang = side + (k * Math.PI) / 4, x = dest[0] + Math.cos(ang) * r, z = dest[1] + Math.sin(ang) * r, cx = Math.floor(x), cz = Math.floor(z);
         if (!w.inCells(cx, cz)) continue;
         const i = w.ci(cx, cz);
-        if (w.occ[i] || w.lake[i] || w.decor[i] || w.cellAvg(cx, cz) < 0.1 || (open && !this.clearPad(cx, cz))) continue;
+        if (w.foot[i] || w.lake[i] || w.decor[i] || w.cellAvg(cx, cz) < 0.1 || (open && !this.clearPad(cx, cz))) continue;
         cand.push([x, z, w.cellSlope(cx, cz) + r * 0.05 + k * 0.01]);
       }
     cand.sort((p, q) => p[2] - q[2]);
@@ -1367,7 +1366,7 @@ export class Expeditions {
         const x = x0 + dx, z = z0 + dz, d = Math.hypot(dx, dz);
         if (d > LAIR_SEARCH || !w.inCells(x, z)) continue;
         const k = w.ci(x, z);
-        if (w.occ[k] || w.lake[k] || w.decor[k] || w.cellAvg(x, z) < 0.15 || rails?.has(k)) continue;
+        if (w.foot[k] || w.lake[k] || w.decor[k] || w.cellAvg(x, z) < 0.15 || rails?.has(k)) continue;
         // un replat qui tient tout d'abord ; parmi eux, un replat franc vaut mieux qu'un replat proche (chaque dixième de
         // dénivelé compte comme une case de plus)
         const r = reliefAround(w, x + 0.5, z + 0.5);
@@ -1385,7 +1384,7 @@ export class Expeditions {
     const houses = bs.filter((b) => b.kind === 'house');
     if (!g && !houses.length) return null;
     const gs = g ? sizeOf(g) : 1;
-    let x = g ? g.x + gs / 2 : houses.reduce((s, b) => s + b.x + 0.5, 0) / houses.length;
+    let x = g ? midX(g) : houses.reduce((s, b) => s + b.x + 0.5, 0) / houses.length;
     let z = g ? g.z + gs + 0.5 : houses.reduce((s, b) => s + b.z + 0.5, 0) / houses.length;
     for (let r = 0; r < 5; r++)
       for (let dz = -r; dz <= r; dz++)
@@ -1393,7 +1392,7 @@ export class Expeditions {
           const cx = Math.floor(x) + dx, cz = Math.floor(z) + dz;
           if (!w.inCells(cx, cz)) continue;
           const k = w.ci(cx, cz);
-          if (!w.occ[k] && !w.lake[k] && w.cellAvg(cx, cz) > 0.1) { x = cx + 0.5; z = cz + 0.5; return [x, z]; }
+          if (!w.foot[k] && !w.lake[k] && w.cellAvg(cx, cz) > 0.1) { x = cx + 0.5; z = cz + 0.5; return [x, z]; }
         }
     return [x, z];
   }
@@ -1412,7 +1411,7 @@ export class Expeditions {
     for (const b of w.buildings.values()) {
       if (isDecor(b.kind)) continue;
       const s = sizeOf(b);
-      ds.push(Math.hypot(b.x + s / 2 - bx, b.z + s / 2 - bz));
+      ds.push(Math.hypot(midX(b) - bx, midZ(b) - bz));
       for (let dz = -4; dz < s + 4; dz++) for (let dx = -4; dx < s + 4; dx++) if (w.inCells(b.x + dx, b.z + dz)) town[w.ci(b.x + dx, b.z + dz)] = 1;
     }
     ds.sort((p, q) => p - q);
@@ -1433,7 +1432,7 @@ export class Expeditions {
     for (let z = 2; z < N - 2; z += 2)
       for (let x = 2; x < N - 2; x += 2) {
         const k = w.ci(x, z), h = w.cellAvg(x, z), slope = w.cellSlope(x, z), d = Math.hypot(x + 0.5 - bx, z + 0.5 - bz);
-        if (w.occ[k] || w.lake[k] || w.decor[k] || h < 0.15 || rails?.has(k)) continue;
+        if (w.foot[k] || w.lake[k] || w.decor[k] || h < 0.15 || rails?.has(k)) continue;
         let ok = false, extra = 0;
         // une grotte, une montagne : pas au milieu des dunes, s'il y a mieux
         const sand = w.biome[k] === BIOME_DESERT && (kind === 'cave' || kind === 'mountain') ? 15 : 0;
@@ -1507,7 +1506,7 @@ export class Expeditions {
     for (let z = 1; z < N - 1; z++)
       for (let x = 1; x < N - 1; x++) {
         const k = w.ci(x, z);
-        if (w.onPortalIsland(x, z) || w.occ[k] || w.lake[k] || w.decor[k] || w.cellAvg(x, z) < 0.12) continue;
+        if (w.onPortalIsland(x, z) || w.foot[k] || w.lake[k] || w.decor[k] || w.cellAvg(x, z) < 0.12) continue;
         if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => w.cellAvg(x + dx, z + dz) < -0.3 && !w.lake[w.ci(x + dx, z + dz)])) continue;
         cand.push([x + 0.5, z + 0.5, Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z)]);
       }
@@ -1584,7 +1583,7 @@ export class Expeditions {
         const ang = (k * Math.PI) / 8, x = base[0] + Math.cos(ang) * r, z = base[1] + Math.sin(ang) * r, cx = Math.floor(x), cz = Math.floor(z);
         if (!w.inCells(cx, cz)) continue;
         const i = w.ci(cx, cz);
-        if (w.occ[i] || w.lake[i] || w.decor[i] || w.road[i] || w.cellAvg(cx, cz) < 0.1 || w.cellSlope(cx, cz) > 0.4 || !this.clearPad(cx, cz)) continue;
+        if (w.foot[i] || w.lake[i] || w.decor[i] || w.road[i] || w.cellAvg(cx, cz) < 0.1 || w.cellSlope(cx, cz) > 0.4 || !this.clearPad(cx, cz)) continue;
         cand.push([cx + 0.5, cz + 0.5, r + w.cellSlope(cx, cz)]);
       }
     cand.sort((p, q) => p[2] - q[2]);
@@ -1605,7 +1604,7 @@ export class Expeditions {
         for (let x = b.x - 1; x <= b.x + s; x++) {
           if ((x >= b.x && x < b.x + s && z >= b.z && z < b.z + s) || !w.inCells(x, z)) continue;
           const k = w.ci(x, z);
-          if (w.occ[k] || w.lake[k] || w.decor[k] || w.cellAvg(x, z) < 0.1) continue;
+          if (w.foot[k] || w.lake[k] || w.decor[k] || w.cellAvg(x, z) < 0.1) continue;
           cand.push([x + 0.5, z + 0.5, Math.hypot(x + 0.5 - base[0], z + 0.5 - base[1])]);
         }
     }

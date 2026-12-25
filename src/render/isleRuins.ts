@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { World } from '../world/world';
-import { sizeOf } from '../build/catalog';
+import { sizeOf, midX, midZ, yawOf } from '../build/catalog';
 import type { IsleBattle } from '../sim/isleBattle';
 import type { BuildingView } from './buildings';
 import type { CombatFx } from './combatFx';
@@ -129,10 +129,10 @@ export class IsleRuins {
       seen.add(id);
       const r = this.ruins.get(id);
       if (hb.down && !r) {
-        const s = sizeOf(b), x = b.x + s / 2, z = b.z + s / 2, y = w.hAt(x, z);
+        const s = sizeOf(b), x = midX(b), z = midZ(b), y = w.hAt(x, z);
         const mesh = new THREE.Mesh(ruinGeo(s, b.kind === 'watchtower', id), mats.body);
         mesh.position.set(x, y, z);
-        mesh.rotation.y = b.rot * Math.PI / 2;
+        mesh.rotation.y = yawOf(b);
         mesh.castShadow = mesh.receiveShadow = true;
         this.group.add(mesh);
         this.ruins.set(id, { mesh, ember: 0 });

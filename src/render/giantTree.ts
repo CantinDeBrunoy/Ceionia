@@ -547,7 +547,7 @@ export class GiantTreeView {
     if (!w.inCells(cx, cz)) return false;
     const k = w.ci(cx, cz);
     if (w.underGiant(cx, cz)) return true;
-    return !w.occ[k] && !w.decor[k] && !w.lake[k] && !w.isWet(cx, cz) && w.cellSlope(cx, cz) < 0.6;
+    return !w.foot[k] && !w.decor[k] && !w.lake[k] && !w.isWet(cx, cz) && w.cellSlope(cx, cz) < 0.6;
   }
 
   /** Cap (rotation y) d'un modèle tourné vers +z pour regarder dans la direction (dx, dz) */

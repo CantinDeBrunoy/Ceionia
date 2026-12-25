@@ -1,7 +1,8 @@
 import { beamGeometry, beamMaterial } from './beacon';
 import * as THREE from 'three';
 import { World, WorldListener } from '../world/world';
-import { Building, KINDS, sizeOf, isRampart, isLinear, isDecor } from '../build/catalog';
+import { Building, KINDS, sizeOf, isRampart, isLinear, isDecor, isFree, midX, midZ, yawOf } from '../build/catalog';
+import { poseOf, rightDir } from '../build/pose';
 import { getModel, ModelOpts } from './models';
 import { rampartMask } from '../build/rampart';
 import { linearMask } from '../build/decor';
@@ -307,6 +308,7 @@ export class BuildingView implements WorldListener {
     if (isLinear(b.kind)) { o.mask = linearMask(this.world, b); return o; }
     if (b.kind !== 'house') return o;
     const w = this.world;
+    if (isFree(b)) return this.freeRow(b, o);
     const f = FRONT[b.rot], r = RIGHT[b.rot];
     const isHouse = (x: number, z: number) => { const n = w.buildingAt(x, z); return !!n && n.kind === 'house' && n.rot === b.rot; };
     // les maisons accolées forment des blocs de trois au plus, séparés par une ruelle : une longue rangée ne devient plus une
@@ -323,9 +325,24 @@ export class BuildingView implements WorldListener {
     return o;
   }
 
+  /**
+   * De même pour une maison posée librement : elle s'accole à ses voisines quand elles sont dans son alignement, mur contre mur
+   * (une rue droite) ; dans une courbe, chacune reste seule. Les blocs se comptent le long de la rangée
+   */
+  private freeRow(b: Building, o: ModelOpts): ModelOpts {
+    const w = this.world, yaw = yawOf(b), r = rightDir(yaw), x = midX(b), z = midZ(b), along = (n: Building) => Math.floor((midX(n) * r[0] + midZ(n) * r[1] + hash2(Math.round(yaw * 10), 5, 23) * BLOCK) / BLOCK);
+    const blk = along(b), beside = (sg: number) => w.neighbours(poseOf(b), 0.05).some((n) => n.id !== b.id && n.kind === 'house' && isFree(n) && sizeOf(n) === sizeOf(b)
+      && Math.cos(yawOf(n) - yaw) > 0.998 && Math.hypot(midX(n) - x - r[0] * sg * sizeOf(b), midZ(n) - z - r[1] * sg * sizeOf(b)) < 0.12 && along(n) === blk);
+    o.R = beside(1); o.L = beside(-1);
+    o.row = (((Math.floor(hash2(Math.round(yaw * 10), 7, 29) * 4) + blk + 2 * Math.floor(hash2(blk, Math.round(yaw * 10), 31) * 2)) % 4) + 4) % 4;
+    const door = w.doorCellOf(b);
+    o.F = door >= 0 && w.road[door] === 1;
+    return o;
+  }
+
   /** Oriente automatiquement vers la route voisine */
   private autoRot(b: Building) {
-    if (!b.auto) return;
+    if (!b.auto || isFree(b)) return;
     b.rot = facingRoadRot(this.world, b.kind, b.x, b.z, b.rot, sizeOf(b));
   }
 
@@ -413,8 +430,7 @@ export class BuildingView implements WorldListener {
     // le lampadaire et le ponton se posent au plus bas de leur emprise, sans socle : leurs petits objets s'enfoncent à peine
     // du côté haut. Les bâtiments à murs se posent à la hauteur médiane (un coin isolé plus
     // bas, tenu par un voisin, ne les soulève pas tout entiers) ; là où le sol descend, une fondation en retrait sous les murs
-    const hs: number[] = [];
-    for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) hs.push(w.h(b.x + i, b.z + j));
+    const hs = w.footHeights(b), X = midX(b), Z = midZ(b);
     hs.sort((p, q) => p - q);
     // (les décorations aussi : au plus bas de leur case, sans socle ; le sol les borde du côté où il monte)
     const low = isDecor(b.kind) || b.kind === 'pier', open = low || b.kind === 'gather';
@@ -433,14 +449,14 @@ export class BuildingView implements WorldListener {
     // le port se pose à la hauteur de son quai (son bord descend au fond du bassin), sans socle
     const quay = b.kind === 'harbor';
     const base = quay ? hs[hs.length - 1] : low ? lo : drapes ? median : open ? Math.max(lo, median - 0.08) : raised ? hs[hs.length - 1] : early ? (median + lo) / 2 : median;
-    e.group.position.set(b.x + s / 2, base, b.z + s / 2);
+    e.group.position.set(X, base, Z);
     const ph = low || drapes || quay || base - lo < 0.03 ? 0 : base - lo + 0.05;
     if (drapes) {
-      const dk = `${e.key}|${b.rot}|${hs.join(',')}`;
+      const dk = `${e.key}|${yawOf(b)}|${hs.join(',')}`;
       if (e.draped?.key !== dk) {
         this.undrape(e);
-        const ry = b.rot * Math.PI / 2;
-        e.draped = { key: dk, body: drape(bodyG, w, b.x + s / 2, b.z + s / 2, ry, base), glow: glowG ? drape(glowG, w, b.x + s / 2, b.z + s / 2, ry, base) : null, crowd: m.crowd ? drape(m.crowd, w, b.x + s / 2, b.z + s / 2, ry, base) : null };
+        const ry = yawOf(b);
+        e.draped = { key: dk, body: drape(bodyG, w, X, Z, ry, base), glow: glowG ? drape(glowG, w, X, Z, ry, base) : null, crowd: m.crowd ? drape(m.crowd, w, X, Z, ry, base) : null };
         this.show(e, e.draped.body, !!lit);
         if (e.glow && e.draped.glow) e.glow.geometry = e.draped.glow;
         if (e.crowd && e.draped.crowd) this.showCrowd(e, e.draped.crowd);
@@ -475,7 +491,7 @@ export class BuildingView implements WorldListener {
       }
     }
     // un rempart s'oriente par son masque (le modèle se tourne lui-même) : sa rotation de bâtiment, prise face à la route, l'annulerait
-    e.group.rotation.y = isRampart(b.kind) || isLinear(b.kind) ? 0 : b.rot * Math.PI / 2;
+    e.group.rotation.y = isRampart(b.kind) || isLinear(b.kind) ? 0 : yawOf(b);
     e.moved = true;
     const off = b.kind === 'lamp' ? 0.32 : 0;
     if (!m.vane?.whole) {
@@ -492,6 +508,8 @@ export class BuildingView implements WorldListener {
     if (isRampart(b.kind) || b.kind === 'watchtower') {
       for (const n of this.world.buildings.values()) if (n.id !== b.id && isRampart(n.kind)) this.refresh(n);
     }
+    // (un bâtiment libre : ses voisins au mur près ; un voisin libre d'un bâtiment de la grille ne dépend pas de lui)
+    if (isFree(b)) { for (const n of this.world.neighbours(poseOf(b), 0.3)) if (n.id !== b.id) this.refresh(n); return; }
     const s = sizeOf(b);
     for (let dz = -1; dz <= s; dz++)
       for (let dx = -1; dx <= s; dx++) {
@@ -551,7 +569,7 @@ export class BuildingView implements WorldListener {
 
   /** Appelé quand le relief change : replace verticalement */
   syncHeights() {
-    for (const e of this.entries.values()) { e.group.position.y = this.world.h(e.b.x, e.b.z); e.moved = true; }
+    for (const e of this.entries.values()) { e.group.position.y = this.world.groundOf(e.b); e.moved = true; }
   }
 
   private swayT = 0;
@@ -579,7 +597,7 @@ export class BuildingView implements WorldListener {
       for (const e of this.entries.values()) {
         const l = e.lod;
         if (!l || e.draped || e.anim) continue;
-        const s = sizeOf(e.b) / 2, dx = e.b.x + s - view.x, dz = e.b.z + s - view.z, far = dx * dx + dz * dz > (l.isFar ? back : out);
+        const dx = midX(e.b) - view.x, dz = midZ(e.b) - view.z, far = dx * dx + dz * dz > (l.isFar ? back : out);
         if (far !== l.isFar) { l.isFar = far; this.show(e, far ? l.far : l.near, true); }
       }
     }

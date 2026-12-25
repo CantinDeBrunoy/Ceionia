@@ -1,11 +1,16 @@
 import { World, N, VEG_FOREST, VEG_FIELD, VEG_GARDEN, VEG_ROCKS } from '../world/world';
-import { Building, hasDoor, isDecor, sizeOf } from './catalog';
+import { Building, hasDoor, isDecor, isFree, sizeOf } from './catalog';
+import { Pose, beforeDoor, cornerOf, distTo, poseOf, roundPose } from './pose';
+import { Link, junction, link, streetPoints } from './access';
+import { rasterize, roundPts } from '../world/curves';
 import { FRONT, doorCells, doorSide, facingRoadRot, nearRoadSide, sideCells } from './placement';
 import { Heap } from '../sim/agents';
 import { landOf } from '../sim/allyLand';
 
 /** Longueur maximale d'un chemin d'accès, et d'une jonction entre un hameau et le village */
 const MAX_LINK = 14, MAX_JOIN = 18;
+/** Celui d'un bâtiment posé librement peut contourner une rangée de maisons accolées : sur la grille, il passerait entre elles */
+const MAX_FREE = 20;
 /** Le ponton et le port sont au bord de l’eau, souvent loin du village : leur chemin d’accès peut être plus long */
 const MAX_SHORE = 30;
 /** Un hameau isolé se relie au reste quand il compte autant de bâtiments */
@@ -28,6 +33,8 @@ const TWICE = 4;
  * (en surcoût) qu'on fait pour l'éviter
  */
 const FLANK = 3, DETOUR = 7;
+/** Une rue à tant de cases, au plus, du pas de la porte la dessert (bâtiment posé librement) */
+const AT_DOOR = 0.55;
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 const isShore = (b: Building) => b.kind === 'pier' || b.kind === 'harbor';
@@ -46,6 +53,10 @@ const isShore = (b: Building) => b.kind === 'pier' || b.kind === 'harbor';
 export function autoRoad(w: World, b: Building): number {
   // ni le lampadaire ni la place du village (sans porte : on la rejoint de tous côtés) n'ont de chemin à eux
   if (!hasDoor(b.kind)) return 0;
+  return (isFree(b) ? freeAccess(w, b) + joinHamlet(w, b) : gridAccess(w, b)) + serveWaiting(w, b);
+}
+/** Le chemin d'un bâtiment de la grille, de case en case */
+function gridAccess(w: World, b: Building): number {
   const shore = isShore(b), side = new Map<number, number>();
   let starts: number[] = [];
   if (shore) {
@@ -70,7 +81,7 @@ export function autoRoad(w: World, b: Building): number {
   // vers le réseau de son île, sinon vers la porte du bâtiment voisin le plus proche (rien pour le tout premier) : sur l'île
   // de l'allié, le réseau du village (de l'autre côté de la mer) ne compte pas, le premier bâtiment y attend le suivant
   const same = sameLand(w, b);
-  const hasRoads = w.road.some((v, k) => v === 1 && same(k)), near = hasRoads ? null : nearDoor(w, b, same);
+  const hasRoads = w.road.some((v, k) => v === 1 && same(k)), near = hasRoads ? null : nearDoor(w, b.id, same);
   if (near && !near.any) return 0;
   const goal = near ? near.goal : (k: number) => w.road[k] === 1;
   // une porte ailleurs que sur la façade se paie, davantage si la façade regarde une route toute proche
@@ -90,8 +101,92 @@ export function autoRoad(w: World, b: Building): number {
   return added;
 }
 
-/** Cases qui bordent l'emprise d'un bâtiment (4-voisinage) */
+/**
+ * Le chemin d'un bâtiment posé librement : rien si une rue passe devant sa porte (il s'y est collé) ; sinon une courbe, de la
+ * porte à la ligne de la rue la plus proche, entre les vrais murs (`access.ts`). Il ne tourne jamais sa façade : on l'a
+ * choisie, et l'outil de pose l'a déjà détournée d'une porte murée (`clearYaw`)
+ */
+function freeAccess(w: World, b: Building): number {
+  const { pts, welcome } = doorLink(w, poseOf(b), b.id);
+  if (!pts) { if (!served(w, b)) waitingOf(w).add(b.id); return 0; }
+  const was = w.road.slice(), added = w.addCurve(pts);
+  remember(w, b.id, rasterize(pts, N).filter((k, i, a) => w.road[k] && !was[k] && a.indexOf(k) === i));
+  welcome?.(Math.floor(pts[pts.length - 1]) * N + Math.floor(pts[pts.length - 2]));
+  return added;
+}
+/**
+ * Bâtiments libres qui n'ont pas encore de chemin (le tout premier du village, ou trop loin de tout) : ils l'attendent, et le
+ * reçoivent dès qu'une rue arrive à portée. En mémoire seulement : après un chargement, on ne sait plus lesquels attendaient
+ */
+const waiting = new WeakMap<World, Set<number>>();
+function waitingOf(w: World) {
+  let s = waiting.get(w);
+  if (!s) waiting.set(w, (s = new Set()));
+  return s;
+}
+function serveWaiting(w: World, last: Building): number {
+  let n = 0;
+  for (const id of [...waitingOf(w)]) {
+    if (id === last.id) continue;
+    const b = w.buildings.get(id);
+    waitingOf(w).delete(id);
+    if (b && isFree(b) && !served(w, b)) n += freeAccess(w, b);
+  }
+  return n;
+}
+/**
+ * Le pas de la porte, d'où part le chemin : à une demi-case d'elle, au centième (comme la courbe posée) ; un peu plus loin si
+ * l'arrondi le faisait tomber dans la case du bâtiment
+ */
+function doorstep(w: World, p: Pose): number[] {
+  const at = (d: number) => roundPts(beforeDoor(p, d)), open = ([x, z]: number[]) => w.inCells(Math.floor(x), Math.floor(z)) && !w.occ[w.ci(Math.floor(x), Math.floor(z))];
+  return [0.5, 0.53, 0.6].map(at).find(open) ?? at(0.5);
+}
+/** Un chemin arrive-t-il à la porte de ce bâtiment ? */
+function served(w: World, b: Building) {
+  if (isFree(b)) return streetAt(w, ...beforeDoor(poseOf(b), 0.5));
+  return (hasDoor(b.kind) ? doors(w, b, doorSide(b.kind, b.rot)) : ringCells(w, b)).some((k) => w.road[k]);
+}
+/**
+ * Le chemin de la porte d'une pose au réseau de son île ; sans route encore, ou si des maisons ferment tout passage vers lui,
+ * à la porte la plus proche qui n'en a pas non plus (elles font alors un nouveau hameau)
+ */
+function doorLink(w: World, p: Pose, id: number): Link & { welcome?: (k: number) => void } {
+  if (streetAt(w, ...beforeDoor(p, 0.5))) return { pts: null, stuck: false };
+  const at = doorstep(w, p);
+  const home = landOf(w, ...cornerOf(p)), same = (k: number) => landOf(w, k % N, Math.floor(k / N)) === home, ghost = w.buildings.has(id) ? [] : [p];
+  // (un bâtiment encore en main, pour `clearYaw` : seul compte qu'un chemin existe)
+  const street = (w.buildings.has(id) ? junction : link)(w, at, (k) => (w.road[k] && same(k) ? streetPoints(w, k) : []), MAX_FREE, undefined, ghost);
+  if (street.pts) return street;
+  const near = nearDoor(w, id, same, (o) => !served(w, o)), door = link(w, at, near.points, MAX_FREE, undefined, ghost);
+  return door.pts ? { ...door, welcome: near.welcome } : street;
+}
+/**
+ * Le cap d'un bâtiment qu'on s'apprête à poser librement : le sien, ou, si sa porte serait enfermée (un mur, l'eau, une cour
+ * sans issue), le quart de tour le plus proche d'où un chemin peut partir
+ */
+export function clearYaw(w: World, p: Pose): number {
+  if (!doorLink(w, p, -1).stuck) return p.yaw;
+  for (const q of [1, -1, 2]) { const t = roundPose({ ...p, yaw: p.yaw + (q * Math.PI) / 2 }); if (!doorLink(w, t, -1).stuck) return t.yaw; }
+  return p.yaw;
+}
+/** Une rue passe-t-elle déjà tout contre ce point (devant une porte) ? */
+function streetAt(w: World, x: number, z: number) {
+  for (let cz = Math.floor(z - 0.6); cz <= Math.floor(z + 0.6); cz++) for (let cx = Math.floor(x - 0.6); cx <= Math.floor(x + 0.6); cx++) {
+    if (!w.inCells(cx, cz)) continue;
+    const l = w.roadPoints(w.ci(cx, cz));
+    for (let i = 0; i + 1 < l.length; i += 2) if (Math.hypot(l[i] - x, l[i + 1] - z) <= AT_DOOR) return true;
+  }
+  return false;
+}
+
+/** Cases qui bordent l'emprise d'un bâtiment (4-voisinage) ; posé librement, celles qui longent ses murs */
 function ringCells(w: World, b: Building) {
+  if (isFree(b)) {
+    const p = poseOf(b), out = new Set<number>(), r = Math.ceil(p.s * 0.71 + 1), x0 = Math.floor(p.cx), z0 = Math.floor(p.cz);
+    for (let z = z0 - r; z <= z0 + r; z++) for (let x = x0 - r; x <= x0 + r; x++) if (w.inCells(x, z) && w.occ[w.ci(x, z)] !== b.id && distTo(p, x + 0.5, z + 0.5) < 0.75) out.add(w.ci(x, z));
+    return [...out];
+  }
   const s = sizeOf(b), out: number[] = [];
   for (let i = 0; i < s; i++) for (const [x, z] of [[b.x + i, b.z - 1], [b.x + i, b.z + s], [b.x - 1, b.z + i], [b.x + s, b.z + i]]) if (w.inCells(x, z)) out.push(w.ci(x, z));
   return out;
@@ -119,13 +214,14 @@ function sameLand(w: World, b: Building) {
   return (k: number) => landOf(w, k % N, Math.floor(k / N)) === home;
 }
 
-function nearDoor(w: World, self: Building, same: (k: number) => boolean = () => true) {
+function nearDoor(w: World, self: number, same: (k: number) => boolean = () => true, wanted: (o: Building) => boolean = () => true) {
   const at = new Map<number, [Building, number]>();
   // la place du village, sans porte, s'aborde de n'importe quelle case qui la borde (sa façade ne se tourne pas pour autant)
   const plazas: number[] = [];
   for (const o of w.buildings.values()) {
-    if (o.id === self.id || isDecor(o.kind) || !same(w.ci(o.x, o.z))) continue;
+    if (o.id === self || isDecor(o.kind) || !same(w.ci(o.x, o.z)) || !wanted(o)) continue;
     if (!hasDoor(o.kind)) { plazas.push(...ringCells(w, o)); continue; }
+    if (isFree(o)) { const k = w.doorCellOf(o); if (k >= 0 && !at.has(k)) at.set(k, [o, o.rot]); continue; }
     const own = doorSide(o.kind, o.rot);
     // (une case devant deux portes : celle qui s'y ouvre déjà l'emporte)
     for (const r of doorSides(o)) for (const k of doors(w, o, r)) if (!at.has(k) || r === own) at.set(k, [o, r]);
@@ -134,7 +230,9 @@ function nearDoor(w: World, self: Building, same: (k: number) => boolean = () =>
   return {
     any: at.size > 0 || edge.size > 0,
     goal: (k: number) => at.has(k) || edge.has(k),
-    welcome: (k: number) => { const e = at.get(k); if (e && !isShore(e[0])) e[0].rot = e[1]; },
+    /** les mêmes buts, au point près : le pas de la porte d'un bâtiment libre, le milieu de la case ailleurs */
+    points: (k: number): number[] => { const o = at.get(k)?.[0]; return o && isFree(o) ? doorstep(w, poseOf(o)) : o || edge.has(k) ? [(k % N) + 0.5, Math.floor(k / N) + 0.5] : []; },
+    welcome: (k: number) => { const e = at.get(k); if (e && !isShore(e[0]) && !isFree(e[0])) e[0].rot = e[1]; },
   };
 }
 
@@ -145,11 +243,13 @@ function nearDoor(w: World, self: Building, same: (k: number) => boolean = () =>
 function flank(w: World, k: number, self: number, doors: Set<number>) {
   const x = k % N, z = Math.floor(k / N);
   let out = 0;
+  // un bâtiment libre : les cases qu'il touche ou qu'il frôle, sauf celle devant sa porte
+  if (w.freeDist(x + 0.5, z + 0.5) < 0.75 && !doors.has(k)) { const o = w.doorOf(x, z); if (!o || !isFree(o)) out = 1; }
   for (let r = 0; r < 4; r++) {
     // la case est du côté r du bâtiment qui la touche
     const o = w.buildingAt(x - FRONT[r][0], z - FRONT[r][1]);
     // (la place du village n'a ni flanc ni arrière : un chemin peut la longer)
-    if (!o || !hasDoor(o.kind)) continue;
+    if (!o || !hasDoor(o.kind) || isFree(o)) continue;
     if (o.id === self) { if (!doors.has(k)) return 2; } else if (r !== doorSide(o.kind, o.rot)) out = 1;
   }
   return out;
@@ -352,6 +452,10 @@ function joinHamlet(w: World, b: Building) {
   let served = 0;
   for (const o of w.buildings.values()) if (!isDecor(o.kind) && ringCells(w, o).some((k) => net.has(k))) served++;
   if (served !== HAMLET) return 0;
+  if (isFree(b)) {
+    const { pts } = junction(w, [...net].flatMap((k) => streetPoints(w, k)), (k) => (w.road[k] && !net.has(k) ? streetPoints(w, k) : []), MAX_JOIN, (k) => net.has(k));
+    return pts ? w.addCurve(pts) : 0;
+  }
   const path = wisest(w, [...net], (k) => w.road[k] === 1 && !net.has(k), MAX_JOIN, () => 0, -1);
   return path ? lay(w, path) : 0;
 }

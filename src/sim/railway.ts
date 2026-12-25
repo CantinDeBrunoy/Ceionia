@@ -463,7 +463,7 @@ export class Railway {
     let board: [number, number] | null = null;
     for (const [lx, lz] of [[(lane - 1) * LANE, 2], [0, 2], [-1, 2], [1, 2], [-2, 0.5], [2, 0.5]]) {
       const p = at(lx, lz), x = Math.floor(p[0]), z = Math.floor(p[1]);
-      if (w.inCells(x, z) && !w.occ[z * N + x] && !w.decor[z * N + x] && !w.isWet(x, z)) { board = p; break; }
+      if (w.inCells(x, z) && !w.foot[z * N + x] && !w.decor[z * N + x] && !w.isWet(x, z)) { board = p; break; }
     }
     return { b, lane, ends: [-1], c, u, half: TERM_HALF, board };
   }
@@ -477,7 +477,7 @@ export class Railway {
       if (board) break;
       const p: [number, number] = [c[0] + u[0] * sg * (half + 0.5) - u[1] * side * 0.45, c[1] + u[1] * sg * (half + 0.5) + u[0] * side * 0.45];
       const x = Math.floor(p[0]), z = Math.floor(p[1]);
-      if (w.inCells(x, z) && !w.occ[z * N + x] && !w.decor[z * N + x] && !w.isWet(x, z)) board = p;
+      if (w.inCells(x, z) && !w.foot[z * N + x] && !w.decor[z * N + x] && !w.isWet(x, z)) board = p;
     }
     return { b, lane: 0, c, u, half, board };
   }
@@ -487,7 +487,7 @@ export class Railway {
   /** Coût d'une case pour la voie (Infinity : on n'y passe pas) */
   private cost(k: number) {
     const w = this.world, x = k % N, z = (k - x) / N, v = w.veg[k];
-    if (w.occ[k] || w.decor[k] || v === VEG_VOLCANO) return Infinity;
+    if (w.foot[k] || w.decor[k] || v === VEG_VOLCANO) return Infinity;
     // sur l'eau, un pont (rivière, lac, mer peu profonde ; pas au large) : on y passe, mais la terre ferme coûte moins
     if (w.isWet(x, z)) return w.lake[k] === 1 || w.cellAvg(x, z) > -1.7 ? 5 : Infinity;
     return 1 + (v === VEG_FOREST ? 1.5 : v === VEG_FIELD || v === VEG_GARDEN ? 3 : v === VEG_ROCKS ? 1 : 0) + (w.road[k] ? 1.2 : 0) + w.cellSlope(x, z) * 5;

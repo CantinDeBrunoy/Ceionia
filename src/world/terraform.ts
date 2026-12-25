@@ -19,13 +19,14 @@ export const CLIFF_STEP = 2;
 function locked(world: World, vx: number, vz: number, roads = false) {
   // (archipel : le relief des autres îles ne se touche pas ; celui de l'allié, hors de sa ville)
   if (!world.playable(Math.min(vx, N - 1), Math.min(vz, N - 1))) return true;
+  if (world.vertexHeld(vx, vz)) return true;
   for (let dz = -1; dz <= 0; dz++)
     for (let dx = -1; dx <= 0; dx++) {
       const cx = vx + dx, cz = vz + dz;
       if (!world.inCells(cx, cz)) continue;
       const k = world.ci(cx, cz);
       // (le sol du grand arbre ne bouge pas : ses racines y tiennent)
-      if (world.occ[k] || (roads && world.road[k]) || world.decor[k] === VEG_GIANT) return true;
+      if ((roads && world.road[k]) || world.decor[k] === VEG_GIANT) return true;
     }
   return false;
 }
@@ -110,7 +111,7 @@ export function raiseVolcano(world: World, wx: number, wz: number, radius: numbe
         world.vegDirty = true;
       }
   const cx = Math.min(N - 1, Math.floor(wx)), cz = Math.min(N - 1, Math.floor(wz));
-  if (!world.occ[world.ci(cx, cz)]) { world.veg[world.ci(cx, cz)] = VEG_VOLCANO; world.vegDirty = true; world.version++; }
+  if (!world.foot[world.ci(cx, cz)]) { world.veg[world.ci(cx, cz)] = VEG_VOLCANO; world.vegDirty = true; world.version++; }
   return true;
 }
 

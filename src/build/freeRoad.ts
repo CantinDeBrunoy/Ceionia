@@ -1,4 +1,5 @@
-import { World, N, VEG_FOREST, VEG_FIELD, VEG_GARDEN, VEG_ROCKS, ROAD_SLOPE } from '../world/world';
+import { World, N, VEG_FOREST, VEG_FIELD, VEG_GARDEN, VEG_ROCKS, ROAD_SLOPE, STREET, STREET_MIN } from '../world/world';
+import { isFree } from './catalog';
 import { chaikin, rasterize, sampleCurve } from '../world/curves';
 import { Heap } from '../sim/agents';
 import { tr } from '../i18n';
@@ -60,7 +61,9 @@ export interface RoadPlan { pts: number[]; cells: number[]; why: string | null }
  */
 export function planRoad(w: World, ax: number, az: number, bx: number, bz: number): RoadPlan {
   const x0 = Math.floor(ax), z0 = Math.floor(az), x1 = Math.floor(bx), z1 = Math.floor(bz);
-  const A: [number, number] = [x0 + 0.5, z0 + 0.5], B: [number, number] = [x1 + 0.5, z1 + 0.5];
+  // (une case qu'un bâtiment posé librement effleure : la ligne y passe à l'écart du mur, pas au milieu)
+  const mid = (x: number, z: number): [number, number] => { const p = w.openPoint(x, z, STREET); return [p[0], p[1]]; };
+  const A = mid(x0, z0), B = mid(x1, z1);
   const straight = (why: string): RoadPlan => ({ pts: [A[0], A[1], B[0], B[1]], cells: [], why });
   if (!w.inCells(x0, z0) || !w.inCells(x1, z1)) return straight(tr('Hors de la carte.'));
   if (Math.hypot(x1 - x0, z1 - z0) > FREE_MAX) return straight(tr('Trop loin : une route libre fait au plus {n} cases.', { n: FREE_MAX }));
@@ -68,7 +71,7 @@ export function planRoad(w: World, ax: number, az: number, bx: number, bz: numbe
   if (!ok(w.ci(x0, z0)) || !ok(w.ci(x1, z1))) return straight(tr('On ne pose pas de route ici : bâtiment, pente trop raide ou eau trop profonde.'));
   const nodes = search(w, w.ci(x0, z0), w.ci(x1, z1));
   if (!nodes) return straight(tr('Pas de passage : des bâtiments, l’eau profonde ou des pentes trop raides barrent le chemin.'));
-  const centre = (k: number): [number, number] => [(k % N) + 0.5, Math.floor(k / N) + 0.5];
+  const centre = (k: number): [number, number] => (k === nodes[0] ? A : k === nodes[nodes.length - 1] ? B : mid(k % N, Math.floor(k / N)));
   // (les pas longs des lacets sautent des cases : le chemin cherché, case par case)
   const cells = unique(rasterize(nodes.flatMap(centre), N));
   // on garde les cases d'angle, on file tout droit ailleurs tant que la ligne reste praticable
@@ -243,8 +246,11 @@ function fits(w: World, pts: number[], cheap: boolean) {
       if (!w.inCells(x, z)) return false;
       const k = w.ci(x, z);
       // (une faille n'arrête pas la chaussée : elle la franchit en pont)
-      if (w.occ[k] || (w.decor[k] && !w.rift[k])) return false;
+      const wall = w.buildings.get(w.occ[k]);
+      if ((wall && !isFree(wall)) || (w.decor[k] && !w.rift[k])) return false;
     }
+    // (un bâtiment posé librement : au plus juste, le long de ses murs)
+    if (w.freeDist(s[i], s[i + 1]) < STREET_MIN) return false;
   }
   return true;
 }

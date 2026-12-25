@@ -1,5 +1,6 @@
 import { readHigh } from './highIsland';
-import { Building, KINDS, KindId, DEFENSES, hasDoor, sizeOf, smallSize, isRampart, isDecor } from '../build/catalog';
+import { Building, KINDS, KindId, DEFENSES, hasDoor, sizeOf, smallSize, isRampart, isDecor, isFree, onGrid, midX, midZ, frontOf } from '../build/catalog';
+import { Pose, VERT_REACH, beforeDoor, boundsOf, cellsDeep, cellsUnder, cornerOf, distTo, gapBetween, gridPose, outward, overlaps, poseOf, quarterOf, roundPose, vertsUnder } from '../build/pose';
 import { readPortal } from './portal';
 import { readStaff, type StaffState } from '../sim/staff';
 import { tr } from '../i18n';
@@ -48,6 +49,10 @@ const PLAZA3 = 1;
  */
 const FORT6 = 1;
 
+/** Autour d'un bâtiment posé librement, le sol affiché reste plat jusque-là (en cases) : les coins d'un carré tourné y tiennent */
+const FLAT_REACH = 0.45;
+/** Deux voisins à moins de tant se posent au même niveau */
+const TOUCH = 0.3;
 /** Côté de la carte en cases : propre à chaque carte, fixé (setMapSize) avant de créer le monde et ses vues */
 export let N = 96;
 export const SEA = 0;
@@ -72,6 +77,13 @@ export const ALPINE_PEAK = 5.2, ALPINE_REACH = 8, ALPINE_FOOT = 3;
  * lacets jusqu'à `SWITCH_SLOPE` (au-delà : une paroi)
  */
 export const ROAD_SLOPE = 1.3, SWITCH_SLOPE = 3;
+/**
+ * Un bâtiment posé librement et la ligne d'une rue : la rue passe si possible à `STREET` de ses murs (elle s'écarte), jamais à
+ * moins de `STREET_MIN` ; lui ne se pose pas à moins de `STREET_NEAR` d'une rue déjà là (collé à elle, il en est à 0,5)
+ */
+export const STREET = 0.5, STREET_NEAR = 0.42, STREET_MIN = 0.3;
+/** Ce qui reste libre autour du pas d'une porte (à une demi-case d'elle), pour que son chemin y arrive */
+export const DOOR_ROOM = 0.38;
 export const SNOW_LINE: [number, number] = [7, 8.2];
 /** Relief affiché : VR sous-sommets par case, lissé (la grille de jeu reste N×N) */
 export const VR = 2;
@@ -97,6 +109,18 @@ export const marginFloor = (top: number, d: number, M: number) =>
   top + (SEA_FLOOR - top) * smoothstep(0, SEA_SLOPE, d) + (marginDeep() - SEA_FLOOR) * smoothstep(SEA_SLOPE, M, d);
 /** Distance d'un point au bord de la carte, en cases (0 dedans) : celle du fond et de l'eau de la marge */
 export const marginOff = (x: number, z: number) => Math.max(0, -x, x - N, -z, z - N);
+
+/**
+ * Pose libre d'une ligne de sauvegarde (10e à 12e cases, voir `toJSON`) : rien pour un bâtiment de la grille, ni si le centre
+ * ne va pas avec la case d'origine (une ligne abîmée : il revient alors sur la grille)
+ */
+function readFree(r: [KindId, ...number[]]): Pick<Building, 'px' | 'pz' | 'yaw'> {
+  const [px, pz, yaw] = [r[9], r[10], r[11]];
+  if (![px, pz, yaw].every((v) => Number.isFinite(v)) || onGrid(r[0])) return {};
+  const h = (r[6] ? smallSize(r[0]) : KINDS[r[0]].size) / 2;
+  if (Math.abs(px / 100 - h - r[1]) > 1 || Math.abs(pz / 100 - h - r[2]) > 1) return {};
+  return { px: px / 100, pz: pz / 100, yaw: yaw / 1000 };
+}
 
 /** Taille de la carte choisie ; à appeler avant de construire le monde, ses vues et la caméra (tailles des tableaux) */
 /** Taille (cases de terre) sous laquelle une tache de climat tropical ou désertique se fond dans ses voisines */
@@ -246,6 +270,12 @@ export class World {
   gen = GEN;
   heights = new Float32Array((N + 1) * (N + 1));
   occ = new Int32Array(N * N);
+  /**
+   * Bâtiments qui touchent la case, même d'un coin. Sur la grille, comme `occ` ; un bâtiment posé librement n'a dans `occ` que
+   * les cases où il est pour de bon (une rue peut passer sur celles qu'il effleure), et compte ici sur toutes les autres :
+   * c'est `foot` que lit ce qui veut un sol entièrement libre (un arbre, un campement, un pylône)
+   */
+  foot = new Uint8Array(N * N);
   road = new Uint8Array(N * N);
   veg = new Uint8Array(N * N);
   buildings = new Map<number, Building>();
@@ -858,7 +888,7 @@ export class World {
     for (const k of this.decorCells(cx, cz, type)) {
       const x = k % N, z = Math.floor(k / N);
       if (x < 1 || z < 1 || x > N - 2 || z > N - 2) return false;
-      if (this.occ[k] || this.road[k] || this.cellAvg(x, z) < 0.15) return false;
+      if (this.foot[k] || this.road[k] || this.cellAvg(x, z) < 0.15) return false;
       if (k !== self && (this.decor[k] || this.veg[k] >= VEG_CAVE)) return false;
     }
     return true;
@@ -920,7 +950,7 @@ export class World {
   riftFits(cx: number, cz: number) {
     if (cx < 1 || cz < 1 || cx > N - 2 || cz > N - 2) return false;
     const k = this.ci(cx, cz);
-    if (this.occ[k] || this.road[k] || this.lake[k] || this.veg[k] >= VEG_CAVE || (this.decor[k] && !this.rift[k])) return false;
+    if (this.foot[k] || this.road[k] || this.lake[k] || this.veg[k] >= VEG_CAVE || (this.decor[k] && !this.rift[k])) return false;
     return this.cellAvg(cx, cz) >= 0.15;
   }
 
@@ -1018,7 +1048,7 @@ export class World {
   stampFissure(cx: number, cz: number): boolean {
     if (!this.inCells(cx, cz)) return false;
     const k = this.ci(cx, cz);
-    if (this.occ[k] || this.road[k] || this.rift[k] || !this.vegFits(VEG_FISSURE, this.cellAvg(cx, cz), this.cellSlope(cx, cz), true) || !this.decorFits(cx, cz, VEG_FISSURE)) return false;
+    if (this.foot[k] || this.road[k] || this.rift[k] || !this.vegFits(VEG_FISSURE, this.cellAvg(cx, cz), this.cellSlope(cx, cz), true) || !this.decorFits(cx, cz, VEG_FISSURE)) return false;
     for (const c of this.decorCells(cx, cz, VEG_FISSURE)) { this.rift[c] = 1; this.decor[c] = VEG_FISSURE; }
     // (la case du milieu portait la faille : comme avant, sa végétation disparaît ; celle de l'emprise reste, cachée)
     this.veg[k] = 0;
@@ -1082,10 +1112,25 @@ export class World {
     // sous les bâtiments, le sol reste à plat
     for (let cz = Math.max(0, Math.floor(oz0 / VR) - 1); cz <= Math.min(N - 1, Math.ceil(oz1 / VR)); cz++)
       for (let cx = Math.max(0, Math.floor(ox0 / VR) - 1); cx <= Math.min(N - 1, Math.ceil(ox1 / VR)); cx++) {
-        if (!this.occ[this.ci(cx, cz)]) continue;
+        if (!this.occ[this.ci(cx, cz)] || this.freeCells.has(this.occ[this.ci(cx, cz)])) continue;
         for (let z = Math.max(oz0, cz * VR); z <= Math.min(oz1, (cz + 1) * VR); z++)
           for (let x = Math.max(ox0, cx * VR); x <= Math.min(ox1, (cx + 1) * VR); x++) pin[z * VS + x] = 1;
       }
+    // (un bâtiment libre : les sous-sommets sous son carré et juste autour, coins compris, à la hauteur où il se pose, quel que
+    // soit l'angle des cases ; entre deux voisins, le plus proche l'emporte, et le sol d'un bâtiment de la grille ne bouge pas)
+    const near = new Map<number, number>();
+    for (const id of this.freeCells.keys()) {
+      const b = this.buildings.get(id);
+      if (!b) continue;
+      const p = poseOf(b), [x0, z0, x1, z1] = boundsOf(p, FLAT_REACH), level = this.groundOf(b);
+      for (let z = Math.max(oz0, z0 * VR); z <= Math.min(oz1, (z1 + 1) * VR); z++)
+        for (let x = Math.max(ox0, x0 * VR); x <= Math.min(ox1, (x1 + 1) * VR); x++)
+          {
+            const i = z * VS + x, d = distTo(p, x / VR, z / VR), was = near.get(i);
+            if (d > FLAT_REACH || (was === undefined ? pin[i] : was <= d)) continue;
+            near.set(i, d); pin[i] = 1; A[i] = up[i] = level;
+          }
+    }
     // passes de lissage binomial ; au bord de la carte, la fenêtre ne rétrécit pas (voisins répétés)
     for (let pass = 1; pass <= VIS_PASSES; pass++) {
       const rx0 = ox0 === 0 ? 0 : ox0 + pass, rz0 = oz0 === 0 ? 0 : oz0 + pass;
@@ -1344,6 +1389,218 @@ export class World {
     this.version++;
   }
 
+  // ---------- Bâtiments posés librement (hors de la grille, voir `build/pose.ts`) ----------
+  /** Par case, les bâtiments libres qui la touchent ; par bâtiment libre, les cases qu'il tient dans `occ` ; par case, celui dont la porte y donne */
+  private freeAt = new Map<number, number[]>();
+  private freeCells = new Map<number, number[]>();
+  private freeDoor = new Map<number, number>();
+
+  /**
+   * Inscrit le bâtiment dans les cases. Sur la grille, son carré ; libre, les cases où il est pour de bon (`cellsDeep`), hors des
+   * rues, et toujours une au moins : à défaut, la plus proche de son centre (prise au besoin à un voisin libre qui en a d'autres)
+   */
+  private occupy(b: Building) {
+    const under = isFree(b) ? cellsUnder(poseOf(b)) : this.square(b.x, b.z, sizeOf(b));
+    for (const [x, z] of under) if (this.inCells(x, z)) this.foot[this.ci(x, z)]++;
+    if (!isFree(b)) { for (const [x, z] of under) this.occ[this.ci(x, z)] = b.id; return; }
+    const p = poseOf(b), ks = under.filter(([x, z]) => this.inCells(x, z)).map(([x, z]) => this.ci(x, z));
+    for (const k of ks) { const l = this.freeAt.get(k); if (l) l.push(b.id); else this.freeAt.set(k, [b.id]); }
+    let mine = cellsDeep(p).filter(([x, z]) => this.inCells(x, z)).map(([x, z]) => this.ci(x, z)).filter((k) => !this.occ[k] && !this.road[k]);
+    if (!mine.length) {
+      const k = this.lastCell(p);
+      if (k >= 0) {
+        const o = this.freeCells.get(this.occ[k]);
+        if (o) this.freeCells.set(this.occ[k], o.filter((c) => c !== k));
+        mine = [k];
+      }
+    }
+    for (const k of mine) this.occ[k] = b.id;
+    this.freeCells.set(b.id, mine);
+    if (hasDoor(b.kind)) { const k = this.doorCellOf(b); if (k >= 0) this.freeDoor.set(k, b.id); }
+  }
+
+  /**
+   * La case la plus proche du centre qu'un bâtiment libre peut prendre, plutôt vers l'arrière : ni rue, ni seule case d'un
+   * autre (-1 : aucune) ; celle d'une porte, la sienne ou une autre, seulement à défaut : une route n'y passerait plus
+   */
+  private lastCell(p: Pose): number {
+    const step = beforeDoor(p, 0.5), door = Math.floor(step[1]) * N + Math.floor(step[0]), [bx, bz] = beforeDoor(p, -p.s / 2 - 0.05);
+    let best = -1, bd = Infinity;
+    for (const [x, z] of cellsUnder(p)) {
+      if (!this.inCells(x, z)) continue;
+      const k = this.ci(x, z), o = this.occ[k], d = Math.hypot(x + 0.5 - bx, z + 0.5 - bz) + (o ? 10 : k === door || this.freeDoor.has(k) ? 5 : 0);
+      if (this.road[k] || (o && (this.freeCells.get(o)?.length ?? 0) < 2) || d >= bd) continue;
+      bd = d; best = k;
+    }
+    return best;
+  }
+
+  /** Retire le bâtiment des cases */
+  private vacate(b: Building) {
+    const under = isFree(b) ? cellsUnder(poseOf(b)) : this.square(b.x, b.z, sizeOf(b));
+    for (const [x, z] of under) if (this.inCells(x, z)) this.foot[this.ci(x, z)]--;
+    if (!isFree(b)) { for (const [x, z] of under) this.occ[this.ci(x, z)] = 0; return; }
+    for (const [x, z] of under) {
+      const k = this.ci(x, z), l = this.freeAt.get(k)?.filter((id) => id !== b.id);
+      if (l?.length) this.freeAt.set(k, l); else this.freeAt.delete(k);
+    }
+    for (const k of this.freeCells.get(b.id) ?? []) this.occ[k] = 0;
+    this.freeCells.delete(b.id);
+    for (const [k, id] of this.freeDoor) if (id === b.id) this.freeDoor.delete(k);
+  }
+
+  private square(x: number, z: number, s: number): [number, number][] {
+    const out: [number, number][] = [];
+    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) out.push([x + i, z + j]);
+    return out;
+  }
+
+  /** Les cases que tient un bâtiment dans `occ` */
+  cellsOf(b: Building): number[] {
+    return isFree(b) ? this.freeCells.get(b.id) ?? [] : this.square(b.x, b.z, sizeOf(b)).map(([x, z]) => this.ci(x, z));
+  }
+
+  /** Case d'un bâtiment par où l'on y entre : sur la grille, son coin ; libre, celle qui est le plus près de sa porte */
+  entryCell(b: Building): number {
+    const cells = isFree(b) ? this.freeCells.get(b.id) : undefined;
+    if (!cells?.length) return b.z * N + b.x;
+    const [x, z] = beforeDoor(poseOf(b), 0), d = (k: number) => Math.hypot((k % N) + 0.5 - x, Math.floor(k / N) + 0.5 - z);
+    return cells.reduce((p, q) => (d(q) < d(p) ? q : p));
+  }
+
+  /** Case devant la porte d'un bâtiment libre, celle où arrive son chemin (-1 : hors de la carte) */
+  doorCellOf(b: Building): number {
+    const p = poseOf(b);
+    for (const d of [0.5, 0.75, 1]) {
+      const [x, z] = beforeDoor(p, d), cx = Math.floor(x), cz = Math.floor(z);
+      if (!this.inCells(cx, cz)) return -1;
+      if (this.occ[this.ci(cx, cz)] !== b.id) return this.ci(cx, cz);
+    }
+    return -1;
+  }
+
+  /** Hauteurs du sol aux sommets que tient le bâtiment (les coins de ses cases, rangée par rangée, sur la grille) */
+  footHeights(b: Building): number[] { return this.vertsOf(b.x, b.z, sizeOf(b), isFree(b) ? poseOf(b) : undefined).map(([x, z]) => this.h(x, z)); }
+
+  /** Hauteur du sol que le bâtiment a aplani */
+  groundOf(b: Building): number {
+    if (!isFree(b)) return this.h(b.x, b.z);
+    // (posé librement, un de ses sommets peut être tenu par un voisin plus haut ou plus bas : la médiane, comme à l'affichage)
+    const hs = this.footHeights(b).sort((p, q) => p - q), m = hs.length >> 1;
+    return hs.length % 2 ? hs[m] : (hs[m - 1] + hs[m]) / 2;
+  }
+
+  /** Les bâtiments dont l'emprise passe à moins de `m` cases d'un carré */
+  private around(p: Pose, m: number): Building[] {
+    const [x0, z0, x1, z1] = boundsOf(p, m), ids = new Set<number>();
+    for (let z = Math.max(0, z0); z <= Math.min(N - 1, z1); z++) for (let x = Math.max(0, x0); x <= Math.min(N - 1, x1); x++) {
+      const k = this.ci(x, z);
+      if (this.occ[k]) ids.add(this.occ[k]);
+      for (const id of this.freeAt.get(k) ?? []) ids.add(id);
+    }
+    return [...ids].flatMap((id) => this.buildings.get(id) ?? []);
+  }
+
+  /** Le bâtiment que mordrait ce carré (undefined : aucun) */
+  hitBy(p: Pose): Building | undefined { return this.around(p, 0).find((b) => overlaps(p, poseOf(b))); }
+  /** Les bâtiments voisins d'un carré, à `m` cases au plus */
+  neighbours(p: Pose, m: number): Building[] { return this.around(p, m).filter((b) => gapBetween(p, poseOf(b)) <= m); }
+
+  /** Le bâtiment qui est vraiment sous ce point (un bâtiment libre ne remplit pas ses cases) */
+  builtAt(x: number, z: number): Building | undefined {
+    const cx = Math.floor(x), cz = Math.floor(z);
+    if (!this.inCells(cx, cz)) return undefined;
+    const k = this.ci(cx, cz);
+    for (const id of this.freeAt.get(k) ?? []) { const b = this.buildings.get(id); if (b && distTo(poseOf(b), x, z) <= 0) return b; }
+    const o = this.buildingAt(cx, cz);
+    return o && !isFree(o) ? o : undefined;
+  }
+
+  /** Distance d'un point au bâtiment libre le plus proche, dans les cases voisines (Infinity : aucun ; négative : dedans) */
+  freeDist(x: number, z: number): number {
+    if (!this.freeAt.size) return Infinity;
+    const cx = Math.floor(x), cz = Math.floor(z);
+    let d = Infinity;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const id of this.freeAt.get((cz + dz) * N + cx + dx) ?? []) {
+      const b = this.buildings.get(id);
+      if (b) d = Math.min(d, distTo(poseOf(b), x, z));
+    }
+    return d;
+  }
+
+  /**
+   * Où passer dans une case : son centre, ou, si un bâtiment libre l'effleure, le point de la case qui s'en écarte de `margin`
+   * (ou du plus possible). La troisième valeur est l'écart obtenu
+   */
+  openPoint(cx: number, cz: number, margin: number): [number, number, number] {
+    let x = cx + 0.5, z = cz + 0.5;
+    if (!this.freeAt.size) return [x, z, Infinity];
+    const near = new Set<number>();
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const id of this.freeAt.get((cz + dz) * N + cx + dx) ?? []) near.add(id);
+    if (!near.size) return [x, z, Infinity];
+    const ps = [...near].flatMap((id) => { const b = this.buildings.get(id); return b ? [poseOf(b)] : []; });
+    const clear = (px: number, pz: number) => Math.min(...ps.map((p) => distTo(p, px, pz)));
+    for (let it = 0; it < 6 && clear(x, z) < margin - 1e-3; it++) for (const p of ps) {
+      const d = distTo(p, x, z);
+      if (d >= margin) continue;
+      const [ox, oz] = outward(p, x, z);
+      x = Math.min(cx + 0.96, Math.max(cx + 0.04, x + ox * (margin - d)));
+      z = Math.min(cz + 0.96, Math.max(cz + 0.04, z + oz * (margin - d)));
+    }
+    return [x, z, clear(x, z)];
+  }
+
+  /** Où marcher dans une case hors des rues : son milieu, ou à côté du bâtiment libre qui déborde dessus */
+  aside(k: number): [number, number] { const p = this.openPoint(k % N, Math.floor(k / N), 0.14); return [p[0], p[1]]; }
+
+  /** Points de la ligne d'une rue dans une case (x, z à la suite, tous les dixièmes de case) : sa courbe, ou ses bras vers les rues voisines */
+  roadPoints(k: number): number[] {
+    if (!this.road[k]) return [];
+    const cx = k % N, cz = Math.floor(k / N), at = this.curveAt(k), out: number[] = [];
+    if (at) out.push(...(this.curveLine!.get(k) ?? at.at));
+    const [ox, oz] = at ? at.at : [cx + 0.5, cz + 0.5];
+    out.push(ox, oz);
+    for (const [dx, dz] of FRONT) {
+      if (!this.inCells(cx + dx, cz + dz)) continue;
+      const nk = this.ci(cx + dx, cz + dz);
+      if (!this.road[nk] || (at && !this.spliced(k, nk))) continue;
+      const ex = cx + 0.5 + dx * 0.5, ez = cz + 0.5 + dz * 0.5, n = Math.max(1, Math.ceil(Math.hypot(ex - ox, ez - oz) / 0.1));
+      for (let i = 1; i <= n; i++) out.push(ox + ((ex - ox) * i) / n, oz + ((ez - oz) * i) / n);
+    }
+    return out;
+  }
+
+  /** Distance d'un carré à la ligne de la rue la plus proche, à `m` cases au plus (Infinity au-delà ; négative : elle passe dessous) */
+  roadGap(p: Pose, m = 1): number {
+    const [x0, z0, x1, z1] = boundsOf(p, m);
+    let d = Infinity;
+    for (let z = Math.max(0, z0); z <= Math.min(N - 1, z1); z++) for (let x = Math.max(0, x0); x <= Math.min(N - 1, x1); x++) {
+      if (!this.road[this.ci(x, z)]) continue;
+      const l = this.roadPoints(this.ci(x, z));
+      for (let i = 0; i + 1 < l.length; i += 2) d = Math.min(d, distTo(p, l[i], l[i + 1]));
+    }
+    return d;
+  }
+
+  /** Pourquoi un bâtiment ne tient pas à cette pose libre : un voisin, une rue, ou la porte d'un autre (null : rien ne gêne) */
+  freeWhy(p: Pose): string | null {
+    if (this.hitBy(p)) return tr('Emplacement occupé');
+    if (this.roadGap(p) < STREET_NEAR) return tr('Une route est déjà ici');
+    for (const b of this.around(p, 1)) {
+      if (!hasDoor(b.kind)) continue;
+      // (il reste devant elle de quoi faire passer une rue entière)
+      const f = frontOf(b), side = doorSide(b.kind, 0) === 0 ? 1 : -1, r = sizeOf(b) / 2 + 0.5;
+      if (distTo(p, midX(b) + f[0] * side * r, midZ(b) + f[1] * side * r) < DOOR_ROOM) return tr('Devant la porte d’un bâtiment : son chemin passe ici');
+    }
+    return this.cellsFor(p) ? null : tr('Emplacement occupé');
+  }
+  /** La place est-elle prise ? (`freeWhy`, sans regarder le sol) */
+  crowded(p: Pose) { return this.freeWhy(p) !== null; }
+  /** Le bâtiment aurait-il au moins une case à lui ? (sinon, personne ne pourrait y entrer) */
+  private cellsFor(p: Pose) {
+    return cellsDeep(p).some(([x, z]) => this.inCells(x, z) && !this.occ[this.ci(x, z)] && !this.road[this.ci(x, z)]) || this.lastCell(p) >= 0;
+  }
+
   buildingAt(cx: number, cz: number): Building | undefined {
     if (!this.inCells(cx, cz)) return undefined;
     const id = this.occ[this.ci(cx, cz)];
@@ -1476,22 +1733,30 @@ export class World {
     return false;
   }
 
-  canPlace(kind: KindId, x: number, z: number, size = KINDS[kind].size): string | null {
+  /**
+   * Pourquoi ce bâtiment ne se pose pas là (null : il s'y pose). `free` : sa pose libre (`build/pose.ts`), qui l'emporte sur la
+   * case (x, z) ; ses voisins, les rues et les portes se jugent alors au centième, le sol sur toutes les cases qu'il touche
+   */
+  canPlace(kind: KindId, x: number, z: number, size = KINDS[kind].size, free?: Pose): string | null {
     // les pavés : un habillage du sol, qui se pose sous un bâtiment ou une route comme sur l'herbe
     if (kind === 'paving') return this.pavingWhy(x, z);
     const s = size;
-    if (!this.inCells(x, z) || !this.inCells(x + s - 1, z + s - 1)) return tr('Hors de la carte');
+    if (free) [x, z] = cornerOf(free);
+    const cells = free ? cellsUnder(free) : this.square(x, z, s);
+    if (!cells.every(([cx, cz]) => this.inCells(cx, cz)) || !this.inCells(x, z) || !this.inCells(x + s - 1, z + s - 1)) return tr('Hors de la carte');
+    const busy = free ? this.freeWhy(free) : null;
+    if (busy) return busy;
     let mn = 99, mx = -99;
-    for (let j = 0; j < s; j++)
-      for (let i = 0; i < s; i++) {
-        const cx = x + i, cz = z + j;
+    for (const [cx, cz] of cells) {
         const k = this.ci(cx, cz);
-        if (this.occ[k]) return tr('Emplacement occupé');
+        if (!free) {
+        if (this.occ[k] || this.freeAt.get(k)?.some((id) => overlaps(gridPose(cx, cz, 1), poseOf(this.buildings.get(id)!)))) return tr('Emplacement occupé');
         // (le lampadaire se pose au bord de la rue, la porte de la ville l'enjambe)
         if (this.road[k] && kind !== 'lamp' && kind !== 'gate') return tr('Une route est déjà ici');
         // la case devant la porte d'un bâtiment reste libre pour son chemin (sauf un rempart devant une tour de garde : le mur
         // vient se souder à la tour de tous côtés, on y monte par le chemin de ronde)
         if (!this.road[k]) { const d = this.doorOf(cx, cz); if (d && !(isRampart(kind) && d.kind === 'watchtower')) return tr('Devant la porte d’un bâtiment : son chemin passe ici'); }
+        }
         if (this.decor[k] === VEG_GIANT) return this.civ === 'polynesiens' ? tr('La chute d’eau est ici') : tr('Le grand arbre est ici');
         if (this.decor[k]) return tr('Une grotte ou une faille est ici');
         // (le fond du cratère est plat : un bâtiment y effaçait la marque du volcan)
@@ -1508,7 +1773,7 @@ export class World {
     const zw = zoneWhy(this, kind, x, z, s);
     if (zw) return zw;
     // archipel : son île, et celle de l'allié hors de sa ville (les autres îles sont aux autres peuples)
-    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const why = this.playWhy(x + i, z + j); if (why) return (kind === 'harbor' ? harborAwayWhy(this, x, z, s) : null) ?? why; }
+    for (const [cx, cz] of cells) { const why = this.playWhy(cx, cz); if (why) return (kind === 'harbor' ? harborAwayWhy(this, x, z, s) : null) ?? why; }
     // l'île du portail : des défenses seulement (et les défenses au village aussi)
     const isle = this.portalRule(kind, x, z, s);
     if (isle) return isle;
@@ -1520,7 +1785,7 @@ export class World {
       if (!ns && !ew) return tr('La porte se pose sur une rue droite : pas dans un virage ni à un carrefour');
     }
     // bâtiments de zone : la mine dans la montagne, les bûcherons en forêt, la carrière près des rochers ou dans la montagne
-    const high = kind === 'mine' || kind === 'quarry' || kind === 'alpine' ? this.flatTarget(x, z, s) >= MOUNTAIN_H : false;
+    const high = kind === 'mine' || kind === 'quarry' || kind === 'alpine' ? this.flatTarget(x, z, s, free) >= MOUNTAIN_H : false;
     if (kind === 'mine' && !high) return tr('Une mine ne se creuse que dans la montagne');
     // le club alpin : au pied d'une grosse montagne, jamais sur ses pentes (le télésiège monte de là jusqu'au sommet)
     if (kind === 'alpine') {
@@ -1555,12 +1820,12 @@ export class World {
       if (!landed) return tr('Le quai doit s’appuyer sur la rive');
       if (this.flatTarget(x, z, s) - level > 0.6) return tr('Le quai serait trop haut au-dessus de l’eau : posez-le plus près de la rive');
     }
-    for (let j = 0; j <= s; j++)
-      for (let i = 0; i <= s; i++) {
-        const hh = this.h(x + i, z + j);
-        mn = Math.min(mn, hh); mx = Math.max(mx, hh);
-      }
-    const target = this.flatTarget(x, z, s);
+    for (const [vx, vz] of this.vertsOf(x, z, s, free)) {
+      const hh = this.h(vx, vz);
+      mn = Math.min(mn, hh); mx = Math.max(mx, hh);
+    }
+    if (free) for (const h of this.besideLevels(free)) { mn = Math.min(mn, h); mx = Math.max(mx, h); }
+    const target = this.flatTarget(x, z, s, free);
     // la mine et la carrière s'accrochent à la pente
     const steep = kind === 'mine' || kind === 'quarry' || kind === 'alpine' ? 1.7 : kind === 'harbor' ? 2.2 : 1;
     if (mx - target > 0.85 * s * steep || target - mn > 0.85 * s * steep) return tr('Terrain trop pentu');
@@ -1593,10 +1858,12 @@ export class World {
 
   /** Bâtiment dont la porte donne sur cette case (sur sa façade ; à l'arrière, côté terre, pour le ponton et le port) */
   doorOf(cx: number, cz: number): Building | undefined {
+    const free = this.freeDoor.get(cz * N + cx);
+    if (free !== undefined) return this.buildings.get(free);
     for (let r = 0; r < 4; r++) {
       // la case est du côté r du bâtiment qui la touche, au rang i le long de ce côté
       const o = this.buildingAt(cx - FRONT[r][0], cz - FRONT[r][1]);
-      if (!o || !hasDoor(o.kind) || doorSide(o.kind, o.rot) !== r) continue;
+      if (!o || isFree(o) || !hasDoor(o.kind) || doorSide(o.kind, o.rot) !== r) continue;
       const [a, b] = doorSpan(sizeOf(o)), i = FRONT[r][0] ? cz - o.z : cx - o.x;
       if (i >= a && i <= b) return o;
     }
@@ -1610,13 +1877,25 @@ export class World {
   }
 
   /** Hauteur de nivellement : celle des coins déjà tenus par des voisins (pour rester raccordé), sinon la moyenne */
-  flatTarget(x: number, z: number, s: number): number {
+  flatTarget(x: number, z: number, s: number, free?: Pose): number {
+    const verts = this.vertsOf(x, z, s, free);
     let held = 0, nh = 0;
-    for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) if (this.vertexHeld(x + i, z + j)) { held += this.h(x + i, z + j); nh++; }
+    for (const [vx, vz] of verts) if (this.vertexHeld(vx, vz)) { held += this.h(vx, vz); nh++; }
+    // (posé librement contre un voisin, sans sommet commun : son niveau quand même, comme deux voisins de la grille)
+    if (free) for (const h of this.besideLevels(free)) { held += h; nh++; }
     if (nh) return held / nh;
-    let sum = 0, cnt = 0;
-    for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) { sum += this.h(x + i, z + j); cnt++; }
-    return sum / cnt;
+    let sum = 0;
+    for (const [vx, vz] of verts) sum += this.h(vx, vz);
+    return sum / verts.length;
+  }
+
+  /** Les sommets du relief qu'un bâtiment aplanit : les coins de ses cases, ou, posé librement, ceux de son carré et de ses abords */
+  /** Niveaux des bâtiments que touche presque une pose libre (moins de `TOUCH`) */
+  private besideLevels(free: Pose) { return this.neighbours(free, TOUCH).filter((b) => !isDecor(b.kind)).map((b) => this.groundOf(b)); }
+
+  private vertsOf(x: number, z: number, s: number, free?: Pose): [number, number][] {
+    if (free) return vertsUnder(free).filter(([vx, vz]) => vx >= 0 && vz >= 0 && vx <= N && vz <= N);
+    return this.square(x, z, s + 1);
   }
 
   /**
@@ -1639,24 +1918,18 @@ export class World {
         this.clearTalus(b.x, b.z, s);
         continue;
       }
-      const s = sizeOf(b);
+      const verts = this.vertsOf(b.x, b.z, sizeOf(b), isFree(b) ? poseOf(b) : undefined);
       let mn = Infinity, mx = -Infinity, held = 0, nh = 0;
       // (un coin partagé avec le port ne compte pas : le quai est au ras de l'eau, le voisin ne s'y aplanit pas)
-      const others = (vx: number, vz: number) => {
-        for (let dz = -1; dz <= 0; dz++) for (let dx = -1; dx <= 0; dx++) {
-          const cx = vx + dx, cz = vz + dz, o = this.inCells(cx, cz) ? this.occ[this.ci(cx, cz)] : 0;
-          if (o && o !== b.id && this.buildings.get(o)?.kind !== 'harbor') return true;
-        }
-        return false;
-      };
-      for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) {
-        const h = this.h(b.x + i, b.z + j);
+      const others = (vx: number, vz: number) => this.holders(vx, vz).some((o) => o.id !== b.id && o.kind !== 'harbor');
+      for (const [vx, vz] of verts) {
+        const h = this.h(vx, vz);
         mn = Math.min(mn, h); mx = Math.max(mx, h);
-        if (others(b.x + i, b.z + j)) { held += h; nh++; }
+        if (others(vx, vz)) { held += h; nh++; }
       }
       if (mx - mn < 0.01 || !nh) continue;
       const target = held / nh;
-      for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) if (!others(b.x + i, b.z + j)) this.heights[this.vi(b.x + i, b.z + j)] = target;
+      for (const [vx, vz] of verts) if (!others(vx, vz)) this.heights[this.vi(vx, vz)] = target;
     }
   }
 
@@ -1671,9 +1944,24 @@ export class World {
   }
 
   /** Sommet de la grille partagé avec l'emprise d'un autre bâtiment (on n'y touche pas : ce voisin resterait en l'air) */
-  private vertexHeld(vx: number, vz: number) {
-    for (let dz = -1; dz <= 0; dz++) for (let dx = -1; dx <= 0; dx++) if (this.inCells(vx + dx, vz + dz) && this.occ[this.ci(vx + dx, vz + dz)]) return true;
-    return false;
+  vertexHeld(vx: number, vz: number) {
+    for (let dz = -1; dz <= 0; dz++) for (let dx = -1; dx <= 0; dx++) if (this.inCells(vx + dx, vz + dz) && this.occ[this.ci(vx + dx, vz + dz)] && !this.freeCells.has(this.occ[this.ci(vx + dx, vz + dz)])) return true;
+    return this.freeAt.size > 0 && this.freeHolders(vx, vz).length > 0;
+  }
+  /** Les bâtiments qui tiennent ce sommet du relief */
+  private holders(vx: number, vz: number): Building[] {
+    const out = new Map<number, Building>();
+    for (let dz = -1; dz <= 0; dz++) for (let dx = -1; dx <= 0; dx++) { const o = this.buildingAt(vx + dx, vz + dz); if (o && !isFree(o)) out.set(o.id, o); }
+    return [...out.values(), ...this.freeHolders(vx, vz)];
+  }
+  /** Parmi les bâtiments libres : ceux dont le carré passe à moins de `VERT_REACH` du sommet */
+  private freeHolders(vx: number, vz: number): Building[] {
+    const out = new Map<number, Building>();
+    for (let dz = -1; dz <= 0; dz++) for (let dx = -1; dx <= 0; dx++) for (const id of this.freeAt.get((vz + dz) * N + vx + dx) ?? []) {
+      const b = this.buildings.get(id);
+      if (b && distTo(poseOf(b), vx, vz) <= VERT_REACH) out.set(id, b);
+    }
+    return [...out.values()];
   }
 
   /** Pourquoi la case ne peut pas être pavée (null : elle le peut) */
@@ -1705,35 +1993,40 @@ export class World {
     return true;
   }
 
-  place(kind: KindId, x: number, z: number, rot: number, auto: boolean, age: number, animate = true, small = false): Building {
+  /** `free` : la pose libre du bâtiment (`build/pose.ts`), qui l'emporte sur la case et le quart de tour */
+  place(kind: KindId, x: number, z: number, rot: number, auto: boolean, age: number, animate = true, small = false, free?: Pose): Building {
     // les pavés ne sont pas un bâtiment : la case se pave, et l'on rend un bâtiment fantôme (numéro 0, jamais dans la liste)
     if (kind === 'paving') { this.setPaving(x, z, true); return { id: 0, kind, x, z, rot, auto, age }; }
-    const s = small ? smallSize(kind) : KINDS[kind].size;
+    const s = small ? smallSize(kind) : KINDS[kind].size, pose = free && roundPose({ ...free, s });
+    if (pose) { [x, z] = cornerOf(pose); rot = quarterOf(pose.yaw); }
     // Aplanit l'empreinte, sans toucher aux coins partagés avec les voisins ; le quai du port est remblayé au-dessus de l'eau
-    const avg = kind === 'harbor' ? Math.min(QUAY_MAX, Math.max(this.flatTarget(x, z, s), 0.12)) : this.flatTarget(x, z, s);
-    for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) {
-      const k = this.vi(x + i, z + j);
-      if (!this.vertexHeld(x + i, z + j)) this.heights[k] = avg;
+    const avg = kind === 'harbor' ? Math.min(QUAY_MAX, Math.max(this.flatTarget(x, z, s), 0.12)) : this.flatTarget(x, z, s, pose);
+    for (const [vx, vz] of this.vertsOf(x, z, s, pose)) {
+      const k = this.vi(vx, vz);
+      if (!this.vertexHeld(vx, vz)) this.heights[k] = avg;
       // le quai reste au ras de l'eau jusque dans ses coins partagés
       else if (kind === 'harbor' && this.heights[k] > QUAY_MAX) this.heights[k] = QUAY_MAX;
     }
     // le port creuse son bassin : devant le quai, sur trois rangs, le fond descend assez pour les grands navires (seulement là
     // où c'est déjà de l'eau ou la grève)
     if (kind === 'harbor') { this.dredge(x, z, s, rot); this.clearTalus(x, z, s); }
-    const b: Building = { id: this.nextId++, kind, x, z, rot, auto, age, ...(small ? { small: true } : {}) };
-    for (let j = 0; j < s; j++)
-      for (let i = 0; i < s; i++) {
-        const k = this.ci(x + i, z + j);
-        this.occ[k] = b.id;
+    const b: Building = { id: this.nextId++, kind, x, z, rot, auto, age, ...(small ? { small: true } : {}), ...(pose ? { px: pose.cx, pz: pose.cz, yaw: pose.yaw } : {}) };
+    this.occupy(b);
+    const cells = pose ? cellsUnder(pose) : this.square(x, z, s);
+    for (const [cx, cz] of cells) {
+        const k = this.ci(cx, cz);
+        // (sous un bâtiment libre, les cases qu'il ne fait qu'effleurer se défrichent aussi : ni arbre ni buisson contre ses murs)
+        if (pose && !this.road[k]) this.cleared[k] = 1;
         // une décoration posée dans un champ le laisse en place : le blé pousse autour d'elle (la vue de la végétation ne
         // retire que la petite place qu'elle occupe), le champ garde sa récolte ; tout le reste vide la case
         if (!(isDecor(kind) && this.veg[k] === VEG_FIELD)) this.veg[k] = 0;
       }
     this.buildings.set(b.id, b);
     this.vegDirty = true;
+    const [bx0, bz0, bx1, bz1] = pose ? boundsOf(pose, 1) : [x - 1, z - 1, x + s, z + s];
     if (kind === 'harbor') this.markTerrain(x - 4, z - 4, x + s + 3, z + s + 3);
-    else this.markTerrain(x - 1, z - 1, x + s, z + s);
-    this.markVeg(x - 1, z - 1, x + s, z + s);
+    else this.markTerrain(bx0, bz0, bx1, bz1);
+    this.markVeg(bx0, bz0, bx1, bz1);
     this.version++;
     for (const l of this.listeners) l.onAdd(b, animate);
     return b;
@@ -1746,7 +2039,13 @@ export class World {
   rotateBuilding(id: number, rot: number) {
     const b = this.buildings.get(id);
     if (!b) return;
-    b.rot = ((rot % 4) + 4) % 4;
+    // (le carré garde sa place : un quart de tour ne mord jamais un voisin, même posé librement)
+    if (isFree(b)) {
+      this.vacate(b);
+      const p = roundPose({ ...poseOf(b), yaw: b.yaw! + ((rot - b.rot) * Math.PI) / 2 });
+      b.yaw = p.yaw; b.rot = quarterOf(p.yaw);
+      this.occupy(b);
+    } else b.rot = ((rot % 4) + 4) % 4;
     b.auto = false;
     this.version++;
     const s = sizeOf(b);
@@ -1783,7 +2082,7 @@ export class World {
     if (!b || !spot) return null;
     const stops = this.lines.filter((l) => l.stops.includes(id)), wired = this.power.filter((l) => l.stops.includes(id));
     this.removeBuilding(id);
-    const nb = this.place(to, spot[0], spot[1], b.rot, b.auto, Math.max(b.age, KINDS[to].minAge), true);
+    const nb = this.place(to, spot[0], spot[1], b.rot, b.auto, Math.max(b.age, KINDS[to].minAge), true, false, spot[2]);
     for (const l of stops) l.stops = l.stops.map((s) => (s === id ? nb.id : s));
     // (une maison devenue manoir reste raccordée au courant)
     for (const l of wired) l.stops = l.stops.map((s) => (s === id ? nb.id : s));
@@ -1795,9 +2094,10 @@ export class World {
    * Où se poserait l'amélioration (null : pas la place). Sans rien changer : la pastille d'amélioration ne se montre pas sur un
    * bâtiment qui ne peut pas grandir (retour de l'auteur, 24 nov. 2026), la fiche le dit
    */
-  upgradeRoom(id: number, to: KindId): [number, number] | null {
+  upgradeRoom(id: number, to: KindId): [number, number, Pose?] | null {
     const b = this.buildings.get(id);
     if (!b) return null;
+    if (isFree(b)) return this.freeRoom(b, to);
     const s0 = sizeOf(b), s1 = KINDS[to].size, grow = Math.max(0, s1 - s0), f = [[0, 1], [1, 0], [0, -1], [-1, 0]][b.rot];
     // la place idéale : l'ancienne façade reste où elle est, l'emprise s'étend derrière et de part et d'autre
     const ix = b.x - (f[0] > 0 ? grow : f[0] < 0 ? 0 : grow / 2), iz = b.z - (f[1] > 0 ? grow : f[1] < 0 ? 0 : grow / 2);
@@ -1805,11 +2105,24 @@ export class World {
     for (let dz = 0; dz <= grow; dz++) for (let dx = 0; dx <= grow; dx++) spots.push([b.x - dx, b.z - dz]);
     spots.sort((p, q) => Math.hypot(p[0] - ix, p[1] - iz) - Math.hypot(q[0] - ix, q[1] - iz));
     // l'ancien bâtiment ne gêne pas le nouveau : on libère son emprise le temps de chercher
-    const cells: number[] = [];
-    for (let j = 0; j < s0; j++) for (let i = 0; i < s0; i++) { const k = this.ci(b.x + i, b.z + j); cells.push(k); this.occ[k] = 0; }
+    this.vacate(b);
     const spot = spots.find(([x, z]) => this.canPlace(to, x, z) === null);
-    for (const k of cells) this.occ[k] = b.id;
+    this.occupy(b);
     return spot ?? null;
+  }
+
+  /** De même pour un bâtiment libre : la façade reste sur la rue, il s'étend derrière, bien au milieu ou plus d'un côté */
+  private freeRoom(b: Building, to: KindId): [number, number, Pose?] | null {
+    const p = poseOf(b), s = KINDS[to].size, grow = (s - p.s) / 2, f = frontOf(b);
+    this.vacate(b);
+    let out: [number, number, Pose?] | null = null;
+    for (const back of [grow, grow + 0.1, grow + 0.25]) for (const lat of [0, 0.25, -0.25, 0.5, -0.5]) {
+      if (out || Math.abs(lat) > grow) continue;
+      const q = roundPose({ cx: p.cx - f[0] * back + f[1] * lat, cz: p.cz - f[1] * back - f[0] * lat, yaw: p.yaw, s });
+      if (this.canPlace(to, 0, 0, s, q) === null) out = [...cornerOf(q), q];
+    }
+    this.occupy(b);
+    return out;
   }
 
   /**
@@ -1833,14 +2146,14 @@ export class World {
   removeBuilding(id: number) {
     const b = this.buildings.get(id);
     if (!b) return;
-    const s = sizeOf(b);
-    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) this.occ[this.ci(b.x + i, b.z + j)] = 0;
+    this.vacate(b);
     this.buildings.delete(id);
     this.damaged.delete(id);
     this.fresh.delete(id);
     this.vegDirty = true;
-    this.markTerrain(b.x - 1, b.z - 1, b.x + s, b.z + s);
-    this.markVeg(b.x - 1, b.z - 1, b.x + s, b.z + s);
+    const [x0, z0, x1, z1] = boundsOf(poseOf(b), 1);
+    this.markTerrain(x0, z0, x1, z1);
+    this.markVeg(x0, z0, x1, z1);
     this.version++;
     for (const l of this.listeners) l.onRemove(b);
   }
@@ -1852,6 +2165,9 @@ export class World {
     const k = this.ci(cx, cz);
     // une porte de rempart laisse passer la route : c'est son rôle (on la pose aussi sur une rue, voir `canPlace`)
     if (this.occ[k] && this.buildings.get(this.occ[k])?.kind !== 'gate') return false;
+    // un bâtiment libre qui déborde sur la case : la rue y passe s'il reste la place de sa chaussée ; tracée case par case, elle
+    // suit le milieu des cases, en courbe elle s'écarte du mur (une route déjà là n'est pas remise en cause)
+    if (!this.road[k] && this.freeAt.has(k) && (steep ? this.openPoint(cx, cz, STREET)[2] : this.freeDist(cx + 0.5, cz + 0.5)) < STREET_MIN) return false;
     // au-dessus d'une faille : un pont, d'un rebord à l'autre (voir `crossings.ts`)
     if (this.rift[k]) return true;
     if (this.decor[k]) return false;
@@ -1925,17 +2241,41 @@ export class World {
     return this.curveCells().get(k);
   }
 
+  /**
+   * Faut-il un raccord entre deux cases de rue voisines ? Non si des courbes les relient déjà (la même les traverse, ou les
+   * leurs se rejoignent à deux cases de là au plus : près d'un carrefour, il ferait une tache de plus), ni contre un mur
+   */
+  spliced(k: number, nk: number): boolean {
+    const cells = this.curveCells(), a = cells.get(k)?.ids, b = cells.get(nk)?.ids;
+    if (!a || !b) return true;
+    if (a.some((id) => b.includes(id))) return false;
+    const [cx, cz, nx, nz] = [k % N, Math.floor(k / N), nk % N, Math.floor(nk / N)];
+    if (this.freeDist((cx + nx + 1) / 2, (cz + nz + 1) / 2) < STREET_MIN) return false;
+    const near: number[][] = [], got = new Set(a);
+    for (let z = Math.min(cz, nz) - 2; z <= Math.max(cz, nz) + 2; z++) for (let x = Math.min(cx, nx) - 2; x <= Math.max(cx, nx) + 2; x++) {
+      const c = this.inCells(x, z) ? cells.get(this.ci(x, z)) : undefined;
+      if (c && c.ids.length > 1) near.push(c.ids);
+    }
+    // de proche en proche, les courbes qu'un carrefour des environs relie à la première
+    for (let more = true; more;) {
+      more = false;
+      for (const ids of near) if (ids.some((id) => got.has(id))) for (const id of ids) if (!got.has(id)) { got.add(id); more = true; }
+    }
+    return !b.some((id) => got.has(id));
+  }
+
   /** Cases de toutes les courbes, coupées d'abord là où une route a disparu (`trimCurves`) */
   curveCells(): Map<number, CurveCell> {
     this.trimCurves();
     if (this.curveMap) return this.curveMap;
-    const out = new Map<number, CurveCell>();
+    const out = new Map<number, CurveCell>(), line = new Map<number, number[]>();
     for (const c of this.curves) {
       // point de la ligne le plus proche du centre de chaque case : on regarde la case de chaque point et ses voisines (une
       // case prise dans un coin n'a aucun point à elle)
       const s = sampleCurve(c.pts), best = new Map<number, [number, number, number]>();
       for (let i = 0; i + 1 < s.length; i += 2) {
         const x = Math.floor(s[i]), z = Math.floor(s[i + 1]);
+        if (this.inCells(x, z)) { const l = line.get(this.ci(x, z)); if (l) l.push(s[i], s[i + 1]); else line.set(this.ci(x, z), [s[i], s[i + 1]]); }
         for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
           if (!this.inCells(x + dx, z + dz)) continue;
           const k = this.ci(x + dx, z + dz), d = Math.hypot(s[i] - x - dx - 0.5, s[i + 1] - z - dz - 0.5), b = best.get(k);
@@ -1950,14 +2290,17 @@ export class World {
       }
     }
     this.curveMap = out;
+    this.curveLine = line;
     return out;
   }
+  /** Points de toutes les courbes, case par case (x, z à la suite) : refait avec `curveCells` */
+  private curveLine: Map<number, number[]> | null = null;
 
   setVeg(cx: number, cz: number, type: number): boolean {
     if (!this.inCells(cx, cz)) return false;
     const k = this.ci(cx, cz);
     if (type !== 0) {
-      if (this.occ[k] || this.road[k]) return false;
+      if (this.foot[k] || this.road[k]) return false;
       // (rien ne se plante sous le grand arbre)
       if (this.decor[k] === VEG_GIANT) return false;
       // une plantation ne recouvre pas un décor unique : le cratère d'un volcan y perdait sa marque (plus de lave, cône orphelin)
@@ -1988,7 +2331,7 @@ export class World {
     // (le grand arbre ne s'efface pas)
     if (this.decor[k] === VEG_GIANT) return false;
     const had = !!this.veg[k] && this.setVeg(cx, cz, 0);
-    if (this.occ[k] || this.road[k] || this.cleared[k]) return had;
+    if (this.foot[k] || this.road[k] || this.cleared[k]) return had;
     this.cleared[k] = 1;
     this.markVeg(cx, cz, cx, cz);
     this.vegDirty = true;
@@ -2064,13 +2407,13 @@ export class World {
     if (s.rift) this.rift.set(s.rift);
     if (s.paving) { this.paving.set(s.paving); this.pavingVersion++; }
     this.occ.fill(0);
+    this.foot.fill(0);
+    this.freeAt.clear(); this.freeCells.clear(); this.freeDoor.clear();
     this.buildings.clear();
-    for (const b0 of s.buildings) {
-      const b = { ...b0 };
-      this.buildings.set(b.id, b);
-      const sz = sizeOf(b);
-      for (let j = 0; j < sz; j++) for (let i = 0; i < sz; i++) this.occ[this.ci(b.x + i, b.z + j)] = b.id;
-    }
+    // (ceux de la grille d'abord : un bâtiment libre prend les cases qui restent)
+    for (const b0 of s.buildings) this.buildings.set(b0.id, { ...b0 });
+    for (const b of this.buildings.values()) if (!isFree(b)) this.occupy(b);
+    for (const b of this.buildings.values()) if (isFree(b)) this.occupy(b);
     this.repairFootprints();
     this.nextId = s.nextId;
     if (s.wood !== undefined) this.wood = s.wood;
@@ -2149,6 +2492,8 @@ export class World {
         if (b.tower !== undefined || b.patrols) r.push(b.tower === undefined ? 0 : b.tower ? 1 : 2);
         // (9e case : les patrouilles d'un poste de police ou d'une caserne)
         if (b.patrols) r.push(b.patrols);
+        // (10e à 12e cases : la pose libre, centre au centième et cap au millième ; absentes, il est sur la grille)
+        if (isFree(b)) { while (r.length < 9) r.push(0); r.push(Math.round(b.px! * 100), Math.round(b.pz! * 100), Math.round(b.yaw! * 1000)); }
         return r;
       }),
       nextId: this.nextId,
@@ -2211,8 +2556,9 @@ export class World {
    */
   private growLarge(buildings: Building[], heights: Float32Array, road: Uint8Array, veg: Uint8Array, plaza3: boolean, fort6 = true) {
     const owner = new Int32Array(N * N);
-    const mark = (b: Building) => { const s = sizeOf(b); for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) if (this.inCells(b.x + i, b.z + j)) owner[this.ci(b.x + i, b.z + j)] = b.id; };
-    const grows = (b: Building) => GREW.includes(b.kind) || (GREW3.includes(b.kind) && (!plaza3 || !!b.small)) || (b.kind === 'fort' && (!fort6 || !!b.small));
+    // (un bâtiment libre a déjà sa taille : il ne grandit pas, et garde pour lui les cases qu'il touche)
+    const mark = (b: Building) => { if (isFree(b)) { for (const [x, z] of cellsUnder(poseOf(b))) if (this.inCells(x, z)) owner[this.ci(x, z)] = b.id; return; } const s = sizeOf(b); for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) if (this.inCells(b.x + i, b.z + j)) owner[this.ci(b.x + i, b.z + j)] = b.id; };
+    const grows = (b: Building) => !isFree(b) && (GREW.includes(b.kind) || (GREW3.includes(b.kind) && (!plaza3 || !!b.small)) || (b.kind === 'fort' && (!fort6 || !!b.small)));
     const grow = buildings.filter(grows);
     for (const b of buildings) if (!grows(b)) mark(b);
     // l'ancienne emprise de chacun lui appartient d'office : un voisin qui grandit ne la prend pas
@@ -2271,7 +2617,7 @@ export class World {
       if (r[0] === 'paving') { ids.push(-1); const k = (r[2] | 0) * N + (r[1] | 0); if (k >= 0 && k < N * N) paving[k] = 1; continue; }
       ids.push(KINDS[r[0] as KindId] ? id : -1);
       if (!KINDS[r[0] as KindId]) continue;
-      buildings.push({ id: id++, kind: r[0], x: r[1] | 0, z: r[2] | 0, rot: (r[3] | 0) & 3, auto: !!r[4], age: r[5] | 0, ...(r[6] ? { small: true } : {}), ...(r[7] === 1 ? { tower: true } : r[7] === 2 ? { tower: false } : {}), ...(patrolsOf({ kind: r[0], patrols: r[8] }) ? { patrols: patrolsOf({ kind: r[0], patrols: r[8] }) } : {}) });
+      buildings.push({ id: id++, kind: r[0], x: r[1] | 0, z: r[2] | 0, rot: (r[3] | 0) & 3, auto: !!r[4], age: r[5] | 0, ...(r[6] ? { small: true } : {}), ...(r[7] === 1 ? { tower: true } : r[7] === 2 ? { tower: false } : {}), ...(patrolsOf({ kind: r[0], patrols: r[8] }) ? { patrols: patrolsOf({ kind: r[0], patrols: r[8] }) } : {}), ...(readFree(r)) });
     }
     // le château devenait la gare à l'âge industriel : ceux qui servent d'arrêt à une ligne deviennent la gare centrale, les
     // autres redeviennent des châteaux

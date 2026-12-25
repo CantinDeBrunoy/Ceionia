@@ -4,7 +4,9 @@ import { Crossing } from '../world/crossings';
 import type { Streams } from './streams';
 import { hash2 } from '../core/rng';
 import { Simplex } from '../world/noise';
-import { KindId, isDecor, sizeOf } from '../build/catalog';
+import { KindId, isDecor, isFree, sizeOf, midX, midZ, frontOf } from '../build/catalog';
+import { Pose, beforeDoor, cellsUnder, distTo, poseOf, toLocal, toWorld } from '../build/pose';
+import { nearestStreet } from '../build/snap';
 import { mats } from './materials';
 import { SNOWY } from './terrainView';
 import { sampleCurve } from '../world/curves';
@@ -75,7 +77,22 @@ interface Street {
 }
 
 /** Morceaux de ligne d'une case de route en courbe (x, z à la suite) : la courbe elle-même, et ses raccords aux rues voisines */
-interface Curved { pieces: number[][]; branches: number[][] }
+interface Curved { pieces: number[][]; branches: number[][]; /** routes modernes : ce que suivent les traits peints */ traces: Trace[] }
+/**
+ * Un morceau de ligne à peindre : ses points `l`, sa direction (lissée) en chacun, la longueur `s` déjà parcourue avant lui (les
+ * pointillés gardent leur rythme d'une case à l'autre), sa rue `of` et les vrais bouts de celle-ci (x, z à la suite)
+ */
+interface Trace { l: number[]; t: number[]; s: number; of: number; ends: number[] }
+
+/** Direction de la ligne en chaque point, prise deux points avant et deux après (des points au centième la font trembler) */
+function tangents(l: number[]) {
+  const out: number[] = [], m = l.length - 2;
+  for (let i = 0; i <= m; i += 2) {
+    const a = Math.max(0, i - 4), b = Math.min(m, i + 4), dx = l[b] - l[a], dz = l[b + 1] - l[a + 1], d = Math.hypot(dx, dz) || 1;
+    out.push(dx / d, dz / d);
+  }
+  return out;
+}
 
 /** Distance de (x, z) à une ligne brisée (x, z à la suite) */
 function lineDist(x: number, z: number, l: number[]) {
@@ -181,6 +198,20 @@ function walkSdf(sides: number, quads: number) {
 }
 
 /** Distance signée à une réunion de rectangles (x0, z0, x1, z1), coordonnées locales */
+/** Dalle devant la façade d'un bâtiment posé librement, dans son repère : demi-largeur `u`, de `v0` (sous le mur) à `v1` (la rue) */
+interface Pad { p: Pose; u: number; v0: number; v1: number }
+/** Distance signée au bord des dalles (en coordonnées du monde ; 9 sans dalle) */
+function padSdf(pads: Pad[] | undefined) {
+  if (!pads) return () => 9;
+  return (x: number, z: number) => {
+    let d = 9;
+    for (const q of pads) {
+      const [u, v] = toLocal(q.p, x, z), du = Math.abs(u) - q.u, dv = Math.max(q.v0 - v, v - q.v1);
+      d = Math.min(d, Math.hypot(Math.max(du, 0), Math.max(dv, 0)) + Math.min(Math.max(du, dv), 0));
+    }
+    return d;
+  };
+}
 function rectSdf(rects: number[][]) {
   return (x: number, z: number) => {
     let d = 9;
@@ -393,8 +424,8 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
 
   /**
    * Routes en courbe : pour chaque case de route qu'une courbe traverse (hors ponts), les morceaux de sa ligne qui y passent,
-   * et un raccord, du point le plus proche de la courbe jusqu'au milieu du bord, vers chaque voisine de route qui n'est pas
-   * sur la même courbe (une rue, une autre courbe, un pont) ; le raccord rejoint ce bord au même point que la rue d'à côté
+   * et un raccord, du point le plus proche de la courbe jusqu'au milieu du bord, vers chaque voisine de route que ses courbes
+   * ne rejoignent pas déjà (une rue, une autre courbe, un pont : `World.spliced`) ; il y arrive au même point que la rue d'à côté
    */
   private curved = new Map<number, Curved>();
   private findCurved(age: number) {
@@ -402,29 +433,99 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     this.curved = out;
     if (!w.curves.length) return;
     const cells = w.curveCells(), live = (k: number) => w.road[k] === 1 && !this.straightAt(k);
-    for (const [k] of cells) if (live(k)) out.set(k, { pieces: [], branches: [] });
+    for (const [k] of cells) if (live(k)) out.set(k, { pieces: [], branches: [], traces: [] });
+    const tips: [number, number][] = [];
     for (const c of w.curves) {
       // la ligne, coupée case par case (chaque pas revient à la case où il commence)
-      const s = sampleCurve(c.pts);
-      let cur: number[] | null = null, ck = -1;
+      const s = sampleCurve(c.pts), t = tangents(s), ends = [s[0], s[1], s[s.length - 2], s[s.length - 1]];
+      tips.push([ends[0], ends[1]], [ends[2], ends[3]]);
+      let cur: number[] | null = null, tr: Trace | null = null, ck = -1, run = 0;
       for (let i = 0; i + 3 < s.length; i += 2) {
-        const x = Math.floor(s[i]), z = Math.floor(s[i + 1]), k = w.inCells(x, z) ? w.ci(x, z) : -1, cell = out.get(k);
+        const x = Math.floor(s[i]), z = Math.floor(s[i + 1]), k = w.inCells(x, z) ? w.ci(x, z) : -1, cell = out.get(k), from = run;
+        run += Math.hypot(s[i + 2] - s[i], s[i + 3] - s[i + 1]);
         if (!cell) { cur = null; ck = -1; continue; }
-        if (k !== ck || !cur) { cur = [s[i], s[i + 1]]; ck = k; cell.pieces.push(cur); }
-        cur.push(s[i + 2], s[i + 3]);
+        if (k !== ck || !cur) {
+          cur = [s[i], s[i + 1]]; ck = k; cell.pieces.push(cur);
+          tr = { l: cur, t: [t[i], t[i + 1]], s: from, of: c.id, ends };
+          if (age >= 4) cell.traces.push(tr);
+        }
+        cur.push(s[i + 2], s[i + 3]); tr!.t.push(t[i + 2], t[i + 3]);
       }
     }
+    // (un raccord n'est la rue de personne : son numéro est négatif)
+    let joint = -1;
     for (const [k, cell] of out) {
-      const cx = k % N, cz = Math.floor(k / N), mine = cells.get(k)!.ids;
+      const cx = k % N, cz = Math.floor(k / N);
       for (const [dx, dz] of D4) {
         const nx = cx + dx, nz = cz + dz;
         if (!w.inCells(nx, nz) || !w.road[w.ci(nx, nz)]) continue;
         const nk = w.ci(nx, nz);
-        if (out.has(nk) && cells.get(nk)!.ids.some((id) => mine.includes(id))) continue;
+        if (out.has(nk) && !w.spliced(k, nk)) continue;
         // au bord d'un pont, pas de détour : la rampe arrive dans l'axe, au milieu exact du bord
         const e = this.straightAt(nk) ? this.edgeMid(cx, cz, dx, dz, 0) : this.warp(...this.edgeMid(cx, cz, dx, dz, j), age);
-        const p = closestOn(e[0], e[1], cell.pieces) ?? cells.get(k)!.at;
+        // (tout près du bout de la courbe, c'est de ce bout qu'il part : la rue qu'elle rejoint reste bien droite)
+        const c = closestOn(e[0], e[1], cell.pieces) ?? cells.get(k)!.at, p = tips.find((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 0.2) ?? c;
         cell.branches.push([p[0], p[1], (p[0] + e[0]) / 2, (p[1] + e[1]) / 2, e[0], e[1]]);
+        if (age < 4) continue;
+        const l = sampleCurve([p[0], p[1], e[0], e[1]]), tr: Trace = { l, t: tangents(l), s: 0, of: joint--, ends: [p[0], p[1]] };
+        // deux raccords qui se font face : une seule rue, qui passe tout droit
+        const o = cell.traces.find((q) => q.of < 0 && q.ends.length && Math.hypot(q.l[0] - p[0], q.l[1] - p[1]) < 0.02 && q.t[0] * tr.t[0] + q.t[1] * tr.t[1] < -0.8);
+        if (o) { tr.of = o.of; tr.ends = o.ends = []; }
+        cell.traces.push(tr);
+      }
+    }
+  }
+
+  /**
+   * Les traits d'une route en courbe moderne dans une case : ligne médiane en pointillés et, à la campagne (`rural`), lignes de
+   * rive. Ceux d'une rue s'arrêtent là où ils entreraient dans la chaussée d'une autre : le carrefour reste nu. `stripe` peint
+   * un trait d'un point à l'autre
+   */
+  private paintCurve(k: number, hw: number, rural: boolean, stripe: (ax: number, az: number, bx: number, bz: number, hv: number) => void) {
+    const w = this.world, cx = k % N, cz = Math.floor(k / N), all: Trace[] = [], rim = hw - 0.04;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (w.inCells(cx + dx, cz + dz)) all.push(...(this.curved.get(w.ci(cx + dx, cz + dz))?.traces ?? []));
+    for (const tr of this.curved.get(k)!.traces) {
+      const { l, t } = tr, others = new Map<number, Trace[]>(), own = all.filter((o) => o.of === tr.of).map((o) => o.l);
+      for (const o of all) if (o.of !== tr.of) others.set(o.of, [...(others.get(o.of) ?? []), o]);
+      /**
+       * Ce point est-il sur la chaussée d'une autre rue, à `r` de son axe ? Il est à côté de la ligne, qui passe en (mx, mz) dans
+       * la direction (ux, uz) : sur sa rive `sd` (1 ou -1), ou en son milieu (0)
+       */
+      const taken = (x: number, z: number, r: number, mx: number, mz: number, ux: number, uz: number, sd: number) => {
+        for (const [of, os] of others) {
+          const ls = os.map((o) => o.l), c = closestOn(x, z, ls);
+          if (!c || Math.hypot(c[0] - x, c[1] - z) >= r) continue;
+          // au-delà du bout de l'autre : elle s'arrête ici, ou nous prolonge ; seule s'ouvre, en face d'elle, la rive d'où elle arrive
+          const e = os[0].ends, i = [0, 2].find((q) => q < e.length && Math.hypot(e[q] - c[0], e[q + 1] - c[1]) < 0.1);
+          if (i !== undefined) {
+            const g = i ? -1 : 1, wx = c[2] * g, wz = c[3] * g;
+            if ((-uz * wx + ux * wz) * sd > 0.3 && Math.abs((x - e[i]) * wz - (z - e[i + 1]) * wx) < r) return true;
+            continue;
+          }
+          // deux rues l'une sur l'autre : la plus ancienne garde ses traits
+          const m = closestOn(mx, mz, ls)!;
+          if (Math.hypot(m[0] - mx, m[1] - mz) < 0.15 && Math.abs(m[2] * ux + m[3] * uz) > 0.94 && tr.of > 0 && (of < 0 || of > tr.of)) continue;
+          return true;
+        }
+        return false;
+      };
+      let run = tr.s;
+      for (let i = 0; i + 3 < l.length; i += 2) {
+        const ax = l[i], az = l[i + 1], bx = l[i + 2], bz = l[i + 3], len = Math.hypot(bx - ax, bz - az);
+        if (len < 1e-6) continue;
+        // un tiret toutes les demi-cases, au milieu de chacune
+        for (let d = 0.25 + Math.ceil((run - 0.25) / 0.5 - 1e-6) * 0.5 - run; d < len - 1e-6; d += 0.5) {
+          const x = ax + ((bx - ax) * d) / len, z = az + ((bz - az) * d) / len, ux = t[i], uz = t[i + 1];
+          if (!taken(x, z, hw + 0.075, x, z, ux, uz, 0)) stripe(x - ux * 0.075, z - uz * 0.075, x + ux * 0.075, z + uz * 0.075, 0.009);
+        }
+        run += len;
+        if (!rural) continue;
+        for (const o of [-rim, rim]) {
+          const px = ax - t[i + 1] * o, pz = az + t[i] * o, qx = bx - t[i + 3] * o, qz = bz + t[i + 2] * o, x = (px + qx) / 2, z = (pz + qz) / 2;
+          // (au creux d'un virage serré, la ligne de rive se replierait sur elle-même)
+          if (own.some((q) => lineDist(x, z, q) < rim - 0.03) || taken(x, z, hw - 0.01, (ax + bx) / 2, (az + bz) / 2, t[i], t[i + 1], Math.sign(o))) continue;
+          stripe(px, pz, qx, qz, 0.007);
+        }
       }
     }
   }
@@ -458,7 +559,7 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     for (const b of w.buildings.values()) {
       const r = YARD[b.kind];
       if (!r) continue;
-      const s = sizeOf(b), f = FRONT[b.rot], x = b.x + s / 2 + f[0] * (s / 2 + 0.3), z = b.z + s / 2 + f[1] * (s / 2 + 0.3);
+      const s = sizeOf(b), f = frontOf(b), x = midX(b) + f[0] * (s / 2 + 0.3), z = midZ(b) + f[1] * (s / 2 + 0.3);
       const cx = Math.floor(x), cz = Math.floor(z);
       if (!w.inCells(cx, cz) || w.occ[w.ci(cx, cz)] || w.cellAvg(cx, cz) < 0.1) continue;
       const k = w.ci(cx, cz), l = out.get(k) ?? [];
@@ -495,6 +596,12 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     for (const b of w.buildings.values()) {
       if (isDecor(b.kind) || b.kind === 'pier') continue;
       const s = sizeOf(b);
+      if (isFree(b)) {
+        // posé librement : le long de ses murs, tous les tiers de case, là où une rue passe tout contre
+        const p = poseOf(b), h = s / 2, n = s * 3;
+        for (let i = 0; i < n; i++) { const t = ((i + 0.5) / n - 0.5) * s; for (const [u, v] of [[t, h], [t, -h], [h, t], [-h, t]]) { const [x, z] = toWorld(p, u, v); if (nearestStreet(w, x, z, 0.62)) add(w.ci(Math.floor(x), Math.floor(z)), x, z, 0.24); } }
+        continue;
+      }
       for (const [dx, dz] of D4)
         for (let i = 0; i < s; i++) {
           const cx = dx === 0 ? b.x + i : dx > 0 ? b.x + s : b.x - 1, cz = dz === 0 ? b.z + i : dz > 0 ? b.z + s : b.z - 1;
@@ -611,7 +718,7 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     const addRect = (k: number, r: number[], kind: number) => { const p = pave.get(k) ?? { rects: [], kind }; p.rects.push(r); p.kind = Math.max(p.kind, kind); pave.set(k, p); };
     // places devant les ateliers, les temples, les fermes
     for (const b of w.buildings.values()) {
-      if (!YARD[b.kind]) continue;
+      if (!YARD[b.kind] || isFree(b)) continue;
       const s = sizeOf(b), f = FRONT[b.rot];
       for (let i = 0; i < s; i++) {
         const cx = f[0] ? (f[0] > 0 ? b.x + s : b.x - 1) : b.x + i, cz = f[1] ? (f[1] > 0 ? b.z + s : b.z - 1) : b.z + i;
@@ -624,7 +731,8 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     const urban = (x: number, z: number) => {
       if (!w.inCells(x, z)) return false;
       const k = w.ci(x, z);
-      return grid(x, z) || (!!w.occ[k] && !isDecor(w.buildingAt(x, z)!.kind));
+      const o = w.buildings.get(w.occ[k]);
+      return grid(x, z) || (!!o && !isDecor(o.kind) && !isFree(o));
     };
     for (let cz = 0; cz < N; cz++)
       for (let cx = 0; cx < N; cx++) {
@@ -639,10 +747,18 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
         }
       }
     // pied des façades : le trottoir va jusqu'au mur
-    const M = 0.26;
+    const M = 0.26, pads = new Map<number, Pad[]>();
     for (const b of w.buildings.values()) {
       if (isDecor(b.kind) || b.kind === 'pier') continue;
       const s = sizeOf(b);
+      if (isFree(b)) {
+        // posé librement : une dalle devant sa façade, à son angle, du mur jusqu'à la rue (une petite place sans rue devant)
+        const p = poseOf(b), door = beforeDoor(p, 0.5), out = nearestStreet(w, door[0], door[1], 0.6) ? 0.5 : YARD[b.kind] ? 0.8 : 0;
+        if (!out) continue;
+        const pad: Pad = { p, u: s / 2 + 0.02, v0: s / 2 - M, v1: s / 2 + out }, c = beforeDoor(p, (out - M) / 2);
+        for (const [x, z] of cellsUnder({ cx: c[0], cz: c[1], yaw: p.yaw, s: s + 0.3 }, 0)) if (w.inCells(x, z) && !w.isWet(x, z)) { const l = pads.get(w.ci(x, z)); if (l) l.push(pad); else pads.set(w.ci(x, z), [pad]); }
+        continue;
+      }
       for (let z = b.z; z < b.z + s; z++)
         for (let x = b.x; x < b.x + s; x++)
           D4.forEach(([dx, dz], i) => {
@@ -662,13 +778,14 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
         const nx = cx + dx, nz = cz + dz;
         if (!w.inCells(nx, nz)) continue;
         const nk = w.ci(nx, nz);
-        if (spill.has(nk) || road(nx, nz) || w.occ[nk] || w.isWet(nx, nz)) continue;
+        const o = w.buildings.get(w.occ[nk]);
+        if (spill.has(nk) || road(nx, nz) || (o && !isFree(o)) || w.isWet(nx, nz)) continue;
         const cs = this.curveSdf(nx, nz, hw, town), p = pave.get(nk), rs = p ? rectSdf(p.rects) : null, ox = nx + 0.5, oz = nz + 0.5;
         spill.set(nk, { road: (x, z) => cs.road(x + ox, z + oz), pave: (x, z) => Math.min(rs ? rs(x, z) : 9, cs.pave(x + ox, z + oz)), kind: p?.kind ?? 0 });
         pave.delete(nk);
       }
     }
-    return { cells, pave, spill };
+    return { cells, pave, spill, pads };
   }
 
   /**
@@ -712,6 +829,14 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     return [x + this.noise.noise2(x * f + 31.7, z * f - 4.3) * amp, z + this.noise.noise2(x * f - 12.9, z * f + 57.3) * amp];
   }
 
+  /** Le bout de chemin, d'une case de route à la porte d'un bâtiment posé librement qui y donne (à la campagne) */
+  private freePath(k: number, x: number, z: number, age: number, out: number[][]) {
+    const b = age < 3 ? this.world.doorOf(k % N, Math.floor(k / N)) : undefined;
+    if (!b || !isFree(b)) return;
+    const [ex, ez] = beforeDoor(poseOf(b), -0.05);
+    out.push([x, z, (x + ex) / 2, (z + ez) / 2, ex, ez]);
+  }
+
   /** Tracé de chaque case : morceaux de ligne (x, z à la suite) qui forment le chemin (tout droit en ville, serpentant ailleurs) */
   private skeleton(age: number) {
     const w = this.world, j = age >= 3 ? 0 : 0.08, lines = new Map<number, number[][]>();
@@ -727,8 +852,9 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
           if (age < 3)
             for (const [dx, dz] of D4) {
               const b = has(dx, dz) ? undefined : w.buildingAt(cx + dx, cz + dz), ex = cx + 0.5 + dx * 0.55, ez = cz + 0.5 + dz * 0.55;
-              if (b && b.kind !== 'lamp' && w.doorOf(cx, cz) === b) out.push([at[0], at[1], (at[0] + ex) / 2, (at[1] + ez) / 2, ex, ez]);
+              if (b && b.kind !== 'lamp' && !isFree(b) && w.doorOf(cx, cz) === b) out.push([at[0], at[1], (at[0] + ex) / 2, (at[1] + ez) / 2, ex, ez]);
             }
+          this.freePath(k, at[0], at[1], age, out);
           lines.set(k, out);
           continue;
         }
@@ -768,8 +894,9 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
           for (const [dx, dz] of D4) {
             if (has(dx, dz)) continue;
             const b = w.buildingAt(cx + dx, cz + dz);
-            if (b && b.kind !== 'lamp' && w.doorOf(cx, cz) === b) out.push([n[0], n[1], (n[0] + cx + 0.5 + dx * 0.55) / 2, (n[1] + cz + 0.5 + dz * 0.55) / 2, cx + 0.5 + dx * 0.55, cz + 0.5 + dz * 0.55]);
+            if (b && b.kind !== 'lamp' && !isFree(b) && w.doorOf(cx, cz) === b) out.push([n[0], n[1], (n[0] + cx + 0.5 + dx * 0.55) / 2, (n[1] + cz + 0.5 + dz * 0.55) / 2, cx + 0.5 + dx * 0.55, cz + 0.5 + dz * 0.55]);
           }
+        this.freePath(k, n[0], n[1], age, out);
         // le chemin de terre serpente : chaque point suit le détour du terrain
         if (WIGGLE[Math.min(age, 4)]) for (const l of out) for (let i = 0; i + 1 < l.length; i += 2) [l[i], l[i + 1]] = this.warp(l[i], l[i + 1], age);
         lines.set(k, out);
@@ -918,19 +1045,24 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     if (plan) {
       for (const [k, st] of plan.cells) {
         if (++batch % 24 === 0) yield;
-        const cx = k % N, cz = Math.floor(k / N);
+        const cx = k % N, cz = Math.floor(k / N), pd = padSdf(plan.pads.get(k));
         if (st.plaza) emit(cx, cz, 4, () => 1, () => -1, 1, 0, 0);
-        else emit(cx, cz, 8, (x, z) => st.road(x - cx - 0.5, z - cz - 0.5), (x, z) => st.pave(x - cx - 0.5, z - cz - 0.5), 0, 0.06, 0.02);
+        else emit(cx, cz, 8, (x, z) => st.road(x - cx - 0.5, z - cz - 0.5), (x, z) => Math.min(st.pave(x - cx - 0.5, z - cz - 0.5), pd(x, z)), 0, 0.06, 0.02);
+      }
+      for (const [k, l] of plan.pads) {
+        if (plan.cells.has(k) || plan.pave.has(k) || plan.spill.has(k) || w.bridgeY(k % N, Math.floor(k / N)) !== null) continue;
+        if (++batch % 24 === 0) yield;
+        emit(k % N, Math.floor(k / N), 8, () => 1, padSdf(l), 0, 0, 0.02);
       }
       for (const [k, p] of plan.pave) {
         if (++batch % 24 === 0) yield;
-        const cx = k % N, cz = Math.floor(k / N), sdf = rectSdf(p.rects);
-        emit(cx, cz, 4, () => 1, (x, z) => sdf(x - cx - 0.5, z - cz - 0.5), p.kind, 0, 0.02);
+        const cx = k % N, cz = Math.floor(k / N), sdf = rectSdf(p.rects), l = plan.pads.get(k), pd = padSdf(l);
+        emit(cx, cz, l ? 8 : 4, () => 1, (x, z) => Math.min(sdf(x - cx - 0.5, z - cz - 0.5), pd(x, z)), p.kind, 0, 0.02);
       }
       for (const [k, sp] of plan.spill) {
         if (++batch % 24 === 0) yield;
-        const cx = k % N, cz = Math.floor(k / N);
-        emit(cx, cz, 8, (x, z) => sp.road(x - cx - 0.5, z - cz - 0.5), (x, z) => sp.pave(x - cx - 0.5, z - cz - 0.5), sp.kind, 0.06, 0.02);
+        const cx = k % N, cz = Math.floor(k / N), pd = padSdf(plan.pads.get(k));
+        emit(cx, cz, 8, (x, z) => sp.road(x - cx - 0.5, z - cz - 0.5), (x, z) => Math.min(sp.pave(x - cx - 0.5, z - cz - 0.5), pd(x, z)), sp.kind, 0.06, 0.02);
       }
     } else {
       const cells = new Set<number>();
@@ -976,7 +1108,9 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
         };
         const pave = (x: number, z: number) => {
           const ok = w.occ[w.ci(Math.min(N - 1, Math.floor(x)), Math.min(N - 1, Math.floor(z)))];
-          if (ok && !isDecor(w.buildings.get(ok)?.kind ?? 'lamp')) return 9;
+          // (sous un bâtiment libre, seulement sous ses murs : ses cases débordent autour de lui)
+          const on = w.buildings.get(ok);
+          if (on && !isDecor(on.kind) && (!isFree(on) || distTo(poseOf(on), x, z) < -0.12)) return 9;
           let best = 9;
           for (let i = 0; i < circ.length; i += 3) best = Math.min(best, Math.hypot(x - circ[i], z - circ[i + 1]) - circ[i + 2]);
           return Math.min(best, plazaAt(x, z));
@@ -1303,6 +1437,13 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
       const c = [[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([p, q]) => [x + ux * hu * p - uz * hv * q, y, z + uz * hu * p + ux * hv * q]);
       for (const i of [0, 1, 2, 0, 2, 3]) { mp.push(...c[i]); mc.push(cl.r, cl.g, cl.b); }
     };
+    /** trait peint d'un point à l'autre, qui suit la pente (à la hauteur `y` de chacun de ses bouts) */
+    const stripe = (ax: number, az: number, bx: number, bz: number, hv: number, y: (x: number, z: number) => number, cl: THREE.Color) => {
+      const d = Math.hypot(bx - ax, bz - az);
+      if (d < 1e-6) return;
+      const nx = (-(bz - az) / d) * hv, nz = ((bx - ax) / d) * hv, ya = y(ax, az), yb = y(bx, bz), c = [[ax - nx, ya, az - nz], [ax + nx, ya, az + nz], [bx + nx, yb, bz + nz], [bx - nx, yb, bz - nz]];
+      for (const i of [0, 1, 2, 0, 2, 3]) { mp.push(...c[i]); mc.push(cl.r, cl.g, cl.b); }
+    };
     /** le long d'une ligne, tous les `step` : position, direction unitaire, rang */
     const walk = (l: number[], step: number, fn: (x: number, z: number, ux: number, uz: number, i: number) => void) => {
       let t0 = step / 2, n = 0;
@@ -1337,7 +1478,11 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
         if (!c) continue;
         for (const sd of [1, -1]) {
           const nx = -c[3] * sd, nz = c[2] * sd, x = c[0] + nx * (off + 0.03), z = c[1] + nz * (off + 0.03), px = Math.floor(x), pz = Math.floor(z);
-          if (!w.inCells(px, pz) || w.road[w.ci(px, pz)] || w.occ[w.ci(px, pz)] || w.isWet(px, pz)) continue;
+          if (!w.inCells(px, pz) || w.road[w.ci(px, pz)] || w.isWet(px, pz)) continue;
+          // (contre un bâtiment libre, elle tient entre la rue et le mur, mais pas devant sa porte)
+          const o = w.buildings.get(w.occ[w.ci(px, pz)]), door = w.doorOf(cx, cz);
+          if ((o && !isFree(o)) || w.freeDist(x, z) < 0.04) continue;
+          if (door && isFree(door)) { const e = beforeDoor(poseOf(door), 0); if (Math.hypot(e[0] - x, e[1] - z) < 0.35) continue; }
           spot = Math.abs(nx) > Math.abs(nz) ? [x, z, Math.sign(nx), 0] : [x, z, 0, Math.sign(nz)];
           break;
         }
@@ -1407,13 +1552,9 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
         const cx = k % N, cz = Math.floor(k / N), ox = cx + 0.5, oz = cz + 0.5, y = (x: number, z: number) => w.hAt(x, z) + 0.024;
         if (st.curve) {
           // route en courbe : ligne médiane pointillée le long de sa ligne, lignes de rive continues à la campagne
-          const cv = this.curved.get(k), at = w.curveAt(k)!.at;
-          if (a < 4 || !cv) continue;
-          const rural = st.pave(at[0] - ox, at[1] - oz) > 1;
-          for (const l of cv.pieces) {
-            walk(l, 0.5, (x, z, ux, uz) => mark(x, z, ux, uz, 0.075, 0.009, y(x, z), white));
-            if (rural) walk(l, 0.1, (x, z, ux, uz) => { for (const sd of [-1, 1]) { const o = (hw - 0.04) * sd, px = x - uz * o, pz = z + ux * o; mark(px, pz, ux, uz, 0.056, 0.007, y(px, pz), white); } });
-          }
+          if (a < 4 || !this.curved.has(k)) continue;
+          const at = w.curveAt(k)!.at;
+          this.paintCurve(k, hw, st.pave(at[0] - ox, at[1] - oz) > 1, (ax, az, bx, bz, hv) => stripe(ax, az, bx, bz, hv, y, white));
           continue;
         }
         const arms = D4.filter((_, i) => st.mask & (1 << i)), n = arms.length;
@@ -1608,11 +1749,11 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
     // tonneaux, caisses, sacs (ou bacs à fleurs) au pied des maisons et des ateliers, à côté de la porte
     if (age >= 1 && snow < 0.6) for (const b of w.buildings.values()) {
       if (!CLUTTER.includes(b.kind) || hash2(b.x, b.z, 71) > 0.6) continue;
-      const s = sizeOf(b), f = FRONT[b.rot], t = [f[1], -f[0]], side = hash2(b.x, b.z, 72) < 0.5 ? 1 : -1;
+      const s = sizeOf(b), f = frontOf(b), t = [f[1], -f[0]], side = hash2(b.x, b.z, 72) < 0.5 ? 1 : -1;
       const n = 1 + Math.floor(hash2(b.x, b.z, 73) * 3);
       for (let i = 0; i < n; i++) {
         const lat = side * (0.3 + i * 0.09), fw = s / 2 + 0.1 + (i % 2) * 0.07;
-        const x = b.x + s / 2 + f[0] * fw + t[0] * lat, z = b.z + s / 2 + f[1] * fw + t[1] * lat, cx = Math.floor(x), cz = Math.floor(z);
+        const x = midX(b) + f[0] * fw + t[0] * lat, z = midZ(b) + f[1] * fw + t[1] * lat, cx = Math.floor(x), cz = Math.floor(z);
         if (!w.inCells(cx, cz) || (w.occ[w.ci(cx, cz)] && w.occ[w.ci(cx, cz)] !== b.id) || w.cellAvg(cx, cz) < 0.1) continue;
         const y = w.hAt(x, z) + (town ? 0.02 : 0), r = hash2(b.x + i, b.z, 74), ry = hash2(b.x, b.z + i, 75) * 6.28;
         if (age >= 4) { put(this.cube, x, y, z, 0.09, 0.05, 0.05, ry, 0xb4b0a8); put(this.ico, x, y + 0.07, z, 0.045, 0.03, 0.03, ry, 0x7cc46a); }
@@ -1641,7 +1782,7 @@ float rGrain(vec2 rp, float sc, float amp) { return 1.0 - amp * 0.5 + rHash(floo
       for (let cz = 1; cz < N - 1; cz++)
         for (let cx = 1; cx < N - 1; cx++) {
           const k = w.ci(cx, cz);
-          if (w.road[k] || w.occ[k] || w.veg[k] || w.lake[k] || w.cellAvg(cx, cz) < 0.15 || depth(cx + 0.5, cz + 0.5) > -0.3) continue;
+          if (w.road[k] || w.foot[k] || w.veg[k] || w.lake[k] || w.cellAvg(cx, cz) < 0.15 || depth(cx + 0.5, cz + 0.5) > -0.3) continue;
           let roads = 0;
           for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if ((dx || dz) && w.road[w.ci(cx + dx, cz + dz)]) roads++;
           if (roads >= 3 || this.plaza.has(k)) cand.push([cx + 0.5, cz + 0.5, hash2(cx, cz, 91)]);

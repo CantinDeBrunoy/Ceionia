@@ -1,5 +1,5 @@
 import { World } from '../world/world';
-import { Building, KINDS, KindId, isRampart, sizeOf } from './catalog';
+import { Building, KINDS, KindId, isRampart, midX, midZ } from './catalog';
 import { wallLine, Cell } from '../ui/wallPlan';
 import { WALL_N, WALL_E, WALL_S, WALL_W } from '../render/hellBase';
 import { TOWER_SHIFT, NODE_TOWER, NODE_PLAIN, NODE_FLIP_Z, NODE_FLIP_X, rampartNode } from '../render/ramparts';
@@ -57,8 +57,7 @@ function insideOf(w: World): Inside {
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity, sx = 0, sz = 0, n = 0;
   for (const b of w.buildings.values()) {
     if (blocks(b)) { x0 = Math.min(x0, b.x); z0 = Math.min(z0, b.z); x1 = Math.max(x1, b.x); z1 = Math.max(z1, b.z); continue; }
-    const s = sizeOf(b);
-    sx += b.x + s / 2; sz += b.z + s / 2; n++;
+    sx += midX(b); sz += midZ(b); n++;
   }
   const inside = new Set<number>();
   if (x1 >= x0) {

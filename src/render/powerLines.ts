@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { World, N, VEG_FOREST } from '../world/world';
-import { Building, sizeOf } from '../build/catalog';
+import { Building, sizeOf, midX, midZ } from '../build/catalog';
 import { PowerLine, POWER_HOME } from '../sim/power';
 import { Parts } from './parts';
 import { Fr, PI, V3, dk } from './frame';
@@ -39,7 +39,7 @@ const ATTACH: Record<Mast, [number, number][]> = {
 const PEAK = 1.56;
 
 /** Le centre d'un bâtiment */
-const mid = (b: Building): [number, number] => { const s = sizeOf(b); return [b.x + s / 2, b.z + s / 2]; };
+const mid = (b: Building): [number, number] => { return [midX(b), midZ(b)]; };
 
 /** Où un rayon parti du centre du bâtiment vers (tx, tz) sort de son emprise élargie de `OUT` */
 function exitPoint(b: Building, tx: number, tz: number): [number, number] {
@@ -56,7 +56,7 @@ function free(w: World, x: number, z: number, open: boolean) {
   const cx = Math.floor(x), cz = Math.floor(z);
   if (!w.inCells(cx, cz)) return false;
   const k = cz * N + cx;
-  return !w.occ[k] && !w.road[k] && !w.lake[k] && !w.isWet(cx, cz) && (!open || (w.veg[k] !== VEG_FOREST && !w.decor[k]));
+  return !w.foot[k] && !w.road[k] && !w.lake[k] && !w.isWet(cx, cz) && (!open || (w.veg[k] !== VEG_FOREST && !w.decor[k]));
 }
 
 /** Décalages essayés autour de la place idéale d'un support : de travers à la ligne, puis le long d'elle */

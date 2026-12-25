@@ -3,8 +3,7 @@ import { N, type World } from './world/world';
 import type { Agents } from './sim/agents';
 import type { BuildingView } from './render/buildings';
 import type { AudioEngine } from './audio/audio';
-import { sizeOf, type Building } from './build/catalog';
-import { FRONT } from './build/placement';
+import { sizeOf, type Building, frontOf, midX, midZ } from './build/catalog';
 import { archipelagoOn } from './sim/diplomacy';
 import {
   SHOWS, showFor, showBlock, showStarted, showReward, showJoyFor, showRoom, showScale, showWait, planMatch, matchK,
@@ -112,7 +111,7 @@ export class ShowDirector {
     const act = this.stage(d, b, kit);
     g.add(act.view.group);
     // les spectateurs viennent de chez eux jusqu'à l'entrée
-    const s = sizeOf(b), f = FRONT[b.rot], cx = b.x + s / 2, cz = b.z + s / 2;
+    const s = sizeOf(b), f = frontOf(b), cx = midX(b), cz = midZ(b);
     const door: [number, number] = [cx + f[0] * (s / 2 + 0.4), cz + f[1] * (s / 2 + 0.4)];
     const n = Math.min(d.fans, h.agents.available());
     const fans = n > 0 ? h.agents.recruit(n) ?? [] : [];
@@ -140,7 +139,7 @@ export class ShowDirector {
 
   /** Les spectateurs à leur place, en arc devant le bâtiment (à `r` cases de son bord, sur `arc` radians), tournés vers lui */
   private ring(fans: number[], b: Building, r0: number, arc: number) {
-    const s = sizeOf(b), f = FRONT[b.rot], cx = b.x + s / 2, cz = b.z + s / 2, full = arc >= Math.PI * 1.9;
+    const s = sizeOf(b), f = frontOf(b), cx = midX(b), cz = midZ(b), full = arc >= Math.PI * 1.9;
     fans.forEach((id, i) => {
       const a = Math.atan2(f[1], f[0]) + (full ? (i / fans.length) * Math.PI * 2 : ((i + 0.5) / fans.length - 0.5) * arc), r = s / 2 + r0 + (i % 2) * 0.35;
       const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
@@ -250,7 +249,7 @@ export class ShowDirector {
    * pas des portes des maisons qui bordent le parcours
    */
   private paradeRoute(b: Building): [number, number, number][] {
-    const w = this.h.world, s = sizeOf(b), f = FRONT[b.rot], cx = b.x + s / 2, cz = b.z + s / 2;
+    const w = this.h.world, s = sizeOf(b), f = frontOf(b), cx = midX(b), cz = midZ(b);
     const door: [number, number] = [cx + f[0] * (s / 2 + 0.45), cz + f[1] * (s / 2 + 0.45)];
     const road = (x: number, z: number) => w.inCells(x, z) && w.road[w.ci(x, z)] > 0;
     let start = -1, bd = 1e9;
@@ -420,9 +419,9 @@ export class ShowDirector {
    * un peu au-delà du parc dans le sens du regard : il faut voir le ciel au-dessus, et le parc en bas de l'écran
    */
   private frame(d: ShowDef, b: Building) {
-    const s = sizeOf(b), cx = b.x + s / 2, cz = b.z + s / 2;
+    const s = sizeOf(b), cx = midX(b), cz = midZ(b);
     // (devant le temple et le théâtre, la vue vise un peu en avant de la façade : c'est là que tout se passe)
-    const f = FRONT[b.rot], ahead = d.queue || (d.watch && d.watch.arc < 6) ? s * 0.3 : 0;
+    const f = frontOf(b), ahead = d.queue || (d.watch && d.watch.arc < 6) ? s * 0.3 : 0;
     if (d.parade) { this.h.goTo(cx + f[0] * s * 0.6, cz + f[1] * s * 0.6, 8.5); return; }
     if (!d.sky) { this.h.goTo(cx + f[0] * ahead, cz + f[1] * ahead, s >= 3 ? 6.5 : 5); return; }
     const v = this.h.camera.getWorldDirection(this.v), L = Math.hypot(v.x, v.z) || 1;
@@ -447,7 +446,7 @@ export class ShowDirector {
       this.board.className = 'showBoard';
       (document.getElementById('ui') ?? document.body).appendChild(this.board);
     }
-    const b = r!.b, s = sizeOf(b), p = this.v.set(b.x + s / 2, this.h.world.surfaceAt(b.x + s / 2, b.z + s / 2) + (s >= 3 ? 1.25 : 0.9), b.z + s / 2).project(this.h.camera);
+    const b = r!.b, s = sizeOf(b), p = this.v.set(midX(b), this.h.world.surfaceAt(midX(b), midZ(b)) + (s >= 3 ? 1.25 : 0.9), midZ(b)).project(this.h.camera);
     const el = this.board;
     if (p.z > 1 || Math.abs(p.x) > 1.1 || Math.abs(p.y) > 1.1) { el.style.display = 'none'; return; }
     el.style.display = '';

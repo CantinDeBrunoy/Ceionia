@@ -24,7 +24,7 @@ import { makeBeast } from './beasts';
 import { mahina } from '../sim/missionsMahina';
 import { doubleHull, warCanoe } from './models/civShips';
 import { Fr } from './models/mahina/kit';
-import { Building, sizeOf } from '../build/catalog';
+import { Building, sizeOf, midX, midZ, yawOf } from '../build/catalog';
 import { FloatIsles, FLOAT_LAND, FLOAT_BACK } from './floatIsles';
 import { Salvage } from './galleon';
 import { rod, sail3, shipHull, type V3 } from './models/orientShips';
@@ -1357,12 +1357,11 @@ const GLARE = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, 
  */
 /** Où se dresse la fusée sur le pas de tir de ce cosmodrome (le modèle tourne avec le bâtiment) : x, y, z et cap */
 export function padSpot(w: World, pad: Building): [number, number, number, number] {
-  const s = sizeOf(pad), t = (pad.rot * Math.PI) / 2, c = Math.cos(t), sn = Math.sin(t), [lx, ly, lz] = SPACEPAD, hs: number[] = [];
+  const t = yawOf(pad), c = Math.cos(t), sn = Math.sin(t), [lx, ly, lz] = SPACEPAD, hs = w.footHeights(pad);
   // le bâtiment se pose à la hauteur médiane des coins de son emprise
-  for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) hs.push(w.h(pad.x + i, pad.z + j));
   hs.sort((p, q) => p - q);
   const base = hs.length % 2 ? hs[hs.length >> 1] : (hs[(hs.length >> 1) - 1] + hs[hs.length >> 1]) / 2;
-  return [pad.x + s / 2 + lx * c + lz * sn, base + ly, pad.z + s / 2 - lx * sn + lz * c, t];
+  return [midX(pad) + lx * c + lz * sn, base + ly, midZ(pad) - lx * sn + lz * c, t];
 }
 
 /** La fusée, son corps et ses lumières, prête à poser */
@@ -2125,7 +2124,7 @@ export class ExpeditionScene {
     const w = this.world, st = this.story, kind: RocketKind = st === 'launch' ? 'probe' : st === 'moon' ? 'moon' : 'colony';
     // le cosmodrome le plus proche, et son pas de tir (le modèle tourne avec le bâtiment)
     let pad: Building | null = null, bd = Infinity;
-    for (const b of w.buildings.values()) if (b.kind === 'spaceport') { const s = sizeOf(b), d = Math.hypot(b.x + s / 2 - cx, b.z + s / 2 - cz); if (d < bd) { bd = d; pad = b; } }
+    for (const b of w.buildings.values()) if (b.kind === 'spaceport') { const d = Math.hypot(midX(b) - cx, midZ(b) - cz); if (d < bd) { bd = d; pad = b; } }
     const [px, y0, pz, ry] = pad ? padSpot(w, pad) : [cx + 1.2, w.surfaceAt(cx + 1.2, cz), cz, 0];
     const obj = new THREE.Group(), inner = rocketMesh(kind);
     inner.rotation.y = ry;
@@ -4876,7 +4875,7 @@ export class ExpeditionScene {
   // ---------------- Mise en place ----------------
   private free(x: number, z: number) {
     const w = this.world, cx = Math.floor(x), cz = Math.floor(z);
-    return w.inCells(cx, cz) && !w.occ[w.ci(cx, cz)] && !w.isWet(cx, cz) && !w.decor[w.ci(cx, cz)];
+    return w.inCells(cx, cz) && !w.foot[w.ci(cx, cz)] && !w.isWet(cx, cz) && !w.decor[w.ci(cx, cz)];
   }
 
   /** Le point voulu s'il est libre, sinon un point libre plus près du centre */
@@ -6999,8 +6998,8 @@ export class ExpeditionScene {
   private gamesStage(a: ActiveExpedition, cx: number, cz: number) {
     const w = this.world;
     let st: Building | null = null, bd = 1e9;
-    for (const b of w.buildings.values()) if (b.kind === 'stadium') { const s = sizeOf(b), d = Math.hypot(b.x + s / 2 - cx, b.z + s / 2 - cz); if (d < bd) { bd = d; st = b; } }
-    const size = st ? sizeOf(st) : 3, sx = st ? st.x + size / 2 : cx + 2, sz = st ? st.z + size / 2 : cz;
+    for (const b of w.buildings.values()) if (b.kind === 'stadium') { const d = Math.hypot(midX(b) - cx, midZ(b) - cz); if (d < bd) { bd = d; st = b; } }
+    const size = st ? sizeOf(st) : 3, sx = st ? midX(st) : cx + 2, sz = st ? midZ(st) : cz;
     const dl = Math.max(0.01, Math.hypot(cx - sx, cz - sz)), ux = (cx - sx) / dl, uz = (cz - sz) / dl, px = -uz, pz = ux, face = Math.atan2(sx - cx, sz - cz);
     const base = this.put(cauldronGeo(), cx, cz, face), cy = base.position.y + 0.43;
     const flame = this.flameAt(cx, cy, cz, 2.6);

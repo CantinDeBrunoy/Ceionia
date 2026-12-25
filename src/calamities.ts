@@ -9,7 +9,7 @@ import { FloodView } from './render/flood';
 import { RepairsView } from './render/repairs';
 import { QuakeView } from './render/quake';
 import { MeteorView, FALL } from './render/meteors';
-import { sizeOf, type Building } from './build/catalog';
+import { sizeOf, type Building, midX, midZ } from './build/catalog';
 import type { AudioEngine } from './audio/audio';
 import { tr, nplural } from './i18n';
 import { peacePerks, AID_REPAIR } from './sim/concession';
@@ -119,7 +119,7 @@ export class Calamities {
     w.damaged.set(id, { t: T, T });
     w.ageVersion++;
     const s = sizeOf(b);
-    this.repairs.burst(b.x + s / 2, b.z + s / 2, s);
+    this.repairs.burst(midX(b), midZ(b), s);
     return true;
   }
 
@@ -263,7 +263,7 @@ export class Calamities {
     const s = q.t - this.quakeWarn;
     // de la poussière monte des bâtiments secoués
     for (const b of w.buildings.values()) {
-      const sz = sizeOf(b), cx = b.x + sz / 2, cz = b.z + sz / 2;
+      const sz = sizeOf(b), cx = midX(b), cz = midZ(b);
       if (Math.hypot(cx - q.x, cz - q.z) < QUAKE_R * 1.4 && Math.random() < gdt * 2) this.quakeView.puff(cx, cz, sz);
     }
     if (!q.hit && s >= QUAKE_HIT) {
@@ -395,8 +395,7 @@ export class Calamities {
       if (!next || k < next.k) next = { b, k };
     }
     if (next) {
-      const s = sizeOf(next.b);
-      out.push({ key: 'calam:repair', icon: '🔨', title: n > 1 ? tr('Réparations : {n} bâtiments', { n }) : tr('Réparations : {b}', { b: nameOf(next.b).toLowerCase() }), status: tr('Un bâtiment abîmé ne donne que la moitié en attendant'), progress: next.k, x: next.b.x + s / 2, z: next.b.z + s / 2 });
+      out.push({ key: 'calam:repair', icon: '🔨', title: n > 1 ? tr('Réparations : {n} bâtiments', { n }) : tr('Réparations : {b}', { b: nameOf(next.b).toLowerCase() }), status: tr('Un bâtiment abîmé ne donne que la moitié en attendant'), progress: next.k, x: midX(next.b), z: midZ(next.b) });
     }
     return out;
   }

@@ -1,5 +1,5 @@
 import type { World } from './world';
-import { sizeOf } from '../build/catalog';
+import { sizeOf, midX, midZ } from '../build/catalog';
 import { hash2, smoothstep, lerp, clamp } from '../core/rng';
 import { isleDefenses, isleSecured, ISLE_SECURE } from './portal';
 import { hellFallen } from '../sim/kingdom';
@@ -67,7 +67,7 @@ export function isleBlight(w: World, conquered = 0): Blight | null {
   for (const b of w.buildings.values()) {
     if (b.kind !== 'watchtower' || !w.onPortalIsland(b.x, b.z)) continue; // seule la tour de garde a son halo (pas la caserne)
     const s = sizeOf(b);
-    halos.push([b.x + s / 2, b.z + s / 2, HALO_R + s / 2]);
+    halos.push([midX(b), midZ(b), HALO_R + s / 2]);
   }
   halos.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const radius = lerp(BLIGHT_R_MIN, p.r * 1.05, level);

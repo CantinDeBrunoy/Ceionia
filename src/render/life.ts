@@ -191,7 +191,7 @@ void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.
           const x = focus.x + (Math.random() - 0.5) * 44, z = focus.z + (Math.random() - 0.5) * 44, cx = Math.floor(x), cz = Math.floor(z);
           if (!w.inCells(cx, cz)) continue;
           const ck = w.ci(cx, cz), b = w.biome[ck], g = w.hAt(x, z);
-          if (w.occ[ck] || g < 0.15 || g > 4.5 || (b !== BIOME_TEMPERATE && b !== BIOME_MARSH && b !== BIOME_TROPICAL)) continue;
+          if (w.foot[ck] || g < 0.15 || g > 4.5 || (b !== BIOME_TEMPERATE && b !== BIOME_MARSH && b !== BIOME_TROPICAL)) continue;
           a[i * 3] = x; a[i * 3 + 1] = g + 0.25 + Math.random() * 0.6; a[i * 3 + 2] = z;
           break;
         }
@@ -380,7 +380,7 @@ void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.
         const cx = Math.floor(x), cz = Math.floor(z);
         if (!w.inCells(cx, cz)) continue;
         const ck = w.ci(cx, cz), y = w.hAt(x, z);
-        if (w.occ[ck] || w.road[ck] || w.decor[ck] || w.veg[ck] === VEG_FOREST || y < 0.3) continue;
+        if (w.foot[ck] || w.road[ck] || w.decor[ck] || w.veg[ck] === VEG_FOREST || y < 0.3) continue;
         // l'eau affleure au plus haut de la vasque (le cercle de pierres en cache les bords)
         let lo = y, hi = y;
         for (let q = 0; q < 8; q++) { const hy = w.hAt(x + Math.cos(q * 0.785) * 0.45, z + Math.sin(q * 0.785) * 0.45); lo = Math.min(lo, hy); hi = Math.max(hi, hy); }

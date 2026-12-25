@@ -51,7 +51,7 @@ import { SurfaceGate } from './core/surface';
 import { Sim, modernStepsFor, ageKey } from './sim/sim';
 import { sickToll, theftToll, applySick, applyTheft, sickNews, theftNews, DEATH_MIN_POP, applyMourning, logDeath, naturalRate, naturalNews, NATURAL } from './sim/mishaps';
 import { Funeral } from './render/funeral';
-import { doorCells, doorSide, FRONT } from './build/placement';
+import { doorCells, doorSide } from './build/placement';
 import { GEAR_BY } from './sim/gear';
 import { Agents } from './sim/agents';
 import { Patrols, PATROL_MAX, stationWalks, stationRole, STATION_WALK_MAX, STATION_WALK_SIZE } from './sim/patrols';
@@ -85,7 +85,7 @@ import { buildChapters } from './ui/tutorialBuild';
 import { isStation } from './sim/freight';
 import { allyIsle, allyView, allyPostReady, allyPostWhy, harborAtAlly, allyHarborSpot } from './sim/allyLand';
 import { SpotBeacon } from './render/spotBeacon';
-import { AGES, BUILD_CATS, KINDS, KIND_ORDER, Building, sizeOf, lineOf, type KindId } from './build/catalog';
+import { AGES, BUILD_CATS, KINDS, KIND_ORDER, Building, sizeOf, lineOf, type KindId, frontOf, isFree, midX, midZ, yawOf } from './build/catalog';
 import { MISSIONS, VICTORY, applyEffects, noteTry, TRY_LOST } from './sim/missions';
 import { hasPerk, WAKE_WARN, SAT_WAKE_WARN } from './sim/legacy';
 import { LINE_KINDS, stepResearch, type ResearchLine } from './sim/research';
@@ -899,7 +899,7 @@ class Game implements UIHost {
     this.blightView = new BlightView(w);
     this.scene.add(this.blightView.group);
     // la foudre et les bombes de lave mettent le feu aux bâtiments ; les habitants accourent
-    const ignite = (b: Building | undefined) => { if (b && this.fires.ignite(b)) { this.agents.alert(b.z * N + b.x); audio.sfxDestroy(); } };
+    const ignite = (b: Building | undefined) => { if (b && this.fires.ignite(b)) { this.agents.alert(this.world.entryCell(b)); audio.sfxDestroy(); } };
     this.emergencies.ignite = (b) => ignite(b);
     // un malaise ou un cambriolage loin de tout poste, resté sans secours : ses conséquences, mesurées selon la difficulté
     this.emergencies.onUnaided = (sv, b) => {
@@ -1607,7 +1607,7 @@ class Game implements UIHost {
     const c = this.villageCenter();
     if (!c || this.mode !== 'surface' || this.railEdit || this.powerEdit || this.voyageStage.playing || this.kingStage.playing || this.trophyStage.playing || this.portalStage?.playing || this.staffStage?.playing || this.revealing || this.peaceCine) return;
     // l'étendue du village : la distance de son centre aux quatre cinquièmes de ses bâtiments
-    const ds = [...this.world.buildings.values()].map((b) => Math.hypot(b.x + sizeOf(b) / 2 - c[0], b.z + sizeOf(b) / 2 - c[1])).sort((a, b) => a - b);
+    const ds = [...this.world.buildings.values()].map((b) => Math.hypot(midX(b) - c[0], midZ(b) - c[1])).sort((a, b) => a - b);
     const r = ds[Math.floor(ds.length * 0.8)] ?? 8;
     this.follow(null); this.trainCam = null; this.incidentCam = null; this.citizenCam = null;
     // (la visée un peu en deçà du centre, vers la caméra : le village paraît au-dessus de la bannière « Nouvel âge »)
@@ -2501,7 +2501,7 @@ class Game implements UIHost {
     const b = this.world.buildings.get(id);
     if (!b) return;
     if (this.mode !== 'surface' || this.isleCmd) { this.ensureSurface(() => this.goPort(id)); return; }
-    this.cam.goTo(b.x + 1.5, b.z + 1.5, Math.max(this.cam.dist, 14));
+    this.cam.goTo(midX(b), midZ(b), Math.max(this.cam.dist, 14));
     this.tools.select(id);
   }
 
@@ -2571,7 +2571,7 @@ class Game implements UIHost {
     const yard = [...this.world.buildings.values()].filter((b) => b.kind === 'shipyard').sort((a, b) => a.id - b.id)[0];
     if (!yard) { this.ui.toast(tr('Il faut un chantier naval pour armer des navires de guerre.')); this.buildForSaga('shipyard'); return; }
     this.follow(null); this.trainCam = null; this.incidentCam = null; this.citizenCam = null;
-    this.cam.goTo(yard.x + 1.5, yard.z + 1.5, Math.min(Math.max(this.cam.dist, 14), 24));
+    this.cam.goTo(midX(yard), midZ(yard), Math.min(Math.max(this.cam.dist, 14), 24));
     this.tools.select(yard.id);
   }
 
@@ -2997,7 +2997,7 @@ class Game implements UIHost {
     if (this.mode !== 'surface') { this.ensureSurface(() => this.playCeremony(), true); return; }
     this.follow(null); this.trainCam = null; this.incidentCam = null; this.citizenCam = null;
     this.tools.setTool('none');
-    const site = [...w.buildings.values()].find((b) => b.kind === GAMES_SITE), at: [number, number] = site ? [site.x + 1.5, site.z + 1.5] : [z.x, z.z];
+    const site = [...w.buildings.values()].find((b) => b.kind === GAMES_SITE), at: [number, number] = site ? [midX(site), midZ(site)] : [z.x, z.z];
     const c = new GamesCeremony(w, frame, at, d.ally, rival, this.sim.age);
     this.ceremony = c;
     this.scene.add(c.group);
@@ -3571,7 +3571,7 @@ class Game implements UIHost {
     let at: [number, number] | null = null;
     if (kinds?.length) {
       const want = new Set(kinds.flatMap((k) => lineOf(k)));
-      for (const b of this.world.buildings.values()) if (want.has(b.kind)) { const s = sizeOf(b); at = [b.x + s / 2, b.z + s / 2]; }
+      for (const b of this.world.buildings.values()) if (want.has(b.kind)) { at = [midX(b), midZ(b)]; }
     }
     return at ?? this.villageCenter();
   }
@@ -3658,18 +3658,21 @@ class Game implements UIHost {
    * son monument. Faux s'il n'y a pas de cimetière (le village porte alors le deuil)
    */
   burial(home: Building): boolean {
-    const w = this.world, hs = sizeOf(home), hx = home.x + hs / 2, hz = home.z + hs / 2;
+    const w = this.world, hs = sizeOf(home), hx = midX(home), hz = midZ(home);
     let cem: Building | null = null, best = Infinity;
     for (const b of w.buildings.values()) if (b.kind === 'cemetery') { const d = Math.hypot(b.x - hx, b.z - hz); if (d < best) { best = d; cem = b; } }
     if (!cem) return false;
-    const cs = sizeOf(cem), side = doorSide(cem.kind, cem.rot), f = FRONT[side];
-    const door = (b: Building, s: number) => doorCells(b.kind, b.x, b.z, s, doorSide(b.kind, b.rot))[0] ?? [b.x, b.z] as [number, number];
+    const f = frontOf(cem), cs = sizeOf(cem);
+    const door = (b: Building, s: number): [number, number] => {
+      if (isFree(b)) { const k = w.doorCellOf(b); return k < 0 ? [b.x, b.z] : [k % N, Math.floor(k / N)]; }
+      return doorCells(b.kind, b.x, b.z, s, doorSide(b.kind, b.rot))[0] ?? [b.x, b.z];
+    };
     const from = door(home, hs), to = door(cem, cs);
     const path = this.agents.findPath(from[1] * N + from[0], to[1] * N + to[0]) ?? [];
     const cells: [number, number][] = [from, ...path.map((c) => [c % N, Math.floor(c / N)] as [number, number])];
     if (cells.length < 2 || cells[cells.length - 1][0] !== to[0] || cells[cells.length - 1][1] !== to[1]) cells.push(to);
     // la halte : sur l'allée, un peu en avant du centre, face au monument du fond (au futur, devant le bassin)
-    const cx = cem.x + cs / 2, cz = cem.z + cs / 2, k = cem.age >= 5 ? 0.6 : 0.42, spot: [number, number] = [cx + f[0] * k, cz + f[1] * k];
+    const cx = midX(cem), cz = midZ(cem), k = cem.age >= 5 ? 0.6 : 0.42, spot: [number, number] = [cx + f[0] * k, cz + f[1] * k];
     const gate: [number, number] = [cx + f[0] * (cs / 2 + 0.25), cz + f[1] * (cs / 2 + 0.25)];
     this.funeral.start(cells, gate, spot, Math.atan2(-f[0], -f[1]), Math.min(this.sim.age, cem.age), home.id);
     return true;
@@ -3881,7 +3884,7 @@ class Game implements UIHost {
     for (const b of this.world.buildings.values()) {
       const s = sizeOf(b);
       if (b.kind !== 'gather' || s < 3) continue;
-      const d = Math.hypot(b.x + s / 2 - x, b.z + s / 2 - z);
+      const d = Math.hypot(midX(b) - x, midZ(b) - z);
       if (d < bd) { bd = d; best = b; }
     }
     return best;
@@ -3905,7 +3908,7 @@ class Game implements UIHost {
     const bs = [...this.world.buildings.values()];
     if (!bs.length) return null;
     const mid = (v: number[]) => v.sort((a, b) => a - b)[v.length >> 1];
-    return [mid(bs.map((b) => b.x + sizeOf(b) / 2)), mid(bs.map((b) => b.z + sizeOf(b) / 2))];
+    return [mid(bs.map((b) => midX(b))), mid(bs.map((b) => midZ(b)))];
   }
 
   /**
@@ -4210,7 +4213,7 @@ class Game implements UIHost {
       el.innerHTML = '<i></i>';
       uiRoot.appendChild(el);
     }
-    const s = b ? sizeOf(b) : 0, p = on ? this.toScreen(new THREE.Vector3(b!.x + s / 2, this.world.hAt(b!.x + s / 2, b!.z + s / 2) + 0.6, b!.z + s / 2)) : null;
+    const s = b ? sizeOf(b) : 0, p = on ? this.toScreen(new THREE.Vector3(midX(b!), this.world.hAt(midX(b!), midZ(b!)) + 0.6, midZ(b!))) : null;
     const W = canvas.clientWidth, H = canvas.clientHeight;
     if (!p || p[0] < 0 || p[1] < 0 || p[0] > W || p[1] > H) { el.style.display = 'none'; return; }
     const r = canvas.getBoundingClientRect(), d = Math.max(48, Math.min(170, (s * 900) / Math.max(8, this.cam.dist)));
@@ -4596,7 +4599,7 @@ class Game implements UIHost {
     const pts: number[] = [];
     for (const b of this.world.buildings.values()) {
       // le feu de camp, au milieu de la place du village (3 × 3, ou 1 × 1 dans une ancienne partie)
-      if (b.kind === 'gather' && b.age === 0) { const s = sizeOf(b); pts.push(b.x + s / 2, b.z + s / 2, s > 1 ? 2.1 : 1.5, 0.8); }
+      if (b.kind === 'gather' && b.age === 0) { const s = sizeOf(b); pts.push(midX(b), midZ(b), s > 1 ? 2.1 : 1.5, 0.8); }
       else if (b.kind === 'lamp') {
         // le lampadaire est dans un coin de sa case (décalé de 0,32, tourné avec elle)
         const t = (b.rot * Math.PI) / 2, c = Math.cos(t), s = Math.sin(t);
@@ -4604,8 +4607,8 @@ class Game implements UIHost {
       }
       else if (b.kind === 'workshop' && b.age === 2) {
         // la forge : la lueur tombe devant son foyer, tourné avec elle (l'ancien atelier d'une case est de moitié)
-        const n = sizeOf(b), t = (b.rot * Math.PI) / 2, c = Math.cos(t), s = Math.sin(t), [u, w] = HEARTH;
-        pts.push(b.x + n / 2 + ((u * c + w * s) * n) / 2, b.z + n / 2 + ((w * c - u * s) * n) / 2, 0.4 * n, 0.45);
+        const n = sizeOf(b), t = yawOf(b), c = Math.cos(t), s = Math.sin(t), [u, w] = HEARTH;
+        pts.push(midX(b) + ((u * c + w * s) * n) / 2, midZ(b) + ((w * c - u * s) * n) / 2, 0.4 * n, 0.45);
       }
     }
     this.portalView.lights(pts);
@@ -4778,7 +4781,7 @@ class Game implements UIHost {
     this.fauna.alarm = this.eruptions.alarm() ?? this.calam.alarm();
     this.fires.update(dt, gdt);
     // personne n'accourt vers un feu (tout le monde était à l'intérieur ou loin au moment où il a pris) : on rappelle à l'aide
-    if ((this.fireCallT -= dt) <= 0) { this.fireCallT = 4; for (const b of this.fires.burning) if (!this.agents.responders(b)) this.agents.alert(b.z * N + b.x); }
+    if ((this.fireCallT -= dt) <= 0) { this.fireCallT = 4; for (const b of this.fires.burning) if (!this.agents.responders(b)) this.agents.alert(this.world.entryCell(b)); }
     this.wakeVolcano(gdt, dt);
     this.calam.update(gdt, dt);
     // nouvelles du village : incendies, feux éteints, bâtiments perdus

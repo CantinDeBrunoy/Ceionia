@@ -2,10 +2,10 @@ import type { ShowDirector } from '../shows';
 import { isTyping } from '../core/typing';
 import { armWhy, costText, fleetCap, harbored, shipCost, PER_PORT } from '../sim/fleet';
 import { tr, plural, nplural, getLang, colon, pct as pctText, bothOf, bothLangs, decimalSep } from '../i18n';
-import { ToolController, ToolId, SCULPT_TOOLS, VEG_TOOLS, SINGLE_TOOLS, RoadMode } from '../build/tools';
+import { ToolController, ToolId, SCULPT_TOOLS, VEG_TOOLS, SINGLE_TOOLS, RoadMode, PoseMode } from '../build/tools';
 import { expBanner } from './expBanner';
 import { type Civ, currentCiv } from '../civ';
-import { KINDS, KIND_ORDER, AGES, KindId, KindDef, SEASONS, BUILD_CATS, BUILD_SUBS, KIND_SUB, KIND_ALSO, BuildCat, sizeOf, hasDoor, UPGRADES, Building, lineOf } from '../build/catalog';
+import { KINDS, KIND_ORDER, AGES, KindId, KindDef, SEASONS, BUILD_CATS, BUILD_SUBS, KIND_SUB, KIND_ALSO, BuildCat, sizeOf, hasDoor, UPGRADES, Building, lineOf, isFree, onGrid, midX, midZ } from '../build/catalog';
 import { rampartTower } from '../build/rampart';
 import { isZoned } from '../build/zones';
 import { isStart, startMessage, START_KIND } from '../build/startLock';
@@ -377,6 +377,12 @@ const ROAD_MODES: { id: RoadMode; icon: string; label: string; title: string }[]
   { id: 'free', icon: 'pen', label: 'Libre', title: 'Un clic au point A, un clic au point B : une belle courbe qui contourne les obstacles, comme la voie ferrée' },
 ];
 
+/** Modes de pose des bâtiments : au fil des rues (n'importe quel angle), ou calés sur les cases */
+const POSE_MODES: { id: PoseMode; icon: string; label: string; title: string }[] = [
+  { id: 'free', icon: 'road', label: 'Au fil des rues', title: 'Le bâtiment se colle à la rue et suit ses courbes, loin des rues il se pose à n’importe quel angle' },
+  { id: 'grid', icon: 'cells', label: 'Sur la grille', title: 'Le bâtiment se cale sur les cases, par quarts de tour' },
+];
+
 /** Outils rapides, toujours à portée en haut à gauche de la barre */
 const QUICK = ['none', 'road', 'bulldoze', 'move'];
 
@@ -723,6 +729,7 @@ export class UI {
             <div id="dockBottom">
               <div id="biomes"></div>
               <div id="roadModes"></div>
+              <div id="poseModes"></div>
               <div id="brush"><span>${tr('Taille du pinceau')}</span><input id="rad" type="range" min="1" max="8" step="0.5" value="3"><b id="radv">3</b></div>
             </div>
           </div>
@@ -970,6 +977,13 @@ export class UI {
     };
     // l'outil Route : tracer en ligne (en glissant) ou en libre (d'un point A à un point B, en courbe)
     $('#roadModes').innerHTML = `<span>${tr('Tracé')}</span>${ROAD_MODES.map((m) => `<button data-m="${m.id}" title="${tr(m.title)}">${ic(m.icon, 15, 2)}${tr(m.label)}</button>`).join('')}`;
+    $('#poseModes').innerHTML = `<span>${tr('Pose')}</span>${POSE_MODES.map((m) => `<button data-m="${m.id}" title="${tr(m.title)}">${ic(m.icon, 15, 2)}${tr(m.label)}</button>`).join('')}`;
+    $('#poseModes').onclick = (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+      if (!b) return;
+      this.host.tools.setPoseMode(b.dataset.m as PoseMode);
+      this.host.audio.sfxClick();
+    };
     $('#roadModes').onclick = (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-m]');
       if (!b) return;
@@ -1547,7 +1561,8 @@ export class UI {
     // (au téléphone, la barre ne forme plus qu'un panneau, `#dockRow` : le menu et le coin se mesurent sur lui)
     const row = $('#dockRow'), menu = $('#dockMain').getBoundingClientRect().width ? $('#dockMain') : row;
     const corner = $('#dockRight').getBoundingClientRect().width ? $('#dockRight') : row;
-    placeCard($('#info'), menu, corner, top);
+    // (au-dessus des réglages de l'outil en main : la fiche cachait « Sur la grille »)
+    placeCard($('#info'), menu, corner, top, [$('#dockBottom')]);
     // (la fiche choisie, souvent longue : elle monte jusqu'aux panneaux du haut qui sont au-dessus d'elle)
     const above = ['#agePanel', '#resPanel', '#needsBox', '#goalBox', '#hudR', '#ageGo:not([hidden])', '#hudNotes'].map((q) => this.root.querySelector(q));
     placeCard($('#selCard'), menu, corner, top, [], above);
@@ -1738,7 +1753,7 @@ export class UI {
     // le conseil : replié, son début sur une ligne ; déplié, tout le texte
     const [perkHead, perkRest] = d.perk ? brief(d.perk, 90) : ['', ''];
     const perk = d.perk ? `<details class="perk" data-k="perk"><summary>✦ <span>${perkHead}</span></summary>${perkRest}</details>` : '';
-    const size = sizeOf(b) > 1 ? `${sizeOf(b)} × ${sizeOf(b)}` : '', facing = tr(b.auto ? 'façade tournée vers la route' : 'orientée à la main');
+    const size = sizeOf(b) > 1 ? `${sizeOf(b)} × ${sizeOf(b)}` : '', facing = tr(isFree(b) ? 'posé au fil des rues' : b.auto ? 'façade tournée vers la route' : 'orientée à la main');
     box.innerHTML = `<div class="ihead">${this.cardThumb(b.kind, a)}<div class="grow"><h4>${d.names[a]}</h4><small class="xsub" title="${attr(`${AGES[b.age].name}${size ? tr(' · {size} cases', { size }) : ''} · ${facing}`)}">${sizeOf(b)} × ${sizeOf(b)} · ${AGES[b.age].name}</small></div><button class="xfold" data-act="fold" title="${tr('Replier ou déplier')}" aria-label="${tr('Replier ou déplier')}">▾</button><button class="x" data-act="close" title="${tr('Fermer (Échap)')}" aria-label="${tr('Fermer')}">${ic('close', 16, 2)}</button></div>
       ${folded(d.desc, 'desc')}${effs || railChip || powerChip ? `<div class="effs">${effs}${railChip}${powerChip}</div>` : ''}${stats.map((s) => `<p class="stat">${s}</p>`).join('')}${perk}${rails}${wires}${show}${fleet}${pass}${patrol}${lab}${upgrades}
       ${(b.kind === 'watchtower' || b.kind === 'barracks') && h.commandIsle && h.world.portalOpen && h.isleGarrison?.() ? `<div class="acts"><button data-act="command" class="primary" title="${tr('Choisir les troupes, leur donner des ordres, recruter à la caserne')}">⚔️ ${tr('Commander la garnison')}</button></div>` : ''}
@@ -1984,7 +1999,7 @@ export class UI {
     h.audio.sfxClick();
     h.followCitizen(null);
     const s = sizeOf(b);
-    h.cam.goTo(b.x + s / 2, b.z + s / 2, Math.min(Math.max(h.cam.dist, 6 + s * 2), 16));
+    h.cam.goTo(midX(b), midZ(b), Math.min(Math.max(h.cam.dist, 6 + s * 2), 16));
     h.tools.select(id);
   }
 
@@ -2393,6 +2408,8 @@ export class UI {
     $('#biomes').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.classList.toggle('active', (b.dataset.b === '' ? null : Number(b.dataset.b)) === tl.biomeKind));
     // l'outil Route : son mode de tracé
     $('#roadModes').classList.toggle('show', tl.tool === 'road');
+    $('#poseModes').classList.toggle('show', tl.holding() && !onGrid(tl.kind));
+    $('#poseModes').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.classList.toggle('active', b.dataset.m === tl.poseMode));
     $('#roadModes').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.classList.toggle('active', b.dataset.m === tl.roadMode));
     // l'onglet suit l'outil ; le rayon suit le bâtiment choisi
     const tabOf = tabOfTool(tl.tool, this.tab);

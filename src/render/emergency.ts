@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { wrapAngle } from '../core/rng';
 import { tr } from '../i18n';
 import { World, N } from '../world/world';
-import { Building, KindId, sizeOf } from '../build/catalog';
+import { Building, KindId, sizeOf, midX, midZ } from '../build/catalog';
 import { reaches, rangeOf, patrolsOf } from '../sim/coverage';
 import { patrolRides } from '../sim/patrols';
 import { Parts } from './parts';
@@ -596,11 +596,11 @@ export class Emergencies {
   /** Les interventions de l'ambulance et de la police en cours, pour leurs cartes : où est le véhicule, ce qu'il fait, l'avancement */
   incidents(): { key: string; icon: string; title: string; status: string; progress: number; x: number; z: number }[] {
     const lone = this.lone.map((l) => {
-      const health = l.service === 'health', s = sizeOf(l.b), left = Math.max(0, Math.ceil(UNAIDED_WAIT - l.t));
+      const health = l.service === 'health', left = Math.max(0, Math.ceil(UNAIDED_WAIT - l.t));
       return {
         key: `lone:${l.service}:${l.b.id}`, icon: health ? '🚑' : '🚓', title: tr(health ? 'Malaise sans secours' : 'Cambriolage sans police'),
         status: tr(health ? 'Aucun hôpital à portée : il faut des soins ({n} s)' : 'Aucun poste de police à portée : le voleur file ({n} s)', { n: left }),
-        progress: Math.min(1, l.t / UNAIDED_WAIT), x: l.b.x + s / 2, z: l.b.z + s / 2,
+        progress: Math.min(1, l.t / UNAIDED_WAIT), x: midX(l.b), z: midZ(l.b),
       };
     });
     return [...lone, ...this.units.filter((u) => u.service !== 'fire' && u.target && (u.state === 'go' || u.state === 'work')).map((u) => {
@@ -658,7 +658,7 @@ export class Emergencies {
 
   /** Les secouristes descendent du véhicule garé : du côté de la cible, à l'arrière */
   private crewFor(u: Unit, tb: Building): Crew {
-    const s = sizeOf(tb), tx = tb.x + s / 2, tz = tb.z + s / 2, P = u.park!, fx = Math.sin(u.heading), fz = Math.cos(u.heading);
+    const s = sizeOf(tb), tx = midX(tb), tz = midZ(tb), P = u.park!, fx = Math.sin(u.heading), fz = Math.cos(u.heading);
     const exit: [number, number] = [u.x + P.vx * 0.12 - fx * 0.1, u.z + P.vz * 0.12 - fz * 0.1];
     // le pas de la porte : sur la façade tournée vers la rue, juste devant
     const half = s / 2 + 0.12, door: [number, number] = [tx - P.vx * half, tz - P.vz * half];
@@ -673,7 +673,7 @@ export class Emergencies {
    * éteint, ils remballent et remontent
    */
   private stepFire(u: Unit, tb: Building, dt: number) {
-    const w = this.world, s = sizeOf(tb), tx = tb.x + s / 2, tz = tb.z + s / 2;
+    const w = this.world, s = sizeOf(tb), tx = midX(tb), tz = midZ(tb);
     if (!u.crew) {
       const c = (u.crew = this.crewFor(u, tb));
       for (let i = 0; i < 3; i++) c.men.push(this.man('fireman', u.home + i, c.exit[0], c.exit[1]));
@@ -708,7 +708,7 @@ export class Emergencies {
       }
       // l'eau : le jet part de la lance et balaie la façade
       c.spray += dt;
-      const n = c.nozzle!, sweep = Math.sin(this.time * 0.9) * 0.28 * s, ax = tx + px * sweep, az = tz + pz * sweep, y1 = w.h(tb.x, tb.z) + 0.35;
+      const n = c.nozzle!, sweep = Math.sin(this.time * 0.9) * 0.28 * s, ax = tx + px * sweep, az = tz + pz * sweep, y1 = w.groundOf(tb) + 0.35;
       lance.face = Math.atan2(ax - lance.x, az - lance.z);
       if (Math.random() < dt * 45) {
         const k = 0.9 + Math.random() * 0.3;
@@ -798,7 +798,7 @@ export class Emergencies {
    * l'agent lui court après et le rattrape ; il lève les mains ; on le ramène à la voiture, tout le monde remonte
    */
   private stepPolice(u: Unit, tb: Building, dt: number) {
-    const s = sizeOf(tb), tx = tb.x + s / 2, tz = tb.z + s / 2;
+    const tx = midX(tb), tz = midZ(tb);
     if (!u.crew) {
       const c = (u.crew = this.crewFor(u, tb));
       for (let i = 0; i < 2; i++) c.men.push(this.man('police', u.home + i, c.exit[0], c.exit[1]));
@@ -868,7 +868,7 @@ export class Emergencies {
     let best = -1, bd = Infinity;
     for (let z = b.z - 3; z < b.z + s + 3; z++) for (let x = b.x - 3; x < b.x + s + 3; x++) {
       if (!w.inCells(x, z) || !w.road[w.ci(x, z)] || this.avoid.has(w.ci(x, z))) continue;
-      const d = Math.hypot(x + 0.5 - (b.x + s / 2), z + 0.5 - (b.z + s / 2));
+      const d = Math.hypot(x + 0.5 - (midX(b)), z + 0.5 - (midZ(b)));
       if (d < bd) { bd = d; best = w.ci(x, z); }
     }
     return best;
@@ -876,7 +876,7 @@ export class Emergencies {
 
   /** Case de route atteignable depuis `from` la plus proche de la cible (à six cases au plus), ou -1 */
   private reachNear(from: number, target: Building) {
-    const w = this.world, s = sizeOf(target), tx = target.x + s / 2, tz = target.z + s / 2;
+    const w = this.world, tx = midX(target), tz = midZ(target);
     if (from < 0) return -1;
     const seen = new Set([from]), q = [from];
     let best = -1, bd = 6;
@@ -974,7 +974,7 @@ export class Emergencies {
 
   /** La place où se ranger : le long du trottoir, du côté de la cible, parallèle à la rue, dans le sens où il arrive */
   private parkFor(u: Unit) {
-    const tb = u.target!, s = sizeOf(tb), tx = tb.x + s / 2, tz = tb.z + s / 2;
+    const tb = u.target!, tx = midX(tb), tz = midZ(tb);
     const c = u.path.length ? u.path[u.path.length - 1] : Math.floor(u.z) * N + Math.floor(u.x), gx = (c % N) + 0.5, gz = Math.floor(c / N) + 0.5;
     let vx = tx - gx, vz = tz - gz;
     if (Math.abs(vx) >= Math.abs(vz)) { vx = Math.sign(vx) || 1; vz = 0; } else { vz = Math.sign(vz) || 1; vx = 0; }
