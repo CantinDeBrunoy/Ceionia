@@ -1,24 +1,30 @@
 import * as THREE from 'three';
 import { Parts } from './parts';
 import { type ModelKit, type V3, PI } from './frame';
-import { Lean, C, H, dk, blob, neonWord } from './maquette';
-import { folk } from './barber';
-import { hound, mark, wheel } from './police';
+import { Lean, C, H, dk, blob, neonWord, tiledRoof, ladder, horse } from './maquette';
+import { folk, type FolkO } from './barber';
+import { ground, paving, tilted } from './stable';
+import { hound, mark, specks, wheel } from './police';
 import { limb, up } from './fire';
 import { still, tuft } from './health';
 import { TEAM_A, TEAM_B, TEAM_FLAG, TEAM_BANNER, TEAM_EMBLEM } from './teamPaint';
 
 /**
- * La caserne (2 × 2) façon maquette (chantier des bâtiments détaillés, lot 8a, 24 déc. 2026), âges 4 et 5, de -1 à 1, l'entrée
- * vers +z. Celles de l'Antiquité, du Moyen Âge et de l'âge industriel restent dans `defenses.ts`. Aucun ennemi en vue : il faut
- * bien s'occuper.
+ * La caserne (2 × 2) façon maquette (chantier des bâtiments détaillés, lot 8a, 24 déc. 2026, puis lot 14i pour les âges 1 à
+ * 3), de -1 à 1, l'entrée vers +z (les recrues et les patrouilles sortent par là). Aucun ennemi en vue : il faut bien s'occuper.
+ * - Antiquité, les lances neuves : commandées beaucoup trop longues, elles ont traversé le toit du dortoir. On y étend la
+ *   lessive, une cigogne y a fait son nid. Cinq hommes apportent la dernière.
+ * - Moyen Âge, la quintaine : le mannequin a gagné. Il emporte sans fin le chevalier accroché par sa culotte, le cheval s'est
+ *   assis, le suivant hésite.
+ * - Âge industriel, la leçon de camouflage : une section de buissons au pas, leurs pantalons rouges dépassent. L'officier les
+ *   cherche à la longue-vue, un chien a choisi le sien.
  * - Époque moderne, la corvée de patates : le camion en déverse encore sur une montagne plus haute que les hommes, une recrue
  *   a planté notre drapeau au sommet, les punis épluchent en rang, et la friteuse de campagne régale le général. Un petit malin
  *   bronze sur le toit, un autre s'évade par-derrière au bout de draps noués.
  * - Âge futuriste, le robot de défense : l'arme absolue est encore un bébé. Il joue avec les chars, leurs pilotes dedans, entre
  *   ses cubes et son nounours ; le sergent s'égosille, deux soldats apportent la tétine.
  */
-const WHITE = 0xf4f2ee, LIT = 0xffe2a0, STEEL = 0xb8bec6, DARK = 0x24262c, WOOD = C.wood;
+const WHITE = 0xf4f2ee, BRONZE = 0xc8923c, LIT = 0xffe2a0, STEEL = 0xb8bec6, DARK = 0x24262c, WOOD = C.wood;
 
 /** Char : chenilles (ou coussin de lumière si `neon`), caisse, tourelle à nos couleurs et canon, tourné vers +z local */
 function tank(f: Lean, c: number, neon = 0) {
@@ -26,6 +32,184 @@ function tank(f: Lean, c: number, neon = 0) {
   else for (const s of [-1, 1]) { f.shell('b', 0.045, 0.05, 0.27, s * 0.068, 0.006, 0, DARK); for (let k = 0; k < 4; k++) f.add(new THREE.CircleGeometry(0.02, 6).rotateY((s * PI) / 2), s * 0.0915, 0.03, -0.095 + k * 0.063, STEEL); f.shell('b', 0.052, 0.008, 0.28, s * 0.068, 0.056, 0, dk(c, 0.85)); }
   f.shell('b', 0.13, 0.04, 0.25, 0, 0.046, -0.005, c); f.cup(0.05, 0.064, 0.042, 8, 0, 0.086, -0.015, dk(c, 1.1)); f.wall(0.062, 0.065, 0.012, 8, 0, 0.09, -0.015, TEAM_A);
   f.add(new THREE.CylinderGeometry(0.011, 0.013, 0.2, 6, 1, true).rotateX(PI / 2), 0, 0.108, 0.13, dk(c, 0.8)); f.add(new THREE.CylinderGeometry(0.016, 0.016, 0.03, 6).rotateX(PI / 2), 0, 0.108, 0.232, dk(c, 0.7)); f.cup(0.022, 0.022, 0.01, 7, 0.014, 0.127, -0.025, dk(c, 0.75));
+}
+
+// ---------- Les trois casernes d'avant : le logis au fond, l'enceinte, la porte vers la rue ----------
+
+/** Le logis (son milieu, sa façade, sa largeur, sa profondeur) et l'enceinte ; la porte reste libre entre -0,3 et 0,3 */
+const BZ = -0.5, ZF = -0.2, BW = 1.56, BD = 0.6, RIM = 0.88;
+/** Pièce posée sur le pan avant du toit : égout à `y`, faîte `h` plus haut */
+const onRoof = (y: number, h: number, z: number) => y + h * (1 - Math.abs(z - BZ) / (BD / 2 + 0.02));
+/** Pieux épointés d'un point à l'autre */
+function stakes(f: Lean, x0: number, z0: number, x1: number, z1: number, n: number, h: number, c: number) {
+  for (let k = 0; k <= n; k++) { const x = x0 + ((x1 - x0) * k) / n, z = z0 + ((z1 - z0) * k) / n, t = h * (0.94 + H(k + x0 * 9, 3) * 0.12), q = dk(c, 0.88 + H(k + z1 * 7, 4) * 0.24); f.wall(0.034, 0.036, t, 5, x, 0, z, q); f.wall(0, 0.034, 0.06, 5, x, t, z, dk(q, 1.2)); }
+  f.shell('b', Math.hypot(x1 - x0, z1 - z0), 0.024, 0.02, (x0 + x1) / 2, h * 0.62, (z0 + z1) / 2, dk(c, 0.6), false, 0, -Math.atan2(z1 - z0, x1 - x0));
+}
+/** Fenêtre allumée, son linteau, son appui, ses volets si `shut` ; tournée vers +z local */
+function lit(f: Lean, x: number, y: number, z: number, w: number, h: number, trim: number, shut?: number) {
+  f.plate(w + 0.03, 0.02, 0.018, x, y + h, z, trim); f.plate(w + 0.03, 0.016, 0.02, x, y - 0.016, z, trim); f.add(new THREE.PlaneGeometry(w + 0.018, h), x, y + h / 2, z + 0.004, trim); f.add(new THREE.PlaneGeometry(w - 0.006, h - 0.006), x, y + h / 2, z + 0.008, LIT, true); f.add(new THREE.PlaneGeometry(0.009, h), x, y + h / 2, z + 0.012, dk(trim, 0.6)); f.add(new THREE.PlaneGeometry(w, 0.009), x, y + h * 0.58, z + 0.012, dk(trim, 0.6)); if (shut !== undefined) for (const s of [-1, 1]) f.plate(w * 0.42, h, 0.012, x + s * w * 0.74, y, z + 0.002, shut);
+}
+/** Torche au mur */
+const torch = (f: Lean, x: number, y: number, z: number) => { f.tube([x, y, z], [x, y + 0.07, z + 0.03], 0.007, C.darkwood, false, 4); f.cone(0.018, 0.045, 5, x, y + 0.07, z + 0.032, 0xffb15c, true); };
+
+// ---------- Antiquité : les lances neuves ----------
+
+/** Les lances : pied (x, z) sur le toit, tête (x, y, z) */
+const LANCES: V3[][] = [[[-0.66, 0, -0.44], [-0.92, 1.62, -0.42]], [[-0.5, 0, -0.4], [-0.62, 1.86, -0.3]], [[-0.3, 0, -0.5], [-0.24, 2.0, -0.62]], [[-0.12, 0, -0.38], [0.02, 1.74, -0.16]], [[0.1, 0, -0.52], [-0.02, 1.9, -0.6]], [[0.36, 0, -0.42], [0.62, 1.6, -0.63]], [[0.52, 0, -0.36], [0.29, 1.58, -0.48]], [[0.66, 0, -0.52], [0.44, 1.66, -0.7]]];
+function lance(f: Lean, a: V3, b: V3, wood: number, r = 0.0145, seg = 5, k = r / 0.0145) {
+  f.tube(a, b, r, wood, false, seg); const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), at = (t: number): V3 => [b[0] + d.x * t, b[1] + d.y * t, b[2] + d.z * t];
+  limb(f, at(0), at(0.045 * k), 0.02 * k, 0.036 * k, 0xd8a848, 4); limb(f, at(0.045 * k), at(0.17 * k), 0.036 * k, 0, 0xe8c068, 4);
+}
+/** Vêtement pendu à la corde, vu des deux côtés : tunique, cape ou braies */
+function wash(f: Lean, x: number, y: number, z: number, kind: number, c: number) {
+  if (kind === 0) { f.box(0.13, 0.17, 0.012, x, y - 0.18, z, c); for (const s of [-1, 1]) f.box(0.05, 0.05, 0.012, x + s * 0.085, y - 0.065, z, c); }
+  else if (kind === 1) { f.box(0.16, 0.2, 0.01, x, y - 0.2, z, c); f.box(0.16, 0.02, 0.014, x, y - 0.2, z, C.gold); }
+  else { f.box(0.11, 0.05, 0.014, x, y - 0.05, z, c); for (const s of [-1, 1]) f.box(0.045, 0.1, 0.014, x + s * 0.031, y - 0.15, z, c); }
+}
+function age1(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), S = still(K), LIME = [0xf2e6cc, 0xf0dcc4, 0xe8e6d8][v], TERRA = [0xb0563a, 0xa84a3a, 0xb8683a][v], TILE = [0xd0703c, 0xc45c38, 0xd88444][v], SHAFT = 0xb88a54, LOG = 0x9a7048, RED = 0xb83a30, ANT: FolkO = { legs: 0xc8946a, skirt: RED, hat: 'helmet', hatColor: BRONZE }, E = 0.44, HR = 0.3;
+  ground(f, 0, 0.33, 0.86, 0.58, 0xd0b48c, 5, -0.002, 22, 6);
+  // le logis : chaux et soubassement rouge, toit de tuiles
+  f.shell('b', BW + 0.04, 0.05, BD + 0.04, 0, 0, BZ, 0xb8ab94); f.shell('b', BW, E, BD, 0, 0, BZ, LIME); f.shell('tb', BW + 0.01, 0.13, BD + 0.01, 0, 0.05, BZ, TERRA); tiledRoof(p, ...f.w(0, E, BZ), BW, BD, HR, TILE, LIME, 0, 5, 0.06); { const a = Math.atan2(HR, BD / 2), l = Math.hypot(HR, BD / 2) + 0.05; for (const s of [-1, 1]) for (let k = 0; k < 20; k++) { const x = -0.808 + k * 0.085; f.add(new THREE.CylinderGeometry(0.015, 0.015, l, 4, 1, true).rotateX(s * (PI / 2 + a)).translate(0, (-l / 2) * Math.sin(a) + 0.014, s * (l / 2) * Math.cos(a)), x, E + HR, BZ, dk(TILE, 0.94 + H(k, 77 + s) * 0.2)); } } for (let k = 0; k < 11; k++) f.shell('bd', 0.1, 0.03, 0.05, -0.75 + k * 0.15, E + HR - 0.004, BZ, dk(TILE, k % 2 ? 0.8 : 0.88));
+  for (const x of [-0.62, -0.38, 0.38, 0.62]) lit(f, x, 0.23, ZF, 0.09, 0.12, 0xe8dcc0, 0x7a5236); { const g = f.sub(0, BZ - BD / 2, PI); for (const x of [-0.55, 0, 0.55]) lit(g, x, 0.23, 0, 0.1, 0.12, 0xe8dcc0, 0x7a5236); }
+  for (const s of [-1, 1]) { f.wall(0.028, 0.034, 0.33, 8, s * 0.17, 0.04, ZF + 0.16, 0xf6ecd4); f.box(0.08, 0.028, 0.08, s * 0.17, 0.37, ZF + 0.16, 0xe8dcc0); f.box(0.08, 0.04, 0.08, s * 0.17, 0, ZF + 0.16, 0xe8dcc0); torch(f, s * 0.25, 0.2, ZF); } f.box(0.46, 0.05, 0.24, 0, 0.398, ZF + 0.12, 0xf6ecd4); f.sub(0, ZF + 0.1, PI / 2).gable(0.32, 0.13, 0.5, 0, 0.448, 0, TILE);
+  f.add(new THREE.CircleGeometry(0.05, 10), 0, 0.485, ZF + 0.263, BRONZE); f.add(new THREE.CircleGeometry(0.036, 10), 0, 0.485, ZF + 0.266, TEAM_A); f.plate(0.19, 0.3, 0.01, 0, 0.04, ZF, 0x6e4a32); f.add(new THREE.PlaneGeometry(0.075, 0.26), 0.035, 0.17, ZF + 0.014, 0xffc878, true); f.shell('b', 0.4, 0.03, 0.12, 0, 0, ZF + 0.24, 0xcabda4);
+  // les lances ont traversé le toit : le trou, les tuiles de travers, un fanion à nos couleurs sur deux d'entre elles
+  LANCES.forEach(([a, b], k) => {
+    const y = onRoof(E, HR, a[2]); lance(f, [a[0], y - 0.04, a[2]], b, dk(SHAFT, 0.9 + H(k, 8) * 0.2)); const t = a[2] > BZ ? 0.82 : -0.82; f.add(new THREE.CircleGeometry(0.055, 7).rotateX(-PI / 2), a[0], y + 0.026, a[2], 0x3a2a22, false, 0, t); for (let j = 0; j < 4; j++) { const q = j * 1.6 + k; f.add(new THREE.BoxGeometry(0.06, 0.012, 0.05), a[0] + Math.cos(q) * 0.062, y + 0.035 - Math.sin(q) * 0.045 * Math.sign(t), a[2] + Math.sin(q) * 0.045, dk(TILE, 0.8 + H(j, k) * 0.3), false, Math.cos(q) * 0.7, t + Math.sin(q) * 0.6); }
+  });
+  for (const [k, w] of [[2, 0.2], [4, 0.17]]) { const b = LANCES[k][1]; f.box(w, 0.1, 0.005, b[0] + w / 2 + 0.008, b[1] - 0.16, b[2], TEAM_FLAG); }
+  // la lessive, tendue d'une lance à l'autre ; le bout qui sèche encore se balance
+  { const A: V3 = [-0.855, 1.22, -0.42], B: V3 = [-0.03, 1.28, -0.24], at = (t: number): V3 => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t - Math.sin(t * PI) * 0.09, A[2] + (B[2] - A[2]) * t]; for (let k = 0; k < 5; k++) f.tube(at(k / 5), at((k + 1) / 5), 0.005, 0xf0e4c8, false, 3);
+    const g = f.sub(A[0], A[2], -Math.atan2(B[2] - A[2], B[0] - A[0])), L = Math.hypot(B[0] - A[0], B[2] - A[2]); [[0.13, 0, RED], [0.33, 2, 0xf6f0e2], [0.72, 1, TEAM_A], [0.9, 2, 0xf0d8a8]].forEach(([t, k, c]) => wash(g, t * L, at(t)[1], 0, k, c)); const pv = g.w(0.52 * L, at(0.52)[1], 0); wash(g.on(K.sway(pv, [Math.cos(g.ry), 0, -Math.sin(g.ry)], 0.3, 1.1), pv), 0.52 * L, at(0.52)[1], 0, 0, RED); }
+  // le nid de la cigogne, à la croisée de trois lances ; ses deux petits
+  { const g = f.sub(0.47, -0.5, 0.5), y = 1.5; g.wall(0.17, 0.09, 0.09, 9, 0, y, 0, 0x8a6a44); g.add(new THREE.CircleGeometry(0.165, 9).rotateX(-PI / 2), 0, y + 0.075, 0, 0x6a5034); for (let k = 0; k < 9; k++) { const a = k * 0.7; g.tube([Math.cos(a) * 0.17, y + 0.03 + (k % 3) * 0.02, Math.sin(a) * 0.17], [Math.cos(a + 0.9) * 0.18, y + 0.09 - (k % 2) * 0.04, Math.sin(a + 0.9) * 0.18], 0.008, dk(0xa8845a, 0.8 + H(k, 6) * 0.4), false, 3); }
+    for (const s of [-1, 1]) { g.ball(0.026, 0.09, y + 0.11, s * 0.05, WHITE); g.cone(0.012, 0.05, 4, 0.1, y + 0.13, s * 0.05, 0xf08a3a); }
+    for (const s of [-1, 1]) g.tube([-0.03, y + 0.07, s * 0.02], [-0.04, y + 0.2, s * 0.018], 0.005, 0xe0502a, false, 3); g.ball(0.062, -0.045, y + 0.245, 0, WHITE, false, 1.45, 0.85, 0.85); g.add(new THREE.ConeGeometry(0.045, 0.13, 5).rotateZ(1.75), -0.15, y + 0.235, 0, DARK);
+    const pv = g.w(0.03, y + 0.27, 0), q = g.on(K.sway(pv, [Math.sin(g.ry), 0, Math.cos(g.ry)], 0.14, 1.9), pv); limb(q, [0.02, y + 0.26, 0], [0.065, y + 0.38, 0], 0.026, 0.017, WHITE, 5); q.ball(0.03, 0.072, y + 0.4, 0, WHITE); limb(q, [0.09, y + 0.4, 0], [0.21, y + 0.365, 0], 0.013, 0.002, 0xe0502a, 4); for (const s of [-1, 1]) q.box(0.007, 0.008, 0.004, 0.09, y + 0.405, s * 0.024, DARK); }
+  // sur le toit, celui qui bouchait les trous ; il a laissé son échelle
+  folk(S, up(f, onRoof(E, HR, -0.36) + 0.02), 0.2, -0.35, 0.3, 0x4a7a5a, { sit: true, legs: 0xc8946a, L: [-0.02, 0.105, 0.036], R: [0.02, 0.105, 0.036] }); ladder(p, f.w(0.56, 0, 0.0), f.w(0.56, 0.52, -0.19), 7, LOG);
+  for (const x of [-0.5, 0.5]) { f.add(new THREE.CylinderGeometry(0.07, 0.07, 0.014, 12).rotateX(PI / 2), x, 0.27, ZF + 0.01, BRONZE); f.add(new THREE.CircleGeometry(0.056, 12), x, 0.27, ZF + 0.0185, TEAM_A); f.ball(0.016, x, 0.27, ZF + 0.02, BRONZE); }
+  for (const [x, z, k] of [[0.8, -0.1, 1], [0.72, -0.13, 0.85], [0.8, 0.0, 0.8]]) { f.wall(0.034 * k, 0.012 * k, 0.07 * k, 7, x, 0, z, 0xc8743c); f.wall(0.014 * k, 0.034 * k, 0.035 * k, 7, x, 0.07 * k, z, 0xc8743c); f.wall(0.02 * k, 0.014 * k, 0.02 * k, 7, x, 0.105 * k, z, 0xe09a5a); }
+  paving(f, -0.17, 0.17, 0.1, 0.86, 3, 7, 0xe4d2b0, 4);
+  // la palissade, la porte et ses deux tours de rondins
+  stakes(f, -RIM, -0.12, -RIM, RIM, 10, 0.2, LOG); stakes(f, RIM, -0.12, RIM, RIM, 10, 0.2, LOG); stakes(f, -RIM + 0.09, RIM, -0.42, RIM, 4, 0.2, LOG); stakes(f, 0.42, RIM, RIM - 0.09, RIM, 4, 0.2, LOG);
+  for (const s of [-1, 1]) { f.wall(0.034, 0.042, 0.46, 6, s * 0.34, 0, RIM, dk(LOG, 0.85)); f.wall(0, 0.05, 0.07, 6, s * 0.34, 0.46, RIM, dk(LOG, 1.1)); f.shell('b', 0.09, 0.14, 0.006, s * 0.34, 0.19, RIM + 0.044, TEAM_BANNER); } f.box(0.84, 0.034, 0.04, 0, 0.4, RIM, dk(LOG, 0.75)); f.add(new THREE.CylinderGeometry(0.056, 0.056, 0.014, 10).rotateX(PI / 2), 0, 0.41, RIM + 0.027, BRONZE); f.add(new THREE.CircleGeometry(0.04, 10), 0, 0.41, RIM + 0.036, TEAM_A);
+  // la dernière lance arrive : cinq hommes ne suffisent pas ; le centurion tient la commande, le marchand son petit modèle
+  { const a: V3 = [-0.7, 0.226, -0.05], b: V3 = [-0.51, 0.29, 0.96], ry = Math.atan2(b[0] - a[0], b[2] - a[2]), at = (t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; lance(f, a, at(0.86), SHAFT, 0.0165);
+    for (let k = 0; k < 5; k++) { const q = at(0.07 + k * 0.17), y = q[1] - 0.012; folk(S, f, q[0], q[2], ry, RED, { ...ANT, step: undefined, L: [-0.012, y, 0.03], R: [0.012, y, -0.02] }); } }
+  { const g = folk(K, f, 0.42, 0.5, 0.95, RED, { ...ANT, hatColor: BRONZE, L: [-0.07, 0.115, 0.01], R: [0.05, 0.225, 0.02], work: { s: 1, amp: 0.3, freq: 2.2 } }); g.shell('b', 0.075, 0.034, 0.012, 0, 0.19, 0, TEAM_A); g.shell('b', 0.06, 0.1, 0.008, 0, 0.05, -0.024, TEAM_A); }
+  { const g = folk(S, f, 0.62, 0.62, -2.2, 0x4a7a8a, { skirt: 0x3c6878, beard: [0x4a3426, 0.04], L: [-0.07, 0.15, 0.03], R: [0.07, 0.15, 0.03] }); lance(g, [0.07, 0.13, 0.03], [0.07, 0.2, 0.03], SHAFT, 0.004, 4); }
+  { const g = f.sub(0.68, 0.2, 0.25); g.shell('b', 0.24, 0.03, 0.13, 0, 0.05, 0, LOG); for (const s of [-1, 1]) wheel(g.sub(0, s * 0.075, PI / 2), 0, 0.05, 0, 0.05, -s, 0x5a4030, LOG, 0.016); for (let k = 0; k < 3; k++) lance(g, [-0.2, 0.095 + (k % 2) * 0.02, -0.035 + k * 0.035], [0.12, 0.1 + (k % 2) * 0.02, -0.035 + k * 0.035], SHAFT, 0.009, 4); }
+}
+function far1(q: Parts, v: number) {
+  const f = new Lean(q), LIME = [0xf2e6cc, 0xf0dcc4, 0xe8e6d8][v], TERRA = [0xb0563a, 0xa84a3a, 0xb8683a][v], TILE = [0xd0703c, 0xc45c38, 0xd88444][v], LOG = 0x9a7048, RED = 0xb83a30, E = 0.44; ground(f, 0, 0.33, 0.86, 0.58, 0xd0b48c, 5, -0.002, 12, 6);
+  f.shell('b', BW, E, BD, 0, 0, BZ, LIME); f.shell('tb', BW + 0.01, 0.17, BD + 0.01, 0, 0, BZ, TERRA); f.gable(BW + 0.12, 0.33, BD + 0.13, 0, E - 0.02, BZ, TILE); for (const x of [-0.62, -0.38, 0.38, 0.62]) f.add(new THREE.PlaneGeometry(0.1, 0.13), x, 0.29, ZF + 0.006, LIT, true); f.sub(0, ZF + 0.1, PI / 2).gable(0.32, 0.13, 0.5, 0, 0.44, 0, TILE); f.shell('b', 0.46, 0.06, 0.24, 0, 0.39, ZF + 0.12, 0xf6ecd4); for (const s of [-1, 1]) f.shell('tb', 0.06, 0.4, 0.06, s * 0.17, 0, ZF + 0.16, 0xf6ecd4);
+  LANCES.forEach(([a, b]) => { limb(f, [a[0], onRoof(E, 0.3, a[2]), a[2]], b, 0.02, 0.02, 0xb88a54, 4); limb(f, b, [b[0], b[1] + 0.17, b[2]], 0.036, 0, 0xe8c068, 4); }); for (const [x, y, z, w, h, c] of [[-0.78, 1.0, -0.4, 0.15, 0.18, RED], [-0.61, 1.0, -0.36, 0.11, 0.15, 0xf6f0e2], [-0.44, 0.97, -0.33, 0.15, 0.18, RED], [-0.27, 0.98, -0.29, 0.16, 0.2, TEAM_A], [-0.1, 1.06, -0.25, 0.11, 0.15, 0xf0d8a8]]) f.box(w, h, 0.014, x, y, z, c, false, 0, -0.2);
+  f.box(0.2, 0.1, 0.005, -0.13, 1.84, -0.62, TEAM_FLAG); f.wall(0.17, 0.09, 0.09, 6, 0.47, 1.5, -0.5, 0x8a6a44); f.add(new THREE.CircleGeometry(0.165, 6).rotateX(-PI / 2), 0.47, 1.575, -0.5, 0x6a5034); f.ball(0.07, 0.43, 1.74, -0.48, WHITE, false, 1.3, 0.9, 0.9);
+  for (const s of [-1, 1]) { f.shell('b', 0.06, 0.24, 1.0, s * RIM, 0, 0.38, LOG); f.shell('b', 0.46, 0.24, 0.06, s * 0.65, 0, RIM, LOG); f.shell('b', 0.07, 0.5, 0.07, s * 0.34, 0, RIM, dk(LOG, 0.85)); f.box(0.09, 0.14, 0.006, s * 0.34, 0.19, RIM + 0.044, TEAM_BANNER); } f.box(0.84, 0.04, 0.05, 0, 0.4, RIM, dk(LOG, 0.75)); f.tube([-0.7, 0.226, -0.05], [-0.52, 0.28, 0.87], 0.02, 0xb88a54, false, 4); for (let k = 0; k < 5; k++) blob(f, -0.686 + k * 0.034, 0.02 + k * 0.178, 0.05, RED); blob(f, 0.42, 0.5, 0.05, RED); blob(f, 0.62, 0.62, 0.05, 0x4a7a8a);
+}
+
+// ---------- Moyen Âge : la quintaine ----------
+
+/** Le poteau de la quintaine, la hauteur et la demi-longueur de son bras */
+const QUI = { x: -0.4, z: 0.36, y: 0.6, r: 0.4 };
+/** Cheval assis comme un chien, tourné vers +x local */
+function sulk(g: Lean, coat: number, mane: number, cloth: number) {
+  g.add(new THREE.BoxGeometry(0.17, 0.075, 0.07), 0, 0.105, 0, coat, false, 0.72); g.add(new THREE.BoxGeometry(0.09, 0.08, 0.078), 0.002, 0.11, 0, cloth, false, 0.72); for (const s of [-1, 1]) { g.box(0.085, 0.03, 0.028, -0.03, 0, s * 0.036, coat); g.shell('tb', 0.02, 0.13, 0.02, 0.062, 0, s * 0.022, dk(coat, 0.9)); g.box(0.03, 0.014, 0.024, 0.07, 0, s * 0.022, mane); }
+  g.add(new THREE.BoxGeometry(0.045, 0.12, 0.04), 0.085, 0.215, 0, coat, false, -0.3); g.add(new THREE.BoxGeometry(0.08, 0.034, 0.036), 0.135, 0.265, 0, coat, false, -0.5); g.add(new THREE.BoxGeometry(0.014, 0.13, 0.014), 0.062, 0.225, 0, mane, false, -0.3); for (const s of [-1, 1]) { g.box(0.007, 0.02, 0.008, 0.102, 0.29, s * 0.011, coat); g.box(0.008, 0.005, 0.003, 0.13, 0.274, s * 0.019, DARK); } g.add(new THREE.BoxGeometry(0.1, 0.014, 0.018), -0.1, 0.012, 0.02, mane, false, 0.05, 0, 0.5);
+}
+/** Mur bas à créneaux */
+function curtain(f: Lean, x0: number, z0: number, x1: number, z1: number, c: number, n: number) {
+  const L = Math.hypot(x1 - x0, z1 - z0), g = f.sub((x0 + x1) / 2, (z0 + z1) / 2, -Math.atan2(z1 - z0, x1 - x0)); g.shell('b', L, 0.16, 0.075, 0, 0, 0, c); g.shell('b', L, 0.02, 0.095, 0, 0.16, 0, dk(c, 0.8)); g.shell('tb', L + 0.004, 0.03, 0.084, 0, 0, 0, dk(c, 0.75)); for (let k = 0; k < n; k++) g.shell('b', (L / n) * 0.56, 0.055, 0.08, -L / 2 + ((k + 0.5) * L) / n, 0.18, 0, dk(c, 0.95 + H(k, 27) * 0.1));
+}
+/** Le jouteur et sa monture, tournés vers +x local : la lance baissée, l'écu */
+function jouster(K: ModelKit, g: Lean, coat: number, c: number, y: number) {
+  horse(g, coat, 0x2a2018, c); g.shell('b', 0.1, 0.05, 0.064, -0.02, 0.05, 0, c); const m = folk(K, g, -0.01, 0, PI / 2, 0xb8c0ca, { y, sit: true, legs: 0x9aa4b0, hat: 'helmet', hatColor: 0xc8d0da, L: [-0.05, 0.19, 0.03], R: [0.045, 0.19, 0.03] }); m.box(0.03, 0.03, 0.008, 0, y + 0.086, 0.019, 0x3a4250); m.shell('b', 0.008, 0.05, 0.05, 0, y + 0.135, -0.01, c);
+}
+function age2(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), S = still(K), STONE = 0xc4bcae, SD = 0x968e82, PL = [0xf0e4c8, 0xf0d8c0, 0xe4e6d4][v], BEAM = 0x5e4430, SLATE = [0x74689c, 0x5e78a0, 0x9a6078][v], E = 0.5, HR = 0.36;
+  ground(f, 0, 0.33, 0.85, 0.57, 0xc8ac80, 6, -0.002, 22, 6); f.add(new THREE.RingGeometry(0.3, 0.42, 16).rotateX(-PI / 2), QUI.x, 0.002, QUI.z, 0xa88a60);
+  // le logis : pierre en bas, colombage au-dessus, grand toit violet à lucarnes
+  f.shell('b', BW + 0.05, 0.06, BD + 0.05, 0, 0, BZ, SD); f.shell('b', BW, 0.25, BD, 0, 0, BZ, STONE); f.shell('', BW + 0.07, 0.03, BD + 0.07, 0, 0.25, BZ, BEAM); f.shell('b', BW + 0.05, 0.22, BD + 0.05, 0, 0.28, BZ, PL); f.shell('tb', BW + 0.06, 0.024, BD + 0.06, 0, 0.476, BZ, BEAM); tiledRoof(p, ...f.w(0, E, BZ), BW + 0.04, BD + 0.04, HR, SLATE, PL, 0, 5, 0.07); f.shell('b', BW + 0.18, 0.024, 0.034, 0, E + HR, BZ, dk(SLATE, 0.7));
+  for (const [z, a] of [[ZF + 0.026, 0], [BZ - BD / 2 - 0.026, PI]]) { const g = f.sub(0, z, a); for (let k = 0; k <= 8; k++) g.plate(0.024, 0.2, 0.012, -0.78 + k * 0.195, 0.28, 0, BEAM); for (const x of [-0.68, 0.68]) for (const s of [-1, 1]) g.add(new THREE.PlaneGeometry(0.018, 0.24), x, 0.38, 0.008, BEAM, false, s * 0.62); for (const x of a ? [-0.29, 0.29] : [-0.49, -0.1, 0.1, 0.49]) lit(g, x, 0.32, 0.004, 0.1, 0.12, BEAM); }
+  for (const x of [-0.58, -0.34, 0.34, 0.58]) lit(f, x, 0.1, ZF, 0.06, 0.1, SD); f.plate(0.24, 0.23, 0.016, 0, 0, ZF, SD); f.plate(0.17, 0.2, 0.022, 0, 0, ZF, 0x6a4a30); for (const y of [0.05, 0.14]) f.plate(0.17, 0.012, 0.026, 0, y, ZF, 0x3c4046); for (const s of [-1, 1]) torch(f, s * 0.18, 0.13, ZF);
+  for (const x of [-0.42, 0.42]) { f.shell('bd', 0.16, 0.15, 0.16, x, 0.55, ZF - 0.05, PL); lit(f, x, 0.58, ZF + 0.03, 0.08, 0.085, BEAM); f.sub(x, ZF - 0.07, PI / 2).gable(0.24, 0.12, 0.22, 0, 0.7, 0, dk(SLATE, 0.9)); }
+  f.shell('b', 0.11, 0.42, 0.11, 0.6, 0.62, BZ - 0.08, STONE); f.box(0.15, 0.03, 0.15, 0.6, 1.04, BZ - 0.08, SD); K.smoke(...f.w(0.6, 1.1, BZ - 0.08), 0);
+  specks(f, -0.7, -0.14, 0.05, 0.2, ZF + 0.003, 9, STONE, 61); specks(f, 0.14, 0.76, 0.05, 0.2, ZF + 0.003, 9, STONE, 67); specks(f.sub(0, BZ - BD / 2, PI), -0.7, 0.6, 0.04, 0.2, 0.003, 14, STONE, 71); { const a = Math.atan2(HR, (BD + 0.04) / 2); for (let k = 0; k < 34; k++) { const x = -0.55 + Math.floor(H(k, 81) * 18) * 0.074, z = BZ + 0.05 + Math.floor(H(k, 82) * 5) * 0.063; if (Math.abs(Math.abs(x) - 0.42) > 0.16 || z < BZ + 0.1) f.add(new THREE.BoxGeometry(0.07, 0.008, 0.064), x, E + HR * (1 - (z - BZ) / ((BD + 0.04) / 2)) + 0.022, z, dk(SLATE, [0.84, 1.1, 0.92, 1.18][k % 4]), false, 0, a); } }
+  // la tourelle d'escalier au coin, son cône, sa girouette
+  { const x = -0.78, z = BZ + 0.12; f.wall(0.15, 0.17, 0.86, 10, x, 0, z, STONE); f.wall(0.156, 0.166, 0.03, 10, x, 0.3, z, SD); f.wall(0.19, 0.15, 0.05, 10, x, 0.84, z, SD); f.wall(0, 0.215, 0.42, 10, x, 0.89, z, SLATE); for (const [a, y] of [[0.3, 0.42], [-0.3, 0.6], [0.5, 0.7]]) { const g = f.sub(x, z, a); g.add(new THREE.PlaneGeometry(0.035, 0.09), 0, y, 0.163 - y * 0.012, LIT, true); } f.tube([x, 1.29, z], [x, 1.5, z], 0.007, C.gold, false, 4); f.box(0.16, 0.09, 0.005, x + 0.085, 1.4, z, TEAM_FLAG); }
+  // l'enceinte, la porte à deux tours, les vantaux ouverts sur la herse levée
+  curtain(f, -RIM, -0.1, -RIM, RIM, STONE, 6); curtain(f, RIM, -0.1, RIM, RIM, STONE, 6); curtain(f, -RIM, RIM, -0.5, RIM, STONE, 2); curtain(f, 0.5, RIM, RIM, RIM, STONE, 2);
+  for (const s of [-1, 1]) { const x = s * 0.41; f.wall(0.1, 0.12, 0.4, 9, x, 0, RIM - 0.01, STONE); f.wall(0.135, 0.1, 0.04, 9, x, 0.38, RIM - 0.01, SD); f.wall(0, 0.15, 0.27, 9, x, 0.42, RIM - 0.01, SLATE); f.add(new THREE.PlaneGeometry(0.026, 0.09), x, 0.24, RIM + 0.104, LIT, true); f.ball(0.014, x, 0.695, RIM - 0.01, C.gold); } f.box(0.64, 0.11, 0.12, 0, 0.3, RIM - 0.01, STONE); for (let k = 0; k < 4; k++) f.shell('b', 0.08, 0.05, 0.13, -0.225 + k * 0.15, 0.41, RIM - 0.01, SD); f.shell('b', 0.2, 0.16, 0.006, 0, 0.21, RIM + 0.055, TEAM_BANNER); for (let k = 0; k < 7; k++) f.box(0.012, 0.05, 0.012, -0.24 + k * 0.08, 0.255, RIM - 0.01, 0x3c4046);
+  // la quintaine : le poteau, le bras qui tourne, le mannequin hilare et, à l'autre bout, le chevalier pendu par sa culotte
+  f.wall(0.024, 0.036, QUI.y, 7, QUI.x, 0, QUI.z, BEAM); for (let k = 0; k < 4; k++) { const a = (k * PI) / 2 + 0.6; f.tube([QUI.x + Math.cos(a) * 0.13, 0, QUI.z + Math.sin(a) * 0.13], [QUI.x, 0.2, QUI.z], 0.013, BEAM, false, 4); }
+  { const pv = f.w(QUI.x, QUI.y, QUI.z), g = f.on(K.turn(pv, [0, 1, 0], -0.16), pv).sub(QUI.x, QUI.z), y = QUI.y, r = QUI.r; g.box(r * 2 + 0.02, 0.036, 0.04, 0, y, 0, 0x9a7048); g.wall(0.04, 0.04, 0.06, 7, 0, y - 0.01, 0, 0x3c4046); g.cone(0.045, 0.06, 7, 0, y + 0.05, 0, 0x3c4046);
+    // le mannequin : un sac de paille, une marmite sur la tête, un écu, un bras de bois
+    { const m = g.sub(-r, 0, -0.35, 1.1), z = y / 1.1; m.wall(0.055, 0.045, 0.17, 7, 0, z - 0.06, 0, 0xe0bc70); m.ball(0.045, 0, z + 0.15, 0, 0xe8c880); m.wall(0.046, 0.05, 0.036, 7, 0, z + 0.165, 0, 0x4a4e56); m.cone(0.046, 0.02, 7, 0, z + 0.2, 0, 0x4a4e56); for (const s of [-1, 1]) m.box(0.01, 0.014, 0.006, s * 0.016, z + 0.148, 0.043, DARK); m.box(0.04, 0.008, 0.006, 0, z + 0.126, 0.043, DARK); m.box(0.26, 0.02, 0.02, 0, z + 0.075, 0, 0x9a7048); m.box(0.1, 0.13, 0.014, 0.1, z - 0.02, 0.05, TEAM_EMBLEM); for (let k = 0; k < 4; k++) m.tube([-0.12 + (k % 2) * 0.01, z + 0.085, 0], [-0.17, z + 0.06 + k * 0.016, (k - 1.5) * 0.02], 0.004, 0xe8c880, false, 3); }
+    // le chevalier, à plat ventre dans les airs ; la corde a pris sa culotte à cœurs
+    { const k = 1.6; g.tube([r, y, 0], [r, y - 0.13, 0], 0.007, 0xe8dcc0, false, 3); tilted(g, r + 0.0, y - 0.215, -0.115 * k, PI / 2, 1.42, (q0) => { const q = q0.sub(0, 0, 0, k), m = folk(S, q, 0, 0, -PI / 2, 0xb8c0ca, { legs: 0x9aa4b0, hat: 'helmet', hatColor: 0xc8d0da, step: 0.055, L: [-0.085, 0.2, 0.03], R: [0.085, 0.215, -0.01] }); m.shell('', 0.062, 0.045, 0.05, 0, 0.05, 0, WHITE); for (const [a, b] of [[-0.016, 0.066], [0.014, 0.078]]) m.box(0.013, 0.013, 0.052, a, b, 0, 0xe0484a); m.shell('b', 0.008, 0.05, 0.07, 0, 0.18, -0.01, TEAM_A); }); }
+    for (let k = 0; k < 4; k++) { const a = k * 1.6; g.add(new THREE.OctahedronGeometry(0.018, 0), r + Math.cos(a) * 0.07, y - 0.06, 0.2 + Math.sin(a) * 0.07, 0xffd23a, 'neon'); }
+  }
+  // sa monture s'est assise ; le suivant n'est plus très sûr ; sa botte, sa lance cassée
+  sulk(f.sub(0.44, 0.1, -2.7, 1.25), 0xd8d0c0, 0x7a7264, TEAM_A); { const g = f.sub(0.52, 0.55, PI - 0.2, 1.3), c2 = [0xd8503c, 0x4a8a4a, 0xc89030][v]; jouster(S, g, 0x7a4a2a, c2, 0.13); g.tube([-0.02, 0.16, 0.055], [0.1, 0.42, 0.07], 0.008, 0xe8dcc0, false, 5); limb(g, [0.02, 0.25, 0.06], [0.034, 0.28, 0.062], 0.024, 0.008, STEEL, 6); for (let k = 0; k < 2; k++) g.tube([0.05 + k * 0.028, 0.31 + k * 0.06, 0.0635 + k * 0.0045], [0.058 + k * 0.028, 0.33 + k * 0.06, 0.0645 + k * 0.0045], 0.0095, c2, false, 5); }
+  f.box(0.03, 0.045, 0.03, 0.03, 0, 0.22, 0x9aa4b0); f.box(0.055, 0.018, 0.03, 0.042, 0, 0.22, 0x9aa4b0); f.tube([-0.05, 0.012, 0.02], [0.17, 0.012, -0.04], 0.012, 0xe8dcc0, false, 4); f.tube([-0.12, 0.012, 0.0], [-0.24, 0.012, 0.08], 0.012, TEAM_A, false, 4);
+  // sur le mur, les copains : l'un compte les tours, l'autre n'en peut plus de rire
+  { const q = up(f, 0.18); folk(K, q, 0.87, 0.18, -PI / 2, 0x9a5a3a, { sit: true, legs: 0x5a6a4a, hat: 'cap', hatColor: 0x5a6a4a, L: [-0.05, 0.12, 0.03], R: [0.05, 0.18, 0.03], work: { s: 1, amp: 0.35, freq: 2.6 } }); folk(S, q, 0.87, 0.34, -PI / 2, 0x5a7a9a, { sit: true, legs: 0x4a4038, L: [-0.01, 0.06, 0.05], R: [0.01, 0.06, 0.05] }); const g = folk(S, q, 0.87, 0.72, -PI / 2 - 0.3, 0x8a5a8a, { sit: true, legs: 0x4a4038, hat: 'brim', hatColor: 0xc8a45a, L: [-0.03, 0.09, 0.055], R: [0.03, 0.1, 0.055] }); g.box(0.1, 0.075, 0.006, 0, 0.06, 0.066, 0x4a3426); for (let k = 0; k < 6; k++) g.box(0.005, 0.04, 0.003, -0.034 + k * 0.012, 0.075, 0.071, WHITE, false, k === 4 ? 0.9 : 0); }
+  { const g = f.sub(-0.7, 0.0, 0.35); for (const s of [-1, 1]) g.shell('b', 0.02, 0.17, 0.02, s * 0.12, 0, 0, BEAM); g.box(0.28, 0.018, 0.02, 0, 0.14, 0, BEAM); for (let k = 0; k < 4; k++) lance(g, [-0.08 + k * 0.055, 0, 0.05], [-0.08 + k * 0.055, 0.36, 0.0], 0xb88a54, 0.007, 4, 0.6); }
+}
+function far2(q: Parts, v: number) {
+  const f = new Lean(q), STONE = 0xc4bcae, SD = 0x968e82, PL = [0xf0e4c8, 0xf0d8c0, 0xe4e6d4][v], BEAM = 0x5e4430, SLATE = [0x74689c, 0x5e78a0, 0x9a6078][v]; ground(f, 0, 0.33, 0.85, 0.57, 0xc8ac80, 6, -0.002, 12, 6);
+  f.shell('b', BW, 0.27, BD, 0, 0, BZ, STONE); f.shell('b', BW + 0.05, 0.24, BD + 0.05, 0, 0.26, BZ, PL); f.shell('tb', BW + 0.07, 0.03, BD + 0.07, 0, 0.25, BZ, BEAM); f.gable(BW + 0.18, 0.38, BD + 0.18, 0, 0.48, BZ, SLATE); for (let k = 0; k < 9; k++) f.plate(0.026, 0.22, 0.012, -0.78 + k * 0.195, 0.28, ZF + 0.026, BEAM); for (const x of [-0.49, -0.1, 0.1, 0.49]) f.add(new THREE.PlaneGeometry(0.1, 0.12), x, 0.38, ZF + 0.034, LIT, true); for (const x of [-0.58, -0.34, 0.34, 0.58]) f.add(new THREE.PlaneGeometry(0.06, 0.1), x, 0.15, ZF + 0.004, LIT, true);
+  for (const x of [-0.42, 0.42]) { f.shell('bd', 0.16, 0.15, 0.16, x, 0.55, ZF - 0.05, PL); f.sub(x, ZF - 0.07, PI / 2).gable(0.24, 0.12, 0.22, 0, 0.7, 0, dk(SLATE, 0.9)); } f.shell('b', 0.12, 0.44, 0.12, 0.6, 0.62, BZ - 0.08, STONE); f.wall(0.15, 0.17, 0.88, 6, -0.78, 0, BZ + 0.12, STONE); f.wall(0, 0.215, 0.42, 6, -0.78, 0.88, BZ + 0.12, SLATE); f.box(0.16, 0.09, 0.005, -0.695, 1.4, BZ + 0.12, TEAM_FLAG); f.tube([-0.78, 1.28, BZ + 0.12], [-0.78, 1.5, BZ + 0.12], 0.008, C.gold, false, 3);
+  for (const s of [-1, 1]) { f.shell('b', 0.08, 0.21, 1.0, s * RIM, 0, 0.38, STONE); f.shell('b', 0.4, 0.21, 0.08, s * 0.69, 0, RIM, STONE); f.wall(0.11, 0.12, 0.42, 6, s * 0.41, 0, RIM - 0.01, STONE); f.wall(0, 0.15, 0.27, 6, s * 0.41, 0.42, RIM - 0.01, SLATE); } f.box(0.64, 0.13, 0.12, 0, 0.3, RIM - 0.01, SD); f.box(0.2, 0.16, 0.006, 0, 0.21, RIM + 0.055, TEAM_BANNER);
+  f.shell('tb', 0.05, QUI.y, 0.05, QUI.x, 0, QUI.z, BEAM); for (const [x, z, a, c] of [[0.44, 0.1, -2.7, 0xd8d0c0], [0.52, 0.55, PI - 0.2, 0x7a4a2a]]) { const g = f.sub(x, z, a, 1.25); g.shell('b', 0.15, 0.13, 0.06, 0, 0, 0, c); g.shell('b', 0.08, 0.1, 0.05, 0.08, 0.13, 0, c); } f.box(0.06, 0.13, 0.06, 0.52, 0.17, 0.55, 0xb8c0ca); for (const [z, c] of [[0.18, 0x9a5a3a], [0.34, 0x5a7a9a], [0.72, 0x8a5a8a]]) blob(f, 0.87, z, 0.2, c);
+}
+
+// ---------- Âge industriel : la leçon de camouflage ----------
+
+/** Soldat déguisé en buisson, au pas : le feuillage, les pantalons rouges qui dépassent, deux yeux ; `kind` 1 fleuri, 2 en if taillé */
+function bush(f: Lean, x: number, z: number, ry: number, c: number, kind: number, step = 0.04) {
+  const g = f.sub(x, z, ry); for (const s of [-1, 1]) { g.tube([s * 0.024, 0.11, 0], [s * 0.024, 0.012, s * step], 0.017, 0xd83a30, false, 4); g.shell('b', 0.03, 0.016, 0.046, s * 0.024, 0, s * step + 0.008, DARK); }
+  if (kind === 2) { g.cone(0.085, 0.27, 7, 0, 0.088, 0, c); for (const s of [-1, 1]) g.box(0.013, 0.015, 0.006, s * 0.016, 0.175, 0.058, WHITE); return; }
+  g.ball(0.085, 0, 0.158, 0, c, false, 1, 0.88, 1); g.ball(0.066, 0.012, 0.238, -0.006, dk(c, 1.14)); for (const s of [-1, 1]) { g.box(0.018, 0.018, 0.006, s * 0.02, 0.19, 0.078, WHITE); g.box(0.008, 0.009, 0.004, s * 0.02, 0.192, 0.083, DARK); } if (kind === 1) for (let k = 0; k < 6; k++) { const a = k * 2.4, y = 0.135 + k * 0.026; g.ball(0.014, Math.sin(a) * 0.08, y, Math.cos(a) * 0.075, k % 2 ? 0xf2a6c8 : 0xffffff); }
+}
+const SQUAD: [number, number, number][] = (() => { const o: [number, number, number][] = []; for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) o.push([-0.74 + i * 0.185, 0.02 + j * 0.2, (i + j * 3) % 7 === 3 ? 1 : (i + j * 3) % 5 === 1 ? 2 : 0]); return o; })();
+const GREEN = [0x5c9a3e, 0x74ac48, 0x4a8a4a, 0x86a83c];
+function age3(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), S = still(K), BRICK = [0xb4583c, 0xa64c46, 0xbc7448][v], TRIM = 0xf0e2c6, TIN = [0x7c8c98, 0x6e8c88, 0x8a8494][v], IR = 0x3c4046, E = 0.54, HR = 0.26, BLUE = 0x34487a;
+  ground(f, 0, 0.33, 0.86, 0.57, 0xc4bca8, 7, -0.002, 22, 6); mark(f, -0.55, 0.32, 0.62, 0.84, 0xa89c84, 0.002);
+  // le logis de brique à chaînes de pierre, le toit de zinc, la cloche, deux cheminées
+  f.shell('b', BW + 0.05, 0.07, BD + 0.05, 0, 0, BZ, 0x9a9ca0); f.shell('b', BW, E, BD, 0, 0, BZ, BRICK); for (const y of [0.28, 0.5]) f.shell('b', BW + 0.02, 0.026, BD + 0.02, 0, y, BZ, TRIM); for (const x of [-0.77, -0.26, 0.26, 0.77]) { f.plate(0.05, E, 0.014, x, 0, ZF, TRIM); f.sub(x, BZ - BD / 2, PI).plate(0.05, E, 0.014, 0, 0, 0, TRIM); }
+  f.gable(BW + 0.12, HR, BD + 0.14, 0, E, BZ, TIN); { const a = Math.atan2(HR, BD / 2 + 0.07), l = Math.hypot(HR, BD / 2 + 0.07); for (const s of [-1, 1]) for (let k = 0; k < 9; k++) f.add(new THREE.BoxGeometry(0.014, 0.014, l), -0.76 + k * 0.19, E + HR / 2 + 0.006, BZ + (s * (BD / 2 + 0.07)) / 2, dk(TIN, 0.75), false, 0, s * a); }
+  for (const x of [-0.64, -0.39, 0.39, 0.64]) for (const y of [0.11, 0.34]) lit(f, x, y, ZF, 0.09, 0.13, TRIM); { const g = f.sub(0, BZ - BD / 2, PI); for (const x of [-0.52, 0, 0.52]) for (const y of [0.11, 0.34]) lit(g, x, y, 0, 0.09, 0.13, TRIM); }
+  f.plate(0.22, 0.26, 0.012, 0, 0, ZF, IR); f.add(new THREE.PlaneGeometry(0.17, 0.2), 0, 0.12, ZF + 0.017, 0xffd890, true); f.box(0.008, 0.24, 0.02, 0, 0, ZF + 0.012, IR); f.add(new THREE.BoxGeometry(0.44, 0.014, 0.2), 0, 0.31, ZF + 0.1, TIN, false, 0, 0.25); for (const s of [-1, 1]) { f.wall(0.009, 0.012, 0.29, 5, s * 0.19, 0, ZF + 0.18, IR); f.shell('b', 0.1, 0.2, 0.006, s * 0.2, 0.32, ZF + 0.012, TEAM_BANNER); }
+  for (const x of [-0.6, 0.6]) { f.shell('b', 0.1, 0.4, 0.1, x, 0.6, BZ - 0.1, BRICK); f.box(0.14, 0.03, 0.14, x, 1.0, BZ - 0.1, TRIM); f.wall(0.024, 0.03, 0.05, 6, x, 1.03, BZ - 0.1, 0xb0603e); } K.smoke(...f.w(-0.6, 1.12, BZ - 0.1), 2);
+  { const y = E + HR - 0.05; f.shell('b', 0.24, 0.12, 0.24, 0, y, BZ, BRICK); for (const s of [-1, 1]) for (const t of [-1, 1]) f.shell('tb', 0.03, 0.17, 0.03, s * 0.09, y + 0.12, BZ + t * 0.09, TRIM); f.add(new THREE.ConeGeometry(0.2, 0.2, 4, 1, true).rotateY(PI / 4), 0, y + 0.39, BZ, TIN); f.shell('', 0.24, 0.024, 0.24, 0, y + 0.28, BZ, TRIM); f.wall(0.022, 0.05, 0.075, 8, 0, y + 0.18, BZ, C.gold); f.tube([0, y + 0.47, BZ], [0, y + 0.82, BZ], 0.008, IR, false, 4); f.box(0.24, 0.14, 0.005, 0.125, y + 0.66, BZ, TEAM_FLAG); }
+  specks(f, -0.74, -0.28, 0.05, 0.26, ZF + 0.003, 9, BRICK, 41, 0.045, 0.02); specks(f, 0.28, 0.74, 0.05, 0.26, ZF + 0.003, 9, BRICK, 43, 0.045, 0.02); specks(f, -0.74, 0.74, 0.32, 0.48, ZF + 0.003, 16, BRICK, 47, 0.045, 0.02); for (const s of [-1, 1]) specks(f.sub(s * BW / 2, BZ, (s * PI) / 2), -0.27, 0.27, 0.05, 0.48, 0.003, 12, BRICK, 53 + s, 0.045, 0.02);
+  { const g = f.sub(BW / 2 + 0.002, BZ, PI / 2); for (const [x, y, r1] of [[0.14, 0.08, 0.075], [0.19, 0.2, 0.06], [0.1, 0.27, 0.05], [0.18, 0.36, 0.045], [0.05, 0.12, 0.05]]) g.ball(r1, x, y, 0, dk(0x5c9a3e, 0.85 + y), false, 1, 1.1, 0.35); }
+  // la grille de fonte et ses piliers, la porte ouverte
+  const rail = (x0: number, z0: number, x1: number, z1: number, n: number) => { const L = Math.hypot(x1 - x0, z1 - z0), g = f.sub((x0 + x1) / 2, (z0 + z1) / 2, -Math.atan2(z1 - z0, x1 - x0)); for (const y of [0.04, 0.18]) g.shell('rlb', L, 0.014, 0.014, 0, y, 0, IR); for (let k = 0; k < n; k++) g.wall(0, 0.0105, 0.25, 4, -L / 2 + ((k + 0.5) * L) / n, 0, 0, k % 4 ? IR : C.gold); };
+  rail(-RIM, -0.1, -RIM, RIM, 13); rail(RIM, -0.1, RIM, RIM, 13); rail(-RIM, RIM, -0.36, RIM, 7); rail(0.36, RIM, RIM, RIM, 7); for (const [x, z, h] of [[-RIM, 0.38, 0.26], [RIM, 0.38, 0.26], [-RIM, RIM, 0.3], [RIM, RIM, 0.3], [-0.36, RIM, 0.42], [0.36, RIM, 0.42]]) { f.shell('b', 0.085, h, 0.085, x, 0, z, BRICK); f.shell('', 0.11, 0.028, 0.11, x, h, z, TRIM); if (h > 0.4) f.box(0.05, 0.065, 0.05, x, h + 0.028, z, LIT, true); }
+  // la section de buissons, en rang et au pas ; le dernier s'est retourné ; un merle a déjà fait son nid
+  for (const [k, [x, z, kind]] of SQUAD.entries()) if (k !== 9 && k !== 5) bush(f, x, z, 0, dk(GREEN[k % 4], 0.92 + H(k, 12) * 0.2), kind);
+  { const [x, z] = SQUAD[9], pv = f.w(x, 0, z), g = f.on(K.sway(pv, [1, 0, 0], 0.09, 2.4), pv); bush(g, x, z, 0, GREEN[1], 0); g.wall(0.04, 0.022, 0.026, 7, x + 0.01, 0.293, z, 0x7a5a3a); g.ball(0.022, x + 0.006, 0.33, z, DARK, false, 1.3, 1, 1); g.cone(0.007, 0.026, 4, x + 0.036, 0.323, z, 0xf2a030); } bush(f, SQUAD[5][0] + 0.03, SQUAD[5][1], 2.5, GREEN[0], 0, 0);
+  for (const [x, z, kind, a] of [[0.36, 0.06, 0, -0.4], [0.56, 0.02, 1, 0.3], [0.76, 0.08, 2, 0]]) bush(f, x, z, a, GREEN[Math.round(x * 10) % 4], kind, 0);
+  // le chien a choisi son buisson
+  { const g = f.sub(-0.24, 0.63, 0.15, 1.35), co = 0xf6f0e4; g.add(new THREE.BoxGeometry(0.075, 0.03, 0.028), 0, 0.054, 0, co, false, 0.12, -0.25); g.box(0.034, 0.03, 0.026, 0.046, 0.066, 0.004, co); g.box(0.022, 0.016, 0.016, 0.07, 0.068, 0.004, 0x7a5a3a); for (const s of [-1, 1]) g.box(0.012, 0.02, 0.006, 0.036, 0.076, s * 0.013 + 0.004, 0x7a5a3a); for (const [u, s] of [[0.028, -1], [0.028, 1], [-0.03, 1]]) g.box(0.01, 0.042, 0.01, u, 0, s * 0.01, co); g.tube([-0.028, 0.045, -0.012], [-0.045, 0.062, -0.055], 0.006, co, false, 4); g.box(0.034, 0.008, 0.008, -0.052, 0.068, 0, co, false, -0.9); }
+  // l'officier les cherche, juché sur sa caisse ; sa carte, et le jardinier qui taille le mauvais buisson
+  f.shell('b', 0.16, 0.09, 0.14, 0.56, 0, 0.66, C.wood); f.shell('tb', 0.166, 0.014, 0.146, 0.56, 0.055, 0.66, dk(C.wood, 0.7)); { const g = folk(S, up(f, 0.09).sub(0.56, 0.66, 0, 1.25), 0, 0, 1.45, BLUE, { legs: 0xd83a30, hat: 'cap', hatColor: 0xd83a30, L: [-0.02, 0.17, 0.09], R: [0.026, 0.165, 0.05], beard: [0x5a3a22, 0.012, 0.044], step: 0.02 }); limb(g, [0, 0.165, 0.03], [0, 0.18, 0.11], 0.009, 0.012, C.gold, 6); limb(g, [0, 0.18, 0.11], [0, 0.198, 0.21], 0.013, 0.018, DARK, 6); for (const s of [-1, 1]) g.box(0.02, 0.012, 0.03, s * 0.034, 0.136, 0, C.gold); }
+  { const g = f.sub(0.76, 0.25, PI, 1.1); folk(K, g, 0, 0, 0, 0x5a8a6a, { legs: 0x6a5238, hat: 'brim', hatColor: 0xe0bc70, apron: 0x3c6a9a, L: [-0.02, 0.15, 0.06], R: [0.02, 0.15, 0.06], work: { s: 1, amp: 0.25, freq: 4, axis: [0, 1, 0], tool: (q, h) => { for (const s of [-1, 1]) q.tube([h[0], h[1], h[2]], [h[0] + s * 0.014, h[1] + 0.03, h[2] + 0.08], 0.004, STEEL, false, 3); } } }); } for (let k = 0; k < 6; k++) mark(f, 0.68 + H(k, 51) * 0.17, 0.14 + H(k, 52) * 0.14, 0.022, 0.016, GREEN[k % 4], 0.001, k);
+  // le canon de la cour, en pot de fleurs
+  { const g = f.sub(0.7, 0.44, -0.5); for (const s of [-1, 1]) wheel(g, s * 0.06, 0.055, 0, 0.055, s, 0x6a4a30, C.gold, 0.018); limb(g, [0, 0.05, -0.1], [0, 0.12, 0.11], 0.04, 0.03, IR, 8); g.box(0.03, 0.02, 0.16, 0, 0.012, -0.12, 0x6a4a30); for (let k = 0; k < 4; k++) g.ball(0.02, (k % 2 ? 1 : -1) * 0.014, 0.135 + k * 0.012, 0.115 + (k % 3) * 0.012, [0xf2a6c8, 0xffffff, 0xf2c84b, 0xd84a3e][k]); }
+}
+function far3(q: Parts, v: number) {
+  const f = new Lean(q), BRICK = [0xb4583c, 0xa64c46, 0xbc7448][v], TRIM = 0xf0e2c6, TIN = [0x7c8c98, 0x6e8c88, 0x8a8494][v], IR = 0x3c4046, E = 0.54; ground(f, 0, 0.33, 0.86, 0.57, 0xc4bca8, 7, -0.002, 12, 6);
+  f.shell('b', BW, E, BD, 0, 0, BZ, BRICK); for (const y of [0.28, 0.5]) f.shell('tb', BW + 0.02, 0.03, BD + 0.02, 0, y, BZ, TRIM); f.gable(BW + 0.12, 0.26, BD + 0.14, 0, E, BZ, TIN); for (const x of [-0.64, -0.39, 0.39, 0.64]) for (const y of [0.175, 0.405]) f.add(new THREE.PlaneGeometry(0.1, 0.14), x, y, ZF + 0.006, LIT, true); f.add(new THREE.PlaneGeometry(0.2, 0.24), 0, 0.12, ZF + 0.006, 0xffd890, true); f.box(0.44, 0.03, 0.2, 0, 0.3, ZF + 0.1, TIN); for (const s of [-1, 1]) { f.box(0.1, 0.2, 0.006, s * 0.2, 0.32, ZF + 0.012, TEAM_BANNER); f.shell('b', 0.11, 0.44, 0.11, s * 0.6, 0.6, BZ - 0.1, BRICK); }
+  f.shell('b', 0.22, 0.38, 0.22, 0, E + 0.21, BZ, TRIM); f.add(new THREE.ConeGeometry(0.2, 0.2, 4, 1, true).rotateY(PI / 4), 0, E + 0.6, BZ, TIN); f.box(0.24, 0.14, 0.005, 0.125, E + 0.87, BZ, TEAM_FLAG); f.box(0.014, 0.36, 0.014, 0, E + 0.68, BZ, IR);
+  for (const s of [-1, 1]) { for (const y of [0.04, 0.18]) { f.shell('rlb', 0.018, 0.018, 0.98, s * RIM, y, 0.38, IR); f.shell('rlb', 0.5, 0.018, 0.018, s * 0.62, y, RIM, IR); } for (let k = 0; k < 5; k++) { f.wall(0, 0.014, 0.25, 3, s * RIM, 0, -0.02 + k * 0.2, IR); if (k < 3) f.wall(0, 0.014, 0.25, 3, s * (0.48 + k * 0.14), 0, RIM, IR); } for (const [x, h] of [[RIM, 0.32], [0.36, 0.45]]) f.shell('b', 0.09, h, 0.09, s * x, 0, RIM, BRICK); f.box(0.05, 0.065, 0.05, s * 0.36, 0.448, RIM, LIT, true); }
+  for (const [k, [x, z, kind]] of [...SQUAD, [0.36, 0.06, 0], [0.56, 0.02, 1], [0.76, 0.08, 2]].entries()) { if (kind === 2) f.cone(0.085, 0.27, 5, x, 0.088, z, GREEN[k % 4]); else f.ball(0.09, x, 0.19, z, GREEN[k % 4], false, 1, 1.15, 1); f.shell('b', 0.07, 0.12, 0.04, x, 0, z, 0xd83a30); }
+  blob(f, 0.56, 0.66, 0.12, 0x34487a); blob(f, 0.76, 0.25, 0.05, 0x5a8a6a); f.box(0.13, 0.1, 0.2, 0.7, 0.02, 0.44, IR);
 }
 
 // ---------- Époque moderne : la corvée de patates ----------
@@ -181,8 +365,7 @@ function far5(q: Parts, v: number) {
   f.box(0.2, 0.15, 0.03, -0.63, 0.22, 0.87, [0x4a86e0, 0xe85a8a, 0x3aa89a][v], false, 0, 0.2); for (const [x, z, y, c] of [[-0.73, 0.89, 0.06, MIL], [-0.53, 0.85, 0.06, MIL], [0.56, 0.84, 0.12, 0x5a7a5a], [0.82, 0.62, 0.06, MIL], [-0.79, 0.22, 0.4, MIL]]) blob(f, x, z, y, c); f.box(0.018, 0.86, 0.018, -0.92, 0, 0.62, DK); f.box(0.24, 0.14, 0.006, -0.79, 0.7, 0.62, TEAM_FLAG);
 }
 
-/** La caserne des âges 4 et 5 */
 export function barracksModel(p: Parts, age: number, K: ModelKit, v: number) {
-  const w = v % 3, q = K.far?.();
-  if (age >= 5) { age5(p, K, w); if (q) far5(q, w); } else { age4(p, K, w); if (q) far4(q, w); }
+  const w = v % 3, k = Math.max(1, Math.min(5, age)) - 1, q = K.far?.();
+  [age1, age2, age3, age4, age5][k](p, K, w); if (q) [far1, far2, far3, far4, far5][k](q, w);
 }

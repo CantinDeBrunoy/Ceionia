@@ -4,7 +4,8 @@ import { World, N, setMapSize, VEG_FOREST, MAX_H, MIN_H } from '../src/world/wor
 import { newWorld } from '../src/world/mapgen';
 import { raiseVolcano, volcanoRadius } from '../src/world/terraform';
 import { KINDS, KIND_ORDER, KindId, sizeOf } from '../src/build/catalog';
-import { getModel, ZOO_RESIDENTS } from '../src/render/models';
+import { getModel } from '../src/render/models';
+import { ZOO_RESIDENTS } from '../src/render/zooPark';
 import { BEAST_KINDS } from '../src/render/beasts';
 import { HUMAN } from '../src/render/assets';
 import { VegView, WALL_GAP, syncChunks } from '../src/render/vegetation';
@@ -248,15 +249,6 @@ describe('maisons et tours', () => {
         const n = tris(m.body) + tris(m.glow) + tris(m.crowd) + tris(m.rotor?.geo) + (m.sways ?? []).reduce((s, w) => s + tris(w.geo) + tris(w.glow), 0);
         if (!m.far) expect(n, `${kind} à l’âge ${age}, variante ${v}`).toBeLessThan(CAP[KINDS[kind].size]);
       }
-  });
-
-  it('le cosmodrome, refait en détail, reste sous 800 triangles par case (l’aéroport est passé façon maquette : maquette.test.ts)', () => {
-    const tris = (g: THREE.BufferGeometry | null | undefined) => (g ? g.attributes.position.count / 3 : 0);
-    for (const [kind, age] of [['spaceport', 5]] as [KindId, number][]) {
-      const m = getModel(kind, age, { v: 0, L: false, R: false, F: true });
-      const n = tris(m.body) + tris(m.glow) + tris(m.crowd) + (m.sways ?? []).reduce((s, w) => s + tris(w.geo) + tris(w.glow), 0);
-      expect(n, `${kind} à l’âge ${age}`).toBeLessThan(800 * KINDS[kind].size ** 2);
-    }
   });
 
   it('le Sénat, détaillé sur ses quatre faces à chaque âge (fronton sculpté, abside, beffroi, jardin), reste léger', () => {

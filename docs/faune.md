@@ -49,7 +49,7 @@ La faune est un décor vivant : aucune bête n'est sauvegardée ni ne compte dan
 - `penHerds(w)` (`missions.ts`) répartit `w.exp.herd` : les chevaux (hors `exp.riding`) dans les écuries (`STABLE_CAP` = 4 par écurie), le reste dans les enclos (`PEN_CAP` = 6 par enclos), le surplus (`rest`) paît en petits groupes (4 au plus) près des fermes (des maisons, 3 au plus, faute de ferme).
 - En plus de l'enclos, jusqu'à la moitié du troupeau (6 bêtes par espèce au plus, groupes de 3, 8 groupes au plus) paît près des fermes et enclos (`field-<espèce>-<j>`).
 - `PenView` anime les bêtes d'enclos dans le repère du bâtiment ; un chien de berger par enclos, 3 poules dès l'âge 1. Une bête qu'une expédition vient de ramener entre à pied par le portail (`ARRIVALS`, `claimArrival`, `penWay`).
-- **Zoo** (bâtiment 3 × 3, dès l'époque moderne) : `ZooView` met 12 bêtes articulées aux places de `ZOO_RESIDENTS` (`models.ts`) : 2 éléphants, 2 crocodiles, 2 girafes, 2 ours, 2 tortues, 2 lézards. Elles ne s'animent que si la caméra est à moins de `NEAR` = 55 ; vitesse par espèce dans `PACE` ; geste de repos tous les ~7 s.
+- **Zoo** (bâtiment 3 × 3, dès l'époque moderne) : `ZooView` met 12 bêtes articulées aux places de `ZOO_RESIDENTS` (`zooPark.ts`, avec le modèle : les deux bougent ensemble) : 2 éléphants, 2 crocodiles, 2 girafes, 2 ours, 2 tortues, 2 lézards. Elles ne s'animent que si la caméra est à moins de `NEAR` = 55 ; vitesse par espèce dans `PACE` ; geste de repos tous les ~7 s.
 - **Trophées** : voir plus bas.
 
 ## Fonctionnement dans le code
@@ -109,7 +109,7 @@ Pas de la faune : géométries partagées des attelages et machines agricoles (c
    - modèle animé CC0 : déclarer le fichier dans `NAMES` (`assets.ts`), le glb dans `public/models/`, une entrée dans `MODELS` (longueur du corps, correction de cap) et créditer dans les crédits ; ou
    - bête articulée du jeu : écrire son `Rig` et ses clips dans `beasts.ts`, l'ajouter à `BeastKind` et à `DEFS` (robes, `yaw`), avec au moins `Walk`, `Gallop`, `Idle` (testé par `betes.test.ts`), plus `Sleep`, `Eating`, `Idle_2`/`Idle_3`. Une bête « en pièces » sans squelette n'est plus acceptée.
 3. Lui donner un lieu : une ligne dans `ZONES` (en fin de tableau, nouveau `salt`), ou un groupe dans `refreshGen`. Pour qu'on la croise près du village, l'ajouter à `NEARBY[biome]` et, si elle est grosse, à `BIG_GAME` / `KEEP_AWAY`.
-4. Si elle va au zoo : une entrée dans `ZOO_RESIDENTS` et `PACE` (`zoo.ts`).
+4. Si elle va au zoo : une entrée dans `ZOO_RESIDENTS` (`zooPark.ts`) et `PACE` (`zoo.ts`).
 5. Tests : `faune.test.ts` (biome), `betes.test.ts` (clips et os), puis `npx tsc --noEmit` et `npx vitest run`.
 
 ### Changer le nombre ou le lieu

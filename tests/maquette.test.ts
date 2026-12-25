@@ -42,11 +42,11 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   ['senate', [1], 2],
   ['concord', [2, 3, 4, 5], 2],
   ['triumph', [2], 2],
-  ['gather', [0, 2, 3, 4, 5], 3, 9500],
+  ['gather', [0, 1, 2, 3, 4, 5], 3, 9500], ['zoo', [4, 5], 3, 9500],
   // lots 6c et 7 : fusion, arcologie, eau
   ['well', [0, 1, 2, 3, 4, 5], 1, 3000], ['watertower', [3, 4, 5], 1], ['fusion', [5], 3, 9500], ['arcology', [5], 3, 9500],
   // lot 8a : tours de garde, caserne, batterie
-  ['watchtower', [0, 1, 2, 3, 4, 5], 1], ['frontTower', [2, 3, 4, 5], 1], ['barracks', [4, 5], 2], ['battery', [3, 4, 5], 2],
+  ['watchtower', [0, 1, 2, 3, 4, 5], 1], ['frontTower', [2, 3, 4, 5], 1], ['barracks', [1, 2, 3, 4, 5], 2], ['battery', [3, 4, 5], 2],
   // lot 8b : ville de garnison
   ['garrison', [4, 5], 2], ['milHospital', [4, 5], 2], ['soldierClub', [4, 5], 2], ['milHeliport', [4, 5], 2], ['radar', [4, 5], 2],
   // lot 8c : tête de pont
@@ -92,6 +92,7 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   // lot 14h : les fêtes
   ['circus', [2, 3, 4, 5], 3, 11500], ['funfair', [3, 4, 5], 3, 11500], ['waterpark', [4, 5], 3, 11500],
   // lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
+  ['terminal', [3, 4, 5], 3, 9500], ['spaceport', [5], 4, 12500],
   // ports
   ['harbor', [1, 2, 3, 4, 5], 3, 9500, 1.4], ['pier', [1, 2, 3, 4, 5], 1, 6500, 0.35]];
 

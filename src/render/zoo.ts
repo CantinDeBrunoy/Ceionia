@@ -3,7 +3,7 @@ import { wrapAngle } from '../core/rng';
 import { World } from '../world/world';
 import { makeBeast, beastYaw, GESTURES, BeastKind } from './beasts';
 import { play, releaseActor, Actor } from './assets';
-import { ZOO_RESIDENTS, ZooResident } from './models';
+import { ZOO_RESIDENTS, type ZooResident } from './zooPark';
 import type { BuildingView } from './buildings';
 
 /** Une bête du zoo : son acteur animé, où elle est (repère du bâtiment) et la place où elle va */
@@ -17,9 +17,9 @@ const NEAR = 55;
 
 /**
  * Les pensionnaires du zoo : l'éléphant et son petit, les girafes, les ours, les crocodiles, les tortues et les lézards,
- * des bêtes articulées (voir `makeBeast`) posées dans leurs enclos, au pied du modèle du bâtiment (`ZOO_RESIDENTS` en donne
- * les places). Elles se reposent, joignent un geste de temps en temps (se dresser, barrir, siffler) et changent parfois de
- * place en marchant. Accrochées au bâtiment (son repère, son animation d'apparition)
+ * des bêtes articulées (voir `makeBeast`) posées dans leurs paysages, au pied du modèle du bâtiment (`ZOO_RESIDENTS`,
+ * `zooPark.ts`, en donne les places). Elles se reposent, joignent un geste de temps en temps (se dresser, barrir, siffler)
+ * et changent parfois de place en marchant. Accrochées au bâtiment (son repère, son animation d'apparition)
  */
 export class ZooView {
   private zoos = new Map<number, Zoo>();

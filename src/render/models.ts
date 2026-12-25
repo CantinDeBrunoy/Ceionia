@@ -3,15 +3,14 @@ import { schoolSignParts } from './models/schoolSign';
 import { reaversBell, type BellKit } from './models/bell';
 import { pirateTale } from '../sim/tale';
 import { Parts, setTint, setKinTint, setSkinSwap } from './parts';
-import { TEAM_BANNER, TEAM_EMBLEM, TEAM_FLAG, TEAM_FLAG_R } from './teamPaint';
+import { TEAM_BANNER, TEAM_FLAG, TEAM_FLAG_R } from './teamPaint';
 import { discWater, rectWater, ringWater, splashWater, splashRing, fallWater, curtainWater, waterTint } from './buildingWater';
 import { KindId, KINDS, smallSize, isRampart, isLinear } from '../build/catalog';
 import { decorModel, DecorKit } from './decor';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bakeFit, hasModel, ModelName } from './assets';
 import { hash2 } from '../core/rng';
-import { drawRocket } from './rocket';
-import { defBarracks, type DefKit } from './defenses';
+import { type DefKit } from './defenses';
 import { arena, type ArenaKit } from './arena';
 import type { ModelKit } from './frame';
 import { quarryModel } from './quarry';
@@ -147,6 +146,9 @@ import { circusModel } from './circus';
 import { funfairModel } from './funfair';
 import { waterparkModel } from './waterpark';
 // façon maquette, lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
+import { terminalModel } from './terminal';
+import { spaceportModel } from './spaceport';
+import { zooModel } from './zooPark';
 // (fin des lots)
 
 /**
@@ -412,12 +414,6 @@ const lift = (h: number) => { attachOut[attachOut.length - 1].translate(0, h, 0)
 
 const MARBLE = 0xeee4d0, TRAVERTINE = 0xd8ccb4;
 
-/** Joints d'un dallage posé à la hauteur y, de (x0, z0) à (x1, z1), en dalles de `step` : fines lignes sombres croisées */
-function flagJoints(p: Parts, x0: number, z0: number, x1: number, z1: number, y: number, step: number, color = 0xb8ab92) {
-  for (let x = x0 + step; x < x1 - 0.01; x += step) p.box(0.004, 0.002, z1 - z0, x, y, (z0 + z1) / 2, color);
-  for (let z = z0 + step, r = 0; z < z1 - 0.01; z += step, r++) p.box(x1 - x0, 0.002, 0.004, (x0 + x1) / 2, y, z, color);
-}
-
 /** Statue de marbre sur son socle mouluré : le personnage drapé, un bras levé, tourné vers `ry` */
 function statue(p: Parts, x: number, y: number, z: number, ry = 0, s = 1) {
   p.box(0.08 * s, 0.02 * s, 0.08 * s, x, y, z, TRAVERTINE, ry); p.box(0.062 * s, 0.08 * s, 0.062 * s, x, y + 0.02 * s, z, MARBLE, ry); p.box(0.074 * s, 0.014 * s, 0.074 * s, x, y + 0.1 * s, z, TRAVERTINE, ry);
@@ -427,29 +423,6 @@ function statue(p: Parts, x: number, y: number, z: number, ry = 0, s = 1) {
   p.sphere(0.014 * s, x, t + 0.142 * s, z, 0xf4ecdc);
   p.add(new THREE.BoxGeometry(0.012 * s, 0.07 * s, 0.012 * s).translate(0, 0.035 * s, 0), x + Math.cos(ry) * 0.022 * s, t + 0.115 * s, z - Math.sin(ry) * 0.022 * s, 0xf4ecdc, ry, false, -0.4);
   p.add(new THREE.BoxGeometry(0.03 * s, 0.07 * s, 0.01 * s), x - Math.cos(ry) * 0.012 * s, t + 0.04 * s, z + Math.sin(ry) * 0.012 * s, 0xe8dcc8, ry, false, 0.15);
-}
-
-/** Amphores : debout, appuyées l'une à l'autre, une couchée (tirée de `k` pour varier) */
-function amphorae(p: Parts, x: number, y: number, z: number, k = 0) {
-  const one = (px: number, pz: number, c: number, tilt = 0) => {
-    p.add(new THREE.CylinderGeometry(0.024, 0.008, 0.09, 8).translate(0, 0.045, 0), px, y, pz, c, 0, false, tilt);
-    p.add(new THREE.CylinderGeometry(0.008, 0.016, 0.03, 6).translate(0, 0.105, 0), px, y, pz, c, 0, false, tilt);
-    p.add(new THREE.BoxGeometry(0.036, 0.006, 0.006).translate(0, 0.1, 0), px, y, pz, dark(c, 0.85), 0, false, tilt);
-  };
-  one(x, z, C.terracotta); one(x + 0.04, z + 0.02, 0xc8865a, -0.2); one(x - 0.02, z + 0.045, 0xb8704e, 0.1 * (k % 3));
-  p.add(new THREE.CylinderGeometry(0.024, 0.008, 0.1, 8).rotateZ(Math.PI / 2), x + 0.03, y + 0.024, z - 0.05, 0xa8603e, k * 0.7);
-}
-
-/** Banc de marbre : deux pieds sculptés, l'assise */
-function marbleBench(p: Parts, x: number, y: number, z: number, ry = 0) {
-  for (const e of [-1, 1]) p.box(0.026, 0.036, 0.05, x + e * 0.055 * Math.cos(ry), y, z - e * 0.055 * Math.sin(ry), TRAVERTINE, ry);
-  p.box(0.15, 0.014, 0.06, x, y + 0.036, z, MARBLE, ry);
-}
-
-/** Cyprès : tronc court, flamme vert sombre */
-function cypress(p: Parts, x: number, z: number, h = 0.24) {
-  p.cyl(0.012, 0.016, 0.05, 5, x, 0, z, C.wood);
-  p.cone(h * 0.19, h, 6, x, 0.04, z, C.darkgreen);
 }
 
 /** Assombrit une couleur (sous-faces, bordures) */
@@ -534,15 +507,6 @@ function roof(p: Parts, x: number, y: number, z: number, o: RoofOpts) {
     }
   }
   p.add(new THREE.BoxGeometry(len, 0.03, 0.06).translate(dx, o.h + 0.012, 0).rotateY(ry), x, y, z, dark(o.color, 0.82));
-}
-
-/** Colonne à l'antique : base, fût, chapiteau */
-function column(p: Parts, x: number, z: number, h: number, y = 0, r = 0.032, seg = 8) {
-  p.cyl(r * 1.35, r * 1.45, 0.025, seg, x, y, z, C.stone);
-  // (le fût sans ses disques : la base et le chapiteau les cachent)
-  p.add(new THREE.CylinderGeometry(r * 0.92, r * 1.06, h - 0.05, seg, 1, true).translate(0, (h - 0.05) / 2, 0), x, y + 0.025, z, 0xf2ead8);
-  p.cyl(r * 1.3, r, 0.012, seg, x, y + h - 0.037, z, C.stone);
-  p.box(r * 2.5, 0.025, r * 2.5, x, y + h - 0.025, z, C.stone);
 }
 
 /** Rondin couché le long de x */
@@ -1401,47 +1365,9 @@ function gather(p: Parts, age: number, o: ModelOpts) {
   }
 }
 
-// ---------- La place du village (3 × 3) : le cœur du village, à chaque âge ----------
-
-/** Cap d'un personnage posé en (x, z) qui regarde le milieu de la place */
-const faceIn = (x: number, z: number) => Math.atan2(-x, -z);
 /** Un enfant (plus petit qu'un habitant), posé en (x, z) */
 function kidAt(p: Parts, x: number, z: number, body: number, ry: number, pose: Pose = 'idle', hair = 0x4a3426) {
   lifeSize(p, x, 0, z, () => figure(p, x, z, body, ry, false, hair, pose), 0.72);
-}
-
-/**
- * L'agora de l'Antiquité, sur ses 3 × 3 cases, sans porte ni façade : on y arrive de tous côtés. Au milieu, la fontaine (le
- * dessin d'une case, agrandi, ses personnages à la taille des habitants) ; tout autour, le portique, les statues, la tribune
- * de l'orateur, les bancs de marbre et leurs promeneurs. Les autres âges de la place sont dans plaza.ts
- */
-function gatherPlaza(p: Parts, o: ModelOpts) {
-  const H = 1.47;
-  // l'agora : un dallage de travertin d'un bord à l'autre, liseré de marbre ; la fontaine au milieu
-  p.box(2.94, 0.01, 2.94, 0, 0, 0, 0xe2d6c0);
-  flagJoints(p, -H, -H, H, H, 0.0105, 0.245, 0xc4b69c);
-  for (const s of [-1, 1]) { p.box(2.94, 0.006, 0.03, 0, 0.01, s * 1.455, MARBLE); p.box(0.03, 0.006, 2.94, s * 1.455, 0.01, 0, MARBLE); }
-  placed(p, 0, 0, 0, 1.5, () => gather(p, 1, o));
-  // le portique (stoa) au fond : colonnade, mur des boutiques, entablement et toit de tuiles ; des jarres à l'abri
-  for (let i = 0; i < 7; i++) column(p, -1.2 + i * 0.4, -1.1, 0.42, 0.01, 0.03, 6);
-  p.box(2.7, 0.46, 0.05, 0, 0.01, -1.42, 0xe9e2d4);
-  for (const x of [-0.8, 0, 0.8]) p.box(0.14, 0.22, 0.01, x, 0.01, -1.39, 0x5a4a3a);
-  p.box(2.74, 0.05, 0.4, 0, 0.42, -1.25, MARBLE);
-  p.add(new THREE.BoxGeometry(2.78, 0.03, 0.46), 0, 0.5, -1.25, C.terracotta, 0, false, 0, 0.22);
-  for (let i = 0; i < 16; i++) p.add(new THREE.BoxGeometry(0.012, 0.012, 0.46), -1.33 + i * 0.177, 0.52, -1.25, dark(C.terracotta, 0.82), 0, false, 0, 0.22);
-  amphorae(p, -0.95, 0.01, -1.3); amphorae(p, 0.62, 0.01, -1.32, 1);
-  figure(p, -0.6, -1.28, 0xc8a0d8, 0, false, 0x2a2420);
-  // la tribune de l'orateur et son public
-  p.box(0.26, 0.05, 0.22, 1.08, 0.01, 0.0, MARBLE); p.box(0.2, 0.04, 0.16, 1.1, 0.06, 0.0, TRAVERTINE);
-  actor(p, 1.12, 0.1, 0.0, -Math.PI / 2, 0xf2ead8);
-  for (const [x, z, c] of [[0.8, -0.22, 0xf2ead8], [0.78, 0.2, 0xe9e2d4], [0.84, 0.36, 0xb8443a]] as number[][]) figure(p, x, z, c, Math.atan2(1.1 - x, -z));
-  // statues sur leurs socles aux deux angles de devant, cyprès, bancs de marbre et leurs promeneurs
-  statue(p, -1.22, 0.01, 1.22, faceIn(-1.22, 1.22), 1.5);
-  statue(p, 1.22, 0.01, 1.22, faceIn(1.22, 1.22), 1.5);
-  for (const [x, z] of [[-1.3, 0.55], [-1.3, -0.62], [1.3, 0.62], [1.3, -0.6]]) cypress(p, x, z, 0.34);
-  marbleBench(p, -1.12, 0.01, 0.0, Math.PI / 2); seated(p, -1.11, 0.05, -0.04, Math.PI / 2, 0xf2ead8, 0xd8d4cc);
-  marbleBench(p, 0.0, 0.01, 1.2, 0); seated(p, 0.05, 0.05, 1.2, Math.PI, 0xd8a03a);
-  for (const [x, z, c, r] of [[-0.4, 1.12, 0xe9e2d4, 2.6], [-0.28, 1.2, 0x3a5a9a, -2.8], [0.55, -0.92, 0xf2ead8, 0.4]] as number[][]) figure(p, x, z, c, r);
 }
 
 function mill(p: Parts, age: number) {
@@ -1697,143 +1623,6 @@ function terminal(p: Parts, age: number) {
     for (const x of [-0.6, 0.35]) { p.box(0.22, 0.05, 0.08, x, 0.03, -0.95, 0x8a8a8a); for (let k = 0; k < 5; k++) p.sphere(0.02, x - 0.08 + k * 0.04, 0.09, -0.95, [C.pink, C.butter, 0xd84a3e, C.lav, C.white][k], 0, 0.8); }
     for (let k = 0; k < 3; k++) { const x = -0.95 + k * 0.08; p.cyl(0.005, 0.005, 0.5, 4, x, 0.03, -0.28, 0xd8dde2); p.box(0.06, 0.04, 0.004, x + 0.03, 0.47, -0.28, [0x3c7fd8, C.white, 0xd8553c][k]); }
   }
-}
-
-/**
- * Gare centrale (3 × 3), à la façon de Saint-Pancras : sur la rue (+z), l'hôtel de brique rouge à fenêtres gothiques, bandeaux
- * de pierre claire, toit d'ardoise à lucarnes et pinacles, sa haute tour de l'horloge à flèche et une tour plus petite ;
- * derrière, la grande halle : murs de brique à arcades aveugles, arcs de fonte en ogive surbaissée portant la couverture
- * (ardoise en bas, verrière à claire-voie en haut, lanterneau au faîte), pignon vitré au-dessus de la sortie des trains (-z).
- * Sous la halle, trois voies en cul-de-sac (x = -0.9, 0, 0.9 : voir `LANE`) et leurs butoirs, quais entre elles, le hall des
- * voyageurs devant les butoirs (horloge suspendue, bancs, chariots, voyageurs). À l'époque moderne, les arcs sont repeints
- * bleu ciel, les quais bordés de jaune, écrans des départs et boutiques sous les arcades du hall
- */
-function terminalBig(p: Parts, age: number) {
-  const modern = age >= 4, brick = 0xb4685c, stoneC = 0xe9dcc4, slate = 0x5a6470;
-  const rib = modern ? 0x8fbcdc : 0x5a3e34, bar = modern ? 0xc8d6e2 : 0x4a3a32, cover = modern ? 0xa9bccb : 0x7d8a96;
-  sink(0.03);
-  const Y = 0.03, ZB = -1.48, ZF = 0.66, HZ0 = 0.86;
-  // le sol de la halle et du hall
-  p.box(2.96, 0.012, ZF - ZB + 0.24, 0, Y - 0.012, (ZB + ZF + 0.24) / 2, modern ? 0xcfcac0 : 0x9a948a);
-  // les trois voies et leurs butoirs
-  for (const x of [-0.9, 0, 0.9]) {
-    p.box(0.36, 0.012, ZF - ZB, x, Y - 0.006, (ZB + ZF) / 2, 0xa39a8e);
-    for (let z = ZB + 0.04; z < ZF; z += 0.1) p.box(0.24, 0.016, 0.04, x, Y, z, modern ? 0xb8b4ac : C.darkwood);
-    for (const d of [-0.06, 0.06]) p.box(0.014, 0.02, ZF - ZB, x + d, Y + 0.016, (ZB + ZF) / 2, C.metal);
-    p.box(0.26, 0.1, 0.05, x, Y, ZF + 0.02, 0x3c3c40);
-    p.box(0.3, 0.05, 0.03, x, Y + 0.08, ZF + 0.005, 0xd8553c);
-    for (const d of [-0.08, 0.08]) p.box(0.05, 0.03, 0.03, x + d, Y + 0.1, ZF - 0.01, C.white);
-  }
-  // quais entre les voies et le long des murs, bord peint
-  for (const [x, w] of [[-0.45, 0.5], [0.45, 0.5], [-1.3, 0.34], [1.3, 0.34]] as [number, number][]) {
-    p.box(w, 0.08, ZF - ZB - 0.06, x, Y, (ZB + ZF) / 2 + 0.03, modern ? 0xc8c4bc : C.stone);
-    for (const s of [-1, 1]) if (Math.abs(x + (s * w) / 2) < 1.2) p.box(0.03, 0.004, ZF - ZB - 0.06, x + (s * (w / 2 - 0.02)), Y + 0.08, (ZB + ZF) / 2 + 0.03, modern ? 0xf2c84b : 0xece4d4);
-  }
-  // le hall des voyageurs, devant les butoirs
-  p.box(2.96, 0.08, HZ0 - ZF + 0.02, 0, Y, (ZF + HZ0) / 2, modern ? 0xd8d2c6 : C.stone);
-  // murs de la halle : brique, arcades aveugles, pilastres, couronnement de pierre
-  const L = HZ0 - ZB, zc = (HZ0 + ZB) / 2, WH = 0.34;
-  for (const s of [-1, 1]) {
-    p.box(0.06, WH, L, s * 1.46, Y, zc, brick);
-    p.box(0.08, 0.03, L, s * 1.46, Y + WH, zc, stoneC);
-    for (let k = 0; k < 7; k++) {
-      const z = ZB + 0.18 + k * 0.33;
-      p.box(0.012, 0.2, 0.16, s * 1.493, Y + 0.06, z, dark(brick, 0.62));
-      p.add(new THREE.CylinderGeometry(0.08, 0.08, 0.012, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), s * 1.493, Y + 0.26, z, dark(brick, 0.62));
-      p.box(0.07, WH + 0.02, 0.05, s * 1.47, Y, z + 0.165, dark(brick, 0.86));
-    }
-  }
-  // la halle : arcs de fonte en ogive, couverture d'ardoise en bas, verrière à claire-voie en haut, lanterneau au faîte
-  const R = 1.44, y0 = Y + WH + 0.02, HA = 0.78, n = 14;
-  const arc: [number, number][] = [];
-  for (let i = 0; i <= n; i++) { const u = -1 + (2 * i) / n; arc.push([u * R, y0 + HA * Math.sqrt(Math.max(0, 1 - u * u)) * (1 - 0.16 * Math.abs(u))]); }
-  const seg = (a: [number, number], b: [number, number], z: number, t: number, d: number, color: number, out = 0, glow = false) => {
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), th = Math.atan2(b[1] - a[1], b[0] - a[0]);
-    const nx = -Math.sin(th) * out, ny = Math.cos(th) * out;
-    p.add(new THREE.BoxGeometry(len + 0.004, t, d), (a[0] + b[0]) / 2 + nx, (a[1] + b[1]) / 2 + ny, z, color, 0, glow, th);
-  };
-  for (let z = ZB + 0.02; z <= HZ0 + 1e-6; z += (L - 0.04) / 7) for (let i = 0; i < n; i++) seg(arc[i], arc[i + 1], z, z < ZB + 0.1 ? 0.05 : 0.035, 0.03, rib);
-  for (let i = 0; i < n; i++) {
-    const u = Math.abs(-1 + (2 * i + 1) / n);
-    if (u > 0.5) seg(arc[i], arc[i + 1], zc, 0.014, L, cover, 0.02);
-    else for (const f of [0.25, 0.75]) { const a = arc[i], b = arc[i + 1], m: [number, number] = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; p.box(0.012, 0.012, L, m[0], m[1] + 0.01, zc, bar); }
-    if (u <= 0.5) seg(arc[i], arc[i + 1], zc, 0.01, 0.02, bar, 0.015);
-  }
-  // rangs de verrière pâle de part et d'autre (on voit les trains entre eux), lanterneau vitré au faîte
-  for (const i of [4, 9]) seg(arc[i], arc[i + 1], zc, 0.012, L, modern ? 0xd4e6f0 : 0xa8bcc4, 0.022);
-  p.box(0.16, 0.08, L, 0, arc[n / 2][1] + 0.01, zc, bar);
-  p.add(new THREE.BoxGeometry(0.2, 0.012, L), 0, arc[n / 2][1] + 0.1, zc, slate);
-  // pignon au-dessus de la sortie des trains : arc renforcé, poutre, meneaux vitrés (le passage reste libre sous la poutre)
-  const yt = Y + 0.6;
-  p.box(2.88, 0.04, 0.04, 0, yt, ZB + 0.02, rib);
-  for (let x = -1.2; x <= 1.21; x += 0.2) {
-    const u = x / R, top = y0 + HA * Math.sqrt(Math.max(0, 1 - u * u)) * (1 - 0.16 * Math.abs(u));
-    if (top - yt > 0.04) p.box(0.016, top - yt, 0.016, x, yt, ZB + 0.02, bar);
-  }
-  for (let x = -1.1; x <= 1.11; x += 0.4) { const u = x / R, top = y0 + HA * Math.sqrt(1 - u * u) * (1 - 0.16 * Math.abs(u)); if (top - yt > 0.1) p.box(0.18, (top - yt) * 0.6, 0.006, x + 0.1, yt + 0.03, ZB + 0.012, modern ? 0xd4e6f0 : 0xa8bcc4, 0, true); }
-  // sur les quais : réverbères, bancs, horloge suspendue au-dessus du hall, chariots à bagages, voyageurs
-  for (const x of [-0.45, 0.45]) for (const z of [-1.1, -0.4, 0.3]) {
-    p.cyl(0.008, 0.01, 0.3, 5, x, Y + 0.08, z, modern ? 0x5d6878 : 0x3c4a44);
-    p.box(0.035, 0.04, 0.035, x, Y + 0.38, z, 0xffe2a0, 0, true);
-    p.box(0.05, 0.02, 0.14, x, Y + 0.13, z + 0.2, modern ? 0x8a96a2 : C.wood);
-  }
-  p.cyl(0.006, 0.006, 0.3, 4, 0, Y + 0.62, ZF + 0.1, 0x3c3c40);
-  p.add(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 14).rotateX(Math.PI / 2), 0, Y + 0.56, ZF + 0.1, C.gold);
-  for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.06, 0.06, 0.006, 14).rotateX(Math.PI / 2), 0, Y + 0.56, ZF + 0.1 + s * 0.017, C.white);
-  for (const [x, z] of [[-1.3, 0.2], [1.3, -0.6]] as number[][]) { p.box(0.12, 0.03, 0.07, x, Y + 0.13, z, C.wood); for (const [c, d] of [[0x8a5a3a, -0.03], [0x4a6aa8, 0.03]] as number[][]) p.box(0.05, 0.035, 0.035, x + d, Y + 0.16, z, c); }
-  const coats = [0x3a4a6a, 0x8a3a3a, 0x4a6a4a, 0x6a5a3a, 0x2f3a4a, 0xb08a3a];
-  [[-0.5, -0.8, 1.6], [0.4, -0.2, -1.4], [-0.38, 0.45, 3], [0.55, 0.4, 0.2], [-1.25, -0.4, 0.5], [0.15, 0.76, 2.4], [-0.6, 0.78, -0.3], [1.0, 0.75, 0.9]]
-    .forEach(([x, z, ry], i) => figure(p, x, z, coats[i % coats.length], ry, false, i % 2 ? 0x2a2420 : 0x7a5a3a, 'idle', 0.1));
-  if (modern) {
-    // écrans des départs, boutiques sous les arcades du hall
-    p.box(0.012, 0.16, 0.012, -0.9, Y + 0.08, ZF + 0.1, 0x5d6878); p.box(0.5, 0.1, 0.016, -0.9, Y + 0.24, ZF + 0.1, 0x2e3c48); p.box(0.46, 0.07, 0.004, -0.9, Y + 0.255, ZF + 0.11, 0xffb84a, 0, true);
-    for (const x of [0.75, 1.2]) { p.box(0.36, 0.2, 0.02, x, Y + 0.08, HZ0 - 0.02, 0x2e3c48); p.box(0.32, 0.14, 0.006, x, Y + 0.1, HZ0 - 0.032, 0xfff1c9, 0, true); }
-  }
-  // l'hôtel sur la rue : brique rouge, trois étages de fenêtres gothiques, bandeaux de pierre, toit d'ardoise et lucarnes
-  const hz = 1.13, D = 0.5, H = 0.62, zf = hz + D / 2;
-  p.box(2.96, H, D, 0, Y, hz, brick);
-  stones(p, 0, zf, 2.96, Y, Y + H, 0, dark(brick, 0.86), 0.4, 512);
-  for (const y of [Y, Y + 0.22, Y + 0.42, Y + H - 0.01]) p.box(2.98, 0.025, D + 0.02, 0, y, hz, stoneC);
-  roof(p, 0, Y + H, hz, { w: 2.96, d: D, h: 0.3, color: slate, wall: brick, courses: true, len: 2.98, ov: 0.03 });
-  const xs = [-1.32, -1.1, -0.88, -0.66, -0.44, 0.4, 0.62, 0.84];
-  for (const [y, h] of [[Y + 0.05, 0.12], [Y + 0.27, 0.11], [Y + 0.47, 0.09]] as number[][]) {
-    windows(p, xs, y, zf + 0.01, 0.08, h, stoneC);
-    for (const x of xs) p.gable(0.1, 0.04, 0.03, x, y + h + 0.012, zf + 0.012, stoneC);
-  }
-  // lucarnes à pignon et pinacles
-  for (const x of [-1.1, -0.66, 0.62]) { p.box(0.14, 0.12, 0.1, x, Y + H + 0.02, zf - 0.08, brick); p.gable(0.16, 0.08, 0.12, x, Y + H + 0.14, zf - 0.08, slate, Math.PI / 2); windows(p, [x], Y + H + 0.04, zf - 0.025, 0.06, 0.07, stoneC); }
-  for (let x = -1.4; x <= 0.5; x += 0.47) { p.cyl(0.02, 0.025, 0.08, 6, x, Y + H, zf - 0.01, stoneC); p.cone(0.025, 0.1, 6, x, Y + H + 0.08, zf - 0.01, slate); }
-  // le porche central : grand arc de pierre, porte, marquise
-  const ex = -0.02;
-  p.box(0.4, 0.4, 0.06, ex, Y, zf + 0.03, stoneC);
-  p.box(0.24, 0.26, 0.02, ex, Y, zf + 0.065, 0x4a3a2e);
-  p.add(new THREE.CylinderGeometry(0.12, 0.12, 0.02, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), ex, Y + 0.26, zf + 0.065, 0x4a3a2e);
-  p.gable(0.44, 0.14, 0.08, ex, Y + 0.4, zf + 0.03, stoneC, Math.PI / 2);
-  p.add(new THREE.BoxGeometry(0.6, 0.014, 0.16), ex, Y + 0.32, zf + 0.14, modern ? 0x3a4a5a : 0x3f5a4a, 0, false, 0, -0.12);
-  p.box(0.36, 0.05, 0.012, ex, Y + 0.44, zf + 0.075, 0x3f5a4a); for (let k = 0; k < 6; k++) p.box(0.03, 0.025, 0.004, ex - 0.1 + k * 0.04, Y + 0.452, zf + 0.082, C.gold);
-  // la tour de l'horloge, haute et fine, horloges sur trois faces, flèche d'ardoise et ses clochetons
-  const tx = 1.16, tz = 1.12, TW = 0.34, TH = 1.62;
-  p.box(TW, TH, TW, tx, Y, tz, dark(brick, 0.95));
-  stones(p, tx, tz + TW / 2, TW, Y, Y + TH, 0, dark(brick, 0.8), 0.45, 513);
-  for (const y of [Y + 0.42, Y + 0.85, Y + 1.15, Y + TH]) p.box(TW + 0.03, 0.025, TW + 0.03, tx, y, tz, stoneC);
-  for (const y of [Y + 0.5, Y + 0.68, Y + 0.93]) windows(p, [tx], y, tz + TW / 2 + 0.01, 0.06, 0.12, stoneC);
-  for (const [dx, dz, ry] of [[0, TW / 2 + 0.006, 0], [-TW / 2 - 0.006, 0, -Math.PI / 2], [TW / 2 + 0.006, 0, Math.PI / 2]] as number[][]) {
-    p.add(new THREE.CylinderGeometry(0.11, 0.11, 0.014, 18).rotateX(Math.PI / 2).rotateY(ry), tx + dx, Y + 1.38, tz + dz, C.white, 0, true);
-    p.add(new THREE.CylinderGeometry(0.122, 0.122, 0.01, 18).rotateX(Math.PI / 2).rotateY(ry), tx + dx * 0.99, Y + 1.38, tz + dz * 0.99, C.gold);
-    p.add(new THREE.BoxGeometry(0.008, 0.075, 0.006).rotateY(ry), tx + dx * 1.05, Y + 1.41, tz + dz * 1.05, 0x2a2a2a);
-    p.add(new THREE.BoxGeometry(0.055, 0.008, 0.006).rotateY(ry), tx + dx * 1.05, Y + 1.38, tz + dz * 1.05, 0x2a2a2a);
-  }
-  p.pyramid(TW + 0.02, 0.5, TW + 0.02, tx, Y + TH + 0.02, tz, slate);
-  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { p.cyl(0.02, 0.025, 0.08, 6, tx + dx * TW / 2, Y + TH + 0.02, tz + dz * TW / 2, stoneC); p.cone(0.026, 0.12, 6, tx + dx * TW / 2, Y + TH + 0.1, tz + dz * TW / 2, slate); }
-  p.box(0.01, 0.14, 0.01, tx, Y + TH + 0.5, tz, C.gold);
-  // la petite tour, de l'autre côté de la façade
-  const sx = -1.3;
-  p.box(0.24, 0.92, 0.24, sx, Y, 1.2, dark(brick, 0.95));
-  for (const y of [Y + 0.42, Y + 0.92]) p.box(0.27, 0.025, 0.27, sx, y, 1.2, stoneC);
-  windows(p, [sx], Y + 0.6, 1.2 + 0.13, 0.06, 0.14, stoneC);
-  p.pyramid(0.26, 0.34, 0.26, sx, Y + 0.94, 1.2, slate);
-  // réverbères du parvis
-  for (const x of [-0.5, 0.45]) { p.cyl(0.008, 0.01, 0.34, 5, x, Y, 1.5 - 0.05, 0x3c4a44); p.box(0.04, 0.05, 0.04, x, Y + 0.34, 1.45, 0xffe2a0, 0, true); }
 }
 
 /** Rangée de fenêtres éclairées la nuit sur la façade z : encadrement, appui, croisée de bois qui partage les carreaux */
@@ -2663,18 +2452,6 @@ function funfair(p: Parts, age: number) {
 /** Gare du bas du télésiège sur la station de montagne (repère du bâtiment) : le moyeu de sa grande roue */
 export const ALPINE_LIFT: [number, number, number] = [0.55, 0.36, 0.45];
 
-/** Personnage debout à la hauteur y (sur une scène, une tribune) : longue robe, tête ou masque */
-function actor(p: Parts, x: number, y: number, z: number, ry: number, robe: number, head = 0xe8b894) {
-  if (lifeK !== 1 && !lifeIn) { lifeSize(p, x, y, z, () => actor(p, x, y, z, ry, robe, head)); return; }
-  const draw = (q: Parts) => { q.box(0.05, 0.1, 0.034, x, y, z, robe, ry); q.box(0.06, 0.012, 0.04, x, y + 0.085, z, dark(robe, 0.85), ry); q.box(0.032, 0.032, 0.032, x, y + 0.1, z, head, ry); };
-  if (p !== mainParts) { draw(p); return; }
-  // l'acteur se balance en déclamant, un bras qui accompagne la tirade
-  const c = Math.cos(ry), s = Math.sin(ry), h = hash2(Math.round(x * 97 + 500), Math.round(z * 89 + 500), 29), ph = h * 6.28;
-  animPart(draw, [x, y, z], [s, 0, c], 0.07, 0.45 + h * 0.3, ph);
-  const ax = x + c * 0.034, az = z - s * 0.034;
-  animPart((q) => { q.box(0.014, 0.05, 0.016, ax, y + 0.035, az, robe, ry); q.box(0.016, 0.016, 0.018, ax, y + 0.02, az, head, ry); }, [ax, y + 0.085, az], [c, 0, -s], 0.6, 0.6 + h * 0.4, ph + 1);
-}
-
 /** Spectateur assis à la hauteur y (gradin, banc) */
 function seated(p: Parts, x: number, y: number, z: number, ry: number, body: number, hair = 0x4a3426) {
   if (lifeK !== 1 && !lifeIn) { lifeSize(p, x, y, z, () => seated(p, x, y, z, ry, body, hair)); return; }
@@ -2930,166 +2707,6 @@ function futureGather(p: Parts, o: ModelOpts) {
 /** Où se dresse la fusée sur le pas de tir du cosmodrome (repère du modèle) : la scène de lancement l'y pose */
 export const SPACEPAD: [number, number, number] = [-0.85, 0.13, -0.75];
 
-/** Mât en treillis de hauteur h posé en (x, y0, z), de section `s` : quatre montants, ceintures et croisillons */
-function lattice(p: Parts, x: number, y0: number, z: number, s: number, h: number, color: number, brace = 0xd8d8d8, step = 0.2) {
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.box(0.02, h, 0.02, x + sx * s / 2, y0, z + sz * s / 2, color);
-  for (let y = y0 + step; y < y0 + h; y += step) {
-    for (const sz of [-1, 1]) p.box(s, 0.01, 0.01, x, y, z + sz * s / 2, brace);
-    for (const sx of [-1, 1]) p.box(0.01, 0.01, s, x + sx * s / 2, y, z, brace);
-    const k = Math.round((y - y0) / step) % 2 ? 1 : -1, L = Math.hypot(s, step);
-    for (const sz of [-1, 1]) p.add(new THREE.BoxGeometry(0.007, L, 0.007), x, y - step / 2, z + sz * s / 2, brace, 0, false, k * Math.atan2(s, step));
-    for (const sx of [-1, 1]) p.add(new THREE.BoxGeometry(0.007, L, 0.007), x + sx * s / 2, y - step / 2, z, brace, 0, false, 0, -k * Math.atan2(s, step));
-  }
-}
-
-/** Camion (avant vers +x une fois tourné de ry) : cabine, châssis et roues ; `load` dessine son chargement sur le plateau */
-function truck(p: Parts, x: number, z: number, ry: number, cab: number, len: number, load?: (cx: number, cz: number) => void) {
-  const c = Math.cos(ry), s = Math.sin(ry), at = (u: number): [number, number] => [x + u * c, z - u * s];
-  let [px, pz] = at(len / 2 - 0.05);
-  p.box(0.09, 0.08, 0.11, px, 0.03, pz, cab, ry); p.box(0.02, 0.035, 0.1, px + c * 0.045, 0.07, pz - s * 0.045, 0x9fc4dc, ry);
-  [px, pz] = at(-0.03);
-  p.box(len - 0.1, 0.02, 0.1, px, 0.035, pz, 0x3c3c40, ry);
-  for (let u = -len / 2 + 0.06; u < len / 2; u += Math.max(0.08, (len - 0.1) / 4)) {
-    [px, pz] = at(u);
-    for (const d of [-0.05, 0.05]) p.add(new THREE.CylinderGeometry(0.022, 0.022, 0.016, 8).rotateX(Math.PI / 2), px - s * d, 0.026, pz - c * d, 0x1e1e22, ry);
-  }
-  if (load) { [px, pz] = at(-0.05); load(px, pz); }
-}
-
-/**
- * Cosmodrome (4 × 4, entrée vers +z) : le grand pas de tir octogonal, sa tranchée des flammes et son déflecteur, le château
- * d'eau du déluge, la tour ombilicale en treillis rouge, ses bras d'accès, son ascenseur et sa grue, les paratonnerres, les
- * sphères d'ergols et leurs conduites, les projecteurs. Le hall d'assemblage, haut comme une cathédrale, ses portes hautes
- * entrouvertes sur un étage, son emblème et ses nervures ; sur la voie des chenilles, le transbordeur qui mène au pas de tir
- * la grande fusée debout. Le petit pas de tir de la fusée-sonde et son portique ; la grande antenne de poursuite, les
- * radômes, le champ d'antennes ; le centre de contrôle et sa salle vitrée ; la route des convois (étage couché sur sa
- * remorque, citerne, car des astronautes), le parking et les visiteurs
- */
-function spaceport(p: Parts) {
-  const APRON = 0xc4c8cc, ROAD = 0x5a5e64, TOWER = 0xc8443a, CONC = 0xd8dadc;
-  // le sol : herbe rase (le vrai sol) entre les dalles, la voie des chenilles, les routes
-  sink(0.006);
-  const [px, , pz] = SPACEPAD;
-  p.box(2.1, 0.008, 0.5, -0.05, 0.006, pz, 0x9a8a72);
-  for (const d of [-0.15, 0.15]) p.box(2.1, 0.01, 0.13, -0.05, 0.006, pz + d, 0xb4a88e);
-  p.box(3.9, 0.008, 0.3, 0, 0.006, 1.75, ROAD);
-  for (let x = -1.8; x < 1.9; x += 0.25) p.box(0.12, 0.002, 0.016, x, 0.014, 1.75, 0xf2f2f2);
-  p.box(0.24, 0.008, 1.0, 0.45, 0.006, 1.1, ROAD);
-  // le pas de tir : la dalle octogonale, le socle de la fusée, la tranchée des flammes et son déflecteur
-  p.cyl(0.66, 0.74, 0.13, 8, px, 0.006, pz, CONC, false, Math.PI / 8);
-  p.cyl(0.62, 0.62, 0.006, 8, px, 0.136, pz, APRON, false, Math.PI / 8);
-  p.cyl(0.18, 0.2, 0.012, 12, px, 0.136, pz, 0x3a3a3e);
-  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; p.box(0.05, 0.04, 0.05, px + Math.cos(a) * 0.22, 0.136, pz + Math.sin(a) * 0.22, 0x5a5e64); }
-  neonRing(p, 0.64, 0.144, px, pz, F.gold, 0.006);
-  p.box(0.42, 0.14, 0.34, px - 0.66, 0.0, pz, 0x4a4e54); p.box(0.36, 0.02, 0.3, px - 0.66, 0.13, pz, 0x2a2a2e);
-  p.add(new THREE.BoxGeometry(0.3, 0.02, 0.32), px - 0.52, 0.09, pz, 0x6a6e74, 0, false, -0.5);
-  p.box(0.2, 0.006, 0.4, px - 0.95, 0.006, pz, 0x5a5048);
-  // les conduites d'ergols, des sphères au socle
-  const spheres: [number, number, number][] = [[0.0, -1.66, 0xf4f2ee], [0.36, -1.66, 0xe8eaee]];
-  for (const [sx, sz] of spheres) gasSphere(p, sx, sz, 0.14, 0.006);
-  p.add(new THREE.TorusGeometry(0.14, 0.008, 3, 18).rotateX(Math.PI / 2), 0.36, 0.2, -1.66, 0xd8443a);
-  pipeRun(p, [[0.0, 0.05, -1.48], [0.0, 0.05, -1.3], [px + 0.3, 0.05, -1.3], [px + 0.3, 0.05, pz - 0.5]], 0.018, 0xd8d8d8);
-  pipeRun(p, [[0.36, 0.08, -1.48], [0.36, 0.08, -1.26], [px + 0.36, 0.08, -1.26], [px + 0.36, 0.08, pz - 0.5]], 0.014, 0xe8c040);
-  // la tour ombilicale derrière la fusée : treillis rouge, cabine d'ascenseur, bras d'accès, plateformes, grue et feu
-  const tx = px, tz = pz - 0.44, TH = 2.4;
-  lattice(p, tx, 0.136, tz, 0.2, TH, TOWER);
-  p.box(0.07, 0.1, 0.07, tx + 0.13, 0.7, tz, 0xf2c23a);
-  p.box(0.012, TH, 0.012, tx + 0.13, 0.136, tz - 0.03, 0x9aa0a8);
-  for (const [y, len] of [[0.7, 0.26], [1.15, 0.24], [1.55, 0.22], [1.95, 0.2]] as number[][]) {
-    p.box(0.26, 0.012, 0.26, tx, y - 0.02, tz, 0x9aa0a8);
-    p.box(0.05, 0.04, len, tx, y, tz + 0.1 + len / 2, 0x9aa0a8); p.box(0.07, 0.06, 0.04, tx, y - 0.01, tz + 0.12 + len, F.dark);
-    p.box(0.054, 0.006, len, tx, y + 0.04, tz + 0.1 + len / 2, 0xf2c23a);
-  }
-  p.box(0.26, 0.05, 0.26, tx, TH + 0.136, tz, TOWER);
-  { const cr = turning([tx, TH + 0.19, tz], [0, 1, 0], 0.01); cr.box(0.04, 0.12, 0.04, 0, 0, 0, 0xf2c23a); cr.box(0.62, 0.035, 0.035, 0.18, 0.12, 0, 0xf2c23a); cr.box(0.08, 0.06, 0.06, -0.14, 0.09, 0, 0x5a5e64); cr.box(0.004, 0.2, 0.004, 0.45, -0.08, 0, 0x3c3c40); }
-  p.sphere(0.02, tx, TH + 0.36, tz, 0xff4a3a);
-  // le château d'eau du déluge
-  { const wx = -1.62, wz = -1.55; for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.cyl(0.012, 0.016, 0.9, 5, wx + sx * 0.12, 0.006, wz + sz * 0.12, 0x8a929c); p.cyl(0.17, 0.17, 0.32, 14, wx, 0.9, wz, 0xe8eaee); p.cone(0.18, 0.08, 14, wx, 1.22, wz, 0xd8dce2); p.cyl(0.172, 0.172, 0.04, 14, wx, 1.0, wz, 0x3a6ab8); pipeRun(p, [[wx, 0.9, wz], [wx, 0.05, wz + 0.1], [px - 0.4, 0.05, pz - 0.3]], 0.016, 0x8a929c); }
-  // les paratonnerres et les projecteurs
-  for (const [x, z] of [[px - 0.6, pz - 0.6], [px + 0.62, pz - 0.5], [px - 0.55, pz + 0.62]]) { p.cyl(0.008, 0.02, 2.4, 5, x, 0.006, z, 0xd8d8d8); p.cyl(0.002, 0.004, 0.2, 3, x, 2.4, z, 0x8a929c); p.sphere(0.014, x, 2.6, z, 0xff4a3a); }
-  for (const [x, z] of [[px + 0.75, pz + 0.55], [px - 0.8, pz + 0.3]]) floodlight(p, x, z, 0.8);
-  // le hall d'assemblage, ses portes hautes entrouvertes (vers le pas de tir), ses nervures, son emblème
-  const hx = 1.2, hz = -0.9, HH = 2.0, hw = 1.1, hd = 1.2;
-  p.box(hw, HH, hd, hx, 0.006, hz, 0xe4e6e8);
-  p.box(hw + 0.02, 0.05, hd + 0.02, hx, HH, hz, 0xc8ccd0);
-  for (let z = hz - hd / 2 + 0.1; z < hz + hd / 2; z += 0.2) for (const s of [-1, 1]) p.box(0.02, HH, 0.03, hx + s * (hw / 2 + 0.008), 0.006, z, 0xc8ccd0);
-  for (let x = hx - hw / 2 + 0.1; x < hx + hw / 2; x += 0.2) p.box(0.03, HH, 0.02, x, 0.006, hz + hd / 2 + 0.008, 0xc8ccd0);
-  // les portes : deux vantaux hauts striés, entrouverts sur l'étage dressé dans le hall
-  const dx = hx - hw / 2 - 0.012;
-  p.box(0.006, HH * 0.86, 0.5, dx - 0.004, 0.006, hz, 0x1a1c20);
-  for (const s of [-1, 1]) {
-    p.box(0.02, HH * 0.86, 0.14, dx - 0.01, 0.006, hz + s * 0.2, 0x8a929c);
-    for (let y = 0.15; y < HH * 0.86; y += 0.15) p.box(0.024, 0.01, 0.14, dx - 0.012, y, hz + s * 0.2, 0x6a7280);
-  }
-  p.cyl(0.11, 0.11, 1.3, 14, dx + 0.2, 0.06, hz, F.white);
-  for (const y of [0.4, 0.95]) p.cyl(0.112, 0.112, 0.05, 14, dx + 0.2, y, hz, 0x26262a);
-  for (const y of [0.5, 1.0, 1.4]) p.box(0.08, 0.016, 0.34, dx + 0.06, y, hz, 0xf2c23a);
-  p.box(0.12, HH * 0.86 + 0.04, 0.02, dx - 0.01, 0.006, hz - 0.29, 0x9aa0a8); p.box(0.12, HH * 0.86 + 0.04, 0.02, dx - 0.01, 0.006, hz + 0.29, 0x9aa0a8);
-  // l'emblème sur la façade (vers +z) et le drapeau peint, le liseré lumineux, la grue du toit
-  p.box(0.4, 0.4, 0.008, hx - 0.2, 1.3, hz + hd / 2 + 0.02, TEAM_EMBLEM);
-  p.box(0.3, 0.28, 0.008, hx + 0.32, 1.12, hz + hd / 2 + 0.02, TEAM_BANNER);
-  p.box(hw, 0.012, 0.008, hx, 0.3, hz + hd / 2 + 0.024, F.neon, 0, 'neon');
-  for (const [x, z] of [[hx + 0.2, hz - 0.3], [hx + 0.35, hz + 0.25]]) hvac(p, x, HH + 0.05, z, 0.14);
-  // l'annexe basse des bureaux du hall
-  p.box(0.6, 0.4, 0.4, hx + 0.1, 0.006, hz + hd / 2 + 0.24, 0xd8dce2);
-  for (const y of [0.1, 0.24]) p.box(0.58, 0.08, 0.006, hx + 0.1, y, hz + hd / 2 + 0.442, 0x9fd0e4, 0, true);
-  // le transbordeur à chenilles et la grande fusée debout qui part vers le pas de tir
-  const cx = 0.22, cz = pz;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    p.box(0.16, 0.07, 0.12, cx + sx * 0.18, 0.006, cz + sz * 0.18, 0x5a5e64);
-    for (let u = -0.06; u <= 0.06; u += 0.03) p.box(0.01, 0.072, 0.124, cx + sx * 0.18 + u, 0.006, cz + sz * 0.18, 0x3a3c40);
-  }
-  p.box(0.56, 0.1, 0.56, cx, 0.076, cz, 0x8a929c);
-  p.box(0.6, 0.02, 0.6, cx, 0.176, cz, 0x6a7280);
-  for (const s of [-1, 1]) p.box(0.08, 0.06, 0.08, cx + s * 0.25, 0.196, cz + 0.25, 0xd8dce2);
-  drawRocket(p, 'moon', cx, 0.196, cz);
-  lattice(p, cx + 0.2, 0.196, cz - 0.2, 0.08, 1.55, 0xd8443a, 0xd8d8d8, 0.25);
-  for (const y of [0.9, 1.4]) p.box(0.03, 0.03, 0.14, cx + 0.14, y, cz - 0.12, 0x9aa0a8, -0.8);
-  // le petit pas de tir de la fusée-sonde et son portique
-  const sx = 1.38, sz = 0.88;
-  p.cyl(0.22, 0.24, 0.06, 8, sx, 0.006, sz, CONC, false, Math.PI / 8);
-  drawRocket(p, 'probe', sx, 0.066, sz);
-  lattice(p, sx + 0.15, 0.066, sz, 0.08, 1.15, 0x8a929c, 0xc8ccd0, 0.23);
-  for (const y of [0.55, 0.95]) p.box(0.1, 0.02, 0.03, sx + 0.08, y, sz, 0xf2c23a);
-  // la grande antenne de poursuite, tournée vers le ciel, qui suit lentement la fusée
-  const ax = 0.6, az = 0.45;
-  p.cyl(0.12, 0.16, 0.2, 8, ax, 0.006, az, 0xd8dce2); p.cyl(0.05, 0.07, 0.2, 8, ax, 0.206, az, 0xc8ccd0);
-  {
-    const dish = turning([ax, 0.44, az], [0, 1, 0], 0.02);
-    for (const s of [-1, 1]) dish.box(0.03, 0.14, 0.06, s * 0.1, -0.04, 0, 0xc8ccd0);
-    dish.add(new THREE.CylinderGeometry(0.34, 0.1, 0.12, 16).translate(0, 0.08, 0).rotateX(-0.8), 0, 0.02, 0, F.white);
-    dish.add(new THREE.CircleGeometry(0.31, 16).rotateX(-Math.PI / 2).translate(0, 0.141, 0).rotateX(-0.8), 0, 0.02, 0, 0xd8dce2);
-    for (let k = 0; k < 3; k++) { const a = k * 2.094; dish.add(new THREE.CylinderGeometry(0.004, 0.004, 0.26, 3).rotateX(-0.8 + Math.cos(a) * 0.5).rotateZ(Math.sin(a) * 0.5), Math.sin(a) * 0.06, 0.15, 0.06, 0x8a929c); }
-    dish.sphere(0.02, 0, 0.24, 0.2, 0x8a929c);
-  }
-  // les radômes et le champ d'antennes
-  for (const [x, z, r] of [[-1.62, 0.15, 0.2], [-1.62, 0.62, 0.15], [-1.25, 0.32, 0.12]]) { p.cyl(r * 0.9, r, r * 0.6, 10, x, 0.006, z, 0xd8dce2); p.add(new THREE.IcosahedronGeometry(r, 1).scale(1, 1, 1), x, r * 0.6 + r * 0.7, z, F.white); }
-  for (let k = 0; k < 4; k++) { const x = 0.9 + k * 0.16, z = 1.38; p.cyl(0.004, 0.008, 0.5 + (k % 2) * 0.2, 4, x, 0.006, z, 0x9aa0a8); for (const y of [0.3, 0.45]) p.box(0.1, 0.006, 0.006, x, y + (k % 2) * 0.1, z, 0x9aa0a8); }
-  // le centre de contrôle : deux étages, la salle vitrée en saillie qui regarde le pas de tir, paraboles, enseigne
-  const ccx = -0.6, ccz = 1.18;
-  p.box(1.1, 0.34, 0.46, ccx, 0.006, ccz, F.white);
-  for (const y of [0.05, 0.19]) p.box(1.06, 0.1, 0.006, ccx, y, ccz + 0.232, 0x9fd0e4, 0, true);
-  p.add(new THREE.BoxGeometry(0.5, 0.16, 0.24), ccx + 0.1, 0.36, ccz - 0.08, 0x6a9ab8, 0, true, 0, 0);
-  p.box(0.54, 0.02, 0.28, ccx + 0.1, 0.52, ccz - 0.08, F.white); p.box(0.54, 0.02, 0.28, ccx + 0.1, 0.34, ccz - 0.08, F.white);
-  p.box(1.12, 0.02, 0.48, ccx, 0.346, ccz, 0xd8dce2);
-  for (const [x, a] of [[ccx - 0.38, 0.6], [ccx + 0.45, -0.5]]) { p.cyl(0.01, 0.016, 0.18, 6, x, 0.36, ccz + 0.05, F.steel); p.add(new THREE.SphereGeometry(0.11, 10, 4, 0, Math.PI * 2, 0, Math.PI / 3).rotateX(Math.PI).rotateX(-0.8), x, 0.64, ccz + 0.05, F.white, a); }
-  holoSign(ccx - 0.1, 0.66, ccz + 0.1, 1.0, F.neon);
-  // la route des convois : l'étage couché sur sa remorque, la citerne d'ergols, le car des astronautes
-  truck(p, 0.9, 1.7, 0, 0xf2f2f2, 0.62, (lx, lz) => { p.add(new THREE.CylinderGeometry(0.075, 0.075, 0.46, 12).rotateZ(Math.PI / 2), lx, 0.12, lz, F.white); p.add(new THREE.CylinderGeometry(0.077, 0.077, 0.04, 12).rotateZ(Math.PI / 2), lx + 0.1, 0.12, lz, 0x26262a); for (const s of [-1, 1]) p.box(0.02, 0.05, 0.1, lx + s * 0.15, 0.045, lz, 0x6a7280); });
-  truck(p, -0.1, 1.8, Math.PI, 0x3a6ab8, 0.44, (lx, lz) => { p.add(new THREE.CapsuleGeometry(0.05, 0.22, 3, 8).rotateZ(Math.PI / 2), lx, 0.1, lz, 0xe8eaee); p.add(new THREE.CylinderGeometry(0.052, 0.052, 0.02, 8).rotateZ(Math.PI / 2), lx, 0.1, lz, 0xd8443a); });
-  // le car des astronautes et leur petite troupe en scaphandre blanc
-  p.box(0.3, 0.1, 0.12, 0.45, 0.02, 1.3, F.white); p.box(0.28, 0.035, 0.124, 0.45, 0.07, 1.3, 0x9fd0e4, 0, true);
-  for (const d of [-0.1, 0.1]) p.add(new THREE.CylinderGeometry(0.024, 0.024, 0.13, 8).rotateX(Math.PI / 2), 0.45 + d, 0.026, 1.3, 0x1e1e22);
-  for (let k = 0; k < 3; k++) figure(p, 0.3 + k * 0.08, 1.12, F.white, 0.2, false, 0xe8eaee);
-  // le parking et les visiteurs
-  p.box(0.6, 0.006, 0.3, -1.5, 0.006, 1.3, ROAD);
-  for (const [x, c] of [[-1.67, 0x3c7fd8], [-1.5, 0xe8c66a], [-1.33, 0xd8584e]] as number[][]) car(p, x, 1.3, 0, c, 0.012);
-  for (const [x, z, c, r] of [[ccx - 0.2, ccz + 0.36, 0xf4f6f8, 0], [ccx + 0.25, ccz + 0.38, 0x9fe8f0, 0.5], [-0.3, 0.9, 0xf2c23a, 2.4], [-0.15, 0.95, 0xd8786c, -2.6]] as number[][]) figure(p, x, z, c, r);
-  // la clôture du côté route
-  for (let x = -1.9; x < 1.95; x += 0.3) p.cyl(0.006, 0.006, 0.1, 4, x, 0.006, 1.55, 0x9aa0a8);
-  p.box(3.8, 0.006, 0.004, 0, 0.09, 1.55, 0x9aa0a8);
-}
-
 /**
  * À l'âge futuriste, un bâtiment sans modèle à lui garde celui de l'époque moderne, rehaussé : liseré lumineux autour de son
  * pied, enseigne holographique qui tourne au-dessus du toit, et sur les grands bâtiments un drone qui fait sa ronde
@@ -3219,9 +2836,10 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'funfair': if (size < 3) return false; funfairModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'waterpark': if (size < 3) return false; waterparkModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // façon maquette, lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
-    case 'spaceport': spaceport(p); return true;
+    case 'terminal': if (size < 3) return false; terminalModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'spaceport': spaceportModel(p, MAQUETTE_KIT, o.v); return true;
     case 'gather': if (size >= 3) plazaModel(p, 5, MAQUETTE_KIT, o.v); else futureGather(p, o); return true;
-    case 'zoo': zooBig(p, 5); return true;
+    case 'zoo': zooModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // défense
     // façon maquette, lot 8a : tours de garde, caserne
     case 'watchtower': watchtowerModel(p, 5, MAQUETTE_KIT, o.v); return true;
@@ -3238,306 +2856,6 @@ function pipe(p: Parts, a: V3, b: V3, r: number, color: number) {
   if (L < 1e-4) return;
   const g = new THREE.CylinderGeometry(r, r, L, 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
   p.add(g, A.x + d.x / 2, A.y + d.y / 2, A.z + d.z / 2, color);
-}
-
-/** Tuyauterie qui suit une ligne brisée, un coude arrondi à chaque angle */
-function pipeRun(p: Parts, pts: V3[], r: number, color: number) {
-  for (let i = 1; i < pts.length; i++) {
-    pipe(p, pts[i - 1], pts[i], r, color);
-    if (i < pts.length - 1) p.sphere(r * 1.15, ...pts[i], color);
-  }
-}
-
-/** Sphère de gaz sur ses pieds, et sa ceinture bleue */
-function gasSphere(p: Parts, x: number, z: number, r: number, y0: number) {
-  for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; p.cyl(0.012, 0.014, r * 1.3, 5, x + Math.cos(a) * r * 0.82, y0, z + Math.sin(a) * r * 0.82, 0x8a8f96); }
-  p.sphere(r, x, y0 + r * 1.35, z, 0xf4f2ee, 2);
-  p.add(new THREE.TorusGeometry(r, 0.008, 3, 18).rotateX(Math.PI / 2), x, y0 + r * 1.35, z, 0x3a6ab8);
-}
-
-/**
- * Emplacements du zoo (3 × 3, repère du modèle, avant = +z) : où se tient chaque bête (voir ZooView) ; x, z, cap, taille de
- * la bête et les autres places où elle va se poster. Les bêtes sont des acteurs animés, posés sur ces enclos
- */
-export interface ZooResident { kind: 'elephant' | 'giraffe' | 'bear' | 'croc' | 'turtle' | 'lizard'; coat: number; size: number; y: number; spots: [number, number][]; face: number }
-export const ZOO_FLOOR = 0.014;
-export const ZOO_RESIDENTS: ZooResident[] = [
-  // l'enclos de l'éléphant (fond à gauche), sa mère et son petit
-  { kind: 'elephant', coat: 0, size: 0.8, y: ZOO_FLOOR, spots: [[-0.98, -1.0], [-0.86, -0.86], [-1.08, -0.9]], face: 0.5 },
-  { kind: 'elephant', coat: 2, size: 0.5, y: ZOO_FLOOR, spots: [[-0.72, -1.14], [-0.8, -1.0], [-0.66, -0.98]], face: -0.4 },
-  // le bassin des crocodiles (fond au milieu) : deux sur la berge de sable
-  { kind: 'croc', coat: 0, size: 0.55, y: ZOO_FLOOR, spots: [[-0.22, -0.9], [-0.3, -0.96]], face: 1.2 },
-  { kind: 'croc', coat: 1, size: 0.5, y: ZOO_FLOOR, spots: [[0.24, -0.9], [0.18, -0.96]], face: -1.9 },
-  // la savane des girafes (fond à droite)
-  { kind: 'giraffe', coat: 0, size: 0.75, y: ZOO_FLOOR, spots: [[0.95, -1.02], [0.82, -0.9], [1.08, -0.94]], face: 2.4 },
-  { kind: 'giraffe', coat: 1, size: 0.55, y: ZOO_FLOOR, spots: [[0.75, -1.2], [0.7, -1.06]], face: 0.6 },
-  // les ours (milieu à gauche)
-  { kind: 'bear', coat: 0, size: 0.8, y: ZOO_FLOOR, spots: [[-0.84, -0.04], [-0.72, -0.18], [-0.94, 0.1]], face: -0.6 },
-  { kind: 'bear', coat: 1, size: 0.55, y: ZOO_FLOOR, spots: [[-1.02, -0.22], [-0.9, -0.3]], face: 0.9 },
-  // la mare aux tortues et les rochers aux lézards (milieu à droite)
-  { kind: 'turtle', coat: 0, size: 0.9, y: ZOO_FLOOR, spots: [[0.7, -0.02], [0.62, 0.08]], face: 0.5 },
-  { kind: 'turtle', coat: 1, size: 0.7, y: ZOO_FLOOR, spots: [[0.92, 0.1], [0.84, 0.16]], face: -1.0 },
-  { kind: 'lizard', coat: 0, size: 0.8, y: ZOO_FLOOR + 0.03, spots: [[1.2, 0.1]], face: 2.0 },
-  { kind: 'lizard', coat: 1, size: 0.8, y: ZOO_FLOOR + 0.03, spots: [[1.34, 0.0]], face: -2.2 },
-];
-
-/**
- * Zoo (3 × 3) : cinq enclos clôturés autour des allées — au fond l'éléphant et son petit dans leur parc de sable (mare,
- * rochers, abreuvoir, tronc à gratter), le bassin des crocodiles et sa berge, la savane des girafes aux acacias plats et sa
- * plate-forme où l'on tend une branche aux girafes ; au milieu, la fosse aux ours (grotte de rochers, mare, pin) et le jardin
- * des reptiles (mare aux tortues, pierres chaudes, maison vitrée aux terrariums) ; devant, l'entrée (portique, guichets,
- * tourniquets), la fontaine de la place, le kiosque aux glaces et ses tables sous parasol, le local des soigneurs, sa
- * voiturette et le foin, des visiteurs partout et le soigneur et son seau. Les bêtes elles-mêmes sont des acteurs animés
- * (ZooView, `ZOO_RESIDENTS`) ; à l'époque futuriste, des néons, des arbres lumineux et un toit solaire
- */
-function zooBig(p: Parts, age: number) {
-  sink(0.012);
-  const y0 = 0.012, F = 0.016, future = age >= 5;
-  const steel = 0x56636f, sand = 0xdcc89a, savanna = 0xd2c07e, path = 0xe9dfc2, rockA = 0x9a968e, rockB = 0xbab6ac, hedge = 0x5e9a58;
-  const bodies = [0xd84a3e, 0x3a6ab8, 0xf2c23a, 0x4fa860, 0xb45ad8, 0xf28a3c, 0x3aa8d8];
-  sink(0.012);
-  const floor = (x0: number, z0: number, x1: number, z1: number, c: number) => p.box(x1 - x0, 0.004, z1 - z0, (x0 + x1) / 2, y0, (z0 + z1) / 2, c);
-  /** Clôture entre deux points : piquets et lisses (`rails`), ou barreaux serrés (`bars`) sous une lisse haute */
-  const rail = (x0: number, z0: number, x1: number, z1: number, h = 0.12, col = steel, rails = 2, bars = false) => {
-    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / (bars ? 0.05 : 0.14))), ry = -Math.atan2(z1 - z0, x1 - x0);
-    for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      if (bars) p.box(0.008, h, 0.008, x0 + (x1 - x0) * t, F, z0 + (z1 - z0) * t, col);
-      else p.box(0.016, h, 0.016, x0 + (x1 - x0) * t, F, z0 + (z1 - z0) * t, col);
-    }
-    for (let k = 1; k <= rails; k++) p.box(len, 0.011, 0.009, (x0 + x1) / 2, F + (h * k) / rails - 0.011, (z0 + z1) / 2, col, ry);
-  };
-  /** Enclos rectangulaire clôturé, avec une porte de `gate` de large au milieu de `gx` sur le côté avant (z1) */
-  const pen = (x0: number, z0: number, x1: number, z1: number, gx: number, col: number, bars = false, h = 0.12) => {
-    rail(x0, z0, x1, z0, h, col, 2, bars); rail(x0, z0, x0, z1, h, col, 2, bars); rail(x1, z0, x1, z1, h, col, 2, bars);
-    rail(x0, z1, gx - 0.07, z1, h, col, 2, bars); rail(gx + 0.07, z1, x1, z1, h, col, 2, bars);
-    // la porte : deux battants, le cadenas
-    p.box(0.014, h + 0.03, 0.014, gx - 0.07, F, z1, col); p.box(0.014, h + 0.03, 0.014, gx + 0.07, F, z1, col);
-    p.box(0.14, 0.01, 0.01, gx, F + h + 0.018, z1, col); p.box(0.012, 0.014, 0.012, gx + 0.03, F + 0.05, z1 + 0.01, 0xe8c66a);
-  };
-  /** Rocher : blocs écrasés et un peu tournés */
-  const rock = (x: number, z: number, s: number, c = rockA, y = F) => {
-    p.add(new THREE.IcosahedronGeometry(s, 0).scale(1, 0.65, 0.85), x, y + s * 0.45, z, c, x * 7);
-    p.add(new THREE.IcosahedronGeometry(s * 0.55, 0).scale(1, 0.7, 0.9), x + s * 0.8, y + s * 0.25, z + s * 0.3, dark(c, 1.1), z * 5);
-  };
-  /** Acacia de savane : tronc penché, couronne plate en deux étages */
-  const acacia = (x: number, z: number, h: number) => {
-    p.add(new THREE.CylinderGeometry(0.012, 0.022, h, 5).translate(0, h / 2, 0), x, F, z, 0x7a5a3a, 0, false, 0.12);
-    p.add(new THREE.CylinderGeometry(0.17, 0.12, 0.035, 8).translate(0, 0, 0), x - h * 0.12, F + h, z, 0x6a9a48);
-    p.add(new THREE.CylinderGeometry(0.11, 0.1, 0.03, 8), x - h * 0.12 + 0.03, F + h + 0.03, z - 0.02, 0x7aae52);
-  };
-  /** Pin : trois étages de cônes sur un tronc */
-  const pine = (x: number, z: number, s: number) => {
-    p.cyl(0.012 * s, 0.018 * s, 0.1 * s, 5, x, F, z, 0x6a4a34);
-    for (let k = 0; k < 3; k++) p.cone((0.1 - k * 0.025) * s, 0.12 * s, 7, x, F + (0.07 + k * 0.07) * s, z, k % 2 ? 0x3f7a48 : 0x34683c);
-  };
-  /** Bassin rond bordé de pierre, eau au-dessus du bord */
-  const pond = (x: number, z: number, r: number) => {
-    p.cyl(r + 0.03, r + 0.035, 0.04, 14, x, F, z, rockB);
-    waterPool(p, x, F + 0.04 + 0.006, z, r, 14);
-  };
-  /** Caisse de foin et de fruits, abreuvoir... */
-  const hay = (x: number, z: number, ry = 0) => { p.box(0.1, 0.05, 0.06, x, F, z, 0xd8b84a, ry); p.box(0.1, 0.012, 0.062, x, F + 0.05, z, 0xe4c85a, ry); };
-  const trough = (x: number, z: number, ry = 0) => { p.box(0.16, 0.035, 0.05, x, F, z, 0x7a6355, ry); p.box(0.14, 0.006, 0.036, x, F + 0.035, z, 0x4a8ab8, ry); };
-
-  // ---- les allées : l'avenue de l'entrée à la place, la grande traverse et celle de derrière, la place de la fontaine
-  floor(-0.16, 0.5, 0.16, 1.46, path);
-  floor(-1.44, 0.24, 1.44, 0.5, path);
-  floor(-1.44, -0.7, 1.44, -0.52, path);
-  floor(-0.16, -0.52, 0.16, 0.24, path);
-  for (let k = 0; k < 8; k++) p.box(0.2, 0.002, 0.012, -0.16 + (k % 2) * 0.12, F, 0.56 + k * 0.11, dark(path, 0.94), 0);
-  // l'entrée : dalles rayées, bordures
-  for (const sx of [-1, 1]) { p.box(0.014, 0.012, 0.96, sx * 0.17, y0, 0.98, 0xbfb59a); p.box(0.014, 0.012, 0.18, sx * 0.9, y0, 0.37, 0xbfb59a, Math.PI / 2); }
-
-  // ---- le parc de l'éléphant (fond à gauche)
-  floor(-1.44, -1.44, -0.52, -0.7, sand);
-  pen(-1.44, -1.44, -0.52, -0.7, -0.78, steel, true, 0.13);
-  pond(-1.2, -1.22, 0.16);
-  p.cyl(0.2, 0.19, 0.004, 9, -0.9, F, -0.9, dark(sand, 0.82));
-  rock(-1.34, -0.86, 0.07); rock(-1.3, -1.4, 0.06, rockB); rock(-0.6, -1.36, 0.07);
-  p.cyl(0.018, 0.02, 0.2, 6, -0.58, F, -0.86, 0x6a4a34); p.cyl(0.018, 0.02, 0.2, 6, -0.54, F, -0.92, 0x6a4a34);
-  p.add(new THREE.CylinderGeometry(0.014, 0.014, 0.14, 5).rotateZ(Math.PI / 2), -0.56, F + 0.2, -0.89, 0x6a4a34, 0.3);
-  acacia(-1.36, -1.08, 0.3);
-  hay(-0.62, -0.78, 0.2); trough(-1.0, -0.76, 0);
-  // un gros ballon de jeu et une pile de rondins
-  p.sphere(0.035, -0.74, F + 0.03, -0.8, 0xd84a3e, 1);
-  for (let k = 0; k < 3; k++) p.add(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 5).rotateZ(Math.PI / 2), -1.38 + k * 0.03, F + 0.014 + (k === 2 ? 0.024 : 0), -0.74 - (k === 2 ? 0.015 : k * 0.03), 0x7a5a3a);
-
-  // ---- le bassin des crocodiles (fond au milieu) : grand bassin, berge de sable, vitre basse, rondins
-  floor(-0.44, -1.44, 0.44, -0.7, sand);
-  pen(-0.44, -1.44, 0.44, -0.7, 0, 0x6a7a86, false, 0.1);
-  p.box(0.88, 0.05, 0.012, 0, F, -0.7, rockA); p.box(0.012, 0.05, 0.74, -0.44, F, -1.07, rockA); p.box(0.012, 0.05, 0.74, 0.44, F, -1.07, rockA);
-  p.cyl(0.26, 0.285, 0.04, 16, 0, F, -1.2, rockB);
-  waterPool(p, 0, F + 0.04 + 0.006, -1.2, 0.25, 16);
-  rock(-0.34, -1.3, 0.06, rockB); rock(0.34, -1.0, 0.05);
-  p.add(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 5).rotateZ(Math.PI / 2), 0.1, F + 0.014, -0.98, 0x6a4a34, 0.5);
-  for (const [x, z] of [[-0.32, -0.98], [0.3, -1.38]]) for (let k = 0; k < 3; k++) p.cone(0.012, 0.1, 4, x + k * 0.03, F, z, 0x5f8040);
-  // le panneau d'information : un crocodile peint
-  p.box(0.012, 0.1, 0.012, 0.36, F, -0.66, 0x7a6355); p.box(0.09, 0.06, 0.008, 0.36, F + 0.09, -0.66, 0xf4f2ee); p.box(0.06, 0.012, 0.01, 0.36, F + 0.11, -0.659, 0x5f8040); p.box(0.02, 0.012, 0.01, 0.395, F + 0.122, -0.659, 0x5f8040);
-
-  // ---- la savane des girafes (fond à droite) : acacias plats, sol sec, abreuvoir haut, plate-forme des visiteurs
-  floor(0.52, -1.44, 1.44, -0.7, savanna);
-  pen(0.52, -1.44, 1.44, -0.7, 0.8, 0x7a6355, false, 0.14);
-  for (const [x, z] of [[1.28, -1.28], [0.62, -1.34], [1.34, -1.0]] as number[][]) p.cyl(0.07, 0.06, 0.004, 8, x, F, z, dark(savanna, 0.86));
-  acacia(1.22, -1.24, 0.46); acacia(0.66, -1.34, 0.38); acacia(1.36, -0.96, 0.3);
-  rock(0.58, -0.82, 0.05); rock(1.0, -1.4, 0.06, rockB);
-  // abreuvoir haut sur piquets, râtelier à foin à hauteur de tête
-  for (const sx of [-1, 1]) p.box(0.012, 0.22, 0.012, 0.92 + sx * 0.08, F, -1.3, 0x7a6355);
-  p.box(0.2, 0.03, 0.06, 0.92, F + 0.22, -1.3, 0x7a6355); p.box(0.18, 0.02, 0.05, 0.92, F + 0.25, -1.3, 0xd8b84a);
-  // la plate-forme des visiteurs (au bord de l'allée) et son escalier, ses garde-corps : on tend une branche aux girafes
-  const dk = F + 0.16;
-  for (const [x, z] of [[1.0, -0.59], [1.32, -0.59], [1.0, -0.66], [1.32, -0.66]] as number[][]) p.box(0.016, 0.16, 0.016, x, F, z, 0x7a6355);
-  p.box(0.4, 0.016, 0.16, 1.16, dk, -0.62, 0xb08968);
-  for (let k = 0; k < 3; k++) p.box(0.04, 0.05 + k * 0.045, 0.14, 1.36 + k * 0.045, F, -0.62, 0xb08968);
-  p.box(0.4, 0.05, 0.008, 1.16, dk + 0.016, -0.545, 0xb08968); p.box(0.008, 0.05, 0.14, 0.97, dk + 0.016, -0.62, 0xb08968);
-  p.box(0.4, 0.04, 0.008, 1.16, dk + 0.016, -0.69, 0xb08968);
-  p.box(0.05, 0.03, 0.04, 1.08, dk + 0.016, -0.67, 0x7a9a4a);
-  figure(p, 1.1, -0.6, 0xf28aa8, Math.PI + 0.3, false, 0x2a2420, 'cheer', 0.16);
-  figure(p, 1.24, -0.62, 0x3a6ab8, Math.PI - 0.2, false, 0x4a3426, 'idle', 0.16);
-
-  // ---- la fosse aux ours (milieu à gauche) : grotte de rochers, mare, pin, tronc couché, barreaux hauts
-  floor(-1.44, -0.52, -0.52, 0.24, 0xa4a882);
-  p.box(0.88, 0.002, 0.7, -0.98, F, -0.14, 0xb2b68a);
-  pen(-1.44, -0.52, -0.52, 0.24, -0.9, steel, true, 0.15);
-  pond(-1.18, -0.14, 0.1);
-  // la grotte : dôme de rochers et son entrée sombre
-  p.add(new THREE.SphereGeometry(0.17, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.8, 0.9), -1.26, F, -0.36, rockA, 0.3);
-  p.add(new THREE.SphereGeometry(0.1, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.8, 0.9), -1.12, F, -0.36, rockB, 0.1);
-  p.box(0.07, 0.07, 0.03, -1.22, F, -0.24, 0x2a2622, 0.3);
-  rock(-1.38, 0.08, 0.06, rockB); rock(-0.62, -0.42, 0.06);
-  pine(-1.36, -0.12, 1.1); pine(-0.6, 0.16, 0.8);
-  p.add(new THREE.CylinderGeometry(0.02, 0.022, 0.26, 5).rotateZ(Math.PI / 2), -0.72, F + 0.022, 0.14, 0x6a4a34, 0.4);
-  p.box(0.012, 0.1, 0.012, -0.58, F, 0.27, 0x7a6355); p.box(0.1, 0.06, 0.008, -0.58, F + 0.09, 0.27, 0xf4f2ee); p.cone(0.02, 0.02, 5, -0.58, F + 0.12, 0.276, 0x6a4a34);
-  // la barrique de poissons des soigneurs
-  p.cyl(0.03, 0.03, 0.06, 7, -0.62, F, -0.12, 0x6a8ab8); p.cyl(0.032, 0.032, 0.008, 7, -0.62, F + 0.06, -0.12, 0x4a6a98);
-
-  // ---- le jardin des reptiles (milieu à droite) : mare aux tortues, pierres chaudes, maison aux terrariums
-  floor(0.52, -0.52, 1.44, 0.24, 0xb8c68a);
-  pen(0.52, -0.52, 1.44, 0.24, 0.76, 0x7a6355, false, 0.1);
-  pond(0.8, -0.14, 0.17);
-  rock(0.62, -0.38, 0.05); rock(0.98, 0.0, 0.05, rockB);
-  // les pierres où les lézards prennent le soleil, au pied de la maison
-  p.add(new THREE.IcosahedronGeometry(0.07, 0).scale(1.4, 0.5, 1), 1.2, F + 0.02, 0.1, 0xb4a690, 0.3);
-  p.add(new THREE.IcosahedronGeometry(0.06, 0).scale(1.4, 0.45, 1), 1.34, F + 0.015, 0.0, 0xc4b8a0, 1.2);
-  // la maison des reptiles : socle, murs verts, toit en appentis, terrariums vitrés éclairés, bacs de plantes
-  p.box(0.62, 0.06, 0.34, 1.12, F, -0.3, 0x8a8f96);
-  p.box(0.6, 0.18, 0.3, 1.12, F + 0.06, -0.31, 0x6a9a7a);
-  p.gable(0.66, 0.08, 0.38, 1.12, F + 0.24, -0.3, 0x4a6a58);
-  for (let k = 0; k < 3; k++) {
-    const x = 0.93 + k * 0.19;
-    p.box(0.15, 0.1, 0.006, x, F + 0.1, -0.157, 0xffe8a0, 0, true);
-    p.box(0.17, 0.012, 0.012, x, F + 0.2, -0.155, 0x3a4a44); p.box(0.17, 0.012, 0.012, x, F + 0.09, -0.155, 0x3a4a44);
-    for (const s of [-1, 1]) p.box(0.01, 0.12, 0.012, x + s * 0.085, F + 0.09, -0.155, 0x3a4a44);
-    p.sphere(0.02, x - 0.03, F + 0.115, -0.152, [0x6aa84a, 0x8a6a44, 0x4a8a58][k]); p.cone(0.012, 0.05, 4, x + 0.04, F + 0.1, -0.152, 0x4fa860);
-  }
-  p.box(0.1, 0.13, 0.01, 1.12, F + 0.06, -0.155, 0x7a5a48);
-  p.box(0.3, 0.02, 0.012, 1.12, F + 0.22, -0.145, 0x9ad8a0, 0, true);
-  for (const s of [-1, 1]) p.box(0.012, 0.04, 0.02, 1.12 + s * 0.15, F + 0.22, -0.145, 0xf2c23a);
-  // une cage-vitrine dehors : serpent enroulé sur sa branche
-  p.box(0.16, 0.002, 0.12, 0.62, F, 0.14, 0xc8a870, 0); p.box(0.14, 0.07, 0.006, 0.62, F, 0.2, 0xbfe0ee); p.box(0.006, 0.07, 0.1, 0.55, F, 0.14, 0xbfe0ee); p.box(0.006, 0.07, 0.1, 0.69, F, 0.14, 0xbfe0ee);
-  p.add(new THREE.TorusGeometry(0.02, 0.007, 4, 10).rotateX(Math.PI / 2), 0.62, F + 0.03, 0.12, 0x6aa04a);
-  p.add(new THREE.CylinderGeometry(0.004, 0.004, 0.12, 4).rotateZ(Math.PI / 2), 0.62, F + 0.05, 0.12, 0x6a4a34);
-
-  // ---- la place : fontaine ronde, bancs, parterres
-  p.cyl(0.14, 0.15, 0.05, 14, 0, F, 0.37, rockB);
-  waterPool(p, 0, F + 0.05 + 0.006, 0.37, 0.12, 14);
-  p.cyl(0.018, 0.026, 0.1, 6, 0, F + 0.05, 0.37, rockA);
-  waterJet(p, 0, F + 0.15, 0.37, 0.09);
-  bench(p, -0.4, 0.5, Math.PI, F); bench(p, 0.4, 0.5, Math.PI, F);
-  // parterres de fleurs de chaque côté de l'avenue
-  for (const [x, z] of [[-0.3, 0.86], [0.3, 0.86], [-0.3, 1.12], [0.3, 1.12]] as number[][]) {
-    p.box(0.2, 0.03, 0.14, x, y0, z, 0x8a6a44);
-    for (let k = 0; k < 5; k++) p.sphere(0.02, x - 0.08 + k * 0.04, y0 + 0.045, z + (k % 2 ? 0.025 : -0.025), [0xd84a3e, 0xf2c23a, 0xf28aa8, 0xb45ad8, 0xf4f2ee][(k + (x > 0 ? 1 : 0)) % 5], 0, 0.8);
-  }
-
-  // ---- l'entrée : portique, guichets, tourniquets, enseigne aux silhouettes de girafe et d'éléphant, haies
-  const gz = 1.4;
-  for (const sx of [-1, 1]) {
-    p.box(0.09, 0.3, 0.09, sx * 0.27, F, gz, 0x8a8f96); p.box(0.11, 0.025, 0.11, sx * 0.27, F + 0.3, gz, 0xbab6ac);
-    p.sphere(0.035, sx * 0.27, F + 0.345, gz, 0xe8c66a);
-    p.box(0.13, 0.12, 0.1, sx * 0.5, F, gz - 0.06, 0xf4f2ee); p.box(0.15, 0.02, 0.12, sx * 0.5, F + 0.12, gz - 0.06, 0x4fa860);
-    p.box(0.08, 0.05, 0.006, sx * 0.5, F + 0.055, gz - 0.003, 0xffe8b0, 0, true);
-  }
-  p.box(0.6, 0.12, 0.03, 0, F + 0.26, gz, future ? 0x2a2a3a : 0x2f5a3c);
-  p.box(0.58, 0.1, 0.008, 0, F + 0.27, gz + 0.016, future ? 0x2a2a3a : 0x3f7a4c);
-  for (let k = 0; k < 5; k++) p.box(0.05, 0.05, 0.006, -0.22 + k * 0.11, F + 0.285, gz + 0.022, future ? 0x9ae8ff : 0xf4e8d0, 0, future ? 'neon' : false);
-  // silhouettes : girafe (cou haut) et éléphant (trompe) de chaque côté du portique
-  p.box(0.012, 0.075, 0.008, -0.34, F + 0.36, gz, 0xe8b858); p.box(0.04, 0.02, 0.008, -0.34, F + 0.34, gz, 0xe8b858); p.box(0.025, 0.012, 0.008, -0.32, F + 0.43, gz, 0xe8b858);
-  p.box(0.04, 0.03, 0.008, 0.34, F + 0.34, gz, 0x908e94); p.box(0.02, 0.025, 0.008, 0.37, F + 0.35, gz, 0x908e94); p.box(0.006, 0.03, 0.008, 0.385, F + 0.325, gz, 0x908e94);
-  for (const x of [-0.07, 0.07]) { p.box(0.012, 0.07, 0.012, x, F, gz - 0.12, 0x8a8f96); p.add(new THREE.BoxGeometry(0.07, 0.008, 0.008), x + (x > 0 ? -0.035 : 0.035), F + 0.06, gz - 0.12, 0xb8bcc2); }
-  // haies et clôture sur la façade
-  for (const sx of [-1, 1]) {
-    const x0 = sx * 0.62, x1 = sx * 1.44;
-    p.box(Math.abs(x1 - x0), 0.06, 0.06, (x0 + x1) / 2, F, 1.43, hedge);
-    for (let k = 0; k < 5; k++) p.sphere(0.04, x0 + (x1 - x0) * ((k + 0.5) / 5), F + 0.07, 1.43, dark(hedge, 0.94 + (k % 3) * 0.05), 0, 0.8);
-  }
-  lampPost(p, -0.22, 1.2, 0.3); lampPost(p, 0.22, 1.2, 0.3); lampPost(p, -0.22, 0.62, 0.3); lampPost(p, 0.22, 0.62, 0.3);
-
-  // ---- le kiosque aux glaces (devant à gauche) et ses tables sous parasol
-  const kx = -0.92, kz = 1.1;
-  p.box(0.36, 0.14, 0.22, kx, F, kz, 0xf4f2ee);
-  p.box(0.36, 0.012, 0.06, kx, F + 0.1, kz + 0.14, 0xb08968);
-  for (let k = 0; k < 6; k++) p.add(new THREE.BoxGeometry(0.06, 0.012, 0.16), kx - 0.15 + k * 0.06, F + 0.2 - 0.0, kz + 0.04, k % 2 ? 0xf4f2ee : 0xd84a3e, 0, false, 0, -0.35);
-  for (const sx of [-1, 1]) p.box(0.01, 0.1, 0.01, kx + sx * 0.17, F, kz + 0.16, 0xf4f2ee);
-  p.box(0.3, 0.05, 0.006, kx, F + 0.145, kz - 0.113, 0xffe8b0, 0, true);
-  // l'enseigne : un cornet géant sur le toit
-  p.cone(0.03, 0.09, 6, kx, F + 0.3 - 0.07, kz - 0.04, 0xe0b068); p.sphere(0.032, kx, F + 0.28, kz - 0.04, 0xf8d8e0, 0); p.sphere(0.024, kx, F + 0.31, kz - 0.04, 0xf28aa8, 0);
-  figure(p, kx + 0.02, kz + 0.05, 0x4a8ab8, Math.PI, false, 0x2a2420, 'idle');
-  for (const [x, z, c] of [[-0.58, 0.9, 0xd84a3e], [-1.18, 0.76, 0x3a6ab8]] as number[][]) {
-    p.cyl(0.05, 0.05, 0.008, 9, x, F + 0.075, z, C.white); p.cyl(0.006, 0.006, 0.075, 4, x, F, z, C.metal);
-    p.cyl(0.004, 0.004, 0.26, 4, x, F + 0.08, z, C.metal); p.cone(0.11, 0.05, 8, x, F + 0.3, z, c);
-    seated(p, x - 0.065, y0 + 0.03, z, Math.PI / 2, bodies[Math.round(x * 10 + 8) % bodies.length]); seated(p, x + 0.065, y0 + 0.03, z, -Math.PI / 2, bodies[Math.round(z * 10 + 3) % bodies.length], 0x8a5a3a);
-  }
-  for (const [x, z] of [[-1.3, 1.0], [-0.62, 1.2]] as number[][]) { p.cyl(0.018, 0.016, 0.045, 6, x, F, z, 0x4a6a58); p.cyl(0.02, 0.02, 0.006, 6, x, F + 0.045, z, 0x3a5a48); }
-  tree(p, -1.34, 1.3, 1.5, 0x6aa84a); tree(p, -1.38, 0.74, 1.2, 0x7fb87f);
-  if (future) { p.box(0.5, 0.01, 0.3, kx, F + 0.34, kz - 0.02, 0x2a3a6a, 0, false, 0.08); for (const sx of [-1, 1]) p.box(0.01, 0.2, 0.01, kx + sx * 0.22, F + 0.15, kz + 0.1, 0x8a8f96); }
-
-  // ---- le local des soigneurs et la boutique (devant à droite) : toit vert, croix de vétérinaire, voiturette, foin, bidons
-  const lx = 1.0, lz = 1.12;
-  p.box(0.42, 0.16, 0.24, lx, F, lz, 0xe0d6bc);
-  p.gable(0.46, 0.1, 0.28, lx, F + 0.16, lz, 0x4a7a52);
-  p.box(0.07, 0.11, 0.01, lx + 0.1, F, lz + 0.122, 0x7a5a48);
-  p.box(0.1, 0.06, 0.006, lx - 0.1, F + 0.07, lz + 0.122, 0xffe8b0, 0, true);
-  p.box(0.04, 0.012, 0.01, lx - 0.1, F + 0.145, lz + 0.125, 0xf4f2ee); p.box(0.012, 0.04, 0.01, lx - 0.1, F + 0.131, lz + 0.125, 0xf4f2ee);
-  p.box(0.12, 0.1, 0.01, lx - 0.06, F + 0.19, lz + 0.142, 0xf4f2ee); p.box(0.04, 0.012, 0.012, lx - 0.06, F + 0.235, lz + 0.145, 0xd84a3e); p.box(0.012, 0.04, 0.012, lx - 0.06, F + 0.221, lz + 0.145, 0xd84a3e);
-  // la voiturette électrique des soigneurs et sa benne de foin
-  p.box(0.12, 0.035, 0.07, 1.26, F + 0.014, 0.74, 0x4fa860, 0.2); p.box(0.06, 0.04, 0.06, 1.3, F + 0.045, 0.7, 0x3a6a48, 0.2);
-  p.box(0.05, 0.006, 0.07, 1.22, F + 0.05, 0.75, 0xf4f2ee, 0.2); p.box(0.1, 0.03, 0.065, 1.16, F + 0.045, 0.78, 0xd8b84a, 0.2);
-  for (const [x, z] of [[1.2, 0.72], [1.32, 0.76], [1.2, 0.77], [1.32, 0.7]] as number[][]) p.cyl(0.014, 0.014, 0.012, 7, x, F, z, 0x2a2a2e);
-  hay(0.62, 0.8, 0.4); hay(0.62, 0.9, 0.1); p.box(0.1, 0.05, 0.06, 0.62, F + 0.062, 0.85, 0xe4c85a, 0.3);
-  for (const [x, z, c] of [[0.76, 0.96, 0x4a8ab8], [0.8, 1.02, 0xd84a3e]] as number[][]) p.cyl(0.022, 0.022, 0.05, 7, x, F, z, c);
-  // la boutique de souvenirs : étal, ballons
-  p.box(0.2, 0.05, 0.08, 0.62, F, 1.2, 0xb08968); p.box(0.22, 0.012, 0.1, 0.62, F + 0.05, 1.2, 0xf4f2ee);
-  for (let k = 0; k < 4; k++) { p.cyl(0.003, 0.003, 0.14 + (k % 2) * 0.03, 3, 0.55 + k * 0.045, F + 0.06, 1.2, 0xf4f2ee); p.sphere(0.028, 0.55 + k * 0.045, F + 0.22 + (k % 2) * 0.03, 1.2, [0xd84a3e, 0xf2c23a, 0x3a6ab8, 0x4fa860][k], 1, 1.15); }
-  tree(p, 1.38, 1.3, 1.4, 0x7fb87f);
-
-  // ---- les visiteurs sur les allées, le soigneur et son seau
-  figure(p, 0.06, 1.18, 0xd84a3e, Math.PI, false, 0x4a3426, 'idle');
-  figure(p, -0.07, 0.96, 0x3a6ab8, 0.1, false, 0x2a2420, 'idle');
-  figure(p, 0.08, 0.7, 0xf2c23a, Math.PI, false, 0x8a5a3a, 'cheer');
-  figure(p, 0.0, 0.16, 0x4fa860, 0.3, false, 0x4a3426, 'idle');
-  figure(p, -0.62, 0.38, 0xb45ad8, Math.PI / 2, false, 0x2a2420, 'idle');
-  figure(p, -0.76, 0.35, 0xf28aa8, Math.PI / 2, false, 0x4a3426, 'cheer');
-  figure(p, 0.72, 0.37, 0x3aa8d8, -Math.PI / 2, false, 0x2a2420, 'idle');
-  figure(p, 0.5, 0.36, 0xf28a3c, -1.2, false, 0x8a5a3a, 'idle');
-  figure(p, -0.3, -0.61, 0xd84a3e, 0.2, false, 0x4a3426, 'idle');
-  figure(p, -0.18, -0.62, 0x4fa860, 2.6, false, 0x2a2420, 'idle');
-  figure(p, 0.45, -0.6, 0x3a6ab8, 0.4, false, 0x4a3426, 'idle');
-  figure(p, -0.2, 0.74, 0xf2c23a, 0, false, 0x2a2420, 'run');
-  figure(p, 0.18, 0.84, 0xb45ad8, 3.4, false, 0x8a5a3a, 'run');
-  // le soigneur (veste verte) devant l'enclos de l'éléphant, son seau de fruits
-  figure(p, -0.66, -0.6, 0x2f7a48, 1.6, false, 0x2a2420, 'idle');
-  p.cyl(0.014, 0.011, 0.025, 6, -0.6, F, -0.6, 0xe0b068); for (let k = 0; k < 3; k++) p.sphere(0.009, -0.6 + (k - 1) * 0.008, F + 0.028, -0.6, [0xd84a3e, 0xf2a03c, 0x7cc46a][k]);
-  if (future) {
-    // arbres lumineux le long des allées et une borne holographique devant l'entrée
-    for (const [x, z] of [[-0.46, 0.7], [0.46, 0.7], [-0.46, -0.42], [0.46, -0.42]] as number[][]) {
-      p.cyl(0.01, 0.014, 0.16, 5, x, F, z, 0x4a5a66);
-      p.sphere(0.05, x, F + 0.2, z, 0x2a3a6a, 0, 0.8);
-      p.sphere(0.052, x, F + 0.2, z, 0x9ae8ff, 0, 0.8);
-      p.box(0.1, 0.006, 0.006, x, F + 0.2, z, 0x9ae8ff, 0, 'neon');
-    }
-    p.box(0.012, 0.1, 0.012, 0.0, F, 1.28, 0x4a5a66); p.box(0.1, 0.07, 0.006, 0.0, F + 0.1, 1.28, 0x9ae8ff, 0, 'neon');
-  }
 }
 
 /** Les aides du moteur de modèles dont les défenses de l'île du portail (defenses.ts) ont besoin */
@@ -3762,14 +3080,14 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'funfair': if (size === 3) funfairModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); else funfair(p, Math.max(3, age)); break;
     case 'waterpark': if (size >= 3) waterparkModel(p, Math.max(4, age), MAQUETTE_KIT, o.v); else waterpark(p); break;
     // façon maquette, lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
-    case 'terminal': if (size >= 3) terminalBig(p, Math.max(3, age)); else terminal(p, Math.max(3, age)); break;
-    case 'spaceport': spaceport(p); break;
-    case 'gather': if (size < 3) gather(p, age, o); else if (age === 1) gatherPlaza(p, o); else plazaModel(p, age, MAQUETTE_KIT, o.v); break;
-    case 'zoo': zooBig(p, Math.max(4, age)); break;
+    case 'terminal': if (size >= 3) terminalModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); else terminal(p, Math.max(3, age)); break;
+    case 'spaceport': spaceportModel(p, MAQUETTE_KIT, o.v); break;
+    case 'gather': if (size < 3) gather(p, age, o); else plazaModel(p, age, MAQUETTE_KIT, o.v); break;
+    case 'zoo': zooModel(p, Math.max(4, age), MAQUETTE_KIT, o.v); break;
     // défense
     // façon maquette, lot 8a : tours de garde, caserne
     case 'watchtower': watchtowerModel(p, age, MAQUETTE_KIT, o.v); break;
-    case 'barracks': if (age >= 4) barracksModel(p, age, MAQUETTE_KIT, o.v); else defBarracks(p, age, DEF_KIT); break;
+    case 'barracks': barracksModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'wall': rampartWall(p, age, o.mask ?? 0, DEF_KIT); break;
     case 'gate': rampartGate(p, age, o.mask ?? 0, DEF_KIT); break;
   }

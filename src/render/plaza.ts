@@ -1,24 +1,27 @@
 import * as THREE from 'three';
 import { Parts, type Glow } from './parts';
 import { quad, type ModelKit, type V3, PI } from './frame';
-import { Lean, C, LEAF, IRON, ROPE, H, dk, horse, barrel, parasol, blob, garland } from './maquette';
-import { discWater, ringWater, splashRing, splashWater, fallWater, curtainWater, waterTint } from './buildingWater';
+import { Lean, C, LEAF, IRON, ROPE, H, dk, horse, barrel, parasol, blob, garland, tiledRoof } from './maquette';
+import { discWater, ringWater, splashRing, splashWater, fallWater, curtainWater, sheetWater, waterTint } from './buildingWater';
 import { bicycle, cobbles, hound, lampPost, mark, wheel } from './police';
 import { folk } from './barber';
-import { limb, flames, pebble } from './fire';
+import { limb, flames, pebble, up } from './fire';
 import { boulder, clan, dirt, still, tuft } from './health';
 import { sector } from './senate';
 import { TEAM_A, TEAM_FLAG } from './teamPaint';
 
 /**
- * La place du village (3 × 3) façon maquette (chantier des bâtiments détaillés, lot 6b, 24 déc. 2026), âges 0 et 2 à 5, de
- * -1,5 à 1,5, sans façade : on y arrive de tous côtés, et chaque côté a sa scène. L'agora de l'Antiquité et la place d'une
- * case (`gather`) restent dans models.ts.
+ * La place du village (3 × 3) façon maquette (chantier des bâtiments détaillés, lot 6b, 24 déc. 2026, puis lot 14i pour l'agora),
+ * de -1,5 à 1,5, sans façade : on y arrive de tous côtés, et chaque côté a sa scène. La place d'une case (`gather`) reste dans
+ * models.ts.
  * Ce qui reste libre, à chaque âge : les quatre allées, l'anneau de 0,86 à 1,06 où l'on danse les jours de fête
  * (`festivities.ts`), la place des trophées (`SLOTS`) et du bâton du fondateur (`STAFF_SLOTS`). Une scène tient donc au
  * milieu (à moins de 0,8), dans les quatre coins ou contre un bord. À l'âge 0, le feu reste au milieu exact : la fête l'avive.
  * - Préhistoire, le théâtre d'ombres : le conteur fait un mammouth avec ses mains sur la peau tendue, et derrière la peau il y
  *   en a un vrai ; le rocher peint, l'inventeur de la roue carrée, les pierres levées, le totem à ramure.
+ * - Antiquité, le discobole : la grande statue de la fontaine a la main vide, et l'autre sur la bouche. Son disque est planté
+ *   dans le toit du portique, au-dessus du marchand de vases ; le magistrat la gronde, on attache le lanceur de javelot,
+ *   Diogène cherche un homme avec sa lanterne.
  * - Moyen Âge, la foire : le funambule au-dessus de la croix du marché, la foule le nez en l'air et le coupe-bourse dessous ;
  *   les étals rayés, le cochon chez le potier, le montreur de marionnettes, le pilori.
  * - Âge industriel, le parc aux bêtes de buis : la fontaine à la française et le grand-bi tombé dedans, l'éléphant, le paon, la
@@ -149,6 +152,88 @@ function far0(q: Parts, HIDE: number, PAINT: number, ROCK: number) {
   { const g = f.sub(1.14, 1.12, -0.55); for (const s of [-1, 1]) g.wall(0.012, 0.03, 0.33, 3, s * 0.21, 0, 0, WOOD); g.box(0.4, 0.07, 0.014, 0, 0.21, 0, 0xb8c4cc); g.box(0.4, 0.05, 0.014, 0, 0.12, 0, 0xd8a08a); g.cyl(0.08, 0.09, 0.02, 5, 0, 0, 0, 0xd8542a, true); blob(g, 0.05, 0.17, 0.03, HIDE); blob(g, -0.32, 0.2, 0.03, HIDE); }
   { const g = f.sub(1.31, 0.62, -PI / 2 - 0.3); blob(g, 0, 0, 0.03, dk(HIDE, 0.7)); blob(g, -0.12, 0.2, 0.03, HIDE); limb(g, [0.045, 0.12, 0.05], [0.1, 0.3, -0.08], 0.012, 0.036, WOOD, 3); } { const g = f.sub(-1.3, -0.5, PI / 2 - 0.2); g.box(0.24, 0.24, 0.014, 0, 0.04, -0.03, dk(HIDE, 1.2)); blob(g, 0.02, 0.13, 0.03, HIDE); }
   for (const [x, z] of [[-1.38, 0.62], [1.41, 0.86], [0.36, -1.4], [-1.4, -0.24], [0.66, 1.4]]) f.ball(0.085, x, 0.05, z, 0x6f9a48);
+}
+
+// ---------- Antiquité : le discobole ----------
+
+const DARK = 0x2a2624, BRONZE = 0xc8923c;
+/** Le portique du fond (son mur, sa colonnade, le haut des colonnes, le faîte) et le disque planté dans son toit */
+const STOA = { z: -1.225, zb: -1.41, zf: -1.06, y: 0.47, h: 0.19 }, DISC = { x: 0.62, y: 0.68, z: -1.1 };
+/** Statue de marbre de 0,85 de haut, tournée vers +z local : `R` et `L`, coude et main de chaque bras (droit en -x) */
+function marble(g: Lean, c: number, cloth: number, R: [V3, V3], L: [V3, V3], seg = 7) {
+  const d = dk(c, 0.9);
+  limb(g, [0.055, 0.43, 0], [0.07, 0.25, 0.13], 0.062, 0.047, c, seg); limb(g, [0.07, 0.25, 0.13], [0.06, 0.03, 0.06], 0.046, 0.03, c, seg); g.box(0.055, 0.035, 0.12, 0.06, 0, 0.09, c);
+  limb(g, [-0.055, 0.43, 0], [-0.07, 0.24, -0.06], 0.062, 0.047, c, seg); limb(g, [-0.07, 0.24, -0.06], [-0.075, 0.06, -0.2], 0.046, 0.03, c, seg); g.add(new THREE.BoxGeometry(0.055, 0.035, 0.11), -0.075, 0.032, -0.17, c, false, 0, 0.5);
+  g.wall(0.088, 0.125, 0.15, seg + 1, 0, 0.33, 0, cloth); g.box(0.07, 0.17, 0.02, 0.05, 0.27, 0.105, dk(cloth, 0.88), false, 0.12); limb(g, [0, 0.45, 0], [0, 0.66, 0.035], 0.082, 0.118, c, seg + 1); g.ball(0.105, 0, 0.665, 0.035, c, false, 1.2, 0.62, 0.9); for (const s of [-1, 1]) g.ball(0.05, s * 0.045, 0.635, 0.115, dk(c, 1.03), false, 1, 0.75, 0.5);
+  for (const [s, [e, h]] of [[-1, R], [1, L]] as [number, [V3, V3]][]) { const a: V3 = [s * 0.13, 0.67, 0.035]; g.ball(0.052, ...a, c); limb(g, a, e, 0.044, 0.036, c, 6); limb(g, e, h, 0.036, 0.026, c, 6); g.ball(0.034, ...h, c); }
+  limb(g, [0, 0.7, 0.045], [0, 0.78, 0.06], 0.04, 0.036, d, 6); g.ball(0.072, 0, 0.83, 0.07, c, false, 0.9, 1.12, 1); g.ball(0.075, 0, 0.855, 0.05, d, false, 0.98, 0.95, 1); g.box(0.018, 0.034, 0.022, 0, 0.815, 0.138, d);
+}
+/** Vase d'argile à la panse peinte */
+function vase(f: Lean, x: number, y: number, z: number, s: number, c: number, band = DARK) {
+  f.wall(0.034 * s, 0.014 * s, 0.05 * s, 7, x, y, z, c); f.wall(0.036 * s, 0.035 * s, 0.018 * s, 7, x, y + 0.05 * s, z, band); f.wall(0.014 * s, 0.035 * s, 0.03 * s, 7, x, y + 0.068 * s, z, c); f.wall(0.021 * s, 0.013 * s, 0.022 * s, 7, x, y + 0.098 * s, z, dk(c, 1.12)); for (const a of [-1, 1]) f.box(0.006 * s, 0.034 * s, 0.008 * s, x + a * 0.026 * s, y + 0.078 * s, z, dk(c, 0.8), false, a * 0.35);
+}
+/** Cyprès : trois étages serrés */
+const cypress = (f: Lean, x: number, z: number, h: number, c: number, seg = 6) => { f.wall(0.012, 0.016, 0.06, 5, x, 0, z, C.darkwood); f.wall(0.055, 0.045, h * 0.3, seg, x, 0.05, z, dk(c, 0.88)); f.wall(0, 0.056, h * 0.72, seg, x, 0.05 + h * 0.28, z, c); };
+const LIFT: [V3, V3] = [[-0.075, 0.76, 0.22], [0.05, 0.86, 0.4]], OOPS: [V3, V3] = [[0.21, 0.6, 0.17], [0.045, 0.785, 0.16]];
+function age1(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), S = still(K), PAV = [0xf0e6d0, 0xeee0cc, 0xe8e6dc][v], MARB = [0xf6f2e8, 0xf4ece0, 0xf0f2f0][v], TILE = [0xd8734a, 0xc8603e, 0xdc8a50][v], TERRA = 0xd0783e, RED = 0xb8402e, BLUE = 0x3a6a9a, SAF = 0xe0a23a, CYP = 0x4a7a44, { z: SZ, zb, zf, y: SY, h: SH } = STOA;
+  // le grand dallage clair, l'herbe entre les dalles et dans les coins ; le cercle de marbre et la mosaïque de la fontaine
+  for (let j = 0; j < 11; j++) for (let i = 0; i < 11; i++) { const x = -1.3 + i * 0.26, z = -1.3 + j * 0.26, e = x > 0.9 && z > 0.9; if (z < -1.1 || H(i + j * 11, 401) < (e ? 0.62 : 0.03)) continue; f.add(new THREE.PlaneGeometry(0.248, 0.248).rotateX(-PI / 2), x, -0.004, z, dk(PAV, 0.9 + H(i + j * 11, 402) * 0.14)); }
+  f.add(sector(0.855, 0.885, 0, 0, 0, PI * 2, 28, 't'), 0, 0.0005, 0, RED); f.add(sector(1.035, 1.065, 0, 0, 0, PI * 2, 28, 't'), 0, 0.0005, 0, RED); for (let k = 0; k < 24; k++) f.add(sector(0.6, 0.76, 0, 0, (k * PI) / 12, ((k + 1) * PI) / 12, 1, 't'), 0, 0.001, 0, k % 2 ? 0xd8a860 : 0xf8f2e4);
+  f.shell('b', 2.78, 0.03, 0.5, 0, 0, SZ, dk(MARB, 0.94)); f.shell('b', 2.78, 0.015, 0.06, 0, 0, SZ + 0.28, dk(MARB, 0.9));
+  // la fontaine : la margelle ronde, l'eau, quatre becs au pied de la statue
+  f.add(sector(0.52, 0.6, 0, 0.085, 0, PI * 2, 22, 'toi'), 0, 0, 0, MARB); f.add(sector(0.505, 0.615, 0.085, 0.1, 0, PI * 2, 22, 'to'), 0, 0, 0, dk(MARB, 1.04)); pour(f, discWater(0.53, 22, 0), 0, 0.062, 0, WATER);
+  { const g = f.sub(0, 0, PI / 4 + 0.2); g.shell('b', 0.42, 0.09, 0.42, 0, 0, 0, dk(MARB, 0.9)); g.shell('b', 0.32, 0.2, 0.32, 0, 0.09, 0, MARB); g.shell('b', 0.38, 0.03, 0.38, 0, 0.29, 0, dk(MARB, 0.95)); for (let k = 0; k < 4; k++) { const q = g.sub(0, 0, (k * PI) / 2); q.add(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 8).rotateX(PI / 2), 0, 0.2, 0.165, BRONZE); q.box(0.018, 0.016, 0.03, 0, 0.18, 0.185, BRONZE); pour(q, sheetWater(0.026, 0.12, 0.1), 0, 0.064, 0.2, JET); pour(q, splashWater(0.045, 7), 0, 0.0635, 0.3, waterTint(WATER, 0.05)); } }
+  // le discobole : la main encore tendue vers le toit, l'autre sur la bouche
+  { const g = up(f, 0.32).sub(0, 0, 1.72); marble(g, MARB, dk(MARB, 0.96), LIFT, OOPS, 8); const [hx, hy, hz] = LIFT[1]; for (let k = 0; k < 5; k++) g.tube([hx + (k - 2) * 0.01, hy + 0.012, hz + 0.02], [hx + (k - 2) * 0.026, hy + 0.045 - Math.abs(k - 2.4) * 0.006, hz + 0.062], 0.008, MARB, false, 4); for (const s of [-1, 1]) { g.ball(0.017, s * 0.027, 0.842, 0.128, 0xffffff); g.box(0.012, 0.014, 0.006, s * 0.027 + 0.003, 0.836, 0.143, DARK); }
+    g.add(new THREE.TorusGeometry(0.076, 0.009, 4, 12).rotateX(PI / 2 - 0.25), 0, 0.87, 0.05, GOLD); for (let k = 0; k < 8; k++) { const a = 0.5 + k * 0.76; g.add(new THREE.OctahedronGeometry(0.017, 0).scale(0.6, 1.3, 0.6), Math.sin(a) * 0.08, 0.878 - Math.cos(a) * 0.018, 0.05 + Math.cos(a) * 0.08, GOLD); } }
+  // le portique : le mur peint, les boutiques, la colonnade, les stores, le toit de tuiles rondes
+  f.shell('b', 2.72, SY, 0.06, 0, 0, zb, 0xf2e6cc); f.shell('rltb', 2.7, 0.15, 0.004, 0, 0.03, zb + 0.032, 0xb0563a); for (const x of [-0.98, -0.32, 0.32, 0.98]) { f.plate(0.2, 0.31, 0.012, x, 0.03, zb + 0.03, 0x8a5a3a); f.add(new THREE.PlaneGeometry(0.15, 0.27), x, 0.17, zb + 0.046, 0xffd28a, true); }
+  for (const s of [-1, 1]) f.shell('b', 0.05, SY, 0.32, s * 1.335, 0, SZ - 0.02, 0xf2e6cc);
+  for (let i = 0; i < 9; i++) { const x = -1.3 + i * 0.325; f.wall(0.028, 0.034, SY - 0.09, 8, x, 0.05, zf, MARB); f.box(0.085, 0.022, 0.085, x, 0.03, zf, dk(MARB, 0.95)); f.box(0.09, 0.028, 0.09, x, SY - 0.045, zf, dk(MARB, 0.97)); }
+  f.shell('', 2.76, 0.06, 0.44, 0, SY - 0.02, SZ, dk(MARB, 0.97)); f.shell('rltb', 2.76, 0.03, 0.004, 0, SY - 0.002, SZ + 0.222, BLUE); for (let k = 0; k < 26; k++) f.plate(0.03, 0.03, 0.006, -1.3 + k * 0.104, SY - 0.002, SZ + 0.221, k % 2 ? SAF : RED); tiledRoof(p, ...f.w(0, SY + 0.04, SZ), 2.74, 0.46, SH, TILE, 0xf2e6cc, 0, 4, 0.025);
+  { const a = Math.atan2(SH, 0.23), l = Math.hypot(SH, 0.23) + 0.025; for (const s of [-1, 1]) for (let k = 0; k < (s > 0 ? 29 : 15); k++) f.add(new THREE.CylinderGeometry(0.014, 0.014, l, 4, 1, true).rotateX(s * (PI / 2 + a)).translate(0, (-l / 2) * Math.sin(a) + 0.013, s * (l / 2) * Math.cos(a)), -1.36 + k * (s > 0 ? 0.0971 : 0.194), SY + 0.04 + SH, SZ, dk(TILE, 0.92 + H(k, 407 + s) * 0.2)); for (const s of [-1, 1]) f.add(new THREE.OctahedronGeometry(0.05, 0).scale(0.5, 1.4, 1), s * 1.37, SY + 0.1 + SH, SZ, TERRA); }
+  for (const [x, c] of [[-1.1375, RED], [-0.4875, SAF], [0.8125, BLUE]]) { const g = f.sub(x, zf + 0.03); g.add(new THREE.BoxGeometry(0.29, 0.012, 0.17), 0, 0.36, 0.07, c, false, 0, 0.42); for (const u of [-0.1, 0, 0.1]) g.add(new THREE.BoxGeometry(0.045, 0.014, 0.172), u, 0.361, 0.07, 0xf8f0dc, false, 0, 0.42); }
+  // le disque, planté dans les tuiles : il vibre encore
+  { const [dx, dy, dz] = [DISC.x, DISC.y, DISC.z], a = Math.atan2(dx, dz), pv = f.w(dx, dy - 0.05, dz), g = f.on(K.sway(pv, [Math.sin(a), 0, Math.cos(a)], 0.05, 7), pv).sub(dx, dz, a); g.add(new THREE.CylinderGeometry(0.17, 0.17, 0.03, 16).rotateZ(PI / 2).rotateX(-0.3), 0, dy, 0, BRONZE); for (const s of [-1, 1]) { g.add(new THREE.TorusGeometry(0.12, 0.008, 3, 14).rotateY(PI / 2), s * 0.016, dy, 0, dk(BRONZE, 0.72)); g.add(new THREE.CircleGeometry(0.05, 10).rotateY((s * PI) / 2), s * 0.018, dy, 0, dk(BRONZE, 1.25)); }
+    const sl = Math.atan2(SH, 0.23); f.add(new THREE.CircleGeometry(0.14, 9).rotateX(-PI / 2), dx, SY + 0.04 + SH * (1 - (dz + 0.02 - SZ) / 0.23) + 0.03, dz + 0.02, 0x3a2a22, false, 0, sl); for (let k = 0; k < 9; k++) { const q = k * 0.72, x = dx + Math.cos(q) * 0.15, z = dz + 0.02 + Math.sin(q) * 0.1; f.add(new THREE.BoxGeometry(0.075, 0.014, 0.06), x, SY + 0.09 + SH * (1 - (z - SZ) / 0.23), z, dk(TILE, 0.8 + H(k, 421) * 0.35), false, Math.cos(q) * 0.8, sl + Math.sin(q) * 0.7); } for (let k = 0; k < 6; k++) f.add(new THREE.BoxGeometry(0.05, 0.012, 0.04), dx - 0.28 + H(k, 423) * 0.6, 0.012, -0.84 + H(k, 424) * 0.1, TILE, false, 0, H(k, 425), k); }
+  // sous les autres stores, le drapier et la marchande de fruits ; trois colombes sur le faîte, la quatrième est partie
+  { const g = f.sub(-1.14, zf + 0.02); g.box(0.24, 0.1, 0.1, 0, 0.0, 0.05, C.wood); for (let k = 0; k < 5; k++) g.add(new THREE.CylinderGeometry(0.018, 0.018, 0.1, 6).rotateX(PI / 2), -0.09 + k * 0.045, 0.118, 0.05, [RED, 0xf2ead8, BLUE, SAF, 0x7a5a9a][k]); folk(S, g, 0, -0.06, 0.2, 0x7a5a9a, { skirt: 0x7a5a9a, hat: 'cap', hatColor: SAF, L: [-0.05, 0.13, 0.05], R: [0.05, 0.13, 0.05] }); }
+  { const g = f.sub(-0.49, zf + 0.02); for (const [x, c] of [[-0.08, 0x7a9a3a], [0.02, 0xd84a3e], [0.11, 0xe8a23a]]) heap(g, x, 0.02, 0.06, 0.09, c); folk(S, g, 0.0, -0.06, 0.4, 0x5a8a6a, { skirt: 0x5a8a6a, long: true, L: [-0.03, 0.2, 0.02], R: [0.03, 0.2, 0.02] }); }
+  for (const x of [-0.62, -0.5, -0.32]) { const y = SY + 0.06 + SH; f.ball(0.02, x, y + 0.022, SZ, 0xffffff, false, 1.4, 0.9, 0.9); f.ball(0.012, x + 0.024, y + 0.044, SZ, 0xf0ece4); }
+  // dessous, le marchand de vases : la moitié de l'étal par terre, il se jette sur le dernier qui tombe
+  { const g = f.sub(0.6, -0.95); g.box(0.4, 0.014, 0.13, 0, 0.1, 0, C.wood); for (const x of [-0.17, 0.17]) g.shell('tb', 0.03, 0.1, 0.1, x, 0, 0, C.darkwood); g.shell('b', 0.38, 0.05, 0.005, 0, 0.05, 0.066, RED); vase(g, -0.15, 0.114, -0.01, 1, TERRA); vase(g, -0.075, 0.114, 0.02, 0.8, DARK, TERRA); vase(g, -0.02, 0.114, -0.02, 1.05, 0xe09a58); vase(g, 0.05, 0.114, 0.02, 0.75, TERRA);
+    const pv = g.w(0.155, 0.114, 0.03), q = g.on(K.sway(pv, [Math.sin(0.4), 0, Math.cos(0.4)], 0.42, 1.5), pv); vase(q, 0.155, 0.114, 0.03, 1.15, 0xe09a58); folk(S, g, 0.09, -0.12, 0.6, SAF, { skirt: SAF, beard: [0x3a2a20, 0.03], L: [-0.02, 0.17, 0.08], R: [0.07, 0.17, 0.08] });
+    for (const [x, z, r] of [[-0.12, 0.11, 0.4], [0.02, 0.13, 1.9]]) { const t = g.sub(x, z, r); t.add(new THREE.CylinderGeometry(0.036, 0.016, 0.05, 7, 1, true).rotateZ(PI / 2), 0, 0.03, 0, TERRA); t.add(new THREE.CylinderGeometry(0.034, 0.014, 0.048, 7, 1, true).rotateZ(PI / 2 + 0.01).scale(-1, 1, 1), 0, 0.03, 0, dk(TERRA, 0.6)); } for (let k = 0; k < 9; k++) g.add(new THREE.BoxGeometry(0.03, 0.008, 0.022), -0.2 + H(k, 431) * 0.36, 0.006, 0.09 + H(k, 432) * 0.09, k % 3 ? TERRA : DARK, false, H(k, 433) * 0.5, 0, k); }
+  // le magistrat gronde, le scribe fait la note, le petit recommence avec une galette, deux badauds montrent le toit
+  { const g = folk(K, f, 0.4, 0.61, PI + 0.55, 0xfaf6ea, { skirt: 0xfaf6ea, bald: true, beard: [0xe8e4da, 0.035], L: [-0.055, 0.1, 0.01], R: [0.052, 0.18, 0.05], work: { s: 1, amp: 0.3, freq: 3.2, axis: [0, 0, 1], tool: (q, h) => q.box(0.01, 0.028, 0.01, h[0], h[1] + 0.006, h[2], 0xe8b894) } }); g.add(new THREE.BoxGeometry(0.022, 0.13, 0.044), 0, 0.105, 0, RED, false, 0.5); }
+  { const g = folk(S, f, 0.62, 0.38, PI + 0.95, 0xc8b088, { skirt: 0xb89a70, L: [-0.02, 0.14, 0.05], R: [0.03, 0.15, 0.05] }); g.box(0.075, 0.13, 0.004, 0, 0.005, 0.062, 0xfaf0d4); g.box(0.075, 0.004, 0.09, 0, 0.004, 0.1, 0xfaf0d4); g.add(new THREE.CylinderGeometry(0.01, 0.01, 0.085, 6).rotateZ(PI / 2), 0, 0.138, 0.058, 0xe8d8a8); for (let k = 0; k < 5; k++) g.box(0.05, 0.005, 0.002, 0, 0.022 + k * 0.021, 0.065, 0x7a5a48); }
+  { const q = f.sub(-0.3, 0.64, 2.3, 0.75); folk(S, q, 0, 0, 0, BLUE, { skirt: BLUE, step: 0.03, L: [-0.07, 0.15, -0.05], R: [0.075, 0.2, 0.05] }); q.add(new THREE.CylinderGeometry(0.045, 0.045, 0.012, 9).rotateX(PI / 2), 0.085, 0.22, 0.07, 0xe0b468); }
+  for (const [x, z, c] of [[-0.62, -0.32, 0x8a5a9a], [-0.7, -0.18, 0x5a8a6a]]) folk(S, f, x, z, Math.atan2(DISC.x - x, DISC.z - z), c, { skirt: c, long: c === 0x8a5a9a, L: [-0.045, 0.1, 0.02], R: [0.03, 0.19, 0.075] });
+  // le lanceur de javelot, voisin de la statue : on ne lui fait plus confiance (une corde au bras, une pomme sur la pointe)
+  { const g = f.sub(-1.19, 1.16, 1.75), q = up(g, 0.2).sub(0, 0, 0, 0.62); g.shell('b', 0.26, 0.03, 0.26, 0, 0, 0, dk(MARB, 0.9)); g.shell('b', 0.19, 0.15, 0.19, 0, 0.03, 0, MARB); g.shell('b', 0.23, 0.02, 0.23, 0, 0.18, 0, dk(MARB, 0.95)); marble(q, MARB, dk(MARB, 0.95), [[-0.24, 0.74, -0.1], [-0.19, 0.93, -0.02]], [[0.2, 0.62, 0.16], [0.22, 0.7, 0.32]], 6); q.tube([-0.19, 0.9, -0.42], [-0.19, 0.98, 0.42], 0.011, BRONZE, false, 5); q.ball(0.05, -0.19, 0.985, 0.45, 0xd83a2e); q.box(0.008, 0.03, 0.008, -0.19, 1.03, 0.45, 0x5a4030);
+    const h = q.w(-0.19, 0.9, -0.02), T = f.sub(0, 0); const [mx, mz] = [-1.33, 0.74]; T.tube([(h[0] - f.X(0, 0)), h[1] - f.base, (h[2] - f.Z(0, 0))], [mx - 0.02, 0.13, mz + 0.05], 0.005, ROPE, false, 3); folk(S, f, mx, mz, 0.35, 0xb87a4a, { legs: 0xc8946a, skirt: 0x9a6a40, L: [-0.012, 0.13, 0.06], R: [0.012, 0.125, 0.045] }); }
+  // les prudents : deux hommes traversent sous leur table
+  { const g = f.sub(0.63, 1.27, -PI / 2); for (const [z, c] of [[-0.09, 0xd8c8a0], [0.09, 0x9a4a4a]]) folk(S, g, 0, z, 0, c, { skirt: c, L: [-0.05, 0.215, 0], R: [0.05, 0.215, 0] }); g.box(0.16, 0.014, 0.32, 0, 0.222, 0, C.wood); for (const s of [-1, 1]) for (const t of [-1, 1]) g.box(0.016, 0.1, 0.016, s * 0.065, 0.236, t * 0.14, C.darkwood); }
+  // Diogène dans sa jarre, sa lanterne levée ; son chien
+  { const g = f.sub(1.19, 1.13, 0.45), c = 0xc8804c; g.ball(0.17, 0, 0.165, -0.06, c, false, 0.95, 0.95, 1.35, 1); g.add(new THREE.CylinderGeometry(0.1, 0.13, 0.1, 10, 1, true).rotateX(PI / 2), 0, 0.165, 0.16, c); g.add(new THREE.TorusGeometry(0.108, 0.018, 4, 10), 0, 0.165, 0.21, dk(c, 1.15)); g.add(new THREE.CircleGeometry(0.1, 10), 0, 0.165, 0.2, 0x4a2e20); g.add(new THREE.CylinderGeometry(0.163, 0.163, 0.03, 10, 1, true).rotateX(PI / 2), 0, 0.165, -0.06, DARK); for (const s of [-1, 1]) boulder(g, s * 0.16, 0.0, -0.06, 0.045, 0xb8ac98, 3 + s);
+    folk(S, g, 0, 0.23, 0, 0xc8946a, { sit: true, y: 0.075, skirt: 0x9a8a6a, bald: true, beard: [0xe8e4da, 0.045], L: [-0.04, 0.13, 0.05], R: [0.075, 0.23, 0.06] }); g.box(0.034, 0.042, 0.034, 0.078, 0.185, 0.29, 0xffc070, true); g.cone(0.028, 0.02, 4, 0.078, 0.227, 0.29, BRONZE); hound(g, -0.2, 0.26, -0.5, 0xb88a5a); }
+  // l'olivier et son banc, les cyprès, deux trépieds de bronze qui brûlent la nuit
+  { const x = 1.24, z = -0.47; limb(f, [x, 0, z], [x + 0.03, 0.16, z], 0.03, 0.02, 0x8a7458, 5); limb(f, [x + 0.03, 0.15, z], [x - 0.04, 0.26, z + 0.02], 0.018, 0.012, 0x8a7458, 4); for (const [a, b, c, r] of [[-0.06, 0.3, 0.03, 0.1], [0.06, 0.32, -0.02, 0.12], [0.02, 0.4, 0.03, 0.09]]) f.ball(r, x + a, b, z + c, dk(0x8aa06a, 0.9 + r), false, 1.1, 0.8, 1); }
+  for (const [x, z, h] of [[-1.34, 0.4, 0.62], [-1.34, -0.44, 0.7], [-1.34, -0.72, 0.54], [1.36, 0.42, 0.58]]) cypress(f, x, z, h, CYP);
+  for (const x of [-0.62, 0.2]) { const z = -0.88; for (let k = 0; k < 3; k++) { const a = k * 2.1; f.tube([x + Math.cos(a) * 0.045, 0, z + Math.sin(a) * 0.045], [x + Math.cos(a) * 0.02, 0.17, z + Math.sin(a) * 0.02], 0.005, BRONZE, false, 3); } f.wall(0.05, 0.02, 0.035, 8, x, 0.165, z, BRONZE); flames(f, x, 0.19, z, 0.5, 3, x); }
+  { const q = K.far?.(); if (q) far1(q, PAV, MARB, TILE, RED, CYP); }
+}
+function far1(q: Parts, PAV: number, MARB: number, TILE: number, RED: number, CYP: number) {
+  const f = new Lean(q), { z: SZ, zb, zf, y: SY, h: SH } = STOA; f.add(new THREE.PlaneGeometry(2.86, 2.42).rotateX(-PI / 2), 0, -0.004, 0.21, dk(PAV, 0.95)); for (const r of [0.87, 1.05]) f.add(sector(r - 0.015, r + 0.015, 0, 0, 0, PI * 2, 14, 't'), 0, 0.0005, 0, RED); f.add(sector(0.6, 0.76, 0, 0, 0, PI * 2, 12, 't'), 0, 0.001, 0, 0xe8cca0);
+  f.add(sector(0.5, 0.61, 0, 0.1, 0, PI * 2, 12, 'toi'), 0, 0, 0, MARB); pour(f, discWater(0.53, 10, 0), 0, 0.062, 0, WATER); f.sub(0, 0, PI / 4 + 0.2).shell('b', 0.34, 0.32, 0.34, 0, 0, 0, MARB);
+  const man = (g: Lean, [e, h]: [V3, V3], [e2, h2]: [V3, V3]) => { limb(g, [0.055, 0.43, 0], [0.065, 0, 0.1], 0.06, 0.035, MARB, 4); limb(g, [-0.055, 0.43, 0], [-0.075, 0, -0.2], 0.06, 0.035, MARB, 4); g.wall(0.088, 0.125, 0.15, 5, 0, 0.33, 0, dk(MARB, 0.95)); limb(g, [0, 0.45, 0], [0, 0.72, 0.035], 0.08, 0.12, MARB, 5); limb(g, [-0.13, 0.67, 0.035], e, 0.045, 0.035, MARB, 4); limb(g, e, h, 0.035, 0.03, MARB, 4); limb(g, [0.13, 0.67, 0.035], e2, 0.045, 0.035, MARB, 4); limb(g, e2, h2, 0.035, 0.03, MARB, 4); g.ball(0.08, 0, 0.84, 0.06, MARB, false, 0.95, 1.1, 1); };
+  man(up(f, 0.32).sub(0, 0, 1.72), LIFT, OOPS); { const g = f.sub(-1.19, 1.16, 1.75); g.shell('b', 0.2, 0.2, 0.2, 0, 0, 0, MARB); const m = up(g, 0.2).sub(0, 0, 0, 0.62); man(m, [[-0.24, 0.74, -0.1], [-0.19, 0.93, -0.02]], [[0.2, 0.62, 0.16], [0.22, 0.7, 0.32]]); m.tube([-0.19, 0.9, -0.42], [-0.19, 0.98, 0.45], 0.014, BRONZE, false, 3); }
+  f.shell('b', 2.72, SY, 0.06, 0, 0, zb, 0xf2e6cc); for (const s of [-1, 1]) f.shell('b', 0.05, SY, 0.32, s * 1.335, 0, SZ - 0.02, 0xf2e6cc); f.shell('b', 2.76, 0.03, 0.5, 0, 0, SZ, MARB); for (const x of [-0.98, -0.32, 0.32, 0.98]) f.add(new THREE.PlaneGeometry(0.17, 0.28), x, 0.17, zb + 0.034, 0xffd28a, true); for (let i = 0; i < 9; i++) f.shell('tb', 0.055, SY, 0.055, -1.3 + i * 0.325, 0, zf, MARB); f.shell('', 2.76, 0.07, 0.44, 0, SY - 0.02, SZ, MARB); f.gable(2.8, SH + 0.02, 0.5, 0, SY + 0.04, SZ, TILE);
+  f.add(new THREE.CircleGeometry(0.13, 7).rotateX(-PI / 2), DISC.x, SY + 0.1 + SH * (1 - (DISC.z + 0.02 - SZ) / 0.23), DISC.z + 0.02, 0x3a2a22, false, 0, Math.atan2(SH, 0.23)); for (const [x, c] of [[-1.1375, RED], [-0.4875, 0xe0a23a], [0.8125, 0x3a6a9a]]) f.add(new THREE.BoxGeometry(0.29, 0.014, 0.17), x, 0.36, zf + 0.1, c, false, 0, 0.42);
+  f.box(0.4, 0.11, 0.13, 0.6, 0, -0.95, RED); for (const [x, z, c] of [[0.68, -1.06, 0xe0a23a], [0.62, 0.38, 0xc8b088], [-0.3, 0.64, 0x3a6a9a], [-0.62, -0.32, 0x8a5a9a], [-0.7, -0.18, 0x5a8a6a], [-1.33, 0.74, 0xb87a4a], [0.54, 1.27, 0xd8c8a0], [0.72, 1.27, 0x9a4a4a], [0.4, 0.61, 0xfaf6ea]]) blob(f, x, z, 0.04, c); f.box(0.32, 0.03, 0.16, 0.63, 0.22, 1.27, C.wood);
+  { const g = f.sub(1.19, 1.13, 0.45); g.ball(0.17, 0, 0.165, -0.06, 0xc8804c, false, 0.95, 0.95, 1.35); g.add(new THREE.CylinderGeometry(0.11, 0.13, 0.12, 6).rotateX(PI / 2), 0, 0.165, 0.15, 0xc8804c); blob(g, 0, 0.24, 0.04, 0xc8946a); g.box(0.034, 0.042, 0.034, 0.078, 0.185, 0.29, 0xffc070, true); } f.ball(0.15, 1.26, 0.33, -0.46, 0x8aa06a, false, 1.1, 0.85, 1); f.shell('tb', 0.04, 0.22, 0.04, 1.25, 0, -0.47, 0x8a7458);
+  for (const [x, z, h] of [[-1.34, 0.4, 0.62], [-1.34, -0.44, 0.7], [-1.34, -0.72, 0.54], [1.36, 0.42, 0.58]]) { f.wall(0, 0.058, h * 0.85, 4, x, 0.12, z, CYP); f.wall(0.055, 0.03, 0.12, 4, x, 0, z, CYP); } for (const x of [-0.62, 0.2]) { f.wall(0.045, 0.03, 0.19, 4, x, 0, -0.88, BRONZE); f.cone(0.025, 0.09, 4, x, 0.19, -0.88, 0xffb04a, true); }
 }
 
 // ---------- Moyen Âge : la foire ----------
@@ -504,4 +589,4 @@ function far5(q: Parts, CY: number, OR: number, PAV: number, MINT: number) {
   f.box(0.16, 0.024, 0.16, 0.62, 0.36, 1.24, WH); for (const [x, z, c] of [[0.5, 1.4, 0xd8a060], [0.63, 1.41, 0xf0ece4]]) f.box(0.07, 0.05, 0.03, x, 0.01, z, c);
 }
 
-export function plazaModel(p: Parts, age: number, K: ModelKit, v: number) { [age0, age0, age2, age3, age4, age5][Math.max(0, Math.min(5, age))](p, K, v % 3); }
+export function plazaModel(p: Parts, age: number, K: ModelKit, v: number) { [age0, age1, age2, age3, age4, age5][Math.max(0, Math.min(5, age))](p, K, v % 3); }
