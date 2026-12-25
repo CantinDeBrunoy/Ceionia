@@ -1,35 +1,22 @@
 import * as THREE from 'three';
 import type { KindId } from '../../../build/catalog';
 import type { ModelOpts } from '../../models';
-import { Parts } from '../../parts';
 import { hash2 } from '../../../core/rng';
 import { TEAM_FLAG } from '../../teamPaint';
 import { Fr, K, LAMP, LEAF, P0, P1, P2, P3, P4, P5, bush, carvedPost, cloth, cocos, dark, fareRoof, hullRoof, ironRoof, nacreShell, paepae, sand, shell, solarSail, stadium, stilts, tapa, tapaFrame, torch, umu, vaa } from './kit';
 import { PA, doubleCanoe, palisade, pataka, terrace, whare } from './pa';
 import { bike, canoeOnTrestles, coralGarden, dog, fishNet, hen, kid, pig, rolledMats, shellLamp, streetLamp, waterTank } from './vie';
-import { doubleHull, spar } from '../civShips';
+import { spar } from '../civShips';
 
 /**
- * Vague 4 des Mahina, la mer : le coin de pêche et ses suites (ponton des pirogues, parc à poissons de pierre, port de pêche,
- * port aquacole), le port (mouillage des pirogues, port des pirogues doubles du pā, port de commerce de chaux et de tôle,
- * port-récif), le chantier des va'a et ses suites, le feu de la passe (tour de perches liées, tour de chaux, tour de
- * nacre). La halle aux poissons, à la norme de détail, est dans `maquette/`. Les navires sont ceux de `civShips.ts`, posés à quai ou sur la cale (`shipAt`).
- * Le port garde le plan du port européen, que le jeu suppose : quai au bord +z (z = 1,45), jetée à droite (x = 1,28) jusqu'à
+ * Vague 4 des Mahina, la mer : le feu de la passe (tour de perches liées, tour de chaux, tour de nacre) et le port d'une
+ * vieille partie, resté en 2 × 2. Le coin de pêche, le port, le chantier des va'a et la halle aux poissons, à la norme de
+ * détail, sont dans `maquette/`. Les navires sont ceux de `civShips.ts`. Le port garde le plan du port européen, que le jeu suppose : quai au bord +z (z = 1,45), jetée à droite (x = 1,28) jusqu'à
  * z = 2,85, eau du bassin devant, pas d'eau dessinée (celle du jeu s'y raccorde). Ses paires et ses noms :
  * `src/civ-mahina/vague4.ts`
  */
 
 // ---------- Petites pièces de la mer ----------
-
-/** Un navire de civShips.ts posé dans le repère, tourné de ry et mis à l'échelle s (une coque sur sa cale, un navire à quai) */
-function shipAt(F: Fr, u: number, v: number, w: number, ry: number, s: number, draw: (G: Fr) => void) {
-  const tmp = new Parts();
-  draw(new Fr(tmp));
-  const [x, z] = F.at(u, w);
-  const m = new THREE.Matrix4().compose(new THREE.Vector3(x, F.y + v, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), F.ry + ry), new THREE.Vector3(s, s, s));
-  for (const g of tmp.body) { g.applyMatrix4(m); F.p.body.push(g); }
-  for (const g of tmp.glow) { g.applyMatrix4(m); F.p.glow.push(g); }
-}
 
 /** Un poisson couché (ou pendu, `hang`) : corps aplati, queue, nageoire */
 function fish(F: Fr, u: number, v: number, w: number, c: number, ry = 0, s = 1, hang = false) {
@@ -121,28 +108,6 @@ function wagon(F: Fr, u: number, w: number, full = true) {
 /** Sacs de coprah empilés */
 function sacks(F: Fr, u: number, w: number, n = 5, ry = 0) {
   for (let k = 0; k < n; k++) { const row = k < 3 ? 0 : 1, i = row ? k - 3 : k; F.add(new THREE.IcosahedronGeometry(0.026, 0).scale(1.4, 0.7, 1), u + (i - (row ? 0.5 : 1)) * 0.05, 0.016 + row * 0.03, w, k % 2 ? P3.copra : dark(P3.copra, 0.9), ry); }
-}
-
-/** Grande voile de natte étalée au sol qu'on coud (la pince de crabe à plat), ses lés, deux couturières */
-function sailOnGround(F: Fr, u: number, w: number, ry: number, s = 1) {
-  const G = F.sub(u, 0.006, w, ry);
-  const pts = [[0, -0.2], [0.24, 0.16], [0.06, 0.08], [0, -0.2], [0.06, 0.08], [-0.12, 0.2]].map(([a, b]) => [a * s, 0, b * s]);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3));
-  G.add(g, 0, 0, 0, P2.sail);
-  for (const t of [0.35, 0.65]) G.add(new THREE.PlaneGeometry(0.004, 0.34 * s).rotateX(-Math.PI / 2), (t - 0.3) * 0.18 * s, 0.002, 0, dark(P2.sail, 0.8), -0.5 + t * 0.9);
-  G.fig(0.12 * s, 0.24 * s, cloth(2, 1), Math.PI, true);
-  G.fig(-0.16 * s, 0.0, cloth(2, 3), 1.4, true);
-}
-
-/** Échafaudage de perches liées le long d'une coque (de z0 à z1, de part et d'autre de x, haut de h) */
-function scaffold(F: Fr, x: number, half: number, z0: number, z1: number, h: number, c = P0.bamboo, lash = P2.lashRed) {
-  const n = Math.max(2, Math.round((z1 - z0) / 0.3));
-  for (const s of [-1, 1]) {
-    for (let k = 0; k <= n; k++) F.cyl(0.006, 0.007, h, 4, x + s * half, 0, z0 + (k * (z1 - z0)) / n, c);
-    for (const y of [h * 0.45, h * 0.92]) { F.add(new THREE.CylinderGeometry(0.005, 0.005, z1 - z0, 4).rotateX(Math.PI / 2), x + s * half, y, (z0 + z1) / 2, c); F.box(0.03, 0.004, z1 - z0, x + s * (half - 0.012), y + 0.005, (z0 + z1) / 2, P0.post); }
-    for (let k = 0; k <= n; k++) F.cyl(0.009, 0.009, 0.008, 4, x + s * half, h * 0.45, z0 + (k * (z1 - z0)) / n, lash);
-  }
 }
 
 // ---------- Le port resté en 2 × 2 (harbor d'une vieille partie) ----------
@@ -288,65 +253,6 @@ function harborSmall(F: Fr, a: number, o: ModelOpts) {
     F.sub(0, y0, 0).palm(0.86, 0.3, 0.6);
   }
   gull(Q, jx - 0.1, 0.06, jz0 + 0.35, 1); gull(Q, -0.3, 0.8, 1.4, 0.5, true);
-}
-
-// ---------- Le chantier des va'a (shipyard) ----------
-
-/** Le sol du chantier et sa cale qui descend vers l'eau (bord +z) : traverses (rouleaux de bois, rails de fer, dock de nacre) */
-function slipway(F: Fr, X: number, ground: number, quay: number, skid: number, n = 14) {
-  F.box(2.9, 0.012, 2.9, 0, 0, 0, ground);
-  F.box(2.9, 0.014, 0.36, 0, 0.012, 1.27, quay);
-  for (let i = 0; i < n; i++) F.add(new THREE.CylinderGeometry(0.018, 0.018, 0.8, 6).rotateZ(Math.PI / 2), X, 0.03, -1.1 + i * (2.4 / n), skid);
-  for (const s of [-1, 1]) F.box(0.06, 0.02, 2.5, X + s * 0.32, 0.012, 0.05, dark(skid, 0.8));
-}
-
-/** Médiéval (pā) : le chantier des va'a, une pirogue double sur sa cale de rouleaux, échafaudages, grande maison ouverte */
-function shipyard2(F: Fr, o: ModelOpts) {
-  const seed = 610 + o.v, X = -0.5;
-  K.workGround(F.p, seed, [[X, 0, 0.6], [0.6, -0.6, 0.5]], { half: 1.4, patches: 9, chips: 40, pebbles: 6 });
-  slipway(F, X, P2.earth, PA.plankD, P0.post);
-  // la pirogue double qu'on achève, sur ses rouleaux, sans voiles ; l'échafaudage lié autour, les charpentiers dessus
-  shipAt(F, X, 0.05, 0.0, 0, 1.6, (S) => doubleHull(S, 'build'));
-  scaffold(F, X, 0.36, -0.7, 0.7, 0.26);
-  F.fig(X + 0.36, 0.3, cloth(2, 1), -Math.PI / 2, false, 'run', 0.25);
-  F.fig(X - 0.36, -0.2, cloth(2, 2), Math.PI / 2, false, 'run', 0.25);
-  F.fig(X + 0.1, 0.0, cloth(2, 3), Math.PI, false, 'idle', 0.12);
-  // la grande maison ouverte du chantier (whare), et sous elle le tronc qu'on creuse, les herminettes
-  const T = F.sub(0, 0, 0);
-  terrace(T, 0.72, -0.62, 1.1, 0.9, 0.06, seed, true);
-  const A = F.sub(0, 0.06, 0);
-  whare(A, 0.72, -0.62, { wd: 0.9, d: 0.7, h: 0.2, open: true, ry: Math.PI / 2 });
-  A.add(new THREE.CylinderGeometry(0.06, 0.06, 0.7, 7).rotateZ(Math.PI / 2).scale(1, 0.8, 1), 0.72, 0.06, -0.62, 0x9a7452);
-  A.box(0.6, 0.006, 0.07, 0.72, 0.105, -0.62, 0x4a3828);
-  for (const s of [-1, 1]) A.box(0.04, 0.04, 0.16, 0.72 + s * 0.26, 0, -0.62, P0.postD);
-  A.fig(0.6, -0.48, cloth(2, 0), Math.PI, false, 'run');
-  A.fig(0.86, -0.78, cloth(2, 4), 0, false, 'run');
-  // la palissade du fond, ses têtes rouges ; le pātaka des outils ; les étraves sculptées qui attendent
-  palisade(T, [[-1.4, -1.4], [1.4, -1.4], [1.4, 0.4]], 0.2, 0.1, 5);
-  pataka(T, 1.2, -1.15, -0.4, 1);
-  for (const [x, z, r] of [[1.25, 0.1, 0.3], [1.18, 0.22, 0.1]] as number[][]) { T.add(new THREE.BoxGeometry(0.05, 0.3, 0.02).translate(0, 0.15, 0), x, 0, z, PA.red, r, false, 0.3); T.sphere(0.028, x - 0.04, 0.28, z, PA.redD, 1.2); }
-  // les troncs empilés, les planches, la scie de pierre, la fosse où l'on chauffe les bordés, sa fumée
-  for (let k = 0; k < 5; k++) T.rod(0.04, 0.6, 0.3, 0.04 + (k > 2 ? 0.07 : 0), 0.15 + (k % 3) * 0.085, k % 2 ? 0x9a7452 : 0x8a6a48, 0.1);
-  for (let k = 0; k < 4; k++) T.box(0.5, 0.012, 0.06, 0.3, k * 0.013, 0.5, PA.plank, 0.15);
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; T.sphere(0.03, 0.9 + Math.cos(a) * 0.08, 0.01, 0.5 + Math.sin(a) * 0.08, P0.basalt, 0.7); }
-  T.flame(0.9, 0.02, 0.5, 0.9); T.smoke(0.9, 0.12, 0.5, 1);
-  spar(T, [0.8, 0.02, 0.45], [1.0, 0.1, 0.55], 0.008, PA.plank);
-  // la voile qu'on coud sur l'herbe, la corde de fibre qu'on tresse (deux femmes, la corde tendue), les rouleaux de corde
-  sailOnGround(T, 0.2, 1.0, 0.5, 1.2);
-  T.fig(-1.05, -0.9, cloth(2, 1), 0.3, true); T.fig(-1.15, -0.55, cloth(2, 3), Math.PI, true);
-  spar(T, [-1.05, 0.04, -0.86], [-1.15, 0.04, -0.6], 0.003, P0.sennit, 3);
-  coil(T, -1.25, -0.9, 1.2);
-  // les herminettes sur leur billot, les calebasses d'eau, le chef de chantier, l'enfant
-  T.cyl(0.04, 0.045, 0.06, 7, -0.05, 0, 0.45, P0.postD);
-  for (let k = 0; k < 3; k++) { T.box(0.006, 0.006, 0.08, -0.06 + k * 0.012, 0.06, 0.45, P0.post, 0.3); T.box(0.016, 0.02, 0.008, -0.06 + k * 0.012, 0.06, 0.49, P0.basalt, 0.3); }
-  T.fig(0.05, 0.3, cloth(2, 2), -1.8);
-  kid(T, -1.0, 0.6, cloth(2, 4), 2.2);
-  // le bord de l'eau : la pirogue finie qui attend, le poteau rouge, les torches
-  vaa(T, 0.6, 1.25, 0, 0.42, P1.carved);
-  T.cyl(0.016, 0.018, 0.36, 5, -0.05, 0.02, 1.3, PA.red); T.sphere(0.024, -0.05, 0.4, 1.3, PA.redD, 1.2);
-  for (const x of [-1.2, 1.1]) torch(T, x, 1.2, 0.28);
-  F.palm(-1.3, 0.2, 0.7);
-  bush(T, 1.3, 0.9, 1, 0xd8484a);
 }
 
 // ---------- Le feu de la passe (lighthouse) ----------
@@ -554,7 +460,6 @@ function lighthouse5(F: Fr, o: ModelOpts) {
 
 /** Les âges de chaque sorte de la vague 4 ; une case vide : le modèle européen recoloré (bible, section 8) */
 const DRAW: Partial<Record<KindId, ((F: Fr, o: ModelOpts) => void)[]>> = {
-  shipyard: [undefined!, undefined!, shipyard2],
   lighthouse: [undefined!, undefined!, lighthouse2, lighthouse3, undefined!, lighthouse5],
 };
 

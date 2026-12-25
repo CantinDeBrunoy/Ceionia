@@ -1,7 +1,7 @@
 import type { KindId } from '../build/catalog';
 
 /**
- * Vague 2 des Mahina (modèles : `render/models/mahina/vague2.ts`) : le lieu de culte, l'atelier, le champ et le point d'eau.
+ * Vague 2 des Mahina (modèles : `render/models/mahina/maquette/`) : le lieu de culte, l'atelier, le champ et le point d'eau.
  * Une case vide : le nom européen reste. La traduction anglaise des noms va dans `i18n/en/catalog.ts`
  */
 export const DONE: Partial<Record<KindId, number[]>> = {

@@ -5,17 +5,14 @@ import { hash2 } from '../../../core/rng';
 import { TEAM_FLAG } from '../../teamPaint';
 import { WALL_E, WALL_N } from '../../hellBase';
 import { WALK, type NodeKind } from '../../ramparts';
-import { Fr, K, LEAF, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, dark, hullRoof, ironRoof, nacreShell, shell, solarSail, stadium, stilts, tapa, torch } from './kit';
-import { bike, car, canoeOnTrestles, clothesLine, coralGarden, dog, flowerBed, gourds, hen, kid, pig, rolledMats, shellLamp, surfboards } from './vie';
-import { PA, palisade, pataka, terrace, whare } from './pa';
-import { spar } from '../civShips';
+import { Fr, K, LEAF, P0, P1, P2, P4, P5, WATER, bush, cloth, dark, hullRoof, nacreShell, stilts, tapa } from './kit';
+import { car, canoeOnTrestles, clothesLine, coralGarden, dog, flowerBed, kid, shellLamp, surfboards } from './vie';
 import { gull, headland } from './vague4';
-import { BARS, GRASS, LEAF2, RAMP, type Sway, barrel, bigSail, butterfly, chimney, crate, dronePad, flag, gasLamp, leaf, limeBlock, limeWall, modernLamp, palm, pole, rampGate, rampWall, sacks, seat, shadeSail, sign, slatRoof, starRing, treeFern, vault } from './vague10';
+import { GRASS, LEAF2, RAMP, type Sway, bigSail, butterfly, dronePad, flag, leaf, modernLamp, palm, pole, rampGate, rampWall, seat, shadeSail, starRing, vault } from './vague10';
 
 /**
  * Vague 13 des Mahina : « le commun encore recoloré » (décision de l'auteur du 11 déc. 2026 : on le redessine avant d'ouvrir
- * le peuple). Ce qui gardait, recoloré, le dessin européen faute d'être jugé criard : l'usine automobile et la raffinerie
- * (âges 3 à 5), la mine du Médiéval, le phare et les remparts du Moderne, la caserne du Futuriste, la statue du Moderne. Mêmes
+ * le peuple). Ce qui gardait, recoloré, le dessin européen faute d'être jugé criard : le phare et les remparts du Moderne, la caserne du Futuriste, la statue du Moderne. Mêmes
  * emprises, mêmes raccords (les remparts, ceux de `ramparts.ts`), seuls les dessins changent. Le reste est dans `maquette/`.
  * Le Moderne : béton blanc, côtes de bois lamellé dressées (Tjibaou), toits en coque, brise-soleil, grands motifs de tapa.
  * Le Futuriste : nacre, verre perle, voiles, néon violet, jamais la pile de coques de la maison. Origine au centre du lot,
@@ -24,7 +21,7 @@ import { BARS, GRASS, LEAF2, RAMP, type Sway, barrel, bigSail, butterfly, chimne
 
 type V3 = [number, number, number];
 const PI = Math.PI;
-const CONC = 0xd8d4cc, DIRT = 0xc8b898, TIRE = 0x26241f, ALGAE_GLOW = 0x8ad070;
+const CONC = 0xd8d4cc, TIRE = 0x26241f;
 
 // ---------- Petites pièces de la vague ----------
 
@@ -108,11 +105,6 @@ function steelFlag(G: Fr, S: Sway | null, x: number, y: number, z: number, h: nu
   sw.box(0.16, 0.09, 0.005, 0.09, -0.09, 0, c);
 }
 
-/** Taches d'huile sombres sur le sol d'une cour (jamais un disque plein) */
-function oilStains(F: Fr, seed: number, n: number, half: number, y = 0.019) {
-  for (let i = 0; i < n; i++) { const h = (k: number) => hash2(i, k, seed); F.add(new THREE.CircleGeometry(0.03 + h(1) * 0.04, 6).rotateX(-PI / 2).scale(1.4, 1, 0.8), (h(2) * 2 - 1) * half, y, (h(3) * 2 - 1) * half * 0.5 + half * 0.4, 0x5a4e40, h(4) * 3); }
-}
-
 /** Pile de pneus */
 export function tires(F: Fr, u: number, w: number, n = 3) {
   for (let k = 0; k < n; k++) F.add(new THREE.TorusGeometry(0.026, 0.011, 4, 8).rotateX(PI / 2), u, 0.012 + k * 0.022, w, TIRE);
@@ -126,386 +118,16 @@ export function container(F: Fr, u: number, v: number, w: number, c: number, ry 
   G.add(new THREE.PlaneGeometry(0.09, 0.09).rotateY(PI / 2), len / 2 + 0.002, 0.05, 0, dark(c, 0.7));
 }
 
-/** Citerne ronde peinte, ses cerclages, son toit en cône bas, l'échelle (Industriel, Moderne) */
-function tank(F: Fr, u: number, w: number, r: number, h: number, c: number, ring = dark(c, 0.7), roof = dark(c, 0.9)) {
-  F.cyl(r, r, h, 12, u, 0, w, c);
-  for (const f of [0.33, 0.66]) F.cyl(r + 0.004, r + 0.004, 0.01, 12, u, h * f, w, ring);
-  F.add(new THREE.ConeGeometry(r + 0.01, r * 0.35, 12).translate(0, r * 0.175, 0), u, h, w, roof);
-  for (let k = 0; k < 3; k++) F.box(0.004, 0.004, 0.03, u + r + 0.012, 0.06 + (k * h) / 3, w, BARS);
-  for (const s of [-1, 1]) F.box(0.004, h, 0.004, u + r + 0.012, 0, w + s * 0.014, BARS);
-}
-
-/** Voie ferrée légère le long de x : deux rails, des traverses espacées */
-function track(F: Fr, x0: number, x1: number, w: number) {
-  const len = x1 - x0, u = (x0 + x1) / 2;
-  for (let k = 0; k <= Math.round(len / 0.14); k++) F.box(0.02, 0.008, 0.1, x0 + k * 0.14, 0.012, w, P0.postD);
-  for (const s of [-1, 1]) F.box(len, 0.01, 0.008, u, 0.02, w + s * 0.035, P3.iron);
-}
-
 /** Dents de tapa peintes en ceinture autour d'un fût rond de rayon r */
 function tapaRing(F: Fr, u: number, v: number, w: number, r: number, n = 16, s = 0.014) {
   F.cyl(r + 0.002, r + 0.002, s * 2.2, n, u, v - s * 1.1, w, P0.tapa);
   for (let k = 0; k < n; k++) { const a = (k / n) * PI * 2; F.add(new THREE.CircleGeometry(s, 3).rotateZ(k % 2 ? PI / 2 : -PI / 2).rotateY(a), u + Math.sin(a) * (r + 0.004), v, w + Math.cos(a) * (r + 0.004), k % 2 ? P0.tapaBrown : P0.tapaBlack); }
 }
 
-/** Voiture volante du Futuriste : coque nacrée en goutte, verrière perle, quatre rotors carénés au liseré de néon */
-function skyCar(F: Fr, u: number, v: number, w: number, ry: number, c: number) {
-  const G = F.sub(u, v, w, ry);
-  G.add(new THREE.CapsuleGeometry(0.035, 0.09, 1, 6).rotateZ(PI / 2).scale(1, 0.62, 1), 0, 0.03, 0, c);
-  G.add(new THREE.SphereGeometry(0.03, 5, 2, 0, PI * 2, 0, PI / 2).scale(1.4, 0.8, 0.9), 0.012, 0.046, 0, P5.pearlGlass);
-  G.box(0.03, 0.006, 0.07, -0.05, 0.03, 0, P5.shellD);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) G.add(new THREE.CylinderGeometry(0.024, 0.024, 0.012, 6, 1, true), s * 0.065, 0.035, t * 0.055, P5.shellD);
-  for (const t of [-1, 1]) G.box(0.15, 0.004, 0.006, 0, 0.026, t * 0.055, P5.neon, 0, 'neon');
-}
-
 /** Haie de cordylines rouges et vertes au pied d'un mur (une rangée de touffes) */
 function cordylines(F: Fr, u: number, w: number, len: number, seed: number, ry = 0) {
   const G = F.sub(u, 0, w, ry), n = Math.max(2, Math.round(len / 0.07));
   for (let k = 0; k < n; k++) { const x = -len / 2 + ((k + 0.5) * len) / n, h = 0.07 + hash2(k, 1, seed) * 0.05; G.add(new THREE.ConeGeometry(0.03, h, 4, 1, true).rotateX(PI).translate(0, h / 2, 0), x, 0, 0, k % 2 ? 0x8a2a3a : LEAF2, k); }
-}
-
-// ---------- L'usine automobile (carworks) ----------
-
-/** Industriel : l'atelier des automobiles, longue halle de chaux sous un toit de tôle rouille arrondi, grandes portes peintes ouvertes, la forge au toit vert, la cour de corail et les voitures de l'époque, la pompe à essence */
-function carworks3(F: Fr, v: number) {
-  const seed = 13300 + v;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, GRASS);
-  F.box(1.76, 0.006, 0.9, 0, 0.012, 0.42, DIRT);
-  for (let k = 0; k < 8; k++) F.box(1.7, 0.002, 0.004, 0, 0.018, 0.0 + k * 0.11, dark(DIRT, 0.88));
-  // la halle : chaux sur basalte, fenêtres à volets bleus, frise de tapa, toit de tôle arrondi aux deux bouts
-  const T = limeBlock(F, -0.2, -0.5, 1.34, 0.66, 0.4, { shutter: P3.paintBlue, wins: [-0.56, -0.42, 0.42, 0.56], side: 1 });
-  oilStains(F, seed, 5, 0.8);
-  ironRoof(T, 0.56, 0.42, 0.32, P3.paintRust);
-  // les lanterneaux vitrés du faîte, pour la lumière de l'atelier
-  for (const x of [-0.3, 0, 0.3]) { T.box(0.12, 0.05, 0.1, x, 0.27, 0, P3.lime); T.box(0.1, 0.035, 0.104, x, 0.275, 0, P3.win, 0, true); T.box(0.14, 0.01, 0.12, x, 0.32, 0, P3.iron); }
-  // les deux grandes portes ouvertes sur l'atelier sombre, leurs battants peints rabattus, la voiture qu'on monte dedans
-  for (const x of [-0.42, 0.02]) {
-    F.box(0.3, 0.3, 0.012, x, 0.05, -0.164, 0x2a2622);
-    for (const s of [-1, 1]) { F.box(0.15, 0.3, 0.014, x + s * 0.23, 0.05, -0.158, P3.paintGreen); F.box(0.15, 0.02, 0.016, x + s * 0.23, 0.2, -0.157, P3.lime); F.add(new THREE.BoxGeometry(0.2, 0.016, 0.016).rotateZ(s * 1.0), x + s * 0.23, 0.2, -0.156, P3.lime); }
-    F.box(0.34, 0.03, 0.02, x, 0.36, -0.162, P3.limeD);
-  }
-  car(F, -0.42, -0.26, 0.2, P3.paintBlue);
-  F.fig(-0.3, -0.22, cloth(3, 3), -2.2); F.fig(-0.52, -0.3, cloth(3, 1), 1.0, true);
-  sign(F, -0.2, 0.34, -0.15, 0.4, P3.paintBlue);
-  // la forge et la peinture, à droite : chaux, toit de tôle verte, cheminée qui fume, l'appentis des pneus
-  const R = limeBlock(F, 0.66, -0.52, 0.5, 0.56, 0.3, { shutter: P3.paintGreen, wins: [-0.12, 0.12], door: 0 });
-  ironRoof(R, 0.1, 0.34, 0.24, P3.paintGreen);
-  chimney(F, 0.82, 0.5, -0.62, 0.22, 1);
-  for (const x of [0.46, 0.86]) F.box(0.018, 0.22, 0.018, x, 0.012, -0.12, P0.post);
-  F.add(new THREE.BoxGeometry(0.46, 0.01, 0.2).translate(0, 0, 0.1), 0.66, 0.24, -0.24, P3.ironRust, 0, false, 0, 0.25);
-  tires(F, 0.5, -0.16, 4); tires(F, 0.8, -0.18, 2);
-  // la cour : voitures neuves alignées, l'une le capot ouvert, le mécanicien couché dessous, les outils
-  car(F, -0.36, 0.32, PI / 2, P3.paintRust); car(F, 0.02, 0.34, PI / 2, 0xe8dcc0);
-  F.box(0.1, 0.004, 0.06, 0.02, 0.1, 0.25, 0xe8dcc0, 0, false, 0.9);
-  F.fig(0.12, 0.38, cloth(3, 0), 1.6, true); F.fig(0.36, 0.2, cloth(3, 2), -2.4);
-  crate(F, 0.32, 0.48, 0.07); crate(F, 0.4, 0.5, 0.05, 0.4);
-  for (const [x, z] of [[-0.86, -0.06], [-0.8, -0.04], [-0.84, 0.04]] as number[][]) barrel(F, x, z, P3.paintRust);
-  // la pompe à essence rouge, son globe, le client qui fait le plein
-  F.box(0.06, 0.18, 0.05, 0.62, 0.012, 0.3, P3.paintRust); F.sphere(0.026, 0.62, 0.22, 0.3, 0xfff0d8, 1); F.box(0.07, 0.01, 0.06, 0.62, 0.19, 0.3, P3.lime);
-  pole(F, [0.6, 0.12, 0.33], [0.54, 0.08, 0.42], 0.004, BARS, 3);
-  car(F, 0.48, 0.5, -0.4, P3.paintGreen); F.fig(0.6, 0.44, cloth(3, 4), -1.2);
-  // le mur bas de chaux et son portail, les réverbères, les cocotiers, le frangipanier, les passants, le chien
-  limeWall(F, [-0.94, 0.94], [-0.3, 0.94], 0.08); limeWall(F, [0.3, 0.94], [0.94, 0.94], 0.08);
-  for (const x of [-0.3, 0.3]) gasLamp(F, x, 0.84, 0.32);
-  palm(F, -0.88, 0.62, 0.64); palm(F, 0.9, 0.12, 0.58);
-  bush(F, -0.88, -0.86, 1.1, 0xf4f0e8); bush(F, 0.12, -0.86, 0.9, 0xd8484a);
-  F.fig(-0.1, 0.78, cloth(3, 1), 0.4); kid(F, 0.05, 0.72, cloth(3, 2), 2.4, 'cheer');
-  hen(F, -0.16, 0.66, 1.2); hen(F, -0.6, 0.62, 2.6, 0xe8e0d0);
-}
-
-/** Moderne : la halle de béton blanc sous un grand toit en coque de bois lamellé, son mur de tapa, le pavillon d'exposition vitré dans ses côtes dressées, le parking sous les lattes et ses panneaux, la piste d'essai */
-function carworks4(F: Fr, v: number) {
-  const seed = 13400 + v;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, GRASS);
-  F.box(1.8, 0.006, 1.0, 0, 0.012, 0.2, CONC);
-  for (let k = 0; k < 6; k++) F.box(0.004, 0.002, 1.0, -0.75 + k * 0.3, 0.018, 0.2, dark(CONC, 0.86));
-  // la halle : béton, bandes de vitres, grand motif de tapa sur le pignon, toit en coque de lattes
-  const T = concreteBlock(F, -0.3, -0.52, 1.2, 0.68, 0.36, { door: 0.42 });
-  hullRoof(T, 0, 0, 0, 0.62, 0.42, 0.26, P4.glulam, P4.glulamD);
-  for (let k = 0; k < 7; k++) T.add(new THREE.TorusGeometry(0.4, 0.006, 3, 8, PI).scale(1, 0.62, 1).rotateY(PI / 2), -0.36 + k * 0.12, 0.005, 0, P4.glulamD);
-  tapaPanel(F, -0.9 - 0.012, 0.12, -0.52, 0.5, 0.22, -PI / 2);
-  // les portes roulantes de la chaîne, rayées, et la voiture qui sort
-  for (const x of [-0.66, -0.3]) { F.box(0.26, 0.22, 0.012, x, 0.04, -0.174, P4.steel); for (let k = 0; k < 6; k++) F.box(0.26, 0.004, 0.014, x, 0.06 + k * 0.035, -0.172, dark(P4.steel, 0.78)); F.box(0.3, 0.016, 0.06, x, 0.26, -0.16, P1.nightBlue); }
-  car(F, -0.3, -0.04, 0.1, 0xf4f0e8); F.fig(-0.16, -0.06, cloth(4, 5), -2.2);
-  // le pavillon d'exposition : verre rond, côtes de bois lamellé dressées tout autour, la voiture sur son plateau
-  const X = 0.56, Z = -0.4;
-  F.cyl(0.26, 0.28, 0.03, 12, X, 0.012, Z, P0.basalt);
-  F.cyl(0.22, 0.22, 0.2, 12, X, 0.04, Z, P4.glass, true);
-  F.cyl(0.24, 0.24, 0.02, 12, X, 0.24, Z, P4.concreteD);
-  staves(F, X, Z, 0.26, 0.62, -PI * 0.85, PI * 0.35, 9);
-  F.cyl(0.1, 0.1, 0.012, 10, X, 0.042, Z, P4.steel); car(F.sub(0, 0.04, 0), X, Z, 0.8, 0xe0a03a);
-  // le parking sous les lattes, ses panneaux solaires, les voitures neuves
-  slatRoof(F, 0.42, 0.26, 0.34, 0.9, 0.38, 0.06);
-  for (const x of [0.02, 0.42, 0.82]) for (const z of [0.18, 0.5]) F.box(0.02, 0.26, 0.02, x, 0.012, z, P4.glulamD);
-  solarAt(F, 0.42, 0.33, 0.34, 4, 0.18, 0.12);
-  for (const [x, c] of [[0.12, P1.nightBlue], [0.72, P3.paintGreen]] as number[][]) car(F, x, 0.34, PI / 2, c);
-  F.fig(0.42, 0.3, cloth(4, 4), PI / 2);
-  // la piste d'essai en anneau, sa voiture qui roule, la tribune du contremaître
-  const pts = stadium(0.7, 0.16, 6);
-  for (let i = 0; i < pts.length; i++) { const [a, b] = pts[i], [c, d] = pts[(i + 1) % pts.length]; if (i % 2 === 0) F.box(Math.hypot(c - a, d - b), 0.002, 0.012, (a + c) / 2 - 0.42, 0.02, (b + d) / 2 + 0.74, P0.tapa, Math.atan2(-(d - b), c - a)); }
-  car(F, -0.1, 0.6, 0, P3.paintRust);
-  F.fig(-0.6, 0.56, cloth(4, 1), 0.4); F.fig(-0.66, 0.6, cloth(4, 0), 0.1);
-  // les lampadaires, les cocotiers, les massifs de cordylines, la clôture de lattes, le drapeau, les ouvriers à vélo
-  for (const x of [-0.9, 0.0, 0.9]) modernLamp(F, x, 0.92, 0.34);
-  palm(F, -0.92, 0.3, 0.66); palm(F, 0.92, -0.9, 0.6); palm(F, 0.12, -0.92, 0.56);
-  cordylines(F, -0.5, 0.95, 0.8, seed); cordylines(F, 0.55, 0.95, 0.7, seed + 1);
-  bush(F, 0.82, 0.86, 1, 0xf4f0e8);
-  flag(F, -0.88, -0.02, 0.66, P4.steel);
-  F.fig(0.22, 0.74, cloth(4, 2), 2.6); kid(F, 0.7, 0.78, cloth(4, 3), -2.0, 'cheer');
-}
-
-/** Futuriste : l'usine des voitures volantes, la voûte tressée de la chaîne, la coque nacrée des bureaux sur pilotis, l'aire d'envol cerclée de néon et ses voitures qui montent, la grande voile */
-function carworks5(F: Fr, v: number) {
-  const seed = 13500 + v;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, P5.shellD);
-  for (let k = 0; k < 7; k++) F.box(1.9, 0.002, 0.006, 0, 0.014, -0.8 + k * 0.26, dark(P5.shellD, 0.92));
-  // la voûte de la chaîne, son portail de lumière, les capsules qui en sortent
-  vault(F, -0.36, -0.5, 1.0, 0.36, 0.44);
-  F.box(0.04, 0.3, 0.5, -0.88, 0.012, -0.5, P5.pearlGlass, 0, true);
-  F.box(0.3, 0.24, 0.012, -0.36, 0.012, -0.14, P5.neon2, 0, true);
-  for (const x of [-0.6, -0.12]) { F.box(0.1, 0.02, 0.3, x, 0.012, -0.5, P5.shell); }
-  skyCar(F, -0.36, 0.03, -0.06, 0.2, P5.shell);
-  F.fig(-0.2, -0.04, cloth(5, 1), -2.0); F.fig(-0.56, -0.02, cloth(5, 3), 1.4);
-  // les bureaux : coque nacrée sur pilotis, sa passerelle, son jardin d'algues
-  stilts(F, 0.58, -0.56, 0.3, 0.2, 0.14, P5.shellD, 0.012);
-  nacreShell(F, 0.58, 0.14, -0.56, 0.3, 0.24, 0.26);
-  F.box(0.12, 0.014, 0.34, 0.58, 0.13, -0.2, P5.weave);
-  for (let r = 0; r < 2; r++) for (let k = 0; k < 5; k++) F.sphere(0.022, 0.38 + k * 0.1, 0.03 + r * 0.02, -0.9 + r * 0.05, k % 2 ? P5.algae : dark(P5.algae, 0.8), 0.7);
-  // l'aire d'envol, ses voitures qui montent dans l'anneau d'étoiles
-  dronePad(F, 0.42, 0.42, 0.34, [], P1.nightBlue);
-  skyCar(F, 0.36, 0.05, 0.4, -0.6, 0xe0a03a);
-  skyCar(F, 0.5, 0.44, 0.48, 0.4, P1.nightBlue); starRing(F, 0.5, 0.42, 0.48, 0.12, 0.004);
-  skyCar(F, 0.2, 0.8, 0.2, 1.2, 0xd8786c);
-  skyCar(F, -0.4, 0.62, 0.5, 2.2, P5.shell);
-  F.fig(0.16, 0.5, cloth(5, 2), 0.8); F.fig(0.62, 0.7, cloth(5, 4), -2.6); F.fig(-0.5, 0.3, cloth(5, 0), PI); kid(F, -0.62, 0.36, cloth(5, 3), 2.8, 'cheer');
-  // les berceaux de recharge où attendent les voitures finies, leurs bornes de lumière
-  for (let k = 0; k < 3; k++) {
-    const x = -0.68 + k * 0.2, z = 0.16;
-    F.cyl(0.08, 0.09, 0.02, 8, x, 0.012, z, P5.shell); F.add(new THREE.TorusGeometry(0.08, 0.004, 3, 10).rotateX(PI / 2), x, 0.034, z, P5.neon, 0, 'neon');
-    skyCar(F, x, 0.03, z, PI / 2, [P5.shell, 0xd8786c, P5.weave][k]);
-    F.box(0.016, 0.12, 0.016, x + 0.08, 0.012, z - 0.06, P5.shellD); F.box(0.022, 0.022, 0.006, x + 0.08, 0.1, z - 0.05, P5.neon2, 0, 'neon');
-  }
-  // le bras d'assemblage à la porte de la voûte : socle, deux segments, la pince qui luit
-  const A = F.sub(-0.06, 0.012, -0.22);
-  A.cyl(0.04, 0.05, 0.04, 8, 0, 0, 0, P1.nightBlue); pole(A, [0, 0.04, 0], [0.04, 0.22, 0.03], 0.016, P5.shell); A.sphere(0.022, 0.04, 0.22, 0.03, P1.nightBlue);
-  pole(A, [0.04, 0.22, 0.03], [-0.1, 0.17, 0.12], 0.012, P5.shell); A.box(0.03, 0.02, 0.03, -0.1, 0.15, 0.12, P5.neon, 0, 'neon');
-  // les gradins d'algues au bord gauche, la rigole de lumière qui les arrose
-  for (let r = 0; r < 3; r++) { F.box(0.08, 0.03 + r * 0.025, 0.46, -0.93 + r * 0.0, 0.012, 0.12, r ? P5.shell : P5.weave); }
-  for (let k = 0; k < 6; k++) F.sphere(0.024, -0.93, 0.07 + (k % 2) * 0.02, -0.08 + k * 0.08, k % 2 ? P5.algae : dark(P5.algae, 0.8), 0.7);
-  F.box(0.006, 0.004, 0.46, -0.885, 0.06, 0.12, P5.neon, 0, 'neon');
-  // la grande voile en pince de crabe, la voile tendue sur le banc, les lanternes, les coraux, les gens
-  bigSail(F, -0.82, 0.02, 0.6, 0.9, 0.5, 0.4);
-  shadeSail(F, -0.36, 0.56, 0.4, 0.26, 0.24);
-  seat(F, -0.36, 0.56, 0, P5.shell, 0.24); F.fig(-0.4, 0.54, cloth(5, 0), 0, true); F.fig(-0.3, 0.54, cloth(5, 2), 0, true);
-  for (const [x, z] of [[-0.9, 0.9], [0.0, 0.92], [0.9, 0.0], [0.9, -0.9]] as number[][]) shellLamp(F, x, z, 0.3);
-  coralGarden(F, 0.86, 0.86, 0.1, seed, 6); coralGarden(F, -0.06, -0.9, 0.08, seed + 1, 5);
-  palm(F, 0.12, 0.88, 0.6); palm(F, -0.92, -0.06, 0.56);
-  solarSail(F, 0.92, 0.012, -0.24, 0.42, -0.6);
-}
-
-// ---------- La raffinerie (refinery) ----------
-
-/** Une colonne de distillation : fût de tôle, plates-formes cerclées, échelle, la ceinture de tapa peinte, le chapeau */
-function column(F: Fr, u: number, w: number, r: number, h: number, c: number, tapaAt = 0.62) {
-  F.cyl(r, r * 1.08, h, 10, u, 0, w, c);
-  for (const f of [0.35, 0.7]) { F.cyl(r + 0.05, r + 0.05, 0.012, 10, u, h * f, w, dark(c, 0.7)); F.add(new THREE.TorusGeometry(r + 0.05, 0.003, 3, 10).rotateX(PI / 2), u, h * f + 0.06, w, BARS); }
-  if (tapaAt) tapaRing(F, u, h * tapaAt + 0.03, w, r, 14, 0.016);
-  for (const s of [-1, 1]) F.box(0.004, h, 0.004, u + r + 0.012, 0, w + s * 0.014, BARS);
-  for (let k = 0; k < Math.round(h / 0.16); k++) F.box(0.004, 0.004, 0.03, u + r + 0.012, 0.06 + k * 0.16, w, BARS);
-  F.add(new THREE.ConeGeometry(r * 1.05, r * 0.6, 10).translate(0, r * 0.3, 0), u, h, w, dark(c, 0.85));
-}
-
-/** Industriel : la raffinerie de chaux et de tôle peinte, ses colonnes ceinturées de tapa, ses citernes vertes et rouille, la haute cheminée de chaux, les wagons-citernes, les tonneaux, le mur et son portail */
-function refinery3(F: Fr, v: number) {
-  const seed = 13600 + v;
-  F.box(2.96, 0.012, 2.96, 0, 0, 0, GRASS);
-  F.box(2.7, 0.006, 2.5, 0, 0.012, -0.1, DIRT);
-  oilStains(F, seed, 8, 1.2);
-  // la maison des chaudières : chaux sur basalte, toit de tôle rouille arrondi, la haute cheminée de chaux à bandes de tapa
-  const T = limeBlock(F, -0.8, -0.95, 0.9, 0.6, 0.38, { shutter: P3.paintGreen, wins: [-0.3, -0.15, 0.15, 0.3], side: 2, door: 0 });
-  ironRoof(T, 0.3, 0.34, 0.26, P3.paintRust);
-  F.box(0.2, 0.1, 0.2, -1.2, 0.012, -1.1, P0.basalt);
-  F.add(new THREE.CylinderGeometry(0.06, 0.09, 1.5, 8).translate(0, 0.75, 0), -1.2, 0.11, -1.1, P3.lime);
-  for (const y of [0.5, 1.0, 1.4]) F.cyl(0.08 - y * 0.018, 0.08 - y * 0.018, 0.04, 8, -1.2, 0.11 + y, -1.1, y === 1.0 ? P1.nightBlue : P3.limeD);
-  tapaRing(F, -1.2, 0.11 + 1.2, -1.1, 0.065, 12, 0.012);
-  F.smoke(-1.2, 1.66, -1.1, 2);
-  // les colonnes de distillation et leur passerelle
-  column(F, 0.1, -0.9, 0.1, 1.2, P3.iron); column(F, 0.42, -1.0, 0.08, 0.92, P3.ironRust, 0.5); column(F, 0.12, -0.5, 0.07, 0.8, P3.paintGreen, 0);
-  pole(F, [0.1, 0.84, -0.9], [0.42, 0.84, -1.0], 0.012, BARS);
-  F.flame(0.1, 1.32, -0.9, 0.5); F.smoke(0.42, 1.0, -1.0, 0);
-  // les citernes peintes, leurs cerclages, leurs frises
-  for (const [x, z, r, h, c] of [[0.95, -0.95, 0.3, 0.36, P3.paintGreen], [1.05, -0.2, 0.26, 0.3, P3.lime], [0.92, 0.48, 0.24, 0.32, P3.paintRust]] as number[][]) {
-    tank(F, x, z, r, h, c, dark(c, 0.7), x > 1 ? P3.paintGreen : P3.iron);
-    tapaRing(F, x, h * 0.5, z, r, 18, 0.018);
-  }
-  // la tuyauterie entre les colonnes, les citernes et la chaudière, sur ses chevalets
-  for (const [a, b] of [[[0.1, 0.22, -0.9], [0.95, 0.22, -0.95]], [[0.42, 0.3, -1.0], [1.05, 0.3, -0.2]], [[-0.4, 0.26, -0.95], [0.1, 0.26, -0.9]], [[0.12, 0.18, -0.5], [0.92, 0.18, 0.48]]] as V3[][]) {
-    pole(F, a, b, 0.016, P3.iron);
-    for (let k = 1; k < 3; k++) { const t = k / 3, x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t; F.box(0.02, a[1], 0.02, x, 0, z, P0.postD); }
-  }
-  // la voie ferrée et ses wagons-citernes, le quai de chargement
-  track(F, -1.4, 0.6, 0.12);
-  for (const x of [-1.0, -0.6, -0.2]) { F.box(0.32, 0.03, 0.1, x, 0.02, 0.12, P3.iron); F.add(new THREE.CylinderGeometry(0.06, 0.06, 0.28, 8).rotateZ(PI / 2), x, 0.11, 0.12, x === -0.6 ? P3.paintRust : 0x2a2826); F.cyl(0.02, 0.02, 0.03, 6, x, 0.17, 0.12, BARS); }
-  F.box(0.6, 0.08, 0.16, -0.4, 0.012, -0.12, P1.coralD);
-  // les tonneaux d'huile, les sacs de coprah, les ouvriers, le commis
-  for (let i = 0; i < 4; i++) barrel(F, -1.3 + (i % 2) * 0.07, -0.3 + Math.floor(i / 2) * 0.07, i % 2 ? P3.paintRust : P3.paintBlue);
-  barrel(F, -1.16, -0.26, P3.paintRust, true);
-  sacks(F, 0.4, 0.2, 5); sacks(F, 0.5, 0.3, 4, 0.4);
-  for (const [x, z, k, r] of [[-0.7, -0.08, 0, 0.2], [-0.2, -0.1, 1, -1.0], [0.6, -0.6, 2, 2.4], [0.3, 0.4, 3, PI], [-1.1, -0.48, 4, 0.8]] as number[][]) F.fig(x, z, cloth(3, k), r);
-  F.fig(0.8, 0.05, cloth(3, 1), 1.4, false, 'run');
-  // le mur de chaux, son portail et ses réverbères, la guérite, les cocotiers et les arbres à pain
-  limeWall(F, [-1.42, 1.42], [-0.3, 1.42], 0.1); limeWall(F, [0.3, 1.42], [1.42, 1.42], 0.1);
-  for (const x of [-0.3, 0.3]) gasLamp(F, x, 1.3, 0.36);
-  const G = limeBlock(F, 0.62, 1.12, 0.2, 0.18, 0.18, { shutter: P3.paintGreen, wins: [0], frieze: false });
-  ironRoof(G, 0.02, 0.14, 0.1, P3.paintGreen);
-  car(F, 0.0, 0.9, PI / 2, 0x2a2826); F.fig(0.14, 0.94, cloth(3, 2), -1.6);
-  for (const [x, z, h] of [[-1.3, 1.1, 0.7], [1.32, 1.1, 0.62], [1.32, -0.62, 0.66], [-1.32, 0.5, 0.6]] as number[][]) palm(F, x, z, h);
-  bush(F, -0.9, 1.1, 1.1, 0xf4f0e8); bush(F, 1.0, 1.2, 1.1);
-}
-
-/** Moderne : les citernes blanches à grands motifs de tapa, les colonnes d'acier, la salle de contrôle sous un toit en coque et ses côtes dressées, la torchère, les camions-citernes, les panneaux solaires */
-function refinery4(F: Fr, v: number) {
-  const seed = 13700 + v;
-  F.box(2.96, 0.012, 2.96, 0, 0, 0, GRASS);
-  F.box(2.7, 0.006, 2.6, 0, 0.012, -0.08, CONC);
-  for (let k = 0; k < 9; k++) F.box(2.6, 0.002, 0.004, 0, 0.018, -1.3 + k * 0.3, dark(CONC, 0.86));
-  // les grandes citernes blanches, leurs bandes de tapa, leurs cuvettes de rétention
-  for (const [x, z, r] of [[0.75, -0.85, 0.36], [0.75, 0.0, 0.3], [-0.2, -1.0, 0.28]] as number[][]) {
-    F.box(r * 2 + 0.16, 0.05, r * 2 + 0.16, x, 0.012, z, P4.concreteD);
-    tank(F, x, z, r, 0.4, P4.concrete, P4.concreteD, P4.concreteD);
-    tapaRing(F, x, 0.22, z, r, 18, 0.026);
-  }
-  // les colonnes d'acier et leurs passerelles, la torchère qui brûle
-  column(F, -0.62, -0.92, 0.1, 1.3, P4.steel, 0.4); column(F, -0.34, -0.66, 0.08, 1.0, P4.steel, 0); column(F, -0.86, -0.56, 0.07, 0.86, P1.nightBlue, 0.7);
-  pole(F, [-0.62, 0.9, -0.92], [-0.34, 0.9, -0.66], 0.012, P4.steel);
-  F.cyl(0.03, 0.04, 1.6, 6, 1.3, 0.012, -1.3, P4.steel); for (const y of [0.5, 1.0]) for (const a of [0, 2.1, 4.2]) pole(F, [1.3, y, -1.3], [1.3 + Math.sin(a) * 0.14, 0.012, -1.3 + Math.cos(a) * 0.14], 0.004, P4.steel, 3);
-  F.flame(1.3, 1.64, -1.3, 1.2); F.smoke(1.3, 1.85, -1.3, 2);
-  // la tuyauterie sur son râtelier d'acier
-  for (let k = 0; k < 5; k++) { const x = -0.9 + k * 0.4; F.box(0.02, 0.3, 0.02, x, 0.012, -0.32, P4.steel); F.box(0.2, 0.02, 0.02, x, 0.3, -0.32, P4.steel); }
-  for (const [z, c] of [[-0.36, P4.steel], [-0.32, 0xe0b04a], [-0.28, P4.steel]] as number[][]) pole(F, [-1.0, 0.33, z], [1.0, 0.33, z], 0.014, c);
-  pole(F, [0.45, 0.33, -0.3], [0.45, 0.25, 0.0], 0.014, P4.steel); pole(F, [-0.2, 0.33, -0.34], [-0.2, 0.25, -0.72], 0.014, P4.steel);
-  // la salle de contrôle : béton, vitres, toit en coque de lattes, côtes dressées au pignon, panneaux solaires sur l'auvent
-  const T = concreteBlock(F, -0.62, 0.3, 0.9, 0.5, 0.3, { door: 0.2, side: true });
-  hullRoof(T, 0, 0, 0, 0.42, 0.32, 0.2, P4.glulam, P4.glulamD);
-  staves(F, -1.1, 0.3, 0.3, 0.6, -PI * 0.85, -PI * 0.15, 7);
-  tapaPanel(F, -0.62, 0.06, 0.556, 0.5, 0.1);
-  slatRoof(F, -0.62, 0.32, 0.68, 0.9, 0.24, 0.04); for (const x of [-1.02, -0.22]) F.box(0.02, 0.32, 0.02, x, 0.012, 0.78, P4.glulamD);
-  solarAt(F, -0.62, 0.38, 0.68, 4, 0.18, 0.12);
-  // les camions-citernes au poste de chargement, les ouvriers, le portail, les lampadaires
-  for (const [x, c] of [[0.3, 0xf4f0e8], [0.75, P1.nightBlue]] as number[][]) {
-    const G = F.sub(x, 0.012, 0.78, PI / 2);
-    G.box(0.1, 0.09, 0.1, 0.2, 0.02, 0, c); G.box(0.02, 0.04, 0.09, 0.25, 0.06, 0, P4.glass, 0, true);
-    G.add(new THREE.CylinderGeometry(0.05, 0.05, 0.28, 8).rotateZ(PI / 2), -0.02, 0.08, 0, P4.concrete); tapaRing(G.sub(0, 0, 0, PI / 2), 0, 0.09, -0.02, 0.05, 10, 0.012);
-    for (const s of [-1, 1]) for (const t of [-0.1, 0.06, 0.2]) G.add(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 6).rotateX(PI / 2), t, 0.02, s * 0.052, TIRE);
-  }
-  F.box(1.0, 0.2, 0.02, 0.52, 0.012, 0.6, P4.steel); F.box(0.02, 0.24, 0.02, 0.02, 0.012, 0.6, P4.steel); F.box(1.02, 0.02, 0.24, 0.52, 0.22, 0.72, P4.glulam);
-  for (const [x, z, k, r] of [[0.1, 0.62, 0, PI], [0.5, 0.5, 1, 0.3], [-0.1, -0.1, 2, -1.2], [1.1, -0.5, 3, 2.0], [-1.1, -0.2, 4, 0.6]] as number[][]) { F.fig(x, z, cloth(4, k), r); F.sphere(0.018, x, 0.2, z, 0xe0b04a, 0.6); }
-  for (const x of [-1.2, -0.2, 0.9]) modernLamp(F, x, 1.2, 0.4);
-  F.box(2.6, 0.08, 0.03, 0, 0.012, 1.42, P4.concreteD); for (let k = 0; k < 14; k++) F.box(0.012, 0.18, 0.012, -1.3 + k * 0.2, 0.09, 1.42, P4.steel);
-  for (const [x, z, h] of [[-1.32, 1.1, 0.72], [1.32, 1.12, 0.66], [-1.32, -1.3, 0.6], [1.32, 0.6, 0.6]] as number[][]) palm(F, x, z, h);
-  cordylines(F, -0.7, 1.28, 1.0, seed); cordylines(F, 0.7, 1.28, 1.0, seed + 1);
-  car(F, 1.0, 1.0, 0.1, 0xd8786c); bike(F, -0.2, 1.0, P3.paintBlue, 0.4);
-}
-
-/** Futuriste : la raffinerie d'algues, les tubes de verre perle où pousse le vert qui luit, les bassins en piste, les cuves-lentilles de nacre, la tour des bioréacteurs cerclée de néon, la grande voile */
-function refinery5(F: Fr, v: number) {
-  const seed = 13800 + v;
-  F.box(2.96, 0.012, 2.96, 0, 0, 0, P5.shellD);
-  for (let k = 0; k < 10; k++) F.box(2.9, 0.002, 0.006, 0, 0.014, -1.35 + k * 0.3, dark(P5.shellD, 0.92));
-  // les bassins en piste, leur eau verte, leur roue à aubes de nacre
-  for (const [x, z] of [[-0.7, 0.55], [-0.7, 1.05]] as number[][]) {
-    shell(F, x, 0.012, z, 0.9, [[0.18, 0], [0.18, 0.04]], P5.shell, { segs: 5 });
-    shell(F, x, 0.046, z, 0.9, [[0.16, 0], [0, 0]], P5.algae, { segs: 5, glow: true });
-    F.box(0.9, 0.04, 0.02, x, 0.012, z, P5.shell);
-    F.add(new THREE.CylinderGeometry(0.05, 0.05, 0.1, 8).rotateX(PI / 2), x + 0.45, 0.06, z + 0.09, P5.weave);
-  }
-  // les rangs de tubes de verre perle, l'algue qui luit dedans, leurs berceaux de nacre
-  for (let r = 0; r < 4; r++) {
-    const z = -0.12 - r * 0.16;
-    for (const x of [-1.1, -0.3]) for (const y of [0.08, 0.17]) {
-      F.add(new THREE.CylinderGeometry(0.03, 0.03, 0.66, 6).rotateZ(PI / 2), x + 0.33, y, z, P5.pearlGlass, 0, false);
-      F.add(new THREE.CylinderGeometry(0.018, 0.018, 0.64, 5).rotateZ(PI / 2), x + 0.33, y, z, ALGAE_GLOW, 0, true);
-    }
-    for (const x of [-1.1, -0.77, -0.44, -0.3, 0.03, 0.36]) F.box(0.016, 0.2, 0.05, x, 0.012, z, P5.shellD);
-  }
-  // la tour des bioréacteurs : fûts de verre perle, rangs d'algues, anneaux de néon, couronne de côtes, voile
-  const X = 0.72, Z = -0.82;
-  F.cyl(0.36, 0.38, 0.06, 12, X, 0.012, Z, P5.shell);
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * PI * 2, x = X + Math.sin(a) * 0.2, z = Z + Math.cos(a) * 0.2, h = 0.8 + (k % 2) * 0.3;
-    F.cyl(0.07, 0.07, h, 8, x, 0.07, z, P5.pearlGlass);
-    F.cyl(0.05, 0.05, h - 0.06, 6, x, 0.1, z, ALGAE_GLOW, true);
-    F.cyl(0.08, 0.08, 0.03, 8, x, 0.07 + h, z, P5.shellD);
-    for (const f of [0.35, 0.7]) F.add(new THREE.TorusGeometry(0.074, 0.004, 3, 10).rotateX(PI / 2), x, 0.07 + h * f, z, P5.neon, 0, 'neon');
-  }
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * PI * 2; spar(F, [X + Math.sin(a) * 0.34, 0.07, Z + Math.cos(a) * 0.34], [X + Math.sin(a) * 0.12, 1.4, Z + Math.cos(a) * 0.12], 0.008, k % 2 ? P5.shell : P5.weave, 4); }
-  starRing(F, X, 1.1, Z, 0.18, 0.006); starRing(F, X, 1.42, Z, 0.1, 0.004);
-  F.sphere(0.04, X, 1.46, Z, P5.neon2, 1, 'neon');
-  // les cuves-lentilles de nacre sur leurs pilotis, le carburant d'algues qui y dort
-  for (const [x, z, R] of [[1.1, 0.1, 0.26], [0.6, 0.3, 0.22], [1.1, 0.7, 0.22]] as number[][]) {
-    stilts(F, x, z, 0, R * 0.8, 0.1, P5.shellD, 0.012, 3);
-    nacreShell(F, x, 0.1, z, 0, R, R * 1.0, P5.shell, { neon: x > 1 });
-  }
-  pole(F, [0.72, 0.2, -0.5], [1.1, 0.2, 0.1], 0.014, P5.weave); pole(F, [1.1, 0.2, 0.1], [1.1, 0.2, 0.7], 0.014, P5.weave); pole(F, [0.0, 0.14, -0.6], [0.5, 0.2, -0.82], 0.014, P5.weave);
-  // le pavillon des chimistes : coque basse, verre perle, voile tendue, banc
-  stilts(F, -0.6, -1.05, 0.4, 0.2, 0.08, P5.shellD, 0.012);
-  nacreShell(F, -0.6, 0.08, -1.05, 0.4, 0.24, 0.22, P5.weave);
-  bigSail(F, -1.25, 0.012, -0.9, 1.0, 0.56, 0.5);
-  shadeSail(F, 0.0, 1.0, 0.5, 0.36, 0.26);
-  seat(F, 0.0, 1.0, PI, P5.shell, 0.26);
-  // le quai des citernes volantes, les drones, les gens, les lanternes, les coraux, les cocotiers
-  dronePad(F, 0.3, 1.1, 0.22, [[-0.06, 0.0], [0.08, 0.06]], P1.nightBlue);
-  skyCar(F, 0.0, 0.7, -0.2, 0.8, P5.shell);
-  for (const [x, z, k, r, sit] of [[-0.3, 0.3, 0, PI * 0.8, 0], [0.2, -0.2, 1, -1.2, 0], [0.9, -0.3, 2, 0.4, 0], [-0.9, -0.6, 3, 2.2, 0], [0.06, 1.04, 4, PI, 1], [-0.06, 1.04, 0, PI, 1]] as number[][]) F.fig(x, z, cloth(5, k), r, !!sit);
-  for (const [x, z] of [[-1.35, 1.35], [0.0, 1.38], [1.35, 1.35], [1.35, -0.4], [-1.35, -0.3]] as number[][]) shellLamp(F, x, z, 0.32);
-  coralGarden(F, 1.3, -1.3, 0.12, seed, 7); coralGarden(F, -0.1, -1.36, 0.1, seed + 1, 6);
-  palm(F, -1.35, 0.1, 0.64); palm(F, 1.36, 1.0, 0.6); palm(F, 1.36, -1.0, 0.66);
-}
-
-// ---------- La mine du Médiéval (mine) ----------
-
-/** Médiéval (pā) : la grotte aux herminettes, la falaise de basalte et sa bouche étayée de perches liées, les tailleurs sur leurs pierres, les meules et l'auge, le râtelier des lames, la maison du pā et le pātaka */
-function mine2(F: Fr, v: number) {
-  const seed = 14300 + v;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, PA.grass);
-  // la falaise : des blocs de basalte entassés au fond, l'herbe et les fougères dessus
-  for (let i = 0; i < 12; i++) {
-    const t = (k: number) => hash2(i, k, seed), x = -0.9 + (i % 6) * 0.34 + t(1) * 0.08, row = Math.floor(i / 6);
-    F.add(new THREE.DodecahedronGeometry(0.22 + t(2) * 0.1, 0).scale(1, 1.1 - row * 0.3, 0.8), x, 0.12 + row * 0.28, -0.82 + row * 0.08, t(3) > 0.5 ? P0.basalt : dark(P0.basalt, 0.86), t(4) * 3);
-  }
-  for (let k = 0; k < 6; k++) F.sphere(0.07, -0.8 + k * 0.32, 0.62, -0.78, k % 2 ? PA.grass : LEAF, 0.6);
-  treeFern(F.sub(0, 0.5, 0), -0.6, -0.84, 0.3, seed); treeFern(F.sub(0, 0.5, 0), 0.6, -0.8, 0.28, seed + 1);
-  // la bouche de la grotte, ses deux poteaux et son linteau liés de noir et de rouge, le poteau gardien
-  F.box(0.34, 0.32, 0.06, -0.1, 0.012, -0.5, 0x1a1816);
-  for (const s of [-1, 1]) { F.cyl(0.022, 0.026, 0.36, 6, -0.1 + s * 0.19, 0.012, -0.46, P0.post); for (const y of [0.1, 0.24]) F.cyl(0.028, 0.028, 0.02, 6, -0.1 + s * 0.19, y, -0.46, y > 0.2 ? P2.lashRed : P2.lashBlack); }
-  F.rod(0.024, 0.48, -0.1, 0.37, -0.46, P1.carved); tapa(F, -0.1, 0.34, -0.43, 0.4, 0.03);
-  carvedPost(F, 0.18, -0.36, 0.44, 0.02, true);
-  F.flame(-0.1, 0.16, -0.5, 0.6); torch(F, -0.36, -0.38, 0.3);
-  // le chemin de rondins qui sort de la grotte, le panier plein qu'on porte
-  for (let k = 0; k < 6; k++) F.rod(0.016, 0.24, -0.1, 0.016, -0.36 + k * 0.08, k % 2 ? P0.post : P0.postD);
-  F.fig(-0.06, -0.2, cloth(2, 2), 0.1, false, 'run'); K.wickerBasket(F.p, ...F.at(-0.02, -0.16), 0x3a3836, 0.8);
-  // l'atelier des tailleurs sous un abri de palmes : les pierres de frappe, les éclats, les ébauches
-  for (const [x, z] of [[0.36, -0.2], [0.7, -0.24], [0.36, 0.12], [0.7, 0.1]] as number[][]) F.box(0.016, 0.24, 0.016, x, 0.012, z, P0.postD);
-  F.add(new THREE.BoxGeometry(0.46, 0.014, 0.44).translate(0, 0, 0), 0.53, 0.25, -0.05, P0.thatch, 0, false, 0, 0.12);
-  for (const [x, z, k, r] of [[0.44, -0.1, 0, 0.4], [0.62, -0.06, 1, -0.6], [0.52, 0.06, 3, PI]] as number[][]) { F.box(0.05, 0.04, 0.04, x + Math.sin(r) * 0.05, 0.012, z + Math.cos(r) * 0.05, P0.basaltL); F.fig(x, z, cloth(2, k), r, true); }
-  for (let k = 0; k < 18; k++) { const t = (j: number) => hash2(k, j, seed + 2); F.add(new THREE.TetrahedronGeometry(0.012 + t(1) * 0.01, 0), 0.36 + t(2) * 0.4, 0.014, -0.22 + t(3) * 0.4, t(4) > 0.5 ? P0.basalt : 0x2a2826, t(5) * 6); }
-  // les meules de grès et l'auge où l'on polit les lames, les polisseurs
-  for (const [x, z] of [[-0.6, 0.1], [-0.42, 0.2]] as number[][]) { F.box(0.16, 0.05, 0.1, x, 0.012, z, 0xa89a7a); F.box(0.1, 0.004, 0.04, x, 0.062, z, dark(0xa89a7a, 0.8)); F.fig(x, z + 0.1, cloth(2, x > -0.5 ? 1 : 4), PI, true); }
-  F.box(0.24, 0.05, 0.08, -0.52, 0.012, -0.08, P0.post); F.box(0.2, 0.004, 0.05, -0.52, 0.062, -0.08, WATER);
-  // le râtelier des herminettes finies, leurs manches ligaturés
-  for (const s of [-1, 1]) F.box(0.014, 0.2, 0.014, -0.82 + s * 0.12, 0.012, -0.24, P0.postD);
-  F.rod(0.008, 0.28, -0.82, 0.18, -0.24, P0.post); F.rod(0.008, 0.28, -0.82, 0.1, -0.24, P0.post);
-  for (let k = 0; k < 6; k++) { const x = -0.92 + k * 0.04; F.box(0.008, 0.1, 0.008, x, 0.1, -0.22, k % 2 ? P1.carved : P2.lashRed); F.box(0.02, 0.03, 0.012, x, 0.08, -0.21, P0.basalt); }
-  // la maison du pā sur sa terrasse, le pātaka des lames, la palissade et sa porte, les gens
-  terrace(F, -0.5, 0.58, 0.7, 0.5, 0.06, seed);
-  whare(F.sub(0, 0.06, 0), -0.5, 0.58, { wd: 0.4, d: 0.28, h: 0.13, porch: 0.07 });
-  pataka(F, 0.34, 0.56, -0.3, 0.85);
-  palisade(F, [[0.92, -0.4], [0.92, 0.92], [0.1, 0.92]], 0.16, 0.06, 6);
-  F.fig(0.1, 0.4, cloth(2, 3), -2.6); F.fig(0.0, 0.52, cloth(2, 0), 0.6); kid(F, 0.6, 0.32, cloth(2, 1), 1.2, 'cheer');
-  pig(F, 0.7, 0.72, 2.0); hen(F, -0.86, 0.86, 0.4);
-  gourds(F, 0.52, 0.32, 3, seed); rolledMats(F, 0.82, -0.36, PI / 2, 2);
-  F.smoke(0.64, 0.3, 0.4, 1); F.flame(0.64, 0.02, 0.4, 0.6);
-  palm(F, 0.9, -0.66, 0.56);
 }
 
 // ---------- Le phare du Moderne (lighthouse) ----------
@@ -742,9 +364,6 @@ function statue4(F: Fr, v: number) {
 RAMP[4] = { arm: arm4, node: node4, gate: gate4, jamb: P4.concreteD, lintel: P1.nightBlue, deck: P4.glulam, rail: P4.steel, glow: false };
 
 const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) => void>>>> = {
-  carworks: { 3: (F, o) => carworks3(F, o.v % 3), 4: (F, o) => carworks4(F, o.v % 3), 5: (F, o) => carworks5(F, o.v % 3) },
-  refinery: { 3: (F, o) => refinery3(F, o.v % 3), 4: (F, o) => refinery4(F, o.v % 3), 5: (F, o) => refinery5(F, o.v % 3) },
-  mine: { 2: (F, o) => mine2(F, o.v % 3) },
   lighthouse: { 4: (F, o) => lighthouse4(F, o.v % 3) },
   wall: { 4: (F, o) => rampWall(F.p, o.mask ?? 0, 4) },
   gate: { 4: (F, o) => rampGate(F.p, o.mask ?? 0, 4) },
@@ -754,7 +373,7 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
 
 /** La taille pour laquelle chaque sorte est dessinée (une ancienne restée plus petite garde le modèle commun recoloré) */
 const SIZE: Partial<Record<KindId, number>> = {
-  carworks: 2, refinery: 3, mine: 2, lighthouse: 2, wall: 1, gate: 1, barracks: 2, statue: 1,
+  lighthouse: 2, wall: 1, gate: 1, barracks: 2, statue: 1,
 };
 
 /** Dessine la paire si elle est de cette vague */

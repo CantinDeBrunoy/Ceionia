@@ -157,12 +157,3 @@ export function doubleCanoe(F: Fr, u: number, w: number, ry: number, len = 0.6, 
     }
   }
 }
-
-/** Buttes de patates douces (kūmara) en rangs, leurs feuilles */
-export function kumara(F: Fr, u: number, w: number, nx: number, nz: number, seed: number) {
-  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-    const x = u + (i - (nx - 1) / 2) * 0.07, z = w + (j - (nz - 1) / 2) * 0.07;
-    F.sphere(0.026, x, 0, z, P2.earth, 0.55);
-    F.sphere(0.017, x, 0.016, z, hash2(i, j, seed) > 0.5 ? 0x5e8f3e : 0x4f7e36, 0.6);
-  }
-}

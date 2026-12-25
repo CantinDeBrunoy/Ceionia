@@ -40,7 +40,7 @@ for (const k of Object.keys(MAHINA_NAMES) as (keyof typeof MAHINA_NAMES)[]) {
 byCiv(KINDS.barber, 'desc', () => (currentCiv() === 'polynesiens'
   ? tr('On s’y fait couper et coiffer les cheveux, parfumer d’huile de coco et nouer une couronne de fleurs, et l’on y apprend toutes les nouvelles du village.')
   : undefined));
-// le monument de la victoire des Mahina est un trilithe, pas un obélisque (les modèles de `mahina/vague6.ts`)
+// le monument de la victoire des Mahina est un trilithe, pas un obélisque (`mahina/maquette/triumph.ts`)
 byCiv(KINDS.triumph, 'desc', () => (currentCiv() === 'polynesiens'
   ? tr('Le souvenir de la guerre gagnée aux côtés de notre allié : un trilithe de pierres levées au temps des grands voyages, refait en chaux à l’âge de la vapeur, puis un arc de triomphe sous lequel passe l’avenue.')
   : undefined));
@@ -54,7 +54,7 @@ byCiv(KINDS.triumph, 'perk', () => (pirateTale() ? tr('Débloquée par la chute 
 byCiv(KINDS.arena, 'desc', () => (currentCiv() === 'polynesiens'
   ? tr('Le grand lieu des combats : lutteurs sur le terrain de lutte, puis champions au bâton de combat dans l’arène de pierre, devant le chef et tout le village. Ensuite, boxeurs sur le ring et robots géants dans leur cage de lumière.')
   : undefined));
-// le fare des ailes des Mahina : des deltaplanes, ni montgolfières ni dirigeable (12 déc. 2026, l'auteur, `mahina/vague15.ts`)
+// le fare des ailes des Mahina : des deltaplanes, ni montgolfières ni dirigeable (12 déc. 2026, l'auteur, `mahina/maquette/aerodrome.ts`)
 byCiv(KINDS.aerodrome, 'desc', () => (currentCiv() === 'polynesiens'
   ? tr('Les deltaplanes de bambou et de pandanus s’élancent de la grève, montent en spirale dans l’air chaud et tournent au-dessus du village. Les enfants y font voler leurs cerfs-volants de tapa.')
   : undefined));

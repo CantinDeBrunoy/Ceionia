@@ -1,7 +1,7 @@
 import type { KindId } from '../build/catalog';
 
 /**
- * Vague 1 des Mahina (modèles : `render/models/mahina/vague1.ts`) : les paires sorte × âge dessinées et les noms des
+ * Vague 1 des Mahina (modèles : `render/models/mahina/maquette/`) : les paires sorte × âge dessinées et les noms des
  * bâtiments qui changent (une case vide : le nom européen reste). Chaque vague a son fichier `vagueN.ts` ici, sur ce
  * modèle : `src/civ.ts` les réunit tous, sans liste à tenir. La traduction anglaise des noms va dans `i18n/en/catalog.ts`
  */

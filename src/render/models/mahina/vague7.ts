@@ -6,15 +6,13 @@ import { hash2 } from '../../../core/rng';
 import { TEAM_B, TEAM_BANNER, TEAM_FLAG } from '../../teamPaint';
 import { WALL_E, WALL_N, WALL_S, WALL_W, gateAlongX } from '../../hellBase';
 import { NODE_FLIP_X, NODE_FLIP_Z, TOWER_R, TOWER_SHIFT, WALK, rampartNode, type NodeKind } from '../../ramparts';
-import { Fr, K, LAMP, P0, P1, P2, P3, P4, P5, TARO, WATER, bush, carvedPost, cloth, dark, fareRoof, ironRoof, nacreShell, paepae, sand, shell, solarSail, stadium, stilts, tapa, torch, umu, vaa } from './kit';
+import { Fr, K, P0, P1, P2, bush, carvedPost, cloth, dark, fareRoof, paepae, sand, tapa, torch, umu } from './kit';
 import { PA, palisade, terrace, whare } from './pa';
-import { bike, breadfruit, car, coralGarden, dog, flowerBed, gourds, hen, kid, pig, rolledMats, shellLamp, stonePath, waterTank } from './vie';
+import { dog, gourds, hen, pig, rolledMats, stonePath } from './vie';
 
 /**
- * Vague 7 des Mahina : le futur et la défense. L'arcologie-récif (un récif habité en gradins arrondis, pas une tour : la
- * tour-récif est la maison), l'institut de recherche sous son grand anneau du compas d'étoiles, la ferme perlière et ses
- * lignes de nacre, la gare centrale de chaux sous sa voûte de tôle, les petites gares (chaux et tôle, coque de bois lamellé,
- * auvent de nacre) et la gare maglev sous ses côtes de nacre. Puis la défense de l'Antiquité et des pā : tour de basalte,
+ * Vague 7 des Mahina : la défense de l'Antiquité et des pā (l'arcologie, l'institut, la ferme marine et les gares, à la norme de
+ * détail, sont dans `maquette/`) : tour de basalte,
  * plate-forme de combat, terrain des guerriers, pā des guerriers, muraille de basalte à palissade, remblai du pā et leurs
  * portes. Les remparts se raccordent comme les européens (`ramparts.ts`) : même masque des côtés, mêmes chemins de ronde
  * (`WALK`), même soudure aux tours de garde (`TOWER_R`). Origine au centre du lot, façade vers +z. Paires et noms :
@@ -22,7 +20,6 @@ import { bike, breadfruit, car, coralGarden, dog, flowerBed, gourds, hen, kid, p
  */
 
 type V3 = [number, number, number];
-const OIL = 0xd8b04a;
 const PI = Math.PI;
 
 // ---------- Petites pièces de la vague ----------
@@ -60,98 +57,11 @@ function prismX(len: number, prof: [number, number][]) {
   return geo(pos);
 }
 
-/**
- * Une voûte en berceau le long de z (de z0 à z1) : demi-ellipse de demi-largeur R et de hauteur H sur n facettes, ouverte en
- * bas et aux deux bouts, tournée vers le dehors
- */
-function vault(F: Fr, u: number, v: number, z0: number, z1: number, R: number, H: number, n: number, c: number, glow: false | true = false, t0 = 0, t1 = 1) {
-  const pos: number[] = [], pt = (k: number) => { const t = PI * (t0 + (t1 - t0) * (k / n)); return [Math.cos(t) * R, Math.sin(t) * H]; };
-  for (let k = 0; k < n; k++) {
-    const [x0, y0] = pt(k), [x1, y1] = pt(k + 1), out = [(x0 + x1) / 2, (y0 + y1) / 2, 0];
-    faceOut(pos, [x0, y0, z0], [x1, y1, z0], [x1, y1, z1], out);
-    faceOut(pos, [x0, y0, z0], [x1, y1, z1], [x0, y0, z1], out);
-  }
-  F.add(geo(pos), u, v, 0, c, 0, glow);
-}
-
-/** Un arc de baguettes qui suit la voûte, à la cote z */
-function vaultRib(F: Fr, u: number, v: number, z: number, R: number, H: number, n: number, c: number, t = 0.022) {
-  for (let k = 0; k < n; k++) {
-    const a0 = PI * (k / n), a1 = PI * ((k + 1) / n);
-    pole(F, [u + Math.cos(a0) * (R + 0.006), v + Math.sin(a0) * (H + 0.006), z], [u + Math.cos(a1) * (R + 0.006), v + Math.sin(a1) * (H + 0.006), z], t, c);
-  }
-}
-
 /** Bannière aux couleurs du blason sur son mât, qui ondule */
 function banner(F: Fr, u: number, w: number, h = 0.6, mast = P1.carved) {
   F.cyl(0.01, 0.012, h, 4, u, 0, w, mast);
   const [x, z] = F.at(u, w), sw = K.sway([x, F.y + h - 0.02, z], [0, 1, 0], 0.35, 0.7);
   sw.box(0.02, 0.24, 0.08, 0.012, -0.25, 0.04, TEAM_BANNER); sw.box(0.022, 0.012, 0.08, 0.012, -0.03, 0.04, TEAM_B);
-}
-
-/** Mât et drapeau de l'île (à partir de la vapeur) */
-function flag(F: Fr, u: number, w: number, h = 0.8, mast = P3.lime) {
-  F.cyl(0.008, 0.011, h, 4, u, 0, w, mast);
-  F.sphere(0.014, u, h, w, OIL);
-  const [x, z] = F.at(u, w), sw = K.sway([x, F.y + h - 0.02, z], [0, 1, 0], 0.5, 0.7);
-  sw.box(0.18, 0.11, 0.004, 0.09, -0.11, 0, TEAM_FLAG);
-}
-
-/** Réverbère de l'âge de la vapeur */
-function gasLamp(F: Fr, u: number, w: number, h = 0.34) {
-  F.cyl(0.006, 0.01, h, 4, u, 0, w, P2.lashBlack);
-  F.box(0.034, 0.045, 0.034, u, h, w, LAMP, 0, true);
-  F.add(new THREE.ConeGeometry(0.03, 0.025, 4), u, h + 0.058, w, P2.lashBlack, PI / 4);
-}
-
-/** Lampadaire du Moderne : mât d'acier, tête plate */
-function modernLamp(F: Fr, u: number, w: number, h = 0.36) {
-  F.cyl(0.006, 0.008, h, 4, u, 0, w, P4.steel);
-  F.box(0.05, 0.014, 0.05, u, h, w, LAMP, 0, true);
-}
-
-/** Banc de lattes et son dossier */
-function seat(F: Fr, u: number, w: number, ry: number, c: number, len = 0.18) {
-  const G = F.sub(u, 0, w, ry);
-  G.box(len, 0.012, 0.05, 0, 0.035, 0, c);
-  G.box(len, 0.04, 0.008, 0, 0.05, -0.024, c);
-  for (const s of [-1, 1]) G.box(0.012, 0.035, 0.04, s * (len / 2 - 0.015), 0, 0, dark(c, 0.7));
-}
-
-/** Anneau de néon violet couché (le compas d'étoiles des cités-récifs) */
-function starRing(F: Fr, u: number, v: number, w: number, r: number, t = 0.006, c = P5.neon) {
-  F.add(new THREE.TorusGeometry(r, t, 3, 24).rotateX(PI / 2), u, v, w, c, 0, 'neon');
-}
-
-/**
- * Toit papillon (deux pans qui descendent vers une noue centrale, le long de x) : dessous de bois lamellé, dessus de tôle
- * à joints debout, la noue et sa chaîne de pluie qui descend à la citerne
- */
-function butterflyRoof(F: Fr, u: number, v: number, w: number, len: number, d: number, tilt: number, top: number) {
-  const G = F.sub(u, v, w);
-  for (const s of [-1, 1]) {
-    const zc = s * (d / 2) * Math.cos(tilt), yc = (d / 2) * Math.sin(tilt);
-    G.add(new THREE.BoxGeometry(len, 0.014, d).rotateX(s * -tilt), 0, yc, zc, P4.glulam);
-    G.add(new THREE.BoxGeometry(len + 0.01, 0.008, d).rotateX(s * -tilt), 0, yc + 0.011, zc, top);
-    for (let k = 0; k < 9; k++) G.add(new THREE.BoxGeometry(0.008, 0.01, d).rotateX(s * -tilt), -len / 2 + 0.04 + (k * (len - 0.08)) / 8, yc + 0.018, zc, dark(top, 0.78));
-    G.box(len + 0.02, 0.03, 0.02, 0, d * Math.sin(tilt) - 0.012, s * d * Math.cos(tilt), P4.glulamD);
-  }
-  G.box(len + 0.04, 0.02, 0.05, 0, -0.012, 0, P4.steel);
-  G.cyl(0.004, 0.004, v - 0.02, 3, len / 2 + 0.03, -v + 0.03, 0, P4.steel);
-}
-
-/** Sacs de coprah empilés */
-function sacks(F: Fr, u: number, w: number, n = 4, ry = 0) {
-  const G = F.sub(u, 0, w, ry);
-  for (let k = 0; k < n; k++) G.box(0.06, 0.035, 0.04, (k % 3) * 0.062 - 0.062, Math.floor(k / 3) * 0.035, 0, k % 2 ? P3.copra : dark(P3.copra, 0.88));
-}
-
-/** Malles et paquets des voyageurs */
-function luggage(F: Fr, u: number, w: number, v = 0) {
-  F.box(0.07, 0.045, 0.045, u, 0, w, [0x6a4a30, P3.paintBlue, 0x8e5a3a][v % 3]);
-  F.box(0.072, 0.006, 0.047, u, 0.045, w, P2.lashBlack);
-  F.box(0.04, 0.03, 0.03, u + 0.06, 0, w + 0.01, P1.mat);
-  F.sphere(0.016, u - 0.05, 0.014, w, 0xb8904a);
 }
 
 /** Conque d'appel sur son support */
@@ -727,260 +637,9 @@ function barracks2(F: Fr) {
   hen(T, -0.7, 0.58, 1); pig(T, -0.36, 0.6, 2.2);
 }
 
-// ---------- La gare centrale (3 × 3, Industriel) ----------
-
-/** Les trois voies de la gare centrale, en cul-de-sac (le jeu y fait entrer les trains par l'arrière, voir `railway.ts`) */
-function terminal3(F: Fr, v: number) {
-  const Y = 0.03, ZB = -1.48, ZF = 0.66, HZ0 = 0.86, seed = 7600 + v;
-  K.sink(0.03);
-  F.box(2.96, 0.012, ZF - ZB + 0.24, 0, Y - 0.012, (ZB + ZF + 0.24) / 2, 0x9a948a);
-  for (const x of [-0.9, 0, 0.9]) {
-    F.box(0.36, 0.012, ZF - ZB, x, Y - 0.006, (ZB + ZF) / 2, 0xa39a8e);
-    for (let z = ZB + 0.05; z < ZF; z += 0.17) F.box(0.24, 0.014, 0.04, x, Y, z, P0.postD);
-    for (const d of [-0.06, 0.06]) F.box(0.014, 0.02, ZF - ZB, x + d, Y + 0.014, (ZB + ZF) / 2, P3.iron);
-    // le butoir : poutre de bois et ses deux tampons
-    F.box(0.26, 0.1, 0.05, x, Y, ZF + 0.02, P0.postD);
-    F.box(0.3, 0.04, 0.03, x, Y + 0.08, ZF + 0.005, P3.paintRust);
-    for (const d of [-0.08, 0.08]) F.box(0.05, 0.03, 0.03, x + d, Y + 0.1, ZF - 0.01, P3.lime);
-  }
-  // les quais de corail entre les voies et le long des murs, leur bord chaulé
-  for (const [x, w] of [[-0.45, 0.5], [0.45, 0.5], [-1.3, 0.34], [1.3, 0.34]] as [number, number][]) {
-    F.box(w, 0.08, ZF - ZB - 0.06, x, Y, (ZB + ZF) / 2 + 0.03, P1.coral);
-    for (const s of [-1, 1]) if (Math.abs(x + (s * w) / 2) < 1.2) F.box(0.03, 0.004, ZF - ZB - 0.06, x + s * (w / 2 - 0.02), Y + 0.08, (ZB + ZF) / 2 + 0.03, P3.lime);
-  }
-  // la halle : murs de chaux bas, piliers, la voûte de tôle peinte verte sur ses arcs de fer, la verrière du faîte
-  const L = HZ0 - ZB, zc = (HZ0 + ZB) / 2, WH = 0.32, R = 1.44, HV = 0.66, y0 = Y + WH;
-  for (const s of [-1, 1]) {
-    F.box(0.06, WH, L, s * 1.46, Y, zc, P3.lime);
-    F.box(0.08, 0.03, L, s * 1.46, Y + WH - 0.03, zc, P3.limeD);
-    for (let k = 0; k < 7; k++) { const z = ZB + 0.18 + k * 0.33; F.box(0.012, 0.16, 0.12, s * 1.492, Y + 0.08, z, P3.win, 0, true); F.box(0.07, WH, 0.05, s * 1.47, Y, z + 0.165, P3.limeD); }
-    tapa(F.sub(s * 1.495, 0, zc, s * PI / 2), 0, Y + 0.27, 0, L - 0.1, 0.035);
-  }
-  vault(F, 0, y0, ZB, HZ0, R, HV, 12, P3.paintGreen, false, 0, 0.36);
-  vault(F, 0, y0, ZB, HZ0, R, HV, 12, P3.paintGreen, false, 0.64, 1);
-  vault(F, 0, y0, ZB, HZ0, R, HV, 6, P3.win, true, 0.36, 0.64);
-  for (let k = 0; k <= 4; k++) vaultRib(F, 0, y0, ZB + 0.02 + (k * (L - 0.04)) / 4, R, HV, 8, P2.lashBlack, 0.014);
-  // les nervures de la tôle, le lanterneau du faîte
-  for (const t of [0.06, 0.12, 0.18, 0.24, 0.3, 0.7, 0.76, 0.82, 0.88, 0.94]) { const a = PI * t; F.box(0.012, 0.01, L, Math.cos(a) * (R + 0.008), y0 + Math.sin(a) * (HV + 0.008), zc, dark(P3.paintGreen, 0.78)); }
-  F.box(0.4, 0.06, L, 0, y0 + HV + 0.006, zc, dark(P3.paintGreen, 0.85));
-  F.box(0.44, 0.012, L + 0.02, 0, y0 + HV + 0.066, zc, P3.paintGreen);
-  // le pignon de l'arrière : la grande baie en éventail au-dessus des voies
-  for (let k = 0; k < 9; k++) { const a = PI * (0.1 + k * 0.1); pole(F, [0, y0, ZB], [Math.cos(a) * R * 0.98, y0 + Math.sin(a) * HV * 0.98, ZB], 0.008, P2.lashBlack); }
-  // le bâtiment des voyageurs : chaux de corail, grand toit de tôle arrondi, véranda à poteaux sculptés, frises de tapa
-  const bz = 1.0, BW = 2.5, BD = 0.4, BH = 0.4;
-  F.box(BW, 0.04, BD + 0.08, 0, 0, bz, P0.basaltL);
-  F.box(BW, BH, BD, 0, 0.04, bz, P3.lime);
-  for (let k = 0; k < 8; k++) { const x = -1.05 + k * 0.3; if (Math.abs(x) < 0.2) continue; F.box(0.1, 0.18, 0.012, x, 0.12, bz + BD / 2 + 0.002, P3.win, 0, true); F.box(0.13, 0.03, 0.016, x, 0.3, bz + BD / 2 + 0.004, P3.limeD); F.add(new THREE.CircleGeometry(0.05, 6, 0, PI), x, 0.31, bz + BD / 2 + 0.006, P3.limeD); }
-  tapa(F, 0, BH - 0.02, bz + BD / 2 + 0.008, BW - 0.06, 0.04);
-  ironRoof(F.sub(0, 0.04 + BH, bz), BW - 0.4, BD / 2 + 0.06, 0.22, P3.paintGreen);
-  // la véranda devant : poteaux sculptés, appentis de tôle, banquettes
-  for (let k = 0; k < 9; k++) { const x = -1.12 + k * 0.28; F.cyl(0.012, 0.014, 0.32, 4, x, 0, bz + BD / 2 + 0.12, P1.carved); F.box(0.034, 0.03, 0.034, x, 0.16, bz + BD / 2 + 0.12, P1.carvedD); }
-  F.add(new THREE.BoxGeometry(BW + 0.04, 0.014, 0.18).rotateX(0.2), 0, 0.37, bz + BD / 2 + 0.07, P3.paintRust);
-  for (let k = 0; k < 14; k++) F.box(0.006, 0.012, 0.18, -1.2 + k * 0.185, 0.385, bz + BD / 2 + 0.07, dark(P3.paintRust, 0.75));
-  // la tour de l'horloge au milieu : chaux, cadrans, frise, petit toit de tôle arrondi, le drapeau
-  const tx = 0, tz = bz + 0.06, TH = 1.22;
-  F.box(0.3, TH, 0.3, tx, 0.04, tz, P3.lime);
-  for (const y of [0.5, 0.9]) F.box(0.32, 0.03, 0.32, tx, y, tz, P3.limeD);
-  for (const [ry, ox, oz] of [[0, 0, 0.151], [PI / 2, 0.151, 0], [-PI / 2, -0.151, 0]] as V3[]) {
-    F.add(new THREE.CircleGeometry(0.09, 10), tx + ox, TH - 0.18, tz + oz, 0xf6f0e0, ry, true);
-    F.add(new THREE.PlaneGeometry(0.01, 0.07).translate(0, 0.03, 0), tx + ox * 1.03, TH - 0.18, tz + oz * 1.03, 0x2a2a2e, ry);
-    F.add(new THREE.PlaneGeometry(0.05, 0.01).translate(0.02, 0, 0), tx + ox * 1.03, TH - 0.18, tz + oz * 1.03, 0x2a2a2e, ry);
-    F.add(new THREE.PlaneGeometry(0.08, 0.14), tx + ox * 1.01, 0.66, tz + oz * 1.01, P3.win, ry, true);
-  }
-  tapa(F, tx, TH - 0.06, tz + 0.152, 0.28, 0.04);
-  F.box(0.2, 0.28, 0.012, tx, 0.04, tz + 0.152, P1.carvedD);
-  ironRoof(F.sub(tx, 0.04 + TH, tz), 0.04, 0.2, 0.2, P3.paintRust);
-  flag(F, tx, tz, 0.4 + 0.24 + TH, P2.lashBlack);
-  // la place devant : réverbères, massifs, voyageurs et leurs malles, le porteur, la charrette de coprah, les vélos
-  for (const x of [-1.3, -0.5, 0.5, 1.3]) gasLamp(F, x, 1.42, 0.34);
-  for (const s of [-1, 1]) { flowerBed(F, s * 1.24, 1.36, 0.26, 0.07, seed + s); breadfruit(F, s * 1.3, -1.6 + 0.3, 0.46, seed + s); }
-  for (const [x, z, k, r] of [[-0.7, 1.4, 0, 0.3], [-0.6, 1.43, 1, -0.4], [0.38, 1.41, 2, 2.8], [0.9, 1.38, 3, 0]] as number[][]) F.fig(x, z, cloth(3, k), r);
-  luggage(F, -0.84, 1.4, 1); luggage(F, 0.52, 1.4, 2);
-  bike(F, 1.08, 1.4, P3.paintBlue, 0.3);
-  // sur les quais : voyageurs qui attendent, sacs de coprah, chariot à bagages, chef de gare et son drapeau rouge
-  const QY = Y + 0.08;
-  for (const [x, z, k, r] of [[-0.45, 0.3, 0, 0.2], [-0.5, 0.0, 1, -0.6], [0.4, 0.2, 2, 2.6], [0.52, -0.3, 3, 1.3], [-1.3, 0.1, 4, 1.6], [1.28, -0.2, 0, -1.5]] as number[][]) F.fig(x, z, cloth(3, k), r, false, 'idle', QY);
-  F.fig(0.45, 0.52, P3.paintBlue, PI, false, 'idle', QY);
-  F.box(0.03, 0.02, 0.004, 0.42, QY + 0.16, 0.5, P3.paintRust);
-  sacks(F.sub(0, QY, 0), 1.3, -0.7, 6);
-  sacks(F.sub(0, QY, 0), -1.3, -0.9, 5);
-  F.box(0.14, 0.03, 0.09, -0.42, QY + 0.04, -0.5, P0.post); luggage(F.sub(0, QY + 0.07, 0), -0.42, -0.5, 0);
-  for (const x of [-0.45, 0.45]) for (const z of [-1.0, 0.2]) gasLamp(F.sub(0, QY, 0), x, z, 0.3);
-  // la grue à eau des locomotives au bout du quai, la citerne
-  F.cyl(0.03, 0.035, 0.04, 6, 1.3, QY, -1.3, P2.lashBlack); F.cyl(0.014, 0.016, 0.34, 5, 1.3, QY + 0.04, -1.3, P2.lashBlack);
-  F.add(new THREE.CylinderGeometry(0.01, 0.01, 0.2, 5).rotateZ(PI / 2), 1.21, QY + 0.36, -1.3, P2.lashBlack);
-  waterTank(F.sub(0, QY, 0), -1.3, -1.32, P3.paintGreen, 1.2);
-}
-
-// ---------- Les petites gares (2 × 2) ----------
-
-/** La voie devant le quai (le jeu y fait passer les trains : z = 0,34) et le quai d'en face */
-function stationTrack(F: Fr, sleeper: number, far: number, edge: number) {
-  const y = 0.03;
-  K.sink(0.03);
-  F.box(1.9, 0.012, 0.36, 0, y - 0.006, 0.34, 0xa39a8e);
-  for (let x = -0.92; x <= 0.92; x += 0.11) F.box(0.04, 0.016, 0.24, x, y, 0.34, sleeper);
-  for (const z of [0.28, 0.4]) F.box(1.9, 0.02, 0.014, 0, y + 0.016, z, P3.iron);
-  F.box(1.9, 0.08, 0.32, 0, 0.03, 0.74, far);
-  F.box(1.9, 0.004, 0.03, 0, 0.11, 0.6, edge);
-  F.box(1.9, 0.08, 0.38, 0, 0.03, -0.03, far);
-  F.box(1.9, 0.004, 0.04, 0, 0.11, 0.14, edge);
-}
-
-/** Industriel : la petite gare de chaux au toit de tôle bleu arrondi, l'auvent de tôle sur poteaux sculptés */
-function station3(F: Fr, v: number) {
-  const seed = 7700 + v, QY = 0.11, bz = -0.6, W = 1.1, D = 0.42, H = 0.36;
-  stationTrack(F, P0.postD, P1.coral, P3.lime);
-  F.box(W + 0.06, 0.04, D + 0.06, -0.2, 0.03, bz, P0.basaltL);
-  F.box(W, H, D, -0.2, 0.07, bz, P3.lime);
-  for (const x of [-0.62, -0.44, 0.04, 0.22]) { F.box(0.08, 0.15, 0.012, x, 0.14, bz + D / 2 + 0.002, P3.win, 0, true); for (const s of [-1, 1]) F.box(0.03, 0.15, 0.008, x + s * 0.055, 0.14, bz + D / 2 + 0.006, P3.paintBlue); }
-  F.box(0.14, 0.24, 0.014, -0.2, 0.07, bz + D / 2 + 0.003, P1.carvedD);
-  tapa(F, -0.2, H + 0.02, bz + D / 2 + 0.008, W - 0.04, 0.036);
-  F.add(new THREE.CylinderGeometry(0.045, 0.045, 0.012, 12).rotateX(PI / 2), -0.2, 0.36, bz + D / 2 + 0.012, 0xf6f0e0, 0, true);
-  F.box(0.004, 0.03, 0.004, -0.2, 0.36, bz + D / 2 + 0.02, 0x2a2a2a);
-  ironRoof(F.sub(-0.2, 0.07 + H, bz), W - 0.34, D / 2 + 0.08, 0.22, P3.paintBlue);
-  F.cyl(0.03, 0.035, 0.14, 6, 0.12, 0.07 + H + 0.1, bz - 0.06, P3.limeD);
-  // l'auvent de tôle rouille sur ses poteaux sculptés, son lambrequin découpé
-  for (let i = 0; i < 4; i++) carvedPost(F.sub(0, QY, 0), -0.72 + i * 0.48, -0.02, 0.3, 0.012, false);
-  F.add(new THREE.BoxGeometry(1.7, 0.014, 0.42).rotateX(0.14), 0, 0.43, -0.06, P3.paintRust);
-  for (let k = 0; k < 16; k++) F.box(0.006, 0.012, 0.42, -0.8 + k * 0.107, 0.445, -0.06, dark(P3.paintRust, 0.75));
-  for (let k = 0; k < 17; k++) F.add(new THREE.ConeGeometry(0.026, 0.045, 3).rotateX(PI), -0.8 + k * 0.1, 0.385, 0.15, P3.lime);
-  // l'abri de palmes du quai d'en face, son banc
-  for (const x of [0.12, 0.48]) carvedPost(F.sub(0, QY, 0), x, 0.82, 0.24, 0.01, false);
-  fareRoof(F, 0.3, QY + 0.24, 0.78, 0.3, 0.14, 0.12, { segs: 3, fringe: false });
-  seat(F.sub(0, QY, 0), 0.3, 0.8, PI, P3.paintGreen, 0.24);
-  // les voyageurs, leurs malles et leurs paniers, le chef de gare au drapeau, la citerne, le coprah, les poules
-  for (const [x, z, k, r] of [[-0.42, -0.1, 0, PI], [-0.3, -0.04, 1, 2.8], [0.1, -0.12, 2, 3.4], [0.32, -0.06, 3, 2.6]] as number[][]) F.fig(x, z, cloth(3, k), r, false, 'idle', QY);
-  F.fig(0.74, 0.06, P3.paintBlue, -PI / 2, false, 'idle', QY); F.box(0.04, 0.03, 0.004, 0.7, QY + 0.1, 0.08, P3.paintRust);
-  luggage(F.sub(0, QY, 0), -0.12, -0.16, v);
-  gourds(F.sub(0, QY, 0), 0.5, -0.14, 3, seed);
-  waterTank(F, 0.62, -0.6, P3.paintGreen, 1.1);
-  sacks(F, 0.76, -0.82, 5, 0.3);
-  for (const x of [-0.9, 0.9]) gasLamp(F.sub(0, QY, 0), x, 0.02, 0.3);
-  gasLamp(F.sub(0, QY, 0), -0.6, 0.82, 0.26);
-  flowerBed(F, -0.2, -0.32, 0.5, 0.06, seed, P3.lime);
-  breadfruit(F, -0.86, -0.78, 0.46, seed);
-  bike(F, 0.42, -0.86, P3.paintGreen, 0.2);
-  hen(F, 0.36, -0.34, 1); hen(F, 0.46, -0.3, 2.4, 0xe8e0d0);
-}
-
-/** Moderne : la gare sous son toit papillon de tôle et de bois lamellé, sa citerne, l'auvent de lattes, le grand tapa sur le mur */
-function station4(F: Fr, v: number) {
-  const seed = 7800 + v, QY = 0.11, bz = -0.6;
-  stationTrack(F, 0xb8b4ac, P4.concreteD, 0xf2c84b);
-  F.box(1.16, 0.05, 0.5, -0.25, 0.03, bz, P4.concreteD);
-  F.box(1.08, 0.3, 0.42, -0.25, 0.08, bz, P4.concrete);
-  F.box(0.98, 0.22, 0.012, -0.25, 0.1, bz + 0.212, P4.glass, 0, true);
-  for (let k = 0; k < 8; k++) F.box(0.016, 0.24, 0.02, -0.72 + k * 0.134, 0.09, bz + 0.22, P4.glulam);
-  // le grand motif de tapa sur le mur aveugle du bout
-  F.box(0.012, 0.26, 0.38, -0.795, 0.09, bz, P0.tapa);
-  for (let k = 0; k < 5; k++) for (let j = 0; j < 3; j++) F.add(new THREE.CircleGeometry(0.028, 3), -0.802, 0.13 + j * 0.08, bz - 0.15 + k * 0.075, (k + j) % 2 ? P0.tapaBrown : P0.tapaBlack, -PI / 2, false, (k + j) % 2 ? PI / 2 : -PI / 2);
-  butterflyRoof(F, -0.25, 0.39, bz, 1.2, 0.27, 0.24, P4.steel);
-  for (let k = 0; k < 5; k++) F.box(0.03, 0.03, 0.03, -0.8 + k * 0.28, 0.36, bz + 0.22, P4.glulamD);
-  waterTank(F, 0.42, bz, P4.concrete, 0.9);
-  K.solar(F.p, -0.5, 0.48, bz - 0.12, 2, 0.12, 0.08);
-  // l'auvent du quai : poutres de bois lamellé sur poteaux, brise-soleil de lattes
-  for (let i = 0; i < 5; i++) { const x = -0.8 + i * 0.4; F.box(0.026, 0.3, 0.026, x, QY, -0.12, P4.glulamD); pole(F, [x, QY + 0.3, -0.12], [x, QY + 0.32, 0.14], 0.012, P4.glulam); }
-  F.box(1.7, 0.02, 0.03, 0, QY + 0.3, -0.12, P4.glulam);
-  for (let k = 0; k < 22; k++) F.box(0.014, 0.012, 0.34, -0.8 + k * 0.076, QY + 0.33, -0.02, k % 2 ? P4.glulam : P4.glulamD);
-  F.box(1.72, 0.014, 0.018, 0, QY + 0.32, 0.15, 0xf2c84b);
-  // l'abri du quai d'en face sous son petit toit papillon
-  for (const x of [0.06, 0.54]) F.box(0.02, 0.24, 0.02, x, QY, 0.84, P4.glulamD);
-  butterflyRoof(F, 0.3, QY + 0.24, 0.8, 0.52, 0.09, 0.2, P4.steel);
-  F.box(0.44, 0.18, 0.006, 0.3, QY + 0.02, 0.875, P4.glass, 0, true);
-  seat(F.sub(0, QY, 0), 0.3, 0.8, PI, P4.glulam, 0.26);
-  // l'écran des départs, les voyageurs, les vélos et la voiture, les lampadaires, les cordylines
-  F.box(0.012, 0.16, 0.012, 0.3, QY + 0.14, -0.1, P4.steel); F.box(0.22, 0.07, 0.014, 0.3, QY + 0.2, -0.1, P4.solar); F.box(0.18, 0.04, 0.004, 0.3, QY + 0.215, -0.092, 0xffb84a, 0, true);
-  for (const [x, z, k, r] of [[-0.5, -0.1, 0, PI], [-0.36, -0.04, 1, 2.8], [0.0, -0.14, 5, 3.2], [0.56, -0.08, 2, 2.4], [0.18, 0.76, 3, 0]] as number[][]) F.fig(x, z, cloth(4, k), r, false, 'idle', QY);
-  luggage(F.sub(0, QY, 0), -0.22, -0.18, v + 1);
-  for (let k = 0; k < 4; k++) bike(F, 0.5 + k * 0.1, -0.78, cloth(4, k), PI / 2);
-  car(F, 0.64, -0.46, PI / 2, P3.paintRust);
-  for (const x of [-0.9, 0.9]) modernLamp(F.sub(0, QY, 0), x, -0.18, 0.32);
-  modernLamp(F.sub(0, QY, 0), -0.6, 0.82, 0.28);
-  for (let k = 0; k < 5; k++) bush(F, -0.86 + k * 0.12, -0.3, 0.7, k % 2 ? 0xd8484a : 0xf4f0e8);
-  surfRack(F, 0.32, -0.36, seed);
-}
-
-/** Planches de surf à leur râtelier, à la gare du bord de mer */
-function surfRack(F: Fr, u: number, w: number, seed: number) {
-  F.box(0.2, 0.012, 0.03, u, 0.1, w, P4.glulamD);
-  for (const s of [-1, 1]) F.box(0.012, 0.1, 0.03, u + s * 0.09, 0, w, P4.glulamD);
-  for (let k = 0; k < 4; k++) F.add(new THREE.CylinderGeometry(0.014, 0.014, 0.17, 6).scale(1, 1, 0.22).translate(0, 0.085, 0), u - 0.06 + k * 0.04, 0, w + 0.02, [0xf4f0e8, 0xe0b04a, P3.paintBlue, 0xd8786c][(k + seed) % 4], 0, false, 0, -0.2);
-}
-
-// ---------- L'arcologie-récif (3 × 3) ----------
-
-/** Un récif habité en gradins arrondis sur ses pilotis dans le lagon, jardins de taro et d'algues sur chaque gradin */
-function arcology5(F: Fr, v: number) {
-  const seed = 8100 + v, zc = -0.2;
-  // le lagon qui baigne le pied, sa margelle de nacre, le quai devant
-  F.box(3.0, 0.01, 3.0, 0, 0, 0, P5.shellD);
-  shell(F, 0, 0.004, zc, 0.6, [[1.12, 0], [1.12, 0.012]], WATER, { segs: 7, cap: 'top' });
-  shell(F, 0, 0.0, zc, 0.6, [[1.17, 0], [1.15, 0.03]], P5.shell, { segs: 7 });
-  const tiers = [[0.6, 1.0], [0.52, 0.83], [0.42, 0.66], [0.32, 0.5], [0.22, 0.35]], th = 0.24, y0 = 0.14;
-  stilts(F, 0, zc, 0.6, 0.94, y0, P5.shellD, 0.018, 5);
-  tiers.forEach(([m, r], k) => {
-    const y = y0 + k * th, nr = tiers[k + 1]?.[1] ?? 0;
-    shell(F, 0, y, zc, m, [[r * 0.97, 0], [r, 0.06], [r * 0.99, th - 0.02]], P5.shell, { segs: 6 });
-    shell(F, 0, y + 0.07, zc, m, [[r + 0.005, 0], [r * 0.995 + 0.005, 0.08]], P5.pearlGlass, { segs: 6, glow: true });
-    shell(F, 0, y + 0.17, zc, m, [[r * 0.995 + 0.006, 0], [r * 0.99 + 0.006, 0.012]], dark(P5.shell, 0.86), { segs: 6 });
-    shell(F, 0, y + th - 0.02, zc, m, [[r * 0.99, 0], [r * 0.99, 0.02]], k % 2 ? P5.algae : dark(TARO, 0.95), { segs: 6, cap: 'top' });
-    shell(F, 0, y + th, zc, m, [[r * 0.99 + 0.004, 0], [r * 0.99 + 0.004, 0.006]], P5.neon, { segs: 6, glow: 'neon' });
-    // le jardin du gradin : taros, algues, petits palmiers, les bulles d'habitation posées dessus
-    const ring = stadium(m, (r + nr) / 2 + 0.02, 6);
-    ring.forEach(([a, b], i) => {
-      if (k < tiers.length - 1 && i % 2 === 0) F.sphere(0.035, a, y + th + 0.012, zc + b, hash2(i, k, seed) > 0.5 ? TARO : 0x6fae4e, 0.75);
-      else if (k < tiers.length - 1 && i % 4 === 1) F.add(new THREE.ConeGeometry(0.03, 0.08, 4), a, y + th + 0.04, zc + b, P5.algae, i);
-    });
-    if (k > 0 && k < tiers.length - 1) for (let i = 0; i < 2 + (k === 1 ? 1 : 0); i++) {
-      const [a, b] = ring[(i * 5 + k * 3) % ring.length];
-      nacreShell(F, a * 0.98, y + th, zc + b * 0.98, 0.06, 0.07, 0.08, P5.shell, { ry: Math.atan2(a, b), neon: false });
-    }
-    if (k > 0) for (let i = 0; i < 2; i++) { const [a, b] = ring[(i * 7 + k) % ring.length]; F.fig(a, zc + b + 0.01, cloth(5, i + k), Math.atan2(a, b) + PI, false, 'idle', y + th); }
-  });
-  // le sommet : le compas d'étoiles en couronne de piliers et de néon, deux coques nacrées, les voiles solaires
-  const top = y0 + tiers.length * th;
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2; F.cyl(0.012, 0.014, i % 3 ? 0.14 : 0.24, 4, Math.cos(a) * 0.3, top, zc + Math.sin(a) * 0.26, P5.shellD); }
-  starRing(F, 0, top + 0.14, zc, 0.3, 0.008);
-  starRing(F, 0, top + 0.26, zc, 0.18, 0.006);
-  nacreShell(F, -0.12, top, zc + 0.02, 0.16, 0.12, 0.2);
-  nacreShell(F, 0.2, top, zc - 0.06, 0.08, 0.09, 0.14, P5.shell, { neon: false });
-  solarSail(F, -0.28, top + 0.1, zc - 0.12, 0.7, 0.4 + v * 0.3);
-  solarSail(F, 0.1, top + 0.1, zc - 0.2, 0.9, -0.3);
-  solarSail(F, 0.4, top - th + 0.1, zc + 0.1, 0.55, 1.1);
-  // les deux tubes d'ascenseur de verre perle sur la façade, leurs anneaux
-  for (const s of [-1, 1]) {
-    const x = s * 0.56, z = zc + 0.98;
-    F.cyl(0.05, 0.05, top - 0.1, 7, x, 0.02, z, P5.pearlGlass, true);
-    for (let y = 0.2; y < top - 0.1; y += 0.24) F.cyl(0.056, 0.056, 0.016, 7, x, y, z, P5.shell);
-    F.cyl(0.07, 0.056, 0.04, 7, x, top - 0.1, z, P5.shell);
-  }
-  // les cascades qui descendent des gradins, la grande baie de verre perle de l'entrée
-  F.box(0.28, 0.34, 0.012, 0, y0, zc + 1.006, P5.pearlGlass, 0, true);
-  F.box(0.32, 0.03, 0.03, 0, y0 + 0.34, zc + 1.006, P5.shellD);
-  for (const s of [-1, 1]) F.box(0.004, top - 0.3, 0.06, s * 1.302, 0.2, zc, 0xb8d0e0, 0, true);
-  // devant : le quai de nacre, les va'a, les passerelles, les jardins de coraux, les lanternes, les promeneurs
-  F.box(2.6, 0.02, 0.28, 0, 0.0, 1.32, P5.shell);
-  F.box(2.6, 0.008, 0.02, 0, 0.022, 1.2, P5.neon, 0, 'neon');
-  for (const s of [-1, 1]) { F.box(0.16, 0.02, 0.36, s * 0.3, 0.0, 1.06, P5.shellD); for (const z of [0.92, 1.18]) F.box(0.004, 0.06, 0.004, s * 0.3 + 0.07, 0.02, z, P5.shellD); }
-  vaa(F.sub(0, 0.008, 0), -0.8, 1.0, 0.2, 0.36, P5.shellD);
-  vaa(F.sub(0, 0.008, 0), 0.82, 0.96, -0.3, 0.34, P0.post);
-  coralGarden(F.sub(0, 0.01, 0), -1.2, 0.8, 0.12, seed, 8);
-  coralGarden(F.sub(0, 0.01, 0), 1.2, 0.78, 0.12, seed + 1, 8);
-  for (const x of [-1.2, -0.6, 0.6, 1.2]) shellLamp(F.sub(0, 0.02, 0), x, 1.4, 0.3);
-  for (const [x, z, k, r] of [[-0.4, 1.34, 0, 0.3], [-0.3, 1.38, 1, 2.6], [0.5, 1.3, 2, -0.5], [1.0, 1.36, 3, 2.2], [0.1, 1.42, 4, 0]] as number[][]) F.fig(x, z, cloth(5, k), r, false, 'idle', 0.02);
-  kid(F.sub(0, 0.02, 0), -0.95, 1.3, cloth(5, 2), 0.4);
-  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) F.palm(s * (1.24 - k * 0.07), -1.24 + k * 0.1, 0.52 + k * 0.08);
-  F.box(0.05, 0.01, 0.05, -0.9, 1.0, 0.2, P5.shellD);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) F.cyl(0.012, 0.012, 0.003, 8, -0.9 + s * 0.03, 1.01, 0.2 + t * 0.03, P5.neon, 'neon');
-}
-
 // ---------- L'aiguillage de la vague ----------
 
 const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) => void>>>> = {
-  arcology: { 5: (F, o) => arcology5(F, o.v % 3) },
-  terminal: { 3: (F, o) => terminal3(F, o.v % 3) },
-  station: { 3: (F, o) => station3(F, o.v % 3), 4: (F, o) => station4(F, o.v % 3) },
   watchtower: { 1: watchtower1 },
   barracks: { 1: barracks1, 2: barracks2 },
   wall: { 1: (F, o) => rampWall(F.p, 1, o.mask ?? 0), 2: (F, o) => rampWall(F.p, 2, o.mask ?? 0) },
@@ -988,7 +647,7 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
 };
 
 /** La taille pour laquelle chaque sorte est dessinée (une ancienne restée plus petite garde le modèle commun recoloré) */
-const SIZE: Partial<Record<KindId, number>> = { arcology: 3, terminal: 3, station: 2, watchtower: 1, barracks: 2, wall: 1, gate: 1 };
+const SIZE: Partial<Record<KindId, number>> = { watchtower: 1, barracks: 2, wall: 1, gate: 1 };
 
 /** Dessine la paire si elle est de cette vague */
 export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: number): boolean {

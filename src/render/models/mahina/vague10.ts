@@ -6,20 +6,18 @@ import { hash2 } from '../../../core/rng';
 import { TEAM_FLAG } from '../../teamPaint';
 import { WALL_E, WALL_N, WALL_S, WALL_W, gateAlongX } from '../../hellBase';
 import { NODE_FLIP_X, NODE_FLIP_Z, TOWER_R, TOWER_SHIFT, WALK, rampartNode, type NodeKind } from '../../ramparts';
-import { Fr, K, LAMP, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, dark, ironRoof, shell, solarSail, tapa, taroPatch } from './kit';
-import { bench, bike, clothesLine, coralGarden, flowerBed, gourds, hen, kid, shellLamp } from './vie';
+import { Fr, K, LAMP, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, dark, ironRoof, shell, tapa, taroPatch } from './kit';
+import { bench, clothesLine, coralGarden, flowerBed, gourds, hen, kid, shellLamp } from './vie';
 import { PA, palisade, terrace } from './pa';
-import { draw as drawV6 } from './vague6';
-import { draw as drawV7 } from './vague7';
 
 /**
  * Vague 10 des Mahina : « le commun qui jure ». Les sortes qui gardaient, recolorées, une forme clairement européenne (toits
  * d'ardoise ou de tuiles à pignon, pierre de taille, colombages, tours sombres aux néons magenta et cyan) ont leur modèle
  * propre. D'abord tout l'Industriel : chaux de corail sur socle de basalte, tôle peinte à nervures et toits arrondis aux
  * deux bouts, vérandas sur poteaux sculptés, frises de tapa, cocotiers et arbres à pain ; les remparts et leur porte s'y
- * raccordent comme ceux de la vague 7. Puis la gare centrale reprise au Moderne, et la fontaine des trois premiers âges.
- * Tout ce qui est depuis passé à la norme de détail est dans `maquette/`. Origine au centre du lot, façade vers +z. Paires et noms :
- * `src/civ-mahina/vague10.ts`
+ * raccordent comme ceux de la vague 7. Puis la fontaine des trois premiers âges.
+ * Tout ce qui est depuis passé à la norme de détail est dans `maquette/`. Origine au centre du lot, façade vers +z.
+ * Paires et noms : `src/civ-mahina/vague10.ts`
  */
 
 type V3 = [number, number, number];
@@ -482,24 +480,7 @@ function fountain3(F: Fr, v: number) {
   hen(F, 0.2, -0.42, 2);
 }
 
-/** Plateforme des chefs, gardée à travers les âges : celle de l'Antiquité (vague 6), et ce que chaque âge y ajoute */
-function acropolis(F: Fr, age: number, o: ModelOpts) {
-  drawV6(F, 'acropolis', 1, o, 3);
-  const L = age >= 5 ? (G: Fr, x: number, z: number) => shellLamp(G, x, z, 0.34) : age >= 4 ? (G: Fr, x: number, z: number) => modernLamp(G, x, z, 0.4) : (G: Fr, x: number, z: number) => gasLamp(G, x, z, 0.38);
-  for (const s of [-1, 1]) for (const z of [0.6, 1.2]) L(F, s * 1.36, z);
-  for (const x of [-1.2, 1.2]) flag(F, x, -1.3, 1.2, age >= 4 ? P4.steel : P3.lime);
-  if (age >= 3) { for (const [x, z, r] of [[-0.8, 1.36, 0.4], [0.7, 1.3, -0.4], [1.0, 1.4, 2.8]] as V3[]) F.fig(x, z, cloth(age, x * 20), r); }
-  if (age === 4) { seat(F, -1.0, 1.36, PI, P4.glulam, 0.26); seat(F, 1.0, 1.36, PI, P4.glulam, 0.26); bike(F, 1.3, 0.2, cloth(4, 2), 1.4); }
-  if (age === 5) { for (const s of [-1, 1]) { F.add(new THREE.TorusGeometry(0.16, 0.008, 3, 16).rotateX(PI / 2), s * 1.2, 0.02, 1.2, P5.neon, 0, 'neon'); coralGarden(F, s * 1.2, 1.2, 0.12, 9 + s, 7); } solarSail(F, -1.32, 0, -0.9, 0.7, 0.6); }
-}
-
 // ---------- Le Moderne et le Futuriste ----------
-
-/** La gare centrale de l'Industriel (vague 7), que le Moderne garde comme un monument, ses quais éclairés à la mode de l'âge */
-function terminal(F: Fr, age: number, o: ModelOpts) {
-  drawV7(F, 'terminal', 3, o, 3);
-  if (age === 4) for (const x of [-0.7, 0.7]) modernLamp(F, x, 1.36, 0.4);
-}
 
 /** Anneau de néon violet couché (le compas d'étoiles) */
 export function starRing(F: Fr, u: number, v: number, w: number, r: number, t = 0.006) {
@@ -624,13 +605,6 @@ export function butterfly(F: Fr, u: number, v: number, w: number, wd: number, d:
   for (const s of [-1, 1]) for (let k = 0; k < n; k++) G.add(new THREE.BoxGeometry(L, 0.014, d / n - 0.006).rotateZ(s * a), (s * wd) / 4, rise / 2, -d / 2 + (k + 0.5) * (d / n), k % 2 ? c : dark(c, 0.9));
   G.box(0.06, 0.03, d + 0.02, 0, -0.03, 0, P4.steel);
   for (const s of [-1, 1]) G.box(0.024, 0.024, d + 0.02, (s * wd) / 2, rise - 0.02, 0, dark(c, 0.7));
-}
-
-/** Toit à un pan de lattes de bois lamellé (le bas à +z, il monte vers −z), ses deux pannes d'acier */
-export function slatRoof(F: Fr, u: number, v: number, w: number, wd: number, d: number, rise: number, c = P4.glulam, ry = 0) {
-  const G = F.sub(u, v, w, ry), a = Math.atan2(rise, d), L = Math.hypot(rise, d) + 0.04, n = Math.max(4, Math.round(wd / 0.07));
-  for (let k = 0; k < n; k++) G.add(new THREE.BoxGeometry(wd / n - 0.006, 0.014, L).rotateX(a), -wd / 2 + (k + 0.5) * (wd / n), rise / 2, 0, k % 2 ? c : dark(c, 0.9));
-  for (const [z, y] of [[d / 2 - 0.03, 0.0], [-d / 2 + 0.03, rise]]) G.box(wd + 0.02, 0.02, 0.02, 0, y - 0.03, z, P4.steel);
 }
 
 /** Statue de l'Industriel : le navigateur de bronze vert-de-gris debout sur la proue d'une pirogue, la main tendue vers l'horizon, le compas d'étoiles au bras, sur un socle de chaux à frise de tapa, couvert de colliers de fleurs */
@@ -807,8 +781,6 @@ RAMP[5] = { arm: arm5, node: node5, gate: gate5, jamb: P5.shellD, lintel: P5.neo
 const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) => void>>>> = {
   barracks: { 3: (F, o) => barracks3(F, o.v % 3) },
   fountain: { 3: (F, o) => fountain3(F, o.v % 3), 1: (F, o) => fountain1(F, o.v % 3), 2: (F, o) => fountain2(F, o.v % 3) },
-  acropolis: { 3: (F, o) => acropolis(F, 3, o), 4: (F, o) => acropolis(F, 4, o), 5: (F, o) => acropolis(F, 5, o) },
-  terminal: { 4: (F, o) => terminal(F, 4, o) },
   wall: { 3: (F, o) => rampWall(F.p, o.mask ?? 0), 5: (F, o) => rampWall(F.p, o.mask ?? 0, 5) },
   gate: { 3: (F, o) => rampGate(F.p, o.mask ?? 0), 5: (F, o) => rampGate(F.p, o.mask ?? 0, 5) },
   statue: { 3: (F, o) => statue3(F, o.v % 3), 5: (F, o) => statue5(F, o.v % 3) },
@@ -816,7 +788,7 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
 
 /** La taille pour laquelle chaque sorte est dessinée (une ancienne restée plus petite garde le modèle commun recoloré) */
 const SIZE: Partial<Record<KindId, number>> = {
-  wall: 1, gate: 1, fountain: 1, barracks: 2, acropolis: 3, terminal: 3, statue: 1,
+  wall: 1, gate: 1, fountain: 1, barracks: 2, statue: 1,
 };
 
 /** Dessine la paire si elle est de cette vague */

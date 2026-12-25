@@ -347,16 +347,6 @@ export function fareBody(F: Fr, m: number, r: number, wallH: number, wall: numbe
   fareRoof(F, 0, wallH, 0, m, o.R ?? r + 0.09, o.H ?? 0.36, { c: o.roof, lash: o.lash });
 }
 
-/** Grenier sur pilotis (pata) : quatre pieux, plancher, petit toit arrondi, l'échelle taillée dans un tronc */
-export function granary(F: Fr, u: number, w: number, roof: number) {
-  const G = F.sub(u, 0, w);
-  for (const [a, b] of [[-0.05, -0.04], [0.05, -0.04], [-0.05, 0.04], [0.05, 0.04]]) G.cyl(0.008, 0.01, 0.13, 4, a, 0, b, P0.postD);
-  G.box(0.14, 0.012, 0.11, 0, 0.13, 0, P0.post);
-  G.box(0.11, 0.07, 0.08, 0, 0.142, 0, P1.mat);
-  fareRoof(G, 0, 0.21, 0, 0.04, 0.085, 0.12, { c: roof, ridge: false, segs: 3 });
-  G.add(new THREE.BoxGeometry(0.02, 0.17, 0.01).translate(0, 0.085, 0), 0.02, 0, 0.075, P0.post, 0, false, 0.3);
-}
-
 export function ironRoof(F: Fr, m: number, R: number, H: number, c: number) {
   shell(F, 0, 0, 0, m, [[R, 0], [R * 0.45, H * 0.62], [0, H]], c);
   shell(F, 0, -0.012, 0, m, [[R + 0.012, 0], [R + 0.004, 0.012]], dark(c, 0.7));

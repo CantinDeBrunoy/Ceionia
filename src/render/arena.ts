@@ -378,7 +378,7 @@ export type BoutKind = 'fist' | 'joust' | 'robot';
  */
 export function arenaBout(age: number): { kind: BoutKind; cz: number; y: number; half: number; lanes: [number, number]; colors: [number, number] } {
   const a = Math.min(5, Math.max(1, age));
-  // chez les Mahina, pas de joute à cheval : les champions luttent au centre de l'arène des champions (`mahina/vague6.ts`)
+  // chez les Mahina, pas de joute à cheval : les champions luttent au centre de l'arène des champions (`mahina/maquette/arena.ts`)
   if (a === 2 && currentCiv() === 'polynesiens') return { kind: 'fist', cz: -0.08, y: 0.004, half: 0.4, lanes: [0, 0], colors: [0x24466e, 0x8e3a24] };
   if (a === 1) return { kind: 'fist', cz: -0.06, y: 0.004, half: 0.42, lanes: [0, 0], colors: [0x3a6ab8, 0xb8402e] };
   if (a === 2) return { kind: 'joust', cz: -0.08, y: 0, half: 0.72, lanes: [0.06, -0.22], colors: [0x2a4a9a, 0xb8302a] };
