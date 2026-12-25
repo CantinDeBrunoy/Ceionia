@@ -106,7 +106,6 @@ import { maglevModel } from './maglev';
 import { airportModel } from './airport';
 import { pierModel } from './pier';
 import { racetrack } from './racetrack';
-import { powerplant } from './powerplant';
 import { rampartWall, rampartGate } from './ramparts';
 import { rod, shipHull } from './models/orientShips';
 import { garrisonHouseModel } from './garrisonhouse';
@@ -133,6 +132,7 @@ import { mirror } from './housekit';
 // façon maquette, lot 14f : l’industrie
 import { refineryModel } from './refinery';
 import { brickworksModel } from './brickworks';
+import { powerplantModel } from './powerplant';
 // façon maquette, lot 14g : le sport
 // façon maquette, lot 14h : les fêtes
 // façon maquette, lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
@@ -6610,7 +6610,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     // façon maquette, lot 14f : l’industrie
     case 'refinery': refineryModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'brickworks': brickworksModel(p, 5, MAQUETTE_KIT, o.v); return true;
-    case 'powerplant': sink(0.012); powerplant(p, 5, ARENA_KIT); return true;
+    case 'powerplant': powerplantModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'carworks': skyCarworks(p); return true;
     // façon maquette, lot 14g : le sport
     case 'racetrack': sink(0.012); racetrack(p, 5, ARENA_KIT); return true;
@@ -7146,7 +7146,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     // façon maquette, lot 14f : l’industrie
     case 'refinery': refineryModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'brickworks': brickworksModel(p, age, MAQUETTE_KIT, o.v); break;
-    case 'powerplant': sink(0.012); powerplant(p, Math.max(4, age), ARENA_KIT); break;
+    case 'powerplant': powerplantModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'carworks': carworksModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 14g : le sport
     case 'football': if (size >= 3) stadiumFoot(p, Math.max(3, age)); else placed(p, 0, 0, 0, 0.64, () => stadiumFoot(p, Math.max(3, age))); break;
