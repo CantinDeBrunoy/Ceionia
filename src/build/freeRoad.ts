@@ -61,8 +61,7 @@ export interface RoadPlan { pts: number[]; cells: number[]; why: string | null }
  */
 export function planRoad(w: World, ax: number, az: number, bx: number, bz: number): RoadPlan {
   const x0 = Math.floor(ax), z0 = Math.floor(az), x1 = Math.floor(bx), z1 = Math.floor(bz);
-  // (une case qu'un bâtiment posé librement effleure : la ligne y passe à l'écart du mur, pas au milieu)
-  const mid = (x: number, z: number): [number, number] => { const p = w.openPoint(x, z, STREET); return [p[0], p[1]]; };
+  const mid = (x: number, z: number) => midOf(w, x, z);
   const A = mid(x0, z0), B = mid(x1, z1);
   const straight = (why: string): RoadPlan => ({ pts: [A[0], A[1], B[0], B[1]], cells: [], why });
   if (!w.inCells(x0, z0) || !w.inCells(x1, z1)) return straight(tr('Hors de la carte.'));
@@ -79,6 +78,8 @@ export function planRoad(w: World, ax: number, az: number, bx: number, bz: numbe
   for (let i = 0; i < nodes.length - 1;) {
     let j = Math.min(nodes.length - 1, i + 12);
     while (j > i + 1 && !fits(w, [...centre(nodes[i]), ...centre(nodes[j])], true)) j--;
+    // (d'une case à sa voisine : avec le détour autour d'un coin de mur, s'il en faut un)
+    if (j === i + 1) keep.push(...link(w, centre(nodes[i]), centre(nodes[j])) ?? []);
     keep.push(centre(nodes[j]));
     i = j;
   }
@@ -90,6 +91,41 @@ export function planRoad(w: World, ax: number, az: number, bx: number, bz: numbe
     if (it === 0 || (fits(w, pts, false) && wetN(unique(rasterize(pts, N))) <= base)) return { pts, cells: unique(rasterize(pts, N)), why: null };
   }
   return straight(tr('Pas de passage.'));
+}
+
+type Pt = [number, number];
+/** Où passe la ligne dans une case : son milieu, ou, si un bâtiment posé librement l'effleure, à l'écart de son mur */
+function midOf(w: World, x: number, z: number): Pt { const p = w.openPoint(x, z, STREET); return [p[0], p[1]]; }
+
+/** Le point du trait de `a` à `b` le plus près d'un bâtiment posé librement, s'il en est à moins de `min` (null : le trait passe) */
+function tight(w: World, a: Pt, b: Pt, min: number): Pt | null {
+  const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, at = (t: number): Pt => [a[0] + (dx / L) * t, a[1] + (dz / L) * t];
+  // on avance d'autant que le mur le plus proche le permet (`freeDist` ne voit que les cases voisines : au-delà d'une case, il n'en sait rien)
+  for (let t = 0; ;) {
+    const d = Math.min(1, w.freeDist(...at(t)));
+    if (d < min) break;
+    if (t >= L) return null;
+    t = Math.min(L, t + Math.max(0.04, d - min));
+  }
+  let worst = a, least = Infinity;
+  for (let i = 0, n = Math.ceil(L / 0.05); i <= n; i++) { const p = at((L * i) / n), d = w.freeDist(...p); if (d < least) { least = d; worst = p; } }
+  return worst;
+}
+
+/**
+ * Passer de `a` à `b`, deux points de cases praticables, à l'écart des bâtiments posés librement. Deux cases praticables ne
+ * suffisent pas : le trait de l'une à l'autre peut couper le coin d'un mur en biais. Vide : tout droit. Un point : le détour
+ * autour du coin, dans les cases du pas. null : ça ne passe pas
+ */
+function link(w: World, a: Pt, b: Pt): Pt[] | null {
+  // (une rue déjà là peut passer un peu plus près : on repart d'elle, sans s'approcher davantage)
+  const min = Math.min(STREET_MIN, w.freeDist(...a), w.freeDist(...b)) - 1e-3, bad = tight(w, a, b, min);
+  if (!bad) return [];
+  const x0 = Math.floor(Math.min(a[0], b[0])), z0 = Math.floor(Math.min(a[1], b[1])), x1 = Math.floor(Math.max(a[0], b[0])), z1 = Math.floor(Math.max(a[1], b[1]));
+  // (un pas long de lacet saute des cases : pas de détour)
+  if (x1 - x0 > 1 || z1 - z0 > 1) return null;
+  const p = w.pushOut(bad[0], bad[1], STREET_MIN + 0.02, x0, z0, x1, z1), via: Pt = [p[0], p[1]];
+  return tight(w, a, via, min) || tight(w, via, b, min) ? null : [via];
 }
 
 /** Cases sans doublon, dans l'ordre */
@@ -171,7 +207,10 @@ function search(w: World, a: number, b: number): number[] | null {
     const i0 = Math.max(0, x - lx - 1), i1 = Math.min(W, x - lx + 2), j0 = Math.max(0, z - lz - 1), j1 = Math.min(H, z - lz + 2);
     return sum[j1 * (W + 1) + i1] - sum[j0 * (W + 1) + i1] - sum[j1 * (W + 1) + i0] + sum[j0 * (W + 1) + i0] > 0;
   };
-  const relax = (c: number, n: number, nd: number) => { if (nd < dist[loc(n)]) { dist[loc(n)] = nd; prev[loc(n)] = c; heap.push(nd + h(n), n); } };
+  // où passe la ligne dans chaque case, calculé une fois
+  const mids = new Map<number, [number, number]>();
+  const midAt = (k: number) => { let m = mids.get(k); if (!m) mids.set(k, m = midOf(w, k % N, Math.floor(k / N))); return m; };
+  const relax = (c: number, n: number, nd: number) => { if (nd < dist[loc(n)] && link(w, midAt(c), midAt(n))) { dist[loc(n)] = nd; prev[loc(n)] = c; heap.push(nd + h(n), n); } };
   // (une case déjà développée ne l'est plus : le tas garde d'anciennes entrées)
   const done = new Uint8Array(W * H);
   while (heap.size) {

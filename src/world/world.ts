@@ -1535,11 +1535,13 @@ export class World {
    * Où passer dans une case : son centre, ou, si un bâtiment libre l'effleure, le point de la case qui s'en écarte de `margin`
    * (ou du plus possible). La troisième valeur est l'écart obtenu
    */
-  openPoint(cx: number, cz: number, margin: number): [number, number, number] {
-    let x = cx + 0.5, z = cz + 0.5;
+  openPoint(cx: number, cz: number, margin: number): [number, number, number] { return this.pushOut(cx + 0.5, cz + 0.5, margin, cx, cz, cx, cz); }
+
+  /** Le point (x, z) écarté de `margin` des bâtiments libres (ou du plus possible), sans sortir des cases (x0, z0) à (x1, z1) ; puis l'écart obtenu */
+  pushOut(x: number, z: number, margin: number, x0: number, z0: number, x1: number, z1: number): [number, number, number] {
     if (!this.freeAt.size) return [x, z, Infinity];
     const near = new Set<number>();
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const id of this.freeAt.get((cz + dz) * N + cx + dx) ?? []) near.add(id);
+    for (let cz = z0 - 1; cz <= z1 + 1; cz++) for (let cx = x0 - 1; cx <= x1 + 1; cx++) for (const id of this.freeAt.get(cz * N + cx) ?? []) near.add(id);
     if (!near.size) return [x, z, Infinity];
     const ps = [...near].flatMap((id) => { const b = this.buildings.get(id); return b ? [poseOf(b)] : []; });
     const clear = (px: number, pz: number) => Math.min(...ps.map((p) => distTo(p, px, pz)));
@@ -1547,8 +1549,8 @@ export class World {
       const d = distTo(p, x, z);
       if (d >= margin) continue;
       const [ox, oz] = outward(p, x, z);
-      x = Math.min(cx + 0.96, Math.max(cx + 0.04, x + ox * (margin - d)));
-      z = Math.min(cz + 0.96, Math.max(cz + 0.04, z + oz * (margin - d)));
+      x = Math.min(x1 + 0.96, Math.max(x0 + 0.04, x + ox * (margin - d)));
+      z = Math.min(z1 + 0.96, Math.max(z0 + 0.04, z + oz * (margin - d)));
     }
     return [x, z, clear(x, z)];
   }

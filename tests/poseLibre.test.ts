@@ -4,6 +4,8 @@ import { KINDS, KindId, Building, isFree, midX, midZ, sizeOf, yawOf } from '../s
 import { Pose, beforeDoor, cellsDeep, cellsUnder, distTo, gapBetween, gridPose, overlaps, poseOf, vertsUnder } from '../src/build/pose';
 import { sampleCurve } from '../src/world/curves';
 import { rangeOf, reaches } from '../src/sim/coverage';
+import { planRoad } from '../src/build/freeRoad';
+import { mulberry32 } from '../src/core/rng';
 
 /** Une plaine sans rien, à un de hauteur */
 function plain(): World {
@@ -117,6 +119,23 @@ describe('un bâtiment posé librement', () => {
     }
   });
 
+  it('une route tracée à la main se faufile entre des maisons de travers, jamais dans un mur', () => {
+    let roads = 0;
+    for (const seed of [1, 2, 3]) {
+      const w = plain(), rnd = mulberry32(seed), KIND: KindId[] = ['house', 'farm', 'house', 'workshop', 'house', 'temple'];
+      for (let i = 0; i < 300; i++) {
+        const kind = KIND[i % KIND.length], p = pose(34 + rnd() * 28, 34 + rnd() * 28, rnd() * Math.PI * 2, KINDS[kind].size);
+        if (w.canPlace(kind, 0, 0, p.s, p) === null) w.place(kind, 0, 0, 0, false, 0, false, false, p);
+      }
+      for (let t = 0; t < 40; t++) {
+        const plan = planRoad(w, 30 + rnd() * 36, 30 + rnd() * 36, 30 + rnd() * 36, 30 + rnd() * 36);
+        if (plan.why) continue;
+        roads++;
+        for (let l = sampleCurve(plan.pts), i = 0; i + 1 < l.length; i += 2) expect(w.freeDist(l[i], l[i + 1])).toBeGreaterThan(STREET_MIN - 0.02);
+      }
+    }
+    expect(roads).toBeGreaterThan(60);
+  });
   it('aplanit son sol, sans toucher à celui d’un voisin', () => {
     const w = plain();
     for (let z = 0; z <= N; z++) for (let x = 0; x <= N; x++) w.heights[w.vi(x, z)] = 1 + x * 0.05;

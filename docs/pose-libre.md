@@ -36,7 +36,7 @@ Demande de l'auteur, 24 déc. 2026 : « tout est un peu cubique ». Un bâtiment
 - Le port descend au fond de son bassin d'un côté : `groundOf` rend la hauteur de son quai, et `besideLevels` l'ignore.
 - `freeDoor` garde une liste par case : deux portes face à face donnent sur la même.
 - Connu, sans gravité : sur une pente, un bâtiment libre peut changer un peu de hauteur au premier rechargement (17 sur 805 dans un essai, 0,19 au pire), puis plus jamais (`repairFootprints`).
-- À vérifier (lu dans le code, pas reproduit) : une route libre tracée à la main peut, en dernier recours, garder une ligne brisée sans vérifier qu'elle évite les murs (`planRoad`, `src/build/freeRoad.ts`).
+- **Une route libre tracée à la main** (corrigé le 25 déc. 2026) : deux cases praticables ne suffisent pas, le trait de l'une à l'autre peut couper le coin d'un mur en biais. `link` (`src/build/freeRoad.ts`) vérifie chaque pas de la recherche, et fait un petit détour autour du coin quand il y a la place (`World.pushOut`). Avant, dans des villages denses, 186 routes sur 1 440 entraient dans un mur ; depuis, aucune. Restent des refus (« Pas de passage ») là où un piéton passerait : 27 tracés sur 224 quand les maisons sont aussi serrées que possible, tous dans un couloir plus étroit que la chaussée, et 2 sur 677 où la rue aurait tenu, dans les villages plus aérés.
 - Connu : une maison libre a plus souvent un voisin trop près pour devenir manoir (un tiers des cas dans des villages tirés au hasard, un dixième sur la grille). À trancher avec l'auteur s'il s'en plaint.
 
 - Une petite maison à cheval sur quatre cases n'en prend qu'une dans `occ` (`lastCell`) : jamais celle de sa porte, sinon aucune route n'y arriverait.
@@ -44,7 +44,16 @@ Demande de l'auteur, 24 déc. 2026 : « tout est un peu cubique ». Un bâtiment
 - Deux courbes qui se rejoignent tout près n'ont pas besoin d'un raccord de plus entre leurs cases voisines (`World.spliced`, lu par `roadPoints` et par `RoadView`).
 
 ## Images par seconde
-Mesurées le 25 déc. 2026 (Mac, village médiéval de 260 bâtiments, le même sur la grille et en pose libre). Sur la grille, rien de perdu : 205 en Haute au lieu de 194 vue fixe, 177 au lieu de 176 en tournant, 273 au lieu de 270 en Réduite. En pose libre, autant de triangles et d'appels de dessin que sur la grille, et 178 en Haute (153 en tournant) sur batterie. **À remesurer au calme** : la machine était occupée, l'ancien code tombait lui-même à 42.
+Mesurées le 25 déc. 2026 (Mac branché, village médiéval de 260 bâtiments, le même sur la grille et en pose libre, le meilleur de deux tours). La pose libre coûte peu : autant de triangles et d'appels de dessin que sur la grille.
+
+| | ancien code, grille | nouveau code, grille | nouveau code, pose libre |
+|---|---|---|---|
+| Haute, vue fixe | 132 | 125 | 114 |
+| Haute, en tournant | 80 | 79 | 102 |
+| Réduite, vue fixe | 146 | 140 | 154 |
+| Réduite, en tournant | 143 | 142 | 202 |
+
+Images sous 50 par seconde dans ces tours, en Haute : 2 % sur la grille et 6 % en pose libre en vue fixe, 10 à 13 % en tournant partout. Un des deux tours de la pose libre en Réduite est tombé à 50 en vue fixe, sans cause trouvée (l'autre : 154). Les chiffres varient d'une série à l'autre (194 en Haute dans une autre) : ne comparer que des relevés d'une même série.
 
 ## Pour modifier
 - Un bâtiment dont le modèle doit rester sur les cases : l'ajouter à `ON_GRID` (`catalog.ts`).
