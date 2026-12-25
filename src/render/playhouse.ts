@@ -1,18 +1,24 @@
 import * as THREE from 'three';
 import { Parts, type Glow } from './parts';
 import { type ModelKit, type V3, PI, SKIN } from './frame';
-import { Lean, C, IRON, ROPE, H, dk, blob, lantern, neonWord } from './maquette';
+import { Lean, C, IRON, ROPE, H, dk, slab, blob, lantern, neonWord } from './maquette';
 import { folk } from './barber';
 import { arcade, cobbles, hound, specks, wheel } from './police';
 import { flames, limb, sign, up } from './fire';
+import { cypress, pantiles, roman, torch } from './antique';
+import { tuft } from './health';
+import { sector } from './senate';
+import { at, tilt } from './temple';
 import { backPlate, backWin, ground, paving, tufts } from './stable';
 import { viewer } from './tennis';
 import { TEAM_FLAG } from './teamPaint';
 
 /**
- * Le théâtre (2 × 2) façon maquette (chantier des bâtiments détaillés, lot 3, 24 déc. 2026), âges 2 à 5, de -1 à 1, l'entrée
- * vers +z (le théâtre antique reste `theater` de models.ts). La représentation (`shows/play.ts`) se joue par-dessus : les
+ * Le théâtre (2 × 2) façon maquette (chantier des bâtiments détaillés, lot 3, 24 déc. 2026), âges 1 à 5 (l'Antiquité
+ * au lot 14c), de -1 à 1, l'entrée vers +z. La représentation (`shows/play.ts`) se joue par-dessus : les
  * lampes de la façade en z = 0,97 et le salut en z = 1,14 restent libres, comme les places des comédiens du Moyen Âge.
+ * - Antiquité, le théâtre aux masques : on entre par la bouche de la comédie, on sort par celle de la tragédie ; sous la toile rayée,
+ *   les gradins pleins, et le dieu suspendu à sa grue, que deux machinistes retiennent.
  * - Moyen Âge, les tréteaux : le mystère joué entre le Paradis (l'ange trop lourd au bout de sa grue) et la gueule de l'Enfer
  *   dont la langue sert de tapis, la princesse barbue, le public qui lance des choux, le hennin qui bouche la vue.
  * - Âge industriel, l'opéra : la coupole de cuivre et l'Apollon doré, la diva au balcon dont la voix fêle les vitres, la classe
@@ -45,7 +51,128 @@ function keg(f: Lean, x: number, y: number, z: number, r: number, h: number, c =
 
 export function playhouseModel(p: Parts, age: number, K: ModelKit, v: number) {
   v = ((v % 3) + 3) % 3;
-  if (age <= 2) age2(p, K, v); else if (age === 3) age3(p, K, v); else if (age === 4) age4(p, K, v); else age5(p, K, v);
+  if (age <= 1) age1(p, K, v); else if (age === 2) age2(p, K, v); else if (age === 3) age3(p, K, v); else if (age === 4) age4(p, K, v); else age5(p, K, v);
+}
+
+// ---------- Antiquité : le théâtre aux deux masques ----------
+
+/** Le centre de l'orchestre, le premier rang, la largeur et la montée d'un rang, leur nombre, le mur du haut, l'ouverture */
+const OZ = 0.1, R0 = 0.345, RW = 0.08, UP = 0.05, ROWS = 6, RX = R0 + RW * ROWS, A0 = PI / 2 - 0.12, A1 = PI * 1.5 + 0.12;
+/** Par variante : la toile rayée, le bas des murs, les pavillons */
+const VELUM = [[0xc8402e, 0xfaf0d8], [0x2f6ab0, 0xfaf0d8], [0x7a4aa0, 0xf6c860]], WALLS = [[0xe8b04a, 0x3a6a9a], [0xd8765a, 0x3a8a7a], [0xf0dcb4, 0x9a3a4a]];
+
+/** Un anneau de toile entre deux rayons et deux hauteurs, une bande sur deux (`odd`) */
+function veil(r0: number, y0: number, r1: number, y1: number, n: number, odd: number): THREE.BufferGeometry {
+  const o: number[] = [], P = (r: number, y: number, a: number) => [Math.sin(a) * r, y, Math.cos(a) * r];
+  for (let i = odd; i < n; i += 2) { const a = A0 + ((A1 - A0) * i) / n, b = A0 + ((A1 - A0) * (i + 1)) / n, m = (a + b) / 2; const p = [P(r0, y0, a), P(r1, y1, a), P(r1, y1, b), P(r0, y0, b)]; o.push(...p[0], ...p[1], ...p[2], ...p[0], ...p[2], ...p[3], ...P(r0, y0 - 0.05, m), ...p[0], ...p[3]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); return g;
+}
+/** Le masque géant d'un pavillon, la bouche ouverte jusqu'au sol : la comédie rit, la tragédie pleure */
+function mask(f: Lean, joy: boolean, FACE: number, HAIR: number, near: boolean) {
+  const V = (a: number[][]) => a.map(([x, y]) => new THREE.Vector2(x, y)), mirror = (a: number[][]) => [...a, ...a.slice().reverse().filter(([x]) => x).map(([x, y]) => [-x, y])];
+  const s = new THREE.Shape(V([...(joy ? [[-0.07, 0], [-0.1, 0.07], [-0.122, 0.15], [-0.06, 0.128], [0, 0.12], [0.06, 0.128], [0.122, 0.15], [0.1, 0.07], [0.07, 0]] : [[-0.095, 0], [-0.088, 0.065], [-0.05, 0.12], [0, 0.138], [0.05, 0.12], [0.088, 0.065], [0.095, 0]]), ...mirror([[0.13, 0], [0.172, 0.08], [0.185, 0.2], [0.168, 0.31], [0.11, 0.385], [0, 0.41]])]));
+  const eye = joy ? [[0.035, 0.222], [0.05, 0.262], [0.082, 0.278], [0.115, 0.262], [0.13, 0.222], [0.108, 0.24], [0.082, 0.25], [0.057, 0.24]] : [[0.035, 0.268], [0.06, 0.262], [0.118, 0.226], [0.112, 0.206], [0.07, 0.212], [0.042, 0.235]];
+  if (near) { for (const k of [-1, 1]) s.holes.push(new THREE.Path(V(eye.map(([x, y]) => [k * x, y])))); f.add(new THREE.ExtrudeGeometry(s, { depth: 0.045, bevelEnabled: false }), 0, 0, 0, FACE); }
+  else f.add(new THREE.ShapeGeometry(s), 0, 0, 0.045, FACE);
+  for (const k of [-1, 1]) f.plate(near ? 0.12 : 0.085, near ? 0.09 : 0.034, 0.004, k * 0.08, near ? 0.2 : 0.22, near ? 0.037 : 0.046, 0x6a2a16, true); f.plate(0.23, 0.15, 0.004, 0, 0, near ? 0.03 : 0.002, 0x94401e, true);
+  if (!near) return;
+  f.box(0.034, 0.075, 0.035, 0, 0.165, 0.055, dk(FACE, 0.94)); f.box(0.05, 0.022, 0.04, 0, 0.158, 0.057, dk(FACE, 0.9));
+  // les lèvres, les sourcils, les joues ou les larmes, les boucles
+  const lip = joy ? [[-0.122, 0.15], [-0.06, 0.128], [0, 0.12], [0.06, 0.128], [0.122, 0.15]] : [[-0.093, 0.03], [-0.086, 0.068], [-0.05, 0.12], [0, 0.138], [0.05, 0.12], [0.086, 0.068], [0.093, 0.03]];
+  for (let i = 1; i < lip.length; i++) f.tube([lip[i - 1][0], lip[i - 1][1], 0.046], [lip[i][0], lip[i][1], 0.046], 0.011, 0xc8382e, false, 4);
+  for (const k of [-1, 1]) {
+    if (joy) { f.tube([k * 0.03, 0.292, 0.046], [k * 0.08, 0.318, 0.046], 0.01, HAIR, false, 4); f.tube([k * 0.08, 0.318, 0.046], [k * 0.138, 0.29, 0.046], 0.01, HAIR, false, 4); f.add(new THREE.CircleGeometry(0.028, 7), k * 0.142, 0.178, 0.047, 0xe8705a); }
+    else { f.tube([k * 0.028, 0.318, 0.046], [k * 0.135, 0.262, 0.046], 0.01, HAIR, false, 4); f.ball(0.015, k * 0.1, 0.178, 0.05, 0x5ab0e8, false, 0.8, 1.4, 0.6); if (k > 0) f.ball(0.013, 0.108, 0.125, 0.05, 0x5ab0e8, false, 0.8, 1.4, 0.6); }
+    f.ball(0.04, k * 0.178, joy ? 0.29 : 0.25, 0.012, HAIR); f.ball(0.04, k * 0.145, 0.362, 0.012, HAIR); f.ball(0.046, k * 0.072, 0.41, 0.012, HAIR); if (!joy) f.ball(0.034, k * 0.19, 0.175, 0.012, HAIR);
+  }
+  f.ball(0.05, 0, 0.43, 0.012, HAIR);
+}
+/** Un spectateur assis, vu de loin : le buste, les genoux, la tête et les cheveux */
+function watcher(f: Lean, x: number, y: number, z: number, ry: number, c: number, n: number) {
+  const g = f.sub(x, z, ry); g.shell('b', 0.054, 0.076, 0.036, 0, y, -0.012, c); g.shell('bd', 0.05, 0.022, 0.05, 0, y, 0.03, dk(c, 0.92)); g.shell('tbd', 0.031, 0.034, 0.031, 0, y + 0.076, -0.008, SKIN[Math.floor(H(n, 1) * 4)]); g.shell('b', 0.034, 0.013, 0.034, 0, y + 0.106, -0.01, [0x3a2a20, 0x6a4a2c, 0xc8a05a, 0xd8d4cc, 0x2a2420][Math.floor(H(n, 2) * 5)]);
+}
+/** Le masque d'un comédien, posé sur son visage : la face blanche, la bouche ouverte, la haute perruque */
+function persona(g: Lean, y: number, hair: number, c = 0xfaf4e6) { g.shell('b', 0.042, 0.05, 0.012, 0, y + 0.128, 0.018, c); for (const s of [-1, 1]) g.plate(0.009, 0.009, 0.003, s * 0.01, y + 0.157, 0.0255, 0x2a2420); g.plate(0.016, 0.013, 0.003, 0, y + 0.135, 0.0255, 0x8a2a24); g.shell('b', 0.048, 0.034, 0.042, 0, y + 0.17, -0.002, hair); }
+
+/** Antiquité, le théâtre : on y entre par la bouche de la comédie, on en sort par celle de la tragédie */
+function age1(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p, 0, 0, 0), [RED, CREAM] = VELUM[v], [WA, WB] = WALLS[v], S1 = 0xeedfc2, S2 = 0xdcc9a4, WOOD = 0xb07c48, o = f.sub(0, OZ);
+  // les gradins de pierre blonde, leurs trois escaliers, le grand mur et ses arcades peintes
+  for (let k = 0; k < ROWS; k++) o.add(sector(R0 + RW * k, R0 + RW * (k + 1), k ? 0.055 + UP * (k - 1) : 0, 0.055 + UP * k, A0, A1, 12, 'tic'), 0, 0, 0, k % 2 ? S2 : S1);
+  for (const a of [PI * 0.76, PI, PI * 1.24]) for (let k = 0; k < ROWS; k++) { const g = o.sub(Math.sin(a) * (R0 + RW * k + 0.02), Math.cos(a) * (R0 + RW * k + 0.02), a + PI); g.shell('b', 0.075, UP / 2, 0.04, 0, 0.055 + UP * (k - 1) + (k ? 0 : 0.022), 0, 0xfaf0da); g.add(slab(0.075, 0.004, 0.06), 0, 0.055 + UP * k, -0.04, 0xfaf0da); }
+  const TOP = 0.4; o.add(sector(RX, RX + 0.035, 0, TOP, A0, A1, 12, 'toic'), 0, 0, 0, dk(S1, 0.97)); o.add(sector(RX - 0.006, RX + 0.046, TOP, TOP + 0.024, A0, A1, 12, 'toic'), 0, 0, 0, WB); o.add(sector(0, RX + 0.039, 0, 0.09, A0, A1, 12, 'o'), 0, 0, 0, WB);
+  const QC = Math.cos((A1 - A0) / 24); for (let i = 0; i < 12; i++) { const a = A0 + ((i + 0.5) * (A1 - A0)) / 12, g = o.sub(Math.sin(a) * (RX + 0.035) * QC, Math.cos(a) * (RX + 0.035) * QC, a), h = new THREE.Shape(); h.moveTo(-0.065, 0); h.lineTo(0.065, 0); h.lineTo(0.065, 0.13); h.absarc(0, 0.13, 0.065, 0, PI, false); g.add(new THREE.ShapeGeometry(h, 4), 0, 0.12, 0.004, i % 2 ? WA : 0x8a3a2c); if (i % 2 === 0) g.plate(0.07, 0.1, 0.004, 0, 0.12, 0.007, LIT, true); }
+  // le velum rayé, ses mâts, ses cordes
+  const N = 18; for (const k of [0, 1]) o.add(veil(0.6, 0.575, 0.905, 0.64, N, k), 0, 0, 0, k ? CREAM : RED);
+  for (let i = 0; i < 8; i++) { const a = A0 + 0.05 + (i * (A1 - A0 - 0.1)) / 7, s = Math.sin(a), c = Math.cos(a), r = RX + 0.055; o.tube([s * r, 0.3, c * r], [s * r, 0.76, c * r], 0.011, WOOD, false, 5); o.wall(0, 0.02, 0.045, 4, s * r, 0.758, c * r, GOLD); o.tube([s * r, 0.75, c * r], [s * 0.6, 0.578, c * 0.6], 0.0035, ROPE, false, 3); }
+  // l'orchestre et son autel
+  o.add(new THREE.CircleGeometry(0.335, 18).rotateX(-PI / 2), 0, 0.01, 0, WB); o.add(new THREE.CircleGeometry(0.305, 18).rotateX(-PI / 2), 0, 0.017, 0, 0xf4e4c4); o.add(new THREE.RingGeometry(0.12, 0.14, 14).rotateX(-PI / 2), 0, 0.022, 0, RED);
+  o.wall(0.034, 0.042, 0.055, 7, 0, 0.02, 0, 0xfaf0da); o.cup(0.044, 0.036, 0.014, 7, 0, 0.072, 0, RED); o.wall(0, 0.024, 0.055, 5, 0, 0.084, 0, 0xffa04a, true);
+  // la scène de bois sur son mur peint, le portique ouvert, les marches des coulisses
+  f.shell('b', 0.93, 0.124, 0.22, 0, 0, 0.445, WA); f.add(slab(0.93, 0.006, 0.22), 0, 0.124, 0.445, 0xc8955c); for (let i = 1; i < 6; i++) f.plate(0.004, 0.002, 0.2, -0.465 + i * 0.155, 0.13, 0.445, 0x9a6a3c);
+  for (const x of [-0.37, -0.215, 0.215, 0.37]) f.plate(0.1, 0.07, 0.006, x, 0.026, 0.557, WB); for (let k = 0; k < 3; k++) f.shell('b', 0.17, 0.034, 0.09 - k * 0.028, 0, k * 0.034, 0.6 - k * 0.014, [0xe0d0b0, 0xeadcbe, 0xf4e8d0][k]);
+  for (const x of [-0.42, -0.15, 0.15, 0.42]) { f.wall(0.017, 0.02, 0.085, 6, x, 0.13, 0.53, RED); f.wall(0.014, 0.017, 0.16, 6, x, 0.215, 0.53, 0xfaf0da); f.shell('b', 0.05, 0.014, 0.05, x, 0.375, 0.53, GOLD); }
+  f.box(0.96, 0.036, 0.056, 0, 0.389, 0.53, WB); f.box(0.99, 0.012, 0.07, 0, 0.425, 0.53, 0xfaf0da); for (let i = 0; i < 9; i++) f.plate(0.03, 0.02, 0.004, -0.4 + i * 0.1, 0.397, 0.56, i % 2 ? GOLD : RED);
+  // les deux pavillons et leurs masques
+  for (const s of [-1, 1]) {
+    const x = s * 0.65, W = s < 0 ? WA : WB; f.shell('tb', 0.33, 0.33, 0.26, x, 0, 0.46, W); f.shell('tb', 0.336, 0.07, 0.262, x, 0, 0.46, dk(W, 0.7)); pantiles(f, x, 0.33, 0.46, 0.26, 0.33, 0.09, 0xd87a50, W, { ry: PI / 2, n: 5, ov: 0.03, side: 0.015 });
+    mask(f.sub(x, 0.592), s < 0, s < 0 ? 0xf6c84a : 0xe8ecf0, s < 0 ? 0xc8562e : 0x34407a, true); { const g = f.sub(x + s * 0.166, 0.46, s * PI / 2); g.plate(0.07, 0.09, 0.006, 0, 0.17, 0, LIT, true); g.plate(0.1, 0.014, 0.02, 0, 0.156, 0, 0xfaf0da); }
+    { const g = f.sub(x, 0.33, PI); g.plate(0.09, 0.17, 0.006, 0, 0, 0, 0x7a4a2c); } f.add(slab(0.2, 0.008, 0.1), x, 0, 0.7, 0xf0e2c6);
+  }
+  // le public : une teinte par tunique, les places vides tirées au sort ; quelques-uns lèvent les bras
+  const COL = [0xd86a5a, 0x6ab0a4, 0xf6eee0, 0xe8c05a, 0x7a8cc0, 0xc88a5a, 0xb878a8, 0x9ab868];
+  for (let k = 0; k < ROWS; k++) {
+    const r = R0 + RW * k + 0.046, m = 6 + k * 2;
+    for (let i = 0; i < m; i++) {
+      const a = A0 + 0.16 + ((i + 0.5) * (A1 - A0 - 0.32)) / m, h = Math.round(k * 17 + i * 5); if (H(h, 41) < 0.32 || [0.76, 1, 1.24].some((q) => Math.abs(a - PI * q) * r < 0.062)) continue;
+      const x = Math.sin(a) * r, z = Math.cos(a) * r, y = 0.055 + UP * k, c = COL[(i * 3 + k * 2) % 8], w = a + PI;
+      if (H(h, 43) < 0.12) folk(K, o, x, z, w, c, { y, sit: true, legs: c, R: [0.05, y + 0.13, 0.01], L: [-0.05, y + 0.13, 0.01], work: { s: 1, amp: 0.35, freq: 4 + H(h, 45) * 2, phase: h } }); else watcher(o, x, y, z, w, c, h);
+    }
+  }
+  crane1(f, K, WOOD);
+  // les comédiens masqués et le chœur en blanc
+  { const g = folk(K, f, -0.14, 0.45, PI - 0.3, 0x8a3a8a, { y: 0.13, skirt: 0x8a3a8a, L: [-0.06, 0.29, 0.03], R: [0.045, 0.2, 0.04], work: { s: -1, amp: 0.3, freq: 1.6 } }); persona(g, 0.13, 0xc8562e); }
+  { const g = folk(K, f, 0.15, 0.45, PI + 0.5, 0xe8a83a, { y: 0.13, skirt: 0xe8a83a, R: [0.02, 0.27, 0.05], L: [-0.045, 0.19, 0.03] }); persona(g, 0.13, 0x3a2a20); }
+  for (let i = 0; i < 4; i++) { const t = PI * (0.12 + i * 0.253), g = folk(K, o, Math.cos(t) * 0.2, Math.sin(t) * 0.14, t * -1 - PI / 2 + PI, 0xfaf5ea, { y: 0.02, skirt: 0xf0e8d6, L: [-0.05, 0.19, 0.02], R: [0.05, 0.19, 0.02], work: { s: i % 2 ? 1 : -1, amp: 0.4, freq: 2.2, phase: i } }); persona(g, 0.02, 0xe8dcc0); }
+  fore1(f, K, RED);
+  if (K.far) far1(K.far(), v);
+}
+/** La machine : la grue des coulisses, ses deux machinistes, et le dieu suspendu au-dessus de l'orchestre */
+function crane1(f: Lean, K: ModelKit, WOOD: number) {
+  const base: V3 = [-0.37, 0, 0.66], head: V3 = [-0.37, 0.9, 0.66], tip: V3 = [0.04, 1.06, 0.18], tail: V3 = [-0.52, 0.84, 0.836];
+  f.tube(base, head, 0.018, WOOD, false, 6); f.tube([-0.27, 0, 0.68], [-0.37, 0.5, 0.66], 0.011, WOOD, false, 4); f.tube([-0.45, 0, 0.7], [-0.37, 0.5, 0.66], 0.011, WOOD, false, 4); f.tube(tail, tip, 0.016, dk(WOOD, 1.1), false, 6); f.ball(0.026, ...head, dk(WOOD, 0.6));
+  f.tube([-0.37, 0.66, 0.66], [-0.165, 0.98, 0.42], 0.009, WOOD, false, 4); f.wall(0.03, 0.03, 0.02, 8, tip[0], tip[1] - 0.012, tip[2], 0x6a4a2c); f.tube(tail, [-0.52, 0.17, 0.83], 0.005, ROPE, false, 3);
+  // les machinistes tirent la corde
+  folk(K, f, -0.52, 0.88, PI, 0xb88a5a, { legs: 0xc89870, bald: true, step: 0.02, L: [-0.012, 0.17, 0.045], R: [0.012, 0.2, 0.045], work: { s: 1, amp: 0.3, freq: 2.4 } }); folk(K, f, -0.42, 0.85, -PI / 2, 0x7a9a6a, { legs: 0xc89870, step: 0.025, L: [-0.015, 0.14, 0.05], R: [0.015, 0.16, 0.055], work: { s: -1, amp: 0.3, freq: 2.4 } }); f.tube([-0.52, 0.17, 0.83], [-0.47, 0.14, 0.83], 0.005, ROPE, false, 3);
+  // le dieu : la barbe blanche, la couronne d'or, le foudre, la cape rouge ; il descend renversé en arrière, les pieds devant
+  const pw = f.w(...tip), q = (K.swing ?? K.sway)(pw, [0, 0, 1], 0.12, 0.3), a = f.on(q, pw), gx = 0.04, gz = 0.18, gy = 0.64, k = 1.75;
+  a.tube([gx, 1.05, gz], [gx, gy + 0.08, gz], 0.005, ROPE, false, 3);
+  const piv: V3 = [f.w(gx, gy, gz)[0] - pw[0], f.w(gx, gy, gz)[1] - pw[1], f.w(gx, gy, gz)[2] - pw[2]], ry = 0.6, axis: V3 = [Math.cos(ry), 0, -Math.sin(ry)];
+  tilt(q, piv, axis, -0.55, () => {
+    const g = at(a, gx, gy - 0.1 * k, gz, ry, k), still = { ...K, fan: undefined } as ModelKit; folk(still, g, 0, 0, 0, 0xf4d08a, { skirt: 0xf4d08a, hair: 0xf4f0e6, beard: [0xf4f0e6, 0.05, 0.036], L: [-0.075, 0.16, 0.03], R: [0.06, 0.2, 0.04] });
+    g.wall(0.024, 0.02, 0.022, 6, 0, 0.18, 0, GOLD); g.shell('b', 0.07, 0.15, 0.008, 0, 0.0, -0.026, 0xb8302e); g.shell('b', 0.058, 0.014, 0.04, 0, 0.066, 0, GOLD);
+    for (const [u, w, r] of [[0.0, 0.028, 0.7], [0.028, 0.026, -0.8], [-0.026, 0.02, -0.8]]) g.box(0.012, 0.06, 0.012, 0.062 + u * 0.6, 0.18 + w, 0.045, 0xffd23a, true, r);
+  });
+}
+/** Le parvis : le loueur de coussins et le spectateur au dos raide, le chien */
+function fore1(f: Lean, K: ModelKit, RED: number) {
+  for (let i = 0; i < 6; i++) f.add(slab(0.14, 0.008, 0.075), (i % 2 ? 1 : -1) * 0.075, -0.004, 0.69 + Math.floor(i / 2) * 0.085, [0xf0e2c6, 0xe0c8a0][(i + Math.floor(i / 2)) % 2]);
+  const C5 = [0xd84a3e, 0x3a7ab8, 0xf2c23a, 0x4a9a6a, 0xb86ab0]; for (let i = 0; i < 7; i++) f.shell('b', 0.078, 0.022, 0.07, 0.4 + (H(i, 61) - 0.5) * 0.02, i * 0.023, 0.73, C5[i % 5], false, 0, H(i, 62) - 0.5); for (let i = 0; i < 3; i++) f.shell('b', 0.078, 0.022, 0.07, 0.31, i * 0.023, 0.76, C5[(i + 2) % 5], false, 0, H(i, 64) - 0.5);
+  { const g = roman(K, f, 0.42, 0.84, 0.1, 0x4a9a8a, { hat: 'cap', hatColor: RED, L: [-0.03, 0.1, 0.05], R: [0.05, 0.2, 0.03], work: { s: 1, amp: 0.3, freq: 3 } }); g.shell('b', 0.075, 0.022, 0.065, -0.012, 0.09, 0.066, C5[2]); }
+  roman(K, f, 0.26, 0.88, 1.0, 0xf0e4cc, { hair: 0xd8d4cc, beard: [0xd8d4cc, 0.03], L: [-0.04, 0.065, -0.03], R: [0.04, 0.065, -0.03] });
+  hound(f, -0.24, 0.84, 2.4, 0xc8a070); torch(f, -0.93, 0.6, 0.26); torch(f, 0.93, 0.6, 0.26); torch(f, 0.24, 0.66, 0.2);
+  for (const [x, z, h] of [[-0.9, -0.76, 0.46], [0.9, -0.76, 0.5]]) cypress(f, x, z, h); for (const [x, z, k] of [[-0.72, 0.9, 1], [0.76, 0.93, 2], [-0.95, 0.36, 3], [0.62, -0.86, 4], [-0.5, -0.9, 5]]) tuft(f, x, z, k);
+}
+function far1(q: Parts, v: number) {
+  const f = new Lean(q, 0, 0, 0), [RED, CREAM] = VELUM[v], [WA, WB] = WALLS[v], o = f.sub(0, OZ), S1 = 0xeedfc2;
+  for (let k = 0; k < 3; k++) o.add(sector(R0 + RW * 2 * k, R0 + RW * 2 * (k + 1), k ? 0.08 + UP * 2 * (k - 1) : 0, 0.08 + UP * 2 * k, A0, A1, 9, 'tic'), 0, 0, 0, k % 2 ? 0xdcc9a4 : S1); o.add(sector(RX, RX + 0.04, 0, 0.42, A0, A1, 9, 'toic'), 0, 0, 0, dk(S1, 0.97)); o.add(sector(0, RX + 0.044, 0, 0.09, A0, A1, 9, 'o'), 0, 0, 0, WB);
+  for (const k of [0, 1]) o.add(veil(0.6, 0.575, 0.905, 0.64, 18, k), 0, 0, 0, k ? CREAM : RED); o.add(new THREE.CircleGeometry(0.33, 9).rotateX(-PI / 2), 0, 0.012, 0, 0xf4e4c4); o.wall(0, 0.03, 0.12, 4, 0, 0.02, 0, 0xffa04a, true);
+  f.shell('b', 0.93, 0.13, 0.22, 0, 0, 0.445, WA); for (const x of [-0.42, -0.15, 0.15, 0.42]) f.wall(0.02, 0.02, 0.26, 4, x, 0.13, 0.53, RED); f.shell('b', 0.98, 0.05, 0.06, 0, 0.389, 0.53, WB);
+  for (const s of [-1, 1]) { const x = s * 0.65, W = s < 0 ? WA : WB; f.shell('tb', 0.33, 0.33, 0.26, x, 0, 0.46, W); { const g = f.sub(x, 0.46, PI / 2); g.gable(0.29, 0.1, 0.39, 0, 0.33, 0, 0xd87a50); } mask(f.sub(x, 0.592), s < 0, s < 0 ? 0xf6c84a : 0xe8ecf0, 0, false); f.shell('b', 0.3, 0.06, 0.06, x, 0.39, 0.6, s < 0 ? 0xc8562e : 0x34407a); }
+  const COL = [0xd86a5a, 0x6ab0a4, 0xf6eee0, 0xe8c05a, 0x7a8cc0]; for (let k = 0; k < 3; k++) for (let i = 0; i < 6; i++) { const a = A0 + 0.3 + ((i + 0.5 * (k % 2)) * (A1 - A0 - 0.6)) / 5.5, r = R0 + RW * (2 * k + 1); o.sub(Math.sin(a) * r, Math.cos(a) * r, a).shell('b', 0.075, 0.1, 0.05, 0, 0.08 + UP * 2 * k, 0, COL[(i * 2 + k) % 5]); }
+  f.tube([-0.37, 0, 0.66], [-0.37, 0.9, 0.66], 0.02, 0xb07c48, false, 3); f.tube([-0.52, 0.84, 0.836], [0.04, 1.06, 0.18], 0.017, 0xb07c48, false, 3); f.tube([0.04, 1.05, 0.18], [0.04, 0.7, 0.18], 0.005, ROPE, false, 3); f.sub(0.04, 0.18, 0.95).shell('', 0.1, 0.06, 0.24, 0, 0.62, 0, 0xfaf5ea); f.sub(0.04, 0.18, 0.95).shell('b', 0.1, 0.012, 0.2, 0, 0.68, -0.02, 0xb8302e);
+  for (const [x, z, y, c] of [[-0.14, 0.45, 0.13, 0x8a3a8a], [0.15, 0.45, 0.13, 0xe8a83a], [0.42, 0.84, 0, 0x4a9a8a], [0.26, 0.88, 0, 0xf0e4cc], [-0.52, 0.88, 0, 0xb88a5a], [-0.42, 0.85, 0, 0x7a9a6a]]) f.shell('b', 0.055, 0.17, 0.045, x, y, z, c); f.shell('b', 0.08, 0.15, 0.07, 0.4, 0, 0.73, 0xd84a3e);
+  for (const [x, z, h] of [[-0.9, -0.76, 0.46], [0.9, -0.76, 0.5]]) f.wall(0, h * 0.17, h, 5, x, 0.02, z, 0x5a8450);
 }
 
 /* ------------------------------------------- Moyen Âge : les tréteaux du mystère ------------------------------------------- */

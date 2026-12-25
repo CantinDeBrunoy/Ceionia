@@ -4566,66 +4566,6 @@ function greekTemple(p: Parts, x: number, y: number, z: number, w: number, d: nu
 }
 
 /**
- * Théâtre antique (2 × 2) : gradins en demi-cercle, orchestre, scène à colonnes, acteurs masqués et public (âges 2 à 5 :
- * `playhouseModel`, façon maquette)
- */
-function theater(p: Parts) {
-  const marble = 0xf2ead8, crowd = [0xd8786c, 0x86c4b8, 0xf2ead8, 0xe8c66a, 0x8e9bb4, 0xb48a68];
-  // dallage de la parcelle, d'une pierre plus grise que le sable alentour
-  sink(0.02);
-  const cz = 0.1, T = 7, rowC = [0xebe2d0, 0xd3c7ae], stair = 0xf8f3e8, wall = 0xbcae90;
-  // l'orchestre : cercle de marbre bordé de pierre sombre, l'autel de Dionysos et sa flamme au centre
-  p.cyl(0.335, 0.335, 0.012, 28, 0, 0.02, cz, 0x9d927c);
-  p.cyl(0.305, 0.305, 0.016, 28, 0, 0.02, cz, 0xf0e8d8);
-  p.cyl(0.035, 0.04, 0.05, 8, 0, 0.036, cz, marble); p.cone(0.018, 0.035, 5, 0, 0.086, cz, C.flame, true);
-  // les gradins : sept rangs en demi-cercle, une teinte par rang (deux rangs voisins alternent), trois escaliers en relief,
-  // murs de soutènement aux deux bouts, et le public assis face à la scène
-  for (let k = 0; k < T; k++) {
-    const r = 0.38 + k * 0.07, n = Math.ceil((Math.PI * r) / 0.06), dphi = Math.PI / n, top = 0.032 * (k + 1);
-    for (let i = 0; i < n; i++) {
-      const f = Math.PI / 2 + (i + 0.5) * dphi;
-      p.box(2 * r * Math.sin(dphi / 2) * 1.06, top, 0.074, Math.sin(f) * r, 0.02, cz + Math.cos(f) * r, rowC[k % 2], f);
-    }
-    for (const j of [1, 2, 3]) { const f = Math.PI / 2 + (j * Math.PI) / 4; p.box(0.05, 0.006, 0.074, Math.sin(f) * r, 0.02 + top, cz + Math.cos(f) * r, stair, f); }
-    for (const sd of [-1, 1]) p.box(0.07, top + 0.01, 0.035, sd * r, 0.02, cz + 0.004, wall);
-    for (let i = 0; i < 7; i++) {
-      if (k === 0 || hash2(k, i, 51) < 0.4) continue;
-      const f = Math.PI / 2 + Math.PI * (0.06 + 0.88 * ((i + 0.5 * hash2(i, k, 52)) / 7));
-      if ([1, 2, 3].some((j) => Math.abs(f - Math.PI / 2 - (j * Math.PI) / 4) < 0.08)) continue;
-      seated(p, Math.sin(f) * r, 0.02 + top, cz + Math.cos(f) * r, f + Math.PI, crowd[(i * 3 + k) % crowd.length]);
-    }
-  }
-  // le mur d'enceinte qui ferme le haut des gradins
-  { const r = 0.86, n = 30, dphi = Math.PI / n; for (let i = 0; i < n; i++) { const f = Math.PI / 2 + (i + 0.5) * dphi; p.box(2 * r * Math.sin(dphi / 2) * 1.05, 0.29, 0.03, Math.sin(f) * r, 0.02, cz + Math.cos(f) * r, wall, f); } }
-  // la scène : bâtiment de scène à deux niveaux (colonnade en haut, trois portes), ailes à fronton, avant-scène à colonnes
-  const st = 0xe9e2d4;
-  p.box(1.26, 0.28, 0.18, 0, 0.02, 0.59, st);
-  stones(p, 0, 0.68, 1.26, 0.02, 0.3, 0, 0xe2d8c4, 0.4, 61);
-  roof(p, 0, 0.3, 0.59, { w: 1.28, d: 0.2, h: 0.05, color: C.terracotta, wall: marble, tiles: true, ov: 0.02 });
-  for (const x of [-0.24, 0, 0.24]) { p.box(0.07, 0.12, 0.012, x, 0.14, 0.494, 0x4a3a2c); p.box(0.09, 0.014, 0.016, x, 0.26, 0.494, marble); }
-  for (let i = 0; i < 8; i++) column(p, -0.42 + i * 0.12, 0.486, 0.15, 0.14, 0.011);
-  for (const [x, c] of [[-0.36, 0xb8604a], [-0.12, 0x6a8ab8], [0.12, 0x6a8ab8], [0.36, 0xb8604a]] as [number, number][]) p.box(0.06, 0.08, 0.006, x, 0.16, 0.497, c);
-  // les masques de la comédie et de la tragédie au-dessus de la porte du milieu
-  for (const [x, c] of [[-0.024, C.white], [0.024, C.gold]] as [number, number][]) { p.add(new THREE.SphereGeometry(0.022, 8, 6).scale(0.85, 1, 0.35), x, 0.282, 0.492, c); p.box(0.006, 0.005, 0.004, x - 0.007, 0.286, 0.5, 0x2a2622); p.box(0.006, 0.005, 0.004, x + 0.007, 0.286, 0.5, 0x2a2622); }
-  for (const sd of [-1, 1]) {
-    p.box(0.16, 0.28, 0.14, sd * 0.56, 0.02, 0.43, st);
-    roof(p, sd * 0.56, 0.3, 0.43, { w: 0.14, d: 0.16, h: 0.06, color: C.terracotta, wall: marble, tiles: true, ry: Math.PI / 2, ov: 0.02 });
-    // les passages couverts entre les gradins et la scène
-    for (const x of [0.66, 0.8]) p.box(0.035, 0.22, 0.04, sd * x, 0.02, 0.3, marble);
-    p.box(0.2, 0.035, 0.06, sd * 0.73, 0.24, 0.3, marble);
-  }
-  p.box(0.96, 0.12, 0.12, 0, 0.02, 0.44, marble);
-  p.box(0.94, 0.09, 0.006, 0, 0.025, 0.378, 0x8a7a64);
-  for (let i = 0; i < 9; i++) column(p, -0.44 + i * 0.11, 0.372, 0.12, 0.02, 0.012);
-  actor(p, -0.14, 0.14, 0.44, Math.PI, 0x8a4a8a, 0xf2ead8);
-  actor(p, 0.16, 0.14, 0.45, Math.PI, 0xd8a03a, 0xe8c66a);
-  // le chœur, en blanc, danse dans l'orchestre autour de l'autel
-  for (let i = 0; i < 5; i++) { const t = Math.PI * (0.1 + i * 0.2); actor(p, Math.cos(t) * 0.18, 0.036, cz + Math.sin(t) * 0.12, t, 0xf2ead8, 0xf2ead8); }
-  p.box(0.12, 0.16, 0.012, 0, 0.02, 0.686, C.door);
-  for (const [x, z] of [[-0.86, -0.84], [0.86, -0.84], [-0.86, 0.84], [0.86, 0.84]]) cypress(p, x, z, 0.3);
-}
-
-/**
  * Acropole (3 × 3) : le rocher calcaire et ses strates, buissons et éboulis au pied, oliviers ; le mur d'enceinte, l'escalier où
  * monte une procession, les propylées et leurs torches, le temple d'Athéna Niké sur son bastion ; le grand temple de marbre
  * (métopes peintes, frontons sculptés), l'Érechthéion et son portique des caryatides, l'olivier sacré, le grand autel et son
@@ -6890,7 +6830,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'fire': onParcel(p, size, (K) => (fireModel(p, age, K, o.v))); break;
     case 'health': onParcel(p, size, (K) => healthModel(p, age, K, o.v)); break;
     case 'temple': onParcel(p, size, (K) => templeModel(p, age, K, o.v)); break;
-    case 'theater': if (age >= 2) playhouseModel(p, age, MAQUETTE_KIT, o.v); else theater(p); break;
+    case 'theater': playhouseModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'baths': if (age >= 2) bathsModel(p, age, MAQUETTE_KIT, o.v); else baths(p); break;
     // façon maquette, lot 14d : le cimetière et les explorateurs
     case 'cemetery': sink(0.012); cemetery(p, age, ARENA_KIT); break;
