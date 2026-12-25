@@ -4,13 +4,16 @@ import type { Parts } from '../../../parts';
 import type { ModelKit, V3 } from '../../../frame';
 import { Lean, H } from '../../../maquette';
 import { folk, type FolkO } from '../../../barber';
+import { limb } from '../../../fire';
 import { TEAM_BANNER, TEAM_FLAG } from '../../../teamPaint';
 import { P0, P1, P2, P3, P4, P5, cloth, dark } from '../kit';
 import { basket, carvedPost, cocoLamp, cocotier, facet, fern, gourd, hen, hullRoof, lash, paepae, palmRoof, pig, smokeAt, soil, soup, starRing, stone, tapaBand, torch, up } from '../pieces';
 
 /**
- * La tour de guet des Mahina (1 × 1) façon maquette (lot 12b, 24 déc. 2026), porte vers +z : celle du village (`watchtower`,
- * âges 2, 3 et 5) et celle du camp de la tête de pont (`frontTower`, âges 2 à 5), la même avec de quoi se protéger (`camp`).
+ * La tour de guet des Mahina (1 × 1) façon maquette (lots 12b et 13l, déc. 2026), porte vers +z : celle du village (`watchtower`,
+ * âges 1 à 3 et 5) et celle du camp de la tête de pont (`frontTower`, âges 2 à 5), la même avec de quoi se protéger (`camp`).
+ * - L'Âge des Récifs, le guetteur adopté : des frégates ont fait leur nid sur le toit. Le guetteur s'y est endormi, les trois
+ *   petits l'ont pris pour leur mère, il leur donne la becquée et n'a plus le droit de descendre. Le père monte la garde pour lui.
  * - L'Âge des Grands Voyages, la pêche au déjeuner : le veilleur s'ennuie, il pêche à la canne depuis sa plate-forme et
  *   remonte un poisson tout grillé, pris sur la table du cuisinier.
  * - L'Âge de la Vapeur, la conque à vapeur : la conque d'alarme est devenue le toit de la tour, une chaudière souffle dedans.
@@ -61,6 +64,82 @@ function fish(f: Lean, x: number, y: number, z: number, l: number, ry: number, c
   if (o.flat) return;
   for (const d of [-1, 1]) { g.add(new THREE.OctahedronGeometry(l * 0.03), 0.035 * l, y - 0.1 * l, d * 0.036 * l, 0x1a1816); if (o.grill) for (let k = 0; k < 3; k++) for (const e of [-1, 1]) { const u = 0.24 + k * 0.12, w = 0.13 - k * 0.03; g.tube(P(u, 0, d * (0.082 - k * 0.01)), P(u + e * 0.03, e * w, d * 0.018), 0.0045, 0x4a2c1c, false, 3); } }
 }
+
+// ---------- L'Âge des Récifs : le guetteur adopté ----------
+
+const JET = 0x2a2a32, DOWN = 0xf6f1e6, BILL = 0x8a98a4, GAPE = 0xf0843c;
+/** Un petit de frégate dans son duvet, aussi gros qu'un homme, le bec grand ouvert (il regarde vers +z local). 150 triangles */
+function chick(f: Lean, x: number, y: number, z: number, ry: number, s: number) {
+  const g = up(f.sub(x, z, ry, s), y / s); g.ball(0.085, 0, 0.06, 0, DOWN, false, 1, 0.95, 1, 1); g.ball(0.052, 0, 0.158, 0.026, DOWN, false, 1, 1, 1, 0); for (const u of [-1, 1]) { g.ball(0.011, u * 0.041, 0.168, 0.05, 0x1a1816); facet(g, [[u * 0.07, 0.1, 0.02], [u * 0.125, 0.115, 0.05], [u * 0.075, 0.045, 0.04]], dark(DOWN, 0.9), true); }
+  // le bec : deux longues mandibules grises, grandes ouvertes, et le gosier orange tendu entre les deux
+  limb(g, [0, 0.182, 0.045], [0, 0.29, 0.125], 0.027, 0.007, BILL, 5); g.box(0.013, 0.013, 0.026, 0, 0.279, 0.134, BILL); limb(g, [0, 0.146, 0.05], [0, 0.15, 0.205], 0.024, 0.007, BILL, 5); const W = (x: number): V3[] => [[x, 0.15, 0.06], [x, 0.157, 0.165], [x, 0.258, 0.112], [x, 0.185, 0.06]]; for (const x of [-0.013, 0.013]) facet(g, W(x), GAPE, true); facet(g, [W(-0.013)[1], W(0.013)[1], W(0.013)[2], W(-0.013)[2]], dark(GAPE, 0.72), true);
+}
+/** Le père, debout, la gorge rouge gonflée, une aile en visière, l'autre autour de la lance qu'on lui a laissée */
+function sentry(f: Lean, x: number, y: number, z: number, ry: number, s: number) {
+  const g = up(f.sub(x, z, ry, s), y / s), gloss = 0x46506a;
+  for (const u of [-1, 1]) g.tube([u * 0.018, 0, 0.008], [u * 0.016, 0.045, 0], 0.005, 0xc86a5a, false, 3); g.wall(0.056, 0.026, 0.1, 7, 0, 0.04, 0, JET); g.cone(0.056, 0.06, 7, 0, 0.14, 0, JET); g.ball(0.036, 0, 0.212, 0.012, JET, false, 1, 1, 1.05, 0);
+  g.ball(0.05, 0, 0.148, 0.052, 0xc8402e, false, 0.95, 1.1, 0.9, 1); g.tube([0, 0.216, 0.04], [0, 0.222, 0.135], 0.0085, BILL, false, 4); g.tube([0, 0.224, 0.132], [0, 0.202, 0.144], 0.006, BILL, false, 3); for (const u of [-1, 1]) g.ball(0.0075, u * 0.028, 0.222, 0.036, 0xf2ead8);
+  for (const u of [-1, 1]) facet(g, [[u * 0.012, 0.06, -0.03], [u * 0.03, 0.05, -0.035], [u * 0.05, -0.09, -0.075]], gloss, true);
+  // l'aile en visière, puis celle qui tient la lance
+  facet(g, [[0.045, 0.16, -0.01], [0.05, 0.12, -0.01], [0.155, 0.19, 0.0], [0.145, 0.245, 0.01]], gloss, true); facet(g, [[0.145, 0.245, 0.01], [0.155, 0.19, 0.0], [0.03, 0.232, 0.085], [0.015, 0.252, 0.075]], JET, true);
+  facet(g, [[-0.045, 0.16, -0.01], [-0.05, 0.1, -0.01], [-0.13, 0.05, 0.02], [-0.14, 0.12, 0.02]], gloss, true); facet(g, [[-0.14, 0.12, 0.02], [-0.13, 0.05, 0.02], [-0.105, 0.09, 0.07]], JET, true); g.tube([-0.125, -0.03, 0.045], [-0.125, 0.36, 0.045], 0.0055, P0.post, false, 4); g.cone(0.012, 0.05, 4, -0.125, 0.355, 0.045, P0.basaltL); g.wall(0.0385, 0.04, 0.014, 6, 0, 0.226, 0.01, P2.lashRed);
+}
+/** La mère en vol, ses longues ailes coudées et sa queue fourchue, un poisson au bec. 34 triangles */
+function glider(f: Lean, x: number, y: number, z: number, ry: number, s: number) {
+  const g = up(f.sub(x, z, ry, s), y / s); g.tube([0, 0, -0.07], [0, 0.008, 0.07], 0.018, JET, false, 4); g.ball(0.02, 0, 0.014, 0.08, 0xf2ead8); g.tube([0, 0.012, 0.09], [0, 0.004, 0.14], 0.005, BILL, false, 3);
+  for (const u of [-1, 1]) { facet(g, [[u * 0.012, 0.01, 0.05], [u * 0.13, 0.05, 0.075], [u * 0.14, 0.045, 0.02], [u * 0.012, 0.01, -0.02]], JET, true); facet(g, [[u * 0.13, 0.05, 0.075], [u * 0.29, 0.02, -0.02], [u * 0.14, 0.045, 0.02]], 0x3e4456, true); facet(g, [[0, 0, -0.06], [u * 0.012, 0, -0.06], [u * 0.045, 0, -0.17]], JET, true); }
+  facet(g, [[-0.03, -0.01, 0.13], [0.03, -0.03, 0.135], [0.0, 0.012, 0.13]], 0x9ab0bc, true);
+}
+
+function adopted(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), wood = [P1.carved, 0x7a5236, 0x5c4636][v], twig = [0x9a7a50, 0x8a6e4a, 0xa88a5a][v], still: ModelKit = { ...K, fan: undefined }, E = 0.25, Y = 1.08, N = 1.4, B1 = [dark(P0.basalt, 1.12), P0.basaltL, 0x7c766e, dark(P0.basalt, 0.95)];
+  soil(f, [[0, 0.38, 0.16], [0.34, 0.36, 0.16], [-0.36, 0.34, 0.14], [0.32, -0.38, 0.1], [-0.34, -0.36, 0.12]], EARTH, 141);
+  // le fût : de grosses pierres de basalte ajustées, posées en quinconce, le socle et ses blocs
+  f.shell('bt', 0.68, 0.05, 0.6, 0, 0, 0.03, P0.basaltL); f.shell('bfdrl', 0.68, 0.05, 0.6, 0, 0, 0.03, dark(P0.basaltL, 1.12)); f.shell('b', E * 2, 1.0, E * 2, 0, 0.05, 0, dark(P0.basalt, 0.72));
+  for (let k = 0; k < 4; k++) {
+    const g = side(f, k); for (let row = 0; row < 8; row++) { const n = row % 2 ? 4 : 3, w = 0.5 / n; for (let i = 0; i < n; i++) { const u = -0.25 + (i + 0.5) * w; if (!k && row > 1 && row < 5 && Math.abs(u) < 0.13) continue; g.plate(w - 0.012, 0.108, 0.007, u, 0.056 + row * 0.1225, E + 0.002, B1[Math.floor(H(row * 5 + i, k + 3) * 4)]); } }
+    tapaBand(g, 0, 0.985, E + 0.008, 0.5, 0.05, { a: P2.lashRed, b: P0.tapaBlack });
+    // les perches de la plate-forme, son garde-corps noué
+    g.tube([-0.23, 0.86, 0.255], [-0.29, 1.05, 0.3], 0.012, wood, false, 5); g.tube([0.23, 0.86, 0.255], [0.29, 1.05, 0.3], 0.012, wood, false, 5); g.tube([-0.33, 1.2, 0.3], [0.33, 1.2, 0.3], 0.0085, P0.postD, false, 5); g.tube([-0.31, 1.14, 0.3], [0.31, 1.14, 0.3], 0.005, P0.sennit, false, 4); for (let i = 0; i < 4; i++) g.shell('tb', 0.011, 0.12, 0.011, -0.18 + i * 0.12, Y, 0.3, P0.postD);
+  }
+  f.box(0.62, 0.03, 0.62, 0, 1.05, 0, P0.post); for (let i = 0; i < 9; i++) f.shell('bfd', 0.007, 0.0024, 0.62, -0.28 + i * 0.07, Y, 0, P0.postD); for (const x of [-0.28, 0.28]) for (const z of [-0.28, 0.28]) { carvedPost(f, x, Y, z, N - Y + 0.02, 0.0145, { c: wood, top: false }); lash(f, [x, Y, z], [x, N, z], 0.9, 0.016, [P0.sennit, P2.lashRed, P0.sennit], 0.012); }
+  for (const s of [-1, 1]) { f.tube([-0.33, N, s * 0.28], [0.33, N, s * 0.28], 0.012, wood, false, 5); f.tube([s * 0.28, N + 0.018, -0.33], [s * 0.28, N + 0.018, 0.33], 0.012, wood, false, 5); }
+  // la porte haute, son échelle taillée dans un tronc, la bannière, les lampes, ce qui tombe d'un nid
+  f.box(0.16, 0.24, 0.012, 0, 0.3, E, 0x2a201a); f.plate(0.1, 0.19, 0.004, 0, 0.3, E + 0.006, 0xc87a3a, true); for (const s of [-1, 1]) f.box(0.026, 0.26, 0.03, s * 0.082, 0.29, E + 0.008, wood); f.box(0.23, 0.035, 0.036, 0, 0.55, E + 0.01, wood); tapaBand(f, 0, 0.553, E + 0.031, 0.2, 0.026, { kind: 'losanges' });
+  f.tube([0, 0, 0.46], [0, 0.33, 0.275], 0.025, P0.post, false, 6); for (let i = 0; i < 5; i++) f.shell('bd', 0.07, 0.014, 0.034, 0, 0.05 + i * 0.062, 0.45 - i * 0.035, i % 2 ? 0xc0a47c : 0xa88a64); f.box(0.105, 0.3, 0.006, -0.175, 0.62, E + 0.014, TEAM_BANNER); f.tube([-0.24, 0.925, E + 0.016], [-0.11, 0.925, E + 0.016], 0.005, wood, false, 4);
+  cocoLamp(f, 0.14, 0.6, E + 0.045, 0.12); for (const x of [-0.24, 0.24]) cocoLamp(f, x, 1.29, 0.24, 0.1); for (const [u, y, h] of [[0.19, 0.9, 0.2], [0.09, 0.94, 0.12], [0.225, 0.6, 0.16]]) { facet(f, [[u - 0.012, y, E + 0.014], [u - 0.004, y - h, E + 0.014], [u + 0.004, y - h, E + 0.014], [u + 0.013, y, E + 0.014]], 0xe8e2d4); } for (const [u, y, h] of [[-0.1, 0.92, 0.22], [0.08, 0.95, 0.14], [0.02, 0.7, 0.1]]) facet(side(f, 1), [[u - 0.012, y, E + 0.014], [u - 0.004, y - h, E + 0.014], [u + 0.004, y - h, E + 0.014], [u + 0.013, y, E + 0.014]], 0xe8e2d4);
+
+  // le nid, plus large que la tour
+  f.wall(0.35, 0.24, 0.13, 10, 0, N + 0.03, 0, twig); f.wall(0.24, 0.12, 0.045, 8, 0, N - 0.012, 0, dark(twig, 0.7)); f.add(new THREE.RingGeometry(0.27, 0.352, 10, 1).rotateX(-PI / 2), 0, N + 0.158, 0, dark(twig, 1.12)); f.add(new THREE.CircleGeometry(0.28, 10).rotateX(-PI / 2), 0, N + 0.11, 0, dark(twig, 0.62));
+  for (let i = 0; i < 44; i++) { const a = i * 0.777, w = 0.32 + H(i, 5) * 0.03, d = 0.4 + H(i, 6) * 0.35, y = N + 0.05 + H(i, 7) * 0.12, q = (b: number, m: number, h: number): V3 => [Math.cos(b) * m, h, Math.sin(b) * m]; f.tube(q(a - d / 2, w + (y - N - 0.1) * 0.5 + 0.03, y), q(a + d / 2, w + 0.02 + H(i, 8) * 0.05, y + (H(i, 9) - 0.4) * 0.07), 0.0065, [twig, dark(twig, 0.78), 0xc8a878, 0x6a5238][i % 4], false, 3); }
+  // les trois petits, et leur mère d'adoption qui distribue les poissons
+  for (const [x, z, a, s, k] of [[-0.155, 0.15, 2.2, 1.08, 0], [0.195, -0.1, -0.94, 1.02, 1], [-0.12, -0.165, 0.63, 1.1, 2]]) { const draw = (q: Lean) => chick(q, x, N + 0.115, z, a, s); if (K.fan) K.fan((q) => draw(f.on(q, [0, 0, 0])), f.w(x, N + 0.12, z), [Math.cos(a), 0, -Math.sin(a)], 0.09, 1.2, k * 0.33, 0.012); else draw(f); }
+  { const g = up(f.sub(0.04, 0.05, 0.63, 1.18), (N + 0.125) / 1.18); folk(still, g, 0, 0, 0, cloth(1, 1 + v), { L: [-0.085, 0.2, 0.02], R: [0.085, 0.165, 0.03], beard: [0x2a2420, 0.016] }); fish(g, 0.092, 0.175, 0.034, 0.095, 0.1, 0x9ab0bc); fish(g, -0.092, 0.215, 0.024, 0.1, 0.1, 0xc4d6de); for (const [a, b] of [[-0.012, 0.03], [0.01, -0.02], [0.016, 0.018]]) g.tube([a, 0.178, 0], [a * 3, 0.21, b], 0.003, 0xc8a878, false, 3); }
+  // le père de garde sur le garde-corps, et la mère, la vraie, qui rentre de la pêche
+  sentry(f, 0.305, 1.208, 0.06, 0.95, 1.08); { const w = f.w(0, 1.84, 0), q = f.on(K.turn(w, [0, 1, 0], 0.5), w); glider(q, 0.3, 1.84, 0, PI, 0.95); }
+
+  // ce qui reste du poste de garde : la natte, la conque muette, les pierres de fronde
+  f.box(0.13, 0.006, 0.22, -0.17, Y, -0.13, P1.mat); f.box(0.13, 0.002, 0.016, -0.17, Y + 0.006, -0.06, P2.lashRed); f.add(new THREE.ConeGeometry(0.026, 0.075, 6, 1).rotateZ(1.3), -0.2, Y + 0.028, 0.22, P1.nacre); for (let i = 0; i < 6; i++) stone(f, 0.17 + (i % 3) * 0.032, Y + (i > 4 ? 0.02 : 0), -0.22 + Math.floor(i / 3) * 0.034, 0.016, P0.basaltL, i + 40); gourd(f, -0.24, Y, 0.02, 0.9);
+
+  // la noria du poisson : la potence, le panier qui monte, l'équipe qui tire et n'en peut plus
+  f.tube([-0.3, 1.2, 0.22], [-0.36, 1.26, 0.42], 0.012, wood, false, 5); f.tube([-0.31, 1.09, 0.3], [-0.345, 1.235, 0.375], 0.008, wood, false, 4); f.add(new THREE.TorusGeometry(0.018, 0.006, 3, 7).rotateY(PI / 2), -0.36, 1.235, 0.42, P0.postD);
+  { const q = swing(K, f, [-0.36, 1.22, 0.43], [1, 0, 0.4], 0.05, 0.4); q.tube([-0.36, 1.22, 0.432], [-0.36, 0.76, 0.432], 0.0032, P0.sennit, false, 3); basket(q, -0.36, 0.64, 0.432, 0.052, 0x7a8a94); for (const s of [-1, 1]) q.tube([-0.36, 0.77, 0.432], [-0.36 + s * 0.05, 0.695, 0.432], 0.0026, P0.sennit, false, 3); for (let i = 0; i < 4; i++) fish(q, -0.385 + i * 0.018, 0.745 - (i % 2) * 0.01, 0.42 + (i % 2) * 0.02, 0.085, 0.4 + i, [0x9ab0bc, 0xd89a5a][i % 2]); }
+  f.tube([-0.36, 1.225, 0.41], [-0.215, 0.14, 0.44], 0.0032, P0.sennit, false, 3); folk(still, f, -0.2, 0.455, -0.4, cloth(1, 3), { step: 0.04, L: [-0.012, 0.16, 0.035], R: [0.012, 0.13, 0.035] }); { const x = -0.42, z = 0.36; f.box(0.06, 0.05, 0.06, x, 0, z - 0.03, P0.basaltL); folk(still, f, x, z - 0.02, 0.9, cloth(1, 5), { y: 0.05, sit: true, L: [-0.03, 0.085, 0.05], R: [0.012, 0.17, 0.034] }); }
+  // le chef sous sa feuille de bananier, à cause des petits ; l'enfant qui vole avec deux plumes ; le cochon voleur
+  { const x = 0.24, z = 0.44, g = folk(still, f, x, z, 0.35, P0.tapa, { hair: 0xe8e4dc, beard: [0xe8e4dc, 0.04], L: [-0.06, 0.1, 0.02], R: [0.03, 0.2, 0.03] }); g.tube([0.03, 0.17, 0.03], [0.012, 0.25, 0.01], 0.005, 0x6f9a3c, false, 4); facet(g, [[-0.1, 0.225, 0.0], [0.0, 0.255, -0.05], [0.11, 0.225, 0.0], [0, 0.25, 0.05]], 0x5f9440, true); for (const [a, b] of [[-0.03, 0.01], [0.045, -0.01]]) g.box(0.022, 0.004, 0.02, a, 0.249, b, 0xf4f0e6); }
+  child(still, f, 0.42, 0.3, 0.9, cloth(1, 2), { step: 0.03, L: [-0.1, 0.15, 0.01], R: [0.1, 0.15, 0.01] }); { const h = f.sub(0.42, 0.3, 0.9, 0.74); for (const s of [-1, 1]) facet(h, [[s * 0.1, 0.14, 0.02], [s * 0.21, 0.19, 0.03], [s * 0.19, 0.12, -0.02]], JET, true); }
+  { const g = f.sub(0.3, -0.39, 0.5); pig(g, 0, 0, 0, 0, 0x4a3c36, 0.9); fish(g, 0.085, 0.04, 0, 0.075, 0.2, 0x9ab0bc); } basket(f, -0.32, 0, 0.47, 0.042, 0x7a8a94); for (let i = 0; i < 3; i++) fish(f, -0.335 + i * 0.016, 0.075, 0.47, 0.06, i * 0.9, 0x9ab0bc, { flat: true }); gourd(f, -0.43, 0, -0.32, 1.2); gourd(f, -0.38, 0, -0.36, 1);
+  for (const [x, z, a] of [[0.12, 0.47, 0.3], [0.36, 0.16, 1.9], [-0.1, 0.42, 2.6]]) facet(f, [[x, 0.006, z], [x + Math.cos(a) * 0.05 - Math.sin(a) * 0.008, 0.012, z + Math.sin(a) * 0.05 + Math.cos(a) * 0.008], [x + Math.cos(a) * 0.05 + Math.sin(a) * 0.008, 0.006, z + Math.sin(a) * 0.05 - Math.cos(a) * 0.008]], JET, true);
+  for (const s of [-1, 1]) torch(f, s * 0.325, 1.19, s * 0.325, 0.13); torch(f, 0.455, 0, 0.46, 0.28); torch(f, -0.45, 0, -0.44, 0.28); for (const [x, z, s] of [[-0.46, 0.16, 0.05], [0.44, -0.3, 0.05], [-0.28, -0.44, 0.05]]) fern(f, x, z, s, Math.round(x * 90 + z * 50));
+
+  if (!K.far) return;
+  const e = new Lean(K.far()); soil(e, [[0, 0.1, 0.42]], EARTH, 142); e.shell('b', 0.68, 0.05, 0.6, 0, 0, 0.03, P0.basaltL); e.shell('b', E * 2, 1.0, E * 2, 0, 0.05, 0, P0.basalt); for (let k = 0; k < 4; k++) { const g = side(e, k); for (const y of [0.18, 0.42, 0.67]) g.plate(0.5, 0.11, 0.008, 0, y, E, k % 2 ? P0.basaltL : dark(P0.basalt, 1.22)); g.plate(0.5, 0.05, 0.012, 0, 0.985, E, P0.tapa); g.plate(0.66, 0.012, 0.012, 0, 1.195, 0.295, P0.postD); }
+  e.box(0.62, 0.03, 0.62, 0, 1.05, 0, P0.post); for (const x of [-0.28, 0.28]) for (const z of [-0.28, 0.28]) e.box(0.028, N - Y, 0.028, x, Y, z, wood); e.wall(0.36, 0.23, 0.15, 7, 0, N, 0, twig); e.add(new THREE.CircleGeometry(0.35, 7).rotateX(-PI / 2), 0, N + 0.145, 0, dark(twig, 0.75));
+  for (const [x, z] of [[-0.155, 0.15], [0.195, -0.1], [-0.12, -0.165]]) { e.ball(0.1, x, N + 0.19, z, DOWN); e.cone(0.034, 0.1, 4, x * 0.7, N + 0.25, z * 0.7, GAPE); } e.box(0.065, 0.21, 0.05, 0.04, N + 0.125, 0.05, SKINS[0], false, 0, 0.63); e.box(0.09, 0.2, 0.08, 0.305, 1.2, 0.06, JET, false, 0, 0.95); e.ball(0.055, 0.35, 1.36, 0.095, 0xc8402e); e.box(0.105, 0.3, 0.008, -0.175, 0.62, E + 0.014, TEAM_BANNER); e.plate(0.1, 0.19, 0.012, 0, 0.3, E, 0xc87a3a, true);
+  for (const [x, z, c] of [[-0.2, 0.455, cloth(1, 3)], [0.24, 0.44, P0.tapa], [0.42, 0.3, cloth(1, 2)], [-0.42, 0.34, cloth(1, 5)]]) e.box(0.05, 0.16, 0.04, x, 0, z, c); for (const [x, z] of [[0.455, 0.46], [-0.45, -0.44]]) { e.wall(0.008, 0.01, 0.28, 3, x, 0, z, P0.postD); e.cone(0.02, 0.06, 4, x, 0.28, z, 0xffa040, true); } for (const s of [-1, 1]) e.cone(0.022, 0.07, 4, s * 0.325, 1.33, s * 0.325, 0xffa040, true);
+}
+
+// ---------- L'Âge des Grands Voyages : la tour ----------
 
 function voyages(p: Parts, K: ModelKit, v: number, camp: boolean) {
   const f = new Lean(p), th = [P2.thatch, dark(P2.thatch, 0.9), P2.thatchL][v], wood = [P1.carved, 0x7a5236, 0x5c4636][v], red = P2.lashRed, black = P2.lashBlack, E = 0.263, TOP = 0.43, Y = 1.053, catchC = [0xd8683a, 0xd88a3a, 0xc85a44][v];
@@ -373,6 +452,6 @@ function reefs(p: Parts, K: ModelKit, v: number, camp: boolean) {
 }
 
 export const MODELS: MahinaMaquettes = {
-  watchtower: { size: 1, ages: { 2: (p, K, v) => voyages(p, K, v, false), 3: (p, K, v) => steam(p, K, v, false), 5: (p, K, v) => reefs(p, K, v, false) } },
+  watchtower: { size: 1, ages: { 1: adopted, 2: (p, K, v) => voyages(p, K, v, false), 3: (p, K, v) => steam(p, K, v, false), 5: (p, K, v) => reefs(p, K, v, false) } },
   frontTower: { size: 1, ages: { 2: (p, K, v) => voyages(p, K, v, true), 3: (p, K, v) => steam(p, K, v, true), 4: (p, K, v) => lagoons(p, K, v), 5: (p, K, v) => reefs(p, K, v, true) } },
 };
