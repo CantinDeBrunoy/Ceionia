@@ -6,22 +6,27 @@ import { Lean, H, neonWord } from '../../../maquette';
 import { folk } from '../../../barber';
 import { tilted } from '../../../stable';
 import { fallWater, rectWater } from '../../../buildingWater';
-import { P0, P1, P3, P4, P5, cloth, dark } from '../kit';
-import { adze, basket, canoeHull, carvedPost, chips, cocotier, facet, fern, gourd, hen, hullRoof, lash, log, nacreShell, nuts, paepae, palmRoof, pig, pod, smokeAt, soil, solarSail, soup, starRing, stone, tapaBand, tinRoof, torch, up } from '../pieces';
+import { P0, P1, P2, P3, P4, P5, cloth, dark } from '../kit';
+import { adze, basket, canoeHull, carvedPost, chips, cocoLamp, cocotier, facet, fern, gourd, hen, hullRoof, lash, log, nacreShell, nuts, paepae, palmRoof, pig, pod, smokeAt, soil, solarSail, soup, starRing, stone, tapaBand, tinRoof, torch, up } from '../pieces';
 import { BLACK, BRASS, COPPER, WOOD, disc, gasLamp, half, kid, lamp4, lamp5, rope, still } from './frontForge';
+import { gableRoof } from './fire';
 
 /**
- * L'atelier des Mahina et ses successeurs (2 × 2) façon maquette (lot 12e, 24 déc. 2026), âges 0, 3, 4 et 5. Nombreux dans un
+ * L'atelier des Mahina et ses successeurs (2 × 2) façon maquette (lots 12e et 13j, 24 et 25 déc. 2026). Nombreux dans un
  * village : 4 500 triangles au plus. Partout, le travail a trouvé une drôle de façon d'avancer.
  * - Les Premiers Rivages, la balançoire à polir : une grosse pierre pend sous une balançoire, entre deux cocotiers. Deux enfants
  *   se balancent, elle polit les lames sur la dalle. Le maître n'a plus qu'à verser l'eau, et tout le village fait la queue.
+ * - L'Âge des Récifs, la grande étoffe qu'on secoue : douze femmes lancent en l'air le grand tapa neuf. Il se gonfle, il fait un
+ *   toit, les enfants et le cochon passent dessous. La plus légère s'envole avec. À côté, on bat l'écorce, on peint la frise.
+ * - Les Grands Voyages, encore un petit coup : l'équipage avait commandé une pirogue de guerre. Le maître n'est jamais content,
+ *   il en enlève toujours un peu. Il reste une montagne de copeaux, et un hameçon sur un coussin.
  * - L'Âge de la Vapeur, la savonnerie de coprah : la cheminée souffle des bulles. Le comptable est parti dans la plus grosse.
  * - Le Temps des Lagons, la vague de paperasse : la photocopieuse du deuxième s'est emballée, une vague de feuilles sort du
  *   hall. Un employé la surfe debout sur son bureau, le jury lève ses notes.
  * - Les Cités-Récifs, la pile de pirogues : la tour est un empilement de grandes pirogues de nacre, une par étage. Un
  *   grand-père est venu reprendre la sienne : c'est celle du dessous. `tier` : le nombre d'étages.
  */
-const PI = Math.PI, EARTH = 0xb89a72, SHEET = 0xf6f2e8;
+const PI = Math.PI, EARTH = 0xb89a72, SHEET = 0xf6f2e8, LIT_IN = 0xffd08a;
 /** Une pièce qui se balance sans dépendre du vent autour de `at` (repère de f), l'axe donné dans le repère du modèle : on y dessine avec les mêmes coordonnées */
 export const hang = (K: ModelKit, f: Lean, at: V3, axis: V3, amp: number, freq: number) => { const w = f.w(...at); return f.on((K.swing ?? K.sway)(w, axis, amp, freq), w); };
 /** Une pièce qui tourne sans fin autour de la verticale de `at` */
@@ -78,6 +83,91 @@ function shores(p: Parts, K: ModelKit, v: number) {
   const q = new Lean(K.far()); soil(q, [[0, 0.05, 0.7]], EARTH, 21); cocotier(q, -tx, tz, 1.2, 3, { lean: 0.13, ry: PI, leaf, crown: 0.33, far: true }); cocotier(q, tx, tz, 1.08, 8, { lean: 0.15, ry: 0, leaf, crown: 0.34, far: true }); q.tube(bar[0], bar[3], 0.02, P0.post, false, 3); q.box(0.6, 0.09, 0.66, 0, 0, tz + 0.02, P0.basalt); q.shell('bfdrl', 0.34, 0.092, 0.6, 0, 0, tz + 0.02, 0x9a948c); q.shell('bfdrl', 0.1, 0.095, 0.56, 0, 0, tz + 0.02, 0x7a98a4);
   palmRoof(q, -0.62, 0.27, -0.66, 0.22, 0.27, 0.26, { c: th, ry: 0.15, far: true }); q.box(0.4, 0.27, 0.24, -0.62, 0, -0.66, dark(P0.postD, 0.8)); q.box(0.5, 0.2, 0.02, 0.12, 0.14, -0.66, P0.basaltL); q.box(0.16, 0.08, 0.12, 0.86, 0, -0.58, P0.basalt);
   for (const [x, z, c] of [[0.62, 0.6, 0xa8744e], [0.74, 0.69, P0.tapa], [0.45, 0.48, 0x8a5a3a], [-0.6, 0.42, 0xa8744e], [-0.36, 0.12, 0x9a6a44], [0.4, 0.2, 0x9a6a44], [0.62, -0.52, 0x8a5a3a]]) post(q, x, z, c, 0, x === 0.45 ? 0.13 : 0.17);
+}
+
+// ---------- L'Âge des Récifs : la grande étoffe qu'on secoue ----------
+
+const DOME = { x: 0.12, z: -0.16, n: 24, R: [0.1, 0.21, 0.32, 0.42, 0.51], up: [0.56, 0.52, 0.455, 0.36, 0.24] };
+/** Point du grand tapa : l'anneau `k`, le cran `j`. L'étoffe monte là où des mains la tiennent, et s'envole du côté de la plus légère */
+function clothAt(k: number, j: number): V3 {
+  const { x, z, n, R, up: U } = DOME, a = ((j + k / 2 + 1) * PI * 2) / n, out = k / 4, light = Math.max(0, Math.cos(a - 1.309)), hold = j % 2 ? -1 : 1;
+  return [x + Math.sin(a) * R[k], U[k] + out * (hold * 0.022 + light ** 16 * 0.27), z + Math.cos(a) * R[k]];
+}
+function shake(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), leaf = [0x5f9440, 0x6f9a3c, 0x548a4a][v], CREAM = [0xf0e4c6, 0xecdcb6, 0xf2e8d0][v], BROWN = [P0.tapaBrown, 0x8a4a26, 0x6a3420][v], INK = P0.tapaBlack, OCHRE = [0xc88a4a, 0xb8763a, 0xd09a58][v], WET = 0xe2d2ae;
+  soil(f, [[0.12, -0.12, 0.66], [-0.36, 0.62, 0.42], [0.62, 0.55, 0.4], [-0.6, -0.4, 0.42], [0.5, -0.66, 0.34]], 0xd2be98, 1351);
+
+  // le tapa neuf : une étoile, deux rangs de dents, une large bordure ; dessous il est nu
+  { const { n } = DOME, tops: Record<number, number[]> = {}, under: number[] = [], lit: number[] = [], put = (c: number, a: V3, b: V3, d: V3, glow = false) => { (glow ? lit : tops[c] ??= []).push(...a, ...b, ...d); const e = 0.006; under.push(a[0], a[1] - e, a[2], d[0], d[1] - e, d[2], b[0], b[1] - e, b[2]); }, peak: V3 = [DOME.x, 0.575, DOME.z];
+    for (let j = 0; j < n; j++) put(j % 2 ? BROWN : CREAM, clothAt(0, j), clothAt(0, j + 1), peak); for (let k = 0; k < 4; k++) for (let j = 0; j < n; j++) { const O = clothAt(k + 1, j), I = clothAt(k, j + 1), J = clothAt(k, j), Q = clothAt(k + 1, j - 1); put([INK, CREAM, BROWN, OCHRE][k], Q, O, J); put(k === 3 ? BROWN : CREAM, O, I, J, k === 1); }
+    for (const c of Object.keys(tops)) soup(f, tops[+c], 0, 0, 0, +c); soup(f, lit, 0, 0, 0, CREAM, true); soup(f, under, 0, 0, 0, dark(CREAM, 0.86)); }
+  // les douze qui le tiennent ; la plus légère s'envole avec
+  for (let i = 0; i < 12; i++) { const q = clothAt(4, i * 2), a = Math.atan2(q[0] - DOME.x, q[2] - DOME.z), fly = q[1] > 0.33, y = q[1] - 0.262; folk(K, f, DOME.x + Math.sin(a) * 0.565, DOME.z + Math.cos(a) * 0.565, a + PI + (fly ? 0.4 : 0), cloth(1, i * 3 + v), { y: fly ? y + 0.01 : 0, long: i % 3 > 0, step: fly ? 0.05 : i % 2 ? 0.03 : -0.03, L: [-0.028, q[1], 0.05], R: [0.028, q[1], 0.05], ...(i % 4 === 0 ? { look: { amp: 0.3, freq: 0.5, phase: i } } : {}) }); }
+  // tous les enfants passent dessous, le cochon aussi
+  for (const [x, z, a, k, b] of [[0.36, 0.2, 0.5, 1, 0.03], [0.22, 0.02, 0.7, 4, 0.02], [0.5, 0.52, 0.75, 3, 0.035], [0.02, 0.18, 0.3, 2, 0.025]]) { const run = (g: Lean, y: number) => kid(still(K), g, x, z, a, cloth(1, k), { step: 0.05, y, L: [-0.06, 0.22 + y, 0.02], R: [0.06, 0.23 + y, 0.02] }); if (K.fan) K.fan((q) => run(f.on(q, [0, 0, 0]), 0), f.w(x, 0, z), [0, 1, 0], 0.12, 0.9, k, 0.035); else run(f, b); } pig(f, 0.62, 0, 0.34, -0.2, 0x3e322c, 0.85);
+
+  // l'écorce que l'on bat sur l'enclume de bois, à deux, en mesure
+  { const g = f.sub(-0.36, 0.66, 0.63); log(g, [-0.27, 0.036, 0.07], [0.27, 0.036, 0.07], 0.036, P0.postD); g.box(0.38, 0.01, 0.076, 0, 0.069, 0.07, WET); g.box(0.38, 0.055, 0.006, 0, 0.02, 0.108, dark(WET, 0.93)); for (let i = 0; i < 5; i++) g.box(0.01, 0.056, 0.007, -0.15 + i * 0.075, 0.02, 0.109, dark(WET, 0.84));
+    for (const [x, c, ph] of [[-0.13, 0, 0], [0.13, 4, PI]]) { g.box(0.13, 0.04, 0.12, x, 0, -0.05, P0.postD); folk(K, g, x, -0.04, 0, cloth(1, c), { sit: true, y: 0.045, long: true, L: [-0.045, 0.09, 0.07], R: [0.03, 0.2, 0.05], work: { s: 1, amp: 0.6, freq: 1.1, phase: ph, tool: (h, a) => { h.box(0.024, 0.024, 0.09, a[0], a[1] - 0.012, a[2] + 0.06, 0x5a3a26); h.box(0.014, 0.014, 0.03, a[0], a[1] - 0.007, a[2], 0x8a6a4a); } } }); }
+    for (let i = 0; i < 3; i++) g.add(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 7).rotateZ(PI / 2), -0.33, 0.03 + (i === 2 ? 0.05 : 0), 0.0 + (i % 2) * 0.06 + (i === 2 ? 0.03 : 0), i % 2 ? WET : dark(WET, 0.9)); }
+  // l'ancienne et sa longue frise : la moitié est peinte, elle ne lève pas la tête
+  { const g = f.sub(0.66, 0.68, 0.63); g.box(0.52, 0.008, 0.15, 0, 0.002, 0, CREAM); const D = (x0: number, x1: number, x2: number, a: number, b: number, c: number) => facet(g, [[x0, 0.0115, a], [x1, 0.0115, a], [x2, 0.0115, b]], c); for (let i = 0; i < 6; i++) { const x = -0.25 + i * 0.055; D(x, x + 0.05, x + 0.025, 0.066, 0.004, i % 2 ? BROWN : INK); facet(g, [[x + 0.05, 0.0115, -0.066], [x, 0.0115, -0.066], [x + 0.025, 0.0115, -0.004]], i % 2 ? INK : BROWN); }
+    folk(K, g, 0.12, -0.1, 0.15, cloth(1, 5), { sit: true, y: 0.0, hair: 0xe8e4dc, long: true, L: [-0.04, 0.04, 0.06], R: [0.02, 0.05, 0.09], work: { s: 1, amp: 0.25, freq: 0.7, axis: [0, 1, 0], tool: (h, a) => { h.tube(a, [a[0], a[1] - 0.022, a[2] + 0.018], 0.004, P0.post, false, 3); h.box(0.012, 0.01, 0.012, a[0], a[1] - 0.034, a[2] + 0.02, INK); } } });
+    for (const [x, z, c] of [[0.24, -0.11, BROWN], [0.29, -0.05, INK]]) { g.cup(0.032, 0.02, 0.026, 7, x, 0, z, 0x8a5a36); g.add(new THREE.CircleGeometry(0.028, 7).rotateX(-PI / 2), x, 0.0265, z, c); } }
+  // les bandes d'écorce qui sèchent, les jeunes mûriers à papier, la marmite de teinture
+  { const A: V3 = [-0.93, 0.44, 0.06], B: V3 = [-0.55, 0.46, -0.82]; for (const q of [A, B]) carvedPost(f, q[0], 0, q[2], 0.44, 0.015); rope(f, A, B, 0.012, 0.006); const ry = Math.atan2(-(B[2] - A[2]), B[0] - A[0]); for (let i = 0; i < 5; i++) { const t = 0.12 + i * 0.19, h = 0.25 + H(i, 31) * 0.1; f.box(0.13, h, 0.007, A[0] + (B[0] - A[0]) * t, 0.445 - h, A[2] + (B[2] - A[2]) * t, i === 2 ? OCHRE : i % 2 ? WET : CREAM, false, 0, ry); f.box(0.132, 0.03, 0.01, A[0] + (B[0] - A[0]) * t, 0.445 - h, A[2] + (B[2] - A[2]) * t, i % 2 ? BROWN : INK, false, 0, ry); } }
+  for (let i = 0; i < 9; i++) { const x = 0.62 + (i % 3) * 0.13 + H(i, 4) * 0.05, z = -0.9 + Math.floor(i / 3) * 0.12 + H(i, 6) * 0.04, h = 0.3 + H(i, 8) * 0.14; f.tube([x, 0, z], [x + 0.01, h, z], 0.008, 0x8a7a5a, false, 3); for (const [d, r] of [[0, 0.05], [-0.07, 0.062]]) f.add(new THREE.OctahedronGeometry(r).scale(1, 0.55, 1), x + 0.01, h + d, z, (i + (d ? 1 : 0)) % 2 ? leaf : dark(leaf, 0.84), false, 0, 0, i + d * 9); }
+  { const x = -0.72, z = 0.16; for (let i = 0; i < 5; i++) stone(f, x + Math.cos(i * 1.257) * 0.062, 0, z + Math.sin(i * 1.257) * 0.062, 0.028, P0.basalt, i); f.cone(0.04, 0.06, 5, x, 0.005, z, 0xff8a3a, true); f.cup(0.06, 0.038, 0.055, 8, x, 0.05, z, 0x5a4634); f.add(new THREE.CircleGeometry(0.055, 8).rotateX(-PI / 2), x, 0.102, z, BROWN); smokeAt(K, f, x, 0.13, z, 0); kid(K, f, -0.62, 0.26, -2.0, cloth(1, 1), { L: [-0.02, 0.15, 0.06], R: [0.02, 0.17, 0.06] }); }
+  torch(f, -0.86, 0, 0.42, 0.3); torch(f, 0.93, 0, 0.1, 0.32); torch(f, 0.08, 0, 0.94, 0.26); torch(f, -0.1, 0, -0.86, 0.32); cocotier(f, -0.86, -0.9, 0.92, 1352, { leaf, lean: 0.06, ry: 2.4 }); hen(f, 0.12, 0.78, 0.6, 0xf0e8dc); for (const [x, z, s] of [[-0.93, 0.9, 0.07], [0.93, -0.36, 0.06], [0.3, -0.94, 0.07]]) fern(f, x, z, s, Math.round(x * 50 + z * 90), leaf);
+
+  if (!K.far) return;
+  const q = new Lean(K.far()); q.add(new THREE.CircleGeometry(0.72, 9).rotateX(-PI / 2).scale(1.15, 1, 1), 0.08, 0.003, 0.08, 0xd2be98);
+  { const at = (k: number, j: number) => clothAt(k, j); for (let j = 0; j < 12; j++) { const a = at(4, j * 2), b = at(4, j * 2 + 2), c = at(2, j * 2 + 1), d = at(2, j * 2 + 3); facet(q, [a, b, c], j % 2 ? OCHRE : BROWN, true); facet(q, [b, d, c], CREAM, true); facet(q, [c, d, [DOME.x, 0.575, DOME.z]], j % 2 ? CREAM : BROWN, true); } }
+  for (let i = 0; i < 12; i++) { const e = clothAt(4, i * 2), a = Math.atan2(e[0] - DOME.x, e[2] - DOME.z); post(q, DOME.x + Math.sin(a) * 0.565, DOME.z + Math.cos(a) * 0.565, cloth(1, i * 3 + v), e[1] > 0.33 ? e[1] - 0.25 : 0, 0.2); } for (const [x, z, k] of [[0.36, 0.2, 1], [0.5, 0.52, 3]]) post(q, x, z, cloth(1, k), 0, 0.13);
+  { const g = q.sub(-0.36, 0.66, 0.63); g.box(0.5, 0.115, 0.1, 0, 0, 0.06, WET); post(g, -0.13, -0.06, cloth(1, 0), 0, 0.13); post(g, 0.13, -0.06, cloth(1, 4), 0, 0.13); const e = q.sub(0.66, 0.68, 0.63); e.box(0.52, 0.01, 0.15, 0, 0, 0, CREAM); e.box(0.3, 0.012, 0.11, -0.09, 0, 0, BROWN); post(e, 0.12, -0.1, cloth(1, 5), 0, 0.13); }
+  q.box(0.86, 0.3, 0.01, -0.74, 0.13, -0.38, WET, false, 0, Math.atan2(0.88, 0.38)); for (const [x, z] of [[0.66, -0.84], [0.8, -0.68], [0.86, -0.86]]) { q.wall(0.012, 0.012, 0.3, 3, x, 0, z, 0x8a7a5a); q.ball(0.1, x, 0.3, z, leaf, false, 1, 0.8, 1); } q.box(0.1, 0.1, 0.1, -0.72, 0, 0.16, 0x5a4634); for (const [x, z, h] of [[-0.86, 0.42, 0.3], [0.93, 0.1, 0.32], [0.08, 0.94, 0.26], [-0.1, -0.86, 0.32]]) { q.wall(0.012, 0.014, h, 3, x, 0, z, P0.postD); q.cone(0.026, 0.07, 4, x, h, z, 0xffa040, true); } cocotier(q, -0.84, -0.86, 0.92, 1352, { leaf, lean: 0.03, ry: 2.4, far: true, crown: 0.16 });
+}
+
+// ---------- Les Grands Voyages : encore un petit coup ----------
+
+function shaving(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), leaf = [0x5f9440, 0x6f9a3c, 0x548a4a][v], th = [0x9a7c4c, 0x8a6e44, 0xa88a58][v], RED = [P2.lashRed, 0x9a4a2a, 0x7a2e20][v], BLOND = [0xe8c88e, 0xdcb47a, 0xf0d8a4], BARK = 0x5e4836;
+  soil(f, [[-0.05, 0.2, 0.7], [0.62, 0.0, 0.5], [-0.6, 0.45, 0.4], [-0.5, -0.5, 0.4], [0.55, 0.6, 0.36]], 0xc0a47c, 1361);
+  const curl = (g: Lean, x: number, y: number, z: number, r: number, a: number, i: number) => { const w = 0.018 + H(i, 7) * 0.014, L = 3.6 + H(i, 5) * 1.8, c = BLOND[i % 3], G = new THREE.CylinderGeometry(r, r * 0.92, w, 6, 1, true, 0, L), B = G.clone(), ix = Array.from(B.index!.array); for (let k = 0; k < ix.length; k += 3) [ix[k + 1], ix[k + 2]] = [ix[k + 2], ix[k + 1]]; B.setIndex(ix); const n = B.attributes.normal as THREE.BufferAttribute; for (let k = 0; k < n.count; k++) n.setXYZ(k, -n.getX(k), -n.getY(k), -n.getZ(k)); for (const [q, e] of [[G, c], [B, dark(c, 0.8)]] as [THREE.BufferGeometry, number][]) g.add(q.rotateX(PI / 2 + (H(i, 9) - 0.5) * 0.9), x, y + r, z, e, false, 0, 0, a); };
+
+  // le tronc : il entre immense, il finit en pointe, comme un crayon
+  { const g = f.sub(-0.37, 0.0, 0.63), bar = (x0: number, x1: number, r0: number, r1: number, c: number) => g.add(new THREE.CylinderGeometry(r1, r0, x1 - x0, 10, 1, true).rotateZ(-PI / 2), (x0 + x1) / 2, 0.21, 0, c); bar(-0.66, 0.06, 0.2, 0.185, BARK); for (const x of [-0.5, -0.27, -0.06]) bar(x, x + 0.03, 0.204, 0.202, dark(BARK, 0.75)); bar(0.06, 0.2, 0.185, 0.15, BLOND[1]); bar(0.2, 0.36, 0.15, 0.1, BLOND[0]); bar(0.36, 0.52, 0.1, 0.05, BLOND[1]); bar(0.52, 0.68, 0.05, 0.012, BLOND[2]);
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * PI * 2 + 0.3, t = i % 2 ? 0.1 : 0.14; g.tube([0.06, 0.21 + Math.cos(a) * 0.186, Math.sin(a) * 0.186], [0.06 + t, 0.21 + Math.cos(a) * (0.186 - t * 0.25), Math.sin(a) * (0.186 - t * 0.25)], 0.012, BARK, false, 3); }
+    [[0.2, 0xc89a60], [0.14, 0xe0ba80], [0.075, 0xc89a60]].forEach(([r, c], i) => g.add(new THREE.CircleGeometry(r, 10).rotateY(-PI / 2), -0.661 - i * 0.002, 0.21, 0, c)); for (const x of [-0.45, 0.0]) for (const s of [-1, 1]) g.box(0.08, 0.09, 0.12, x, 0, s * 0.13, P0.postD, false, 0); g.tube([-0.3, 0.36, 0.08], [-0.27, 0.47, 0.15], 0.032, BARK, false, 5); g.tube([-0.12, 0.38, -0.05], [-0.14, 0.45, -0.1], 0.026, BARK, false, 5); hen(up(g, 0.41), -0.4, 0.0, 1.2, 0xc8783a);
+    // le maître : encore un petit coup
+    g.box(0.16, 0.05, 0.12, 0.62, 0, 0.13, 0x8a7458); folk(K, g, 0.6, 0.13, PI - 0.3, cloth(2, 0), { y: 0.05, hair: 0xe8e4dc, beard: [0xe8e4dc, 0.06], apron: 0x7a5a3a, L: [-0.03, 0.2, 0.09], R: [0.03, 0.27, 0.06], work: { s: 1, amp: 0.5, freq: 0.9, tool: (h, a) => adze(h, a[0], a[1] - 0.01, a[2] + 0.03, -PI / 2, P0.basalt, 1.15) } }); }
+
+  // la montagne de copeaux : les apprentis y dorment, les petits y glissent
+  const MX = -0.12, MZ = 0.42, MH = 0.27; { const n = 12, R = [1, 0.74, 0.42, 0], Y = [0, 0.42, 0.8, 1], at = (k: number, j: number): V3 => { const i = j % n, a = (i / n) * PI * 2, r = R[k] * (0.88 + H(i, 40 + k) * 0.24); return [MX + Math.sin(a) * r * 0.44, Y[k] * MH * (0.9 + H(i, 50 + k) * 0.2 * (k < 3 ? 1 : 0)), MZ + Math.cos(a) * r * 0.36]; }; const P: number[][] = [[], [], []]; for (let k = 0; k < 3; k++) for (let j = 0; j < n; j++) { const a = at(k, j), b = at(k, j + 1), c = at(k + 1, j + 1), d = at(k + 1, j); P[(j + k) % 3].push(...a, ...b, ...c); if (k < 2) P[(j + k + 1) % 3].push(...a, ...c, ...d); } P.forEach((q, i) => soup(f, q, 0, 0, 0, BLOND[i])); }
+  for (let i = 0; i < 26; i++) { const a = i * 2.4, r = Math.sqrt((i + 0.5) / 26) * 1.12, y = Math.max(0, MH * (1 - r * 0.98) - 0.012); curl(f, MX + Math.sin(a) * r * 0.44, y, MZ + Math.cos(a) * r * 0.36, 0.022 + H(i, 3) * 0.022, H(i, 2) * 6, i); }
+  const nap = (x: number, y: number, z: number, a: number, c: number, o = {}) => tilted(f, x, y + 0.018, z, a - PI / 2, PI / 2 - 0.35, (h) => { folk(still(K), h, 0, 0, PI / 2, c, o); });
+  nap(0.06, 0.1, 0.6, 2.5, cloth(2, 3), { L: [-0.03, 0.17, -0.02], R: [0.03, 0.17, -0.02] }); nap(-0.22, 0.13, 0.63, -2.7, cloth(2, 1), { L: [-0.05, 0.08, 0.02], R: [0.05, 0.1, 0.03] }); curl(f, -0.2, 0.18, 0.62, 0.03, 1, 3);
+  kid(K, f, MX + 0.02, MZ - 0.02, 0.6, cloth(2, 4), { y: MH / 0.74 - 0.09, L: [-0.06, 0.52, 0.02], R: [0.06, 0.53, 0.02] }); { const x = -0.44, z = 0.56; tilted(f, x, 0.085, z, 2.65, -0.42, (h) => { h.box(0.17, 0.008, 0.07, 0, 0, 0, 0x7a5a3a); h.box(0.03, 0.03, 0.07, 0.085, 0, 0, 0x7a5a3a, false, 0.5); for (const [u, c] of [[0.025, 2], [-0.045, 5]]) kid(still(K), h, u, 0, PI / 2, cloth(2, c), { sit: true, y: 0.01, L: [-0.06, 0.21, 0.0], R: [0.06, 0.21, 0.0] }); }); }
+
+  // l'œuvre : un hameçon, sur son coussin ; l'équipage venu chercher sa pirogue, les pagaies à la main
+  const HX = 0.7, HZ = 0.02; { const g = f.sub(HX, HZ, 0.63); g.box(0.13, 0.1, 0.13, 0, 0, 0, P1.carved); for (const s of [0, PI / 2]) tapaBand(f.sub(HX, HZ, 0.63 + s), 0, 0.035, 0.067, 0.13, 0.03, { a: RED, b: P2.lashBlack }); g.box(0.12, 0.03, 0.12, 0, 0.1, 0, 0xb04a3a); g.box(0.09, 0.012, 0.09, 0, 0.13, 0, 0xc85a48); const P: V3[] = [[0.014, 0.2, 0], [0.014, 0.162, 0], [0.004, 0.148, 0], [-0.012, 0.15, 0], [-0.016, 0.168, 0]]; for (let i = 0; i < 4; i++) g.tube(P[i], P[i + 1], 0.0065, 0xfaf4ea, 'neon', 4); g.box(0.014, 0.012, 0.014, 0.014, 0.196, 0, RED); }
+  for (const [a, r, c, o] of [[-2.6, 0.2, 3, 0.4], [-1.95, 0.21, 0, 0.3], [2.9, 0.2, 5, 0.42], [2.2, 0.21, 2, 0.36], [1.5, 0.22, 4, 0.25], [-1.3, 0.23, 1, 0.2]]) { const A = a + 0.63, x = HX + Math.sin(A) * r, z = HZ + Math.cos(A) * r; tilted(f, x, 0, z, A + PI / 2, -o * 0.8, (h) => { folk(K, h, 0, 0, PI / 2, cloth(2, c), { L: [-0.035, 0.1, 0.03], R: [0.05, 0.13, 0.02], long: c % 2 > 0 }); h.tube([0.02, 0.02, -0.052], [0.02, 0.25, -0.052], 0.006, P0.post, false, 3); h.box(0.012, 0.09, 0.045, 0.02, 0.24, -0.052, c % 2 ? RED : 0x6a4a30); }); }
+  // ce qu'on avait commandé : la grande pirogue de guerre, peinte sur le tapa
+  { const g = f.sub(0.5, -0.62, 0.5); for (const s of [-1, 1]) carvedPost(g, s * 0.34, 0, 0, 0.56, 0.018, { c: RED }); g.tube([-0.38, 0.545, 0], [0.38, 0.545, 0], 0.01, P2.lashBlack, false, 4); g.box(0.62, 0.36, 0.008, 0, 0.17, 0, [P0.tapa, 0xecdcb6, 0xf0e6cc][v]); for (const y of [0.17, 0.505]) g.box(0.62, 0.022, 0.01, 0, y, 0, P0.tapaBrown); const F = (P: [number, number][], c: number) => facet(g, P.map(([x, y]): V3 => [x, y, 0.0055]), c);
+    F([[-0.27, 0.3], [-0.2, 0.24], [0.18, 0.24], [0.26, 0.3]], P0.tapaBrown); F([[-0.29, 0.46], [-0.27, 0.3], [-0.235, 0.28], [-0.262, 0.46]], RED); F([[0.235, 0.29], [0.26, 0.3], [0.3, 0.37], [0.26, 0.36]], RED); for (let i = 0; i < 8; i++) { const x = -0.19 + i * 0.052; F([[x, 0.3], [x + 0.022, 0.3], [x + 0.022, 0.345], [x, 0.345]], P0.tapaBlack); F([[x + 0.022, 0.32], [x + 0.03, 0.21], [x + 0.038, 0.21], [x + 0.03, 0.32]], 0x9a6a3a); } for (let i = 0; i < 9; i++) F([[-0.29 + i * 0.064, 0.2], [-0.226 + i * 0.064, 0.2], [-0.258 + i * 0.064, 0.226]], P1.nightBlue); g.box(0.62, 0.005, 0.005, 0, 0.2, 0.002, P1.nightBlue); const b = g.sub(0, 0, PI); for (let i = 0; i < 6; i++) { const x = -0.29 + i * 0.097; facet(b, [[x, 0.21, 0.0055], [x + 0.09, 0.21, 0.0055], [x + 0.045, 0.34, 0.0055]], i % 2 ? P0.tapaBrown : P0.tapaBlack); facet(b, [[x + 0.09, 0.48, 0.0055], [x, 0.48, 0.0055], [x + 0.045, 0.35, 0.0055]], i % 2 ? P0.tapaBlack : P0.tapaBrown); } }
+
+  // la maison des sculpteurs, son pignon rouge, ses herminettes au râtelier, sa lampe
+  { const g = f.sub(-0.55, -0.64, -PI / 2); g.box(0.52, 0.05, 0.5, 0, 0, 0, P0.basalt); g.shell('bt', 0.4, 0.24, 0.4, -0.04, 0.05, 0, P1.mat); gableRoof(g, 0, 0.27, 0, 0.56, 0.58, 0.27, th); for (const s of [-1, 1]) carvedPost(g, 0.24, 0.05, s * 0.2, 0.2, 0.018, { c: RED }); const h = f.sub(-0.55, -0.64); h.plate(0.13, 0.19, 0.006, -0.06, 0.05, 0.162, LIT_IN, true); h.plate(0.09, 0.08, 0.006, 0.11, 0.13, 0.162, LIT_IN, true); h.box(0.17, 0.02, 0.012, -0.06, 0.245, 0.165, RED); for (const s of [-1, 1]) h.box(0.018, 0.2, 0.014, -0.06 + s * 0.075, 0.05, 0.165, RED); cocoLamp(h, 0.02, 0.36, 0.3, 0.06); for (const [q, w] of [[h.sub(0, 0, PI), 0.242], [h.sub(0, 0, PI / 2), 0.202], [h.sub(0, 0, -PI / 2), 0.202]] as [Lean, number][]) { q.plate(0.09, 0.08, 0.006, 0, 0.13, w, LIT_IN, true); q.box(0.12, 0.014, 0.012, 0, 0.212, w, RED); q.box(0.12, 0.014, 0.012, 0, 0.115, w, RED); } }
+  for (let i = 0; i < 4; i++) { const x = -0.88, z = 0.72 + i * 0.05; void x; adze(f, -0.8 + i * 0.075, 0.004, 0.86 + (i % 2) * 0.02, 1.4 + i * 0.1, i % 2 ? P0.basaltL : P0.basalt, 1.1); void z; } f.box(0.36, 0.005, 0.14, -0.69, 0, 0.87, P1.mat); pig(f, 0.3, 0, 0.82, 2.2, 0x4a3c36, 0.9); curl(f, 0.325, 0.075, 0.79, 0.02, 0, 1); kid(K, f, 0.42, 0.62, 2.3, cloth(2, 5), { step: 0.04, L: [-0.045, 0.15, 0.03], R: [0.045, 0.15, 0.03] }); basket(f, 0.44, 0.1, 0.6, 0.04, BLOND[0]);
+  torch(f, -0.93, 0, -0.1, 0.32); torch(f, 0.93, 0, -0.2, 0.32); torch(f, -0.24, 0, 0.93, 0.26); torch(f, 0.02, 0, -0.62, 0.34); cocotier(f, -0.92, -0.9, 0.86, 1362, { leaf, lean: 0.05, ry: 2.6 }); cocotier(f, 0.9, -0.88, 0.7, 1363, { leaf, lean: 0.06, ry: 0.4 }); for (const [x, z, s] of [[-0.93, 0.64, 0.06], [0.93, 0.86, 0.07], [0.1, -0.93, 0.07], [0.94, -0.4, 0.05]]) fern(f, x, z, s, Math.round(x * 50 + z * 90), leaf);
+
+  if (!K.far) return;
+  const q = new Lean(K.far()); q.add(new THREE.CircleGeometry(0.75, 9).rotateX(-PI / 2).scale(1.15, 1, 0.8), 0.05, 0.003, 0.2, 0xc0a47c);
+  { const g = q.sub(-0.37, 0.0, 0.63), bar = (x0: number, x1: number, r0: number, r1: number, c: number) => g.add(new THREE.CylinderGeometry(r1, r0, x1 - x0, 7, 1, true).rotateZ(-PI / 2), (x0 + x1) / 2, 0.21, 0, c); bar(-0.66, 0.08, 0.2, 0.185, BARK); bar(0.08, 0.36, 0.185, 0.1, BLOND[1]); bar(0.36, 0.68, 0.1, 0.012, BLOND[2]); g.add(new THREE.CircleGeometry(0.2, 7).rotateY(-PI / 2), -0.661, 0.21, 0, 0xc89a60); post(g, 0.6, 0.13, cloth(2, 0), 0.05); }
+  q.add(new THREE.ConeGeometry(0.42, MH * 1.08, 9, 1, true).scale(1, 1, 0.82), MX, MH * 0.54, MZ, BLOND[0]); post(q, MX + 0.02, MZ - 0.02, cloth(2, 4), MH - 0.08, 0.14); post(q, -0.44, 0.56, cloth(2, 2), 0.08, 0.12); q.box(0.1, 0.05, 0.18, 0.08, 0.1, 0.56, cloth(2, 3)); q.box(0.13, 0.14, 0.13, HX, 0, HZ, 0xb04a3a, false, 0, 0.63);
+  for (const [a, r, c] of [[-2.6, 0.2, 3], [-1.95, 0.21, 0], [2.9, 0.2, 5], [2.2, 0.21, 2], [1.5, 0.22, 4], [-1.3, 0.23, 1]]) post(q, HX + Math.sin(a + 0.63) * r, HZ + Math.cos(a + 0.63) * r, cloth(2, c));
+  { const g = q.sub(0.5, -0.62, 0.5); g.box(0.62, 0.36, 0.008, 0, 0.17, 0, P0.tapa); g.box(0.5, 0.06, 0.01, 0, 0.25, 0.002, P0.tapaBrown); for (const s of [-1, 1]) g.wall(0.018, 0.018, 0.6, 3, s * 0.34, 0, 0, RED); } { const g = q.sub(-0.55, -0.64, -PI / 2); g.shell('b', 0.44, 0.29, 0.42, -0.03, 0, 0, P1.mat); gableRoof(g, 0, 0.27, 0, 0.56, 0.58, 0.27, th, true); q.plate(0.2, 0.16, 0.006, -0.52, 0.06, -0.434, LIT_IN, true); facet(g, [[0.27, 0.27, 0.26], [0.27, 0.27, -0.26], [0.27, 0.52, 0]], RED, true); }
+  for (const [x, z, h] of [[-0.93, -0.1, 0.32], [0.93, -0.2, 0.32], [-0.24, 0.93, 0.26], [0.02, -0.62, 0.34]]) { q.wall(0.012, 0.014, h, 3, x, 0, z, P0.postD); q.cone(0.026, 0.07, 4, x, h, z, 0xffa040, true); } cocotier(q, -0.82, -0.8, 0.86, 1362, { leaf, lean: 0.03, ry: 2.6, far: true, crown: 0.15 }); cocotier(q, 0.82, -0.82, 0.7, 1363, { leaf, lean: 0.03, ry: 0.4, far: true, crown: 0.13 });
 }
 
 // ---------- L'Âge de la Vapeur : la savonnerie de coprah ----------
@@ -219,4 +309,4 @@ function reef(p: Parts, K: ModelKit, v: number, tier: number) {
   cocotier(q, -0.86, 0.02, 0.7, 6, { lean: 0.05, ry: 2.8, crown: 0.09, far: true }); cocotier(q, 0.84, -0.8, 0.86, 2, { lean: 0.06, ry: 0.5, crown: 0.1, far: true }); post(q, 0.74, 0.42, P0.tapa); post(q, 0.42, 0.52, 0x8a7ab8, 0, 0.13); post(q, -0.64, 0.6, 0xe8a03a); q.tube([0.8, Y0 + 0.22, -0.08], [0.74, 0.13, 0.38], 0.008, P0.sennit, false, 3);
 }
 
-export const MODELS: MahinaMaquettes = { workshop: { size: 2, cap: 4600, ages: { 0: shores, 3: steam, 4: lagoons, 5: (p, K, v, o) => reef(p, K, v, Math.min(3, Math.max(0, (o.tier ?? 1) | 0))) } } };
+export const MODELS: MahinaMaquettes = { workshop: { size: 2, cap: 4600, ages: { 0: shores, 1: shake, 2: shaving, 3: steam, 4: lagoons, 5: (p, K, v, o) => reef(p, K, v, Math.min(3, Math.max(0, (o.tier ?? 1) | 0))) } } };
