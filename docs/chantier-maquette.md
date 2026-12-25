@@ -23,7 +23,20 @@
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
-À demander à l'auteur : le texte du catalogue dit encore de la ferme verticale « une tour de verre » (`src/build/catalog.ts`, traduit en anglais et en indonésien). C'est maintenant une commode géante aux tiroirs plantés.
+### Reste à l'auteur (rien d'urgent, à ne pas décider à sa place)
+- Le texte du catalogue dit encore de la ferme verticale « une tour de verre » (`src/build/catalog.ts`, traduit en anglais et en indonésien). C'est maintenant une commode géante aux tiroirs plantés.
+- Le néon du forum du futur dit « OPEN », en anglais.
+- L'hôpital allié du futur est très haut à côté de ses voisins.
+- La skill `batiment-maquette` a une ligne périmée sur `UPSCALE` (« Agrandissement ») : ce réglage n'existe plus dans le code. La corriger demande son accord.
+- 30 fichiers `.glb` de `public/models/` ne sont plus appelés par aucun modèle : les retirer ou non. Sept sont encore chargés pour rien au lancement, 950 Ko (`NAMES` de `src/render/assets.ts` : `a_statue`, `a_temple`, `a_tower`, `a_vases`, `f_barrel`, `p_bucket`, `tree_round`).
+- Les décorations, les remparts et les portes n'étaient pas dans la liste : les refaire ou non.
+
+### Connu, sans gravité
+- La carrière (Moyen Âge) et la mine (Industriel) des Mahina sont assez nues de loin.
+- Les pièces qui tournent s'ajoutent à la version de loin : la fête foraine moderne monte à 3 865 triangles.
+- Le Colisée est près du plafond (9 325 triangles sur 9 500).
+- Les ouvriers des deux coins avant de la carrière du futur, et sa troisième teinte, n'ont pas été regardés de près en jeu.
+- `tests/charrettes.test.ts` a échoué une fois au hasard, puis est repassé.
 
 ## Comment continuer
 - Accord de l'auteur du 24 déc. : le manager fusionne chaque bâtiment vérifié dans `claude/xenodochial-mendel-9a8146`, sans redemander. Ni dans `dev`, ni en ligne.
