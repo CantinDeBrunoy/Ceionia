@@ -5,18 +5,25 @@ import type { ModelKit, V3 } from '../../../frame';
 import { Lean } from '../../../maquette';
 import { folk } from '../../../barber';
 import { mast } from '../../../garrison';
+import { tilted } from '../../../stable';
 import { TEAM_A } from '../../../teamPaint';
 import { splashWater } from '../../../buildingWater';
-import { P0, P5, cloth, dark } from '../kit';
-import { canoeHull, clawSail, cocotier, facet, fern, pod, soil, soup, up, vaa } from '../pieces';
-import { NIGHT, REDX, WOOD, colors, disc, half, lamp5, nut, rope, still, troop } from './frontForge';
+import { P0, P3, P4, P5, cloth, dark } from '../kit';
+import { canoeHull, clawSail, cocotier, facet, fern, hullRoof, pod, soil, soup, tapaBand, up, vaa } from '../pieces';
+import { BLACK, BRASS, LIT, NIGHT, REDX, WOOD, colors, disc, half, kid, lamp4, lamp5, nut, rope, still, troop } from './frontForge';
 import { cross, headBand, mummy, nurse } from './frontInfirmary';
 import { diver } from './garrison';
 import { nutcopter } from './milHeliport';
+import { dot, sitDog } from './temple';
 import { pool, sheet } from './well';
 
 /**
- * L'hôpital militaire des Mahina (2 × 2) façon maquette (lot 12c, 24 déc. 2026), âge 5 : l'atoll.
+ * L'hôpital militaire des Mahina (2 × 2) façon maquette, âges 4 et 5.
+ * - Âge 4 (lot 13l, 25 déc. 2026), qui a avalé la médaille ? Toute la section passe derrière le grand écran de radio (`SCREEN`,
+ *   `shadow`) : on voit ce que chacun a dans le ventre (`BELLY`), un poisson, des bananes, un ukulélé, un réveil. Le général
+ *   tient son coussin vide et accuse le réveil. La médaille est dans le chien. Seul un petit l'a vu.
+ *
+ * Âge 5 (lot 12c, 24 déc. 2026), l'atoll.
  * Le bâtiment est un anneau de nacre, haut au fond, bas devant, ouvert par une passe ; dedans, un lagon où les blessés
  * flottent sur leurs bouées, la perfusion est une noix de coco. Le médecin-chef fait sa visite en pirogue, les internes
  * suivent à la nage (le dernier de la file n'est pas un interne). Le toit de l'anneau descend en pente douce : les
@@ -91,4 +98,85 @@ function atoll(p: Parts, K: ModelKit, v: number) {
   mast(Q, -0.94, -0.84, 0.92, 0.26, 0.16, 0.02, 0xd8d0d4); cocotier(Q, 0.83, -0.8, 0.66, 609, { lean: 0.02, ry: 2.4, crown: 0.14, far: true });
 }
 
-export const MODELS: MahinaMaquettes = { milHospital: { size: 2, ages: { 5: atoll } } };
+// ---------- Âge 4 : qui a avalé la médaille ? ----------
+
+/** L'écran : sa largeur, sa hauteur, le bas de la toile, sa place */
+const SCREEN = { w: 1.5, h: 0.6, y: 0.1, x: -0.06, z: 0.06 }, GHOST = 0xcfdcec, INK = 0x16222c;
+type Pose = 'fier' | 'mains' | 'bras' | 'sifflote';
+/** Silhouette d'homme sur l'écran, face à +z, haute de 0,5. 30 triangles */
+function shadow(g: Lean, x: number, pose: Pose) {
+  const q = g.sub(x, 0), F = (P: [number, number][], z = 0) => facet(q, P.map(([a, b]): V3 => [a, b, z]), GHOST, false, 'neon'), M = (P: [number, number][]) => { F(P); F(P.map(([a, b]): [number, number] => [-a, b]).reverse()); };
+  F([[-0.075, 0.13], [0.075, 0.13], [0.09, 0.25], [0.08, 0.355], [-0.08, 0.355], [-0.09, 0.25]]); disc(q, 0, 0.425, 0, 0.05, 10, GHOST, 'neon'); F([[-0.022, 0.35], [0.022, 0.35], [0.022, 0.39], [-0.022, 0.39]]); M([[0.008, 0], [0.066, 0], [0.072, 0.14], [0.004, 0.14]]); M([[0.05, -0.012], [0.092, -0.012], [0.066, 0.02], [0.05, 0.02]]);
+  if (pose === 'bras') { M([[0.07, 0.33], [0.1, 0.3], [0.135, 0.44], [0.108, 0.45]]); } else if (pose === 'mains') { M([[0.075, 0.35], [0.075, 0.31], [0.13, 0.24], [0.15, 0.25]]); M([[0.13, 0.25], [0.15, 0.245], [0.09, 0.17], [0.078, 0.19]]); }
+  else { F([[0.078, 0.35], [0.078, 0.3], [0.102, 0.15], [0.128, 0.155]]); if (pose === 'fier') F([[-0.078, 0.35], [-0.128, 0.155], [-0.102, 0.15], [-0.078, 0.3]]); else F([[-0.078, 0.35], [-0.135, 0.3], [-0.06, 0.4], [-0.05, 0.415], [-0.11, 0.29], [-0.078, 0.3]]); }
+}
+/** Chien assis de profil sur l'écran, tourné vers -x : 14 triangles */
+function dogShadow(g: Lean, x: number, far: boolean) {
+  const q = g.sub(x, 0), F = (P: [number, number][]) => facet(q, P.map(([a, b]): V3 => [a, b, 0]), GHOST, false, 'neon'); F([[-0.07, 0], [0.09, 0], [0.105, 0.09], [0.03, 0.24], [-0.045, 0.235], [-0.06, 0.12]]); F([[-0.05, 0.22], [0.03, 0.22], [0.035, 0.31], [-0.03, 0.325]]); if (far) return;
+  F([[-0.1, 0.245], [-0.04, 0.235], [-0.03, 0.3], [-0.095, 0.285]]); F([[-0.01, 0.31], [0.035, 0.3], [0.03, 0.375]]); F([[0.085, 0.02], [0.16, 0.09], [0.15, 0.11], [0.08, 0.06]]); F([[-0.085, 0], [-0.05, 0], [-0.05, 0.02], [-0.085, 0.02]]);
+}
+/** Ce que chacun a dans le ventre, dessiné en lumière de couleur : [dessin, place sur l'écran, attitude] */
+const BELLY: [string, number, Pose][] = [['poisson', -0.58, 'fier'], ['bananes', -0.32, 'mains'], ['ukulele', -0.05, 'bras'], ['reveil', 0.22, 'sifflote']];
+function swallowed(g: Lean, what: string, x: number, y: number) {
+  const q = up(g.sub(x, 0), y), z = 0.0035, F = (P: [number, number][], c: number, d = 0) => facet(q, P.map(([a, b]): V3 => [a, b, z + d]), c, false, 'neon'), O = (u: number, w: number, r0: number, c: number, d = 0, n = 9) => F(Array.from({ length: n }, (_, k): [number, number] => [u + Math.cos((k / n) * PI * 2) * r0, w + Math.sin((k / n) * PI * 2) * r0]), c, d);
+  if (what === 'poisson') { F([[-0.055, 0], [-0.02, -0.03], [0.025, -0.012], [0.03, 0], [0.025, 0.012], [-0.02, 0.03]], 0xe8622e); F([[0.02, 0], [0.062, -0.032], [0.05, 0], [0.062, 0.032]], 0xc8481e); O(-0.032, 0.006, 0.006, INK, 0.002, 5); }
+  else if (what === 'bananes') for (let k = 0; k < 4; k++) { const a = -0.95 + k * 0.55, R = (r0: number, t: number): [number, number] => [Math.sin(a + t) * r0, 0.045 - Math.cos(a + t) * r0]; F([R(0.004, 0), R(0.05, -0.3), R(0.092, -0.02), R(0.06, 0.2)], k % 2 ? 0xe0a81e : 0xf0c030, k * 0.0006); if (k === 3) F([[-0.007, 0.035], [0.007, 0.035], [0.005, 0.068], [-0.005, 0.068]], 0x6a4a1e, 0.003); }
+  else if (what === 'ukulele') { O(0, -0.03, 0.036, 0x9a4e22); O(0, 0.012, 0.027, 0x9a4e22, 0.0005); F([[-0.007, 0.03], [0.007, 0.03], [0.007, 0.115], [-0.007, 0.115]], 0x6a3416, 0.001); F([[-0.015, 0.11], [0.015, 0.11], [0.015, 0.135], [-0.015, 0.135]], 0x6a3416, 0.001); O(0, -0.008, 0.012, INK, 0.002, 7); }
+  else if (what === 'reveil') { for (const e of [-1, 1]) { O(e * 0.026, 0.04, 0.016, 0xb03020, 0, 7); } O(0, 0, 0.043, 0xc83a28, 0.0008, 11); O(0, 0, 0.032, 0xfaf6ea, 0.0016, 11); F([[-0.003, -0.002], [0.003, -0.002], [0.003, 0.026], [-0.003, 0.026]], INK, 0.0024); F([[0, -0.003], [0.02, -0.003], [0.02, 0.003], [0, 0.003]], INK, 0.0024); }
+  else { F([[-0.022, 0.02], [-0.004, 0.012], [0.0, 0.05], [-0.024, 0.056]], 0xc83a28); F([[0.004, 0.012], [0.022, 0.02], [0.024, 0.056], [0.0, 0.05]], 0x9a2418); O(0, -0.01, 0.036, INK, 0.0004, 10); for (let k = 0; k < 5; k++) { const a = PI / 2 + (k / 5) * PI * 2, e = PI / 5, R = (r0: number, t: number): [number, number] => [Math.cos(t) * r0, -0.01 + Math.sin(t) * r0]; F([[0, -0.01], R(0.015, a - e), R(0.034, a), R(0.015, a + e)], 0xffc020, 0.001); } }
+}
+/** L'écran : son cadre, ses pieds, la toile sombre, ceux qui sont derrière */
+function screen(f: Lean, far: boolean) {
+  const g = f.sub(SCREEN.x, SCREEN.z), { w, h, y } = SCREEN; g.shell('b', w, h, 0.03, 0, y, -0.017, INK); if (!far) { for (const e of [-1, 1]) { g.box(0.035, h + 0.06, 0.06, e * (w / 2 + 0.012), y - 0.03, -0.015, P4.concrete); g.box(0.07, 0.03, 0.26, e * (w / 2 + 0.012), 0, -0.015, P4.concreteD); g.box(0.03, y, 0.04, e * (w / 2 + 0.012), 0, -0.015, P4.steel); } for (const v of [y - 0.03, y + h]) g.box(w + 0.06, 0.03, 0.06, 0, v, -0.015, P4.concrete); g.plate(w - 0.02, 0.008, 0.004, 0, y + h - 0.02, 0.001, 0x9ab0c8, 'neon'); g.plate(w - 0.02, 0.008, 0.004, 0, y + 0.012, 0.001, 0x9ab0c8, 'neon'); { const b = g.sub(0, -0.035, PI); for (const x of [-0.5, 0, 0.5]) { b.box(0.022, h, 0.016, x, y, 0.004, P4.steel); b.tube([x, y + 0.42, 0.012], [x, 0, 0.12], 0.007, P4.steel, false, 4); } for (const v of [0.14, 0.42]) b.box(w, 0.016, 0.012, 0, y + v, 0.004, P4.steel); b.box(0.14, 0.1, 0.05, 0.25, y + 0.2, 0.024, P4.concreteD); b.plate(0.03, 0.03, 0.004, 0.22, y + 0.25, 0.05, REDX, 'neon'); b.plate(0.03, 0.03, 0.004, 0.28, y + 0.25, 0.05, 0x6ab04a, 'neon'); } for (const x of [-0.58, -0.32, -0.05, 0.22, 0.52]) { g.box(0.05, 0.03, 0.07, x, y + h + 0.03, 0.005, P4.steel); g.box(0.04, 0.012, 0.05, x, y + h + 0.02, 0.025, 0xfff0c0, 'neon'); } for (let k = 0; k < 4; k++) g.plate(0.006, h - 0.04, 0.002, -0.45 + k * 0.268, y + 0.02, 0.0, 0x2e4454); } else g.shell('b', w + 0.06, h + 0.06, 0.02, 0, y - 0.03, -0.03, P4.concrete);
+  const q = up(g, y + 0.045); BELLY.forEach(([what, x, pose]) => { const u = q.sub(0, 0.003); shadow(u, x, pose); if (far) facet(u, [[x - 0.045, 0.18, 0.004], [x + 0.045, 0.18, 0.004], [x + 0.045, 0.27, 0.004], [x - 0.045, 0.27, 0.004]], { poisson: 0xe8622e, bananes: 0xf0c030, ukulele: 0x9a4e22, reveil: 0xc83a28 }[what]!, false, 'neon'); else swallowed(u, what, x, 0.235); });
+  { const u = q.sub(0, 0.003); dogShadow(u, 0.52, far); if (far) facet(u, [[0.49, 0.07, 0.004], [0.56, 0.07, 0.004], [0.56, 0.15, 0.004], [0.49, 0.15, 0.004]], 0xffc020, false, 'neon'); else swallowed(u, 'medaille', 0.525, 0.115); }
+}
+/** L'hôpital : une grande coque blanche et sa croix, l'auvent de bois lamellé */
+function ward4(f: Lean, far: boolean) {
+  const g = f.sub(-0.22, -0.66); pod(g, 0, 0, 0, 0.72, [[0.29, 0], [0.29, 0.34]], P4.concrete, { segs: far ? 3 : 6 }); hullRoof(g, 0, 0.34, 0, 0.72, 0.33, 0.22, { far, edge: REDX }); for (const e of far ? [] : [-1, 1]) g.box(0.014, 0.08, 0.014, e * 0.06, 0.53, 0.05, P4.steel); cross(g, 0, 0.72, 0.055, 0.17, 0, { glow: true }); if (!far) cross(g, 0, 0.72, 0.045, 0.17, PI, { glow: true });
+  if (far) { pod(g, 0, 0.15, 0, 0.72, [[0.295, 0], [0.295, 0.1]], LIT, { segs: 3, glow: true }); return; }
+  pod(g, 0, 0.15, 0, 0.72, [[0.294, 0], [0.294, 0.1]], LIT, { segs: 6, glow: true }); pod(g, 0, 0, 0, 0.72, [[0.31, 0], [0.31, 0.03]], P4.concreteD, { segs: 6 }); for (let k = 0; k < 9; k++) g.box(0.012, 0.3, 0.03, -0.44 + k * 0.11, 0.03, 0.3, P4.glulam); g.plate(0.14, 0.24, 0.02, 0, 0.02, 0.3, P4.glulam); g.plate(0.11, 0.21, 0.022, 0, 0.02, 0.3, LIT, true); tapaBand(g, -0.28, 0.07, 0.297, 0.34, 0.05); tapaBand(g, 0.28, 0.07, 0.297, 0.34, 0.05);
+  const b = g.sub(0, 0, PI); b.plate(0.2, 0.27, 0.02, 0, 0.01, 0.29, P4.glulam); b.plate(0.16, 0.235, 0.022, 0, 0.01, 0.291, LIT, true); b.plate(0.008, 0.235, 0.024, 0, 0.01, 0.292, P4.glulam); b.box(0.32, 0.014, 0.12, 0, 0.295, 0.34, P4.concrete); for (const e of [-1, 1]) { b.box(0.012, 0.29, 0.012, e * 0.14, 0, 0.385, P4.glulam); for (let k = 0; k < 2; k++) b.plate(0.014, 0.12, 0.012, e * (0.24 + k * 0.1), 0.14, 0.292, P4.glulam); tapaBand(b, e * 0.28, 0.07, 0.296, 0.28, 0.05); } for (const x of [-0.36, 0.36]) { const y = 0.52; g.add(new THREE.OctahedronGeometry(0.05).scale(1.3, 0.5, 1.3), x, y, 0.08, LIT, 'neon'); }
+}
+/** L'ambulance, le nez vers +z */
+function ambulance(f: Lean, x: number, z: number, ry: number) {
+  const g = f.sub(x, z, ry); g.box(0.2, 0.17, 0.3, 0, 0.045, -0.06, 0xf6f2ea); g.box(0.19, 0.09, 0.12, 0, 0.045, 0.14, 0xf6f2ea); g.plate(0.17, 0.065, 0.004, 0, 0.14, 0.092, 0x8fb0c8); g.box(0.205, 0.03, 0.305, 0, 0.1, -0.06, REDX); for (const e of [-1, 1]) { cross(g, e * 0.106, 0.172, -0.1, 0.07, (e * PI) / 2); g.plate(0.03, 0.025, 0.004, e * 0.065, 0.075, 0.202, 0xfff0c0, true); for (const d of [-0.13, 0.13]) g.add(new THREE.CylinderGeometry(0.042, 0.042, 0.03, 8).rotateZ(PI / 2), e * 0.092, 0.042, d, 0x26262a); } g.box(0.05, 0.03, 0.04, 0, 0.215, 0.05, 0xff8a50, 'neon');
+}
+
+function radio(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), GR = 0xd8d2c4, robe = [0xbcd0b8, 0xe0c8c0, 0xd8cca0][v]; soil(f, [[0, 0.45, 0.62], [-0.55, 0.4, 0.44], [0.6, 0.45, 0.42], [0.2, -0.45, 0.6]], GR, 541);
+  ward4(f, false); screen(f, false);
+  // derrière l'écran : les quatre qui passent, en chemise d'hôpital, et le chien ; la lampe à rayons et sa bobine
+  const S = f.sub(SCREEN.x, SCREEN.z); BELLY.forEach(([, x, pose], i) => troop(K, S, x, -0.1, 0, { body: robe, cap: i !== 1, legs: 0xb98a62, L: pose === 'bras' ? [-0.055, 0.24, 0.01] : pose === 'mains' ? [-0.03, 0.09, 0.02] : undefined, R: pose === 'bras' ? [0.055, 0.24, 0.01] : pose === 'mains' ? [0.03, 0.09, 0.02] : pose === 'sifflote' ? [0.012, 0.165, 0.03] : undefined })); sitDog(S, 0.52, -0.09, -PI / 2);
+  { const g = f.sub(0.42, -0.36, 0.35); g.cup(0.07, 0.085, 0.03, 8, 0, 0, 0, BLACK); g.wall(0.012, 0.012, 0.3, 5, 0, 0.03, 0, P4.steel); g.add(new THREE.CylinderGeometry(0.075, 0.03, 0.1, 9, 1, true).rotateX(PI / 2), 0, 0.33, 0.03, P4.steel); g.add(new THREE.CircleGeometry(0.07, 9), 0, 0.33, 0.078, 0xe4ecff, 'neon'); g.wall(0.034, 0.034, 0.07, 7, 0, 0.3, -0.06, 0xb8683e); rope(g, [0, 0.03, -0.06], [-0.3, 0.012, -0.12], 0, 0.006, BLACK); }
+  // devant : le général et son coussin vide ; le médecin et sa baguette ; le petit qui tire sur la veste, il a compris
+  { const g = troop(K, f, 0.37, 0.5, PI + 0.45, { body: 0xf4f0e6, cap: false, legs: 0xe4dcc8, L: [-0.02, 0.115, 0.08], R: [0.05, 0.215, 0.07], beard: [0xe8e4dc, 0.022] }); g.box(0.09, 0.024, 0.08, -0.02, 0.1, 0.085, 0xb0283a); g.shell('b', 0.05, 0.004, 0.045, -0.02, 0.122, 0.085, 0x7a1626); for (const a of [-1, 1]) for (const b of [-1, 1]) g.ball(0.008, -0.02 + a * 0.046, 0.11, 0.085 + b * 0.04, BRASS); g.box(0.012, 0.085, 0.04, 0.008, 0.066, 0, REDX, false, 0.5); for (const e of [-1, 1]) g.box(0.026, 0.01, 0.038, e * 0.03, 0.14, 0, BRASS); }
+  { const g = f.sub(0.37, 0.5, PI + 0.45); facet(g, [[-0.075, 0.178, 0.012], [0.075, 0.178, 0.012], [0.045, 0.215, 0.004], [0, 0.232, 0], [-0.045, 0.215, 0.004]], 0xf4f0e6, true); facet(g, [[-0.075, 0.178, -0.012], [0.075, 0.178, -0.012], [0.045, 0.215, -0.004], [0, 0.232, 0], [-0.045, 0.215, -0.004]], 0xe0d8c4, true); g.box(0.13, 0.006, 0.028, 0, 0.18, 0, BRASS); disc(g, 0, 0.2, 0.0125, 0.01, 6, REDX); g.tube([0.04, 0.205, 0], [0.062, 0.245, -0.012], 0.009, REDX, false, 4); g.ball(0.013, 0.066, 0.254, -0.014, 0xfaf6ea); }
+  { const g = kid(K, f, 0.5, 0.44, PI - 0.5, 0xe0b04a, { L: [-0.05, 0.13, 0.03], R: [0.045, 0.2, 0.06] }); void g; }
+  { const g = nurse(K, f, -0.12, 0.42, PI - 0.25, { R: [0.05, 0.19, 0.06], L: [-0.03, 0.1, 0.05] }); g.tube([0.05, 0.19, 0.06], [0.075, 0.33, 0.27], 0.005, P0.bamboo, false, 3); g.box(0.05, 0.065, 0.006, -0.03, 0.09, 0.055, P4.glulam); }
+  // l'infirmière-chef, sa grande bouteille d'huile et sa cuillère à soupe ; on se bouche le nez
+  { const g = nurse(K, f, -0.42, 0.52, PI / 2 + 0.25, { skirt: 0xf4f0e6, long: true, L: [-0.05, 0.12, 0.04], R: [0.03, 0.15, 0.09] }); g.tube([0.03, 0.15, 0.06], [0.03, 0.16, 0.17], 0.005, P4.steel, false, 4); g.add(new THREE.OctahedronGeometry(0.026).scale(0.9, 0.45, 1.2), 0.03, 0.16, 0.19, P4.steel); g.wall(0.032, 0.036, 0.1, 8, -0.07, 0.05, 0.04, 0x7a8a2e); g.wall(0.012, 0.03, 0.03, 7, -0.07, 0.15, 0.04, 0x7a8a2e); g.wall(0.014, 0.014, 0.03, 6, -0.07, 0.178, 0.04, P4.glulam); g.plate(0.045, 0.045, 0.004, -0.07, 0.075, 0.074, P3.lime); }
+  { const g = troop(K, f, -0.22, 0.6, -PI / 2 + 0.2, { body: robe, legs: 0xb98a62, L: [-0.006, 0.163, 0.035], R: [0.05, 0.1, 0.05] }); void g; }
+  // le banc de ceux qui attendent : la main sur le ventre, la fourchette qui dépasse encore, le ballon de bidon
+  { const g = f.sub(-0.52, 0.8, PI - 0.12); g.box(0.62, 0.018, 0.085, 0, 0.055, 0, P4.glulam); for (const e of [-1, 1]) g.box(0.025, 0.055, 0.075, e * 0.24, 0, 0, P4.concreteD);
+    troop(K, g, -0.22, 0, 0, { sit: true, y: 0.073, L: [-0.012, 0.1, 0.04], R: [0.012, 0.1, 0.04] }); const b = troop(K, g, -0.06, 0, 0.15, { sit: true, y: 0.073, L: [-0.045, 0.09, 0.03], R: [0.045, 0.09, 0.03] }); b.ball(0.034, 0, 0.11, 0.025, NIGHT, false, 0.9, 0.95, 1); const c = troop(K, g, 0.09, 0, -0.1, { sit: true, y: 0.073, L: [-0.03, 0.09, 0.04], R: [0.03, 0.09, 0.04] }); c.tube([0, 0.165, 0.016], [0, 0.17, 0.07], 0.0035, P4.steel, false, 3); for (const e of [-1, 0, 1]) c.tube([e * 0.007, 0.17, 0.07], [e * 0.007, 0.171, 0.095], 0.002, P4.steel, false, 3); troop(K, g, 0.23, 0, 0.2, { sit: true, y: 0.073, L: [-0.03, 0.09, 0.04], R: [0.02, 0.175, 0.03], look: { amp: 0.4, freq: 0.2 } }); }
+  // la preuve : ce qu'on a déjà retrouvé, étiqueté sur la table roulante ; deux internes notent tout
+  { const g = f.sub(0.66, 0.74, -0.5); g.box(0.3, 0.012, 0.15, 0, 0.11, 0, P4.steel); for (const a of [-1, 1]) for (const b of [-1, 1]) g.tube([a * 0.13, 0.0, b * 0.06], [a * 0.13, 0.11, b * 0.06], 0.005, P4.steel, false, 3); g.box(0.034, 0.018, 0.05, -0.1, 0.122, 0, 0x2a2430); g.box(0.02, 0.03, 0.02, -0.1, 0.13, -0.02, 0x2a2430); g.ball(0.02, -0.03, 0.142, 0, 0xf4f0e6); g.cup(0.02, 0.014, 0.03, 6, 0.04, 0.122, 0, BRASS); g.add(new THREE.TorusGeometry(0.018, 0.005, 3, 8).rotateX(PI / 2), 0.105, 0.127, 0, BRASS); for (let k = 0; k < 4; k++) g.plate(0.024, 0.016, 0.003, -0.1 + k * 0.068, 0.095, 0.077, P3.lime); }
+  { const g = nurse(K, f, 0.76, 0.56, PI + 0.5, { L: [-0.02, 0.12, 0.05], R: [0.015, 0.135, 0.055] }); g.box(0.045, 0.06, 0.006, -0.01, 0.1, 0.06, P3.lime); }
+  // on ne sait jamais : deux camarades en secouent un par les pieds, il en tombe une clé, une cuillère, une noix, trois sous
+  { const g = f.sub(0.04, 0.72, 0.62), hang = (q: Parts) => tilted(g.on(q, [0, 0, 0]), 0, 0.305, 0, 0, PI, (h) => { folk(still(K), h, 0, 0, PI, robe, { legs: 0xb98a62, L: [-0.06, 0.2, 0.02], R: [0.06, 0.205, 0.02] }); }); if (K.fan) K.fan(hang, g.w(0, 0.3, 0), [Math.sin(g.ry), 0, Math.cos(g.ry)], 0.13, 1.5, 0, 0.018); else hang(p);
+    for (const e of [-1, 1]) troop(K, g, e * 0.1, 0, (-e * PI) / 2, { step: 0.03, L: [-0.02, 0.262, 0.07], R: [0.02, 0.262, 0.07], look: { amp: 0.15, freq: 0.5, phase: e } }); for (const [x, z, c] of [[-0.03, 0.05, BRASS], [0.04, 0.07, BRASS], [0.02, 0.02, BRASS]] as number[][]) g.wall(0.011, 0.011, 0.005, 6, x, 0, z, c); nut(g, -0.05, 0, 0.09); g.box(0.05, 0.004, 0.008, 0.06, 0.002, 0.11, P4.steel, false, 0, 0.5); g.ball(0.01, 0.085, 0.005, 0.097, P4.steel, false, 1, 0.5, 1); }
+  // les rayons coûtent cher : un volontaire pédale sur la dynamo, une lampe au guidon, le fil court jusqu'à l'écran
+  { const g = f.sub(0.85, 0.27, PI / 2 + 0.2), pv = g.w(0, 0.085, 0.12), w = g.on(K.turn(pv, [Math.cos(g.ry), 0, -Math.sin(g.ry)], 3), pv); w.add(new THREE.TorusGeometry(0.062, 0.009, 3, 10).rotateY(PI / 2), 0, 0.085, 0.12, 0x2a2a2e); for (let k = 0; k < 3; k++) w.box(0.006, 0.115, 0.008, 0, 0.085 - 0.0575, 0.12, P4.steel); w.box(0.006, 0.008, 0.115, 0, 0.081, 0.12, P4.steel);
+    for (const [a, b] of [[[0, 0.085, 0.12], [0, 0.17, 0.09]], [[0, 0.085, 0.12], [0, 0.07, -0.02]], [[0, 0.07, -0.02], [0, 0.13, -0.04]], [[0, 0.15, 0.095], [0, 0.07, -0.02]], [[0, 0.07, -0.02], [0, 0, -0.08]]] as [V3, V3][]) g.tube(a, b, 0.007, REDX, false, 4); g.box(0.09, 0.008, 0.008, 0, 0.17, 0.09, P4.steel); g.box(0.05, 0.012, 0.055, 0, 0.13, -0.04, BLACK); g.box(0.12, 0.014, 0.03, 0, 0, -0.08, P4.steel); g.box(0.1, 0.014, 0.03, 0, 0, 0.12, P4.steel); g.box(0.05, 0.05, 0.05, 0.05, 0.014, 0.11, 0xb8683e); g.ball(0.013, 0, 0.185, 0.1, 0xfff0c0, 'neon');
+    troop(K, g, 0, -0.035, 0, { sit: true, y: 0.142, cap: false, body: TEAM_A, L: [-0.034, 0.185, 0.11], R: [0.034, 0.185, 0.11] }); rope(f, [0.8, 0.03, 0.14], [0.7, 0.012, 0.05], 0, 0.005, BLACK); }
+  // derrière : la suite de la file, un pyjama sur le bras ; les chemises d'hôpital sèchent entre l'hôpital et le cocotier
+  troop(K, f, -0.9, -0.1, 0.5, { body: robe, legs: 0xb98a62, L: [-0.02, 0.1, 0.05], R: [0.02, 0.1, 0.05] }); { const g = troop(K, f, -0.94, 0.27, 2.9, { cap: false, L: [-0.05, 0.12, 0.04], R: [0.02, 0.2, 0.05] }); g.box(0.05, 0.07, 0.02, -0.05, 0.07, 0.05, robe); }
+  { const a: V3 = [0.88, 0.42, -0.85], b: V3 = [0.26, 0.36, -0.93]; rope(f, a, b, 0.03, 0.003, 0xf4f0e6); f.box(0.014, 0.37, 0.014, 0.26, 0, -0.93, P4.glulam); for (let k = 0; k < 4; k++) { const t = 0.18 + k * 0.2, x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t, g = f.sub(x, z, 0.13), y = 0.375 - t * 0.06; g.box(0.09, 0.12, 0.006, 0, y - 0.12, 0, k % 2 ? 0xf4f0e6 : robe); for (const e of [-1, 1]) g.box(0.03, 0.035, 0.0065, e * 0.058, y - 0.04, 0, k % 2 ? 0xf4f0e6 : robe); } }
+  ambulance(f, 0.68, -0.46, 0.35); colors(f, -0.88, 0.06, 0.92, 4); lamp4(f, 0.94, 0.02, -PI / 2); lamp4(f, -0.93, 0.62, PI / 2); lamp4(f, 0.36, 0.93, PI); cocotier(f, 0.9, -0.88, 0.74, 551, { lean: 0.05, ry: 0.7, crown: 0.19 }); cocotier(f, -0.9, -0.3, 0.66, 553, { lean: 0.05, ry: 2.9, crown: 0.18 }); fern(f, 0.92, 0.9, 0.07, 555); fern(f, -0.92, 0.9, 0.07, 557);
+  if (!K.far) return;
+  const Q = new Lean(K.far()); soil(Q, [[0, 0.42, 0.56], [-0.5, 0.4, 0.42], [0.55, 0.4, 0.42]], GR, 541); ward4(Q, true); screen(Q, true); BELLY.forEach(([, x], i) => dot(Q, SCREEN.x + x, 0, SCREEN.z - 0.1, robe, 0.14, i === 1 ? undefined : TEAM_A)); dot(Q, 0.37, 0, 0.5, 0xf4f0e6, 0.14, 0xf4f0e6); Q.box(0.09, 0.024, 0.08, 0.3, 0.1, 0.42, 0xb0283a); dot(Q, -0.12, 0, 0.42, 0xf4f0e6, 0.14); for (const e of [-1, 1]) dot(Q, 0.06 + e * 0.1, 0, 0.7, NIGHT, 0.14, TEAM_A); Q.box(0.05, 0.2, 0.05, 0.06, 0.1, 0.7, robe); dot(Q, 0.82, 0.1, 0.27, TEAM_A); dot(Q, -0.42, 0, 0.52, 0xf4f0e6, 0.14); dot(Q, -0.22, 0, 0.6, robe); for (let k = 0; k < 3; k++) dot(Q, -0.72 + k * 0.19, 0, 0.79, NIGHT, 0.11, TEAM_A); Q.shell('b', 0.62, 0.06, 0.08, -0.52, 0, 0.84, P4.glulam); dot(Q, 0.76, 0, 0.56, 0xf4f0e6); Q.shell('b', 0.3, 0.12, 0.15, 0.66, 0, 0.74, P4.steel, false, 0, -0.5);
+  { const g = Q.sub(0.68, -0.46, 0.35); g.box(0.2, 0.2, 0.3, 0, 0.02, -0.06, 0xf6f2ea); g.box(0.19, 0.1, 0.12, 0, 0.02, 0.14, 0xf6f2ea); g.box(0.205, 0.03, 0.305, 0, 0.1, -0.06, REDX); } mast(Q, -0.88, 0.06, 0.92, 0.26, 0.16, 0.02, P4.steel); cocotier(Q, 0.84, -0.84, 0.74, 551, { lean: 0.02, crown: 0.14, far: true }); cocotier(Q, -0.85, -0.3, 0.66, 553, { lean: 0.02, crown: 0.14, far: true });
+}
+
+export const MODELS: MahinaMaquettes = { milHospital: { size: 2, ages: { 4: radio, 5: atoll } } };
