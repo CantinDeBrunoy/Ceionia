@@ -101,7 +101,7 @@ function rayVilla(p: Parts, K: ModelKit, v: number) {
 
 const HOAR = 0xf2eee4, SASH = 0xd8902a, ROSE = 0xe8a0ac, CREAM = 0xfdf2e0, SKIN = 0xa87850;
 /** Le chef, le même d'âge en âge : large, les cheveux blancs, la moustache, l'écharpe d'ocre, la couronne de feuilles. 100 triangles */
-function chief(K: ModelKit, f: Lean, x: number, z: number, ry: number, o: NonNullable<Parameters<typeof folk>[6]> = {}): Lean {
+export function chief(K: ModelKit, f: Lean, x: number, z: number, ry: number, o: NonNullable<Parameters<typeof folk>[6]> = {}): Lean {
   const g = elder(K, f, x, z, ry, P1.nightBlue, { ...o, beard: [HOAR, 0.012, 0.03] }), t = (o.y ?? 0) + (o.sit ? 0.012 : 0.07);
   g.shell('', 0.066, 0.05, 0.05, 0, t, 0.002, P1.nightBlue); facet(g, [[-0.034, t + 0.066, 0.029], [-0.034, t + 0.044, 0.029], [0.034, t + 0.004, 0.029], [0.034, t + 0.026, 0.029]], SASH, true); g.shell('tb', 0.046, 0.01, 0.046, 0, t + 0.104, 0, 0x5f8f3e); return g;
 }
@@ -114,7 +114,7 @@ function peep(f: Lean, x: number, y: number, z: number, ry: number, w = 0, skin 
   const g = up(f.sub(x, z, ry), y); g.shell('b', 0.034, 0.036, 0.034, 0, 0, 0, skin); g.shell('b', 0.037, 0.014, 0.037, 0, 0.026, -0.002, 0x1e1a1a); for (const s of [-1, 1]) { g.plate(0.01, 0.009, 0.002, s * 0.0085, 0.013, 0.018, 0xffffff); g.plate(0.004, 0.006, 0.002, s * 0.0085, 0.014, 0.0195, 0x141418); if (w) g.shell('b', 0.014, 0.01, 0.014, s * w, 0, 0.018, skin); }
 }
 /** Un chiffre à sept barres, tourné vers +z */
-function digit(f: Lean, n: number, x: number, y: number, z: number, s: number, c: number, glow: boolean | 'neon' = 'neon') {
+export function digit(f: Lean, n: number, x: number, y: number, z: number, s: number, c: number, glow: boolean | 'neon' = 'neon') {
   const M = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'][n], w = 0.05 * s, h = 0.045 * s, t = 0.012 * s;
   for (const k of M) { const v = 'bcef'.includes(k); f.plate(v ? t : w, v ? h : t, 0.004, x + (k === 'b' || k === 'c' ? 0.022 * s : k === 'e' || k === 'f' ? -0.022 * s : 0), y + (k === 'a' ? 0.084 * s : k === 'g' ? 0.042 * s : k === 'b' || k === 'f' ? 0.045 * s : 0), z, c, glow); }
 }
