@@ -41,7 +41,7 @@ function stringers(p: Parts, n: number, r: number, y: number, h: number, color: 
 /** Un cerclage fin (rayon r, à la hauteur y) */
 const hoop = (p: Parts, r: number, y: number, color = 0xc8ccd2) => p.add(new THREE.CylinderGeometry(r + 0.002, r + 0.002, 0.006, 10, 1, true), 0, y, 0, color);
 
-export function drawRocket(p: Parts, kind: RocketKind, x = 0, y = 0, z = 0) {
+function drawRocket(p: Parts, kind: RocketKind, x = 0, y = 0, z = 0) {
   const q = new Parts();
   if (kind === 'probe') {
     const r = 0.075;

@@ -193,8 +193,6 @@ function roofLines(g: THREE.BufferGeometry, step: number): THREE.BufferGeometry 
   return out.length ? mergeGeometries(out, false) : null;
 }
 
-/** Modèle importé de la sorte et de l'âge, s'il y en a : façade vers +z, à l'échelle de la case ; fumée au sommet des ateliers */
-
 /**
  * Abords des modèles importés qui, seuls sur l'herbe, faisaient pauvres : margelle dallée, auge, seaux et porteuse d'eau au
  * puits ; caisses, tonneaux et chalands à l'étal du marché ; épouvantail, gerbes,
@@ -210,6 +208,7 @@ function importedExtras(p: Parts, kind: KindId, age: number) {
   }
 }
 
+/** Modèle importé de la sorte et de l'âge, s'il y en a : façade vers +z, à l'échelle de la case ; fumée au sommet des ateliers */
 function importedModel(kind: KindId, age: number, v: number, size: number): Model | null {
   const names = IMPORTED[kind]?.[age]?.filter(hasModel);
   if (!names?.length) return null;
@@ -1700,7 +1699,6 @@ function tree(p: Parts, x: number, z: number, s = 1, leaf = C.darkgreen) {
   p.sphere(0.1 * s, x, 0.2 * s, z, leaf, 0, 0.9);
 }
 
-/** Lieux de soins (2 × 2) : camp du guérisseur, asclépiéion, hôtel-Dieu, hôpital en U, centre hospitalier */
 /**
  * Cheval attelé ou à l'attache, tourné vers +x quand ry = 0 : corps, encolure tendue, tête, crinière, quatre jambes, queue,
  * sellette du harnais ; y : le sol sous ses sabots
@@ -1737,10 +1735,6 @@ function vane(x: number, z: number, face: number) {
   return vaneOut.p;
 }
 
-/**
- * Carrière (près des rochers, dans la montagne) : tas de pierres et pic à la Préhistoire ; front de taille en gradins,
- * blocs équarris et chèvre de levage ; treuil à vapeur, rails et wagonnet ; engins jaunes et tas de gravier ensuite
- */
 /** Voie d'un quai (le long de x, en z = 0.34, comme à la gare) : ballast, traverses, rails ; `y` : dessus de la dalle */
 function platformTrack(p: Parts, y: number, modern: boolean) {
   p.box(1.9, 0.012, 0.36, 0, y - 0.006, 0.34, 0xa39a8e);
@@ -2251,7 +2245,7 @@ function harbor(p: Parts, age: number) {
     p.box(0.3, 0.06, 0.3, 0.6, 0.02, 0.6, 0x3c3c40);
   }
 }
-/** Aéroport (3 × 3) : piste et ses marques, balisage lumineux, voie de circulation, aire de stationnement et son avion, aérogare vitrée et passerelle, tour de contrôle, hangar, manche à air, parking */
+
 /** Les aires de l'héliport (repère du bâtiment : centre de l'emprise, façade vers +z) où se posent ses hélicoptères */
 export const HELIPADS: [number, number, number][] = [[-0.45, 0.06, 0.35], [0.45, 0.06, 0.35]];
 
@@ -2703,7 +2697,6 @@ function futureGather(p: Parts, o: ModelOpts) {
   for (const [x, z, c, r] of [[-0.02, 0.38, 0x9fe8f0, 0.4], [0.24, -0.16, 0xd8c8f4, 2.3], [0.1, 0.27, 0xf4f6f8, -0.3]] as number[][]) figure(p, x, z, c, r);
 }
 
-/**
 /** Où se dresse la fusée sur le pas de tir du cosmodrome (repère du modèle) : la scène de lancement l'y pose */
 export const SPACEPAD: [number, number, number] = [-0.85, 0.13, -0.75];
 
@@ -2985,9 +2978,8 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   spinOut = null;
   beamOut = null;
   vaneOut = null;
-  // un modèle qui sera agrandi dessine ses personnages d'autant plus petits (voir lifeSize)
-  // (le forum, dessiné pour 2 × 2, est agrandi sur la place du village en 3 × 3 ; un atelier ou des bureaux restés à l'ancienne taille
-  // d'une case, `small`, sont réduits de moitié)
+  // un modèle qui sera réduit dessine ses personnages d'autant plus grands (voir lifeSize)
+  // (un atelier ou des bureaux restés à l'ancienne taille d'une case, `small`, sont réduits de moitié)
   const office = kind === 'workshop' && !own;
   const up = office && size < 2 ? 0.5 : 1;
   lifeK = 1 / up;

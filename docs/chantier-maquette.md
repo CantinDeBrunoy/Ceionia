@@ -2,7 +2,7 @@
 
 > Demandé par l'auteur le 20 déc. 2026 : refaire les bâtiments les plus pauvres, plus détaillés, avec une scène de travail vivante. Inspiration Foundation, rien de copié. La recette est dans la skill `batiment-maquette`, le fonctionnement dans [rendu-modeles.md](rendu-modeles.md) (« Les bâtiments façon maquette »). Ce fichier dit seulement où en est le chantier. Le supprimer quand tout est refait.
 
-## Où ça en est (25 déc. 2026) : lots 1 à 13 finis, lots 14 en cours
+## Où ça en est (25 déc. 2026) : lots 1 à 14i finis, lot 14j en cours
 
 | Lot | État |
 |---|---|
@@ -19,7 +19,7 @@
 | 10. Préhistoire restante | fini et fusionné (tailleur de silex, bûcheron, pierrier, ruches, coin de pêche) |
 | 11. Maisons | fini et fusionné : la maison aux six âges et la maison de la garnison, six façades par âge, une petite scène sur une maison sur dix, et enfin une version de loin (60 à 250 triangles) |
 | 12. Mahina (Polynésiens) | **12a fini et fusionné** (24 déc., production et pièces communes, dix modèles). 12b à 12h finis et fusionnés le même jour : les 77 modèles les plus pauvres. Le reste des Mahina est découpé en lots 13a à 13m : 13a (coin de pêche et port, dix modèles) fini et fusionné, 13b (terre et bêtes, douze), 13c (savoir, huit), 13d (services, douze), 13e (sacré et fêtes, douze), 13f (pouvoir, dix), 13g (places et commerce, onze), 13h (loisirs, douze), 13i (grands lieux, huit), 13j (industrie, dix), 13k (transports, huit), 13l (gardiens, onze) et 13m (phare et résidence, huit) finis et fusionnés (25 déc.) : **les Mahina sont finis**. Il reste d'anciens dessins aux remparts et aux décors (statues, fontaine, lampes, bancs, dallages), hors du chantier. Compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
-| 14. Les modèles « déjà assez riches » | **en cours** : 89 modèles de notre peuple, en neuf lots (14a à 14i, plus bas), demandés par l'auteur le 25 déc. |
+| 14. Les modèles « déjà assez riches » | fini et fusionné : 89 modèles de notre peuple, en neuf lots (14a à 14i, plus bas), demandés par l'auteur le 25 déc. **14j en cours** : la carrière et l'aérodrome du futur, les deux derniers qui reprenaient l'âge moderne avec des néons |
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
@@ -149,50 +149,15 @@ Choix de l'auteur, 25 déc. 2026 : « Oui, refais-les ». Recomptés ce jour-là
 | Lot | Thème | Bâtiments (âges) | Modèles | État |
 |---|---|---|---|---|
 | 14a | l'acropole et le forum | `acropolis`, `forum` (1 à 5) | 10 | fini et fusionné |
-| 14b | le pouvoir et les monuments | `senate` (2 à 5), `triumph` (3 à 5), `landmark` (2 à 5) | 11 | en cours |
+| 14b | le pouvoir et les monuments | `senate` (2 à 5), `triumph` (3 à 5), `landmark` (2 à 5) | 11 | fini et fusionné |
 | 14c | l'Antiquité, la forge et l'école | `workshop` (1 à 3), `school` (1, 2, 4), `fire`, `health`, `temple`, `theater`, `baths` (1) | 11 | fini et fusionné |
-| 14d | le cimetière et les explorateurs | `cemetery` (0 à 5), `explorers` (2 à 5) | 10 | en cours |
+| 14d | le cimetière et les explorateurs | `cemetery` (0 à 5), `explorers` (2 à 5) | 10 | fini et fusionné |
 | 14e | la mer | `lighthouse`, `fishmarket` (2 à 5), `offshore` (4, 5) | 10 | fini et fusionné |
 | 14f | l'industrie | `refinery`, `brickworks` (3 à 5), `powerplant` (4, 5), `carworks` (5) | 9 | fini et fusionné |
 | 14g | le sport | `football`, `stadium` (3 à 5), `racetrack` (4, 5), `arena` (1) | 9 | fini et fusionné |
 | 14h | les fêtes | `circus` (2 à 5), `funfair` (3 à 5), `waterpark` (4, 5) | 9 | fini et fusionné |
-| 14i | gare, cosmodrome, caserne, place, zoo | `terminal` (3 à 5), `spaceport` (5), `barracks` (1 à 3), `gather` (1), `zoo` (4, 5) | 10 | en cours |
-
-La liste d'origine :
-
-- Acropole (`acropolis`) : Ant., Méd., Ind., Mod., Fut.
-- Colisée (`arena`) : Ant.
-- Caserne (`barracks`) : Ant., Méd., Ind.
-- Thermes (`baths`) : Ant.
-- Briqueterie (`brickworks`) : Ind., Mod., Fut.
-- Usine de voitures volantes (`carworks`) : Fut.
-- Tertre des ancêtres (`cemetery`) : Préh., Ant., Méd., Ind., Mod., Fut.
-- Chapiteau de la troupe (`circus`) : Méd., Ind., Mod., Fut.
-- Maison des explorateurs (`explorers`) : Méd., Ind., Mod., Fut.
-- Poste des vigiles (`fire`) : Ant.
-- Halle aux poissons (`fishmarket`) : Méd., Ind., Mod., Fut.
-- Stade de football (`football`) : Ind., Mod., Fut.
-- Forum (`forum`) : Ant., Méd., Ind., Mod., Fut.
-- Fête foraine (`funfair`) : Ind., Mod., Fut.
-- Agora (`gather`) : Ant.
-- Asclépiéion (`health`) : Ant.
-- Château (`landmark`) : Méd., Ind., Mod., Fut.
-- Phare (`lighthouse`) : Méd., Ind., Mod., Fut.
-- Plateforme offshore (`offshore`) : Mod., Fut.
-- Centrale électrique (`powerplant`) : Mod., Fut.
-- Circuit automobile (`racetrack`) : Mod., Fut.
-- Raffinerie (`refinery`) : Ind., Mod., Fut.
-- Académie (`school`) : Ant., Méd., Mod.
-- Palais du conseil (`senate`) : Méd., Ind., Mod., Fut.
-- Cosmodrome (`spaceport`) : Fut.
-- Stade d’athlétisme (`stadium`) : Ind., Mod., Fut.
-- Temple (`temple`) : Ant.
-- Gare centrale (`terminal`) : Ind., Mod., Fut.
-- Théâtre antique (`theater`) : Ant.
-- Arc de triomphe (`triumph`) : Ind., Mod., Fut.
-- Parc aquatique (`waterpark`) : Mod., Fut.
-- Atelier de poterie (`workshop`) : Ant., Méd., Ind.
-- Zoo (`zoo`) : Mod., Fut.
+| 14i | gare, cosmodrome, caserne, place, zoo | `terminal` (3 à 5), `spaceport` (5), `barracks` (1 à 3), `gather` (1), `zoo` (4, 5) | 10 | fini et fusionné |
+| 14j | les deux derniers du futur | `quarry`, `aerodrome` (5) | 2 | en cours |
 
 ### Hors liste
 
