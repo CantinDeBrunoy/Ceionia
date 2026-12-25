@@ -6,15 +6,20 @@ import { Lean, H, dog } from '../../../maquette';
 import { folk } from '../../../barber';
 import { sector } from '../../../senate';
 import { discWater } from '../../../buildingWater';
+import { TEAM_BANNER } from '../../../teamPaint';
 import { P0, P1, P2, P3, cloth, dark } from '../kit';
-import { basket, canoeHull, carvedPost, clawSail, cocoLamp, cocotier, facet, fern, gourd, hen, palmRoof, pig, posts, smokeAt, soil, soup, stone, tapaBand, tinRoof, torch, up } from '../pieces';
+import { basket, canoeHull, carvedPost, clawSail, cocoLamp, cocotier, facet, fern, gourd, hen, nuts, palmRoof, pig, posts, smokeAt, soil, soup, stone, tapaBand, tinRoof, torch, up } from '../pieces';
 import { colors, disc, gasLamp, kid, nut, rope, still } from './frontForge';
+import { Leaves } from './farm';
+import { gableRoof, stakes } from './fire';
 import { greatTree } from './temple';
 
 /**
- * Le marché des Mahina (3 × 3) façon maquette (lot 12d, 24 déc. 2026), âges 1 et 3, de -1,5 à 1,5.
+ * Le marché des Mahina (3 × 3) façon maquette (lot 12d, 24 déc. 2026, et 13g, 25 déc. 2026, pour l'âge 2), de -1,5 à 1,5.
  * - Âge 1, le marché sur l'eau : les étals sont des pirogues, chacune sous sa voile, son enseigne peinte dessus. On saute de
  *   l'une à l'autre, on rentre à la nage le panier sur la tête, et le marchand trop chargé coule sans lâcher ses prix.
+ * - Âge 2, la queue qui se mord la queue : on attend tout autour de la halle, si longtemps que le premier s'est retrouvé
+ *   derrière le dernier. Plus on avance dans la file, plus la barbe est longue. La halle est pleine, la marchande attend.
  * - Âge 3, le petit train des halles : on fait ses courses sans descendre du wagon, les marchands tendent leur étal au
  *   passage. Il ne s'arrête jamais, c'est bien l'ennui : on court après, on dort sur les bananes, la poule conduit.
  */
@@ -106,6 +111,67 @@ function lagoon(p: Parts, K: ModelKit, v: number) {
   for (const [x, z, c] of [[-0.3, 1.16, 1], [1.24, 0.98, 5], [-0.26, 1.36, 3]]) q.shell('b', 0.055, 0.17, 0.045, x, 0.03, z, cloth(1, c));
 }
 
+// ---------- Âge 2 : la queue qui se mord la queue ----------
+
+/** La file fait le tour de la halle : place et cap de celui qui se tient à l'angle `a` */
+const inLine = (a: number, k = 1): [number, number, number] => [Math.sin(a) * 1.2 * k, Math.cos(a) * 1.06 * k, Math.atan2(Math.cos(a) * 1.2, -Math.sin(a) * 1.06)];
+const LINE = 27, FIRST = 0.98, STEP = (PI * 2 - 0.2) / (LINE - 1);
+
+function endlessLine(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), L = new Leaves(), EARTH = [0xa88860, 0x9a7c56, 0xb49468][v], TH = [0xa08050, 0x8e7046, 0xb09058][v], RED = [0x9c3a26, 0xa8482a, 0x8a3430][v], leaf = [0x5f9440, 0x548a4a, 0x6f9a3c][v], CLOTH = [0xf0e6cc, 0xf6eeda, 0xe8dab8][v];
+  // la piste qu'ils ont usée à force d'attendre ; l'herbe a repoussé au milieu
+  const ring = (r0: number, r1: number, y: number, c: number, q = f, n = 34) => q.add(sector(r0, r1, 0, y, 0, PI * 2, n, 't').scale(1.2, 1, 1.06), 0, 0, 0, c); ring(0.86, 1.13, 0.003, EARTH); ring(0.93, 1.06, 0.0055, dark(EARTH, 0.86));
+  soil(f, [[0.05, 1.34, 0.17], [1.3, 1.22, 0.16], [-1.3, 1.24, 0.16], [-0.9, -1.36, 0.14]], EARTH, 2210);
+
+  // la halle : sa terrasse, ses poteaux rouges, son mur du fond éclairé, son grand toit, ses pignons peints
+  const W = 1.36, D = 0.78, H0 = 0.35, Z = -0.12; f.shell('b', W + 0.12, 0.07, D + 0.2, 0, 0, Z + 0.04, dark(EARTH, 0.74)); f.shell('b', W + 0.13, 0.012, D + 0.21, 0, 0.07, Z + 0.04, P0.basaltL); const g = up(f, 0.082);
+  g.shell('b', W - 0.06, H0 - 0.08, 0.02, 0, 0, Z - D / 2 + 0.06, RED); for (let k = 0; k < 6; k++) { const x = -0.55 + k * 0.22; g.plate(0.11, 0.12, 0.006, x, 0.1, Z - D / 2 + 0.072, 0xffc870, true); } for (const x of [-0.66, -0.33, 0, 0.33, 0.66]) { g.wall(0.017, 0.02, H0 - 0.05, 6, x, 0, Z + D / 2 - 0.07, RED); for (const y of [0.08, 0.2]) g.wall(0.0215, 0.0215, 0.016, 6, x, y, Z + D / 2 - 0.07, P2.lashBlack); } g.box(W, 0.03, 0.03, 0, H0 - 0.055, Z + D / 2 - 0.07, dark(RED, 0.8));
+  gableRoof(g, 0, H0 - 0.03, Z, W + 0.12, D + 0.16, 0.38, TH); tapaBand(g, 0, H0 - 0.062, Z + D / 2 + 0.088, W + 0.06, 0.036, { a: RED, b: P2.lashBlack });
+  for (const s of [-1, 1]) { const q = up(g.sub(s * (W / 2 + 0.072), Z, (s * PI) / 2), H0 - 0.03); facet(q, [[-0.44, 0.0, 0], [0.44, 0.0, 0], [0, 0.37, 0]], RED); for (let j = 0; j < 3; j++) for (let k = 0; k < 4 - j; k++) { const x = (k - (3 - j) / 2) * 0.155, y = 0.03 + j * 0.095; facet(q, [[x - 0.06, y, 0.004], [x + 0.06, y, 0.004], [x, y + 0.07, 0.004]], (k + j) % 2 ? P2.lashBlack : P1.nacre); facet(q, [[x - 0.028, y + 0.01, 0.007], [x + 0.028, y + 0.01, 0.007], [x, y + 0.042, 0.007]], RED); } carvedPost(g, s * (W / 2 + 0.05), H0 + 0.36, Z, 0.08, 0.016, { c: RED, face: true }); }
+  // tout est prêt, tout est plein : les paniers en gradins, les poissons secs, les nattes, les calebasses ; et personne devant
+  for (let j = 0; j < 2; j++) g.shell('b', W - 0.1, 0.05 * (2 - j), 0.12, 0, 0, Z + D / 2 - 0.16 + j * 0.13, j ? 0x8a6040 : 0x74503a); { const FILL = [0xb05a6a, 0x6a9a4a, 0xe0b04a, 0xf0e6d0, 0x8a5a3a, 0xc8743a]; for (let j = 0; j < 2; j++) for (let k = 0; k < 8; k++) { if (Math.abs(k - 3.5) < 1 && j) continue; const x = -0.56 + k * 0.16, z = Z + D / 2 - 0.16 + j * 0.13, y = 0.05 * (2 - j), c = FILL[(k * 2 + j) % 6]; if ((k + j) % 4 === 3) { gourd(g, x - 0.03, y, z, 1.4); gourd(g, x + 0.04, y, z + 0.01, 1.1, 0x9a6a34); continue; } g.wall(0.052, 0.04, 0.045, 7, x, y, z, k % 2 ? P1.mat : 0xb8925a); g.add(new THREE.OctahedronGeometry(0.046).scale(1, 0.62, 1), x, y + 0.045, z, c, false, 0, 0, k); for (let i = 0; i < 2; i++) g.add(new THREE.OctahedronGeometry(0.02), x + (i ? 0.02 : -0.02), y + 0.07, z + 0.012, dark(c, i ? 0.88 : 1.12), false, i, 0, k); } }
+  for (let k = 0; k < 10; k++) { const x = -0.6 + k * 0.133, y = H0 - 0.066, z = Z + D / 2 - 0.045; facet(g, [[x, y, z], [x - 0.017, y - 0.028, z], [x, y - 0.062, z], [x + 0.017, y - 0.028, z]], k % 2 ? 0xc89a6a : 0xb0b8ba, true); }
+  // la marchande, assise au bord de sa terrasse, le menton dans les mains, attend le client ; son mari dort sur les nattes
+  folk(K, g, -0.14, 0.375, 0.4, cloth(2, 3), { long: true, sit: true, y: 0.0, L: [-0.014, 0.112, 0.045], R: [0.014, 0.112, 0.045], look: { amp: 0.7, freq: 0.3 } }); { const q = g.sub(0.46, Z - 0.04, 0.5); q.box(0.22, 0.05, 0.12, 0, 0, 0, P1.mat); q.box(0.07, 0.045, 0.07, 0.01, 0.05, 0, cloth(2, 1)); q.box(0.045, 0.045, 0.045, -0.06, 0.05, 0, 0x9a6a48); }
+  // les flancs, leur porte éclairée ; un brasier à chaque bout de la terrasse
+  for (const s of [-1, 1]) { const q = g.sub(s * (W / 2 - 0.04), Z - 0.14, (s * PI) / 2); q.shell('b', 0.42, H0 - 0.06, 0.02, 0, 0, 0, RED); q.plate(0.13, 0.19, 0.006, 0, 0, 0.013, 0xffc870, true); for (const u of [-1, 1]) q.shell('b', 0.016, 0.2, 0.012, u * 0.072, 0, 0.016, P1.nacre); g.wall(0.04, 0.026, 0.045, 7, s * 0.68, 0, 0.35, P0.basalt); g.add(new THREE.CircleGeometry(0.037, 7).rotateX(-PI / 2), s * 0.68, 0.043, 0.35, 0xff8a3a, true); g.cone(0.024, 0.07, 5, s * 0.68, 0.045, 0.35, 0xffb03a, true); }
+  // l'étendard au bout du faîte ; les lampes sous l'avant-toit
+  { const x = -0.84, z = -0.62; f.wall(0.012, 0.015, 0.94, 5, x, 0, z, P1.carved); f.ball(0.022, x, 0.955, z, P1.nacre); const pv = f.w(x, 0.9, z), q = f.on(K.sway(pv, [0, 1, 0], 0.35, 0.7), pv); q.box(0.17, 0.26, 0.006, x + 0.1, 0.64, z, TEAM_BANNER); q.box(0.19, 0.014, 0.014, x + 0.1, 0.9, z, P1.carved); } for (const x of [-0.5, 0.17, 0.5]) cocoLamp(g, x, H0 - 0.15, Z + D / 2 + 0.03, 0.09);
+
+  // la file : vingt-sept, l'un derrière l'autre, et le premier derrière le dernier. Plus on avance, plus la barbe est longue
+  for (let i = 0; i < LINE; i++) {
+    const a = FIRST + 0.1 + i * STEP, [x, z, ry] = inLine(a), c = cloth(2, i * 3 + 1), y = 0.004, old = i / LINE;
+    if (i % 9 === 4) { kid(K, f, x, z, ry, c, { y: 0.006, L: [-0.04, 0.17, 0.03], look: { amp: 0.8, freq: 0.5, phase: i } }); continue; }
+    if (i === 12) { pig(f, x, 0, z, ry, 0xc89a84, 1.1); basket(f, x, 0.09, z, 0.03, 0x6a9a4a); continue; }
+    if (i === 17) { const g2 = f.sub(x, z, ry); folk(K, g2, 0, 0, 0, c, { sit: true, y: 0.016, L: [-0.03, 0.05, 0.06], R: [0.03, 0.05, 0.06], hair: 0xe0dad0, beard: [0xe8e4da, 0.075, 0.034] }); continue; }
+    const beard: [number, number, number?] | undefined = i % 3 && old > 0.3 ? [old > 0.65 ? 0xe4e0d6 : 0x4a4038, 0.02 + old * 0.075, 0.03] : undefined, carry = i % 4, end = i === LINE - 1 || i === 0;
+    const h = folk(K, f, x, z, ry + (i === 0 ? PI - 0.5 : 0), c, { y, step: i % 2 ? 0.02 : -0.015, long: i % 3 === 0, hair: beard && old > 0.65 ? 0xe4e0d6 : undefined, beard,
+      L: end ? [-0.05, 0.19, 0.045] : carry === 0 ? [-0.045, 0.225, 0] : [-0.03, 0.12, 0.055], R: end ? [0.05, 0.13, 0.07] : carry === 0 ? [0.045, 0.225, 0] : carry === 2 ? [0.03, 0.135, 0.07] : [0.045, 0.085, 0.01], look: end ? { amp: 0.2, freq: 1.1, phase: i } : i % 5 === 2 ? { amp: 0.7, freq: 0.4, phase: i } : undefined });
+    if (!end && carry === 0) basket(h, 0, 0.19, 0, 0.042, [0xb05a6a, 0x6a9a4a, 0xe0b04a][i % 3]); if (!end && carry === 3) { h.wall(0.03, 0.024, 0.04, 6, 0.045, 0.04, 0.01, P1.mat); }
+  }
+  // l'aïeule bat son étoffe en attendant : la bande passe déjà sur l'épaule de six personnes
+  { const n = 26, a0 = FIRST + 0.1 + 20.6 * STEP, a1 = FIRST + 0.1 + 25.4 * STEP, P = (t: number, o: number): V3 => { const a = a0 + (a1 - a0) * t, [x, z] = inLine(a, 1.045 + o * 0.0); return [x, 0.128 + o * 0.045 - Math.abs(Math.sin(t * PI * 5)) * 0.016, z]; }; for (let k = 0; k < n; k++) facet(f, [P(k / n, 0), P((k + 1) / n, 0), P((k + 1) / n, 1), P(k / n, 1)], k % 4 === 3 ? P0.tapaBrown : CLOTH, true); }
+
+  // au milieu, le petit malin : ses patates douces grillées, à ceux qui patientent ; son tas de coquillages
+  { const [x, z] = [0.52, 0.62], q = f.sub(x, z, 0.7); q.wall(0.055, 0.04, 0.04, 8, 0.1, 0, 0.0, P0.basalt); q.add(new THREE.CircleGeometry(0.05, 8).rotateX(-PI / 2), 0.1, 0.038, 0, 0xff8a3a, true); for (let k = 0; k < 4; k++) q.add(new THREE.OctahedronGeometry(0.018).scale(1.5, 0.8, 0.8), 0.08 + (k % 2) * 0.04, 0.05, -0.02 + Math.floor(k / 2) * 0.035, 0xb05a6a, false, 0, 0, k); smokeAt(K, q, 0.1, 0.07, 0, 1); kid(K, q, -0.02, 0, PI / 2, cloth(2, 5), { L: [-0.045, 0.13, 0.05], R: [0.05, 0.22, 0.04], work: { s: 1, amp: 0.35, freq: 1.8, tool: (h, r) => { h.tube([r[0], r[1] - 0.02, r[2]], [r[0], r[1] + 0.05, r[2] + 0.01], 0.004, P0.bamboo, false, 3); h.add(new THREE.OctahedronGeometry(0.02).scale(0.8, 1.4, 0.8), r[0], r[1] + 0.065, r[2] + 0.012, 0xb05a6a); } } }); q.wall(0.05, 0.06, 0.012, 7, 0.0, 0, 0.13, P1.mat); for (let k = 0; k < 7; k++) q.add(new THREE.OctahedronGeometry(0.013), Math.cos(k * 0.9) * (k ? 0.026 : 0), 0.018 + (k ? 0 : 0.016), 0.13 + Math.sin(k * 0.9) * (k ? 0.026 : 0), k % 2 ? 0xf6f0e4 : 0xe8d8c8); }
+  // dehors, une famille arrive et cherche la fin
+  folk(K, f, 0.1, 1.4, 2.6, cloth(2, 0), { L: [-0.055, 0.1, 0.02], R: [0.016, 0.196, 0.03], look: { amp: 0.9, freq: 0.4 } }); folk(K, f, -0.06, 1.42, 2.9, cloth(2, 4), { long: true, L: [-0.045, 0.225, 0], R: [0.045, 0.225, 0] }); basket(f, -0.06, 0.19, 1.42, 0.045, 0xe0b04a); kid(K, f, 0.22, 1.43, -2.6, cloth(2, 2), { R: [0.06, 0.16, 0.05] });
+  // et celui qui n'y croit plus a planté sa natte : il dort là depuis trois jours
+  { const q = f.sub(1.27, 1.25, 0.5); for (const s of [-1, 1]) facet(q, [[-0.15, 0, s * 0.1], [0.15, 0, s * 0.1], [0.15, 0.15, 0], [-0.15, 0.15, 0]], s > 0 ? P1.mat : dark(P1.mat, 0.85), true); for (const x of [-0.15, 0.15]) q.tube([x, 0, 0], [x, 0.17, 0], 0.006, P0.postD, false, 4); q.box(0.05, 0.028, 0.05, 0.19, 0, 0.0, 0x9a6a48); q.box(0.052, 0.032, 0.02, 0.215, 0, 0, 0x2a221e); }
+
+  // les greniers sur leurs pieds, la palissade du fond, les torches, les bêtes, les palmiers
+  for (const [x, z, a] of [[1.24, -1.24, -0.5], [-1.28, -1.2, 0.6]]) { const q = f.sub(x, z, a); for (const [u, w] of [[-0.09, -0.07], [0.09, -0.07], [-0.09, 0.07], [0.09, 0.07]]) q.wall(0.01, 0.012, 0.16, 4, u, 0, w, P1.carved); q.shell('', 0.24, 0.12, 0.18, 0, 0.16, 0, RED); q.plate(0.07, 0.075, 0.006, 0, 0.18, 0.093, 0x2a1c16); gableRoof(q.sub(0, 0, PI / 2), 0, 0.28, 0, 0.22, 0.31, 0.13, TH); }
+  stakes(f, L, [-1.0, -1.44], [0.96, -1.44], 0.2, 2217); stakes(f, L, [-1.44, 1.05], [-1.44, 1.42], 0.16, 2218); stakes(f, L, [-1.4, 1.44], [-0.36, 1.45], 0.14, 2219); L.flush(f); for (const [x, z] of [[-0.3, 1.38], [0.6, 1.36], [1.4, 0.3], [-1.42, 0.2]]) torch(f, x, 0, z, 0.3);
+  dog(f, 0.78, 1.36, -1.2, 0xc8a070); hen(f, -0.3, 0.6, 0.4, 0xe8e0d0); hen(f, -0.42, 0.66, 2.2, 0xa8603a); hen(f, 0.02, 0.58, -1.4, 0x3a3230); pig(f, -1.24, 0, 1.24, 2.2, 0x4a3c36, 0.8); nuts(f, 1.38, -0.78, 6, 3);
+  for (const [x, z, h, s] of [[-1.42, -0.72, 0.84, 1], [0.92, -1.32, 1.0, 2], [-0.98, 1.36, 0.62, 4]]) cocotier(f, x, z, h, 2200 + s, { lean: 0.06, ry: Math.atan2(z, -x) + 0.3, leaf }); for (const [x, z, s] of [[1.43, 0.78, 0.08], [1.42, -0.4, 0.08], [-1.43, 0.66, 0.08], [0.4, -1.4, 0.07], [-0.62, -1.38, 0.07], [0.44, 1.44, 0.06]]) fern(f, x, z, s, Math.round(x * 40 + z * 90), leaf);
+
+  if (!K.far) return;
+  const q = new Lean(K.far()), G = up(q, 0.082); ring(0.86, 1.13, 0.004, EARTH, q, 16); q.shell('b', W + 0.12, 0.082, D + 0.2, 0, 0, Z + 0.04, P0.basaltL); G.shell('b', W - 0.06, H0 - 0.06, D - 0.2, 0, 0, Z - 0.05, RED); for (const s of [-1, 1]) { G.sub(s * (W / 2 - 0.028), Z - 0.14, (s * PI) / 2).plate(0.13, 0.19, 0.006, 0, 0, 0.002, 0xffc870, true); G.cone(0.034, 0.09, 4, s * 0.68, 0.02, 0.35, 0xffa03a, true); } gableRoof(G, 0, H0 - 0.03, Z, W + 0.12, D + 0.16, 0.38, TH, true); for (const s of [-1, 1]) facet(up(G.sub(s * (W / 2 + 0.062), Z, (s * PI) / 2), H0 - 0.03), [[-0.46, 0, 0], [0.46, 0, 0], [0, 0.38, 0]], RED); G.shell('b', W - 0.1, 0.09, 0.22, 0, 0, Z + D / 2 - 0.1, 0xb8925a); G.plate(W, 0.036, 0.006, 0, H0 - 0.062, Z + D / 2 + 0.088, P1.nacre);
+  for (let i = 0; i < LINE; i++) { const [x, z, ry] = inLine(FIRST + 0.1 + i * STEP); if (i % 3 !== 2) q.sub(x, z, ry).shell('b', 0.055, i % 9 === 4 ? 0.13 : 0.18, 0.05, 0, 0, 0, cloth(2, i * 3 + 1)); } { const n = 5, a0 = FIRST + 0.1 + 20.6 * STEP, a1 = FIRST + 0.1 + 25.4 * STEP; for (let k = 0; k < n; k++) { const [x, z] = inLine(a0 + ((a1 - a0) * k) / n, 1.045), [x1, z1] = inLine(a0 + ((a1 - a0) * (k + 1)) / n, 1.045); facet(q, [[x, 0.12, z], [x1, 0.12, z1], [x1, 0.17, z1], [x, 0.17, z]], CLOTH, true); } }
+  q.add(new THREE.CircleGeometry(0.05, 5).rotateX(-PI / 2), 0.6, 0.04, 0.56, 0xff8a3a, true); q.shell('b', 0.05, 0.13, 0.05, 0.5, 0, 0.64, cloth(2, 5)); q.shell('b', 0.24, 0.18, 0.06, 0.03, 0, 1.41, cloth(2, 0)); q.wall(0, 0.16, 0.15, 4, 1.27, 0, 1.25, P1.mat); for (const [x, z] of [[1.24, -1.24], [-1.26, -1.2]]) { q.shell('', 0.24, 0.14, 0.18, x, 0.15, z, RED); q.wall(0, 0.19, 0.14, 4, x, 0.28, z, TH); } q.shell('b', 1.96, 0.2, 0.02, 0, 0, -1.44, P2.palisade); q.shell('b', 1.04, 0.14, 0.02, -0.88, 0, 1.44, P2.palisade); q.wall(0.012, 0.015, 0.94, 3, -0.84, 0, -0.62, P1.carved);
+  for (const [x, z, h, s] of [[-1.33, -0.7, 0.84, 1], [0.92, -1.26, 1.0, 2], [-0.98, 1.3, 0.62, 4]]) cocotier(q, x, z, h, 2200 + s, { lean: 0.04, ry: Math.atan2(z, -x), leaf, far: true, crown: 0.17 });
+}
+
 // ---------- Âge 3 : le petit train des halles ----------
 
 /** Rayon de la voie, autour des halles */
@@ -183,4 +249,4 @@ function littleTrain(p: Parts, K: ModelKit, v: number) {
   for (const [x, z, h, s, r] of [[1.26, -1.26, 0.9, 1, 2.3], [-1.26, -0.9, 0.76, 2, 0.4], [-0.5, -1.27, 0.7, 3, 1.6]]) cocotier(q, x, z, h, 1390 + s, { far: true, lean: 0.03, ry: r, crown: 0.17 }); q.shell('b', 0.3, 0.05, 0.1, 1.18, 0, 1.14, 0xc88a4a, false, 0, -0.7);
 }
 
-export const MODELS: MahinaMaquettes = { forum: { size: 3, ages: { 1: lagoon, 3: littleTrain } } };
+export const MODELS: MahinaMaquettes = { forum: { size: 3, ages: { 1: lagoon, 2: endlessLine, 3: littleTrain } } };
