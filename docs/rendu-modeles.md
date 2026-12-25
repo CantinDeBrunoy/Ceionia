@@ -473,7 +473,11 @@ Le fil : des guerriers solides, qu'un rien arrête. Personne n'est vraiment bles
 (en cours)
 
 #### Lot 14f : l’industrie
-(en cours)
+Quatre usines à ne pas confondre de loin, et dont on comprend de près la marche : par où la matière entre, ce qu'on en fait, par où elle sort.
+- **La raffinerie, âges 3 à 5** (`refinery.ts`, 3 × 3). Le brut est toujours noir, il entre à gauche et ressort en couleurs à droite. Pièces à reprendre : `run` (tuyau qui suit des points), `hover` (voiture volante, le nez vers +z). Près / loin, pièces animées comprises : 6 872 / 860, 6 866 / 1 212, 6 396 / 1 395 (avant : 15 262, 9 054 et 9 794, sans version de loin).
+  - Âge 3, l'huile de lampe : un seul alambic de cuivre, haut comme une église (`still3`), son feu dessous, son col de cygne qui plonge dans la cuve d'eau froide, et trois robinets (`spout`) : clair, doré, noir. Le wagon, la pompe à vapeur (`turn`) et les cuves (`rivetTank`) disent d'où vient le brut. Devant la lampisterie et sa lampe géante, le maître raffineur compare quatre flammes (`tasting`, `oilLamp`).
+  - Âge 4, l'arc-en-ciel : cinq coupes (`CUTS`, de la plus lourde à la plus légère) sortent de la colonne, la plus légère en haut, et tombent chacune dans son pot. `bow(k, t)` donne un point de l'arche `k`. Les tuyaux sont en `'neon'` : la nuit, on ne voit qu'eux. Un peintre a posé son chevalet, et au pied de l'arc-en-ciel quelqu'un creuse pour trouver le trésor.
+  - Âge 5, la lampe à lave : la colonne est une lampe géante. `VASE` est le profil du verre, dont on ne dessine que la paroi du fond, retournée et en lumière. Les bulles (`lava`) tournent en deux rondes (`turn`). Une pièce qui tourne et qui n'aurait que de la lumière ne serait pas dessinée : un petit cœur mat est caché au milieu. Tout le monde a cessé de travailler pour la regarder.
 
 #### Lot 14g : le sport
 (en cours)

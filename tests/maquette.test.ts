@@ -69,6 +69,7 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   // lot 14d : le cimetière et les explorateurs
   // lot 14e : la mer
   // lot 14f : l’industrie
+  ['refinery', [3, 4, 5], 3, 9500],
   // lot 14g : le sport
   // lot 14h : les fêtes
   // lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
