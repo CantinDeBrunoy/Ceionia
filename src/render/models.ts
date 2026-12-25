@@ -2133,106 +2133,6 @@ function mill(p: Parts, age: number) {
 }
 
 /**
- * L'arc de triomphe (2 × 2, la guerre des deux îles gagnée aux côtés de notre allié), dès l'Industriel (l'obélisque du Moyen
- * Âge est dans triumph.ts), sur une esplanade pavée que traverse l'avenue : deux piles à colonnes engagées et reliefs
- * sculptés, la voûte à caissons, la clé ornée d'une couronne, l'attique et sa frise dorée sous un char attelé de quatre
- * chevaux, des statues aux angles ; réverbères le long de l'avenue, bancs et promeneurs. À l'époque moderne, la flamme du
- * souvenir brûle sous l'arche, cerclée de bornes et d'une chaîne, et les visiteurs la photographient
- */
-function triumph(p: Parts, age: number) {
-  const STONE = 0xeee6d4, PALE = 0xf7f1e4, SHADE = dark(0xeee6d4, 0.8), OURS = TEAM_A, ALLY = 0x2aa8a0, LAUREL = 0x5f8f4a;
-  sink(0.012);
-  // l'esplanade pavée, sa bordure, et l'avenue d'avant en arrière
-  p.box(1.42, 0.012, 1.42, 0, 0.002, 0, dark(STONE, 0.86));
-  cobbles(p, -0.68, -0.68, 0.68, 0.68, 0xe2d6bc, 0.012, 7);
-  cobbles(p, -0.2, -0.95, 0.2, -0.7, 0xd4c6a8, 0.006, 8);
-  cobbles(p, -0.2, 0.7, 0.2, 0.95, 0xd4c6a8, 0.006, 9);
-  // aux quatre coins, des massifs bordés de buis et leurs fleurs
-  for (const [x, z] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]] as [number, number][]) {
-    p.cyl(0.1, 0.11, 0.03, 8, x, 0.012, z, 0x8fcf7e);
-    for (let k = 0; k < 5; k++) p.sphere(0.018, x + Math.cos(k * 1.3) * 0.06, 0.05, z + Math.sin(k * 1.3) * 0.06, [C.pink, 0xd84a3e, C.butter, C.lav, C.white][k], 0, 0.8);
-  }
-  for (const s of [-1, 1]) { hedge(p, s * 0.82, 0, 0.06, 0.9, 0.06, 0.012); }
-  // une couronne de laurier : un anneau vert et son nœud doré
-  const wreath = (x: number, y: number, z: number, r: number, ry = 0) => {
-    p.add(new THREE.TorusGeometry(r, r * 0.28, 4, 12), x, y, z, LAUREL, ry);
-    p.box(r * 0.5, r * 0.5, r * 0.3, x, y - r - r * 0.1, z, C.gold, ry);
-  };
-  // l'arc : deux piles, chacune avec ses colonnes engagées, ses reliefs, sa corniche
-  const W = 0.34, H = 0.62, D = 0.42, GAP = 0.32, spring = 0.07 + H * 0.62;
-  for (const s of [-1, 1]) {
-    const x = s * (GAP / 2 + W / 2);
-    p.box(W + 0.05, 0.05, D + 0.05, x, 0.012, 0, STONE);
-    p.box(W, H, D, x, 0.062, 0, PALE);
-    for (const fz of [-1, 1]) {
-      for (const cx of [-0.11, 0.11]) p.add(new THREE.CylinderGeometry(0.022, 0.025, H - 0.06, 8, 1, false, 0, Math.PI).rotateY(fz > 0 ? 0 : Math.PI), x + cx, 0.062 + (H - 0.06) / 2, fz * (D / 2), PALE);
-      // les reliefs : un cadre et ses personnages en léger relief
-      p.box(0.16, 0.2, 0.006, x, 0.16, fz * (D / 2 + 0.002), SHADE);
-      for (let k = 0; k < 3; k++) { p.box(0.022, 0.07, 0.008, x - 0.05 + k * 0.05, 0.19, fz * (D / 2 + 0.005), PALE); p.sphere(0.012, x - 0.05 + k * 0.05, 0.27, fz * (D / 2 + 0.006), PALE); }
-      p.box(0.16, 0.05, 0.006, x, 0.42, fz * (D / 2 + 0.002), SHADE);
-      wreath(x, 0.445, fz * (D / 2 + 0.008), 0.018);
-    }
-    p.box(W + 0.02, 0.022, D + 0.02, x, spring, 0, STONE);
-  }
-  // la voûte : l'arche, ses caissons, sa clé couronnée
-  p.add(new THREE.TorusGeometry(GAP / 2, 0.045, 6, 12, Math.PI).scale(1, 1, D / 0.09), 0, spring, 0, PALE);
-  p.box(GAP, 0.12, D, 0, 0.062 + H - 0.12, 0, PALE);
-  for (let k = 0; k < 3; k++) p.box(GAP * 0.7, 0.003, 0.08, 0, spring + GAP / 2 - 0.01, -0.13 + k * 0.13, SHADE);
-  for (const fz of [-1, 1]) { p.box(0.05, 0.07, 0.01, 0, spring + GAP / 2 - 0.03, fz * (D / 2 + 0.003), STONE); wreath(0, spring + GAP / 2 + 0.06, fz * (D / 2 + 0.01), 0.03); }
-  // l'attique : sa frise dorée, son inscription, sa corniche
-  const top = 0.062 + H;
-  p.box(GAP + W * 2 + 0.07, 0.04, D + 0.07, 0, top, 0, STONE);
-  p.box(GAP + W * 2, 0.17, D, 0, top + 0.04, 0, PALE);
-  for (const fz of [-1, 1]) {
-    p.box(GAP + W * 2 - 0.1, 0.05, 0.006, 0, top + 0.09, fz * (D / 2 + 0.002), C.gold);
-    for (let k = 0; k < 9; k++) p.box(0.04, 0.012, 0.004, -0.4 + k * 0.1, top + 0.105, fz * (D / 2 + 0.006), SHADE);
-  }
-  p.box(GAP + W * 2 + 0.05, 0.025, D + 0.05, 0, top + 0.21, 0, STONE);
-  // le char de la victoire et ses quatre chevaux, tout d'or ; une statue à chaque angle de l'attique
-  const q = top + 0.235;
-  p.box(0.12, 0.06, 0.1, 0, q, -0.04, C.gold);
-  for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 10).rotateZ(Math.PI / 2), s * 0.065, q + 0.03, -0.06, C.gold);
-  for (let k = 0; k < 4; k++) {
-    const hx = -0.09 + k * 0.06;
-    p.box(0.026, 0.055, 0.1, hx, q + 0.025, 0.08, C.gold);
-    p.box(0.02, 0.045, 0.03, hx, q + 0.075, 0.14, C.gold, 0, false, -0.5);
-    for (const lz of [0.04, 0.12]) p.box(0.008, 0.04, 0.008, hx, q - 0.012, lz, C.gold);
-  }
-  p.box(0.025, 0.1, 0.025, 0, q + 0.06, -0.06, C.gold); p.sphere(0.016, 0, q + 0.17, -0.06, C.gold);
-  for (const sx of [-1, 1]) for (const fz of [-1, 1]) { p.box(0.05, 0.03, 0.05, sx * 0.47, q - 0.01, fz * 0.17, STONE); p.box(0.022, 0.08, 0.022, sx * 0.47, q + 0.02, fz * 0.17, PALE); p.sphere(0.014, sx * 0.47, q + 0.11, fz * 0.17, PALE); }
-  // à l'époque moderne : la flamme du souvenir sous l'arche, ses bornes et sa chaîne ; des visiteurs qui la photographient
-  if (age >= 4) {
-    p.cyl(0.075, 0.085, 0.025, 10, 0, 0.012, 0, 0x6a6a72);
-    p.cone(0.04, 0.12, 6, 0, 0.037, 0, C.flame, true); p.cone(0.022, 0.08, 5, 0.01, 0.04, 0.01, 0xffe08a, true);
-    for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3; p.cyl(0.008, 0.01, 0.06, 6, Math.cos(a) * 0.13, 0.012, Math.sin(a) * 0.13, 0x3a3a40); }
-    p.add(new THREE.TorusGeometry(0.13, 0.003, 3, 18).rotateX(Math.PI / 2), 0, 0.06, 0, 0x3a3a40);
-    figure(p, 0.12, 0.42, C.red, Math.PI); figure(p, -0.1, 0.46, C.sky, Math.PI, false, 0xc8a060);
-    p.box(0.02, 0.014, 0.01, 0.12, 0.2, 0.395, 0x2a2a30);
-  } else {
-    figure(p, 0.1, 0.4, OURS, Math.PI); figure(p, -0.12, -0.42, ALLY, 0);
-  }
-  // l'avenue bordée de réverbères, des bancs et des promeneurs
-  for (const s of [-1, 1]) for (const z of [-0.6, 0.6]) lampPost(p, s * 0.26, z);
-  for (const s of [-1, 1]) bench(p, s * 0.55, 0.58, 0);
-  figure(p, 0.55, 0.62, C.lav, Math.PI, true); figure(p, -0.6, -0.3, C.mint, 1.2);
-  for (const s of [-1, 1]) for (const z of [-0.45, 0.45]) tree(p, s * 0.68, z, 0.9);
-  // les bannières de notre village et de l'allié aux quatre coins de l'esplanade
-  for (const [x, z, col] of [[-0.68, 0.84, OURS], [0.68, 0.84, ALLY], [-0.68, -0.84, ALLY], [0.68, -0.84, OURS]] as [number, number, number][]) {
-    p.cyl(0.007, 0.009, 0.62, 5, x, 0.012, z, C.metal);
-    p.sphere(0.012, x, 0.645, z, C.gold);
-    const f = sway([x, 0.6, z], [0, 1, 0], 0.25, 0.7);
-    // la nôtre au blason du village (emblème, forme), celle de l'allié à son liseré d'or
-    f.box(0.004, 0.1, 0.13, 0, -0.1, 0.065, col === OURS ? TEAM_FLAG : col);
-    if (col !== OURS) f.box(0.005, 0.02, 0.13, 0, -0.1, 0.065, C.gold);
-  }
-  // des braseros de part et d'autre du monument (au Médiéval), puis des vasques fleuries
-  for (const x of [-0.5, 0.5]) {
-    if (age < 3) { p.cyl(0.03, 0.02, 0.1, 6, x, 0.012, 0.3, 0x5a5048); p.cone(0.025, 0.06, 5, x, 0.112, 0.3, C.flame, true); }
-    else { p.cyl(0.05, 0.035, 0.06, 8, x, 0.012, -0.62, STONE); for (let k = 0; k < 4; k++) p.sphere(0.018, x + Math.cos(k * 1.6) * 0.025, 0.08, -0.62 + Math.sin(k * 1.6) * 0.025, [C.pink, 0xd84a3e, C.butter, C.lav][k]); }
-  }
-}
-
-/**
  * Le château, gardé à travers les âges : le château médiéval, restauré à l'âge industriel (bannières, jardin à la française,
  * allée de gravier, réverbères), château-musée à l'époque moderne (guichet, panneau d'information, projecteurs qui
  * l'illuminent la nuit, car de touristes, bancs)
@@ -6423,6 +6323,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     // façon maquette, lot 14a : l’acropole et le forum
     // façon maquette, lot 14b : le pouvoir et les monuments
     case 'senate': senateModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'triumph': triumphModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // façon maquette, lot 14c : l’Antiquité, la forge et l’école
     case 'workshop': officeModel(p, 5, MAQUETTE_KIT, o.v, o.tier ?? 1); return true;
     case 'school': if (size < 2) return false; campusModel(p, MAQUETTE_KIT, o.v); return true;
@@ -7411,7 +7312,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'forum': forum(p, Math.max(1, age)); break;
     // façon maquette, lot 14b : le pouvoir et les monuments
     case 'senate': senateModel(p, Math.max(1, age), MAQUETTE_KIT, o.v); break;
-    case 'triumph': if (age <= 2) triumphModel(p, MAQUETTE_KIT, o.v); else triumph(p, age); break;
+    case 'triumph': triumphModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'landmark': landmark(p, Math.max(2, age), o.v); break;
     // façon maquette, lot 14c : l’Antiquité, la forge et l’école
     case 'workshop': if (age >= 4) officeModel(p, 4, MAQUETTE_KIT, o.v); else if (age === 0) toolmakerModel(p, MAQUETTE_KIT, o.v); else workshop(p, age, o); break;
