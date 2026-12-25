@@ -30,7 +30,7 @@ function pile(f: Lean, x: number, z: number, ry: number, w: number, d: number, r
   brick(g, -w * 0.2, y + rows * h, 0.01, dk(c, 1.12), 0.3); brick(g, w * 0.22, y + rows * h, -0.02, c, -0.2);
 }
 /** Chat, tourné vers +z local : assis (`sit`) ou en marche, la queue en l'air */
-function cat(f: Lean, x: number, y: number, z: number, ry: number, c: number, sit = false) {
+export function cat(f: Lean, x: number, y: number, z: number, ry: number, c: number, sit = false) {
   const g = at(f, x, y, z, ry, 1.15), e = dk(c, 0.7);
   if (sit) { g.cup(0.014, 0.026, 0.05, 6, 0, 0, 0, c); g.shell('b', 0.032, 0.028, 0.028, 0, 0.046, 0.008, c); for (const s of [-1, 1]) g.add(new THREE.ConeGeometry(0.007, 0.016, 3), s * 0.01, 0.08, 0.006, e); g.tube([0.018, 0.006, -0.014], [0.036, 0.01, 0.018], 0.0055, e, false, 4); }
   else { g.box(0.026, 0.026, 0.07, 0, 0.026, 0, c); g.shell('', 0.03, 0.027, 0.028, 0, 0.044, 0.044, c); for (const s of [-1, 1]) { g.add(new THREE.ConeGeometry(0.007, 0.016, 3), s * 0.01, 0.078, 0.042, e); g.shell('tb', 0.009, 0.028, 0.01, s * 0.008, 0, 0.026, e); g.shell('tb', 0.009, 0.028, 0.01, s * 0.008, 0, -0.026, c); } g.tube([0, 0.046, -0.034], [0.006, 0.1, -0.05], 0.0055, e, false, 4); }
