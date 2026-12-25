@@ -21,7 +21,7 @@ const STEPS = 12, FOOT = 1.4, RUN = 0.042;
 const floor = (z: number) => (z >= FOOT ? 0 : z <= FOOT - STEPS * RUN ? TOP : (Math.floor((FOOT - z) / RUN) + 1) * (TOP / STEPS));
 
 /** Quadrilatères réunis par teinte : un seul appel de `add` par teinte */
-class Facets {
+export class Facets {
   private readonly q = new Map<number, number[]>();
   add(c: number, ...v: V3[]) { let t = this.q.get(c); if (!t) this.q.set(c, (t = [])); for (let k = 1; k < v.length - 1; k++) t.push(...v[0], ...v[k], ...v[k + 1]); }
   to(f: Lean, glow: Glow = false) { for (const [c, t] of this.q) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(t, 3)); f.add(g, 0, 0, 0, c, glow); } }
@@ -74,7 +74,7 @@ const col = (s: number, i: number): [number, number] => {
   return s % 2 ? [s === 1 ? a : -a, b - (2 * b * i) / (NZ - 1)] : [-a + (2 * a * i) / (NX - 1), s ? -b : b];
 };
 /** Colonne dorique ; `k` sous 1 : cassée à cette hauteur */
-function doric(g: Lean, x: number, y: number, z: number, h: number, r: number, c: number, k = 1, seg = 8) {
+export function doric(g: Lean, x: number, y: number, z: number, h: number, r: number, c: number, k = 1, seg = 8) {
   if (k < 1) { if (k > 0) { g.cup(r * (1 - 0.2 * k), r, h * k, seg, x, y, z, c); if (k > 0.3) g.add(new THREE.ConeGeometry(r * 0.8, r * 1.1, 4), x + r * 0.2, y + h * k + r * 0.4, z, dk(c, 0.92), false, 0.2); } return; }
   g.wall(r * 0.78, r, h - 0.045, seg, x, y, z, c); g.wall(r * 1.35, r * 0.78, 0.02, seg, x, y + h - 0.046, z, c); g.shell('tb', r * 2.9, 0.027, r * 2.9, x, y + h - 0.027, z, dk(c, 1.03));
 }
@@ -87,9 +87,9 @@ function entablature(g: Lean, s: number, a: number, b: number, c: number, paint?
 }
 const RY = SH + CH + 0.108, RH = 0.2, RD = D / 2 + 0.055, RW = W / 2 + 0.05;
 /** Point du toit : pan `s` (1 devant), à `u` le long du faîte, `t` (0 au faîte, 1 à l'égout), `n` au-dessus */
-const roofAt = (s: number, u: number, t: number, n: number, hd = RD, rh = RH, y = RY): V3 => { const L = Math.hypot(hd, rh); return [u, y + rh * (1 - t) + (n * hd) / L, s * (hd * t + (n * rh) / L)]; };
+export const roofAt = (s: number, u: number, t: number, n: number, hd = RD, rh = RH, y = RY): V3 => { const L = Math.hypot(hd, rh); return [u, y + rh * (1 - t) + (n * hd) / L, s * (hd * t + (n * rh) / L)]; };
 /** Toit de tuiles : des rangs plats, des files de couvre-joints, le faîtage. `w` : demi-longueur */
-function tiles(g: Lean, w: number, hd: number, rh: number, y: number, c: number, rows: number, files: number, u0 = -w) {
+export function tiles(g: Lean, w: number, hd: number, rh: number, y: number, c: number, rows: number, files: number, u0 = -w) {
   const q = new Facets(), P = (s: number, u: number, t: number, n: number) => roofAt(s, u, t, n, hd, rh, y);
   for (const s of [-1, 1]) {
     for (let j = 0; j < rows; j++) { const v = [P(s, u0, (j + 1) / rows, 0.014), P(s, w, (j + 1) / rows, 0.014), P(s, w, j ? (j - 0.35) / rows : 0, 0.001), P(s, u0, j ? (j - 0.35) / rows : 0, 0.001)]; q.add(dk(c, [1, 0.92, 0.97][(j + (s > 0 ? 1 : 0)) % 3]), ...(s > 0 ? v : v.reverse())); }
@@ -172,8 +172,8 @@ function cypress(f: Lean, x: number, y: number, z: number, h: number, c = 0x5f8a
 /** Buissons accrochés à la falaise, un peu partout autour */
 function scrub(f: Lean, n: number, c: number, seed: number) { for (let k = 0; k < n; k++) { const i = 3 + Math.floor(H(k, seed) * 19), [x, z] = RIM[i], L = Math.hypot(x, z), d = L + 0.07; f.ball(0.035 + H(k, seed + 1) * 0.03, (x / L) * d, 0.2 + H(k, seed + 2) * 0.2, (z / L) * d, dk(c, 0.88 + H(k, seed + 3) * 0.24), false, 1.1, 0.8, 1); } }
 /** Personnage à la hauteur `y`, en pantalon (`visitor`) ou en tunique longue (`citizen`) */
-const visitor = (K: ModelKit, f: Lean, x: number, y: number, z: number, ry: number, c: number, o: FolkO = {}) => { const h = Math.round(x * 50) + Math.round(z * 70) * 3; return folk(K, at(f, x, y, z), 0, 0, ry, c, { skin: SKIN[Math.floor(H(h, 1) * 4)], hair: HAIR[Math.floor(H(h, 2) * 4)], ...o }); };
-const citizen = (K: ModelKit, f: Lean, x: number, y: number, z: number, ry: number, c: number, o: FolkO = {}) => visitor(K, f, x, y, z, ry, c, { skirt: c, ...o });
+export const visitor = (K: ModelKit, f: Lean, x: number, y: number, z: number, ry: number, c: number, o: FolkO = {}) => { const h = Math.round(x * 50) + Math.round(z * 70) * 3; return folk(K, at(f, x, y, z), 0, 0, ry, c, { skin: SKIN[Math.floor(H(h, 1) * 4)], hair: HAIR[Math.floor(H(h, 2) * 4)], ...o }); };
+export const citizen = (K: ModelKit, f: Lean, x: number, y: number, z: number, ry: number, c: number, o: FolkO = {}) => visitor(K, f, x, y, z, ry, c, { skirt: c, ...o });
 
 /** Long ruban d'étoffe le long d'une ligne de points : le fond et ses deux lisières, vus des deux côtés */
 function ribbon(f: Lean, line: THREE.CatmullRomCurve3, n: number, w: number, c: number, hem: number, glow: Glow = false) {
@@ -491,8 +491,8 @@ function farAthena(g: Lean, b: Bronze, robe: Glow = false, whole = true) {
 }
 function farHead(g: Lean, b: Bronze) { const G = b.glow ?? false; g.wall(0.072, 0.05, 0.14, 6, 0, 0, 0, b.skin, G); g.shell('b', 0.15, 0.1, 0.1, 0, 0.09, -0.035, b.helm, G); g.wall(0, 0.09, 0.07, 6, 0, 0.17, 0, b.helm, G); g.shell('b', 0.026, 0.07, 0.2, 0, 0.2, -0.02, b.crest, G); }
 /** Petit toit à deux pans et ses pignons, le faîte le long de x */
-function farRoof(g: Lean, w: number, hd: number, rh: number, y: number, c: number, end: number) { const q = new Facets(); for (const s of [-1, 1]) { const V: V3[] = [[-w, y, s * hd], [w, y, s * hd], [w, y + rh, 0], [-w, y + rh, 0]]; q.add(dk(c, s > 0 ? 1 : 0.9), ...(s > 0 ? V : V.reverse())); const E: V3[] = [[s * w, y, s * hd], [s * w, y, -s * hd], [s * w, y + rh, 0]]; q.add(end, ...E); } q.to(g); }
-const farMan = (f: Lean, x: number, y: number, z: number, c: number) => { f.shell('b', 0.05, 0.13, 0.036, x, y, z, c); f.shell('b', 0.034, 0.045, 0.034, x, y + 0.13, z, 0xb08060); };
+export function farRoof(g: Lean, w: number, hd: number, rh: number, y: number, c: number, end: number) { const q = new Facets(); for (const s of [-1, 1]) { const V: V3[] = [[-w, y, s * hd], [w, y, s * hd], [w, y + rh, 0], [-w, y + rh, 0]]; q.add(dk(c, s > 0 ? 1 : 0.9), ...(s > 0 ? V : V.reverse())); const E: V3[] = [[s * w, y, s * hd], [s * w, y, -s * hd], [s * w, y + rh, 0]]; q.add(end, ...E); } q.to(g); }
+export const farMan = (f: Lean, x: number, y: number, z: number, c: number) => { f.shell('b', 0.05, 0.13, 0.036, x, y, z, c); f.shell('b', 0.034, 0.045, 0.034, x, y + 0.13, z, 0xb08060); };
 const farGoat = (f: Lean, x: number, y: number, z: number, c: number) => { f.shell('b', 0.1, 0.095, 0.04, x, y, z, c); f.shell('b', 0.045, 0.075, 0.024, x + 0.06, y + 0.07, z, c); };
 const farTree = (f: Lean, x: number, z: number, k: number, y = 0) => { f.shell('tb', 0.03, 0.2 * k, 0.03, x, y - 0.02, z, 0x8a7258); f.ball(0.13 * k, x, y + 0.24 * k, z, 0x9fb088, false, 1.2, 0.7, 1); };
 

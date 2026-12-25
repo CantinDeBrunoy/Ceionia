@@ -127,6 +127,7 @@ import { heave, hutFar, hutPorch, hutScene, tipiDoor } from './hut';
 import { mirror } from './housekit';
 // façon maquette, lot 14a : l’acropole et le forum
 import { acropolisModel } from './acropolis';
+import { forumModel } from './forum';
 // façon maquette, lot 14b : le pouvoir et les monuments
 // façon maquette, lot 14c : l’Antiquité, la forge et l’école
 // façon maquette, lot 14d : le cimetière et les explorateurs
@@ -243,8 +244,8 @@ export interface ModelOpts {
 /** Bâtiments passés en 2 × 2 dont le modèle procédural est dessiné pour une case : on l'agrandit d'autant */
 const UPSCALE: KindId[] = ['temple', 'workshop', 'mill'];
 const UP = 1.85;
-/** Agrandissement du modèle : ceux d'UPSCALE sur 2 × 2 ; le forum, dessiné pour 2 × 2, passé en 3 × 3 avec la place du village */
-const upOf = (kind: KindId, size: number) => (size === 2 && UPSCALE.includes(kind) ? UP : size === 3 && kind === 'forum' ? 1.5 : 1);
+/** Agrandissement du modèle : ceux d'UPSCALE sur 2 × 2 */
+const upOf = (kind: KindId, size: number) => (size === 2 && UPSCALE.includes(kind) ? UP : 1);
 /** Géométries d'un bâtiment, et sommets de ses cheminées (x, y, z, sorte : 0 foyer, 1 feu de bois, 2 forge ou usine) */
 export interface Model {
   body: THREE.BufferGeometry; glow: THREE.BufferGeometry | null; smoke: number[];
@@ -5314,190 +5315,6 @@ function theater(p: Parts) {
   for (const [x, z] of [[-0.86, -0.84], [0.86, -0.84], [-0.86, 0.84], [0.86, 0.84]]) cypress(p, x, z, 0.3);
 }
 
-/** Étal de marché : table sur tréteaux, denrées de couleur dessus, marchand derrière (face à +z) */
-function stall(p: Parts, x: number, z: number, goods: number[], seller: number, w = 0.26) {
-  p.box(w, 0.012, 0.12, x, 0.08, z, C.wood);
-  for (const d of [-1, 1]) p.box(0.012, 0.06, 0.1, x + d * (w / 2 - 0.02), 0.02, z, C.darkwood);
-  for (let i = 0; i < 6; i++) p.sphere(0.017, x - w / 2 + 0.03 + (i % 3) * ((w - 0.06) / 2), 0.106, z - 0.025 + Math.floor(i / 3) * 0.05, goods[i % goods.length], 0, 0.85);
-  figure(p, x, z - 0.11, seller, 0);
-}
-
-/** Auvent de toile rayée, penché vers +z, sur deux perches */
-function awning(p: Parts, x: number, z: number, w: number, a: number, b: number, y = 0.26) {
-  for (const d of [-1, 1]) p.box(0.01, y, 0.01, x + d * (w / 2 - 0.01), 0.02, z + 0.08, C.darkwood);
-  const n = Math.max(3, Math.round(w / 0.06));
-  for (let i = 0; i < n; i++) p.add(new THREE.BoxGeometry(w / n, 0.008, 0.2), x - w / 2 + (i + 0.5) * (w / n), y + 0.02, z, i % 2 ? a : b, 0, false, 0, 0.3);
-}
-
-/**
- * Forum (2 × 2), qui devient le marché du village : forum romain (basilique, portiques et leurs boutiques, tribune aux
- * harangues et son public, fontaine, colonne triomphale, arc, statue équestre, charrette d'amphores) ; halle du marché à
- * charpente au Moyen Âge (étals sous le grand toit, croix du marché, auvents rayés) ; halles de fer et de verre à l'âge
- * industriel ; marché couvert sous une toiture en vagues à l'époque moderne (étals de cagettes, camion-restaurant, parasols)
- */
-function forum(p: Parts, age: number) {
-  const trav = 0xe6dccb, marble = 0xf2ead8, bronze = 0x8a6a3a;
-  const fruit = [0xf2a03a, 0xd84a3e, 0x8ab84a, 0xf2d24a], folk = [0xb8443a, 0x3a5a9a, 0x6a8a4a, 0xd8a03a, 0x8a5a8a, 0xe8dcc0];
-  if (age <= 1) {
-    sink(0.02);
-    for (let i = 0; i < 30; i++) p.box(0.25, 0.004, 0.17, -0.62 + (i % 6) * 0.25, 0.02, -0.12 + Math.floor(i / 6) * 0.18, dark(trav, 0.9 + hash2(i, 1, 81) * 0.1));
-    // la basilique au fond : nef haute, colonnade, fronton au milieu, trois portes
-    p.box(1.5, 0.3, 0.42, 0, 0.02, -0.62, 0xe9e2d4);
-    p.box(1.5, 0.12, 0.22, 0, 0.32, -0.62, 0xe9e2d4);
-    for (let k = 0; k < 8; k++) p.box(0.06, 0.05, 0.01, -0.63 + k * 0.18, 0.36, -0.506, 0x5a4a3a);
-    roof(p, 0, 0.44, -0.62, { w: 1.52, d: 0.24, h: 0.08, color: C.terracotta, wall: marble, tiles: true, ov: 0.03 });
-    for (const x of [-0.34, 0, 0.34]) p.box(0.08, 0.17, 0.01, x, 0.02, -0.405, 0x5a4a3a);
-    for (let i = 0; i < 9; i++) column(p, -0.68 + i * 0.17, -0.38, 0.3, 0.02, 0.022);
-    p.box(1.5, 0.04, 0.08, 0, 0.32, -0.38, marble);
-    p.gable(0.08, 0.09, 0.42, 0, 0.36, -0.38, marble, Math.PI / 2);
-    // portiques de part et d'autre : boutiques sous l'abri, tentures entre les colonnes, marchands derrière leurs comptoirs
-    for (const s of [-1, 1]) {
-      for (const z of [-0.2, 0.05, 0.3, 0.55]) column(p, s * 0.62, z, 0.32, 0.02, 0.025);
-      p.box(0.04, 0.32, 0.92, s * 0.86, 0.02, 0.18, 0xe9e2d4);
-      tiledShed(p, s * 0.72, 0.37, 0.18, 0.3, 0.94, s * 0.25, true);
-      [-0.08, 0.18, 0.42].forEach((z, j) => {
-        p.box(0.1, 0.06, 0.16, s * 0.74, 0.02, z, C.wood);
-        for (let i = 0; i < 4; i++) p.sphere(0.017, s * 0.74 + (i % 2 ? 0.025 : -0.025), 0.095, z - 0.04 + Math.floor(i / 2) * 0.06, fruit[(i + j) % fruit.length], 0, 0.85);
-        figure(p, s * 0.82, z, folk[(j + (s > 0 ? 3 : 0)) % folk.length], -s * Math.PI / 2);
-      });
-      for (const z of [0.075, 0.425]) p.box(0.006, 0.07, 0.2, s * 0.62, 0.24, z, s > 0 ? 0xb8443a : 0xd8a03a);
-      p.cyl(0.02, 0.014, 0.06, 6, s * 0.76, 0.02, 0.62, 0xc8643a);
-    }
-    // la tribune aux harangues, ses éperons de navires, l'orateur et son public
-    p.box(0.42, 0.1, 0.16, 0, 0.02, 0.12, marble);
-    for (const x of [-0.15, -0.05, 0.05, 0.15]) p.add(new THREE.ConeGeometry(0.02, 0.06, 4).rotateX(Math.PI / 2), x, 0.07, 0.22, bronze);
-    actor(p, 0, 0.12, 0.1, 0, 0xf2ead8);
-    p.box(0.06, 0.012, 0.036, 0, 0.18, 0.1, 0xb8443a);
-    for (const [x, z, c] of [[-0.2, 0.32, 0xf2ead8], [-0.07, 0.36, 0xe9e2d4], [0.07, 0.33, 0xf2ead8], [0.2, 0.37, 0xc8a0d8], [-0.13, 0.47, 0xf2ead8], [0.13, 0.48, 0xd8786c]] as number[][]) figure(p, x, z, c, Math.PI);
-    // fontaine
-    p.cyl(0.09, 0.1, 0.05, 12, 0.22, 0.02, -0.14, marble); p.add(new THREE.TorusGeometry(0.088, 0.008, 3, 12).rotateX(Math.PI / 2), 0.22, 0.07, -0.14, MARBLE);
-    waterPool(p, 0.22, 0.072, -0.14, 0.08, 12); p.cyl(0.012, 0.018, 0.1, 6, 0.22, 0.02, -0.14, marble); waterJet(p, 0.22, 0.12, -0.14, 0.06);
-    // colonne triomphale à frise en spirale, sa statue
-    p.box(0.11, 0.08, 0.11, 0.45, 0.02, 0.72, marble);
-    for (let k = 0; k < 8; k++) p.cyl(0.035, 0.035, 0.06, 8, 0.45, 0.1 + k * 0.06, 0.72, k % 2 ? 0xe9e2d4 : 0xdcd2bf, false, k * 0.4);
-    p.box(0.09, 0.02, 0.09, 0.45, 0.58, 0.72, marble);
-    p.cyl(0.014, 0.02, 0.07, 6, 0.45, 0.6, 0.72, bronze); p.sphere(0.016, 0.45, 0.69, 0.72, bronze);
-    // arc de triomphe à l'entrée
-    for (const s of [-1, 1]) p.box(0.1, 0.32, 0.12, -0.45 + s * 0.12, 0.02, 0.74, marble);
-    p.box(0.36, 0.1, 0.12, -0.45, 0.32, 0.74, marble);
-    p.add(new THREE.TorusGeometry(0.07, 0.014, 4, 10, Math.PI), -0.45, 0.25, 0.8, 0xe6dccb);
-    for (let k = 0; k < 5; k++) p.box(0.03, 0.025, 0.006, -0.53 + k * 0.04, 0.36, 0.802, 0x5a4a3a);
-    p.box(0.16, 0.05, 0.06, -0.45, 0.42, 0.74, bronze);
-    // statue équestre
-    p.box(0.12, 0.1, 0.2, -0.5, 0.02, 0.2, marble);
-    p.box(0.05, 0.06, 0.15, -0.5, 0.18, 0.2, bronze);
-    for (const [dx, dz] of [[-0.018, -0.05], [0.018, -0.05], [-0.018, 0.05], [0.018, 0.05]]) p.box(0.014, 0.06, 0.014, -0.5 + dx, 0.12, 0.2 + dz, bronze);
-    p.box(0.03, 0.05, 0.035, -0.5, 0.22, 0.27, bronze);
-    p.box(0.035, 0.07, 0.03, -0.5, 0.24, 0.19, bronze); p.sphere(0.016, -0.5, 0.33, 0.19, bronze);
-    // la charrette d'amphores et son âne
-    p.box(0.18, 0.05, 0.1, 0.12, 0.05, 0.8, C.wood);
-    for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.04, 0.04, 0.015, 8).rotateX(Math.PI / 2), 0.12, 0.04, 0.8 + s * 0.058, C.darkwood);
-    for (let i = 0; i < 3; i++) p.add(new THREE.CylinderGeometry(0.018, 0.012, 0.08, 7).rotateZ(Math.PI / 2), 0.12, 0.12, 0.77 + i * 0.03, 0xc8643a);
-    p.box(0.1, 0.05, 0.04, 0.3, 0.06, 0.8, 0x8a8278); for (const [dx, dz] of [[-0.03, -0.012], [-0.03, 0.012], [0.03, -0.012], [0.03, 0.012]]) p.box(0.01, 0.05, 0.01, 0.3 + dx, 0.012, 0.8 + dz, 0x6a645c);
-    p.box(0.04, 0.04, 0.03, 0.37, 0.1, 0.8, 0x8a8278);
-    for (const [x, z, c, r] of [[-0.2, -0.2, 0xf2ead8, 0], [0.32, 0.56, 0xe9e2d4, 2.6], [-0.15, 0.66, 0xd8a03a, 0.6]] as number[][]) figure(p, x, z, c, r);
-    for (const s of [-1, 1]) cypress(p, s * 0.84, 0.84, 0.26);
-  } else if (age === 2) {
-    sink(0.02);
-    for (let i = 0; i < 40; i++) p.box(0.14, 0.004, 0.1, -0.78 + (i % 8) * 0.22 + (Math.floor(i / 8) % 2) * 0.11, 0.02, 0.3 + Math.floor(i / 8) * 0.13, dark(0xcdbf9f, 0.88 + hash2(i, 3, 85) * 0.12));
-    // la halle : poteaux de chêne sur dés de pierre, entraits et liens, grand toit de tuiles brunes
-    const xs = [-0.66, -0.22, 0.22, 0.66], zs = [-0.72, -0.36, 0.0];
-    for (const x of xs) for (const z of zs) {
-      p.box(0.07, 0.05, 0.07, x, 0.02, z, C.stone);
-      p.box(0.045, 0.3, 0.045, x, 0.07, z, C.darkwood);
-      for (const d of [-1, 1]) p.add(new THREE.BoxGeometry(0.12, 0.016, 0.016), x + d * 0.05, 0.32, z, C.darkwood, 0, false, d * 0.7);
-    }
-    for (const z of zs) p.box(1.42, 0.03, 0.035, 0, 0.36, z, C.darkwood);
-    for (const x of xs) p.box(0.035, 0.03, 0.78, x, 0.39, -0.36, C.darkwood);
-    roof(p, 0, 0.42, -0.36, { w: 1.5, d: 0.92, h: 0.46, color: 0x9a5a44, wall: C.wood, courses: true, ov: 0.08 });
-    // sous la halle : étals de blé, fromages, choux, pains, draps ; sacs empilés près des poteaux
-    [[-0.44, -0.52, [0xf2e2a8, 0xe8d088]], [0, -0.52, [0xf2d24a, 0xe8c66a]], [0.44, -0.52, [0x8ab84a, 0x6a9a3a]], [-0.44, -0.16, [0xb8804a, 0xc8945a]], [0, -0.16, [0xb8443a, 0x3a5a9a, 0xe8dcc0]], [0.44, -0.16, [0xd84a3e, 0xf2a03a]]]
-      .forEach(([x, z, g], i) => stall(p, x as number, z as number, g as number[], folk[i % folk.length]));
-    for (const [x, z] of [[-0.6, -0.62], [0.6, -0.3], [-0.26, 0.04]]) for (let k = 0; k < 3; k++) p.sphere(0.03, x + (k % 2) * 0.04, 0.04 + (k > 1 ? 0.04 : 0), z + (k === 1 ? 0.03 : 0), 0xd8c49a, 0, 0.8);
-    // fanions tendus devant la halle
-    { const f = sway([0, 0.345, 0.02], [1, 0, 0], 0.3, 1.1); for (let i = 0; i < 12; i++) f.add(new THREE.ConeGeometry(0.018, 0.045, 3).rotateX(Math.PI), -0.62 + i * 0.113, -0.025, 0, [0xb8443a, 0xe8c66a, 0x3a5a9a][i % 3]); }
-    // la place : croix du marché sur ses marches, étals sous auvents rayés, cageots de poules, tonneaux, chalands
-    p.box(0.18, 0.03, 0.18, 0, 0.02, 0.55, C.stone); p.box(0.13, 0.03, 0.13, 0, 0.05, 0.55, C.stone);
-    p.cyl(0.015, 0.02, 0.24, 6, 0, 0.08, 0.55, C.stone); p.box(0.08, 0.016, 0.016, 0, 0.28, 0.55, C.stone);
-    for (const [x, a, b, g] of [[-0.55, 0xb8443a, 0xf2ead8, [0xd84a3e, 0x8ab84a]], [0.55, 0x3a6ab8, 0xf2d24a, [0x9aa8b8, 0xc8d4dc]]] as [number, number, number, number[]][]) { awning(p, x, 0.5, 0.32, a, b); stall(p, x, 0.52, g, folk[x > 0 ? 1 : 4], 0.28); }
-    for (let i = 0; i < 2; i++) { p.box(0.1, 0.06, 0.07, -0.3 + i * 0.11, 0.02, 0.8, C.wood); for (let k = 0; k < 2; k++) p.sphere(0.016, -0.32 + i * 0.11 + k * 0.03, 0.09, 0.8, C.white, 0, 0.8); }
-    for (const x of [0.62, 0.72]) { p.cyl(0.035, 0.035, 0.08, 8, x, 0.02, 0.8, C.wood); for (const y of [0.035, 0.085]) p.cyl(0.037, 0.037, 0.008, 8, x, y, 0.8, C.darkwood); }
-    for (const [x, z, c, r] of [[-0.22, 0.38, 0xb8443a, 2.8], [0.2, 0.34, 0x6a8a4a, 3.4], [0.14, 0.72, 0x3a5a9a, 0.4], [-0.1, 0.66, 0xd8a03a, 2.0], [0.3, 0.12, 0x8a5a8a, 1.0]] as number[][]) figure(p, x, z, c, r);
-  } else if (age === 3) {
-    sink(0.02);
-    const iron = 0x3f6a5a, zinc = 0x7f8ea8, brick = 0xa8604e;
-    // le pavillon : soubassement de brique, colonnes de fonte, verrières, toit de zinc et lanterneau vitré
-    for (const [w, d, x, z] of [[1.44, 0.03, 0, 0.18], [1.44, 0.03, 0, -0.78], [0.03, 0.96, -0.72, -0.3], [0.03, 0.96, 0.72, -0.3]]) p.box(w, 0.08, d, x, 0.02, z, brick);
-    for (const x of [-0.72, -0.36, 0, 0.36, 0.72]) for (const z of [-0.78, -0.3, 0.18]) p.cyl(0.014, 0.018, 0.42, 6, x, 0.02, z, iron);
-    p.box(1.42, 0.32, 0.008, 0, 0.1, 0.18, C.glass, 0, true);
-    for (const x of [-0.72, 0.72]) p.box(0.008, 0.32, 0.96, x, 0.1, -0.3, C.glass, 0, true);
-    for (let i = 0; i <= 8; i++) p.box(0.01, 0.32, 0.012, -0.72 + i * 0.18, 0.1, 0.186, iron);
-    p.box(1.46, 0.025, 1.0, 0, 0.42, -0.3, iron);
-    roof(p, 0, 0.445, -0.3, { w: 1.5, d: 1.04, h: 0.16, color: zinc, wall: iron, ov: 0.04, tiles: true });
-    p.box(1.3, 0.1, 0.26, 0, 0.56, -0.3, C.glass, 0, true);
-    for (let i = 0; i <= 10; i++) p.box(0.008, 0.1, 0.27, -0.65 + i * 0.13, 0.56, -0.3, iron);
-    roof(p, 0, 0.66, -0.3, { w: 1.34, d: 0.3, h: 0.07, color: zinc, wall: iron, ov: 0.03 });
-    // l'entrée : grande verrière en éventail, horloge, marquise de fonte
-    archTop(p, 0, 0.42, 0.19, 0.2, C.glass, true);
-    for (let i = 0; i < 5; i++) p.add(new THREE.BoxGeometry(0.006, 0.2, 0.006), 0, 0.42 + 0.1 * Math.cos((i - 2) * 0.6), 0.196, iron, 0, false, (i - 2) * 0.6);
-    p.add(new THREE.CylinderGeometry(0.04, 0.04, 0.01, 14).rotateX(Math.PI / 2), 0, 0.5, 0.2, C.white);
-    p.box(0.5, 0.012, 0.16, 0, 0.3, 0.27, iron); for (const s of [-1, 1]) p.cyl(0.008, 0.01, 0.28, 5, s * 0.23, 0.02, 0.34, iron);
-    // devant : marchandes de fleurs, charrette de légumes et son cheval, réverbères, colonne Morris, chalands
-    for (const [x, c] of [[-0.5, [0xf2a6c8, 0xf2d24a, 0xd84a3e]], [0.5, [0xf2ead8, 0xc8a0d8, 0xf2a03a]]] as [number, number[]][]) {
-      for (let i = 0; i < 6; i++) { p.cyl(0.018, 0.014, 0.04, 6, x - 0.1 + (i % 3) * 0.1, 0.02, 0.42 + Math.floor(i / 3) * 0.08, C.terracotta); p.sphere(0.024, x - 0.1 + (i % 3) * 0.1, 0.075, 0.42 + Math.floor(i / 3) * 0.08, c[i % 3], 0, 0.8); }
-      figure(p, x + 0.18, 0.46, x > 0 ? 0x3a5a9a : 0x8a3a3a, Math.PI);
-    }
-    p.box(0.2, 0.05, 0.1, -0.15, 0.06, 0.74, C.wood); for (let i = 0; i < 6; i++) p.sphere(0.02, -0.22 + (i % 3) * 0.07, 0.13, 0.72 + Math.floor(i / 3) * 0.04, [0x8ab84a, 0xf2a03a, 0xd84a3e][i % 3], 0, 0.85);
-    for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.045, 0.045, 0.015, 8).rotateX(Math.PI / 2), -0.15, 0.045, 0.74 + s * 0.058, C.darkwood);
-    p.box(0.06, 0.07, 0.16, 0.06, 0.08, 0.74, 0x7a5a48); p.box(0.04, 0.06, 0.05, 0.06, 0.13, 0.84, 0x7a5a48); for (const [dx, dz] of [[-0.02, -0.05], [0.02, -0.05], [-0.02, 0.05], [0.02, 0.05]]) p.box(0.012, 0.07, 0.012, 0.06 + dx, 0.012, 0.74 + dz, 0x5a4234);
-    for (const s of [-1, 1]) lampPost(p, s * 0.8, 0.3);
-    p.cyl(0.05, 0.05, 0.22, 10, 0.75, 0.02, 0.8, 0x3f6a4a); p.cyl(0.052, 0.052, 0.12, 10, 0.75, 0.07, 0.8, 0xf2e2b8); p.sphere(0.052, 0.75, 0.25, 0.8, 0x3f6a4a, 0, 0.6);
-    for (const [x, z, c, r] of [[-0.3, 0.6, 0x3c3c48, 3.0], [0.28, 0.66, 0x8a3a3a, 0.4], [0.36, 0.3, 0x5a5a6a, 2.2]] as number[][]) figure(p, x, z, c, r);
-    // crête de fonte et épis dorés au faîte du lanterneau, enseigne des halles au-dessus de la marquise
-    for (let i = 0; i <= 12; i++) p.cone(0.008, 0.035, 4, -0.6 + i * 0.1, 0.735, -0.3, iron);
-    for (const s of [-1, 1]) { p.cyl(0.006, 0.006, 0.08, 4, s * 0.67, 0.73, -0.3, iron); p.sphere(0.016, s * 0.67, 0.82, -0.3, C.gold); }
-    p.box(0.34, 0.06, 0.012, 0, 0.345, 0.2, 0x2c4a3e); for (let k = 0; k < 6; k++) p.box(0.03, 0.03, 0.004, -0.125 + k * 0.05, 0.36, 0.208, C.gold);
-    // de chaque côté, sous un auvent rayé : la poissonnière (glace et poissons), le fromager (meules), le boucher (jambons pendus)
-    for (const s of [-1, 1]) {
-      p.add(new THREE.BoxGeometry(0.16, 0.012, 0.8), s * 0.82, 0.3, -0.3, s > 0 ? 0xd84a3e : 0x3a6ab8, 0, false, s * 0.3);
-      for (let k = 0; k < 8; k++) p.box(0.17, 0.014, 0.05, s * 0.82, 0.302, -0.65 + k * 0.1, k % 2 ? C.white : s > 0 ? 0xd84a3e : 0x3a6ab8, 0, false, s * 0.3);
-      for (const z of [-0.68, 0.06]) p.cyl(0.006, 0.006, 0.28, 4, s * 0.9, 0.02, z, iron);
-      p.box(0.12, 0.08, 0.66, s * 0.82, 0.02, -0.3, C.wood);
-    }
-    p.box(0.1, 0.012, 0.3, -0.82, 0.1, -0.5, 0xe8f2f6); for (let k = 0; k < 6; k++) p.add(new THREE.IcosahedronGeometry(0.016, 0).scale(2.2, 0.6, 1), -0.82, 0.115, -0.62 + k * 0.05, 0x9aa8b4);
-    for (let k = 0; k < 4; k++) p.cyl(0.03, 0.03, 0.03, 10, -0.82, 0.1, -0.12 + k * 0.07, 0xf2d26a);
-    for (let k = 0; k < 4; k++) { p.cyl(0.002, 0.002, 0.08, 3, 0.86, 0.2, -0.6 + k * 0.08, 0x3a3030); p.add(new THREE.IcosahedronGeometry(0.022, 0).scale(1, 1.6, 1), 0.86, 0.18, -0.6 + k * 0.08, 0xb8644a); }
-    for (let k = 0; k < 3; k++) p.box(0.06, 0.04, 0.05, 0.8, 0.1, -0.15 + k * 0.08, [0xd84a3e, 0xf2a03a, 0x8ab84a][k]);
-    figure(p, -0.62, -0.4, 0xe8e2d4, -Math.PI / 2); figure(p, 0.62, -0.3, 0xf4f2ee, Math.PI / 2);
-    // fontaine Wallace de fonte verte, chalands au panier, diable chargé de cageots
-    p.cyl(0.05, 0.06, 0.04, 8, -0.84, 0.02, 0.78, 0x2e5a44); for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + 0.4; p.cyl(0.008, 0.008, 0.12, 4, -0.84 + Math.cos(a) * 0.03, 0.06, 0.78 + Math.sin(a) * 0.03, 0x2e5a44); }
-    p.add(new THREE.SphereGeometry(0.05, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), -0.84, 0.18, 0.78, 0x2e5a44); p.sphere(0.012, -0.84, 0.24, 0.78, 0x2e5a44);
-    for (const [x, z, c, r] of [[-0.05, 0.42, 0x6a4a8a, 0.3], [0.12, 0.88, 0xd8a03a, 2.8], [-0.45, 0.9, 0x5a7a4a, 0]] as number[][]) { figure(p, x, z, c, r); p.cyl(0.02, 0.016, 0.03, 6, x + 0.035 * Math.cos(r), 0.08, z - 0.035 * Math.sin(r), 0xc8a060); }
-    p.box(0.08, 0.1, 0.06, 0.55, 0.02, 0.42, 0xb48a5e); p.box(0.07, 0.06, 0.05, 0.55, 0.12, 0.42, 0xa07a50); for (const s of [-1, 1]) p.add(new THREE.CylinderGeometry(0.02, 0.02, 0.008, 8).rotateZ(Math.PI / 2), 0.55 + s * 0.045, 0.04, 0.46, 0x3c3c40);
-  } else {
-    sink(0.02);
-    const steel = 0x9aa3ad;
-    // la toiture en vagues sur ses poteaux d'acier, l'enseigne lumineuse sur sa rive
-    for (const x of [-0.72, -0.36, 0, 0.36, 0.72]) for (const z of [-0.78, 0.2]) p.cyl(0.012, 0.014, 0.44, 6, x, 0.02, z, steel);
-    for (let i = 0; i < 5; i++) p.add(new THREE.BoxGeometry(0.38, 0.02, 1.16), -0.72 + i * 0.36, 0.48 + (i % 2) * 0.04, -0.29, i % 2 ? 0xd8c8a8 : 0xf2f0ea, 0, false, (i % 2 ? 1 : -1) * 0.11);
-    p.box(0.5, 0.06, 0.012, 0, 0.42, 0.29, 0x2a2a2e); for (let k = 0; k < 6; k++) p.box(0.05, 0.035, 0.005, -0.15 + k * 0.06, 0.432, 0.298, 0xcfe8ff, 0, true);
-    // sous la toiture : étals de cagettes colorées et leurs marchands
-    for (const z of [-0.6, -0.25, 0.05]) for (const x of [-0.45, 0.05, 0.5]) {
-      p.box(0.3, 0.06, 0.14, x, 0.02, z, C.white);
-      for (let i = 0; i < 4; i++) { p.box(0.065, 0.025, 0.11, x - 0.105 + i * 0.07, 0.08, z, C.wood); p.box(0.055, 0.008, 0.1, x - 0.105 + i * 0.07, 0.105, z, fruit[(i + Math.round(x * 10) + Math.round(z * 10)) & 3]); }
-      figure(p, x + 0.18, z - 0.06, folk[(Math.abs(Math.round(x * 10) + Math.round(z * 10)) + 2) % folk.length], Math.PI / 2);
-    }
-    // devant : camion-restaurant, tables sous parasols, arbres en bac, vélos, chalands et leurs sacs
-    p.box(0.3, 0.16, 0.13, -0.55, 0.05, 0.6, 0xf2c23a); p.box(0.1, 0.1, 0.13, -0.36, 0.05, 0.6, 0xf2c23a); p.box(0.07, 0.05, 0.12, -0.33, 0.1, 0.6, 0xcfe2f0);
-    p.box(0.18, 0.06, 0.006, -0.57, 0.12, 0.667, 0x2a2a2e, 0, true); p.add(new THREE.BoxGeometry(0.22, 0.008, 0.08), -0.57, 0.2, 0.7, 0xd84a3e, 0, false, 0, 0.4);
-    for (const s of [-1, 1]) for (const z of [0.55, 0.65]) p.add(new THREE.CylinderGeometry(0.03, 0.03, 0.015, 8).rotateX(Math.PI / 2), -0.55 + s * 0.11, 0.035, z, 0x2a2a2e);
-    for (const [x, c] of [[0.15, 0xd84a3e], [0.5, 0x3a6ab8]] as [number, number][]) { p.cyl(0.05, 0.05, 0.008, 10, x, 0.08, 0.66, C.white); p.cyl(0.006, 0.006, 0.08, 4, x, 0.02, 0.66, steel); p.cyl(0.005, 0.005, 0.28, 4, x, 0.02, 0.66, steel); p.cone(0.15, 0.07, 8, x, 0.26, 0.66, c); for (const d of [-1, 1]) p.box(0.04, 0.05, 0.04, x + d * 0.08, 0.02, 0.66, C.wood); }
-    for (const s of [-1, 1]) { p.box(0.12, 0.08, 0.12, s * 0.8, 0.02, 0.82, 0x8a8a8a); tree(p, s * 0.8, 0.82, 1.0); }
-    for (let i = 0; i < 3; i++) { p.add(new THREE.TorusGeometry(0.025, 0.004, 4, 10), 0.75, 0.045, 0.4 + i * 0.07, 0x2a2a2e, Math.PI / 2); p.add(new THREE.TorusGeometry(0.025, 0.004, 4, 10), 0.75, 0.045, 0.45 + i * 0.07, 0x2a2a2e, Math.PI / 2); }
-    for (const [x, z, c, r] of [[-0.1, 0.42, 0xd8786c, 2.8], [0.3, 0.38, 0x3a6ab8, 3.4], [0.02, 0.78, 0x6a8a4a, 0.3], [-0.25, 0.3, 0xf2c23a, 1.6]] as number[][]) { figure(p, x, z, c, r); p.box(0.03, 0.04, 0.012, x + 0.035, 0.05, z, 0xe8dcc0, r); }
-  }
-}
-
 /**
  * Sénat (2 × 2) après l'Antiquité (sa curie est dans senate.ts) : palais communal à arcades et son beffroi à horloge au Moyen
  * Âge ; puis palais à coupole et péristyle, jardin à la française, drapeaux et
@@ -6476,6 +6293,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'watertower': watertowerModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // façon maquette, lot 14a : l’acropole et le forum
     case 'acropolis': acropolisModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'forum': forumOn(p, 5, size, o.v); return true;
     // façon maquette, lot 14b : le pouvoir et les monuments
     // façon maquette, lot 14c : l’Antiquité, la forge et l’école
     case 'workshop': officeModel(p, 5, MAQUETTE_KIT, o.v, o.tier ?? 1); return true;
@@ -7294,6 +7112,10 @@ const MAQUETTE_KIT: ModelKit = { ...ARENA_KIT, far: farParts };
 function onParcel(p: Parts, size: number, draw: (K: ModelKit) => void) {
   if (size >= 2) draw(MAQUETTE_KIT); else placed(p, 0, 0, 0, 0.5, () => draw({ ...MAQUETTE_KIT, far: undefined }));
 }
+/** Le forum, 3 × 3 ; resté en 2 × 2 (ancienne partie) : le même modèle réduit d'un tiers, sans version de loin */
+function forumOn(p: Parts, age: number, size: number, v: number) {
+  if (size >= 3) forumModel(p, age, MAQUETTE_KIT, v); else placed(p, 0, 0, 0, 2 / 3, () => forumModel(p, age, { ...MAQUETTE_KIT, far: undefined }, v));
+}
 /** L'éolienne (`turbine.ts`) : en plus, la nacelle qui se tourne face au vent et le rotor */
 const TURBINE_KIT: TurbineKit = { ...MAQUETTE_KIT, vane, spin: spinner };
 /** Les aides des modèles de la concession (chantier C, `models/concession.ts`) */
@@ -7462,7 +7284,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'watertower': watertowerModel(p, age, MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 14a : l’acropole et le forum
     case 'acropolis': acropolisModel(p, Math.max(1, age), MAQUETTE_KIT, o.v); break;
-    case 'forum': forum(p, Math.max(1, age)); break;
+    case 'forum': forumOn(p, Math.max(1, age), size, o.v); break;
     // façon maquette, lot 14b : le pouvoir et les monuments
     case 'senate': if (age <= 1) senateModel(p, MAQUETTE_KIT, o.v); else senate(p, age); break;
     case 'triumph': if (age <= 2) triumphModel(p, MAQUETTE_KIT, o.v); else triumph(p, age); break;
@@ -7509,7 +7331,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'gate': rampartGate(p, age, o.mask ?? 0, DEF_KIT); break;
   }
   // (l'éolienne géante et la mine robotisée ont leurs néons à elles : pas d'enseigne qui flotterait devant la nacelle)
-  if (extras && !(kind === 'mill' && size >= 2) && kind !== 'mine' && kind !== 'oilwell' && kind !== 'lumber' && kind !== 'tradepost' && kind !== 'station' && !(kind === 'airport' && size >= 4) && !(kind === 'harbor' && size === 3) && kind !== 'pier') futureExtras(p, kind, kind === 'forum' && size === 3 ? 2 : size);
+  if (extras && !(kind === 'mill' && size >= 2) && kind !== 'mine' && kind !== 'oilwell' && kind !== 'lumber' && kind !== 'tradepost' && kind !== 'station' && !(kind === 'airport' && size >= 4) && !(kind === 'harbor' && size === 3) && kind !== 'pier') futureExtras(p, kind, size);
   if (kind === 'school') schoolSignParts(p, age, own && civ === 'polynesiens');
   setTint(null);
   setSkinSwap(null);
@@ -7545,7 +7367,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     for (const sw of m.sways ?? []) sw.pivot[1] -= d;
     if (m.crowd) { m.crowd.translate(0, -d, 0); const pv = m.crowd.attributes.aPivot; for (let i = 0; i < pv.count; i++) pv.setY(i, pv.getY(i) - d); }
   }
-  // dessiné pour une case, posé sur quatre (le forum : dessiné pour quatre, posé sur neuf) : tout s'agrandit, cheminées comprises
+  // dessiné pour une case, posé sur quatre : tout s'agrandit, cheminées comprises
   if (up !== 1) {
     m.body.scale(up, up, up);
     m.glow?.scale(up, up, up);
