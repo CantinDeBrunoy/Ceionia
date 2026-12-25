@@ -2,7 +2,7 @@
 
 > Demandé par l'auteur le 20 déc. 2026 : refaire les bâtiments les plus pauvres, plus détaillés, avec une scène de travail vivante. Inspiration Foundation, rien de copié. La recette est dans la skill `batiment-maquette`, le fonctionnement dans [rendu-modeles.md](rendu-modeles.md) (« Les bâtiments façon maquette »). Ce fichier dit seulement où en est le chantier. Le supprimer quand tout est refait.
 
-## Où ça en est (25 déc. 2026) : lots 1 à 14i finis, lot 14j en cours
+## Où ça en est (25 déc. 2026) : tous les lots sont finis, 1 à 14j
 
 | Lot | État |
 |---|---|
@@ -19,7 +19,7 @@
 | 10. Préhistoire restante | fini et fusionné (tailleur de silex, bûcheron, pierrier, ruches, coin de pêche) |
 | 11. Maisons | fini et fusionné : la maison aux six âges et la maison de la garnison, six façades par âge, une petite scène sur une maison sur dix, et enfin une version de loin (60 à 250 triangles) |
 | 12. Mahina (Polynésiens) | **12a fini et fusionné** (24 déc., production et pièces communes, dix modèles). 12b à 12h finis et fusionnés le même jour : les 77 modèles les plus pauvres. Le reste des Mahina est découpé en lots 13a à 13m : 13a (coin de pêche et port, dix modèles) fini et fusionné, 13b (terre et bêtes, douze), 13c (savoir, huit), 13d (services, douze), 13e (sacré et fêtes, douze), 13f (pouvoir, dix), 13g (places et commerce, onze), 13h (loisirs, douze), 13i (grands lieux, huit), 13j (industrie, dix), 13k (transports, huit), 13l (gardiens, onze) et 13m (phare et résidence, huit) finis et fusionnés (25 déc.) : **les Mahina sont finis**. Il reste d'anciens dessins aux remparts et aux décors (statues, fontaine, lampes, bancs, dallages), hors du chantier. Compté le 24 déc. : 77 modèles pauvres d'abord, puis 142 autres. Juste après le lot 8, avant les lots 9 à 11 (choix de l'auteur, 24 déc.) |
-| 14. Les modèles « déjà assez riches » | fini et fusionné : 89 modèles de notre peuple, en neuf lots (14a à 14i, plus bas), demandés par l'auteur le 25 déc. **14j en cours** : la carrière et l'aérodrome du futur, les deux derniers qui reprenaient l'âge moderne avec des néons |
+| 14. Les modèles « déjà assez riches » | fini et fusionné : 91 modèles de notre peuple, en dix lots (14a à 14j, plus bas). 89 « déjà riches », demandés par l'auteur le 25 déc., puis la carrière et l'aérodrome du futur, les deux derniers qui reprenaient l'âge moderne avec des néons |
 
 Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'instant (24 déc.).
 
@@ -158,7 +158,7 @@ Choix de l'auteur, 25 déc. 2026 : « Oui, refais-les ». Recomptés ce jour-là
 | 14g | le sport | `football`, `stadium` (3 à 5), `racetrack` (4, 5), `arena` (1) | 9 | fini et fusionné |
 | 14h | les fêtes | `circus` (2 à 5), `funfair` (3 à 5), `waterpark` (4, 5) | 9 | fini et fusionné |
 | 14i | gare, cosmodrome, caserne, place, zoo | `terminal` (3 à 5), `spaceport` (5), `barracks` (1 à 3), `gather` (1), `zoo` (4, 5) | 10 | fini et fusionné |
-| 14j | les deux derniers du futur | `quarry`, `aerodrome` (5) | 2 | en cours |
+| 14j | les deux derniers du futur | `quarry`, `aerodrome` (5) | 2 | fini et fusionné |
 
 ### Hors liste
 
