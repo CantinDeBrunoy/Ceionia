@@ -1,7 +1,7 @@
 import type { KindId } from '../build/catalog';
 
 /**
- * Vague 3 des Mahina (modèles : `render/models/mahina/vague3.ts`) : les passages d'âge et les monuments. Lieux de soins,
+ * Vague 3 des Mahina (modèles : `render/models/mahina/maquette/`) : les passages d'âge et les monuments. Lieux de soins,
  * écoles, résidence du grand chef devenue musée, râperie de coco devenue huilerie. Une case vide : le nom européen reste.
  * La traduction anglaise des noms va dans `i18n/en/catalog.ts`
  */

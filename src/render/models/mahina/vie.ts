@@ -46,14 +46,6 @@ export function fishNet(F: Fr, u: number, w: number, ry = 0, len = 0.2) {
   for (let k = 0; k < 5; k++) G.sphere(0.007, -len * 0.4 + k * len * 0.2, 0.118, 0.006, 0xece4d2);
 }
 
-/** Corde à linge (pareos, tapa) entre deux perches */
-export function clothesLine(F: Fr, u: number, w: number, ry = 0, len = 0.24, cols = [0xd8484a, 0xf4f0e8, 0x3e6aa8, 0xe0b04a]) {
-  const G = F.sub(u, 0, w, ry);
-  for (const s of [-1, 1]) G.cyl(0.004, 0.005, 0.14, 4, (s * len) / 2, 0, 0, P0.postD);
-  G.box(len, 0.002, 0.002, 0, 0.136, 0, 0xe8e0d0);
-  cols.forEach((c, i) => G.box(0.04, 0.05 + (i % 2) * 0.015, 0.003, -len / 2 + ((i + 0.7) * len) / (cols.length + 0.4), 0.135 - 0.05 - (i % 2) * 0.015, 0, c));
-}
-
 /** Calebasses (ipu) posées par terre */
 export function gourds(F: Fr, u: number, w: number, n = 3, seed = 1) {
   for (let k = 0; k < n; k++) {
@@ -76,28 +68,6 @@ export function hammock(F: Fr, u: number, w: number, ry = 0, len = 0.22, c = 0xd
   for (const s of [-1, 1]) G.add(new THREE.BoxGeometry(len * 0.34, 0.004, 0.05), s * len * 0.3, 0.08, 0, s > 0 ? c : dark(c, 0.9), 0, false, s * 0.42);
 }
 
-/** Planches de surf appuyées contre un mur ou un râtelier, leurs bandes */
-export function surfboards(F: Fr, u: number, w: number, ry = 0, n = 3, cols = [0xf4f0e8, 0xe0b04a, 0x3e6aa8, 0xd8786c]) {
-  const G = F.sub(u, 0, w, ry);
-  for (let k = 0; k < n; k++) {
-    const x = (k - (n - 1) / 2) * 0.03;
-    G.add(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 6).scale(1, 1, 0.22).translate(0, 0.08, 0), x, 0, 0, cols[k % cols.length], 0, false, 0, -0.25);
-    G.add(new THREE.BoxGeometry(0.005, 0.15, 0.004).translate(0, 0.08, 0.0035), x, 0, 0, dark(cols[k % cols.length], 0.6), 0, false, 0, -0.25);
-  }
-}
-
-/** Chemin de pierres plates le long d'une suite de points */
-export function stonePath(F: Fr, pts: [number, number][], seed: number, c = P0.basaltL, step = 0.07) {
-  let n = 0;
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], k = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / step));
-    for (let j = 0; j < k; j++, n++) {
-      const t = (j + 0.5) / k, h = hash2(n, 3, seed);
-      F.add(new THREE.CylinderGeometry(0.022 + h * 0.008, 0.024 + h * 0.008, 0.006, 6), x0 + (x1 - x0) * t + (h - 0.5) * 0.015, 0.003, z0 + (z1 - z0) * t, h > 0.5 ? c : dark(c, 0.88), h * 3);
-    }
-  }
-}
-
 /** Plate-bande de fleurs (hibiscus, tiaré, frangipanier) dans sa bordure */
 export function flowerBed(F: Fr, u: number, w: number, wd: number, d: number, seed: number, edge = P0.basaltL) {
   F.box(wd, 0.016, d, u, 0, w, edge);
@@ -117,14 +87,6 @@ export function kavaBowl(F: Fr, u: number, w: number, people = 3, age = 1) {
   for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + 0.4; F.box(0.008, 0.014, 0.008, u + Math.cos(a) * 0.03, 0, w + Math.sin(a) * 0.03, P1.carvedD); }
   F.sphere(0.012, u + 0.06, 0.01, w, 0x6a4a2a, 0.6);
   for (let k = 0; k < people; k++) { const a = (k / people) * Math.PI * 2 + 1; F.fig(u + Math.cos(a) * 0.12, w + Math.sin(a) * 0.12, [0xe9dcc0, 0xb0683a, 0x7a3f22, 0x24466e][(k + age) % 4], Math.PI / 2 - a + Math.PI, true); }
-}
-
-/** Citerne de pluie en tôle ondulée sur son socle (Industriel, Moderne) */
-export function waterTank(F: Fr, u: number, w: number, c = 0x4f7a5a, s = 1) {
-  F.box(0.1 * s, 0.03 * s, 0.1 * s, u, 0, w, P0.basaltL);
-  F.cyl(0.045 * s, 0.045 * s, 0.11 * s, 10, u, 0.03 * s, w, c);
-  for (const h of [0.05, 0.08, 0.11]) F.cyl(0.047 * s, 0.047 * s, 0.004, 10, u, h * s, w, dark(c, 0.8));
-  F.cyl(0.03 * s, 0.047 * s, 0.02 * s, 10, u, 0.14 * s, w, dark(c, 0.9));
 }
 
 /** Lanterne en coquillage sur son mât (Moderne, Futuriste) : elle luit la nuit */

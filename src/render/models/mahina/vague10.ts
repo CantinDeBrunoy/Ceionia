@@ -7,17 +7,15 @@ import { TEAM_FLAG } from '../../teamPaint';
 import { WALL_E, WALL_N, WALL_S, WALL_W, gateAlongX } from '../../hellBase';
 import { NODE_FLIP_X, NODE_FLIP_Z, TOWER_R, TOWER_SHIFT, WALK, rampartNode, type NodeKind } from '../../ramparts';
 import { Fr, K, LAMP, P0, P1, P2, P3, P4, P5, WATER, bush, carvedPost, cloth, dark, ironRoof, shell, tapa, taroPatch } from './kit';
-import { bench, clothesLine, coralGarden, flowerBed, gourds, hen, kid, shellLamp } from './vie';
+import { bench, coralGarden, flowerBed, gourds, hen, kid, shellLamp } from './vie';
 import { PA, palisade, terrace } from './pa';
 
 /**
  * Vague 10 des Mahina : « le commun qui jure ». Les sortes qui gardaient, recolorées, une forme clairement européenne (toits
  * d'ardoise ou de tuiles à pignon, pierre de taille, colombages, tours sombres aux néons magenta et cyan) ont leur modèle
- * propre. D'abord tout l'Industriel : chaux de corail sur socle de basalte, tôle peinte à nervures et toits arrondis aux
- * deux bouts, vérandas sur poteaux sculptés, frises de tapa, cocotiers et arbres à pain ; les remparts et leur porte s'y
- * raccordent comme ceux de la vague 7. Puis la fontaine des trois premiers âges.
- * Tout ce qui est depuis passé à la norme de détail est dans `maquette/`. Origine au centre du lot, façade vers +z.
- * Paires et noms : `src/civ-mahina/vague10.ts`
+ * propre. Il en reste les remparts et leur porte de l'Industriel (chaux de corail sur socle de basalte, tôle peinte) et du
+ * Futuriste, la fontaine et deux statues. Les remparts s'y raccordent comme ceux de la vague 7. Tout ce qui est depuis passé
+ * à la norme de détail est dans `maquette/`. Origine au centre du lot, façade vers +z. Paires et noms : `src/civ-mahina/vague10.ts`
  */
 
 type V3 = [number, number, number];
@@ -98,47 +96,6 @@ export function win(G: Fr, x: number, y: number, z: number, shutter: number, w =
   for (const t of [-1, 1]) H.box(w * 0.42, h, 0.006, t * (w * 0.72), 0, 0.006, shutter);
 }
 
-/**
- * Corps de chaux de l'Industriel sur son socle de basalte : bandeau du pied, frise de tapa sous l'égout, fenêtres à volets
- * peints en façade (+z) et sur les côtés, porte sculptée. Rend le repère du dessus (pour le toit)
- */
-export function limeBlock(F: Fr, u: number, w: number, wd: number, d: number, h: number, o: { shutter: number; ry?: number; wins?: number[]; side?: number; door?: number; floors?: number; frieze?: boolean; back?: boolean }) {
-  const G = F.sub(u, 0, w, o.ry ?? 0), fl = o.floors ?? 1, fh = h / fl;
-  G.box(wd + 0.04, 0.05, d + 0.04, 0, 0, 0, P0.basalt);
-  G.box(wd + 0.044, 0.008, d + 0.044, 0, 0.05, 0, P0.basaltL);
-  G.box(wd, h, d, 0, 0.05, 0, P3.lime);
-  G.box(wd + 0.006, 0.03, d + 0.006, 0, 0.05, 0, P3.limeD);
-  for (let f = 1; f < fl; f++) G.box(wd + 0.01, 0.016, d + 0.01, 0, 0.05 + f * fh, 0, P3.limeD);
-  if (o.frieze !== false) { tapa(G, 0, 0.05 + h - 0.04, d / 2 + 0.004, wd - 0.02, 0.028); if (o.back) tapa(G, 0, 0.05 + h - 0.04, -d / 2 - 0.004, wd - 0.02, 0.028, PI); }
-  for (let f = 0; f < fl; f++) for (const x of o.wins ?? []) if (!(f === 0 && o.door !== undefined && Math.abs(x - o.door) < 0.06)) win(G, x, 0.05 + f * fh + fh * 0.28, d / 2 + 0.002, o.shutter, 0.065, Math.min(0.14, fh * 0.48));
-  const ns = o.side ?? 0;
-  // les fenêtres des côtés : un repère tourné d'un quart de tour, la face +z sur le pignon
-  for (let f = 0; f < fl; f++) for (let k = 0; k < ns; k++) for (const s of [-1, 1]) win(G.sub(0, 0, 0, s * PI / 2), d / 2 - ((k + 0.5) * d) / ns, 0.05 + f * fh + fh * 0.28, wd / 2 + 0.002, o.shutter, 0.06, Math.min(0.13, fh * 0.46));
-  if (o.door !== undefined) { G.box(0.1, Math.min(0.22, fh * 0.75), 0.014, o.door, 0.05, d / 2 + 0.004, P1.carvedD); G.box(0.13, 0.02, 0.018, o.door, 0.05 + Math.min(0.22, fh * 0.75), d / 2 + 0.006, PA.red); }
-  return G.sub(0, 0.05 + h, 0);
-}
-
-/** Auvent de tôle penché vers +z, ses nervures, son lambrequin découpé (u, v, w : le haut de l'auvent contre le mur) */
-function awning(F: Fr, u: number, v: number, w: number, len: number, d: number, c: number, tilt = 0.24, lace = true) {
-  F.add(new THREE.BoxGeometry(len, 0.01, d).translate(0, 0, d / 2).rotateX(tilt), u, v, w, c);
-  const n = Math.max(3, Math.round(len / 0.06));
-  for (let k = 0; k <= n; k++) F.add(new THREE.BoxGeometry(0.006, 0.006, d).translate(0, 0.008, d / 2).rotateX(tilt), u - len / 2 + (k * len) / n, v, w, dark(c, 0.75));
-  const ey = v - Math.sin(tilt) * d, ez = w + Math.cos(tilt) * d;
-  F.box(len, 0.008, 0.012, u, ey - 0.004, ez, dark(c, 0.6));
-  if (lace) for (let k = 0; k < n; k++) F.add(new THREE.ConeGeometry(0.014, 0.03, 3).rotateX(PI), u - len / 2 + ((k + 0.5) * len) / n, ey - 0.022, ez, P3.lime);
-}
-
-/** Véranda : plancher, poteaux sculptés, auvent de tôle (le long de x, devant un mur à w) */
-export function veranda(F: Fr, u: number, w: number, len: number, d: number, h: number, c: number, n = 4, y0 = 0.05) {
-  F.box(len, 0.016, d, u, y0, w + d / 2, P0.post);
-  for (let k = 0; k < Math.max(2, Math.round(len / 0.04)); k++) F.box(0.004, 0.017, d, u - len / 2 + 0.02 + k * 0.04, y0, w + d / 2, P0.postD);
-  for (let k = 0; k < n; k++) lightPost(F.sub(0, y0 + 0.016, 0), u - len / 2 + 0.03 + (k * (len - 0.06)) / (n - 1), w + d - 0.02, h);
-  // la balustrade de lattes blanches entre les poteaux
-  F.box(len - 0.04, 0.008, 0.008, u, y0 + 0.016 + 0.07, w + d - 0.02, P3.lime);
-  for (let k = 0; k < Math.round(len / 0.05); k++) { const x = u - len / 2 + 0.04 + k * 0.05; if (Math.abs(x - u) < 0.06) continue; F.box(0.005, 0.07, 0.005, x, y0 + 0.016, w + d - 0.02, P3.lime); }
-  awning(F, u, y0 + 0.016 + h + Math.sin(0.24) * d + 0.004, w, len + 0.04, d + 0.03, c, 0.24, true);
-}
-
 /** Cheminée de corail, son chapeau ; elle fume */
 export function chimney(F: Fr, u: number, v: number, w: number, h = 0.16, kind = 0) {
   F.box(0.05, h, 0.05, u, v, w, P1.coralD);
@@ -167,16 +124,6 @@ function plumeria(F: Fr, u: number, w: number, h = 0.32, seed = 1) {
 
 /** Cocotier (le palmier du kit) */
 export function palm(F: Fr, u: number, w: number, h: number) { F.palm(u, w, h); }
-
-/** Mur bas de chaux et sa couvertine arrondie, d'un point à un autre (piliers aux bouts) */
-export function limeWall(F: Fr, a: [number, number], b: [number, number], h = 0.1, pillars = true) {
-  const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), ry = Math.atan2(-dz, dx);
-  const G = F.sub((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, ry);
-  G.box(len, h, 0.04, 0, 0, 0, P3.lime);
-  G.add(new THREE.CylinderGeometry(0.024, 0.024, len, 5).rotateZ(PI / 2).scale(1, 0.6, 1), 0, h, 0, P3.limeD);
-  G.box(len, 0.02, 0.044, 0, 0, 0, P0.basalt);
-  if (pillars) for (const s of [-1, 1]) { G.box(0.06, h + 0.05, 0.06, s * len / 2, 0, 0, P3.lime); G.box(0.07, 0.014, 0.07, s * len / 2, h + 0.05, 0, P3.limeD); }
-}
 
 /** Le rail et le wagonnet de coprah ou de pierre */
 export function rails(F: Fr, x0: number, x1: number, w: number) {
@@ -413,44 +360,6 @@ export const LEAF2 = 0x4a8a3e;
 
 // ---------- L'Industriel, les grands (2 × 2) ----------
 
-/** Caserne : les deux longs bâtiments de chaux en équerre, leurs vérandas, la place d'armes de corail et l'exercice, le grand mât */
-function barracks3(F: Fr, v: number) {
-  const roof = P3.paintGreen;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, GRASS);
-  F.box(1.4, 0.006, 1.1, 0.16, 0.012, 0.22, P1.coralD);
-  // le bâtiment du fond, à étage, sa double véranda ; l'aile de gauche, plus basse
-  const T = limeBlock(F, 0.16, -0.64, 1.36, 0.36, 0.5, { shutter: roof, wins: [-0.48, -0.24, 0, 0.24, 0.48], door: 0, floors: 2 });
-  ironRoof(T, 1.08, 0.24, 0.2, roof);
-  veranda(F, 0.16, -0.46, 1.36, 0.14, 0.2, P3.paintRust, 7);
-  F.box(1.36, 0.014, 0.14, 0.16, 0.3, -0.39, P0.post);
-  for (let k = 0; k < 14; k++) F.box(0.005, 0.07, 0.005, -0.5 + k * 0.1, 0.314, -0.33, P3.lime);
-  F.box(1.36, 0.008, 0.008, 0.16, 0.384, -0.33, P3.lime);
-  const A = limeBlock(F, -0.68, 0.12, 0.3, 0.9, 0.26, { shutter: roof, ry: -PI / 2, wins: [-0.24, 0.06], door: 0.36, frieze: false });
-  ironRoof(A.sub(0, 0, 0, 0), 0.66, 0.19, 0.16, P3.paintRust);
-  // le grand mât et son drapeau, la guérite à l'entrée, le canon de salut, le râtelier
-  flag(F, 0.16, 0.14, 1.2, P3.lime);
-  F.cyl(0.06, 0.08, 0.06, 8, 0.16, 0.012, 0.14, P3.limeD);
-  const S = F.sub(0.86, 0, 0.8);
-  S.box(0.14, 0.28, 0.14, 0, 0, 0, P3.lime); S.box(0.1, 0.2, 0.01, 0, 0.02, 0.07, 0x2a2420);
-  ironRoof(S.sub(0, 0.28, 0), 0.02, 0.1, 0.08, P3.paintRust);
-  S.fig(-0.12, 0.08, P1.nightBlue, 0);
-  const G = F.sub(-0.3, 0.012, 0.7, 0.4);
-  G.add(new THREE.CylinderGeometry(0.022, 0.028, 0.24, 7).rotateZ(PI / 2 - 0.2), 0.04, 0.09, 0, P2.lashBlack);
-  for (const s of [-1, 1]) G.add(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 9).rotateX(PI / 2), -0.04, 0.06, s * 0.05, P0.postD);
-  G.sphere(0.014, -0.16, 0.014, 0.06, BARS);
-  for (let k = 0; k < 8; k++) F.box(0.006, 0.26, 0.006, 0.62 + k * 0.03, 0.012, -0.36, P2.lashBlack);
-  F.box(0.26, 0.012, 0.02, 0.72, 0.2, -0.36, P0.post);
-  // l'exercice : trois rangs de soldats en vareuse bleue et chapeau tressé, l'officier, le clairon, le tambour
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) F.fig(0.06 + c * 0.14, 0.36 + r * 0.13, P1.nightBlue, PI);
-  F.fig(0.3, 0.0, P3.lime, 0); F.fig(-0.26, 0.12, P1.nightBlue, 0.6); F.box(0.008, 0.008, 0.06, -0.26, 0.24, 0.16, OIL);
-  F.cyl(0.03, 0.03, 0.05, 7, 0.5, 0.14, 0.1, P0.tapa);
-  // la cantine sous les arbres, le linge des soldats, les cocotiers, les réverbères
-  for (const x of [-0.7, 0.86]) gasLamp(F, x, 0.66, 0.32);
-  clothesLine(F, -0.4, -0.88, 0, 0.4, [P1.nightBlue, P3.lime, P1.nightBlue, P3.lime]);
-  for (const [x, z, h] of [[-0.9, -0.9, 0.8], [0.9, -0.9, 0.72], [-0.86, 0.9, 0.62]] as V3[]) palm(F, x, z, h);
-  limeWall(F, [-0.92, 0.94], [0.7, 0.94], 0.08, true);
-}
-
 /** Fontaine : bassin rond de corail, pilier de basalte au poteau sculpté, l'eau qui tombe des bambous, les porteuses de calebasses */
 function fountain3(F: Fr, v: number) {
   const seed = 10480 + v;
@@ -485,12 +394,6 @@ function fountain3(F: Fr, v: number) {
 /** Anneau de néon violet couché (le compas d'étoiles) */
 export function starRing(F: Fr, u: number, v: number, w: number, r: number, t = 0.006) {
   F.add(new THREE.TorusGeometry(r, t, 3, 14).rotateX(PI / 2), u, v, w, P5.neon, 0, 'neon');
-}
-
-/** Aire des drones : disque cerclé de néon, drones posés */
-export function dronePad(F: Fr, u: number, w: number, r: number, drones: [number, number][], c: number) {
-  F.cyl(r, r, 0.02, 12, u, 0.012, w, P5.shellD); starRing(F, u, 0.035, w, r - 0.02, 0.005);
-  for (const [x, z] of drones) { F.box(0.07, 0.02, 0.07, u + x, 0.034, w + z, c); for (const s of [-1, 1]) F.box(0.12, 0.003, 0.012, u + x, 0.058, w + z, P5.shellD, s * PI / 4); }
 }
 
 /**
@@ -779,7 +682,6 @@ RAMP[5] = { arm: arm5, node: node5, gate: gate5, jamb: P5.shellD, lintel: P5.neo
 // ---------- L'aiguillage de la vague ----------
 
 const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) => void>>>> = {
-  barracks: { 3: (F, o) => barracks3(F, o.v % 3) },
   fountain: { 3: (F, o) => fountain3(F, o.v % 3), 1: (F, o) => fountain1(F, o.v % 3), 2: (F, o) => fountain2(F, o.v % 3) },
   wall: { 3: (F, o) => rampWall(F.p, o.mask ?? 0), 5: (F, o) => rampWall(F.p, o.mask ?? 0, 5) },
   gate: { 3: (F, o) => rampGate(F.p, o.mask ?? 0), 5: (F, o) => rampGate(F.p, o.mask ?? 0, 5) },
@@ -788,7 +690,7 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
 
 /** La taille pour laquelle chaque sorte est dessinée (une ancienne restée plus petite garde le modèle commun recoloré) */
 const SIZE: Partial<Record<KindId, number>> = {
-  wall: 1, gate: 1, fountain: 1, barracks: 2, statue: 1,
+  wall: 1, gate: 1, fountain: 1, statue: 1,
 };
 
 /** Dessine la paire si elle est de cette vague */

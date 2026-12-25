@@ -1,7 +1,7 @@
 import type { KindId } from '../build/catalog';
 
 /**
- * Vague 16 des Mahina (modèles : `render/models/mahina/vague16.ts`) : la tête de pont, sur l'île de guerre (celle des
+ * Vague 16 des Mahina (modèles : `render/models/mahina/maquette/`) : la tête de pont, sur l'île de guerre (celle des
  * Écumeurs dans l'histoire des pirates), bâtie comme le village à chaque âge (choix de l'auteur du 13 déc. 2026, bug B8 de
  * l'essai pirates). Les noms restent ceux du catalogue
  */

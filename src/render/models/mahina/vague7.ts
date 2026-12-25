@@ -3,18 +3,16 @@ import type { KindId } from '../../../build/catalog';
 import type { ModelOpts } from '../../models';
 import { Parts } from '../../parts';
 import { hash2 } from '../../../core/rng';
-import { TEAM_B, TEAM_BANNER, TEAM_FLAG } from '../../teamPaint';
+import { TEAM_FLAG } from '../../teamPaint';
 import { WALL_E, WALL_N, WALL_S, WALL_W, gateAlongX } from '../../hellBase';
 import { NODE_FLIP_X, NODE_FLIP_Z, TOWER_R, TOWER_SHIFT, WALK, rampartNode, type NodeKind } from '../../ramparts';
-import { Fr, K, P0, P1, P2, bush, carvedPost, cloth, dark, fareRoof, paepae, sand, tapa, torch, umu } from './kit';
-import { PA, palisade, terrace, whare } from './pa';
-import { dog, gourds, hen, pig, rolledMats, stonePath } from './vie';
+import { Fr, K, P0, P1, P2, carvedPost, cloth, dark, fareRoof, tapa, torch } from './kit';
+import { PA, palisade, terrace } from './pa';
 
 /**
- * Vague 7 des Mahina : la défense de l'Antiquité et des pā (l'arcologie, l'institut, la ferme marine et les gares, à la norme de
- * détail, sont dans `maquette/`) : tour de basalte,
- * plate-forme de combat, terrain des guerriers, pā des guerriers, muraille de basalte à palissade, remblai du pā et leurs
- * portes. Les remparts se raccordent comme les européens (`ramparts.ts`) : même masque des côtés, mêmes chemins de ronde
+ * Vague 7 des Mahina : les remparts de l'Antiquité et des pā, muraille de basalte à palissade, remblai du pā et leurs portes
+ * (l'arcologie, l'institut, la ferme marine, les gares, la tour de garde et la caserne, à la norme de détail, sont dans
+ * `maquette/`). Les remparts se raccordent comme les européens (`ramparts.ts`) : même masque des côtés, mêmes chemins de ronde
  * (`WALK`), même soudure aux tours de garde (`TOWER_R`). Origine au centre du lot, façade vers +z. Paires et noms :
  * `src/civ-mahina/vague7.ts`
  */
@@ -23,15 +21,6 @@ type V3 = [number, number, number];
 const PI = Math.PI;
 
 // ---------- Petites pièces de la vague ----------
-
-/** Une perche droite d'un point à un autre (repère local) */
-function pole(F: Fr, a: V3, b: V3, r: number, c: number, seg = 4) {
-  const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = d.length();
-  if (len < 1e-4) return;
-  const g = new THREE.CylinderGeometry(r, r, len, seg).translate(0, len / 2, 0);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
-  F.add(g, a[0], a[1], a[2], c);
-}
 
 /** Pose des triangles en les tournant vers le dehors (n : une direction du dehors) */
 function faceOut(pos: number[], a: number[], b: number[], c: number[], n: number[]) {
@@ -57,13 +46,6 @@ function prismX(len: number, prof: [number, number][]) {
   return geo(pos);
 }
 
-/** Bannière aux couleurs du blason sur son mât, qui ondule */
-function banner(F: Fr, u: number, w: number, h = 0.6, mast = P1.carved) {
-  F.cyl(0.01, 0.012, h, 4, u, 0, w, mast);
-  const [x, z] = F.at(u, w), sw = K.sway([x, F.y + h - 0.02, z], [0, 1, 0], 0.35, 0.7);
-  sw.box(0.02, 0.24, 0.08, 0.012, -0.25, 0.04, TEAM_BANNER); sw.box(0.022, 0.012, 0.08, 0.012, -0.03, 0.04, TEAM_B);
-}
-
 /** Conque d'appel sur son support */
 export function conch(F: Fr, u: number, v: number, w: number, ry = 0) {
   const G = F.sub(u, v, w, ry);
@@ -72,61 +54,12 @@ export function conch(F: Fr, u: number, v: number, w: number, ry = 0) {
   G.box(0.03, 0.006, 0.02, 0.01, 0, 0, P0.postD);
 }
 
-/** Râtelier : deux montants, la traverse, les lances (ou les massues) debout */
-function weaponRack(F: Fr, u: number, w: number, ry: number, n = 5, h = 0.36, clubs = false) {
-  const G = F.sub(u, 0, w, ry), len = 0.04 * n + 0.04;
-  for (const s of [-1, 1]) G.box(0.014, h * 0.55, 0.014, (s * len) / 2, 0, 0, P1.carved);
-  G.box(len + 0.02, 0.012, 0.016, 0, h * 0.5, 0, P1.carvedD);
-  G.box(len, 0.01, 0.03, 0, 0.004, 0, P0.postD);
-  for (let k = 0; k < n; k++) {
-    const x = -len / 2 + 0.04 + k * 0.04;
-    if (clubs) { G.cyl(0.005, 0.005, h * 0.6, 3, x, 0.01, 0, P1.carvedD); G.add(new THREE.BoxGeometry(0.026, 0.07, 0.01).translate(0, 0.035, 0), x, h * 0.6, 0, P1.carved); }
-    else { G.cyl(0.004, 0.004, h, 3, x, 0.01, 0, P0.post); G.add(new THREE.ConeGeometry(0.008, 0.04, 4), x, h + 0.03, 0, P0.basalt); }
-  }
-}
-
 /** Un guerrier debout, sa lance plantée à côté de lui */
 export function guard(F: Fr, u: number, w: number, ry: number, c: number, h = 0.32, up = 0) {
   F.fig(u, w, c, ry, false, 'idle', up);
   const G = F.sub(u, up, w, ry);
   G.cyl(0.004, 0.004, h, 3, 0.04, 0, 0, P0.post);
   G.add(new THREE.ConeGeometry(0.008, 0.04, 4), 0.04, h + 0.02, 0, P0.basalt);
-}
-
-/** Deux qui s'exercent au bâton, face à face */
-function sparring(F: Fr, u: number, w: number, ry: number, c1: number, c2: number) {
-  const G = F.sub(u, 0, w, ry);
-  G.fig(-0.07, 0, c1, PI / 2, false, 'run');
-  G.fig(0.07, 0, c2, -PI / 2, false, 'cheer');
-  G.add(new THREE.CylinderGeometry(0.004, 0.004, 0.24, 3), -0.02, 0.14, 0.02, P1.carved, 0, false, 1.0);
-  G.add(new THREE.CylinderGeometry(0.004, 0.004, 0.24, 3), 0.03, 0.16, -0.02, P1.carved, 0, false, -0.7);
-}
-
-/** Un frondeur qui fait tourner sa fronde au-dessus de sa tête */
-function slinger(F: Fr, u: number, w: number, ry: number, c: number) {
-  F.fig(u, w, c, ry, false, 'cheer');
-  const G = F.sub(u, 0, w, ry);
-  G.add(new THREE.TorusGeometry(0.04, 0.002, 3, 8).rotateX(PI / 2), 0.02, 0.29, 0, P0.sennit);
-  G.sphere(0.008, 0.06, 0.29, 0, P0.basalt);
-}
-
-/** La cible des frondeurs : un poteau, ses calebasses enfilées, le tas de pierres rondes */
-function slingTarget(F: Fr, u: number, w: number, seed: number) {
-  F.cyl(0.008, 0.01, 0.3, 4, u, 0, w, P0.postD);
-  F.box(0.12, 0.008, 0.008, u, 0.26, w, P0.postD);
-  for (const s of [-1, 0, 1]) F.sphere(0.02, u + s * 0.05, s ? 0.22 : 0.3, w, hash2(s + 2, 1, seed) > 0.5 ? 0xb8904a : 0xa07a3a, 1.1);
-}
-function stones(F: Fr, u: number, w: number, n = 7, seed = 1) {
-  for (let k = 0; k < n; k++) { const a = k * 2.4, r = k ? 0.018 + (k % 3) * 0.006 : 0; F.sphere(0.009, u + Math.cos(a) * r, 0.006 + (k > 4 ? 0.01 : 0), w + Math.sin(a) * r, hash2(k, 4, seed) > 0.5 ? P0.basalt : P0.basaltL, 0.8); }
-}
-
-/** Le grand tambour à fente (lali) couché sur ses cales, ses deux battes */
-function slitDrum(F: Fr, u: number, w: number, ry: number, len = 0.3) {
-  const G = F.sub(u, 0, w, ry);
-  G.add(new THREE.CylinderGeometry(0.05, 0.05, len, 7).rotateZ(PI / 2).scale(1, 0.85, 1), 0, 0.06, 0, P1.carved);
-  G.box(len * 0.74, 0.006, 0.018, 0, 0.102, 0, P0.tapaBlack);
-  for (const s of [-1, 1]) { G.box(0.03, 0.03, 0.1, s * len * 0.34, 0, 0, P0.postD); G.add(new THREE.CircleGeometry(0.044, 7).rotateY(s * PI / 2), s * (len / 2 + 0.001), 0.06, 0, P1.carvedD); }
-  for (const s of [-1, 1]) G.add(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 4), s * 0.05, 0.12, 0.03, P0.post, 0, false, s * 0.7);
 }
 
 /** Plate-forme de combat (pūwhara) : quatre hauts poteaux, plancher, garde-corps, et un guerrier dessus */
@@ -173,32 +106,6 @@ export function warCanoe(F: Fr, u: number, w: number, ry: number, len = 1.2) {
   G.add(new THREE.BoxGeometry(0.05, 0.62, 0.02).translate(0, 0.31, 0), -len * 0.5, 0.07, 0, PA.red, 0, false, 0.18);
   for (let k = 0; k < 4; k++) G.add(new THREE.BoxGeometry(0.03, 0.06, 0.024).translate(0, 0.03, 0), -len * 0.5 - 0.02 - k * 0.022, 0.16 + k * 0.13, 0, k % 2 ? PA.redD : P0.tapaBlack, 0, false, 0.18);
   for (let k = 0; k < 6; k++) { const x = -len * 0.28 + k * len * 0.1; G.add(new THREE.BoxGeometry(0.008, 0.004, 0.2), x, 0.1, 0.0, P0.post, 0.5); }
-}
-
-/**
- * Palissade légère des longs côtés : un rideau de pieux jointifs (le panneau, ses rainures sombres, les pointes en dents de
- * scie) et, de loin en loin, un gros pieu rond à tête rouge, les deux lisses liées
- */
-function stakeFence(F: Fr, pts: [number, number][], h: number, step = 0.045, every = 8) {
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz), ry = Math.atan2(-dz, dx), k = Math.max(1, Math.round(len / step));
-    const G = F.sub((x0 + x1) / 2, 0, (z0 + z1) / 2, ry);
-    G.box(len, h * 0.94, 0.018, 0, 0, 0, P2.palisade);
-    const pos: number[] = [];
-    for (let j = 0; j < k; j++) {
-      const a = -len / 2 + (j * len) / k, b = a + len / k, y = h * 0.94, t = h * (j % 3 ? 0.06 : 0.09);
-      for (const z of [-0.009, 0.009]) faceOut(pos, [a, y, z], [b, y, z], [(a + b) / 2, y + t, z], [0, 0, z]);
-    }
-    G.add(geo(pos), 0, 0, 0, dark(P2.palisade, 0.9));
-    for (let j = 0; j <= k; j += every) { const x = -len / 2 + (j * len) / k; G.cyl(0.012, 0.014, h * 1.3, 4, x, 0, 0.012, dark(P2.palisade, 0.85)); G.sphere(0.018, x, h * 1.3 + 0.012, 0.012, PA.red, 1.2); }
-    for (const y of [h * 0.3, h * 0.72]) for (const z of [-0.012, 0.012]) G.box(len, 0.008, 0.006, 0, y, z, P0.sennit);
-  }
-}
-
-/** Haka : des guerriers en rangs, au même geste (`col` : la teinte de chacun) */
-function hakaRows(F: Fr, u: number, w: number, ry: number, rows: number, cols: number, col: (i: number) => number) {
-  const G = F.sub(u, 0, w, ry);
-  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) G.fig((j - (cols - 1) / 2) * 0.09, i * 0.09, col(i + j * 2), PI, false, 'cheer');
 }
 
 // ---------- Les remparts : la même mécanique de raccord que les européens ----------
@@ -475,179 +382,15 @@ function rampGate(p: Parts, age: number, mask: number) {
   for (const g of sub.glow) p.glow.push(g.rotateY(-PI / 2));
 }
 
-// ---------- La tour de garde ----------
-
-/** Antiquité : tour carrée de basalte en assises, plate-forme de perches au sommet (le guetteur), abri de palmes, échelle */
-function watchtower1(F: Fr) {
-  const seed = 7101;
-  paepae(F, 0, 0.04, 0.7, 0.62, 0.05, seed, P0.basaltL, false);
-  F.box(0.5, 0.98, 0.5, 0, 0.05, 0, P0.basalt);
-  for (let k = 1; k < 8; k++) F.box(0.504, 0.008, 0.504, 0, 0.05 + k * 0.12, 0, dark(P0.basalt, 0.78));
-  for (let i = 0; i < 40; i++) {
-    const a = Math.floor(i / 10) * (PI / 2), u = -0.19 + (i % 4) * 0.125 + (Math.floor(i / 4) % 2) * 0.05, y = 0.1 + (Math.floor((i % 10) / 4) * 0.3 + hash2(i, 2, seed) * 0.2);
-    F.box(0.08 + hash2(i, 3, seed) * 0.04, 0.07, 0.012, Math.sin(a) * 0.252 + Math.cos(a) * Math.min(0.19, u), y, Math.cos(a) * 0.252 - Math.sin(a) * Math.min(0.19, u), hash2(i, 1, seed) > 0.6 ? P0.basaltL : 0x8a847c, a);
-  }
-  // la porte haute et l'échelle taillée, les poteaux gardiens au pied
-  F.box(0.12, 0.2, 0.02, 0, 0.3, 0.25, 0x24201c);
-  F.box(0.16, 0.03, 0.03, 0, 0.5, 0.255, P1.carved);
-  tapa(F, 0, 0.53, 0.27, 0.2, 0.03);
-  F.add(new THREE.BoxGeometry(0.05, 0.42, 0.022).translate(0, 0.21, 0), 0.0, 0.05, 0.38, P0.post, 0, false, 0, -0.3);
-  for (let i = 0; i < 5; i++) F.box(0.06, 0.012, 0.02, 0.0, 0.1 + i * 0.07, 0.38 - (0.05 + i * 0.07) * 0.31 + 0.01, P0.postD);
-  for (const s of [-1, 1]) carvedPost(F, s * 0.2, 0.34, 0.34, 0.02);
-  // la plate-forme qui déborde, son garde-corps de perches, l'abri de palmes sur quatre poteaux
-  F.box(0.62, 0.03, 0.62, 0, 1.05, 0, P0.post);
-  for (let i = 0; i < 7; i++) F.box(0.01, 0.032, 0.62, -0.27 + i * 0.09, 1.051, 0, P0.postD);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) pole(F, [s * 0.24, 0.8, t * 0.24], [s * 0.3, 1.05, t * 0.3], 0.012, P0.postD);
-  for (const [x, z, r] of [[0, 0.3, 0], [0, -0.3, 0], [0.3, 0, PI / 2], [-0.3, 0, PI / 2]] as V3[]) { F.box(0.6, 0.012, 0.012, x, 1.2, z, P0.postD, r); F.box(0.6, 0.008, 0.008, x, 1.13, z, P0.sennit, r); }
-  for (const [x, z] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) F.cyl(0.013, 0.015, 0.36, 4, x, 1.08, z, P1.carved);
-  fareRoof(F, 0, 1.44, 0, 0.12, 0.38, 0.3, { segs: 4 });
-  // le guetteur et sa conque, le râtelier de lances, le tas de pierres de fronde, la bannière
-  F.fig(0.1, -0.12, cloth(1, 1), 2.6, false, 'idle', 1.08);
-  conch(F, -0.16, 1.08, -0.14, 0.4);
-  weaponRack(F, -0.12, 0.2, 0, 4, 0.28);
-  stones(F, 0.16, 1.08 > 0 ? -0.18 : 0, 6, seed);
-  for (const s of [-1, 1]) torch(F.sub(s * 0.26, 0, 0.26), 0, 0, 0.36);
-  banner(F.sub(0, 1.08, 0), 0.28, 0.28, 0.5);
-  stonePath(F, [[0, 0.5], [0.05, 0.42]], seed, P0.basaltL, 0.05);
-}
-
-// ---------- La caserne ----------
-
-/** Pavillon carré au toit de palmes en pyramide sur quatre poteaux sculptés (l'abri des tambours) */
-function drumHouse(F: Fr, u: number, w: number, s: number, h: number) {
-  const G = F.sub(u, 0, w);
-  paepae(G, 0, 0, s + 0.1, s + 0.1, 0.06, 7310, P0.basaltL, true);
-  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { G.cyl(0.017, 0.02, h, 5, x * s / 2, 0.06, z * s / 2, P1.carved); for (const y of [0.3, 0.62]) G.box(0.044, 0.026, 0.044, x * s / 2, 0.06 + h * y, z * s / 2, P1.carvedD, PI / 4); }
-  for (const [x, z, r] of [[0, s / 2, 0], [0, -s / 2, 0], [s / 2, 0, PI / 2], [-s / 2, 0, PI / 2]] as V3[]) { G.box(s + 0.04, 0.03, 0.03, x, 0.06 + h, z, P1.carvedD, r); tapa(G, x, 0.06 + h + 0.003, z + (r ? 0 : Math.sign(z) * 0.018), s, 0.026, r); }
-  const H = 0.3, R = s / 2 + 0.1;
-  G.add(new THREE.ConeGeometry(R * 1.414, H, 4, 1, true).translate(0, H / 2, 0), 0, 0.09 + h, 0, P0.thatch, PI / 4);
-  for (let k = 0; k < 3; k++) G.add(new THREE.ConeGeometry(R * 1.414 * (1 - k * 0.26) + 0.012, 0.05, 4, 1, true).translate(0, 0.025, 0), 0, 0.09 + h + k * H * 0.26 - 0.01, 0, k % 2 ? dark(P0.thatch, 0.82) : P0.thatchL, PI / 4);
-  G.sphere(0.04, 0, 0.09 + h + H, 0, P0.thatchD, 1.2);
-  G.rod(0.008, 0.14, 0, 0.09 + h + H + 0.02, 0, P0.postD);
-  slitDrum(G.sub(0, 0.06, 0), -0.08, -0.04, 0.3, 0.32);
-  slitDrum(G.sub(0, 0.06, 0), 0.12, 0.1, -0.2, 0.22);
-  G.fig(0.02, 0.14, cloth(1, 1), PI, false, 'cheer', 0.06);
-}
-
-/** Tour de guet liée de perches, sur trois étages (bois de cocotier, ligatures) */
-function lashedTower(F: Fr, u: number, w: number, h: number, base: number) {
-  const G = F.sub(u, 0, w), t = base * 0.55;
-  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) pole(G, [x * base, 0, z * base], [x * t, h, z * t], 0.012, P0.post);
-  for (const f of [0.35, 0.68]) { const r = base + (t - base) * f; for (const [x, z, a] of [[0, r, 0], [0, -r, 0], [r, 0, PI / 2], [-r, 0, PI / 2]] as V3[]) G.box(r * 2, 0.01, 0.01, x, h * f, z, P0.sennit, a); }
-  for (const s of [-1, 1]) pole(G, [-base, 0, s * base], [base, h * 0.68, s * (base + (t - base) * 0.68)], 0.006, P0.postD);
-  G.box(t * 2 + 0.12, 0.02, t * 2 + 0.12, 0, h, 0, P0.post);
-  for (const [x, z, a] of [[0, t + 0.06, 0], [0, -t - 0.06, 0], [t + 0.06, 0, PI / 2], [-t - 0.06, 0, PI / 2]] as V3[]) G.box(t * 2 + 0.12, 0.01, 0.01, x, h + 0.08, z, P0.postD, a);
-  fareRoof(G, 0, h + 0.16, 0, 0, t + 0.1, 0.14, { segs: 4, fringe: false, ridge: false });
-  for (const [x, z] of [[-t, -t], [t, -t], [-t, t], [t, t]]) G.cyl(0.006, 0.006, 0.17, 4, x, h, z, P0.postD);
-  G.fig(0, 0, cloth(1, 2), 0.6, false, 'idle', h + 0.01);
-}
-
-/** Antiquité : le terrain des guerriers, enclos de basalte, l'abri des tambours à fente, la tour de guet, les exercices */
-function barracks1(F: Fr) {
-  const seed = 7301, R = 0.9;
-  sand(F, seed, 8, 0.8, P0.sand);
-  F.box(1.6, 0.006, 1.0, 0, 0, 0.3, dark(P0.sand, 0.92));
-  // l'enclos de basalte sec, ouvert devant entre deux poteaux sculptés et leur linteau
-  const wall = (x0: number, z0: number, x1: number, z1: number) => {
-    const len = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0), n = Math.round(len / 0.24);
-    F.add(new THREE.BoxGeometry(0.1, 0.16, len), (x0 + x1) / 2, 0.08, (z0 + z1) / 2, P0.basalt, a);
-    F.add(new THREE.BoxGeometry(0.12, 0.03, len + 0.02), (x0 + x1) / 2, 0.17, (z0 + z1) / 2, P0.basaltL, a);
-    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; F.add(new THREE.BoxGeometry(0.104, 0.04, 0.06), x0 + (x1 - x0) * t, 0.05 + (i % 2) * 0.06, z0 + (z1 - z0) * t, hash2(i, Math.round(a * 10), seed) > 0.5 ? P0.basaltL : dark(P0.basalt, 0.8), a); }
-  };
-  wall(-R, -R, R, -R); wall(-R, -R, -R, R); wall(R, -R, R, R); wall(-R, R, -0.24, R); wall(0.24, R, R, R);
-  for (const s of [-1, 1]) carvedPost(F, s * 0.22, R, 0.56, 0.026);
-  F.box(0.52, 0.04, 0.04, 0, 0.56, R, P1.carvedD);
-  tapa(F, 0, 0.565, R + 0.022, 0.48, 0.032);
-  for (const s of [-1, 1]) banner(F, s * 0.34, R + 0.06, 0.6);
-  // l'abri des tambours au fond, la tour de guet au coin, le long appentis des armes
-  drumHouse(F, -0.22, -0.48, 0.42, 0.34);
-  lashedTower(F, 0.64, -0.62, 1.1, 0.16);
-  const A = F.sub(0.44, 0, -0.74);
-  for (let k = 0; k < 3; k++) { A.cyl(0.011, 0.013, 0.26, 4, -0.14 + k * 0.14, 0, 0.08, P1.carved); A.box(0.03, 0.03, 0.03, -0.14 + k * 0.14, 0.2, 0.08, P1.carvedD); }
-  for (let k = 0; k < 3; k++) A.cyl(0.01, 0.011, 0.16, 4, -0.14 + k * 0.14, 0, -0.08, P0.postD);
-  A.add(new THREE.BoxGeometry(0.38, 0.02, 0.22).rotateX(-0.42), 0, 0.22, 0, P0.thatch);
-  for (let k = 0; k < 3; k++) A.add(new THREE.BoxGeometry(0.39, 0.014, 0.05).rotateX(-0.42), 0, 0.17 + k * 0.045, 0.08 - k * 0.07, k % 2 ? dark(P0.thatch, 0.85) : P0.thatchL);
-  weaponRack(A, -0.06, 0.0, 0, 5, 0.22, true);
-  // le terrain : deux paires qui s'exercent au bâton, le rang des frondeurs face à leurs cibles, le maître d'armes
-  sparring(F, -0.38, 0.16, 0.2, cloth(1, 1), cloth(1, 2));
-  for (let k = 0; k < 3; k++) slinger(F, -0.72, 0.0 + k * 0.17, PI / 2, cloth(1, k + 1));
-  for (let k = 0; k < 3; k++) slingTarget(F, 0.72 - (k % 2) * 0.06, -0.1 + k * 0.2, seed + k);
-  stones(F, -0.62, 0.48, 8, seed);
-  guard(F, -0.16, 0.56, PI * 0.9, cloth(1, 3), 0.34);
-  // la pierre qu'on soulève, les râteliers, le feu, les calebasses d'eau, le chien
-  F.sphere(0.06, 0.36, 0.03, 0.58, 0x4a4744, 0.8);
-  F.fig(0.44, 0.6, cloth(1, 0), -2.2, false, 'cheer');
-  weaponRack(F, 0.62, 0.48, -PI / 2, 5, 0.34);
-  umu(F, -0.62, -0.72);
-  gourds(F, -0.44, 0.72, 3, seed);
-  rolledMats(F, -0.74, 0.66, 0.4, 3);
-  dog(F, 0.24, 0.72, 0.6, 0xc8a070, true);
-  for (let k = 0; k < 2; k++) F.palm(-0.84 + k * 0.1, -0.86 + (k % 2) * 0.05, 0.62 + k * 0.1);
-  bush(F, 0.86, 0.84, 1, 0xf4f0e8);
-}
-
-/**
- * Pā : la terrasse des guerriers dans sa palissade, la porte rouge, la plate-forme de combat, le long abri ouvert de
- * l'armurerie, la grande pirogue de guerre, le terrain d'entraînement (deux paires au bâton, le maître d'armes), le pas de tir
- * des frondeurs face aux calebasses, les râteliers, le haka devant le chef de guerre
- */
-function barracks2(F: Fr) {
-  // (les guerriers torse nu : leur teint et leur pagne rouge, lisibles de loin, au lieu des habits sombres de l'âge)
-  const BARE = [0xa8744e, 0x9a6a44, 0xb07a52, PA.red, 0xb8845a];
-  const bare = (i: number) => BARE[i % BARE.length];
-  const seed = 7401, th = 0.16;
-  terrace(F, 0, -0.06, 1.84, 1.72, th, seed, false);
-  const T = F.sub(0, th, 0);
-  T.box(1.6, 0.004, 0.9, 0, 0.004, 0.1, dark(PA.grass, 0.9));
-  // haute palissade au fond et à gauche, basse devant et à droite : on voit la cour
-  stakeFence(T, [[-0.86, 0.72], [-0.86, -0.9], [0.86, -0.9]], 0.32, 0.06, 12);
-  stakeFence(T, [[0.86, -0.9], [0.86, 0.72], [0.24, 0.72]], 0.15, 0.06, 12);
-  stakeFence(T, [[-0.24, 0.72], [-0.86, 0.72]], 0.15, 0.06, 12);
-  // la porte rouge, la plate-forme de combat dans l'angle
-  waharoa(T, 0, 0.74, 0.5, 0.2);
-  fightStage(T, -0.74, -0.78, 0.5, 1.3);
-  // le long abri ouvert de l'armurerie au fond : massues et lances rangées, deux qui les entretiennent
-  whare(T, 0.18, -0.66, { wd: 0.84, d: 0.4, h: 0.2, open: true });
-  weaponRack(T.sub(0.18, 0, -0.66), -0.2, 0.02, 0, 6, 0.3, true);
-  weaponRack(T.sub(0.18, 0, -0.66), 0.16, -0.02, 0, 6, 0.36);
-  T.fig(0.0, -0.5, bare(3), 0.3, true, 'idle');
-  // la grande pirogue de guerre tirée sur ses rouleaux, un qui la calfate
-  warCanoe(T, -0.28, -0.2, 0.06, 1.0);
-  T.fig(-0.1, -0.06, bare(0), PI, false, 'idle');
-  // le terrain d'entraînement : sable bordé de pierres, deux paires au bâton, le maître d'armes et son taiaha
-  T.box(0.62, 0.006, 0.38, 0.06, 0.004, 0.4, P0.sand);
-  for (const [x, z, w2, d2] of [[0.06, 0.2, 0.64, 0.02], [0.06, 0.6, 0.64, 0.02], [-0.25, 0.4, 0.02, 0.4], [0.37, 0.4, 0.02, 0.4]]) T.box(w2, 0.02, d2, x, 0.004, z, P0.basaltL);
-  sparring(T, -0.08, 0.34, 0.3, bare(1), bare(2));
-  sparring(T, 0.2, 0.48, -0.4, bare(4), bare(0));
-  guard(T, 0.06, 0.24, PI, bare(3), 0.36);
-  // le pas de tir des frondeurs, face aux calebasses le long de la palissade, et leur tas de pierres
-  for (let k = 0; k < 3; k++) slinger(T, 0.42, -0.1 + k * 0.14, PI / 2, bare(k + 2));
-  for (let k = 0; k < 3; k++) slingTarget(T, 0.8, -0.18 + k * 0.17, seed + k);
-  stones(T, 0.48, 0.3, 6, seed);
-  // le haka sur la place, le chef de guerre face aux rangs
-  hakaRows(T, -0.56, 0.18, 0, 2, 3, bare);
-  T.fig(-0.56, 0.48, bare(1), 0, false, 'cheer');
-  // le gong, le râtelier près de la porte, les bannières, les bêtes
-  const g = T.sub(-0.74, 0, -0.32, PI / 2);
-  for (const s of [-1, 1]) { g.box(0.026, 0.42, 0.022, s * 0.11, 0, 0, PA.red); g.sphere(0.018, s * 0.11, 0.44, 0, PA.redD, 1.2); }
-  g.box(0.26, 0.026, 0.026, 0, 0.38, 0, PA.redD);
-  g.box(0.18, 0.05, 0.026, 0, 0.26, 0, P1.carved);
-  weaponRack(T, 0.5, 0.62, 0, 5, 0.34);
-  for (const s of [-1, 1]) banner(T, s * 0.3, 0.66, 0.56, PA.red);
-  hen(T, -0.7, 0.58, 1); pig(T, -0.36, 0.6, 2.2);
-}
-
 // ---------- L'aiguillage de la vague ----------
 
 const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) => void>>>> = {
-  watchtower: { 1: watchtower1 },
-  barracks: { 1: barracks1, 2: barracks2 },
   wall: { 1: (F, o) => rampWall(F.p, 1, o.mask ?? 0), 2: (F, o) => rampWall(F.p, 2, o.mask ?? 0) },
   gate: { 1: (F, o) => rampGate(F.p, 1, o.mask ?? 0), 2: (F, o) => rampGate(F.p, 2, o.mask ?? 0) },
 };
 
 /** La taille pour laquelle chaque sorte est dessinée (une ancienne restée plus petite garde le modèle commun recoloré) */
-const SIZE: Partial<Record<KindId, number>> = { watchtower: 1, barracks: 2, wall: 1, gate: 1 };
+const SIZE: Partial<Record<KindId, number>> = { wall: 1, gate: 1 };
 
 /** Dessine la paire si elle est de cette vague */
 export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: number): boolean {

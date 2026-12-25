@@ -16,7 +16,7 @@ for (const m of ['add', 'water'] as const) {
   Parts.prototype[m] = function (this: Parts, ...a: unknown[]) { if (!Number.isFinite(a[4])) missing++; orig.apply(this, a); } as never;
 }
 const tris = (g: THREE.BufferGeometry | null | undefined) => (g ? g.attributes.position.count / 3 : 0);
-/** Plafond de près selon l'emprise ; 12 500 pour le fort (6 × 6) */
+/** Plafond de près selon l'emprise, sauf plafond à lui (`cap`, pour le fort) */
 const CAP: Record<number, number> = { 1: 6500, 2: 6500, 3: 9500, 4: 12500, 6: 12500 };
 // ce que ces bâtiments avancent sur l'eau (le ponton), de loin
 const OVER: Record<string, number> = { pier: 0.35, harbor: 1.4 };
