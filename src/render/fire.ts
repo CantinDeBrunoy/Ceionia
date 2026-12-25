@@ -3,15 +3,19 @@ import { Parts, type Glow } from './parts';
 import { type Fr, person, type ModelKit, type V3, type PersonO, PI } from './frame';
 import { Lean, C, LEAF, IRON, ROPE, H, dk, slab, ladder, tiledRoof, lantern, sitter, horse, ox, barrel, blob, neonWord } from './maquette';
 import { arcade, bicycle, cobbles, hound, lampPost, mark, specks, tree, wheel } from './police';
-import { discWater, fallWater, splashWater, waterTint } from './buildingWater';
+import { discWater, fallWater, rectWater, splashWater, waterTint } from './buildingWater';
+import { roman, STUCCO, POMPEI, TILES, amphora, cypress, torch } from './antique';
+import { type FolkO, folk } from './barber';
+import { dirt, lying, tuft } from './health';
 import { TEAM_FLAG, TEAM_BANNER } from './teamPaint';
 
 /**
- * Les pompiers (2 × 2) façon maquette (chantier des bâtiments détaillés, lot 4, 24 déc. 2026), âges 0 et 2 à 5, de -1 à 1,
- * façade vers +z. Le poste des vigiles de l'Antiquité reste dans models.ts (`firehouse`). À chaque âge un vrai feu à
- * éteindre, et une façon à lui d'y porter l'eau.
+ * Les pompiers (2 × 2) façon maquette (chantier des bâtiments détaillés, lot 4, 24 déc. 2026), âges 0 à 5 (l'Antiquité au lot
+ * 14c), de -1 à 1, façade vers +z. À chaque âge un vrai feu à éteindre, et une façon à lui d'y porter l'eau.
  * - Préhistoire, les guetteurs : le grand arbre foudroyé et ses deux plateformes, le feu de signal et la peau qu'on agite
  *   dessus, le buisson en flammes que le petit mammouth arrose de sa trompe, celui dont le pagne brûle court à la mare.
+ * - Antiquité, le poste des vigiles : un aqueduc dont les arches servent de caserne et dont l'eau tombe dans le bassin, la
+ *   chaîne de seaux jusqu'au chariot de foin en flammes, la pompe à deux bras dont le jet arrose l'officier.
  * - Moyen Âge, la tour de guet : la tour carrée et son hourd sous une haute flèche, la roue où marche un homme pour hisser
  *   les tonneaux, la chaîne de seaux du puits à la grange en feu, le moine qui reçoit le dernier.
  * - Âge industriel, la caserne : trois portes rouges sous un pignon à redents, le campanile où sèchent les tuyaux, la pompe à
@@ -145,6 +149,84 @@ function far0(q: Parts, HIDE: number, PAINT: number) {
   { const g = f.sub(0.27, 0.4, 0.47); g.ball(0.11, -0.02, 0.15, 0, 0x8a5a3c, false, 1.2, 1, 0.85); g.ball(0.07, 0.1, 0.2, 0, 0x94623f); g.box(0.13, 0.1, 0.1, -0.02, 0, 0, 0x7a5036); limb(g, [0.15, 0.2, 0], [0.25, 0.3, 0], 0.02, 0.014, 0x8a5a3c, 4); limb(g, [0.25, 0.31, 0], [0.45, 0.28, 0], 0.012, 0.014, JET, 3); g.box(0.09, 0.012, 0.15, -0.03, 0.245, 0, PAINT); blob(g, -0.03, 0, 0.27, HIDE); }
   limb(f, [0.7, 0, 0.18], [0.7, 0.2, 0.18], 0.03, 0.03, CHAR, 4); flames(f, 0.7, 0.14, 0.18, 1.6, 4, 4); f.cyl(0.05, 0.054, 0.38, 5, -0.86, 0, -0.1, PAINT); f.sub(-0.86, -0.1, 0.5).box(0.26, 0.04, 0.014, 0, 0.2, 0, 0xb08a58);
   for (const [x, z] of [[-0.36, 0.44], [-0.2, 0.38], [-0.05, 0.42], [0.9, 0.3], [0.62, -0.06], [-0.26, 0.74], [-0.02, -0.26], [0.14, -0.24]]) blob(f, x, z, 0.05, HIDE); f.sub(0.68, 0.72, 0.35).box(0.17, 0.3, 0.08, 0, 0, 0, STONE); blob(f, 0.5, 0.82, 0.03, HIDE);
+}
+
+// ---------- Antiquité : le poste des vigiles ----------
+
+/** Les quatre arches du bas de l'aqueduc : centres, rayon, et la profondeur des salles qu'elles abritent */
+const ARCH_X = [-0.392, -0.012, 0.368, 0.748], ARCH_R = 0.142, AQ_Z = -0.62, AQ_D = 0.36, AQ_TOP = 0.86;
+/** Vigile du feu : tunique, casque de cuir ou de bronze ; `o.hat` absent */
+function watchman(K: ModelKit, f: Lean, x: number, z: number, ry: number, c: number, o: FolkO = {}, brass = false): Lean { const g = roman(K, f, x, z, ry, c, o), y = (o.y ?? 0) + (o.sit ? -0.058 : 0); helm(g, y, brass ? BRASS : 0xd8983a); return g; }
+/** Seau de cuir plein, à la main ou posé */
+function pail(f: Lean, x: number, y: number, z: number) { f.cup(0.024, 0.017, 0.036, 6, x, y, z, 0xa86a40); f.add(new THREE.CircleGeometry(0.021, 6).rotateX(-PI / 2), x, y + 0.0345, z, 0x7ac0dc); f.tube([x - 0.022, y + 0.034, z], [x, y + 0.056, z], 0.003, IRON, false, 3); f.tube([x + 0.022, y + 0.034, z], [x, y + 0.056, z], 0.003, IRON, false, 3); }
+/** Toit de tour à quatre pans : tuiles en rangs, arêtiers, pomme de bronze */
+function hipped(f: Lean, x: number, y: number, z: number, w: number, h: number, c: number) {
+  const a = w / 2; f.add(new THREE.ConeGeometry(a * Math.SQRT2, h, 4, 1).rotateY(PI / 4).translate(0, h / 2, 0), x, y, z, c); for (const s of [0.7, 0.36]) f.add(new THREE.CylinderGeometry(a * s * Math.SQRT2 * 1.01, a * (s + 0.1) * Math.SQRT2 * 1.03, h * 0.1, 4, 1, true).rotateY(PI / 4), x, y + h * (0.95 - s), z, dk(c, 0.86));
+  for (const [i, j] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) f.tube([x + i * a, y + 0.004, z + j * a], [x, y + h, z], 0.013, dk(c, 0.78), false, 4); f.ball(0.022, x, y + h + 0.012, z, BRASS);
+}
+/** L'aqueduc : quatre grandes arches qui servent de caserne, huit petites, le canal et son eau ; `near` : les pierres et les joints */
+function aqueduct(f: Lean, ST: number, BRICK: number, near: boolean) {
+  const x = 0.178, W = 1.612; arcade(f, x, 0, AQ_Z, 4, ARCH_R, 0.0952, 0.2, 0.44, AQ_D, ST); f.box(W + 0.03, 0.026, AQ_D + 0.05, x, 0.449, AQ_Z, dk(ST, 1.14)); f.box(W + 0.012, 0.02, AQ_D + 0.024, x, 0.43, AQ_Z, BRICK); arcade(f, x, 0.475, AQ_Z - 0.03, 8, 0.0645, 0.0644, 0.13, 0.25, 0.2, dk(ST, 1.04)); f.box(W + 0.03, 0.02, 0.25, x, 0.735, AQ_Z - 0.03, dk(ST, 1.14)); f.box(W + 0.012, 0.02, 0.224, x, 0.716, AQ_Z - 0.03, BRICK);
+  for (const s of [-1, 1]) f.box(W, AQ_TOP - 0.755, 0.045, x, 0.755, AQ_Z - 0.03 + s * 0.09, dk(ST, 1.04)); f.box(0.03, AQ_TOP - 0.755, 0.14, x + W / 2 - 0.015, 0.755, AQ_Z - 0.03, ST);
+  if (!near) return;
+  for (const [i, X] of ARCH_X.entries()) for (let k = 0; k < 7; k++) { const t = PI - ((k + 0.5) * PI) / 7, R = ARCH_R + 0.024; f.add(new THREE.PlaneGeometry(0.066, 0.05).rotateZ(t), X + Math.cos(t) * R, 0.2 + Math.sin(t) * R, AQ_Z + AQ_D / 2 + 0.003, k === 3 ? BRICK : dk(ST, (k + i) % 2 ? 1.12 : 0.88)); }
+  for (let i = 0; i < 5; i++) { const X = -0.582 + i * 0.38; for (let k = 0; k < 5; k++) f.plate(k % 2 ? 0.05 : 0.082, 0.03, 0.006, X + (k % 2 ? (i % 2 ? 0.014 : -0.014) : 0), 0.012 + k * 0.038, AQ_Z + AQ_D / 2, dk(ST, 0.84 + H(i * 5 + k, 61) * 0.34)); }
+  specks(f, x - W / 2, x + W / 2, 0.77, 0.85, AQ_Z + 0.0835, 14, ST, 67, 0.09, 0.03); for (let i = 0; i < 9; i++) f.plate(0.05, 0.02, 0.005, -0.596 + i * 0.1934, 0.5 + H(i, 63) * 0.16, AQ_Z + 0.07, dk(ST, 0.86 + H(i, 64) * 0.3));
+  // la mousse sous les fuites du canal, l'herbe qui pousse dessus
+  for (const [a, h] of [[-0.42, 0.16], [0.02, 0.1], [0.8, 0.2]]) { f.plate(0.03, h, 0.0075, a, 0.725 - h + 0.03, AQ_Z + 0.07, 0x7f9a5a); f.plate(0.018, 0.09, 0.007, a + 0.012, 0.35, AQ_Z + AQ_D / 2 + 0.024, 0x7f9a5a); } for (const [a, s] of [[-0.3, 1], [0.12, 1.3], [0.62, 1.1], [0.92, 0.9]]) f.ball(0.026 * s, a, AQ_TOP + 0.004, AQ_Z + 0.055, 0x86a858, false, 1.5, 0.7, 0.8);
+}
+/** Le chariot de foin qui brûle : son foin, ses braises */
+function hayfire(f: Lean, x: number, z: number, ry: number) {
+  const g = f.sub(x, z, ry); g.box(0.36, 0.03, 0.19, 0, 0.085, 0, C.wood); for (const s of [-1, 1]) { g.box(0.36, 0.05, 0.014, 0, 0.115, s * 0.09, dk(C.wood, 0.8)); for (const u of [-0.11, 0.11]) { wheel(g, u, 0.062, s * 0.112, 0.062, s, 0x5a3e28, 0xa8845c, 0.018); g.add(new THREE.CircleGeometry(0.06, 9).rotateY(s > 0 ? PI : 0), u, 0.062, s * 0.103, 0x5a3e28); } } g.tube([0.18, 0.1, 0.04], [0.34, 0.03, 0.04], 0.009, C.wood, false, 4); g.tube([0.18, 0.1, -0.04], [0.34, 0.03, -0.04], 0.009, C.wood, false, 4);
+  g.ball(0.11, -0.06, 0.18, 0, 0xc89a40, false, 1.1, 0.8, 0.85); g.ball(0.09, 0.08, 0.17, 0.01, 0xd8ac50, false, 1, 0.8, 0.95); g.ball(0.05, 0.0, 0.25, -0.01, 0x4a3426, false, 1.4, 0.7, 1);
+  flames(g, -0.03, 0.22, 0, 1.25, 5, 2); flames(g, 0.1, 0.19, 0.03, 0.8, 4, 4); flames(g, -0.13, 0.17, 0.04, 0.75, 4, 6);
+}
+function age1(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), ST = [0xcbb896, 0xc4b4a0, 0xd2bf9c][v], BRICK = [0xb8684a, 0xa86450, 0xc07a52][v], ROOF = TILES[v], TUN = [POMPEI, 0x3f7a8a, 0x9a6a2e][v], SOIL = 0xd4bc96, zf = AQ_Z + AQ_D / 2;
+  for (const [x, z, r] of [[-0.5, 0.02, 0.28], [0.0, 0.12, 0.3], [-0.5, 0.52, 0.32], [0.1, 0.62, 0.3], [0.6, 0.5, 0.26], [0.78, -0.28, 0.2]]) dirt(f, x, z, r, SOIL); for (let k = 0; k < 7; k++) f.add(new THREE.PlaneGeometry(0.15, 0.1).rotateX(-PI / 2), -0.012 + (H(k, 3) - 0.5) * 0.03, -0.0035, -0.36 + k * 0.125, dk(0xcabda4, 0.94 + (k % 2) * 0.1), false, 0, 0, (H(k, 4) - 0.5) * 0.3);
+  aqueduct(f, ST, BRICK, true); { const y = AQ_TOP - 0.03; f.plate(1.58, 0.001, 0.13, 0.178, y - 0.012, AQ_Z - 0.03, 0x3a7a94); p.water(rectWater(1.56, 0.13, 0.02), f.X(0.17, 0), f.base + y, f.Z(0, AQ_Z - 0.03), WATER, 0); }
+  // les salles sous les arches : fond peint, lampes ; les dormeurs du quart de nuit, la grande porte, les échelles, le mulet
+  f.plate(1.58, 0.43, 0.004, 0.178, 0, AQ_Z - 0.165, [0xe6c68c, 0xe8cfa8, 0xdcc49a][v]); f.box(1.56, 0.012, AQ_D - 0.03, 0.178, 0, AQ_Z, 0xb8a282); { const g = f.sub(0.178, AQ_Z - AQ_D / 2 - 0.004, PI); g.plate(1.612, 0.44, 0.004, 0, 0, 0, dk(ST, 0.9)); specks(g, -0.78, 0.78, 0.03, 0.42, 0.006, 26, ST, 69, 0.1, 0.036); for (const x of [-0.57, -0.19, 0.19, 0.57]) { g.plate(0.07, 0.1, 0.008, x, 0.22, 0, LIT, true); g.plate(0.008, 0.1, 0.012, x, 0.22, 0, IRON); g.plate(0.1, 0.02, 0.014, x, 0.2, 0, BRICK); } }
+  { const x = ARCH_X[0], z = AQ_Z + 0.02; for (const y of [0.03, 0.17]) { f.box(0.25, 0.014, 0.12, x, y, z, C.wood); lying(f, x + 0.01, y + 0.014, z, y > 0.1 ? 0 : PI, y > 0.1 ? 0x7a8a5a : 0xb86a4a, { pillow: 0xf0e4cc }); } for (const s of [-1, 1]) for (const u of [-1, 1]) f.box(0.014, 0.2, 0.014, x + s * 0.12, 0, z + u * 0.055, C.darkwood); for (const [dx, c] of [[-0.05, 0x6a4a30], [0.0, 0x7a5638]]) f.shell('b', 0.024, 0.02, 0.05, x + dx, 0, z + 0.11, c); }
+  { const x = ARCH_X[1]; f.plate(0.2, 0.3, 0.008, x, 0, AQ_Z - 0.16, LIT, true); for (const s of [-1, 1]) { const g = f.sub(x + s * 0.138, zf - 0.06, -s * 1.15 + (s > 0 ? 0 : 0)); g.box(0.12, 0.26, 0.016, -s * 0.06, 0, 0, TUN); for (const y of [0.05, 0.13, 0.21]) g.box(0.122, 0.012, 0.02, -s * 0.06, y, 0, BRASS); } }
+  { const x = ARCH_X[2]; ladder(p, f.w(x - 0.06, 0, zf - 0.02), f.w(x - 0.05, 0.36, AQ_Z - 0.12), 7); for (const [u, y] of [[0.05, 0.27], [0.1, 0.27]]) { f.box(0.012, 0.012, 0.05, x + u, y + 0.05, AQ_Z - 0.14, IRON); pail(f, x + u, y, AQ_Z - 0.12); } }
+  { const x = ARCH_X[3], g = f.sub(x, zf - 0.02, -PI / 2 + 0.25, 0.9); limb(g, [-0.16, 0.13, 0], [0.02, 0.17, 0], 0.05, 0.036, 0x9a7a5a, 6); limb(g, [0.0, 0.16, 0], [0.05, 0.25, 0], 0.036, 0.026, 0x9a7a5a, 6); limb(g, [0.035, 0.255, 0], [0.125, 0.205, 0], 0.03, 0.022, 0x9a7a5a, 6); g.ball(0.022, 0.125, 0.203, 0, 0xe0d0b8, false, 0.8, 0.8, 0.9); for (const s of [-1, 1]) { g.cone(0.012, 0.075, 4, 0.03, 0.262, s * 0.018, 0x8a6a4c, false); g.box(0.005, 0.009, 0.005, 0.075, 0.248, s * 0.027, 0x1c1614); g.tube([-0.02, 0.14, s * 0.03], [-0.02, 0, s * 0.03], 0.012, 0x8a6a4c, false, 4); } f.box(0.16, 0.07, 0.07, x + 0.04, 0, zf + 0.05, C.wood); f.box(0.14, 0.02, 0.05, x + 0.04, 0.06, zf + 0.05, 0xd8b45a); }
+  for (const x of [-0.202, 0.178, 0.558]) lantern(p, f.X(x, 0), f.base + 0.33, f.Z(0, zf + 0.03)); 
+  // la tour de guet : le bas peint, les chaînes de brique, la loge ouverte, le guetteur et son cor
+  { const x = -0.78, z = -0.62, T = 0.36, h = 0.98; f.shell('bt', T, h, T, x, 0, z, STUCCO); f.box(T + 0.02, 0.2, T + 0.02, x, 0, z, TUN); f.box(T + 0.03, 0.016, T + 0.03, x, 0.2, z, BRASS); f.box(T + 0.05, 0.03, T + 0.05, x, 0.62, z, BRICK); f.box(T + 0.09, 0.035, T + 0.09, x, h - 0.01, z, BRICK);
+    for (const [g, w] of [[f.sub(x, z + T / 2), 0], [f.sub(x + T / 2, z, PI / 2), 0], [f.sub(x - T / 2, z, -PI / 2), 1], [f.sub(x, z - T / 2, PI), 1]] as [Lean, number][]) { for (const s of [-1, 1]) for (let k = 0; k < 9; k++) if (k !== 4) g.plate(k % 2 ? 0.05 : 0.075, 0.05, 0.005, s * (T / 2 - (k % 2 ? 0.025 : 0.0375)), 0.235 + k * 0.083, 0, BRICK); g.plate(0.09, 0.15, 0.006, 0, 0.72, 0, BRICK); g.plate(0.064, 0.13, 0.009, 0, 0.73, 0, LIT, true); if (w) { g.plate(0.07, 0.11, 0.006, 0, 0.4, 0, BRICK); g.plate(0.046, 0.09, 0.009, 0, 0.41, 0, LIT, true); } }
+    { const g = f.sub(x, z + T / 2 + 0.01); g.plate(0.13, 0.19, 0.012, 0, 0, 0, C.wood); g.plate(0.15, 0.02, 0.02, 0, 0.19, 0, BRASS); g.box(0.012, 0.012, 0.012, 0.04, 0.09, 0.016, BRASS); }
+    const y = h + 0.025; for (const s of [-1, 1]) for (const u of [-1, 1]) f.box(0.045, 0.23, 0.045, x + s * 0.17, y, z + u * 0.17, STUCCO); for (const [g, d] of [[f.sub(x, z), 0.17], [f.sub(x, z, PI / 2), 0.17]] as [Lean, number][]) for (const s of [-1, 1]) g.box(0.31, 0.05, 0.018, 0, y, s * d, C.wood); f.box(T + 0.06, 0.03, T + 0.06, x, y + 0.23, z, BRICK); hipped(f, x, y + 0.26, z, T + 0.11, 0.2, ROOF);
+    const m = watchman(K, f, x + 0.05, z + 0.07, 0.5, TUN, { y, L: [-0.05, 0.12, 0.03], R: [0.05, 0.16, 0.11], work: { s: 1, amp: 0.12, freq: 1.2 } }); m.tube([0.0, y + 0.153, 0.03], [0.05, y + 0.165, 0.13], 0.009, BRASS, false, 5); m.add(new THREE.ConeGeometry(0.028, 0.05, 7, 1, true).rotateX(-PI / 2), 0.062, y + 0.17, 0.155, BRASS); f.box(0.05, 0.06, 0.05, x - 0.08, y + 0.17, z, LIT, true); f.cone(0.045, 0.03, 4, x - 0.08, y + 0.23, z, IRON);
+    f.box(0.12, 0.3, 0.008, x, 0.27, z + T / 2 + 0.012, TEAM_BANNER); f.box(0.15, 0.012, 0.02, x, 0.57, z + T / 2 + 0.012, C.darkwood); }
+  // la cascade : le bec de lion, la chute, le grand bassin rond
+  { const x = 0.47, z = -0.09, y = AQ_TOP - 0.05; f.box(0.13, 0.03, 0.29, x, y - 0.03, AQ_Z + 0.205, dk(ST, 1.1)); for (const s of [-1, 1]) f.box(0.02, 0.05, 0.29, x + s * 0.062, y - 0.01, AQ_Z + 0.205, dk(ST, 1.1)); p.water(rectWater(0.1, 0.38, 0), f.X(x, 0), f.base + y + 0.004, f.Z(0, AQ_Z + 0.16), 0x7ac0d8, 0);
+    const g = new THREE.CylinderGeometry(0.052, 0.05, y - 0.1, 8, 1, true).scale(1, 1, 0.36).translate(0, 0.1 + (y - 0.1) / 2, 0); p.water(fallWater(g, y, 0.1), f.X(x, 0), f.base, f.Z(0, AQ_Z + 0.365), 0xbfe6f2, 0); for (const s of [-1, 1]) f.box(0.03, 0.03, 0.22, x + s * 0.04, y - 0.058, AQ_Z + 0.17, BRICK);
+    const bx = 0.47; f.wall(0.33, 0.35, 0.13, 14, bx, 0, z, dk(ST, 1.06)); f.add(new THREE.RingGeometry(0.275, 0.345, 14).rotateX(-PI / 2), bx, 0.132, z, 0xeadcc0); f.wall(0.345, 0.345, 0.02, 14, bx, 0.112, z, 0xeadcc0); f.add(new THREE.CylinderGeometry(0.276, 0.276, 0.04, 14, 1, true).scale(-1, 1, 1), bx, 0.11, z, dk(WATER, 0.7)); f.add(new THREE.CircleGeometry(0.28, 14).rotateX(-PI / 2), bx, 0.092, z, 0x3a7a94); p.water(discWater(0.276, 14, 0.02), f.X(bx, z), f.base + 0.112, f.Z(bx, z), WATER, 0); p.water(splashWater(0.105, 10), f.X(x, 0), f.base + 0.1145, f.Z(0, AQ_Z + 0.365), WATER, 0);
+    for (let k = 0; k < 14; k++) { const a = ((k + 0.5) / 14) * PI * 2; f.sub(bx + Math.sin(a) * 0.337, z + Math.cos(a) * 0.337, a).plate(0.1, 0.05, 0.004, 0, 0.035 + (k % 2) * 0.012, 0, k % 2 ? BRICK : dk(ST, 0.86)); } }
+  // la chaîne de seaux, du bassin au chariot de foin en flammes
+  hayfire(f, -0.62, 0.5, 0.35); if (K.fan) K.smoke(f.X(-0.62, 0.5), f.base + 0.5, f.Z(-0.62, 0.5), 1);
+  { const L: [number, number, number][] = [[0.13, 0.16, 1.3], [-0.03, 0.22, 1.45], [-0.19, 0.29, 1.5]]; L.forEach(([x, z, r], k) => watchman(K, f, x, z, r - 0.1 + (k % 2 ? 0.5 : -PI * 0.0), k === 1 ? 0xe2b45c : TUN, { L: [-0.016, 0.105, 0.075], R: [0.02, 0.105, 0.075], work: { s: 1, amp: 0.35, freq: 0.7, phase: k * 1.6, axis: [0, 1, 0], tool: (q, m) => pail(q, m[0] - 0.016, m[1] - 0.05, m[2] + 0.004) } }));
+    watchman(K, f, -0.35, 0.38, -1.15, TUN, { step: 0.035, L: [-0.03, 0.14, 0.085], R: [0.03, 0.14, 0.085], work: { s: 1, amp: 0.3, freq: 0.7, phase: 4.6, tool: (q, m) => pail(q, m[0] - 0.03, m[1] - 0.01, m[2] + 0.01) } }); for (const [x, z] of [[0.05, 0.36], [0.12, 0.4], [-0.06, 0.4]]) pail(f, x, 0, z); }
+  // la pompe à deux bras : ils pompent de tout leur cœur, et le jet arrose l'officier
+  { const g = f.sub(0.5, 0.66, 0.12); g.box(0.24, 0.05, 0.14, 0, 0.05, 0, TUN); for (const s of [-1, 1]) { g.cyl(0.034, 0.034, 0.09, 8, s * 0.055, 0.1, 0, BRASS); g.wall(0.037, 0.037, 0.014, 8, s * 0.055, 0.14, 0, dk(BRASS, 0.8)); for (const u of [-1, 1]) { wheel(g, s * 0.09, 0.04, u * 0.078, 0.04, u, 0x5a3e28, 0xa8845c, 0.016); g.add(new THREE.CircleGeometry(0.039, 9).rotateY(u > 0 ? PI : 0), s * 0.09, 0.04, u * 0.07, 0x5a3e28); } } g.box(0.03, 0.2, 0.03, 0, 0.1, 0, C.darkwood);
+    const pv = g.w(0, 0.285, 0), beam = K.fan ? (dr: (q: Parts) => void) => K.fan!(dr, pv, [Math.sin(g.ry), 0, Math.cos(g.ry)], 0.24, 0.9, 0) : (dr: (q: Parts) => void) => dr(p); beam((q) => { const b = g.on(q, [0, 0, 0]); b.box(0.4, 0.018, 0.022, 0, 0.276, 0, C.wood); for (const s of [-1, 1]) { b.box(0.014, 0.014, 0.12, s * 0.195, 0.278, 0, C.wood); b.box(0.008, 0.12, 0.008, s * 0.055, 0.17, 0, IRON); } });
+    for (const s of [-1, 1]) watchman(K, g, s * 0.25, 0, -s * PI / 2, s > 0 ? 0xe2b45c : TUN, { L: [-0.035, 0.2, 0.055], R: [0.035, 0.2, 0.055], work: { s: 1, amp: 0.16, freq: 0.9, phase: s > 0 ? 0 : PI } });
+    g.tube([-0.055, 0.15, 0.03], [-0.2, 0.2, 0.09], 0.012, BRASS, false, 5); g.tube([-0.2, 0.2, 0.09], [-0.27, 0.235, 0.105], 0.009, BRASS, false, 5); }
+  { const a: V3 = [0.245, 0.247, 0.795], b: V3 = [-0.085, 0.175, 0.775], P = (t: number) => new THREE.Vector3(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + 0.3 * t * (1 - t), a[2] + (b[2] - a[2]) * t); const c = new THREE.CatmullRomCurve3([0, 0.25, 0.5, 0.75, 1].map(P)); f.add(new THREE.TubeGeometry(c, 7, 0.0105, 5), 0, 0, 0, JET); for (let k = 0; k < 9; k++) { const t = k * 0.7; f.ball(0.008 + H(k, 5) * 0.006, b[0] + 0.012 + Math.abs(Math.sin(t)) * 0.03, 0.12 + H(k, 6) * 0.13, b[2] + Math.cos(t) * 0.07, JET); }
+    f.add(new THREE.CircleGeometry(0.12, 9).rotateX(-PI / 2).scale(1.2, 1, 0.8), -0.1, -0.0022, 0.78, 0x9a8a72); f.add(new THREE.CircleGeometry(0.075, 9).rotateX(-PI / 2).scale(1.2, 1, 0.8), -0.09, -0.0012, 0.79, 0x7ab4cc);
+    const o = folk(K, f, -0.13, 0.77, -0.5, 0xb87a3a, { legs: 0xc89870, L: [-0.085, 0.155, 0.02], R: [0.085, 0.165, 0.02], work: { s: -1, amp: 0.35, freq: 2.1, axis: [0, 0, 1] } }); helm(o, 0, BRASS, true); o.shell('b', 0.01, 0.034, 0.06, 0, 0.19, -0.004, 0xd8382c); o.wall(0.029, 0.037, 0.034, 6, 0, 0.044, 0, 0xd8382c); o.add(new THREE.BoxGeometry(0.062, 0.12, 0.008), 0, 0.07, -0.026, 0xd8382c, false, 0, 0.14); o.box(0.057, 0.008, 0.037, 0, 0.1, 0, BRASS); }
+  // le chien qui rit, l'amphore, les torches, les herbes
+  hound(f, -0.32, 0.86, 0.9, 0xb8844a); amphora(f, -0.56, 0, -0.34, 0.16, 0xc8754a, 0.4); amphora(f, -0.67, 0, -0.32, 0.13, 0xb8653e, 1.4); barrel(f, 0.93, 0, -0.3, 0.05, 0.11); torch(f, 0.18, -0.3, 0.24); torch(f, 0.92, 0.3, 0.24); torch(f, -0.92, 0.12, 0.24); torch(f, 0.16, 0.94, 0.22); cypress(f, -0.9, -0.22, 0.42);
+  for (const [x, z, k] of [[-0.94, 0.4, 1], [-0.9, 0.86, 2], [0.9, 0.86, 3], [0.94, 0.08, 4], [0.4, 0.94, 5], [-0.5, 0.94, 6]]) tuft(f, x, z, k);
+  if (K.far) far1(K.far(), ST, BRICK, ROOF, TUN);
+}
+function far1(q: Parts, ST: number, BRICK: number, ROOF: number, TUN: number) {
+  const f = new Lean(q), x = -0.78, z = -0.62, T = 0.36; for (const [a, b, r] of [[-0.5, 0.52, 0.32], [0.1, 0.6, 0.3]]) dirt(f, a, b, r, 0xd4bc96); aqueduct(f, ST, BRICK, false); f.plate(1.58, 0.43, 0.004, 0.178, 0, AQ_Z - 0.165, 0xa88a64); f.plate(0.2, 0.3, 0.008, ARCH_X[1], 0, AQ_Z - 0.16, LIT, true); f.plate(1.58, 0.001, 0.13, 0.178, AQ_TOP - 0.03, AQ_Z - 0.03, WATER); f.sub(0.178, AQ_Z - AQ_D / 2 - 0.004, PI).plate(1.612, 0.44, 0.004, 0, 0, 0, dk(ST, 0.9));
+  f.shell('bt', T, 0.98, T, x, 0, z, STUCCO); f.box(T + 0.02, 0.2, T + 0.02, x, 0, z, TUN); f.box(T + 0.05, 0.03, T + 0.05, x, 0.62, z, BRICK); f.box(T + 0.09, 0.035, T + 0.09, x, 0.97, z, BRICK); for (const s of [-1, 1]) for (const u of [-1, 1]) f.shell('tb', 0.05, 0.23, 0.05, x + s * 0.17, 1.0, z + u * 0.17, STUCCO); f.add(new THREE.ConeGeometry(0.333, 0.2, 4).rotateY(PI / 4), x, 1.355, z, ROOF); for (const g of [f.sub(x, z + T / 2), f.sub(x + T / 2, z, PI / 2)]) g.plate(0.064, 0.13, 0.009, 0, 0.73, 0, LIT, true); f.box(0.12, 0.3, 0.008, x, 0.27, z + T / 2 + 0.012, TEAM_BANNER);
+  f.box(0.13, 0.05, 0.29, 0.47, AQ_TOP - 0.08, AQ_Z + 0.205, ST); f.shell('tb', 0.1, 0.7, 0.03, 0.47, 0.1, AQ_Z + 0.365, 0xbfe6f2); f.wall(0.33, 0.35, 0.13, 10, 0.47, 0, -0.09, dk(ST, 1.06)); f.add(new THREE.RingGeometry(0.275, 0.33, 10).rotateX(-PI / 2), 0.47, 0.13, -0.09, 0xeadcc0); f.add(new THREE.CircleGeometry(0.28, 10).rotateX(-PI / 2), 0.47, 0.115, -0.09, WATER);
+  { const g = f.sub(-0.62, 0.5, 0.35); g.box(0.36, 0.09, 0.2, 0, 0.05, 0, C.wood); g.box(0.28, 0.05, 0.22, 0, 0, 0, 0x5a3e28); g.ball(0.12, 0, 0.18, 0, 0xc89a40, false, 1.3, 0.8, 0.9); flames(g, -0.02, 0.21, 0, 1.3, 3, 2); } f.box(0.24, 0.1, 0.14, 0.5, 0.05, 0.66, TUN); f.box(0.4, 0.02, 0.03, 0.5, 0.27, 0.66, C.wood, false, 0.15);
+  for (const [a, b, c] of [[0.13, 0.16, TUN], [-0.03, 0.22, 0xe2b45c], [-0.19, 0.29, TUN], [-0.35, 0.38, TUN], [0.25, 0.68, TUN], [0.75, 0.63, 0xe2b45c], [-0.13, 0.77, 0xd8382c]]) blob(f, a, b, 0.03, c); f.shell('tb', 0.33, 0.02, 0.016, 0.08, 0.26, 0.785, JET);
 }
 
 // ---------- Moyen Âge : la tour de guet ----------
@@ -412,7 +494,7 @@ function far5(q: Parts, R: number, NEON: number) {
   f.ball(0.19, 0, 2.34, oz, 0x5ac0f0, 'neon', 1, 1.1, 1, 0); f.cyl(0.13, 0.09, 0.2, 6, 0, 1.98, oz, R); for (const [x, z] of [[-0.62, 0.1], [-0.3, 0.36], [0.64, 0.02]]) f.cyl(0.13, 0.14, 0.022, 6, x, 0, z, DARK); f.cyl(0.17, 0.19, 0.03, 8, 0.46, 0, 0.42, DARK); f.box(0.2, 0.03, 0.2, -0.3, 0.05, 0.36, HULL);
   for (const [x, z, c] of [[0.77, 0.52, R], [0.48, 0.78, R], [0.14, 0.44, HULL], [-0.12, 0.42, R], [-0.24, 0.76, HULL], [-0.34, 0.8, 0x4aa88a]]) blob(f, x, z, 0.05, c); f.box(0.13, 0.86, 0.13, 0.74, 0, -0.3, 0xc8e8f8); f.box(0.16, 0.03, 0.16, 0.74, 0.86, -0.3, R);
 }
-/** Les pompiers, aux âges 0 et 2 à 5 (l'Antiquité : `firehouse` de models.ts) */
+/** Les pompiers, à tous les âges */
 export function fireModel(p: Parts, age: number, K: ModelKit, v: number) {
-  (age <= 0 ? age0 : [age2, age3, age4, age5][Math.max(2, Math.min(5, age)) - 2])(p, K, v % 3);
+  [age0, age1, age2, age3, age4, age5][Math.max(0, Math.min(5, age))](p, K, v % 3);
 }

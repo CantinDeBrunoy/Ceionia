@@ -4,12 +4,19 @@ import { type Fr, person, type ModelKit, type V3, PI, SKIN, HAIR } from './frame
 import { Lean, C, LEAF, IRON, H, dk, mason, slab, tiledRoof, lantern, sitter, dog, flowers, parasol, dormer, blob, neonWord } from './maquette';
 import { discWater, rectWater, splashWater, sheetWater, curtainWater, fallWater, waterTint } from './buildingWater';
 import { mahinaLook } from './figCiv';
+import { amphora, cypress, lampion, pantiles, pillar, roman, torch } from './antique';
+import { folk } from './barber';
+import { flip, tuft } from './health';
+import { sector } from './senate';
+import { at } from './temple';
 import { TEAM_FLAG } from './teamPaint';
 
 /**
- * Les bains (2 × 2) façon maquette (chantier des bâtiments détaillés, lot 3, 23 déc. 2026), âges 2 à 5, de -1 à 1, façade
- * vers +z. Les thermes de l'Antiquité restent dans models.ts. Partout on suit l'eau : d'où elle vient, qui la chauffe, où elle
+ * Les bains (2 × 2) façon maquette (chantier des bâtiments détaillés, lot 3, 23 déc. 2026), âges 1 à 5 (l'Antiquité au lot 14c), de
+ * -1 à 1, façade vers +z. Partout on suit l'eau : d'où elle vient, qui la chauffe, où elle
  * tombe.
+ * - Antiquité, les thermes : la grande conque de brique et sa mosaïque au poulpe, le bassin chaud qui se déverse par la gueule des
+ *   lions dans la piscine froide, où les baigneurs font la ronde, chacun frottant le dos de celui de devant.
  * - Moyen Âge, les étuves : le puits à balancier, le porteur d'eau, le grand chaudron sur son four, la gouttière de bois sur
  *   chevalets qui mène l'eau chaude aux trois cuves (gardées de l'ancien modèle, comme l'auvent rayé et le linge), la maison à
  *   colombages et son lanternon à vapeur, la lavandière et son battoir, le crieur qui annonce que les bains sont chauds.
@@ -79,6 +86,113 @@ function cobbles(f: Fr, x0: number, x1: number, z0: number, z1: number, nx: numb
     const g = new THREE.PlaneGeometry(w * 0.86, d * 0.8).rotateX(-PI / 2);
     f.add(g, x0 + (i + 0.5 + (j % 2) * 0.3) * w, -0.003, z0 + (j + 0.5) * d, dk(c, 0.88 + H(i + j * nx, seed + 1) * 0.16));
   }
+}
+
+// ---------- Antiquité : les thermes à la grande conque ----------
+
+/** La conque : son centre, ses rayons (dehors, dedans), la hauteur du mur, l'aplatissement de la coupole ; le bassin chaud ; la piscine (centre, largeur, profondeur) */
+const QZ = -0.26, QR = 0.62, QI = 0.55, QH = 0.3, QK = 0.95, HOTR = 0.36, HOTZ = -0.32, HOTY = 0.215, NZ = 0.42, NW = 1.02, ND = 0.52, COLD = 0.07, SUNNY = 0xf2b83a, MARB = 0xf8eeda;
+/** Par variante : la brique, la mosaïque du mur, celle de la voûte */
+const SPA = [[0xc8694a, 0x4fc0c0, 0x4a8ad8], [0xb8584a, 0x5cc090, 0x2f9aa0], [0xd08050, 0x6aa0e8, 0x7a68c8]];
+
+/** Lion de bronze doré qui crache dans le bassin d'en dessous, tourné vers +z ; `drop` : la hauteur de la chute */
+function lionSpout(f: Lean, x: number, y: number, z: number, ry: number, drop: number) {
+  const g = f.sub(x, z, ry); g.add(new THREE.CylinderGeometry(0.036, 0.03, 0.02, 8).rotateX(PI / 2), 0, y, 0.008, 0xc8862e); g.shell('b', 0.038, 0.038, 0.03, 0, y - 0.018, 0.016, SUNNY); g.box(0.022, 0.016, 0.018, 0, y - 0.016, 0.036, dk(SUNNY, 1.08)); for (const s of [-1, 1]) g.box(0.008, 0.008, 0.004, s * 0.01, y + 0.005, 0.032, 0x3a2a20);
+  const c = new THREE.CatmullRomCurve3([0, 0.35, 0.7, 1].map((t) => new THREE.Vector3(0, -drop * t * t, 0.045 + 0.085 * t))); g.p.water(fallWater(new THREE.TubeGeometry(c, 4, 0.011, 5), 0, -drop), g.X(0, 0), g.base + y - 0.012, g.Z(0, 0), DROP, g.ry);
+  g.p.water(splashWater(0.05, 9), g.X(0, 0.13), g.base + y - 0.012 - drop + 0.004, g.Z(0, 0.13), waterTint(WATER, 0.05), 0);
+}
+/** Un poulpe de mosaïque, à plat sur un mur, face à +z */
+function octopus(g: Lean, c: number) {
+  g.add(new THREE.CircleGeometry(0.062, 9).scale(1, 1.2, 1), 0, 0.075, 0, c); for (const s of [-1, 1]) { g.add(new THREE.CircleGeometry(0.016, 6), s * 0.022, 0.06, 0.003, 0xfaf5ea); g.add(new THREE.CircleGeometry(0.008, 5), s * 0.022, 0.058, 0.005, 0x2a2420); }
+  for (let i = 0; i < 8; i++) { const s = i < 4 ? -1 : 1, k = i % 4, a: V3 = [s * (0.012 + k * 0.012), 0.012, 0.002], b: V3 = [s * (0.03 + k * 0.045), -0.03 + k * 0.018, 0.002], e: V3 = [s * (0.045 + k * 0.05), -0.055 + k * 0.045 + (k % 2) * 0.012, 0.002]; g.tube(a, b, 0.0095, c, false, 3); g.tube(b, e, 0.007, c, false, 3); }
+}
+/** Un baigneur debout dans l'eau jusqu'à la taille, qui frotte le dos de celui de devant */
+function scrubber(K: ModelKit, f: Lean, x: number, z: number, ry: number, n: number, gold: boolean) {
+  const sk = SKIN[n % 4], g = folk(K, f, x, z, ry, sk, { y: 0.004, skin: sk, legs: sk, bald: n === 4, hair: [0x3a2a20, 0xd8d4cc, 0x8a5a34, 0x2a2420][n % 4], beard: n % 3 === 1 ? [n === 1 ? 0xd8d4cc : 0x4a3424, 0.03] : undefined, L: [-0.018, 0.132, 0.082], R: [0.02, 0.112, 0.082], work: { s: 1, amp: 0.32, freq: 5 + (n % 3) * 0.7, phase: n * 1.3, tool: (q, h) => q.box(0.03, 0.022, 0.016, h[0], h[1] - 0.008, h[2] + 0.006, 0xf2d890) } });
+  if (gold) g.wall(0.024, 0.025, 0.01, 7, 0, 0.172, 0, SUNNY);
+}
+
+/** Antiquité, les thermes : la conque de mosaïque, le bassin chaud, les lions, et la ronde des dos qu'on frotte */
+function age1(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p, 0, 0, 0), [BR, MO, SKY] = SPA[v], q = f.sub(0, QZ), a0 = PI / 2, a1 = PI * 1.5;
+  // la conque : le mur de brique et ses chaînes de marbre, la coupole dorée par le soleil, l'intérieur en mosaïque
+  q.add(sector(QI, QR, 0, QH, a0, a1, 12, 'o'), 0, 0, 0, BR); q.add(sector(QI, QR, 0, QH, a0, a1, 12, 'i'), 0, 0, 0, MO); q.add(sector(QI, QR + 0.02, QH - 0.02, QH + 0.015, a0, a1, 12, 'to'), 0, 0, 0, MARB); q.add(sector(QI, QR + 0.012, 0, 0.06, a0, a1, 12, 'to'), 0, 0, 0, dk(MARB, 0.9)); q.add(sector(QI - 0.004, QR, QH - 0.03, QH + 0.01, a0, a1, 12, 'i'), 0, 0, 0, SUNNY);
+  q.add(new THREE.SphereGeometry(QR - 0.012, 12, 4, PI, PI, 0, PI / 2).scale(1, QK, 1), 0, QH, 0, 0xf0dcb8); q.add(flip(new THREE.SphereGeometry(QI, 12, 4, PI, PI, 0, PI / 2).scale(1, QK, 1)), 0, QH, 0, SKY);
+  for (let i = 1; i < 6; i++) { const a = a0 + (i * PI) / 6, s = Math.sin(a), c = Math.cos(a); let b: V3 = [s * QR, QH, c * QR]; for (let k = 1; k <= 4; k++) { const t = (k * PI) / 8.3, e: V3 = [s * QR * Math.cos(t), QH + QR * QK * Math.sin(t), c * QR * Math.cos(t)]; q.tube(b, e, 0.014, BR, false, 4); b = e; } }
+  // l'arc de façade, une pierre rouge, une pierre blanche ; ses piliers ; le dauphin d'or
+  for (let i = 0; i < 13; i++) q.add(sector(QI - 0.01, QR + 0.045, -0.035, 0.035, a0 + (i * PI) / 13, a0 + ((i + 1) * PI) / 13, 1, 'toi').rotateX(PI / 2).scale(1, QK, 1), 0, QH, 0, i % 2 ? MARB : i === 6 ? SUNNY : dk(BR, 0.92));
+  q.add(new THREE.RingGeometry(QR - 0.03, QR + 0.045, 13, 1, 0, PI).rotateY(PI).scale(1, QK, 1), 0, QH, -0.035, dk(BR, 0.92));
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) q.shell('b', 0.125 + (k % 2) * 0.012, QH / 4, 0.085, s * 0.6, (k * QH) / 4, 0, k % 2 ? MARB : dk(BR, 0.92));
+  { const y = QH + (QR + 0.045) * QK, d = new THREE.Shape(([[0.15, 0.035], [0.115, 0.06], [0.1, 0.1], [0.05, 0.135], [0.01, 0.142], [-0.03, 0.185], [-0.03, 0.135], [-0.075, 0.1], [-0.105, 0.05], [-0.16, 0.045], [-0.125, 0.018], [-0.12, -0.022], [-0.085, 0.022], [-0.045, 0.062], [0.0, 0.08], [0.04, 0.07], [0.055, 0.03], [0.075, 0.055], [0.105, 0.03]] as [number, number][]).map(([a, b]) => new THREE.Vector2(a, b))); f.wall(0.02, 0.035, 0.09, 6, 0, y - 0.01, QZ, MARB); q.add(new THREE.ExtrudeGeometry(d, { depth: 0.04, bevelEnabled: false }).translate(0, 0, -0.02), 0, y + 0.01, 0, SUNNY); q.box(0.012, 0.012, 0.046, 0.088, y + 0.092, 0, 0x3a2a20); }
+  // la mosaïque : le poulpe, les poissons et les étoiles d'or ; les trois fenêtres du fond
+  { const g = q.sub(Math.sin(PI + 0.28) * QI * 0.955, Math.cos(PI + 0.28) * QI * 0.955, 0.28); octopus(at(g, 0, 0.29, 0.012, 0, 1.25), 0xffa45c); }
+  for (const [a, y, c] of [[-0.62, 0.23, 0xf2c23a], [-0.25, 0.26, 0xf4f0e0], [-0.95, 0.27, 0xf08a6a], [0.98, 0.22, 0xf2c23a]]) { const g = q.sub(Math.sin(PI + a) * QI * 0.955, Math.cos(PI + a) * QI * 0.955, a); g.add(new THREE.CircleGeometry(0.03, 7).scale(1.4, 0.7, 1), 0, y, 0.004, c); g.add(new THREE.CircleGeometry(0.024, 3).rotateZ(PI), -0.048, y, 0.004, c); }
+  for (let i = 0; i < 11; i++) { const a = PI + (i - 5) * 0.27, t = 0.24 + (i % 3) * 0.2, r = (QI - 0.012) * Math.cos(t); q.add(new THREE.CircleGeometry(0.026, 5).rotateX(t), Math.sin(a) * r, QH + (QI - 0.012) * QK * Math.sin(t), Math.cos(a) * r, SUNNY, true, 0, 0, a - PI); }
+  for (const a of [-1.05, -0.52, 0, 0.52, 1.05]) { const g = q.sub(Math.sin(PI + a) * QR * 0.985, Math.cos(PI + a) * QR * 0.985, PI + a); g.plate(0.1, 0.15, 0.02, 0, 0.09, 0, MARB); g.plate(0.066, 0.115, 0.024, 0, 0.105, 0, LIT, true); }
+  // le bassin chaud sur son socle, l'écume au bord, les plateaux qui flottent
+  f.wall(HOTR + 0.05, HOTR + 0.05, 0.235, 18, 0, 0, HOTZ, MARB); f.wall(HOTR + 0.054, HOTR + 0.054, 0.035, 18, 0, 0.1, HOTZ, MO); f.add(new THREE.RingGeometry(HOTR, HOTR + 0.06, 18).rotateX(-PI / 2), 0, 0.236, HOTZ, 0xfffaf0); f.add(flip(new THREE.CylinderGeometry(HOTR, HOTR, 0.05, 18, 1, true)), 0, 0.212, HOTZ, MO); f.wall(HOTR + 0.06, HOTR + 0.05, 0.02, 18, 0, 0.217, HOTZ, 0xfffaf0);
+  f.p.water(discWater(HOTR, 16), f.X(0, HOTZ), f.base + HOTY, f.Z(0, HOTZ), 0x7accd0, 0); K.smoke?.(-0.14, 0.26, HOTZ, 0); K.smoke?.(0.16, 0.26, HOTZ - 0.08, 0);
+  bather(f, -0.2, HOTY, HOTZ - 0.12, 0.6); bather(f, 0.05, HOTY, HOTZ - 0.24, 0.1, { up: true }); bather(f, 0.22, HOTY, HOTZ - 0.02, -0.9); bather(f, -0.12, HOTY, HOTZ + 0.16, 2.6);
+  f.cup(0.05, 0.042, 0.01, 8, 0.05, HOTY + 0.002, HOTZ + 0.02, 0xb88a4a); f.ball(0.013, 0.035, HOTY + 0.018, HOTZ + 0.02, 0x7a4a9a); f.ball(0.013, 0.053, HOTY + 0.018, HOTZ + 0.034, 0x7a4a9a); f.ball(0.013, 0.048, HOTY + 0.026, HOTZ + 0.022, 0x8a5aaa); f.wall(0.01, 0.005, 0.022, 5, 0.072, HOTY + 0.012, HOTZ + 0.012, SUNNY);
+  for (const a of [-0.62, 0, 0.62]) lionSpout(f, Math.sin(a) * (HOTR + 0.052), 0.185, HOTZ + Math.cos(a) * (HOTR + 0.052), a, 0.1);
+  // la piscine froide, sa margelle en damier, ses marches
+  const x1 = NW / 2, z0 = NZ - ND / 2, z1 = NZ + ND / 2; for (const s of [-1, 1]) { f.shell('b', 0.075, 0.085, ND + 0.15, s * (x1 + 0.037), 0, NZ, MARB); f.shell('brl', NW, 0.085, 0.075, 0, 0, NZ + s * (ND / 2 + 0.037), MARB); }
+  for (let i = 0; i < 22; i++) f.add(new THREE.PlaneGeometry(0.026, 0.026).rotateX(-PI / 2), -0.483 + i * 0.046, 0.0865, z1 + 0.026 + (i % 2) * 0.026, i % 2 ? 0x2f3a5a : MO); for (let i = 0; i < 11; i++) for (const s of [-1, 1]) f.add(new THREE.PlaneGeometry(0.026, 0.026).rotateX(-PI / 2), s * (x1 + 0.024 + (i % 2) * 0.026), 0.0865, z0 + 0.03 + i * 0.046, i % 2 ? 0x2f3a5a : MO);
+  f.p.water(rectWater(NW, ND), f.X(0, NZ), f.base + COLD, f.Z(0, NZ), WATER, f.ry); for (let k = 0; k < 2; k++) f.shell('b', 0.26, 0.03 + k * 0.03, 0.05, 0, 0, z1 + 0.125 - k * 0.04, dk(MARB, 0.95));
+  // la ronde : chacun frotte le dos de celui de devant, l'empereur comme les autres
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2 + 0.2; scrubber(K, f, Math.sin(a) * 0.185, NZ + 0.025 + Math.cos(a) * 0.185, a + PI / 2, i, i === 1); }
+  bather(f, -0.41, COLD, NZ - 0.12, 0.8); bather(f, 0.4, COLD, NZ + 0.14, -1.2, { up: true });
+  furnace(f, K, BR); lockers(f, K, BR, MO); court1(f, K, MO);
+  if (K.far) far1(K.far(), v);
+}
+/** À gauche, la chaufferie : le four de brique, sa cheminée, le chauffeur et ses bûches */
+function furnace(f: Lean, K: ModelKit, BR: number) {
+  f.shell('tb', 0.31, 0.27, 0.44, -0.8, 0, -0.44, dk(BR, 0.94)); f.shell('tb', 0.32, 0.03, 0.45, -0.8, 0.12, -0.44, MARB); pantiles(f, -0.8, 0.27, -0.44, 0.44, 0.31, 0.1, 0xd87a50, dk(BR, 0.94), { ry: PI / 2, n: 7, ov: 0.03, side: 0.02 });
+  f.shell('b', 0.085, 0.62, 0.085, -0.87, 0, -0.56, BR); f.shell('b', 0.11, 0.025, 0.11, -0.87, 0.6, -0.56, MARB); K.smoke?.(-0.87, 0.66, -0.56, 1);
+  { const g = f.sub(-0.8, -0.218), s = new THREE.Shape(); s.moveTo(-0.075, 0); s.lineTo(0.075, 0); s.lineTo(0.075, 0.07); s.absarc(0, 0.07, 0.075, 0, PI, false); g.add(new THREE.ShapeGeometry(s, 5), 0, 0, 0.003, 0x3a2420); g.add(new THREE.ShapeGeometry(s, 4).scale(0.66, 0.7, 1), 0, 0, 0.006, 0xff8a3a, true); for (let i = 0; i < 7; i++) { const a = (i * PI) / 6; g.box(0.03, 0.036, 0.022, Math.cos(a) * 0.09, 0.055 + Math.sin(a) * 0.09, 0.006, i % 2 ? MARB : dk(BR, 0.8), false, a - PI / 2); } g.wall(0, 0.022, 0.06, 4, -0.012, 0, 0.02, 0xffc84a, true); g.wall(0, 0.016, 0.042, 4, 0.02, 0, 0.026, 0xff9a3a, true); }
+  for (let i = 0; i < 9; i++) { const r = i < 4 ? 0 : i < 7 ? 1 : 2, k = i - [0, 4, 7][r]; f.add(new THREE.CylinderGeometry(0.0165, 0.0165, 0.15, 5).rotateX(PI / 2), -0.955 + k * 0.034 + r * 0.017, 0.016 + r * 0.028, -0.06, [0x9a6a40, 0x8a5a34, 0xa87848][i % 3]); }
+  folk(K, f, -0.78, -0.06, PI + 0.15, 0xb8824a, { bald: true, skin: 0xb87a50, legs: 0xc89870, skirt: 0xd8c8a0, L: [-0.02, 0.13, 0.055], R: [0.02, 0.13, 0.055], work: { s: 1, amp: 0.4, freq: 1.8, tool: (q, h) => q.tube([h[0] - 0.05, h[1], h[2] + 0.01], [h[0] + 0.05, h[1], h[2] + 0.01], 0.013, 0x9a6a40, false, 5) } });
+}
+/** À droite, le vestiaire et ses niches ; le voleur de tunique et sa victime en serviette */
+function lockers(f: Lean, K: ModelKit, BR: number, MO: number) {
+  f.shell('tb', 0.31, 0.27, 0.44, 0.8, 0, -0.44, dk(BR, 0.94)); f.shell('tb', 0.32, 0.03, 0.45, 0.8, 0.236, -0.44, MARB); pantiles(f, 0.8, 0.27, -0.44, 0.44, 0.31, 0.1, 0xd87a50, dk(BR, 0.94), { ry: PI / 2, n: 7, ov: 0.03, side: 0.02 });
+  const g = f.sub(0.8, -0.219), T = [0xd84a3e, 0xf2c23a, 0x3a7ab8, 0xfaf0dc, 0x4a9a6a, 0xb86ab0]; g.plate(0.27, 0.225, 0.008, 0, 0.01, 0, MARB); for (let i = 0; i < 9; i++) { const x = ((i % 3) - 1) * 0.086, y = 0.022 + Math.floor(i / 3) * 0.071; g.plate(0.068, 0.056, 0.003, x, y, 0.005, 0x6a4a3a); if (i === 5) continue; g.shell('b', 0.054, 0.018, 0.02, x, y, 0.012, T[i % 6]); if (i % 2) g.shell('b', 0.048, 0.014, 0.018, x, y + 0.018, 0.012, T[(i + 2) % 6]); }
+  { const w = f.sub(0.957, -0.44, PI / 2); w.plate(0.08, 0.1, 0.006, 0, 0.1, 0, LIT, true); w.plate(0.11, 0.014, 0.02, 0, 0.086, 0, MARB); }
+  roman(K, f, 0.92, 0.27, 0.5, 0x6a5a4a, { step: 0.036, look: { amp: 0.5, freq: 1.4 }, L: [-0.03, 0.11, 0.05], R: [0.03, 0.12, 0.05] }); { const b = f.sub(0.92, 0.27, 0.5); b.shell('', 0.075, 0.05, 0.05, 0, 0.09, 0.066, 0xc84a8a); b.shell('t', 0.05, 0.06, 0.012, 0.012, 0.035, 0.078, 0xd86a9a); }
+  { const w = folk(K, f, 0.76, 0.0, 0.6, 0xe8b894, { skin: 0xe8b894, legs: 0xe8b894, step: 0.04, L: [-0.04, 0.2, 0.05], R: [0.03, 0.055, 0.03], work: { s: -1, amp: 0.4, freq: 5 } }); w.wall(0.031, 0.036, 0.036, 6, 0, 0.044, 0, 0xfaf5ea); f.cup(0.02, 0.018, 0.008, 6, 0.7, 0, -0.1, MO); }
+}
+/** Autour de la piscine : le vétéran qui se frotte à sa colonne, le massage, le marchand de saucisses, les lauriers et les lampes */
+function court1(f: Lean, K: ModelKit, MO: number) {
+  // le vétéran tout seul, le dos contre la colonne
+  pillar(f, 0.8, 0, 0.6, 0.4, 0.034, 0xfaf2e0, 0xb8483a); amphora(f, 0.8, 0.4, 0.6, 0.11, 0xc8754a);
+  { const px = 0.758, pz = 0.655, ry = -0.65, pv = f.w(px, 0, pz), draw = (q: Parts) => { const g = f.on(q, [0, 0, 0]); folk({ ...K, fan: undefined } as ModelKit, g, px, pz, ry, 0xd8a078, { skin: 0xd8a078, legs: 0xd8a078, hair: 0xd8d4cc, beard: [0xd8d4cc, 0.034], L: [-0.045, 0.075, 0.02], R: [0.045, 0.075, 0.02] }).wall(0.031, 0.037, 0.04, 6, 0, 0.042, 0, 0xb8483a); }; if (K.fan) K.fan(draw, pv, [Math.sin(ry), 0, Math.cos(ry)], 0.12, 3.4, 0); else draw(f.p); }
+  // le massage sur la table de marbre
+  { const g = f.sub(-0.78, 0.4, 0.1); g.shell('b', 0.11, 0.02, 0.25, 0, 0.06, 0, 0xfffaf0); for (const s of [-1, 1]) g.shell('tb', 0.08, 0.06, 0.03, 0, 0, s * 0.085, MARB); }
+  lying(f, -0.78, 0.4, PI / 2 + 0.1, 0.08, 0xfaf5ea); folk(K, f, -0.87, 0.4, PI / 2, 0x4a8a9a, { skirt: 0x4a8a9a, bald: true, L: [-0.03, 0.115, 0.075], R: [0.03, 0.115, 0.075], work: { s: 1, amp: 0.3, freq: 3.2 } }); f.wall(0.012, 0.016, 0.034, 6, -0.72, 0, 0.6, 0x8a9a4a); f.wall(0.012, 0.016, 0.034, 6, -0.75, 0, 0.625, 0xc8754a);
+  // le marchand de saucisses et son client accoudé
+  { const g = roman(K, f, -0.42, 0.88, 0.5, 0xe8b04a, { hat: 'brim', hatColor: 0xe0c070, L: [-0.04, 0.095, 0.05], R: [0.05, 0.2, 0.02], work: { s: 1, amp: 0.35, freq: 3 } }); g.shell('b', 0.11, 0.012, 0.07, 0, 0.088, 0.06, 0xb07c48); for (let i = 0; i < 4; i++) g.box(0.014, 0.012, 0.05, -0.036 + i * 0.024, 0.1, 0.06, 0xb8482e); }
+  roman(K, f, -0.28, 0.91, -1.3, 0xfaf5ea, { skirt: 0xfaf5ea, R: [0.03, 0.12, 0.05], L: [-0.02, 0.09, 0.035] });
+  // lauriers-roses en pots, tas de serviettes, lampes d'argile, torches, dalles du seuil
+  for (const [x, z] of [[-0.68, 0.76], [0.66, 0.84], [-0.62, 0.02], [0.62, 0.05]]) { f.wall(0.036, 0.026, 0.055, 7, x, 0, z, 0xc8754a); f.ball(0.05, x, 0.1, z, 0x4f8a48); for (let k = 0; k < 4; k++) f.ball(0.013, x + Math.cos(k * 1.7) * 0.036, 0.115 + (k % 2) * 0.025, z + Math.sin(k * 1.7) * 0.036, 0xf28ab8); }
+  for (let k = 0; k < 4; k++) f.shell('b', 0.07, 0.014, 0.05, 0.43, 0.085 + k * 0.014, NZ + ND / 2 + 0.04, [0xfaf5ea, MO, 0xfaf5ea, 0xd84a3e][k]); for (const [x, z] of [[-0.5, 0.72], [0.55, 0.17], [-0.55, 0.17], [0.2, 0.72], [-0.2, 0.72]]) lampion(f, x, 0.085, z);
+  torch(f, -0.93, 0.7, 0.26); torch(f, 0.95, 0.62, 0.26); for (let i = 0; i < 4; i++) f.add(slab(0.18, 0.008, 0.08), (i % 2 ? 1 : -1) * 0.095, -0.004, 0.87 + Math.floor(i / 2) * 0.09, i % 3 ? 0xe0c8a0 : 0xf0e2c6);
+  cypress(f, 0.92, -0.82, 0.5); cypress(f, -0.7, -0.84, 0.4); for (const [x, z, k] of [[0.42, 0.93, 1], [-0.62, 0.93, 2], [0.97, -0.05, 3], [-0.96, 0.2, 4], [0.5, -0.92, 5]]) tuft(f, x, z, k);
+}
+function far1(p: Parts, v: number) {
+  const f = new Lean(p, 0, 0, 0), [BR, MO, SKY] = SPA[v], q = f.sub(0, QZ), a0 = PI / 2, a1 = PI * 1.5;
+  q.add(sector(QI, QR, 0, QH, a0, a1, 8, 'o'), 0, 0, 0, BR); q.add(sector(QI, QR, 0, QH, a0, a1, 8, 'i'), 0, 0, 0, MO); q.add(sector(QI, QR + 0.02, QH - 0.02, QH + 0.015, a0, a1, 8, 'to'), 0, 0, 0, MARB);
+  q.add(new THREE.SphereGeometry(QR - 0.012, 8, 3, PI, PI, 0, PI / 2).scale(1, QK, 1), 0, QH, 0, 0xf0dcb8); q.add(flip(new THREE.SphereGeometry(QI, 8, 3, PI, PI, 0, PI / 2).scale(1, QK, 1)), 0, QH, 0, SKY);
+  for (let i = 0; i < 9; i++) q.add(sector(QI - 0.01, QR + 0.045, -0.035, 0.035, a0 + (i * PI) / 9, a0 + ((i + 1) * PI) / 9, 1, 'to').rotateX(PI / 2).scale(1, QK, 1), 0, QH, 0, i % 2 ? MARB : dk(BR, 0.92)); for (const s of [-1, 1]) q.shell('b', 0.13, QH, 0.085, s * 0.6, 0, 0, dk(BR, 0.92));
+  q.add(new THREE.RingGeometry(QR - 0.03, QR + 0.045, 9, 1, 0, PI).rotateY(PI).scale(1, QK, 1), 0, QH, -0.035, dk(BR, 0.92));
+  { const y = QH + (QR + 0.045) * QK; q.tube([-0.1, y + 0.02, 0], [0, y + 0.1, 0], 0.024, SUNNY, false, 4); q.tube([0, y + 0.1, 0], [0.1, y + 0.03, 0], 0.028, SUNNY, false, 4); }
+  q.sub(Math.sin(PI + 0.28) * QI * 0.92, Math.cos(PI + 0.28) * QI * 0.92, 0.28).add(new THREE.CircleGeometry(0.09, 7), 0, 0.37, 0.012, 0xffa45c); for (const a of [-0.52, 0.52]) { const g = q.sub(Math.sin(PI + a) * QR * 0.95, Math.cos(PI + a) * QR * 0.95, PI + a); g.plate(0.08, 0.13, 0.03, 0, 0.1, 0, LIT, true); }
+  f.wall(HOTR + 0.05, HOTR + 0.05, 0.235, 10, 0, 0, HOTZ, MARB); f.add(new THREE.CircleGeometry(HOTR + 0.05, 10).rotateX(-PI / 2), 0, 0.232, HOTZ, 0xfffaf0); f.p.water(discWater(HOTR, 10), f.X(0, HOTZ), f.base + 0.236, f.Z(0, HOTZ), 0x7accd0, 0);
+  for (const a of [-0.62, 0, 0.62]) f.sub(Math.sin(a) * (HOTR + 0.06), HOTZ + Math.cos(a) * (HOTR + 0.06), a).shell('b', 0.03, 0.13, 0.05, 0, 0.06, 0.02, DROP);
+  f.shell('b', NW + 0.15, 0.08, ND + 0.15, 0, 0, NZ, MARB); f.p.water(rectWater(NW, ND), f.X(0, NZ), f.base + 0.084, f.Z(0, NZ), WATER, f.ry);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2 + 0.2; f.sub(Math.sin(a) * 0.185, NZ + 0.025 + Math.cos(a) * 0.185, a).shell('b', 0.05, 0.1, 0.045, 0, 0.075, 0, SKIN[i % 4]); }
+  for (const s of [-1, 1]) { f.shell('tb', 0.31, 0.27, 0.44, s * 0.8, 0, -0.44, dk(BR, 0.94)); f.sub(s * 0.8, -0.44, PI / 2).gable(0.48, 0.11, 0.37, 0, 0.27, 0, 0xd87a50); } f.shell('b', 0.09, 0.64, 0.09, -0.87, 0, -0.56, BR); f.plate(0.11, 0.1, 0.006, -0.8, 0, -0.216, 0xff8a3a, true); f.plate(0.26, 0.2, 0.006, 0.8, 0.02, -0.216, 0xd8a860);
+  for (const [x, z, c] of [[-0.78, -0.06, 0xb87a50], [0.92, 0.27, 0x6a5a4a], [0.76, 0, 0xe8b894], [0.758, 0.655, 0xd8a078], [-0.87, 0.4, 0x4a8a9a], [-0.42, 0.88, 0xe8b04a], [-0.28, 0.91, 0xfaf5ea]]) f.shell('b', 0.055, 0.17, 0.045, x, 0, z, c); f.shell('b', 0.11, 0.09, 0.25, -0.78, 0, 0.4, MARB); f.wall(0.034, 0.036, 0.42, 5, 0.8, 0, 0.6, 0xfaf2e0);
+  for (const [x, z, h] of [[0.92, -0.82, 0.5], [-0.7, -0.84, 0.4]]) f.wall(0, h * 0.17, h, 5, x, 0.02, z, 0x5a8450);
 }
 
 /** Cuve de bois cerclée, pleine d'eau chaude qui fume (nappe à `h` + 0,002) */
@@ -456,8 +570,8 @@ function far5(q: Parts, NEON: number, NEON2: number, LOW: [number, number, numbe
   for (const [x, z, h] of [[0.86, 0.36, 0.3], [-0.82, 0.42, 0.34], [-0.22, 0.86, 0.26], [0.78, -0.42, 0.32]]) { f.box(0.02, h, 0.02, x, 0, z, 0xa8805a); f.cone(0.12, 0.06, 5, x, h - 0.03, z, 0x4a9a6a); }
 }
 
-/** Les bains, de l'âge 2 à l'âge 5 (l'Antiquité garde `baths` de models.ts) */
+/** Les bains, de l'âge 1 à l'âge 5 */
 export function bathsModel(p: Parts, age: number, K: ModelKit, v: number) {
   const k = v % 3;
-  if (age <= 2) age2(p, K, k); else if (age === 3) age3(p, K, k); else if (age === 4) age4(p, K, k); else age5(p, K, k);
+  if (age <= 1) age1(p, K, k); else if (age === 2) age2(p, K, k); else if (age === 3) age3(p, K, k); else if (age === 4) age4(p, K, k); else age5(p, K, k);
 }

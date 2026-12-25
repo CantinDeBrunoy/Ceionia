@@ -186,6 +186,7 @@ import { dropStandIns, standIns } from './render/standIns';
 import { frontPerks, campPerks, isZoneKind, FRONT_KINDS, allyZone, rivalZone, frontOpen } from './sim/concession';
 import { setModelAlly } from './render/models';
 import { ConcessionView } from './render/concessionView';
+import { HEARTH } from './render/workshop';
 
 /** L'erreur d'« Explorer le monde » quand le navigateur refuse la sauvegarde du monde agrandi */
 const SAVE_REFUSED = 'sauvegarde refusée';
@@ -4601,7 +4602,11 @@ class Game implements UIHost {
         const t = (b.rot * Math.PI) / 2, c = Math.cos(t), s = Math.sin(t);
         pts.push(b.x + 0.5 + 0.32 * (c + s), b.z + 0.5 + 0.32 * (c - s), b.age <= 1 ? 1.1 : 0.95, 0.65);
       }
-      else if (b.kind === 'workshop' && b.age === 2) pts.push(b.x + 0.5, b.z + 0.5, 0.75, 0.45);
+      else if (b.kind === 'workshop' && b.age === 2) {
+        // la forge : la lueur tombe devant son foyer, tourné avec elle (l'ancien atelier d'une case est de moitié)
+        const n = sizeOf(b), t = (b.rot * Math.PI) / 2, c = Math.cos(t), s = Math.sin(t), [u, w] = HEARTH;
+        pts.push(b.x + n / 2 + ((u * c + w * s) * n) / 2, b.z + n / 2 + ((w * c - u * s) * n) / 2, 0.4 * n, 0.45);
+      }
     }
     this.portalView.lights(pts);
     for (let i = 0; i < this.roads.lights.length; i += 2) pts.push(this.roads.lights[i], this.roads.lights[i + 1], 0.75, 0.5);

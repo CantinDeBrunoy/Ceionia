@@ -17,7 +17,7 @@ import { robe } from './rite';
 
 /** la queue (au moins, au plus), l'entrée du public, un acte, l'entracte, le rappel (secondes de jeu) */
 const QUEUE_MIN = 5, QUEUE_MAX = 18, ENTER = 5, ACT = 11, BREAK = 3, BOWS = 9;
-/** la scène qu'on voit d'en haut (repère du modèle, voir `theater` de models.ts) : places des comédiens, plancher, sens du jeu */
+/** la scène qu'on voit d'en haut (repère du modèle, voir `playhouse.ts`) : places des comédiens, plancher, sens du jeu */
 const STAGES: Record<number, { x: number[]; z: number; y: number; face: number; chorus?: { cz: number; r: number; y: number } }> = {
   1: { x: [-0.36, 0.36], z: 0.44, y: 0.14, face: Math.PI, chorus: { cz: 0.1, r: 0.27, y: 0.036 } },
   2: { x: [-0.38, 0.02, 0.4], z: -0.4, y: 0.16, face: 0 },

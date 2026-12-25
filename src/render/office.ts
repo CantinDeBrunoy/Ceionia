@@ -6,7 +6,6 @@ import { TEAM_FLAG } from './teamPaint';
 
 /**
  * Les bureaux (2 × 2) façon maquette (chantier des bâtiments détaillés, lot 1a, 22 déc. 2026), de -1 à 1, façade vers +z.
- * Dessinés à leur taille : ils échappent à l'agrandissement `UPSCALE` des autres âges de l'atelier.
  * - Âge moderne : la tour de verre de six étages sur son socle, les fenêtres allumées au hasard, la nacelle du laveur de
  *   vitres qui se balance, le toit-terrasse de la cafétéria et ses parasols ; sur le parvis, la fontaine et ses bancs, le
  *   camion de restauration et sa file, l'arrêt de bus, les vélos, les mâts aux couleurs du village.
