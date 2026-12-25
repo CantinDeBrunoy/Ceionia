@@ -7356,7 +7356,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'football': soccer(p, age, size, o.v); break;
     case 'stadium': if (size >= 3) athleticsModel(p, age, MAQUETTE_KIT, o.v); else stadium(p, Math.max(3, age)); break;
     case 'racetrack': racetrack(p, Math.max(4, age), MAQUETTE_KIT, !!o.bare, o.v); break;
-    case 'arena': if (age >= 2) arena(p, age, MAQUETTE_KIT, !!o.bare, o.v); else { sink(0.012); arena(p, 1, ARENA_KIT, !!o.bare); } break;
+    case 'arena': arena(p, age, MAQUETTE_KIT, !!o.bare, o.v); break;
     // façon maquette, lot 14h : les fêtes
     case 'circus': sink(0.012); circus(p, Math.max(2, age), CIRCUS_KIT); break;
     case 'funfair': if (size === 3) funfairBig(p, Math.max(3, age)); else funfair(p, Math.max(3, age)); break;

@@ -12,7 +12,7 @@ import { TEAM_EMBLEM, TEAM_FLAG } from './teamPaint';
 
 /**
  * L'arène (3 × 3) façon maquette (chantier des bâtiments détaillés, lot 3, 24 déc. 2026), âges 2 à 5, de -1,46 à 1,46, l'entrée
- * vers +z (le Colisée reste dans arena.ts, qui appelle `championsModel`). Le tournoi (`shows/tourney.ts`) se joue par-dessus :
+ * vers +z (le Colisée est dans `colosseum.ts` ; `arena.ts` appelle l'un ou l'autre). Le tournoi (`shows/tourney.ts`) se joue par-dessus :
  * les champions du modèle sont ceux de `drawChampion`, l'aire de combat est où le dit `arenaBout` (dont le `y` est la hauteur
  * du sol dans le repère du bâtiment, 0,012 de plus que celui de `Lean`), les gradins sont où le dit `arenaSpots`. Avec `bare`, le
  * modèle se dessine sans ses deux champions
@@ -27,7 +27,7 @@ function pour(src: Parts, dst: Parts, at: V3, ry: number, s: number) {
  * L'un des deux champions de l'âge (`drawChampion`, le même que celui du tournoi), les pieds en (x, y, z). Ses bras et sa masse
  * frappent (`fan` : sans coût de plus) ; à cheval, il galope sur place. Sa scie, un disque, ne tourne qu'au tournoi
  */
-function champion(K: ModelKit, f: Lean, age: number, side: 0 | 1, x: number, y: number, z: number, ry: number, s = 1) {
+export function champion(K: ModelKit, f: Lean, age: number, side: 0 | 1, x: number, y: number, z: number, ry: number, s = 1) {
   const got: { p: Parts; pv: V3; ax: V3; amp: number; freq: number; spin: boolean }[] = [], body = new Parts();
   const mk = (spin: boolean) => (pv: V3, ax: V3, amp: number, freq: number) => { const p = new Parts(); got.push({ p, pv, ax, amp, freq, spin }); return p; };
   drawChampion(body, age, { sway: mk(false), swing: mk(false), turn: (pv, ax, sp) => mk(true)(pv, ax, sp, 0), smoke: () => {} }, side);
