@@ -103,19 +103,17 @@ describe('rendu', () => {
 });
 
 describe('personnages', () => {
-  it('les personnages des bâtiments agrandis (atelier d’avant les bureaux) gardent la taille des habitants', () => {
-    // les ouvriers de l'atelier : posé sur quatre cases, il est dessiné pour une puis agrandi, eux non
-    // (le temple dès le Moyen Âge, l'éolienne et les bureaux, façon maquette et dessinés pour 2 × 2, ne sont plus agrandis)
-    for (const age of [2, 3]) {
-      const box = (small: boolean, what: 'crowd' | 'body') => {
-        const g = getModel('workshop', age, { v: 0, L: false, R: false, F: true, small })[what]!;
+  it('l’atelier façon maquette (âges 1 à 3) est dessiné à la taille de ses quatre cases, et tient en petit sur une seule', () => {
+    for (const age of [1, 2, 3]) {
+      const box = (small: boolean) => {
+        const g = getModel('workshop', age, { v: 0, L: false, R: false, F: true, small }).body;
         g.computeBoundingBox();
-        return g.boundingBox!.max.y;
+        return g.boundingBox!;
       };
-      expect(box(false, 'body') / box(true, 'body'), `atelier agrandi à l’âge ${age}`).toBeGreaterThan(1.5);
-      expect(box(false, 'crowd')).toBeGreaterThan(HUMAN * 0.8);
-      expect(box(false, 'crowd')).toBeLessThan(HUMAN * 1.1);
-      expect(box(false, 'crowd')).toBeCloseTo(box(true, 'crowd'), 2);
+      const [big, small] = [box(false), box(true)];
+      expect(big.max.x - big.min.x, `largeur à l’âge ${age}`).toBeGreaterThan(1.7);
+      expect(big.max.x, `à l’âge ${age}`).toBeLessThan(1.05);
+      expect(small.max.x - small.min.x, `petit, à l’âge ${age}`).toBeLessThan(1.05);
     }
   });
 
