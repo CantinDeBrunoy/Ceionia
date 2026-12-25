@@ -6,13 +6,17 @@ import { arcade, bicycle, cobbles, hound, mark, specks, tree, wheel } from './po
 import { limb } from './fire';
 import { folk } from './barber';
 import { discWater, fallWater, rectWater, splashWater, waterTint } from './buildingWater';
+import { tuft } from './health';
+import { amphora, cypress, draped, lampion, roman, slope, torch } from './antique';
 import { TEAM_FLAG } from './teamPaint';
 
 /**
- * Le temple (2 × 2) façon maquette (chantier des bâtiments détaillés, lot 6a, 24 déc. 2026), âges 2 à 5, de -1 à 1, façade vers
- * +z. Le temple de l'Antiquité reste dans models.ts. Le devant (z au-dessus de 0,7, |x| sous 0,85) reste vide à chaque âge :
+ * Le temple (2 × 2) façon maquette (chantier des bâtiments détaillés, lot 6a, 24 déc. 2026), âges 1 à 5 (l'Antiquité au lot 14c), de
+ * -1 à 1, façade vers +z. Le devant (z au-dessus de 0,7, |x| sous 0,85) reste vide à chaque âge :
  * la fête du temple y pose sa table, son prêtre et son chœur (`shows/rite.ts`), et sa lueur d'or monte en (0, 1,25, 0,1).
  * Le fil : un village et ce qu'il fait de plus beau.
+ * - Antiquité, le temple peint : la grande statue d'or et d'ivoire s'est levée et a crevé le toit. Un couvreur lui fait signe de se
+ *   rasseoir, le peintre finit la dernière colonne, le bœuf mange sa guirlande de fête.
  * - Moyen Âge, l'église : la cloche neuve monte au clocher, quatre haleurs sur la corde et le chien qui aide ; l'atelier du
  *   verrier, la gargouille à l'image de l'abbé, le cloître et son cochon voleur de choux.
  * - Industriel, la cathédrale : la noce sur le parvis, le voile interminable, la gargouille qui crache sur le garçon d'honneur ;
@@ -63,6 +67,148 @@ function monk(K: ModelKit, f: Lean, x: number, z: number, ry: number, c: number,
 function bell(f: Lean, x: number, y: number, z: number, s: number, c = BRONZE) {
   f.cyl(s * 0.27, s * 0.4, s * 0.42, 8, x, y - s * 0.5, z, c); f.wall(s * 0.4, s * 0.46, s * 0.3, 8, x, y - s * 0.78, z, dk(c, 0.95)); f.wall(s * 0.46, s * 0.64, s * 0.2, 8, x, y - s * 0.97, z, c);
   f.wall(s * 0.415, s * 0.415, s * 0.05, 8, x, y - s * 0.53, z, dk(c, 1.25)); f.ball(s * 0.12, x, y - s * 0.98, z, IRON); f.box(s * 0.12, s * 0.1, s * 0.05, x, y - s * 0.09, z, dk(c, 0.8));
+}
+
+// ---------- Antiquité : le temple de la déesse debout ----------
+
+/** Le plateau (demi-largeur, arrière, avant), les hauteurs du sol, du haut des colonnes et de l'égout, le toit (demi-largeur, montée) */
+const TW = 0.6, TB = -0.84, TF = 0.54, PY = 0.13, CY = 0.5, EY = 0.605, EW = 0.67, RH = 0.25;
+/** Le trou du toit : demi-largeur, arrière, avant ; la déesse se tient en son milieu */
+const HW = 0.32, HB = -0.38, HF = 0.12, GZ = -0.13, SUN = 0xf2b83a, IVORY = 0xf8ecda;
+/** Par variante : le toit, les murs et le bas des colonnes, la frise */
+const PAINT = [[0x3f7fc0, 0xc0432e, 0x2f62a0], [0x2f9a8c, 0xc8822e, 0xa83a34], [0xb03a52, 0x2f6a9a, 0x2f8a78]];
+/** Hauteur du toit à la distance `x` du faîte */
+const roofY = (x: number) => EY + RH * (1 - Math.abs(x) / EW);
+
+/** Triangle de pignon tourné vers +z (ou vers -z) */
+function tympan(f: Lean, w: number, h: number, y: number, z: number, c: number, ry = 0) {
+  const s = new THREE.Shape(); s.moveTo(-w, 0); s.lineTo(w, 0); s.lineTo(0, h); f.sub(0, z, ry).add(new THREE.ShapeGeometry(s), 0, y, 0, c);
+}
+/** Colonne dorique peinte, le bas en couleur ; `seg` : ses pans */
+function doric(f: Lean, x: number, z: number, seg: number, c: number, low: number) {
+  const h = CY - PY, k = 0.12;
+  f.wall(0.0385, 0.04, k, seg, x, PY, z, low);
+  f.wall(0.031, 0.0375, h - k - 0.036, seg, x, PY + k, z, c); f.wall(0.05, 0.031, 0.02, seg, x, CY - 0.036, z, low); f.shell('b', 0.105, 0.017, 0.105, x, CY - 0.017, z, c);
+}
+/** La chouette de la déesse, `k` fois sa taille, les yeux allumés la nuit */
+function owl(f: Lean, x: number, y: number, z: number, ry: number, k = 1, c = 0xd8c8a8) {
+  const g = at(f, x, y, z, ry, k); g.ball(0.024, 0, 0.026, 0, c, false, 1, 1.2, 0.9); g.shell('b', 0.042, 0.032, 0.034, 0, 0.046, 0.002, dk(c, 1.08)); g.plate(0.026, 0.03, 0.004, 0, 0.012, 0.022, 0xf8f0e0);
+  for (const s of [-1, 1]) { g.plate(0.014, 0.014, 0.004, s * 0.01, 0.056, 0.02, 0xffd24a, true); g.wall(0, 0.007, 0.014, 3, s * 0.015, 0.076, 0, dk(c, 0.8)); }
+  g.wall(0, 0.005, 0.01, 3, 0, 0.049, 0.021, 0xc8803a);
+}
+/** La déesse d'ivoire et d'or, sortie du toit jusqu'à la taille : la lance d'une main, la chouette sur l'autre */
+function goddess(f: Lean, near: boolean, plume: number, tile: number) {
+  const g = f.sub(0, GZ, 0.14), seg = near ? 10 : 6, S = (rt: number, rb: number, h: number, y: number, c: number, flat = 0.72) => g.add(new THREE.CylinderGeometry(rt, rb, h, seg, 1, true).translate(0, h / 2, 0).scale(1, 1, flat), 0, y, 0, c);
+  S(0.108, 0.175, 0.27, 0.58, SUN); S(0.118, 0.112, 0.024, 0.845, plume); S(0.15, 0.112, 0.13, 0.866, SUN); S(0.05, 0.156, 0.062, 0.99, 0x2f8a78, 0.78); S(0.158, 0.15, 0.03, 0.962, 0x2f8a78, 0.78);
+  if (near) for (let i = -2; i <= 2; i++) g.tube([i * 0.03, 0.85, 0.084 - Math.abs(i) * 0.006], [i * 0.052, 0.6, 0.118 - Math.abs(i) * 0.012], 0.009, dk(SUN, 0.8), false, 3);
+  // l'égide bleue à écailles et sa tête de Gorgone, le cou, le visage
+  if (near) { for (let i = 0; i < 9; i++) { const a = -1.5 + (i * 3) / 8; g.tube([Math.sin(a) * 0.156, 0.97, Math.cos(a) * 0.122], [Math.sin(a + 0.12) * 0.166, 0.93, Math.cos(a + 0.12) * 0.13], 0.007, SUN, false, 3); } g.ball(0.028, 0, 0.978, 0.122, IVORY, false, 1, 1, 0.5); for (const s of [-1, 1]) g.plate(0.008, 0.008, 0.004, s * 0.01, 0.978, 0.135, 0x3a2a24); }
+  g.wall(0.036, 0.042, 0.06, 6, 0, 1.02, 0, IVORY);
+  const h = at(g, 0, 1.065, 0.006, 0.16);
+  h.add(new THREE.CylinderGeometry(0.066, 0.046, 0.135, 8, 1, true).rotateY(PI / 8).translate(0, 0.0675, 0), 0, 0, 0, IVORY); if (near) h.add(new THREE.CircleGeometry(0.046, 8).rotateX(PI / 2), 0, 0, 0, IVORY);
+  for (const s of [-1, 1]) { h.plate(0.026, 0.014, 0.006, s * 0.025, 0.074, 0.0605, 0xfaf6ee, true); h.plate(0.012, 0.014, 0.008, s * 0.025, 0.074, 0.0615, 0x2f6ab0); if (near) h.plate(0.032, 0.007, 0.008, s * 0.026, 0.093, 0.0615, 0x9a6a34, false, s * -0.12); }
+  h.box(0.014, 0.036, 0.02, 0, 0.046, 0.062, dk(IVORY, 0.97)); h.plate(0.026, 0.009, 0.006, 0, 0.026, 0.0545, 0xc8483a);
+  for (const s of [-1, 1]) { h.tube([s * 0.066, 0.11, -0.005], [s * 0.074, 0.02, 0.008], 0.02, 0xc8843a, false, 5); if (near) h.tube([s * 0.074, 0.025, 0.008], [s * 0.07, -0.075, 0.035], 0.016, 0xd8964a, false, 4); }
+  // le casque et son haut panache
+  h.add(new THREE.SphereGeometry(0.079, near ? 10 : 6, near ? 4 : 2, 0, PI * 2, 0, PI / 2).scale(1, 0.95, 1.05), 0, 0.108, -0.004, SUN); if (near) { h.wall(0.082, 0.084, 0.014, 10, 0, 0.1, -0.004, dk(SUN, 0.82)); h.add(new THREE.ConeGeometry(0.04, 0.05, 3).rotateX(-0.35), 0, 0.142, 0.066, dk(SUN, 1.08)); }
+  h.add(new THREE.CylinderGeometry(0.15, 0.15, 0.034, near ? 9 : 5, 1, false, 0, PI).rotateZ(PI / 2).rotateX(-0.42), 0, 0.105, -0.012, plume); if (near) h.add(new THREE.CylinderGeometry(0.112, 0.112, 0.04, 8, 1, false, 0, PI).rotateZ(PI / 2).rotateX(-0.42), 0, 0.105, -0.012, 0xfaf2e0);
+  // les bras : la lance dressée, la chouette sur la paume
+  g.tube([-0.135, 0.985, 0], [-0.24, 0.93, 0.05], 0.029, IVORY, false, 6); g.tube([-0.24, 0.925, 0.05], [-0.25, 1.06, 0.11], 0.025, IVORY, false, 6); g.ball(0.03, -0.25, 1.075, 0.115, IVORY);
+  g.tube([-0.25, 0.62, 0.115], [-0.25, 1.4, 0.115], 0.011, 0xb8803a, false, 5); g.wall(0.024, 0.008, 0.02, 4, -0.25, 1.4, 0.115, SUN, true); g.wall(0, 0.024, 0.085, 4, -0.25, 1.42, 0.115, SUN, true);
+  g.tube([0.135, 0.985, 0], [0.21, 0.895, 0.05], 0.029, IVORY, false, 6); g.tube([0.21, 0.895, 0.05], [0.225, 0.93, 0.19], 0.025, IVORY, false, 6); g.ball(0.032, 0.226, 0.935, 0.205, IVORY, false, 1, 0.6, 1.2);
+  if (near) { for (const [a, b] of [[[-0.244, 0.985, 0.076], [-0.246, 1.01, 0.087]], [[0.221, 0.92, 0.145], [0.223, 0.925, 0.165]]] as [V3, V3][]) g.tube(a, b, 0.031, SUN, false, 6); g.box(0.1, 0.012, 0.075, 0.13, 1.025, -0.01, tile, false, -0.5, 0.5); }
+  owl(g, 0.226, 0.952, 0.205, 0.2, near ? 1.35 : 1.35);
+}
+/** Le bœuf du sacrifice, blanc, les cornes dorées, tourné vers +x */
+function whiteOx(g: Lean) {
+  const W = 0xf6f0e4; g.shell('', 0.15, 0.078, 0.078, -0.02, 0.062, 0, W); g.shell('l', 0.06, 0.07, 0.056, 0.075, 0.09, 0, W); g.shell('l', 0.045, 0.045, 0.045, 0.122, 0.086, 0, W); g.box(0.012, 0.024, 0.036, 0.148, 0.086, 0, 0xe0a898);
+  for (const s of [-1, 1]) { g.tube([0.112, 0.128, s * 0.016], [0.118, 0.152, s * 0.042], 0.006, SUN, false, 4); g.tube([0.118, 0.152, s * 0.042], [0.126, 0.176, s * 0.034], 0.0045, SUN, false, 3); g.box(0.012, 0.01, 0.026, 0.1, 0.116, s * 0.036, dk(W, 0.85)); g.box(0.01, 0.01, 0.004, 0.128, 0.112, s * 0.023, 0x2a2420); for (const u of [-0.076, 0.036]) { g.shell('tb', 0.022, 0.062, 0.022, u, 0.012, s * 0.024, W); g.shell('tb', 0.023, 0.014, 0.023, u, 0, s * 0.024, 0x6a5a4a); } }
+  g.tube([-0.096, 0.128, 0], [-0.106, 0.06, 0.006], 0.006, dk(W, 0.9), false, 3); g.box(0.014, 0.024, 0.014, -0.106, 0.04, 0.006, 0x8a7a68);
+}
+
+/** Antiquité, le temple : la déesse s'est levée, et le toit avec elle */
+function age1(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p, 0, 0, 0), [ROOF, RED, BLUE] = PAINT[v], CREAM = 0xf8eeda, zm = (TB + TF) / 2, L = TF - TB;
+  // le plateau à trois degrés, le perron et ses deux trépieds d'encens
+  for (let k = 0; k < 3; k++) f.shell('b', 2 * (TW + 0.09 - k * 0.04), k < 2 ? 0.045 : 0.042, L + 0.18 - k * 0.08, 0, k * 0.044, zm, [0xe2d6be, 0xeee2ca, 0xf4e8d0][k]);
+  for (let k = 0; k < 5; k++) f.shell('b', 0.32, 0.024, 0.15 - k * 0.026, 0, k * 0.0225, 0.61 - k * 0.013, k % 2 ? 0xf0e4cc : 0xe4d8c0);
+  for (const s of [-1, 1]) {
+    f.shell('b', 0.085, 0.15, 0.13, s * 0.205, 0, 0.615, CREAM); f.shell('b', 0.1, 0.018, 0.145, s * 0.205, 0.15, 0.615, RED);
+    for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5; f.tube([s * 0.205 + Math.cos(a) * 0.028, 0.168, 0.615 + Math.sin(a) * 0.028], [s * 0.205 + Math.cos(a) * 0.02, 0.235, 0.615 + Math.sin(a) * 0.02], 0.005, BRONZE, false, 3); }
+    f.wall(0.036, 0.018, 0.026, 7, s * 0.205, 0.23, 0.615, BRONZE); f.wall(0, 0.026, 0.06, 5, s * 0.205, 0.25, 0.615, 0xffa04a, true); f.wall(0, 0.014, 0.036, 4, s * 0.205 + 0.012, 0.25, 0.625, 0xffe08a, true); K.smoke?.(s * 0.205, 0.33, 0.615, 1);
+  }
+  // une grecque peinte sur le deuxième degré, des offrandes au pied des marches
+  for (const [n, w, x, z, ry] of [[13, 1.3, 0, TF + 0.05, 0], [14, L + 0.1, TW + 0.05, zm, PI / 2]] as number[][]) { const g = f.sub(x, z, ry); for (let i = 0; i < n; i++) { const u = -w / 2 + ((i + 0.5) * w) / n; if (!ry && Math.abs(u) < 0.26) continue; g.plate(0.055, 0.009, 0.004, u, 0.072, 0, BLUE); g.plate(0.009, 0.026, 0.004, u - 0.023, 0.05, 0, BLUE); g.plate(0.03, 0.009, 0.004, u + 0.008, 0.052, 0, BLUE); } }
+  amphora(f, 0.36, 0.044, 0.6, 0.1, 0xc8754a, 0.4); amphora(f, 0.42, 0, 0.665, 0.12, 0xb85a3a, 1); f.wall(0.036, 0.024, 0.026, 7, 0.51, 0.044, 0.6, 0xc89a5a); for (let i = 0; i < 5; i++) f.ball(0.014, 0.51 + Math.cos(i * 1.4) * 0.018, 0.073, 0.6 + Math.sin(i * 1.4) * 0.018, [0xd8483a, 0xf2c23a, 0x7a4a9a][i % 3]);
+  // les colonnes : le bas peint, sauf celle du peintre, encore toute blanche
+  for (let i = 0; i < 6; i++) { const x = -0.545 + i * 0.218; doric(f, x, 0.48, 7, i ? CREAM : 0xffffff, i ? RED : 0xfaf8f4); if (i && i < 5) doric(f, x, -0.78, 5, CREAM, RED); }
+  for (let k = 1; k <= 6; k++) for (const s of [-1, 1]) doric(f, s * 0.545, 0.48 - k * 0.21, s > 0 ? 7 : 5, CREAM, RED);
+  // la salle peinte, ses grandes portes de bronze ouvertes sur la lumière
+  f.shell('tbf', 0.76, CY - PY, 0.92, 0, PY, -0.17, RED); for (const s of [-1, 1]) { f.shell('tbd', 0.25, CY - PY, 0.02, s * 0.255, PY, 0.28, RED); f.sub(s * 0.383, -0.17, s * PI / 2).plate(0.92, 0.1, 0.008, 0, PY, 0, BLUE); f.sub(s * 0.383, -0.17, s * PI / 2).plate(0.92, 0.014, 0.01, 0, PY + 0.1, 0, SUN); }
+  f.shell('tbd', 0.26, 0.06, 0.02, 0, CY - 0.06, 0.28, RED); f.plate(0.26, 0.31, 0.01, 0, PY, 0.272, 0xffc860, true); f.plate(0.3, 0.02, 0.03, 0, PY + 0.31, 0.295, SUN);
+  for (const s of [-1, 1]) { const d = f.sub(s * 0.135, 0.3, s * 0.95); d.box(0.11, 0.3, 0.012, s * 0.055, PY, 0, 0xb8863a); for (let k = 0; k < 3; k++) d.plate(0.07, 0.07, 0.004, s * 0.055, PY + 0.02 + k * 0.092, 0.008, 0xe0b058); }
+  { const b = f.sub(0, -0.635, PI); b.plate(0.76, 0.1, 0.008, 0, PY, 0, BLUE); b.plate(0.12, 0.14, 0.006, 0, PY + 0.15, 0.004, 0xffc860, true); b.plate(0.15, 0.014, 0.02, 0, PY + 0.136, 0.006, SUN); }
+  // l'architrave, la frise de triglyphes et de boucliers d'or, le filet d'or
+  f.shell('tb', 2 * TW, 0.045, L, 0, CY, zm, CREAM); f.shell('tb', 2 * TW - 0.01, 0.055, L - 0.01, 0, CY + 0.045, zm, RED); f.shell('b', 2 * EW, 0.012, L + 0.09, 0, EY - 0.008, zm, SUN);
+  for (const [n, w, x, z, ry] of [[11, 2 * TW, 0, TF, 0], [12, L, TW, zm, PI / 2], [7, L, -TW, zm, -PI / 2], [7, 2 * TW, 0, TB, PI]] as number[][]) { const g = f.sub(x, z, ry), st = (w - 0.05) / (n - 1); for (let i = 0; i < n; i++) { const u = -w / 2 + 0.025 + i * st; g.plate(0.044, 0.055, 0.012, u, CY + 0.045, 0, BLUE); if (n > 9 && i < n - 1) g.add(new THREE.CircleGeometry(0.018, 6), u + st / 2, CY + 0.072, 0.004, SUN); } }
+  // le toit crevé : deux pans entiers devant et derrière, le bas seulement au milieu
+  for (const s of [-1, 1]) {
+    slope(f, 0, EY + RH, (HF + TF + 0.05) / 2, TF + 0.05 - HF, EW, RH, ROOF, 7, s * PI / 2); slope(f, 0, EY + RH, (HB + TB - 0.05) / 2, HB - TB + 0.05, EW, RH, ROOF, 7, s * PI / 2);
+    slope(f, s * HW, roofY(HW), (HB + HF) / 2, HF - HB, EW - HW, RH * (1 - HW / EW), ROOF, 7, s * PI / 2);
+  }
+  for (const [z, l] of [[(HF + TF + 0.05) / 2, TF + 0.05 - HF], [(HB + TB - 0.05) / 2, HB - TB + 0.05]]) f.add(new THREE.CylinderGeometry(0.02, 0.02, l, 5, 1, true).rotateX(PI / 2), 0, EY + RH + 0.018, z, SUN);
+  tympan(f, EW, RH, EY, HB + 0.004, 0x7a5232); tympan(f, EW, RH, EY, HF - 0.004, 0x7a5232, PI); f.add(new THREE.PlaneGeometry(2 * HW + 0.1, HF - HB).rotateX(-PI / 2), 0, EY + 0.012, (HB + HF) / 2, 0xe0a050, true);
+  for (const s of [-1, 1]) for (let i = 0; i < 12; i++) { const z = TB - 0.02 + (i * (L + 0.04)) / 11; f.sub(s * (EW + 0.012), z, s * PI / 2).add(new THREE.ConeGeometry(0.022, 0.042, 3, 1, true).scale(1, 1, 0.4), 0, EY + 0.03, 0, SUN); }
+  // les chevrons cassés et les tuiles soulevées au bord du trou
+  for (const [x, z, a] of [[HW, -0.3, 0.3], [HW, -0.14, 0.55], [HW, 0.02, 0.25], [-HW, -0.26, 0.4], [-HW, -0.06, 0.3]]) { const s = Math.sign(x), y = roofY(HW) - 0.012; f.tube([x + s * 0.03, y - 0.01, z], [x - s * 0.1, y + a * 0.13, z + 0.01], 0.01, 0x9a6a3c, false, 4); }
+  for (let i = 0; i < 12; i++) { const r = i < 7, x = r ? HW + 0.012 - (i % 2) * 0.03 : (i - 9) * 0.1, z = r ? HB + 0.04 + i * 0.07 : HF + 0.02 + (i % 2) * 0.02; f.add(new THREE.BoxGeometry(0.066, 0.013, 0.06).rotateZ((H(i, 3) - 0.75) * 0.9).rotateX((H(i, 5) - 0.2) * 0.8).rotateY(H(i, 9) * 1.2), x, roofY(x) + 0.032, z, dk(ROOF, 0.9 + H(i, 11) * 0.3)); }
+  goddess(f, true, RED === 0x2f6a9a ? 0xc8402e : v === 1 ? 0x3a6ac0 : 0xc8402e, ROOF);
+  // les frontons : le soleil d'or et ses deux chevaux blancs, les cornes d'or du toit
+  for (const [z, ry] of [[TF + 0.004, 0], [TB - 0.004, PI]]) {
+    tympan(f, EW - 0.05, RH - 0.02, EY + 0.004, z, BLUE, ry); const g = f.sub(0, z, ry);
+    for (const s of [-1, 1]) { g.add(new THREE.BoxGeometry(Math.hypot(EW, RH) + 0.012, 0.03, 0.05).translate(-Math.hypot(EW, RH) / 2, 0, 0).rotateZ(Math.atan2(RH, EW)).scale(s < 0 ? 1 : -1, 1, 1), 0, EY + RH + 0.004, 0.025, CREAM); }
+    g.add(new THREE.CircleGeometry(0.06, 9), 0, EY + 0.085, 0.01, SUN, !ry); if (ry) continue;
+    for (let i = 0; i < 7; i++) { const a = -0.3 + (i * (PI + 0.6)) / 6; g.box(0.034, 0.008, 0.004, Math.cos(a) * 0.082, EY + 0.081 + Math.sin(a) * 0.082, 0.01, SUN, false, a); }
+    for (const s of [-1, 1]) {
+      const W = 0xfffaf0, X = (u: number) => s * (0.185 + u * 0.95), Y = EY + 0.008; g.plate(0.1, 0.034, 0.02, X(0), Y + 0.036, 0.008, W); g.box(0.034, 0.056, 0.02, X(0.036), Y + 0.044, 0.008, W, false, -s * 0.55); g.box(0.044, 0.02, 0.018, X(0.078), Y + 0.082, 0.009, W, false, -s * 0.35); g.plate(0.014, 0.05, 0.022, X(0.03), Y + 0.066, 0.01, SUN, false, -s * 0.55);
+      for (const u of [-0.042, -0.02, 0.026]) g.plate(0.012, 0.038, 0.016, X(u), Y, 0.008, W); g.box(0.042, 0.011, 0.014, X(0.066), Y + 0.034, 0.01, W, false, s * 0.45); g.tube([X(-0.05), Y + 0.066, 0.014], [X(-0.072), Y + 0.022, 0.014], 0.006, SUN, false, 3); g.ball(0.024, s * 0.4, EY + 0.028, 0.012, SUN, false, 2, 0.8, 0.5);
+    }
+  }
+  for (const [x, z] of [[EW - 0.03, TF + 0.02], [-EW + 0.03, TF + 0.02], [EW - 0.03, TB - 0.02], [-EW + 0.03, TB - 0.02]]) f.wall(0, 0.024, 0.075, 4, x, EY + 0.02, z, SUN);
+  owl(f, 0, EY + RH + 0.034, TF - 0.01, 0.3, 1.5); owl(f, 0, EY + RH + 0.034, TB + 0.08, 0.9, 1.1, 0xb89a78);
+  // les couvreurs : l'un lui fait signe de se rasseoir, l'autre attend avec sa tuile ; leur échelle, les tuiles tombées
+  { const y = roofY(0.3) + 0.026, w = Math.atan2(-0.3, GZ - 0.36); roman(K, f, 0.3, 0.36, w, 0xe8a03a, { y, hat: 'brim', hatColor: 0xe0c070, L: [-0.05, y + 0.19, 0.03], R: [0.05, y + 0.19, 0.03], work: { s: 1, amp: 0.5, freq: 5 } }); }
+  { const y = roofY(0.46) + 0.026, g = roman(K, f, 0.46, -0.13, -PI / 2, 0xf2ead8, { y, bald: true, L: [-0.028, y + 0.075, 0.05], R: [0.028, y + 0.075, 0.05] }); g.box(0.08, 0.012, 0.07, 0, y + 0.072, 0.066, ROOF, false, 0.12); g.box(0.08, 0.012, 0.07, 0, y + 0.086, 0.066, dk(ROOF, 1.1), false, 0.12); }
+  ladder(p, f.w(0.87, 0.0, -0.2), f.w(0.655, EY + 0.09, -0.2), 9, 0xb88a52);
+  for (let i = 0; i < 9; i++) f.add(new THREE.BoxGeometry(0.07, 0.013, 0.06).rotateZ((H(i, 21) - 0.5) * 1.1).rotateY(H(i, 23) * 3), 0.84 + H(i, 25) * 0.13, 0.012 + (i > 5 ? 0.028 : 0) + H(i, 27) * 0.012, 0.0 + H(i, 29) * 0.16, dk(ROOF, 0.86 + H(i, 31) * 0.3));
+  // le bœuf mange sa guirlande de fête, la prêtresse tire dessus
+  { const g = f.sub(0.85, 0.36, -PI / 2, 1.12); whiteOx(g); const F = [0xe04a3e, 0xfaf2e0, 0xf2a0b8, 0x5a9a4a, 0xf2c23a]; for (let i = 0; i < 9; i++) { const a = -0.4 + (i / 8) * 4; g.ball(0.0125, 0.058 - Math.sin(a) * 0.014, 0.125 - Math.sin(a) * 0.056 + (a > PI ? 0.01 : 0), Math.cos(a) * 0.044, F[i % 5]); } }
+  { const F = [0xe04a3e, 0xfaf2e0, 0x5a9a4a, 0xf2a0b8, 0xf2c23a]; for (let i = 0; i < 8; i++) { const t = i / 7; f.ball(0.0125, 0.85 + t * 0.004, 0.102 + t * 0.03 - Math.sin(t * PI) * 0.03, 0.535 + t * 0.115, F[i % 5]); } }
+  draped(K, f, 0.86, 0.71, PI + 0.1, 0xfaf5ea, RED, { long: true, hair: 0x5a3a24, L: [-0.012, 0.125, 0.052], R: [0.014, 0.14, 0.048] });
+  // le peintre des colonnes sur son tabouret, ses pots
+  { f.shell('b', 0.11, 0.075, 0.09, -0.79, 0, 0.55, 0xa8764a); roman(K, f, -0.79, 0.55, PI / 2 + 0.2, 0xd8c8a8, { y: 0.075, hat: 'cap', hatColor: 0xfaf2e0, apron: 0xf4ead6, R: [0.03, 0.19, 0.075], work: { s: 1, amp: 0.35, freq: 2.2, tool: (q, h) => { q.tube(h, [h[0], h[1] + 0.02, h[2] + 0.1], 0.004, 0x8a5a34, false, 3); q.box(0.014, 0.02, 0.022, h[0], h[1] + 0.012, h[2] + 0.108, RED); } } }); }
+  for (const [x, z, c] of [[-0.86, 0.66, RED], [-0.79, 0.7, SUN], [-0.72, 0.67, BLUE]]) { f.wall(0.026, 0.022, 0.04, 7, x, 0, z, 0xc8754a); f.add(new THREE.CircleGeometry(0.024, 7).rotateX(-PI / 2), x, 0.036, z, c); }
+  f.plate(0.012, 0.09, 0.004, -0.545, PY + 0.03, 0.52, RED); f.plate(0.012, 0.05, 0.004, -0.565, PY + 0.06, 0.518, RED);
+  // le parvis dallé, les cyprès, les lampes entre les colonnes
+  for (let i = 0; i < 6; i++) f.add(slab(0.17, 0.008, 0.095), (i % 2 ? 1 : -1) * 0.09, -0.004, 0.74 + Math.floor(i / 2) * 0.105, [0xeadcc0, 0xe0b8a0][(i + Math.floor(i / 2)) % 2]);
+  cypress(f, 0.9, -0.72, 0.5); cypress(f, -0.88, -0.62, 0.56); cypress(f, -0.9, -0.2, 0.42); for (const [z, s] of [[0.17, 1], [-0.25, 1], [-0.67, 1], [0.17, -1], [-0.46, -1]]) lampion(f, s * 0.47, PY, z);
+  torch(f, 0.93, 0.18, 0.22); torch(f, -0.93, 0.36, 0.22); for (const [x, z, k] of [[0.7, 0.96, 1], [-0.62, 0.94, 2], [0.95, -0.42, 3], [-0.95, 0.12, 4], [-0.42, 0.84, 5]]) tuft(f, x, z, k);
+  if (K.far) far1(K.far(), v);
+}
+function far1(p: Parts, v: number) {
+  const f = new Lean(p, 0, 0, 0), [ROOF, RED, BLUE] = PAINT[v], CREAM = 0xf8eeda, zm = (TB + TF) / 2, L = TF - TB;
+  for (let k = 0; k < 2; k++) f.shell('b', 2 * (TW + 0.08 - k * 0.06), 0.066, L + 0.16 - k * 0.12, 0, k * 0.064, zm, [0xe6dac2, 0xf4e8d0][k]); f.shell('b', 0.5, 0.1, 0.12, 0, 0, 0.6, 0xeadec6);
+  const col = (x: number, z: number) => { f.wall(0.039, 0.044, 0.12, 4, x, PY, z, RED); f.wall(0.034, 0.039, CY - PY - 0.12, 4, x, PY + 0.12, z, CREAM); };
+  for (let i = 0; i < 6; i++) { col(-0.545 + i * 0.218, 0.48); if (i && i < 5) col(-0.545 + i * 0.218, -0.78); } for (let k = 1; k <= 6; k++) for (const s of [-1, 1]) col(s * 0.545, 0.48 - k * 0.21);
+  f.shell('tb', 0.76, CY - PY, 0.92, 0, PY, -0.17, RED); f.plate(0.26, 0.31, 0.01, 0, PY, 0.295, 0xffc860, true);
+  f.shell('tb', 2 * TW, 0.045, L, 0, CY, zm, CREAM); f.shell('tb', 2 * TW, 0.06, L, 0, CY + 0.045, zm, dk(BLUE, 1.05));
+  for (const s of [-1, 1]) { slope(f, 0, EY + RH, (HF + TF + 0.05) / 2, TF + 0.05 - HF, EW, RH, ROOF, 0, s * PI / 2); slope(f, 0, EY + RH, (HB + TB - 0.05) / 2, HB - TB + 0.05, EW, RH, ROOF, 0, s * PI / 2); slope(f, s * HW, roofY(HW), (HB + HF) / 2, HF - HB, EW - HW, RH * (1 - HW / EW), ROOF, 0, s * PI / 2); f.wall(0, 0.03, 0.07, 4, s * 0.205, 0.22, 0.615, 0xffa04a, true); f.shell('b', 0.09, 0.2, 0.12, s * 0.205, 0, 0.615, CREAM); }
+  tympan(f, EW, RH, EY, HB + 0.004, 0x7a5232); tympan(f, EW, RH, EY, HF - 0.004, 0x7a5232, PI); f.add(new THREE.PlaneGeometry(2 * HW + 0.1, HF - HB).rotateX(-PI / 2), 0, EY + 0.012, (HB + HF) / 2, 0xe0a050, true);
+  for (const [z, ry] of [[TF + 0.03, 0], [TB - 0.03, PI]]) { tympan(f, EW, RH, EY, z, BLUE, ry); f.sub(0, z, ry).add(new THREE.CircleGeometry(0.075, 6), 0, EY + 0.09, 0.012, SUN, true); }
+  goddess(f, false, v === 1 ? 0x3a6ac0 : 0xc8402e, ROOF);
+  { const g = f.sub(0.85, 0.36, -PI / 2, 1.12); g.shell('b', 0.16, 0.12, 0.08, -0.02, 0.02, 0, 0xf6f0e4); g.shell('b', 0.07, 0.07, 0.05, 0.1, 0.09, 0, 0xf6f0e4); }
+  for (const [x, z, y, c] of [[0.86, 0.71, 0, 0xfaf5ea], [-0.79, 0.55, 0.075, 0xd8c8a8], [0.3, 0.36, roofY(0.3), 0xe8a03a], [0.46, -0.13, roofY(0.46), 0xf2ead8]]) { f.shell('b', 0.06, 0.14, 0.045, x, y, z, c); f.shell('b', 0.034, 0.046, 0.034, x, y + 0.14, z, 0xb88860); }
+  for (const [x, z, h] of [[0.9, -0.72, 0.5], [-0.88, -0.62, 0.56], [-0.9, -0.2, 0.42]]) f.wall(0, h * 0.17, h, 5, x, 0.02, z, 0x5a8450);
 }
 
 // ---------- Moyen Âge : l'église ----------
@@ -377,7 +523,7 @@ function far5(q: Parts, IN: number[], OUT: number, NEON: number, NE2: number) {
   f.tube([-0.74, 1.06, 0.14], [-0.6, 1.1, 0.12], 0.012, NE2, 'neon', 3); f.tube([-0.6, 1.1, 0.12], [-0.42, 1.18, 0.16], 0.012, NEON, 'neon', 3); f.box(0.4, 0.23, 0.2, 0, 0, -0.78, OUT); f.sub(0, -0.88, PI).plate(0.1, 0.16, 0.006, 0, 0, 0.002, 0xffdca0, true); for (const [x, y, z, r] of [[-0.35, 0.4, -0.78, 0.12], [0.3, 0.42, -0.79, 0.14], [0.52, 0.2, -0.7, 0.1]]) f.ball(r, x, y, z, LEAF, false, 1.1, 0.8, 0.6);
 }
 
-/** Le temple façon maquette, aux âges 2 à 5 (l'Antiquité : `temple` de models.ts) */
+/** Le temple façon maquette, aux âges 1 à 5 */
 export function templeModel(p: Parts, age: number, K: ModelKit, v: number) {
-  [age2, age3, age4, age5][Math.min(3, Math.max(0, age - 2))](p, K, v % 3);
+  [age1, age2, age3, age4, age5][Math.min(4, Math.max(0, age - 1))](p, K, v % 3);
 }

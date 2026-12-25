@@ -71,7 +71,7 @@
 **Ajouter un bâtiment de bout en bout**
 1. `catalog.ts` : ajouter l'identifiant au type `KindId`, une entrée dans `KINDS` (taille, `minAge`, `cat`, `names` sur 6 âges, apports, `perk`, `reqMission`/`reqKind` si besoin), dans `KIND_ORDER`, `KIND_SUB` et `KIND_LABEL`. S'il s'obtient par amélioration, ajouter une ligne à `UPGRADES`.
 2. Terrain : si le bâtiment a une contrainte, la coder dans `World.canPlace` (`world.ts`) et la décrire dans `ZONED` (`zones.ts`) pour que la surbrillance et le message « Aucun emplacement » fonctionnent. Zones de mer : ajouter à `SEASIDE`.
-3. Modèle : un `case` dans le `switch` de `getModel` (`render/models.ts`), plus `futureModel` pour l'âge 5 (sinon l'âge 4 est réutilisé, rehaussé), éventuellement `IMPORTED`, `UPSCALE`, `YARD` (cour devant, `render/roads.ts`). Voir [rendu-modeles.md](rendu-modeles.md).
+3. Modèle : un `case` dans le `switch` de `getModel` (`render/models.ts`), plus `futureModel` pour l'âge 5 (sinon l'âge 4 est réutilisé, rehaussé), éventuellement `IMPORTED`, `YARD` (cour devant, `render/roads.ts`). Voir [rendu-modeles.md](rendu-modeles.md).
 4. Menu : une icône dans `KIND_ICON` (`ui/icons.ts`, tracé SVG dans `P` si nouvelle).
 5. Traduction : noms, `desc`, `perk` et `KIND_LABEL` dans `src/i18n/en/catalog.ts` (clé = français exact) ; lancer `tests/i18n.test.ts`.
 6. Besoins : renseigner `housing/food/water/jobs/joy/health` ; si le bâtiment produit des ressources, `YIELD` (`economie-ressources.md`) ; si un âge ou une mission l'exige, `AGES[].reqKinds` ou `requires.kinds` de la mission.

@@ -241,11 +241,6 @@ export interface ModelOpts {
   bare?: boolean;
 }
 
-/** Bâtiments passés en 2 × 2 dont le modèle procédural est dessiné pour une case : on l'agrandit d'autant */
-const UPSCALE: KindId[] = ['temple', 'workshop', 'mill'];
-const UP = 1.85;
-/** Agrandissement du modèle : ceux d'UPSCALE sur 2 × 2 ; le forum, dessiné pour 2 × 2, passé en 3 × 3 avec la place du village */
-const upOf = (kind: KindId, size: number) => (size === 2 && UPSCALE.includes(kind) ? UP : size === 3 && kind === 'forum' ? 1.5 : 1);
 /** Géométries d'un bâtiment, et sommets de ses cheminées (x, y, z, sorte : 0 foyer, 1 feu de bois, 2 forge ou usine) */
 export interface Model {
   body: THREE.BufferGeometry; glow: THREE.BufferGeometry | null; smoke: number[];
@@ -316,9 +311,8 @@ function animPart(draw: (q: Parts) => void, pivot: V3, axis: V3, amp: number, fr
   crowdOut.push(g);
 }
 /**
- * Échelle des personnages du modèle en cours : un modèle dessiné pour une case puis agrandi (UPSCALE) les dessine d'autant
- * plus petits, pour qu'une fois agrandis ils gardent la taille des habitants qui marchent (le prêtre et la fidèle du temple
- * antique, le technicien de l'éolienne)
+ * Échelle des personnages du modèle en cours : un modèle agrandi (le forum en 3 × 3) ou réduit (un atelier d'une case) les dessine
+ * d'autant plus petits ou plus grands, pour qu'ils gardent la taille des habitants qui marchent
  */
 let lifeK = 1, lifeIn = false;
 /**
@@ -402,54 +396,6 @@ function attach(names: ModelName[], v: number, width: number, x: number, z: numb
 
 /** Soulève le dernier modèle posé (sur un dallage, un socle) */
 const lift = (h: number) => { attachOut[attachOut.length - 1].translate(0, h, 0); };
-
-/** Marbre trop blanc : une pierre crème, plus chaude */
-const toMarble = (c: THREE.Color) => { if (c.r > 0.85 && c.g > 0.85 && c.b > 0.85) c.setRGB(0.95, 0.91, 0.82); };
-
-/**
- * Toit de tuiles sur le dernier modèle posé : ses pans (faces inclinées au-dessus de `minY`) prennent la couleur des tuiles,
- * puis on y pose des rangées de tuiles couvre-joints, un faîtage, des antéfixes le long des égouts et des acrotères aux angles
- */
-function tileRoof(p: Parts, minY: number, color: number) {
-  const g = attachOut[attachOut.length - 1], pos = g.attributes.position, col = g.attributes.color, c = new THREE.Color(color);
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
-  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9;
-  for (let t = 0; t < pos.count; t += 3) {
-    a.fromBufferAttribute(pos, t); b.fromBufferAttribute(pos, t + 1); d.fromBufferAttribute(pos, t + 2);
-    if ((a.y + b.y + d.y) / 3 < minY) continue;
-    const ny = Math.abs(b.clone().sub(a).cross(d.clone().sub(a)).normalize().y);
-    if (ny < 0.3) continue;
-    for (let j = 0; j < 3; j++) col.setXYZ(t + j, c.r, c.g, c.b);
-    // les pans inclinés donnent l'emprise du toit, l'égout et le faîte
-    if (ny > 0.95) continue;
-    for (const v of [a, b, d]) { x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
-  }
-  if (x0 > x1) return;
-  // faîtage le long du plus grand côté ; u le long du faîtage, v en travers des pans
-  const alongX = x1 - x0 >= z1 - z0;
-  const [u0, u1, v0, v1] = alongX ? [x0, x1, z0, z1] : [z0, z1, x0, x1];
-  const vc = (v0 + v1) / 2, half = (v1 - v0) / 2, rise = y1 - y0, slope = Math.atan2(rise, half), len = Math.hypot(rise, half);
-  const at = (u: number, y: number, v: number): [number, number, number] => (alongX ? [u, y, v] : [v, y, u]);
-  const tileC = dark(color, 0.84), capC = dark(color, 0.74), marble = 0xf2ead8;
-  const n = Math.max(4, Math.round((u1 - u0) / 0.045));
-  for (const side of [-1, 1])
-    for (let i = 0; i <= n; i++) {
-      const u = u0 + 0.012 + ((u1 - u0 - 0.024) * i) / n, [x, y, z] = at(u, (y0 + y1) / 2 + 0.008, vc + (side * half) / 2);
-      if (alongX) p.add(new THREE.BoxGeometry(0.011, 0.011, len * 0.98), x, y, z, tileC, 0, false, 0, side * slope);
-      else p.add(new THREE.BoxGeometry(len * 0.98, 0.011, 0.011), x, y, z, tileC, 0, false, -side * slope, 0);
-      // antéfixes de marbre au bout d'une rangée sur deux
-      if (i % 2 === 0) { const [ex, ey, ez] = at(u, y0 - 0.004, vc + side * half); p.box(0.014, 0.022, 0.014, ex, ey, ez, marble); }
-    }
-  // faîtage
-  const [rx, ry, rz] = at((u0 + u1) / 2, y1 - 0.004, vc);
-  p.box(alongX ? u1 - u0 : 0.03, 0.018, alongX ? 0.03 : u1 - u0, rx, ry, rz, capC);
-  // acrotères : palmettes aux deux bouts du faîte, petits socles aux angles
-  for (const u of [u0 + 0.01, u1 - 0.01]) {
-    const [ax, ay, az] = at(u, y1, vc);
-    p.cone(0.022, 0.05, 5, ax, ay, az, marble);
-    for (const side of [-1, 1]) { const [cx, cy, cz] = at(u, y0, vc + side * half * 0.96); p.sphere(0.014, cx, cy + 0.014, cz, marble); }
-  }
-}
 
 // ---------- Antiquité : le sol au pied des bâtiments (dallages, degrés, mosaïques, parterres, statues, jarres, étals) ----------
 
@@ -1639,38 +1585,6 @@ function gatherPlaza(p: Parts, o: ModelOpts) {
   marbleBench(p, -1.12, 0.01, 0.0, Math.PI / 2); seated(p, -1.11, 0.05, -0.04, Math.PI / 2, 0xf2ead8, 0xd8d4cc);
   marbleBench(p, 0.0, 0.01, 1.2, 0); seated(p, 0.05, 0.05, 1.2, Math.PI, 0xd8a03a);
   for (const [x, z, c, r] of [[-0.4, 1.12, 0xe9e2d4, 2.6], [-0.28, 1.2, 0x3a5a9a, -2.8], [0.55, -0.92, 0xf2ead8, 0.4]] as number[][]) figure(p, x, z, c, r);
-}
-
-function temple(p: Parts, age: number) {
-  if (age === 1 && attach(['a_temple'], 0, 0.86, 0, -0.03, 0, toMarble, 1, /mat25/)) {
-    // temple grec : marbre crème, toit de tuiles au-dessus des colonnes, cyprès aux angles du parvis
-    tileRoof(p, 0.4, C.terracotta);
-    p.box(0.94, 0.012, 0.86, 0, 0, 0, 0xd9cdb6);
-    // les joints des grandes dalles du parvis, le liseré de marbre à son bord
-    flagJoints(p, -0.47, -0.43, 0.47, 0.43, 0.0125, 0.094, 0xbfb29a);
-    for (const s of [-1, 1]) { p.box(0.94, 0.006, 0.014, 0, 0.012, s * 0.423, MARBLE); p.box(0.014, 0.006, 0.86, s * 0.463, 0.012, 0, MARBLE); }
-    for (const x of [-0.42, 0.42]) cypress(p, x, 0.38);
-    // l'escalier monte du parvis au soubassement ; deux trépieds de bronze y brûlent l'encens ; des offrandes au pied des
-    // marches, un prêtre en toge et une fidèle qui apporte une amphore
-    for (let k = 0; k < 4; k++) p.box(0.4 - k * 0.012, 0.1 - k * 0.022, 0.03, 0, 0.012, 0.332 + k * 0.026, k % 2 ? 0xece4d2 : 0xe2d8c4);
-    for (const s of [-1, 1]) {
-      const x = s * 0.29, z = 0.39;
-      for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5; p.add(new THREE.CylinderGeometry(0.004, 0.004, 0.13).rotateX(0.18).rotateY(a), x + Math.cos(a) * 0.016, 0.075, z + Math.sin(a) * 0.016, 0xa8783a); }
-      p.cyl(0.038, 0.02, 0.03, 8, x, 0.13, z, 0xb88a42);
-      p.cone(0.026, 0.06, 5, x, 0.155, z, C.flame, true);
-      smoke(x, 0.22, z, 1);
-    }
-    for (const [x, c] of [[-0.12, C.terracotta], [0.13, 0xc8a070]] as [number, number][]) { p.cyl(0.016, 0.024, 0.045, 7, x, 0.012, 0.41, c); p.cyl(0.009, 0.014, 0.02, 6, x, 0.057, 0.41, c); }
-    p.sphere(0.02, 0.06, 0.025, 0.415, 0xe8c050, 0, 0.7);
-    figure(p, 0, 0.29, 0xf2ead8, 0, false, 0xd8d4cc, 'idle', 0.1); figure(p, 0.17, 0.41, 0xb8443a, Math.PI + 0.4);
-  } else if (age === 1) {
-    p.box(0.88, 0.06, 0.74, 0, 0, 0, C.stone); p.box(0.78, 0.06, 0.64, 0, 0.06, 0, 0xe6dccb);
-    for (const [x, z] of [[-0.3, 0.22], [0.3, 0.22], [-0.3, -0.22], [0.3, -0.22], [0, 0.22], [0, -0.22]]) p.cyl(0.045, 0.05, 0.36, 7, x, 0.12, z, C.white);
-    p.box(0.74, 0.04, 0.6, 0, 0.48, 0, C.white);
-    p.gable(0.8, 0.2, 0.68, 0, 0.52, 0, C.terracotta, 0);
-    p.box(0.16, 0.2, 0.2, 0, 0.12, -0.05, C.stone);
-    p.box(0.08, 0.1, 0.02, 0, 0.14, 0.06, C.win, 0, true);
-  }
 }
 
 function mill(p: Parts, age: number) {
@@ -6906,10 +6820,10 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
   beamOut = null;
   vaneOut = null;
   // un modèle qui sera agrandi dessine ses personnages d'autant plus petits (voir lifeSize)
-  // (le moulin, l'éolienne, le tailleur de silex et les bureaux façon maquette, dessinés pour 2 × 2, ne sont pas agrandis ;
-  // un atelier ou des bureaux restés à l'ancienne taille d'une case, `small`, sont réduits de moitié)
+  // (le forum, dessiné pour 2 × 2, est agrandi sur la place du village en 3 × 3 ; un atelier ou des bureaux restés à l'ancienne taille
+  // d'une case, `small`, sont réduits de moitié)
   const office = kind === 'workshop' && !own;
-  const up = office ? (size >= 2 ? 1 : 0.5) : (kind === 'mill' && size >= 2) || (kind === 'temple' && age >= 2 && !own) || (own && mahinaMaquette(kind, age, size)) ? 1 : upOf(kind, size);
+  const up = office ? (size >= 2 ? 1 : 0.5) : kind === 'forum' && size === 3 && !(own && mahinaMaquette(kind, age, size)) ? 1.5 : 1;
   lifeK = 1 / up;
   // à l'âge futuriste : le modèle dessiné pour lui, sinon celui de l'époque moderne, rehaussé (voir futureExtras)
   const zoned = bell ? (reaversBell(p, age, BELL_KIT), true) : own ? mahinaModel(p, kind, age, o, size, MAHINA_KIT, MAQUETTE_KIT) : zoneModel(p, kind, age, o.v, size, !!o.scene);
@@ -6975,7 +6889,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'school': onParcel(p, size, (K) => (age === 0 || age === 3 ? schoolModel : academyModel)(p, age, K, o.v)); break;
     case 'fire': onParcel(p, size, (K) => (fireModel(p, age, K, o.v))); break;
     case 'health': onParcel(p, size, (K) => healthModel(p, age, K, o.v)); break;
-    case 'temple': if (age >= 2) onParcel(p, size, (K) => templeModel(p, age, K, o.v)); else temple(p, Math.max(1, age)); break;
+    case 'temple': onParcel(p, size, (K) => templeModel(p, age, K, o.v)); break;
     case 'theater': if (age >= 2) playhouseModel(p, age, MAQUETTE_KIT, o.v); else theater(p); break;
     case 'baths': if (age >= 2) bathsModel(p, age, MAQUETTE_KIT, o.v); else baths(p); break;
     // façon maquette, lot 14d : le cimetière et les explorateurs
