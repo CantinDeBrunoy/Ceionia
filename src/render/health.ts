@@ -145,7 +145,7 @@ function far0(q: Parts, HIDE: number, PAINT: number) {
 /** La tour (le bâton d'Asclépios), le centre et les rayons du portique en croissant, ses deux bouts (0 : devant, PI : au fond) */
 const ROD: [number, number] = [0.06, -0.26], AX = 0.02, AZ = -0.07, ARC0 = 2.72, ARC1 = 5.02, SKY = 1.0;
 /** Retourne une surface : on la voit de l'autre côté */
-function flip(g: THREE.BufferGeometry): THREE.BufferGeometry { const ix = g.index!; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, a); } g.computeVertexNormals(); return g; }
+export function flip(g: THREE.BufferGeometry): THREE.BufferGeometry { const ix = g.index!; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, a); } g.computeVertexNormals(); return g; }
 /** Paroi courbe du croissant, au rayon `r` (en bas) et `r2` (en haut) ; `inn` : vue du dedans */
 function bend(f: Lean, r: number, r2: number, y: number, h: number, seg: number, c: number, inn: boolean, e = 0) { const g = new THREE.CylinderGeometry(r2, r, h, seg, 1, true, ARC0 - e, ARC1 - ARC0 + 2 * e); f.add(inn ? flip(g) : g, AX, y + h / 2, AZ, c); }
 /** Dessus plat du croissant, entre deux rayons */
