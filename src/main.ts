@@ -2712,9 +2712,9 @@ class Game implements UIHost {
         else this.ui.banner(tr('Défaite en mer'), tr('Notre flotte rentre au port'));
       }
     }
-    // la vue suit l'action (le joueur peut la tourner entre-temps)
+    // la vue suit l'action, sauf sous les mains du joueur (`battleLook`) : elle revient alors au temps d'après
     this.navalCamT -= dt;
-    if (this.navalCamT <= 0 && !b.waiting) { this.navalCamT = 8; const [fx, fz] = view.focus(); this.cam.goTo(fx, fz, Math.max(26, Math.min(this.cam.dist, 46))); }
+    if (this.navalCamT <= 0 && !b.waiting) { this.navalCamT = 8; const [fx, fz] = view.focus(); this.battleLook(fx, fz, Math.max(26, Math.min(this.cam.dist, 46))); }
     view.update(dt, !b.waiting && gdt > 0);
     if (this.navalEndT > 0) { this.navalEndT -= dt; if (this.navalEndT <= 0) this.endNaval(); }
   }
