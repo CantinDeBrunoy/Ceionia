@@ -4,16 +4,20 @@ import type { Parts } from '../../../parts';
 import { tubeW, type ModelKit, type V3 } from '../../../frame';
 import { Lean, H } from '../../../maquette';
 import { folk, type FolkO } from '../../../barber';
+import { tilted } from '../../../stable';
 import { splashWater } from '../../../buildingWater';
 import { P0, P1, P2, cloth, dark } from '../kit';
-import { adze, basket, chips, cocoLamp, cocotier, facet, fern, gourd, hen, lash, log, palmRoof, pig, smokeAt, soil, stone, tapaBand, torch } from '../pieces';
+import { adze, basket, chips, cocoLamp, cocotier, facet, fern, gourd, hen, lash, log, palmRoof, pig, smokeAt, soil, stone, tapaBand, torch, up } from '../pieces';
 import { sheet } from './well';
 
 /**
- * La pierre des Mahina (1 × 1) façon maquette (lot 12a, 24 déc. 2026), âges 0 et 2.
+ * La pierre des Mahina (1 × 1) façon maquette (lots 12a et 13j, 24 et 25 déc. 2026), âges 0 à 2.
  * - Les Premiers Rivages, le pierrier aux herminettes : un orgue de basalte en éventail. On décolle une colonne au levier, et
  *   celui qui s'y pend a les pieds en l'air. Devant, le maître tailleur assis dans ses éclats, et ses lames rangées de la plus
  *   petite à la plus grande, haute comme un homme. L'enfant s'est coiffé d'un panier contre les éclats.
+ * - L'Âge des Récifs, les dominos : on avait dressé les colonnes de basalte l'une à côté de l'autre, bien rangées. Quelqu'un
+ *   s'est appuyé sur la première. Au bout de la rangée, le maître dort contre la dernière. Un tailleur, le dos tourné, en met
+ *   une autre bien d'aplomb.
  * - L'Âge des Grands Voyages, la carrière de corail : une dalle blanche découpée en damier, l'eau du lagon monte dans les trous
  *   et les enfants y plongent. La chèvre liée de noir et de rouge soulève un bloc, un homme debout dessus. On taille les frises,
  *   le four à chaux brûle à ciel ouvert, et le cochon noir est à moitié blanc de chaux.
@@ -173,4 +177,65 @@ function coral(p: Parts, K: ModelKit, v: number) {
   { const [x, z] = at(7, 0); cocotier(new Lean(q.p, 0, 0, 0, 1, 0.012 + Y[2]), x - 0.07, z + 0.12, 0.62, 15, { lean: 0.05, ry: 2.8, crown: 0.16, far: true }); }
 }
 
-export const MODELS: MahinaMaquettes = { quarry: { size: 1, ages: { 0: adzes, 2: coral } } };
+// ---------- L'Âge des Récifs : les dominos ----------
+
+/** La rangée de colonnes, de la première tombée à celle du maître : combien, l'écart, le penché de chacune (en degrés) */
+const LEAN = [81, 73, 65, 56, 47, 37, 27, 17, 8, 1, 0], GAP = 0.069;
+/** Point de la case vu de face : `u` vers la droite de l'écran, `v` vers le devant */
+const uv = (u: number, w: number): [number, number] => [0.81 * u + 0.59 * w, -0.59 * u + 0.81 * w];
+const ALONG = 0.63;
+/** Le pied de la colonne `i` : la rangée ondule un peu */
+const foot = (i: number): [number, number] => uv(-0.36 + i * GAP, 0.03 + 0.03 * Math.sin(i * 0.55));
+
+function dominoes(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), B = [P0.basalt, 0x544c48, 0x44464a][v], leaf = [0x5f9440, 0x6f9a3c, 0x548a4a][v], CORAL = 0xe8e0cc, RH = 0.32, RR = 0.034, POL = [0x8e867c, 0x9a8c7c, 0x848a90][v];
+  soil(f, [[0, 0.06, 0.36], [-0.3, 0.1, 0.18], [0.3, -0.12, 0.2], [0.05, -0.32, 0.2]], EARTH, 1381);
+
+  // la falaise : des orgues tout droits, en gradins, les plus beaux déjà détachés
+  { const r = 0.046, row = r * Math.sqrt(3), top = (x: number, z: number, i: number) => { const e = Math.min(1, (0.16 - x) / 0.2), b = Math.max(0, -z - 0.14) * 1.35; return Math.max(0, Math.min(0.62, 0.1 + b + e * 0.12) + (H(i, 3) - 0.5) * 0.11); }; let n = 0;
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 8; i++) { const x = -0.445 + i * row + (j % 2 ? row / 2 : 0), z = -0.445 + j * r * 1.5; n++; if (x > 0.16 || z > -0.18 + (x < -0.2 ? 0.02 : -0.02)) continue; if (n === 23 || n === 13) { f.add(new THREE.CircleGeometry(r, 6).rotateX(-PI / 2), x, 0.05, z, dark(B, 0.7)); f.wall(r, r, 0.05, 6, x, 0, z, dark(B, 0.8)); continue; }
+      const h = Math.abs(x + 0.13) < 0.045 && Math.abs(z + 0.29) < 0.05 ? 0.36 : Math.max(0.09, top(x, z, n)), c = [B, dark(B, 1.16), dark(B, 0.86), 0x6a6660][n % 4]; f.wall(r * 0.985, r * 0.985, h, 6, x, 0, z, c); f.add(new THREE.CircleGeometry(r * 0.985, 6).rotateX(-PI / 2), x, h, z, h > 0.52 ? 0x7f9a4e : dark(c, 1.35)); if (h > 0.5 && n % 2) fern(new Lean(f.p, f.x0, f.z0, f.ry, f.k, f.base + h), x, z, 0.04, n, leaf); } }
+  // la colonne qu'on était en train de décoller : son lien, le levier, les cales
+  { const x = 0.17, z = -0.25; tilted(f, x, 0, z, -PI / 2, -0.12, (h) => { h.wall(0.034, 0.034, 0.36, 6, 0, 0, 0, dark(B, 1.2)); h.add(new THREE.CircleGeometry(0.034, 6).rotateX(-PI / 2), 0, 0.36, 0, dark(B, 1.5)); for (const y of [0.24, 0.27]) h.wall(0.037, 0.037, 0.014, 6, 0, y, 0, P0.sennit); }); f.tube([0.24, 0.02, -0.3], [0.3, 0.3, -0.18], 0.011, P0.post, false, 5); log(f, [0.2, 0.02, -0.34], [0.3, 0.02, -0.28], 0.02); for (const s of [-1, 1]) f.box(0.03, 0.02, 0.03, x + s * 0.03, 0, z + 0.05, P0.postD); }
+
+  // la rangée : la première est par terre, la dernière tient encore. Chacune a son anneau de corail
+  LEAN.forEach((a, i) => { const [x, z] = foot(i); tilted(f, x + 0.81 * RR, 0.002, z - 0.59 * RR, ALONG, (-a * PI) / 180, (h) => { const c = i % 2 ? POL : dark(POL, 0.86); h.wall(RR, RR, RH, 6, -RR, 0, 0, c); h.add(new THREE.CircleGeometry(RR, 6).rotateX(-PI / 2), -RR, RH, 0, dark(c, 1.35)); h.add(new THREE.CircleGeometry(RR, 6).rotateX(PI / 2), -RR, 0, 0, dark(c, 0.7)); h.wall(RR * 1.1, RR * 1.1, 0.026, 6, -RR, RH * 0.72, 0, CORAL); h.wall(RR * 1.08, RR * 1.08, 0.012, 6, -RR, RH * 0.6, 0, P0.tapaBrown); }); });
+  // le cordeau tendu entre deux piquets : c'était bien aligné
+  { const [ax, az] = uv(-0.42, 0.105), [bx, bz] = uv(0.38, 0.105); for (const [x, z] of [[ax, az], [bx, bz]]) f.wall(0.005, 0.007, 0.07, 4, x, 0, z, P0.post); rope(p, f.w(ax, 0.06, az), f.w(bx, 0.06, bz), 0.0026, 0xd8a860); }
+  // la poussière que ça soulève
+  for (let i = 0; i < 7; i++) { const [x, z] = uv(-0.34 + i * 0.055, 0.1 + H(i, 2) * 0.05); f.ball(0.018 + H(i, 5) * 0.014, x, 0.004, z, i % 2 ? 0xd8c8a4 : 0xc8b690, false, 1.2, 0.7, 1); }
+
+  // au bout, le maître dort, le dos contre la dernière
+  { const [x, z] = uv(-0.36 + 10 * GAP + 0.075, 0.03 + 0.03 * Math.sin(5.5)), g = f.sub(x, z, ALONG); folk(K, g, 0, 0, PI / 2, cloth(1, 0), { sit: true, y: 0.004, hair: 0xe8e4dc, beard: [0xe8e4dc, 0.05], L: [-0.03, 0.055, 0.045], R: [0.02, 0.06, 0.045] }); g.cyl(0.05, 0.052, 0.006, 8, 0.012, 0.118, 0, P1.mat); g.wall(0.012, 0.03, 0.022, 7, 0.012, 0.122, 0, P1.mat); g.add(new THREE.CircleGeometry(0.012, 7).rotateX(-PI / 2), 0.012, 0.144, 0, P1.mat); }
+  // celui qui s'est appuyé, celle qui court, celui qui retient, le petit ravi, et celui qui crie sans réveiller personne
+  { const [ax, az] = uv(-0.44, 0.0), [bx, bz] = uv(0.05, 0.29), [ex, ez] = uv(0.3, 0.25), [gx, gz] = uv(-0.2, 0.33);
+    folk(K, f, ax, az, ALONG + PI / 2 - 0.3, cloth(1, 3), { L: [-0.036, 0.165, 0.022], R: [0.036, 0.165, 0.022] }); folk(K, f, bx, bz, ALONG + PI / 2, cloth(1, 4), { long: true, step: 0.06, L: [-0.02, 0.15, 0.09], R: [0.03, 0.17, 0.09] });
+    folk(K, f, -0.13, -0.29, 0.75, cloth(1, 2), { y: 0.36, L: [-0.036, 0.545, 0.0], R: [0.036, 0.545, 0.0] }); folk(K, f, ex, ez, ALONG + PI / 2 + 1.0, cloth(1, 5), { L: [-0.022, 0.155, 0.045], R: [0.022, 0.155, 0.045] });
+    child(K, f, gx, gz, 3.3, cloth(1, 1), { L: [-0.05, 0.25, 0.02], R: [0.05, 0.26, 0.02], work: { s: 1, amp: 0.5, freq: 1.8, axis: [0, 0, 1] } }); hen(f, 0.2, 0.42, 2.0, 0xf0e8dc); }
+  // l'échelle par où il est monté, les cailloux et les fougères au pied des orgues, les phaétons que le bruit a dérangés
+  { const a: [number, number, number] = [-0.27, 0, -0.09], b: [number, number, number] = [-0.215, 0.38, -0.178]; for (const s of [-1, 1]) f.tube([a[0] + s * 0.032, a[1], a[2]], [b[0] + s * 0.026, b[1], b[2]], 0.008, P0.post, false, 5); for (let i = 1; i < 7; i++) { const t = i / 7, x = a[0] + (b[0] - a[0]) * t, y = b[1] * t, z = a[2] + (b[2] - a[2]) * t; f.tube([x - 0.036, y, z + 0.006], [x + 0.036, y, z + 0.006], 0.0055, i % 2 ? P0.sennit : P0.postD, false, 4); } }
+  for (const [x, z, r] of [[-0.47, -0.2, 0.034], [-0.4, -0.16, 0.026], [-0.3, -0.15, 0.03], [0.0, -0.21, 0.026], [0.19, -0.42, 0.034], [-0.48, -0.36, 0.03], [-0.2, -0.485, 0.03], [0.02, -0.48, 0.026]]) stone(f, x, 0, z, r, dark(B, 1.3), Math.round(x * 70 + 40), 0.8);
+  for (const [x, z, s] of [[-0.46, -0.13, 0.045], [-0.34, -0.485, 0.05], [-0.08, -0.485, 0.045], [-0.47, 0.3, 0.035], [0.47, 0.18, 0.035]]) fern(f, x, z, s, Math.round(x * 60 + z * 90), leaf);
+  [[-0.26, 0.6, -0.16, 0.5, 1], [-0.08, 0.66, -0.3, -0.4, 0.9], [0.08, 0.56, -0.22, 0.9, 0.85]].forEach(([x, y, z, r, s], i) => { const fly = (q: Parts) => { const g = up(f.on(q, [0, 0, 0]).sub(x, z, r, s), y / s); g.ball(0.022, 0, 0, 0, 0xf4f0e6, false, 0.8, 0.7, 1.7); g.box(0.008, 0.007, 0.024, 0, -0.002, 0.044, 0xd8643a); for (const u of [-1, 1]) { facet(g, [[0, 0.006, 0.022], [u * 0.06, 0.03, 0.01], [u * 0.105, 0.022, -0.02], [0, 0.004, -0.014]], u > 0 ? 0xffffff : 0xe4e0d6, true); facet(g, [[u * 0.002, 0, -0.03], [u * 0.007, 0.004, -0.12], [0, 0, -0.03]], 0xd8643a, true); } }; if (K.fan) K.fan(fly, f.w(x, y, z), [Math.sin(r), 0, Math.cos(r)], 0.22, 0.5, i * 0.37, 0.025); else fly(p); });
+  // au dos, les lianes qui retombent sur les orgues
+  for (const [x, y, l] of [[-0.41, 0.6, 0.36], [-0.25, 0.58, 0.24], [-0.09, 0.52, 0.4], [0.07, 0.46, 0.22]]) { const z = -0.497; f.tube([x, y, z + 0.02], [x + 0.012, y - l, z], 0.004, dark(leaf, 0.7), false, 3); for (let i = 0; i < 6; i++) { const t = y - (l * (i + 0.6)) / 6, u = i % 2 ? 1 : -1; facet(f, [[x + 0.006, t, z], [x + u * 0.03, t + 0.012, z - 0.006], [x + u * 0.045, t - 0.016, z - 0.002], [x + u * 0.014, t - 0.018, z]], i % 3 ? leaf : dark(leaf, 0.82), true); } }
+  // celui-là a le dos tourné : il n'a rien vu, il en met une autre bien d'aplomb
+  { f.wall(RR, RR, 0.24, 6, -0.42, 0, -0.09, POL); f.add(new THREE.CircleGeometry(RR, 6).rotateX(-PI / 2), -0.42, 0.24, -0.09, dark(POL, 1.12)); folk(K, f, -0.35, -0.035, -PI / 2 - 0.65, cloth(1, 6), { hair: 0x3a2a24, L: [-0.04, 0.16, 0.055], R: [0.04, 0.12, 0.06] }); f.tube([-0.385, 0.25, -0.065], [-0.385, 0.05, -0.065], 0.0025, P0.tapa, false, 3); f.box(0.012, 0.02, 0.012, -0.385, 0.03, -0.065, P0.basaltL); }
+  // sur le traîneau, un petit applaudit. Son frère tend l'oreille contre la dernière colonne. Les anneaux de corail attendent dans leur panier
+  child(K, up(f, 0.115), 0.31, -0.4, 0.5, cloth(1, 4), { sit: true, long: true, L: [-0.008, 0.115, 0.07], R: [0.012, 0.115, 0.07] });
+  { const [x, z] = uv(0.44, -0.12); basket(f, x, 0, z, 0.036, CORAL); for (let i = 0; i < 3; i++) f.wall(0.024, 0.024, 0.01, 7, x + (i - 1) * 0.012, 0.045 + i * 0.01, z, i % 2 ? P0.tapa : CORAL); }
+  pig(f, -0.3, 0, 0.37, 2.2, 0x4a3c36, 0.62);
+  // le traîneau chargé, les outils, les éclats
+  { const g = f.sub(0.33, -0.41, 0.1); for (const s of [-1, 1]) log(g, [-0.13, 0.016, s * 0.045], [0.14, 0.018, s * 0.045], 0.015, P0.postD); for (const [y, z] of [[0.06, -0.034], [0.06, 0.034], [0.112, 0]]) { g.add(new THREE.CylinderGeometry(RR, RR, 0.27, 6, 1, true).rotateZ(PI / 2), 0, y, z, y > 0.1 ? POL : dark(POL, 0.86)); for (const s of [-1, 1]) g.add(new THREE.CircleGeometry(RR, 6).rotateY((s * PI) / 2), s * 0.135, y, z, dark(POL, 1.12)); g.add(new THREE.CylinderGeometry(RR * 1.1, RR * 1.1, 0.026, 6, 1, true).rotateZ(PI / 2), 0.06, y, z, CORAL); } for (const x of [-0.08, 0.02]) { rope(g.p, g.w(x, 0.03, 0.07), g.w(x, 0.145, 0.012)); rope(g.p, g.w(x, 0.145, 0.012), g.w(x, 0.145, -0.012)); rope(g.p, g.w(x, 0.145, -0.012), g.w(x, 0.03, -0.07)); } }
+  chips(f, -0.1, -0.12, 0.12, 9, FLAKE, 1382); { const g = f.sub(-0.13, -0.1, 0.63); g.box(0.2, 0.005, 0.09, 0, 0, 0, P1.mat); for (let i = 0; i < 3; i++) adze(g, -0.05 + i * 0.055, 0.005, 0, 1.6, i % 2 ? P0.basaltL : P0.basalt, 0.8); } gourd(f, 0.47, 0, -0.12, 1); basket(f, -0.47, 0, 0.05, 0.03, FLAKE);
+  torch(f, -0.46, 0, 0.14, 0.24); torch(f, 0.48, 0, -0.28, 0.26); torch(f, 0.215, 0, -0.475, 0.3); torch(f, -0.02, 0, 0.47, 0.2); cocotier(f, 0.44, -0.44, 0.56, 1383, { leaf, lean: 0.03, ry: 0.5, crown: 0.2 });
+
+  if (!K.far) return;
+  const q = new Lean(K.far()); q.add(new THREE.CircleGeometry(0.4, 8).rotateX(-PI / 2).scale(1.1, 1, 0.85), 0, 0.003, 0.05, EARTH);
+  for (const [x, z, w, d, h, c] of [[-0.37, -0.4, 0.22, 0.17, 0.58, B], [-0.16, -0.41, 0.2, 0.15, 0.5, dark(B, 1.15)], [0.04, -0.42, 0.2, 0.13, 0.42, B], [-0.33, -0.27, 0.28, 0.12, 0.34, dark(B, 1.15)], [-0.07, -0.29, 0.24, 0.12, 0.28, dark(B, 0.9)]]) q.shell('b', w, h, d, x, 0, z, c);
+  LEAN.forEach((a, i) => { const [x, z] = foot(i); tilted(q, x + 0.81 * RR, 0.002, z - 0.59 * RR, ALONG, (-a * PI) / 180, (h) => h.box(0.054, RH, 0.054, -RR, 0, 0, i % 2 ? POL : dark(POL, 0.86))); });
+  for (const [u, w, c, h] of [[-0.44, 0, 3, 0.17], [0.05, 0.29, 4, 0.17], [0.3, 0.25, 5, 0.17], [-0.2, 0.33, 1, 0.12], [0.405, 0.03, 0, 0.12], [-0.27, -0.235, 6, 0.17]]) { const [x, z] = uv(u, w); q.box(0.05, h, 0.045, x, 0, z, cloth(1, c)); } q.shell('b', 0.27, 0.12, 0.11, 0.33, 0, -0.41, dark(POL, 0.9), false, 0, 0.1); q.box(0.05, 0.17, 0.045, -0.13, 0.34, -0.29, cloth(1, 2));
+  for (const [x, z, h] of [[-0.46, 0.14, 0.24], [0.48, -0.28, 0.26], [0.215, -0.475, 0.3], [-0.02, 0.47, 0.2]]) { q.wall(0.01, 0.012, h, 3, x, 0, z, P0.postD); q.cone(0.022, 0.06, 4, x, h, z, 0xffa040, true); } cocotier(q, 0.41, -0.41, 0.56, 1383, { leaf, lean: 0.02, ry: 0.5, far: true, crown: 0.09 });
+}
+
+export const MODELS: MahinaMaquettes = { quarry: { size: 1, ages: { 0: adzes, 1: dominoes, 2: coral } } };
