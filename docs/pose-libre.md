@@ -42,6 +42,9 @@ Demande de l'auteur, 24 déc. 2026 : « tout est un peu cubique ». Un bâtiment
 - Un point au bord d'une case peut en changer une fois arrondi au centième : les lignes se vérifient sur les points arrondis, ceux que garde `addCurve`.
 - Deux courbes qui se rejoignent tout près n'ont pas besoin d'un raccord de plus entre leurs cases voisines (`World.spliced`, lu par `roadPoints` et par `RoadView`).
 
+## Images par seconde
+Mesurées le 25 déc. 2026 (Mac, village médiéval de 260 bâtiments, le même sur la grille et en pose libre). Sur la grille, rien de perdu : 205 en Haute au lieu de 194 vue fixe, 177 au lieu de 176 en tournant, 273 au lieu de 270 en Réduite. En pose libre, autant de triangles et d'appels de dessin que sur la grille, et 178 en Haute (153 en tournant) sur batterie. **À remesurer au calme** : la machine était occupée, l'ancien code tombait lui-même à 42.
+
 ## Pour modifier
 - Un bâtiment dont le modèle doit rester sur les cases : l'ajouter à `ON_GRID` (`catalog.ts`).
 - Le mode par défaut : `ToolController.poseMode`.
