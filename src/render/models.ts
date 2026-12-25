@@ -134,6 +134,7 @@ import { mirror } from './housekit';
 // façon maquette, lot 14h : les fêtes
 import { circusModel } from './circus';
 import { funfairModel } from './funfair';
+import { waterparkModel } from './waterpark';
 // façon maquette, lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
 // (fin des lots)
 
@@ -4875,216 +4876,12 @@ function waterpark(p: Parts) {
   figure(p, 0.42, 0.45, 0xb45ad8, 2.2, false, 0xc8a070, 'run');
 }
 
-/** Pied de la tour des toboggans du grand parc aquatique : les deux spirales s'enroulent autour */
-const SLIDE_HUB: [number, number] = [-0.75, -1.0];
-
-/**
- * Les toboggans du grand parc aquatique, du départ en haut à l'arrivée dans le bassin de réception (repère du bâtiment) :
- * le kamikaze, tout droit depuis sa tour (genre 0, on y descend à plat dos), la spirale aux bouées (1) et la grande spirale
- * aux radeaux (2), enroulées en sens contraire autour de la tour
- */
-export function slidePaths(): { pts: THREE.Vector3[]; kind: number }[] {
-  const [hx, hz] = SLIDE_HUB, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  const helix = (r: number, a0: number, a1: number) => {
-    const out: THREE.Vector3[] = [];
-    for (let i = 0; i <= 40; i++) { const t = i / 40, a = a0 + (a1 - a0) * t; out.push(V(hx + Math.cos(a) * r, 0.9 - 0.78 * t, hz + Math.sin(a) * r)); }
-    return out;
-  };
-  const run = (x: number) => [V(x, 0.1, -0.85), V(x, 0.076, -0.62), V(x, 0.07, -0.42)];
-  return [
-    { kind: 0, pts: [V(-1.38, 0.92, -0.87), V(-1.38, 0.88, -0.83), V(-1.38, 0.62, -0.72), V(-1.38, 0.32, -0.6), V(-1.38, 0.14, -0.5), V(-1.38, 0.08, -0.41), V(-1.38, 0.07, -0.3)] },
-    { kind: 1, pts: [...helix(0.27, 2 * Math.PI, -Math.PI), ...run(hx - 0.27)] },
-    { kind: 2, pts: [...helix(0.4, Math.PI, 4 * Math.PI), ...run(hx + 0.4)] },
-  ];
-}
-
-/** Gouttière d'un toboggan le long d'une ligne brisée : fond, bords et leur liseré blanc */
-function slideRun(p: Parts, pts: THREE.Vector3[], w: number, color: number) {
-  for (let k = 0; k + 1 < pts.length; k++) {
-    const a = pts[k], b = pts[k + 1], d = b.clone().sub(a), len = d.length(), yaw = Math.atan2(d.x, d.z), pitch = Math.asin(d.y / len);
-    const put = (g: THREE.BufferGeometry, c: number) => p.add(g.rotateX(-pitch).rotateY(yaw), (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, c);
-    put(new THREE.BoxGeometry(w, 0.01, len + 0.012), color);
-    for (const s of [-1, 1]) {
-      put(new THREE.BoxGeometry(0.01, 0.035, len + 0.012).translate((s * w) / 2, 0.015, 0), color);
-      put(new THREE.BoxGeometry(0.014, 0.006, len + 0.012).translate((s * w) / 2, 0.034, 0), C.white);
-    }
-  }
-}
-
 /** Palmier : stipe penché, cinq palmes ; dessiné en (x, z), haut de h */
 function palmTree(p: Parts, x: number, z: number, h: number, y0 = 0.012) {
   p.add(new THREE.CylinderGeometry(0.015, 0.025, h, 5).translate(0, h / 2, 0), x, y0, z, 0x9a7452, 0, false, 0.08);
   const tx = x - h * 0.08;
   for (let k = 0; k < 5; k++) p.add(new THREE.BoxGeometry(0.2, 0.01, 0.05).translate(0.1, 0, 0), tx, y0 + h, z, 0x5fa84a, (k / 5) * Math.PI * 2 + x, false, -0.3);
   p.sphere(0.025, tx, y0 + h - 0.02, z, 0x7a5a32);
-}
-
-/**
- * Grand parc aquatique (3 × 3) : la tour aux toboggans — deux spirales enroulées en sens contraire autour d'elle, la spirale
- * aux bouées et la grande spirale aux radeaux, et le kamikaze qui plonge de sa propre tour reliée par une passerelle — où
- * descendent les baigneurs (animés à part), jusqu'au bassin de réception ; la piscine à vagues, sa machine, son écume qui
- * va et vient, ses nageurs, sa plage, ses transats et le maître-nageur ; la rivière à bouées qui fait le tour d'une île
- * de jeux d'eau (château aux mini-toboggans, grand seau qui bascule, champignon fontaine, palmiers) et ses deux
- * passerelles ; la vague de surf et son surfeur ; l'entrée en arc et ses tourniquets, les cabines, les douches, la paillote
- * et ses tables, palmiers, lampadaires, et la foule en maillot
- */
-function waterparkBig(p: Parts) {
-  sink(0.012);
-  const y0 = 0.012, rim = 0xf4f2ee, sun = [0xd84a3e, 0xf2c23a, 0x4a5ad8, 0x4fa860, 0xb45ad8, 0xf28a3c];
-  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  p.box(2.92, 0.012, 2.92, 0, 0, 0, 0xe8e0d0);
-  /** Bassin rectangulaire : l'eau, quatre margelles, des spots sous l'eau qui s'allument le soir */
-  const pool = (x: number, z: number, w: number, d: number, water: number) => {
-    p.water(rectWater(w, d), x, y0 + 0.028, z, water);
-    for (const s of [-1, 1]) { p.box(w + 0.06, 0.042, 0.03, x, y0, z + s * (d / 2 + 0.015), rim); p.box(0.03, 0.042, d, x + s * (w / 2 + 0.015), y0, z, rim); }
-    for (let k = 0; k < Math.floor(w / 0.3); k++) p.box(0.03, 0.01, 0.004, x - w / 2 + 0.15 + k * 0.3, y0 + 0.029, z - d / 2 + 0.002, 0x9ae8ff, 0, true);
-  };
-
-  // ---- la tour des toboggans, la tour du kamikaze et leur passerelle
-  const [hx, hz] = SLIDE_HUB, levels = [y0, 0.24, 0.47, 0.7, 0.88];
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.box(0.022, 1.12, 0.022, hx + sx * 0.11, y0, hz + sz * 0.11, rim);
-  for (let i = 1; i < levels.length; i++) p.box(i === levels.length - 1 ? 0.3 : 0.25, 0.02, i === levels.length - 1 ? 0.3 : 0.25, hx, levels[i], hz, 0xf2c23a);
-  for (let i = 0; i + 1 < levels.length; i++) {
-    const rise = levels[i + 1] - levels[i], ang = Math.atan2(rise, 0.2), s = i % 2 ? 1 : -1;
-    p.add(new THREE.BoxGeometry(0.07, 0.012, Math.hypot(rise, 0.2)).rotateX(s * ang), hx + s * 0.05, (levels[i] + levels[i + 1]) / 2 + 0.01, hz, 0xd8d6d0);
-  }
-  for (const [dx, dz, w, d] of [[0, -0.15, 0.3, 0.006], [0, 0.15, 0.3, 0.006], [-0.15, 0, 0.006, 0.3], [0.15, 0, 0.006, 0.3]]) p.box(w, 0.05, d, hx + dx, 0.9, hz + dz, rim);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.box(0.014, 0.22, 0.014, hx + sx * 0.13, 0.9, hz + sz * 0.13, rim);
-  p.cone(0.25, 0.16, 4, hx, 1.12, hz, 0xd84a3e, false, Math.PI / 4);
-  p.cyl(0.004, 0.004, 0.14, 3, hx, 1.28, hz, C.metal); p.box(0.07, 0.04, 0.004, hx + 0.035, 1.37, hz, 0xf2c23a);
-  p.box(0.16, 0.02, 0.12, hx + 0.21, 0.88, hz, 0xf2c23a);
-  const kx = -1.38, kz = -0.95;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.box(0.018, 1.05, 0.018, kx + sx * 0.06, y0, kz + sz * 0.06, rim);
-  p.box(0.16, 0.02, 0.16, kx, 0.88, kz, 0xf2c23a); p.cone(0.13, 0.1, 4, kx, 1.06, kz, 0xf2c23a, false, Math.PI / 4);
-  for (let y = 0.2; y < 0.88; y += 0.17) p.box(0.13, 0.008, 0.13, kx, y, kz, 0xd8d6d0);
-  p.box(0.45, 0.02, 0.09, (kx + hx) / 2 - 0.02, 0.88, -0.98, 0xf2c23a);
-  // garde-corps de la passerelle, ouvert là où part la grande spirale
-  p.box(0.45, 0.04, 0.006, (kx + hx) / 2 - 0.02, 0.9, -0.935, rim);
-  for (const [x0, x1] of [[-1.31, -1.24], [-1.08, -0.86]]) p.box(x1 - x0, 0.04, 0.006, (x0 + x1) / 2, 0.9, -1.025, rim);
-  // les toboggans, leurs poteaux, et sous les spirales les bras tendus depuis la tour (là où ils ne croisent pas l'autre)
-  const slides = slidePaths(), widths = [0.08, 0.085, 0.13], colors = [0xf2c23a, 0xd84a3e, 0x4a5ad8];
-  slides.forEach((s, i) => slideRun(p, s.pts, widths[i], colors[i]));
-  const near = (x: number, y: number, z: number, self: number) => slides.some((s, i) => i !== self && s.pts.some((q) => Math.hypot(q.x - x, q.z - z) < 0.09 && Math.abs(q.y - y) < 0.08));
-  slides.forEach((s, i) => s.pts.forEach((q, k) => {
-    const onHelix = i > 0 && k <= 40;
-    if (!onHelix) { if (q.y > 0.09 && k % 2 === 0) p.box(0.016, q.y - y0 - 0.012, 0.016, q.x, y0, q.z, 0xd8d6d0); return; }
-    if (k % 4 !== 2) return;
-    const dx = q.x - hx, dz = q.z - hz, r = Math.hypot(dx, dz), y = q.y - 0.03;
-    for (let t = 0.4; t < 1; t += 0.12) if (near(hx + (dx * t), y, hz + (dz * t), i)) return;
-    p.add(new THREE.BoxGeometry(0.014, 0.014, r - 0.11).translate(0, 0, (r - 0.11) / 2 + 0.11), hx, y, hz, 0xd8d6d0, Math.atan2(dx, dz));
-  }));
-  // le bassin de réception, ses lignes d'eau, des baigneurs qui remontent
-  pool(-0.82, -0.35, 1.22, 0.46, 0x3aa8d8);
-  for (const x of [-1.2, -0.88, -0.55]) for (let k = 0; k < 7; k++) p.sphere(0.01, x, y0 + 0.03, -0.55 + k * 0.065, k % 2 ? C.white : 0xd84a3e);
-  for (const [x, z, c] of [[-1.05, -0.2, 0xf2c23a], [-0.7, -0.22, 0xd84a3e], [-0.4, -0.25, 0x4fa860]] as number[][]) { p.add(new THREE.TorusGeometry(0.028, 0.01, 4, 10).rotateX(Math.PI / 2), x, y0 + 0.032, z, c); p.sphere(0.016, x, y0 + 0.05, z, 0xe8b894); }
-
-  // ---- la piscine à vagues : sa machine, l'eau du plus profond au plus clair, l'écume et les nageurs qui vont et viennent, la plage
-  const wx = -0.775;
-  p.box(1.31, 0.17, 0.13, wx, y0, 0.005, rim);
-  for (let k = 0; k < 6; k++) p.box(0.14, 0.05, 0.006, wx - 0.5 + k * 0.2, y0 + 0.02, 0.072, 0x3a4250);
-  for (let k = 0; k < 13; k++) p.box(0.1, 0.03 + (k % 2) * 0.025, 0.006, wx - 0.6 + k * 0.1, y0 + 0.09, 0.072, k % 2 ? 0x3c7fd8 : 0x7ad8ee);
-  p.box(1.33, 0.02, 0.15, wx, y0 + 0.17, 0.005, 0xf2c23a);
-  p.water(rectWater(1.25, 1.02), wx, y0 + 0.028, 0.59, 0x3eaad4);
-  for (const s of [-1, 1]) p.box(0.03, 0.042, 1.04, wx + s * 0.64, y0, 0.59, rim);
-  p.box(1.31, 0.03, 0.36, wx, y0, 1.28, 0xead8b0);
-  for (let k = 0; k < 4; k++) p.box(0.03, 0.01, 0.004, wx - 0.45 + k * 0.3, y0 + 0.029, 0.074, 0x9ae8ff, 0, true);
-  const W = swing([wx, -4, 0.6], [1, 0, 0], 0.012, 0.22), wy = 4 + y0 + 0.031;
-  for (const z of [-0.3, -0.05, 0.2]) { W.box(1.2, 0.005, 0.03, 0, wy, z, 0xf4fbfd); W.box(1.1, 0.004, 0.02, 0.03, wy, z + 0.04, 0xe8f6fa); }
-  [[-0.42, -0.2], [-0.15, 0.02], [0.3, -0.25], [0.48, 0.15], [-0.28, 0.33], [0.1, 0.28], [-0.5, 0.12]].forEach(([x, z], k) => {
-    W.add(new THREE.TorusGeometry(0.028, 0.01, 4, 10).rotateX(Math.PI / 2), x, wy + 0.002, z, sun[k % sun.length]); W.sphere(0.016, x, wy + 0.02, z, 0xe8b894);
-  });
-  W.add(new THREE.IcosahedronGeometry(1, 1).scale(0.03, 0.02, 0.12), -0.05, wy + 0.01, -0.15, 0x6ac85a); W.sphere(0.022, 0.25, wy + 0.016, 0.38, 0xf2c23a, 1);
-  // le maître-nageur sur sa chaise haute, les transats, les parasols, des baigneurs au soleil
-  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.box(0.01, 0.24, 0.01, -0.2 + dx * 0.04, y0, 1.22 + dz * 0.04, C.white);
-  p.box(0.11, 0.012, 0.11, -0.2, 0.25, 1.22, 0xd84a3e); seated(p, -0.2, 0.262, 1.22, Math.PI, 0xd84a3e, 0x8a5a3a);
-  p.cyl(0.004, 0.004, 0.2, 4, -0.17, 0.262, 1.2, C.metal); p.cone(0.08, 0.04, 8, -0.17, 0.46, 1.2, 0xd84a3e);
-  for (let k = 0; k < 7; k++) { const x = -1.36 + k * 0.15; p.add(new THREE.BoxGeometry(0.06, 0.012, 0.14), x, y0 + 0.05, 1.37, sun[k % sun.length], 0, false, 0, -0.25); if (k % 3 === 1) seated(p, x, y0 + 0.05, 1.36, Math.PI, sun[(k + 2) % sun.length]); }
-  for (const [x, c] of [[-1.2, 0xf2785a], [-0.9, 0x8cc4e8], [-0.6, 0xf2c23a]] as number[][]) { p.cyl(0.005, 0.005, 0.26, 4, x, y0, 1.25, C.metal); p.cone(0.11, 0.05, 8, x, 0.27, 1.25, c); }
-
-  // ---- la rivière à bouées autour de l'île, ses bouées qui tournent, ses passerelles
-  const rx = 0.75, rz = -0.2;
-  p.water(ringWater(0.5, 0.66, 48), rx, y0 + 0.026, rz, 0x3eaad4);
-  for (const r of [0.5, 0.66]) p.add(new THREE.TorusGeometry(r, 0.022, 4, 48).rotateX(Math.PI / 2), rx, y0 + 0.02, rz, rim);
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + 0.2; p.box(0.03, 0.01, 0.004, rx + Math.cos(a) * 0.69, y0 + 0.02, rz + Math.sin(a) * 0.69, 0x9ae8ff, -a + Math.PI / 2, true); }
-  const R = turning([rx, y0 + 0.03, rz], [0, 1, 0], 0.02);
-  for (let k = 0; k < 11; k++) {
-    const a = (k / 11) * Math.PI * 2, x = Math.cos(a) * 0.58, z = Math.sin(a) * 0.58;
-    R.add(new THREE.TorusGeometry(0.036, 0.014, 4, 12).rotateX(Math.PI / 2), x, 0.006, z, sun[k % sun.length]);
-    if (k % 4 === 3) continue;
-    R.box(0.03, 0.03, 0.03, x, 0.008, z, sun[(k + 3) % sun.length], -a); R.sphere(0.016, x, 0.05, z, 0xe8b894);
-  }
-  /** Passerelle en dos d'âne au-dessus de la rivière, dans l'axe z : marches de part et d'autre, tablier, garde-corps */
-  const footbridge = (z: number) => {
-    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) p.box(0.14, 0.04 + k * 0.045, 0.04, rx, y0, z + s * (0.17 - k * 0.04), C.white);
-    p.box(0.14, 0.022, 0.2, rx, 0.15, z, 0xb08968);
-    for (const sx of [-1, 1]) { p.box(0.008, 0.06, 0.2, rx + sx * 0.07, 0.172, z, C.white); for (const dz of [-0.09, 0.09]) p.box(0.012, 0.15, 0.012, rx + sx * 0.07, y0 + 0.02, z + dz, C.white); }
-  };
-  footbridge(rz + 0.58); footbridge(rz - 0.58);
-  // l'île : pelouse, aire de jeux d'eau ; le château aux deux mini-toboggans et son grand seau qui bascule ; le champignon fontaine
-  p.cyl(0.47, 0.47, 0.02, 40, rx, y0, rz, 0x8fcf7e);
-  waterPool(p, rx, y0 + 0.024, rz, 0.2, 24, true, 0, 0x62c4e2);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.box(0.018, 0.62, 0.018, rx + sx * 0.12, y0, rz + sz * 0.12, 0xf2c23a);
-  p.box(0.28, 0.02, 0.28, rx, 0.22, rz, 0x4fa860); p.box(0.28, 0.02, 0.28, rx, 0.42, rz, 0xd84a3e); p.box(0.28, 0.02, 0.28, rx, 0.62, rz, 0x4fa860);
-  for (const y of [0.24, 0.44, 0.64]) for (const s of [-1, 1]) p.box(0.28, 0.04, 0.006, rx, y, rz + s * 0.14, 0xf4f2ee);
-  for (const s of [-1, 1]) p.box(0.02, 0.24, 0.02, rx + s * 0.09, 0.64, rz, 0xd84a3e);
-  p.box(0.22, 0.025, 0.025, rx, 0.86, rz, 0xd84a3e);
-  p.cyl(0.006, 0.006, 0.08, 4, rx, 0.78, rz, C.metal);
-  const B = swing([rx, 0.8, rz], [1, 0, 0], 0.55, 0.12);
-  B.cyl(0.075, 0.055, 0.1, 10, 0, -0.1, 0, 0xf2c23a); B.cyl(0.077, 0.077, 0.012, 10, 0, -0.005, 0, 0xd84a3e); B.water(discWater(0.068, 10), 0, -0.008, 0, 0x48b4d8);
-  for (const s of [-1, 1]) B.box(0.006, 0.03, 0.006, s * 0.075, -0.02, 0, C.metal);
-  slideRun(p, [V(rx + 0.14, 0.245, rz), V(rx + 0.2, 0.22, rz), V(rx + 0.36, 0.08, rz + 0.02), V(rx + 0.42, 0.045, rz + 0.03)], 0.06, 0x4fa860);
-  slideRun(p, [V(rx - 0.13, 0.445, rz - 0.03), V(rx - 0.2, 0.39, rz - 0.07), V(rx - 0.28, 0.24, rz - 0.04), V(rx - 0.33, 0.12, rz + 0.04), V(rx - 0.35, 0.05, rz + 0.12)], 0.06, 0xf28a3c);
-  for (let k = 0; k < 4; k++) p.box(0.06, 0.006, 0.012, rx, 0.04 + k * 0.045, rz + 0.155, 0xd8d6d0);
-  const mx = rx - 0.25, mz = rz - 0.27;
-  p.cyl(0.02, 0.03, 0.16, 8, mx, y0 + 0.02, mz, rim);
-  p.add(new THREE.SphereGeometry(0.11, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1), mx, 0.19, mz, 0xf28aa8);
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; p.sphere(0.014, mx + Math.cos(a) * 0.065, 0.225, mz + Math.sin(a) * 0.065, C.white); }
-  p.add(new THREE.CylinderGeometry(0.105, 0.12, 0.16, 16, 1, true), mx, y0 + 0.1, mz, 0x9ad8f0);
-  palmTree(p, rx + 0.28, rz - 0.3, 0.38, y0 + 0.02); palmTree(p, rx - 0.3, rz + 0.25, 0.42, y0 + 0.02); palmTree(p, rx + 0.3, rz + 0.27, 0.34, y0 + 0.02);
-  figure(p, rx + 0.42, rz + 0.12, 0xf2c23a, 0.4, false, 0xc8a070, 'run', 0.02);
-  figure(p, rx - 0.12, rz + 0.3, 0xd84a3e, 2.4, false, 0x4a3426, 'cheer', 0.02);
-  figure(p, rx + 0.06, rz - 0.2, 0x3a6ab8, 1.2, false, 0x2a2420, 'cheer', 0.02);
-  figure(p, rx - 0.05, rz - 0.36, 0xb45ad8, -0.6, false, 0x8a5a3a, 'idle', 0.02);
-
-  // ---- la vague de surf : sa rampe d'eau qui file, l'écume en haut, le surfeur qui taille sa courbe, les curieux
-  const sx = 0.85, sz = -1.2;
-  p.box(0.66, 0.17, 0.04, sx, y0, -1.4, rim);
-  for (const s of [-1, 1]) p.box(0.04, 0.17, 0.4, sx + s * 0.31, y0, sz, rim);
-  p.box(0.66, 0.045, 0.03, sx, y0, -0.995, rim);
-  for (const [w, x, z, d] of [[0.68, sx, -1.4, 0.05], [0.05, sx - 0.31, sz, 0.42], [0.05, sx + 0.31, sz, 0.42]]) p.box(w, 0.015, d, x, y0 + 0.17, z, 0x3a4a9a);
-  p.water(fallWater(new THREE.PlaneGeometry(0.58, 0.4).rotateX(-Math.PI / 2 + 0.3), 0.06, -0.06), sx, y0 + 0.09, sz, 0x62c4e2);
-  p.add(new THREE.CylinderGeometry(0.022, 0.022, 0.58, 8).rotateZ(Math.PI / 2), sx, y0 + 0.15, -1.37, 0xf4fbfd);
-  for (let k = 0; k < 5; k++) { const zz = sz + 0.06 - (k % 3) * 0.05; p.box(0.1, 0.004, 0.012, sx - 0.24 + k * 0.12, y0 + 0.089 - (zz - sz) * 0.31, zz, 0xf4fbfd, 0.2 * (k - 2)); }
-  const S = sway([sx + 0.04, y0 + 0.088, sz + 0.02], [0, 1, 0], 0.5, 0.35);
-  S.box(0.04, 0.008, 0.12, 0, 0, 0, 0xf2c23a, 0.3); figure(S, 0, 0, 0x3a6ab8, 0.3 + Math.PI / 2, false, 0xc8a070);
-  p.box(0.32, 0.07, 0.01, sx, y0 + 0.185, -1.4, 0x2a2a3a); for (let k = 0; k < 4; k++) p.box(0.05, 0.035, 0.004, sx - 0.105 + k * 0.07, y0 + 0.203, -1.394, 0x9ae8ff, 0, true);
-  for (const [x, c] of [[0.6, 0xd84a3e], [0.75, 0x4fa860], [1.08, 0xf2c23a]] as number[][]) figure(p, x, -0.95, c, Math.PI, false, 0x4a3426, x > 1 ? 'cheer' : 'idle');
-
-  // ---- l'allée et l'entrée : arc et vagues lumineuses, guichet, tourniquets ; les cabines, les douches ; la paillote
-  p.box(0.24, 0.004, 0.94, rx, y0, 0.96, 0xd8cfc0);
-  for (const s of [-1, 1]) { p.box(0.07, 0.5, 0.07, rx + s * 0.27, y0, 1.4, rim); p.sphere(0.045, rx + s * 0.27, 0.55, 1.4, 0x3c7fd8); }
-  p.add(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 16, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2), rx, 0.47, 1.4, 0x3c7fd8);
-  for (let k = 0; k <= 10; k++) { const a = Math.PI * (k / 10); p.box(0.03, 0.03, 0.006, rx - Math.cos(a) * 0.25, 0.47 + Math.sin(a) * 0.25, 1.433, k % 2 ? 0x9ae8ff : C.white, 0, true); }
-  for (let k = 0; k < 5; k++) p.box(0.05, 0.04, 0.006, rx - 0.12 + k * 0.06, 0.6, 1.432, [0x9ae8ff, 0xffe2a0][k % 2], 0, true);
-  for (const x of [rx - 0.12, rx + 0.12]) { p.box(0.03, 0.08, 0.06, x, y0, 1.3, 0x8a8f96); p.box(0.05, 0.006, 0.006, x + 0.03, 0.07, 1.3, C.metal); }
-  p.box(0.16, 0.16, 0.12, rx + 0.42, y0, 1.32, rim); p.box(0.18, 0.025, 0.14, rx + 0.42, 0.17, 1.32, 0xd84a3e); p.box(0.1, 0.06, 0.006, rx + 0.42, 0.09, 1.252, 0xffe8b0, 0, true);
-  p.box(0.3, 0.16, 0.24, 0.3, y0, 0.75, rim); p.box(0.32, 0.02, 0.26, 0.3, 0.17, 0.75, 0xd8d6d0);
-  for (let k = 0; k < 4; k++) p.box(0.05, 0.12, 0.006, 0.19 + k * 0.074, y0, 0.872, sun[k]);
-  for (let k = 0; k < 2; k++) p.add(new THREE.BoxGeometry(0.11, 0.008, 0.08), 0.24 + k * 0.12, 0.195, 0.72, 0x2c3e5a, 0, false, 0, 0.3);
-  for (const x of [0.1, 0.18]) { p.cyl(0.005, 0.005, 0.24, 4, x, y0, 1.1, C.metal); p.box(0.03, 0.006, 0.012, x, 0.25, 1.08, C.metal); p.cyl(0.025, 0.025, 0.004, 8, x, y0, 1.08, 0x8a8f96); }
-  figure(p, 0.1, 1.08, 0xf28aa8, 0.2, false, 0x4a3426);
-  p.box(0.32, 0.15, 0.2, 1.18, y0, 0.72, 0xb08968); p.box(0.28, 0.05, 0.006, 1.18, 0.09, 0.823, 0xffe8b0, 0, true);
-  p.box(0.34, 0.03, 0.06, 1.18, 0.07, 0.85, 0x8a6448);
-  p.pyramid(0.46, 0.16, 0.34, 1.18, 0.162, 0.72, 0xd8b86a);
-  for (const [x, z, c] of [[0.98, 1.04, 0xd84a3e], [1.22, 1.1, 0x3c7fd8], [1.38, 0.96, 0xf2c23a]] as number[][]) {
-    p.cyl(0.05, 0.05, 0.008, 10, x, 0.07, z, C.white); p.cyl(0.006, 0.006, 0.07, 4, x, y0, z, C.metal);
-    p.cyl(0.004, 0.004, 0.26, 4, x, 0.078, z, C.metal); p.cone(0.1, 0.05, 8, x, 0.3, z, c);
-    seated(p, x - 0.06, y0 + 0.03, z, Math.PI / 2, sun[Math.round(x * 10) % sun.length]); seated(p, x + 0.06, y0 + 0.03, z, -Math.PI / 2, sun[Math.round(z * 10) % sun.length], 0x8a5a3a);
-  }
-  for (const [x, z] of [[0.62, 0.62], [0.88, 1.18]]) lampPost(p, x, z, 0.3);
-  palmTree(p, 1.4, 0.45, 0.42); palmTree(p, 0.03, 1.42, 0.4); palmTree(p, 1.42, 1.42, 0.36); palmTree(p, -0.05, -1.25, 0.44); palmTree(p, 1.4, -0.75, 0.38);
-  for (const [x, z, c, r, pose] of [[0.68, 1.22, 0xf2c23a, Math.PI, 'idle'], [0.82, 1.18, 0x3a6ab8, Math.PI, 'idle'], [0.72, 0.62, 0xd84a3e, Math.PI, 'idle'], [0.84, 0.9, 0x4fa860, 0.3, 'idle'], [1.12, 0.88, 0xf28aa8, 0.2, 'cheer'], [-0.08, -0.3, 0xb45ad8, -Math.PI / 2, 'cheer'], [0.42, 1.2, 0xf2c23a, 2.6, 'run']] as [number, number, number, number, Pose][]) figure(p, x, z, c, r, false, 0x4a3426, pose);
-  figure(p, hx + 0.05, hz - 0.02, 0xf28a3c, 0.4, false, 0x4a3426, 'idle', 0.25); figure(p, hx - 0.05, hz + 0.03, 0x4fa860, 2.2, false, 0x2a2420, 'idle', 0.48); figure(p, hx + 0.06, hz + 0.05, 0xd84a3e, -1.2, false, 0xc8a070, 'cheer', 0.9);
 }
 
 /**
@@ -6455,6 +6252,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     // façon maquette, lot 14h : les fêtes
     case 'circus': circusModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'funfair': if (size < 3) return false; funfairModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'waterpark': if (size < 3) return false; waterparkModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // façon maquette, lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
     case 'spaceport': spaceport(p); return true;
     case 'gather': if (size >= 3) plazaModel(p, 5, MAQUETTE_KIT, o.v); else futureGather(p, o); return true;
@@ -7448,7 +7246,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     // façon maquette, lot 14h : les fêtes
     case 'circus': circusModel(p, Math.max(2, age), MAQUETTE_KIT, o.v); break;
     case 'funfair': if (size === 3) funfairModel(p, Math.max(3, age), MAQUETTE_KIT, o.v); else funfair(p, Math.max(3, age)); break;
-    case 'waterpark': if (size >= 3) waterparkBig(p); else waterpark(p); break;
+    case 'waterpark': if (size >= 3) waterparkModel(p, Math.max(4, age), MAQUETTE_KIT, o.v); else waterpark(p); break;
     // façon maquette, lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo
     case 'terminal': if (size >= 3) terminalBig(p, Math.max(3, age)); else terminal(p, Math.max(3, age)); break;
     case 'spaceport': spaceport(p); break;
