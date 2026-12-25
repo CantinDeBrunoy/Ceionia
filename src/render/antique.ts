@@ -8,8 +8,8 @@ import { folk, type FolkO } from './barber';
  * l'appentis, la colonne peinte, l'amphore, le cyprès et l'olivier, les habitants en tunique et en toge. Dessinées à la
  * taille d'une parcelle (de -1 à 1), avec `Lean`
  */
-const STUCCO = 0xf2e6cc, POMPEI = 0xa8382c, OCHRE = 0xe2b45c, AZURE = 0x3a6a9a, MARBLE = 0xf2ead8, CLAY = 0xc8754a, LAMP = 0xffc070;
-const TILES = [0xdf8a66, 0xcf7a58, 0xe39c74];
+export const STUCCO = 0xf2e6cc, POMPEI = 0xa8382c, OCHRE = 0xe2b45c, AZURE = 0x3a6a9a, MARBLE = 0xf2ead8, CLAY = 0xc8754a, LAMP = 0xffc070;
+export const TILES = [0xdf8a66, 0xcf7a58, 0xe39c74];
 /** Le teint des jambes nues sous la tunique */
 const BARE = 0xc89870;
 
@@ -53,7 +53,7 @@ export function cypress(f: Lean, x: number, z: number, h: number, c = 0x5a8450) 
   f.wall(0.01, 0.013, 0.06, 5, x, 0, z, C.darkwood); f.cyl(0.06, 0.038, h * 0.34, 7, x, 0.045, z, c); f.wall(0, 0.06, h * 0.66, 7, x, 0.045 + h * 0.34, z, dk(c, 1.1));
 }
 /** Olivier : tronc tordu, trois houppes gris-vert */
-function olive(f: Lean, x: number, z: number, k: number, c = 0x9fb07c) {
+export function olive(f: Lean, x: number, z: number, k: number, c = 0x9fb07c) {
   f.tube([x, 0, z], [x + 0.03 * k, 0.09 * k, z], 0.024 * k, 0x8a7258); f.tube([x + 0.03 * k, 0.085 * k, z], [x - 0.02 * k, 0.17 * k, z + 0.01], 0.017 * k, 0x8a7258); f.tube([x + 0.028 * k, 0.085 * k, z], [x + 0.08 * k, 0.17 * k, z - 0.01], 0.014 * k, 0x8a7258);
   f.ball(0.1 * k, x - 0.05 * k, 0.23 * k, z, c, false, 1, 0.72, 1); f.ball(0.09 * k, x + 0.08 * k, 0.24 * k, z - 0.02 * k, dk(c, 0.93), false, 1, 0.75, 1); f.ball(0.075 * k, x + 0.01 * k, 0.3 * k, z + 0.01, dk(c, 1.1), false, 1, 0.75, 1);
 }

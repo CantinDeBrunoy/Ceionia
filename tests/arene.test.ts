@@ -20,10 +20,10 @@ function draw(age: number, animated: boolean) {
 }
 
 describe('arène', () => {
-  it('à chaque âge, sous le plafond (6 500 triangles au Colisée, 9 500 pour les 3 × 3 façon maquette, pièces mobiles et foule comprises), avec ou sans foule animée', () => {
+  it('à chaque âge, sous le plafond (9 500 triangles pour un 3 × 3 façon maquette, pièces mobiles et foule comprises), avec ou sans foule animée', () => {
     for (let age = 1; age <= 5; age++) for (const animated of [true, false]) {
       const { n } = draw(age, animated);
-      expect(n, `âge ${age}`).toBeLessThanOrEqual(age === 1 ? 6500 : 9500);
+      expect(n, `âge ${age}`).toBeLessThanOrEqual(9500);
       expect(n, `âge ${age}`).toBeGreaterThan(3500);
     }
   });
@@ -33,8 +33,8 @@ describe('arène', () => {
       const { p, crowd, moving } = draw(age, true);
       expect(crowd.length, `âge ${age}`).toBeGreaterThan(30);
       // façon maquette : les gestes passent par la foule animée, deux pièces mobiles au plus
-      if (age === 1) expect(moving.length, `âge ${age}`).toBeGreaterThan(2);
-      else { expect(moving.length, `âge ${age}`).toBeGreaterThan(0); expect(moving.length, `âge ${age}`).toBeLessThanOrEqual(2); }
+      expect(moving.length, `âge ${age}`).toBeGreaterThan(0);
+      expect(moving.length, `âge ${age}`).toBeLessThanOrEqual(2);
       const geos = [...p.body, ...p.glow, ...crowd.flatMap((q) => q.body)], bb = new THREE.Box3(), b = new THREE.Box3();
       for (const g of geos) {
         g.computeBoundingBox();

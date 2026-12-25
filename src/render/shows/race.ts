@@ -7,7 +7,7 @@ import { tr } from '../../i18n';
 import { StandsFx, disposeTree, puffTexture, type Kit, type ShowView } from './common';
 
 /**
- * La course au stade d'athlétisme (voir `stadiumBig` de models.ts, ou le plan réduit `stadium`) : un tour de piste, six
+ * La course au stade d'athlétisme (voir `render/athletics.ts`, ou le plan réduit `stadium` de models.ts) : un tour de piste, six
  * coureurs, un par couloir, aux maillots de couleurs vives. Ils viennent à leur couloir, départs décalés (le couloir du dehors
  * est plus long : il part plus loin devant), s'accroupissent « à vos marques », le starter lève le bras, coup de pistolet et
  * sa fumée, puis la course : élan, foulées, des dépassements, et le sprint de la ligne droite vers la ligne d'arrivée, où

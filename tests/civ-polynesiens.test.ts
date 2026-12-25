@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { describe, it, expect, afterEach } from 'vitest';
 import '../src/i18n/data';
 import { World } from '../src/world/world';
@@ -26,6 +27,8 @@ function colors(m: Model): Set<number> {
   for (let i = 0; i < c.count; i++) out.add((Math.round(c.getX(i) * 255) << 16) | (Math.round(c.getY(i) * 255) << 8) | Math.round(c.getZ(i) * 255));
   return out;
 }
+/** Une couleur telle que les sommets la portent (l'espace linéaire de three.js), arrondie comme dans `colors` */
+const stored = (hex: number) => { const c = new THREE.Color(hex); return (Math.round(c.r * 255) << 16) | (Math.round(c.g * 255) << 8) | Math.round(c.b * 255); };
 const opts = { v: 0, L: false, R: false, F: true };
 const pairs = (): [KindId, number][] => (Object.keys(KINDS) as KindId[]).flatMap((k) => AGES.map((_, a) => [k, a] as [KindId, number]).filter(([, a]) => a >= KINDS[k].minAge));
 
@@ -122,18 +125,19 @@ describe('les Mahina : les modèles', () => {
   });
 
   it('une sorte pas encore dessinée prend le modèle européen à la palette des Mahina, en cache à part', () => {
-    // le stade d'athlétisme de l'Industriel, qu'aucune vague ne dessine (il passe une fois recoloré). Pas un bâtiment façon
-    // maquette : leurs ouvriers prennent la tenue mahina, qui n'a pas le même nombre de pièces
-    const eu = getModel('stadium', 3, opts);
+    // la fontaine de l'époque moderne, qu'aucune vague ne dessine (elle passe une fois recolorée). Pas un bâtiment façon
+    // maquette : leurs figurants prennent la tenue mahina, qui n'a pas le même nombre de pièces
+    const eu = getModel('fountain', 4, opts), school = getModel('commonSchool', 5, opts);
     setCiv('polynesiens');
-    const ma = getModel('stadium', 3, opts);
+    const ma = getModel('fountain', 4, opts);
     expect(ma).not.toBe(eu);
     expect(ma.body.attributes.position.count).toBe(eu.body.attributes.position.count);
     expect(colors(ma)).not.toEqual(colors(eu));
-    // le turquoise européen des toits a disparu
-    expect([...colors(ma)]).not.toContain(0x86c4b8);
+    // le turquoise européen a disparu (celui de l'école commune du futur)
+    expect([...colors(school)]).toContain(stored(0x86c4b8));
+    expect([...colors(getModel('commonSchool', 5, opts))]).not.toContain(stored(0x86c4b8));
     setCiv('europe');
-    expect(getModel('stadium', 3, opts)).toBe(eu);
+    expect(getModel('fountain', 4, opts)).toBe(eu);
   });
 
   it('chaque sorte à chaque âge se construit chez les Mahina ; les paires dessinées ont leur modèle propre, sous le budget', () => {

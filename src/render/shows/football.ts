@@ -6,7 +6,7 @@ import { MATCH_TIME, type MatchPlan } from '../../sim/shows';
 import { StandsFx, type Kit, type ShowView, disposeTree } from './common';
 
 /**
- * Le match au stade de football, sur la pelouse du modèle (repère du bâtiment, voir `stadiumFoot` de models.ts) : deux
+ * Le match au stade de football, sur la pelouse du modèle (repère du bâtiment, voir `render/football.ts`) : deux
  * équipes de cinq (un gardien, quatre joueurs) aux couleurs du blason du village et des visiteurs, et l'arbitre. Les joueurs
  * entrent par le tunnel et se mettent en place, l'arbitre siffle. Ensuite un petit jeu suivi : celui qui a le ballon le pousse
  * vers le but adverse, passe à un coéquipier, tire ; le défenseur le plus proche vient le presser et le lui prend parfois ; les

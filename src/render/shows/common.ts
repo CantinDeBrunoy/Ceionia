@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { BLASON_COLORS, type Blason } from '../../sim/blason';
+import { footSeats } from '../football';
+import { trackSeats } from '../athletics';
 
 /**
  * Ce que partagent les spectacles des bâtiments (voir `sim/shows.ts`) : les couleurs des deux camps, les places des
@@ -135,36 +137,23 @@ export function teamColors(b: Blason) {
   return { home, homeB, away, awayB };
 }
 
-/** Aplatissement des ovales des stades (`OV` de models.ts) */
-const OV = 0.82;
-
 /**
- * Les places des tribunes du stade de football (voir `stadiumFoot`) : l'anneau de gradins de bois à l'âge industriel, les
- * trois niveaux ensuite. Le village du côté -x, les visiteurs du côté +x (le virage derrière le but qu'ils attaquent)
+ * Les places des tribunes du stade de football : deux spectateurs sur trois de ceux que le modèle assoit (`footSeats` de
+ * football.ts, dans le repère de `Lean`, 0,012 plus bas que celui du bâtiment), l'écharpe à la hauteur de leur tête. Le village
+ * du côté -x, les visiteurs du côté +x (le virage derrière le but qu'ils attaquent)
  */
 export function footSpots(age: number): Spot[] {
-  const out: Spot[] = [];
-  const tiers: [number, number, number, number, number][] = age < 4
-    ? [[0.86, 0.012, 6, 0.045, 0.028]]
-    : [[0.9, 0.012, 5, 0.032, 0.028], [1.1, 0.19, 5, 0.026, 0.03], [1.26, 0.36, 5, 0.022, 0.034]];
-  let i = 0;
-  for (const [r0, yb, rows, dr, dy] of tiers) for (let s = 0; s < rows; s += 2) {
-    const r = r0 + (s + 0.55) * dr, y = yb + (s + 1) * dy + 0.05, n = Math.round(r * 30);
-    for (let k = 0; k < n; k++) {
-      const t = ((k + 0.5 + (s % 4) * 0.25) / n) * Math.PI * 2, x = r * Math.cos(t), z = OV * r * Math.sin(t);
-      if (Math.abs(x) < 0.12 && z < 0 && age < 4) continue;
-      out.push({ x, y, z, side: x < 0 ? 0 : 1 });
-      i++;
-    }
-  }
-  return out;
+  return footSeats(age).filter((s) => (s.i + s.row) % 3 !== 0).map((s) => ({ x: s.x, y: s.y + 0.097, z: s.z, side: s.x < 0 ? 0 : 1 }));
 }
 
-/** Les places de la tribune d'honneur du stade d'athlétisme (voir `stadiumBig`), le long de x au fond (-z) */
-export function trackSpots(big: boolean): Spot[] {
+/**
+ * Les places de la tribune du stade d'athlétisme : deux spectateurs sur trois de ceux que le modèle assoit (`trackSeats` de
+ * athletics.ts, dans le repère de `Lean`) ; le plan réduit (2 × 2) recopie les rangs de `stadium` de models.ts
+ */
+export function trackSpots(big: boolean, age = 4): Spot[] {
+  if (big) return trackSeats(age).filter((s) => (s.i + s.row) % 3 !== 0).map((s) => ({ x: s.x, y: s.y + 0.097, z: s.z, side: s.x < 0 ? 0 : 1 }));
   const out: Spot[] = [];
-  if (big) for (let r = 0; r < 6; r += 1) for (let x = -0.98; x <= 0.98; x += 0.07) out.push({ x: x + (r % 2) * 0.035, y: 0.012 + 0.05 * (r + 1) + 0.05, z: -1.0 - r * 0.08 + 0.01, side: x < 0 ? 0 : 1 });
-  else for (let r = 0; r < 3; r++) for (let x = -0.6; x <= 0.6; x += 0.07) out.push({ x, y: 0.03 + 0.04 * (r + 1) + 0.04, z: -0.75 - r * 0.07, side: x < 0 ? 0 : 1 });
+  for (let r = 0; r < 3; r++) for (let x = -0.6; x <= 0.6; x += 0.07) out.push({ x, y: 0.03 + 0.04 * (r + 1) + 0.04, z: -0.75 - r * 0.07, side: x < 0 ? 0 : 1 });
   return out;
 }
 

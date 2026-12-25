@@ -26,7 +26,7 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   ['tavern', [2, 3, 4, 5], 1], ['baths', [2, 3, 4, 5], 2], ['barber', [1, 2, 3, 4, 5], 1], ['tennis', [3, 4, 5], 1], ['basket', [4, 5], 1],
   ['alpine', [3, 4, 5], 2],
   ['theater', [2, 3, 4, 5], 2],
-  ['arena', [2, 3, 4, 5], 3, 9500],
+  ['arena', [1, 2, 3, 4, 5], 3, 9500],
   // lot 4 : services
   ['health', [0, 2, 3, 4, 5], 2], ['school', [0, 3], 2], ['research', [5], 2], ['observatory', [4, 5], 1],
   ['police', [2, 3, 4, 5], 2],
@@ -83,6 +83,7 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   // lot 14f : l’industrie
   ['refinery', [3, 4, 5], 3, 9500], ['brickworks', [3, 4, 5], 2], ['powerplant', [4, 5], 3, 9500],
   // lot 14g : le sport
+  ['football', [3, 4, 5], 3, 12500], ['stadium', [3, 4, 5], 3, 11000], ['racetrack', [4, 5], 3, 11000],
   // lot 14h : les fêtes
   ['circus', [2, 3, 4, 5], 3, 11500], ['funfair', [3, 4, 5], 3, 11500], ['waterpark', [4, 5], 3, 11500],
   // lot 14i : la gare, le cosmodrome, la caserne, la place et le zoo

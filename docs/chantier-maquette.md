@@ -52,7 +52,6 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 - Trop de choses tue la scène : la miellerie moderne a perdu la moitié de ses scènes (24 déc., « trop chargée »), et le toit de l'hôtel-Dieu tout en gros losanges faisait « pixels ». Un grand pan uni et une seule frise se lisent mieux.
 - Une scène drôle sur chaque maison lasse vite : une maison sur dix, au hasard (choix de l'auteur, 24 déc., voir `docs/decisions.md`).
 - Maisons, ferme et puits : très nombreux dans un village. En refaire un seul, le mesurer, puis fixer le plafond de triangles.
-- À alléger plutôt qu'à enrichir : le stade de football (52 000 triangles aux âges 4 et 5, compte du 22 déc.).
 
 ### Avant de mettre en ligne
 - **Images par seconde des lots 13f à 13m** : mesurées le 25 déc. à 13 h 30. Au plus 1 % de moins en Haute, jusqu'à 8 % de mieux en Réduite (détail à la fin de la rubrique « Lot 13m » de `docs/rendu-modeles.md`).
@@ -151,11 +150,11 @@ Choix de l'auteur, 25 déc. 2026 : « Oui, refais-les ». Recomptés ce jour-là
 |---|---|---|---|---|
 | 14a | l'acropole et le forum | `acropolis`, `forum` (1 à 5) | 10 | fini et fusionné |
 | 14b | le pouvoir et les monuments | `senate` (2 à 5), `triumph` (3 à 5), `landmark` (2 à 5) | 11 | en cours |
-| 14c | l'Antiquité, la forge et l'école | `workshop` (1 à 3), `school` (1, 2, 4), `fire`, `health`, `temple`, `theater`, `baths` (1) | 11 | en cours |
+| 14c | l'Antiquité, la forge et l'école | `workshop` (1 à 3), `school` (1, 2, 4), `fire`, `health`, `temple`, `theater`, `baths` (1) | 11 | fini et fusionné |
 | 14d | le cimetière et les explorateurs | `cemetery` (0 à 5), `explorers` (2 à 5) | 10 | en cours |
 | 14e | la mer | `lighthouse`, `fishmarket` (2 à 5), `offshore` (4, 5) | 10 | fini et fusionné |
 | 14f | l'industrie | `refinery`, `brickworks` (3 à 5), `powerplant` (4, 5), `carworks` (5) | 9 | fini et fusionné |
-| 14g | le sport | `football`, `stadium` (3 à 5), `racetrack` (4, 5), `arena` (1) | 9 | en cours |
+| 14g | le sport | `football`, `stadium` (3 à 5), `racetrack` (4, 5), `arena` (1) | 9 | fini et fusionné |
 | 14h | les fêtes | `circus` (2 à 5), `funfair` (3 à 5), `waterpark` (4, 5) | 9 | fini et fusionné |
 | 14i | gare, cosmodrome, caserne, place, zoo | `terminal` (3 à 5), `spaceport` (5), `barracks` (1 à 3), `gather` (1), `zoo` (4, 5) | 10 | en cours |
 
