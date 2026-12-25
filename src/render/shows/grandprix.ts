@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Parts } from '../parts';
 import { mats } from '../materials';
 import { makeFolk, folkStep, holdFolk, type Folk, type FolkPose } from '../folk';
-import { racer, R, CARS } from '../racetrack';
+import { racer, gpSeats, R, CARS, TOP } from '../racetrack';
 import { firstName } from '../../sim/citizens';
 import { GP_LAPS, type GrandPrixPlan } from '../../sim/shows';
 import { tr } from '../../i18n';
@@ -23,7 +23,7 @@ const PI = Math.PI, TAU = PI * 2;
 const GRID = 6, LIGHT = 0.8, AFTER = 5, PODIUM = 10;
 /** la voie des stands : où elle quitte et rejoint la piste (angle depuis la ligne), sa vitesse limitée */
 const PIT_IN = PI - 0.62, PIT_OUT = PI + 0.62, PIT_V = 0.7, PIT_Z = -0.37;
-/** les garages (x) : un par bolide, recopiés de racetrack.ts */
+/** les garages (x) : un par bolide, les mêmes que dans racetrack.ts */
 const GARAGE = (i: number) => -0.46 + i * 0.184;
 /** le podium sur la pelouse (repère du bâtiment), ses marches : décalage en x, hauteur */
 const POD: [number, number] = [0.14, 0.5];
@@ -44,14 +44,9 @@ interface Car {
   th: number; inPit: boolean; fin: number; crossed: number; crew: boolean;
 }
 
-/** Les places de la grande tribune (voir `stand` de racetrack.ts : quatre rangs, du fond), une sur deux */
-export function gpSpots(): Spot[] {
-  const out: Spot[] = [];
-  for (let i = 0; i < 4; i++) for (let k = 0; k < 44; k += 2) {
-    const x = -1.1 + 0.03 + k * 0.05 + (i % 2) * 0.05, y = 0.05 * (i + 1) + 0.072, z = -1.29 - 0.05 * 0.45 - i * 0.05;
-    out.push({ x, y, z, side: x < 0 ? 0 : 1 });
-  }
-  return out;
+/** Les places des tribunes du fond : deux spectateurs sur trois de ceux que le modèle assoit (`gpSeats` de racetrack.ts) */
+export function gpSpots(age = 4): Spot[] {
+  return gpSeats(age).filter((s) => (s.i + s.row) % 3 !== 0).map((s) => ({ x: s.x, y: s.y + 0.097, z: s.z, side: s.x < 0 ? 0 : 1 }));
 }
 
 export interface GrandPrixEvents { beep?: (go: boolean) => void; engine?: (k: number) => void; roar?: (k: number) => void; pop?: () => void }
@@ -66,7 +61,9 @@ export class GrandPrixView implements ShowView {
   private t = 0;
   private race = 0;
   private hold: number;
+  /** la hauteur où glissent les bolides, celle du terre-plein (la pelouse, ou le cadran de la montre) */
   private y: number;
+  private floor: number;
   private fut: boolean;
   private pit: THREE.CatmullRomCurve3;
   private pitLen: number;
@@ -89,7 +86,8 @@ export class GrandPrixView implements ShowView {
     let s = (kit.seed >>> 0) || 13;
     this.rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
     this.fut = kit.age >= 5;
-    this.y = (this.fut ? 0.08 : 0.004) + 0.002;
+    this.y = TOP(kit.age) + 0.002;
+    this.floor = this.fut ? 0.071 : 0.012;
     this.hold = 0.6 + this.rnd() * 1;
     // la voie des stands : elle quitte la piste au fond à droite, longe les garages, et la rejoint au fond à gauche
     const ring = (a: number, r = R) => new THREE.Vector3(Math.sin(a) * r, this.y, Math.cos(a) * r);
@@ -150,13 +148,14 @@ export class GrandPrixView implements ShowView {
     // le podium sur la pelouse : trois marches blanches à liseré, et le panneau derrière
     const pp = new Parts();
     STEPS.forEach(([dx, h], i) => {
-      pp.box(0.1, h, 0.09, POD[0] + dx, 0.004, POD[1], 0xf4f2ee); pp.box(0.102, 0.01, 0.092, POD[0] + dx, h - 0.006, POD[1], MEDALS[i]);
+      pp.box(0.1, h, 0.09, POD[0] + dx, 0, POD[1], 0xf4f2ee); pp.box(0.102, 0.01, 0.092, POD[0] + dx, h - 0.006, POD[1], MEDALS[i]);
       pp.box(0.02, 0.026, 0.003, POD[0] + dx, h * 0.35, POD[1] + 0.046, 0x2a2a2e);
     });
-    pp.box(0.4, 0.2, 0.012, POD[0], 0.004, POD[1] - 0.07, this.fut ? 0x2a3a5a : 0x1a1a1e);
+    pp.box(0.4, 0.2, 0.012, POD[0], 0, POD[1] - 0.07, this.fut ? 0x2a3a5a : 0x1a1a1e);
     for (let i = 0; i < 6; i++) pp.box(0.05, 0.04, 0.004, POD[0] - 0.15 + i * 0.06, 0.12, POD[1] - 0.062, CARS[i]);
     this.podium = new THREE.Mesh(pp.build(false).body, mats.body);
     this.podium.castShadow = true;
+    this.podium.position.y = this.floor;
     this.podium.visible = false;
     this.group.add(this.podium);
     // les trois premiers pilotes, en combinaison de leur écurie, qui attendent l'arrivée pour paraître
@@ -362,7 +361,7 @@ export class GrandPrixView implements ShowView {
       d.phase += dt * (pose === 'run' ? 10 : 4);
       folkStep(d.f, d.phase, pose);
       if (spraying) d.f.arms[0].rotation.x = -2.2 + Math.sin(d.phase * 3) * 0.3;
-      d.f.root.position.set(d.x, 0.004 + (on ? STEPS[r][1] : 0), d.z);
+      d.f.root.position.set(d.x, this.floor + (on ? STEPS[r][1] : 0), d.z);
       d.f.root.rotation.y = d.heading;
       // le champagne jaillit de la bouteille, vers les deux autres et vers la foule
       if (spraying) {

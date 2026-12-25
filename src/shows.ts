@@ -225,7 +225,7 @@ export class ShowDirector {
       return { view, board: () => view.board(), result: () => ({ k: 1, newcomers: false, title: tr('Un meeting aérien inoubliable !') }) };
     }
     if (d.id === 'grandprix') {
-      kit.spots = gpSpots();
+      kit.spots = gpSpots(b.age);
       const plan = planGrandPrix(rng(kit.seed));
       const view = new GrandPrixView(plan, kit, { beep: (go) => a.sfxBeep(go), engine: (k) => a.sfxEngine(k), roar: (k) => a.sfxCrowd(k), pop: () => a.sfxPop() });
       return {

@@ -6361,7 +6361,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     // façon maquette, lot 14g : le sport
     case 'football': soccer(p, 5, size, o.v); return true;
     case 'stadium': if (size < 3) return false; athleticsModel(p, 5, MAQUETTE_KIT, o.v); return true;
-    case 'racetrack': sink(0.012); racetrack(p, 5, ARENA_KIT); return true;
+    case 'racetrack': racetrack(p, 5, MAQUETTE_KIT, !!o.bare, o.v); return true;
     case 'arena': arena(p, 5, MAQUETTE_KIT, !!o.bare, o.v); return true;
     // façon maquette, lot 14h : les fêtes
     case 'circus': sink(0.012); circus(p, 5, CIRCUS_KIT); return true;
@@ -7355,7 +7355,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     // façon maquette, lot 14g : le sport
     case 'football': soccer(p, age, size, o.v); break;
     case 'stadium': if (size >= 3) athleticsModel(p, age, MAQUETTE_KIT, o.v); else stadium(p, Math.max(3, age)); break;
-    case 'racetrack': sink(0.012); racetrack(p, Math.max(4, age), ARENA_KIT, !!o.bare); break;
+    case 'racetrack': racetrack(p, Math.max(4, age), MAQUETTE_KIT, !!o.bare, o.v); break;
     case 'arena': if (age >= 2) arena(p, age, MAQUETTE_KIT, !!o.bare, o.v); else { sink(0.012); arena(p, 1, ARENA_KIT, !!o.bare); } break;
     // façon maquette, lot 14h : les fêtes
     case 'circus': sink(0.012); circus(p, Math.max(2, age), CIRCUS_KIT); break;
