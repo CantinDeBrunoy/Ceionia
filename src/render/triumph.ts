@@ -2,15 +2,18 @@ import * as THREE from 'three';
 import { Parts } from './parts';
 import { quad, type ModelKit, type V3, PI } from './frame';
 import { Lean, C, LEAF, IRON, ROPE, H, dk, ladder, barrel, blob, lantern } from './maquette';
-import { cobbles, specks } from './police';
+import { bicycle, cobbles, specks, tree } from './police';
 import { folk } from './barber';
 import { limb, helm, flames } from './fire';
 import { tuft } from './health';
-import { TEAM_A, TEAM_BANNER } from './teamPaint';
+import { facet } from './garrison';
+import { sector } from './senate';
+import { at, bot } from './temple';
+import { TEAM_A, TEAM_BANNER, TEAM_EMBLEM, TEAM_FLAG } from './teamPaint';
 
 /**
  * L'obélisque de la victoire (2 × 2, Moyen Âge) façon maquette (chantier des bâtiments détaillés, lot 6b, 24 déc. 2026), de -1
- * à 1, l'avenue passe d'avant en arrière. Les arcs de triomphe des âges 3 à 5 restent dans models.ts (`triumph`).
+ * à 1, l'avenue passe d'avant en arrière. Les arcs de triomphe des âges 3 à 5 (lot 14b, 25 déc. 2026) sont plus bas.
  * L'obélisque de pierre claire, sa bague et son pyramidion d'or viennent de l'ancien modèle. Il raconte la guerre des deux
  * îles, de bas en haut, et plus on monte, plus c'est exagéré : le sculpteur en est au chapitre où le chef étrangle un dragon,
  * et le chef, petit et ventru, pose en bas en gonflant ses biceps. Tout autour, les armes de l'ennemi ont trouvé un métier : sa
@@ -166,4 +169,196 @@ function far(q: Parts, STONE: number, PALE: number, PAV: number, WOOD: number, z
   for (const s of [-1, 1]) { f.wall(0.046, 0.02, 0.14, 4, s * 0.27, 0, 0.42, IRON); f.wall(0, 0.04, 0.1, 4, s * 0.27, 0.14, 0.42, 0xff9a3a, true); f.box(0.095, 0.17, 0.006, s * 0.5, 0.23, -0.55, TEAM_BANNER); f.shell('tb', 0.012, 0.42, 0.012, s * 0.5, 0, -0.56, C.darkwood); for (let k = 0; k < 2; k++) f.box(0.05, 0.09, 0.05, s * (0.24 + k * 0.17), 0, 0.92, k ? FOE2 : STEEL); }
   for (const [x, z, h] of [[-0.88, -0.5, 0.44], [0.9, -0.76, 0.4], [-0.92, 0.36, 0.4], [0.92, 0.72, 0.36]]) f.wall(0, 0.05, h, 4, x, 0.02, z, 0x64925a);
 }
-export function triumphModel(p: Parts, K: ModelKit, v: number) { age2(p, K, v % 3); }
+// ---------- Les arcs, de l'âge industriel au futur : il manque toujours un cheval ----------
+
+/**
+ * Le fil : les quatre chevaux d'or du char s'ennuient là-haut, et il en manque toujours un. Âge industriel, il est descendu
+ * brouter le massif, l'aurige tire sur sa rêne depuis le toit. Moderne, l'arc est au milieu d'un rond-point où les voitures
+ * tournent sans jamais trouver la sortie, une famille vit dans son camion, et le cheval trotte parmi elles ; à sa place, on a
+ * attelé une bicyclette. Futur, notre géant et celui de l'allié se donnent les mains par-dessus l'avenue, comme au jeu du
+ * pont, le char posé dessus : le quatrième cheval a trouvé ses ailes. Rien au sol sous l'arche : c'est l'avenue
+ */
+const AW = 0.55, AR = 0.17, AS = 0.4, AH = 0.76, AD = 0.21, AY = 0.04, TOP = AY + AH + 0.29, TEAL = 0x2aa8a0;
+/** Le cheval d'or, tourné vers +z local : au trot, à brouter, ou les ailes ouvertes */
+function steed(g: Lean, c: number, pose: 'trot' | 'broute' | 'vole' = 'trot') {
+  const d = dk(c, 0.82), graze = pose === 'broute', fly = pose === 'vole';
+  limb(g, [0, 0.118, -0.05], [0, 0.114, 0.05], 0.037, 0.033, c, 7); g.ball(0.041, 0, 0.12, -0.052, c, false, 0.95, 1, 0.9); g.ball(0.038, 0, 0.114, 0.05, c, false, 0.95, 1, 0.9);
+  const n1: V3 = graze ? [0, 0.075, 0.135] : [0, 0.205, 0.115]; limb(g, [0, 0.115, 0.055], n1, 0.036, 0.022, c, 5); for (const t of [0.12, 0.42, 0.72]) g.add(new THREE.BoxGeometry(0.012, 0.03, 0.044), 0, 0.15 + (n1[1] - 0.128) * t, 0.05 + (n1[2] - 0.07) * t - (graze ? 0 : 0.02), d, false, 0, graze ? 0.75 : -0.95);
+  g.add(new THREE.BoxGeometry(0.034, 0.038, 0.082), 0, graze ? 0.046 : 0.198, graze ? 0.162 : 0.142, c, false, 0, graze ? 0.95 : 0.55); for (const s of [-1, 1]) g.add(new THREE.ConeGeometry(0.008, 0.024, 3, 1, true), s * 0.011, graze ? 0.092 : 0.236, graze ? 0.14 : 0.116, d);
+  limb(g, [0, 0.142, -0.07], [0, fly ? 0.14 : 0.06, fly ? -0.17 : -0.105], 0.012, 0.018, d, 4);
+  for (const s of [-1, 1]) for (const e of [-1, 1]) { const up = pose !== 'broute' && s * e > 0, x = s * 0.02, z = e * 0.055; if (fly) limb(g, [x, 0.09, z], [x, 0.035, z + e * 0.07], 0.012, 0.009, c, 4); else if (up) { g.tube([x, 0.09, z], [x, 0.055, z + 0.035], 0.01, c, false, 4); g.tube([x, 0.055, z + 0.035], [x, 0.018, z + 0.02], 0.008, d, false, 4); } else { limb(g, [x, 0.045, z], [x, 0.11, z], 0.009, 0.015, c, 4); g.shell('b', 0.018, 0.045, 0.02, x, 0, z, d); } }
+}
+/** Le char d'or et son aurige, trois chevaux sur quatre ; `hand` : où l'aurige tient la rêne en trop */
+function quadriga(K: ModelKit, g: Lean, c: number, hand: V3, look = 0) {
+  const d = dk(c, 0.84); g.wall(0.075, 0.062, 0.085, 9, 0, 0.03, -0.13, c); g.add(new THREE.CircleGeometry(0.066, 9).rotateX(-PI / 2), 0, 0.034, -0.13, d);
+  for (const s of [-1, 1]) { const w = new THREE.TorusGeometry(0.044, 0.007, 3, 10).rotateY(PI / 2); g.add(w, s * 0.086, 0.045, -0.13, c); g.box(0.008, 0.08, 0.008, s * 0.086, 0.005, -0.13, d); g.box(0.008, 0.008, 0.08, s * 0.086, 0.041, -0.13, d); }
+  const a = folk({ ...K, fan: undefined }, g, 0, -0.13, look, c, { y: 0.036, skirt: c, legs: c, skin: dk(c, 1.12), hair: d, L: [-0.03, 0.15, 0.07], R: hand }); for (let k = 0; k < 5; k++) { const r = (k / 5) * PI * 2 + 0.3; a.box(0.012, 0.018, 0.012, Math.sin(r) * 0.022, 0.036 + 0.172, Math.cos(r) * 0.022, 0xffe08a); }
+  for (const x of [-0.15, -0.05, 0.05]) { const h = g.sub(x, 0.075); steed(h, dk(c, x === -0.05 ? 0.92 : 1)); g.tube([x, 0.19, 0.19], [x * 0.3, 0.18, -0.05], 0.0035, d, false, 3); }
+}
+interface Arc { st: number; pale: number; shade: number; lit: number }
+/** Façade percée de l'arche, dans le plan xy */
+function gate(w: number, h: number, seg: number) { const q = new THREE.Shape(); q.moveTo(-w, 0); q.lineTo(-AR, 0); q.lineTo(-AR, AS); q.absarc(0, AS, AR, PI, 0, true); q.lineTo(AR, 0); q.lineTo(w, 0); q.lineTo(w, h); q.lineTo(-w, h); return new THREE.ShapeGeometry(q, seg); }
+/** L'arc : les deux piles, la voûte et ses caissons allumés, les colonnes, les reliefs de la guerre, l'attique à la frise d'or */
+function arch(f: Lean, A: Arc, far = false) {
+  const a = at(f, 0, AY, 0); for (const s of [-1, 1]) f.shell('b', AW - AR + 0.03, AY, AD * 2 + 0.07, s * (AR + (AW - AR) / 2), 0, 0, A.st);
+  for (const r of [0, PI]) {
+    const g = a.sub(0, 0, r); g.add(gate(AW, AH, far ? 4 : 9), 0, 0, AD, dk(A.pale, far ? 1 : 0.93)); if (far) { for (const s of [-1, 1]) { g.plate(0.05, AH - 0.04, 0.03, s * 0.21, 0, AD, A.pale); g.plate(0.05, AH - 0.04, 0.03, s * 0.51, 0, AD, A.pale); g.plate(0.2, 0.3, 0.012, s * 0.36, 0.1, AD, A.shade); } continue; }
+    // les colonnes engagées sur leurs dés, les panneaux sculptés, les couronnes
+    for (const x of [-0.505, -0.22, 0.22, 0.505]) { g.plate(0.075, 0.09, 0.05, x, 0, AD, A.st); g.add(new THREE.CylinderGeometry(0.024, 0.028, AH - 0.17, 7, 1, true, -PI / 2, PI), x, 0.09 + (AH - 0.17) / 2, AD, A.pale); g.plate(0.07, 0.035, 0.04, x, AH - 0.08, AD, A.st); g.plate(0.08, 0.045, 0.046, x, AH - 0.045, AD, A.pale); }
+    for (const s of [-1, 1]) {
+      const x = s * 0.3625; g.plate(0.2, 0.3, 0.008, x, 0.1, AD, A.shade); g.plate(0.215, 0.02, 0.022, x, 0.08, AD, A.st); g.plate(0.215, 0.02, 0.022, x, 0.4, AD, A.st);
+      const n = (s > 0 ? 0 : 1) + (r ? 2 : 0), z = AD + 0.009; if (n === 0) { carved(g, x - 0.02, 0.1, z, 0.22, A.pale, 1, GOLD); carved(g, x - 0.072, 0.1, z, 0.12, A.pale, 1); carved(g, x + 0.066, 0.1, z, 0.1, A.pale, -1); } else if (n === 1) { for (let k = 0; k < 3; k++) carved(g, x + (k - 1) * 0.062, 0.1 + (k % 2) * 0.03, z, 0.17, A.pale, k % 2 ? -1 : 1, k === 1 ? GOLD : A.st); } else if (n === 2) { g.plate(0.15, 0.035, 0.012, x, 0.15, z, A.st, false, 0.12); g.plate(0.09, 0.11, 0.01, x - 0.01, 0.2, z, A.pale, false, 0.12); for (let k = 0; k < 4; k++) g.plate(0.045, 0.016, 0.014, x - 0.07 + k * 0.046, 0.112 + (k % 2) * 0.01, z, A.pale); } else { carved(g, x - 0.035, 0.1, z, 0.2, A.pale, 1); carved(g, x + 0.05, 0.1, z, 0.2, A.pale, -1); g.plate(0.05, 0.05, 0.012, x + 0.008, 0.32, z, GOLD, false, 0.785); }
+      wreath(g, x, 0.535, AD + 0.006, 0.05); g.plate(0.032, 0.032, 0.006, x, 0.518, AD + 0.002, r ? TEAL : TEAM_EMBLEM);
+      // les Victoires des écoinçons, leurs ailes d'or
+      g.plate(0.022, 0.09, 0.01, s * 0.135, 0.585, AD + 0.002, A.st, false, s * -0.5); g.plate(0.07, 0.022, 0.012, s * 0.118, 0.64, AD + 0.002, GOLD, false, s * 0.55); g.plate(0.02, 0.02, 0.012, s * 0.162, 0.668, AD + 0.002, A.st);
+    }
+    g.plate(0.05, 0.1, 0.03, 0, AS + AR - 0.02, AD, A.st); g.plate(0.036, 0.036, 0.034, 0, AS + AR + 0.015, AD, GOLD);
+  }
+  // la voûte, un caisson sur deux allumé ; les flancs, leurs portes et leurs jours
+  const n = far ? 5 : 9, P = (k: number, z: number, r = AR): V3 => [-Math.cos((k / n) * PI) * r, AS + Math.sin((k / n) * PI) * r, z];
+  for (const s of [-1, 1]) { a.shell(`tbfd${s > 0 ? 'r' : 'l'}`, 0.01, AS, AD * 2, s * (AR + 0.005), 0, 0, A.shade); const g = a.sub(s * AR, 0, (-s * PI) / 2); for (const x of far ? [0] : [-0.11, 0.11]) { if (!far) { g.shell('rltbd', 0.13, 0.22, 0.004, x, 0.08, 0.001, A.pale); g.add(new THREE.CircleGeometry(0.065, 7, 0, PI), x, 0.3, 0.003, A.pale); } g.shell('rltbd', far ? 0.26 : 0.09, 0.2, 0.004, x, 0.1, 0.004, A.lit, true); if (!far) g.add(new THREE.CircleGeometry(0.045, 7, 0, PI), x, 0.3, 0.006, A.lit, true); } }
+  for (let k = 0; k < n; k++) { facet(a, [P(k, -AD), P(k, AD), P(k + 1, AD), P(k + 1, -AD)], dk(A.shade, k % 2 ? 1 : 1.08)); if (k % 2) for (const z of far ? [0] : [-0.13, 0, 0.13]) { const w = far ? 0.18 : 0.045, r = AR - 0.004; facet(a, [P(k + 0.18, z - w, r), P(k + 0.18, z + w, r), P(k + 0.82, z + w, r), P(k + 0.82, z - w, r)], A.lit, true); } }
+  for (const s of [-1, 1]) {
+    a.shell(`tbfd${s > 0 ? 'l' : 'r'}`, 0.02, AH, AD * 2, s * (AW - 0.01), 0, 0, A.pale); if (far) continue; const g = a.sub(s * AW, 0, (s * PI) / 2);
+    g.plate(0.17, 0.27, 0.014, 0, 0, 0, A.st); g.plate(0.09, 0.2, 0.012, 0, 0, 0.012, s > 0 ? 0x3a5a4a : 0x5a3a2a); g.add(new THREE.CircleGeometry(0.045, 7, 0, PI), 0, 0.2, 0.026, A.lit, true); for (const x of [-0.13, 0.13]) g.shell('rltbd', 0.022, 0.12, 0.004, x, 0.42, 0.002, A.lit, true); g.plate(0.2, 0.09, 0.008, 0, 0.44, 0, A.shade); wreath(g, 0, 0.49, 0.008, 0.032);
+  }
+  // l'entablement, l'attique et ses écus, la corniche, les statues des angles
+  a.shell('', AW * 2 + 0.09, 0.045, AD * 2 + 0.09, 0, AH, 0, A.st); a.shell('b', AW * 2 - 0.02, 0.2, AD * 2 - 0.02, 0, AH + 0.045, 0, A.pale); a.shell('', AW * 2 + 0.05, 0.03, AD * 2 + 0.05, 0, AH + 0.235, 0, A.st); a.shell('b', AW * 2 - 0.06, 0.03, AD * 2 - 0.06, 0, AH + 0.26, 0, dk(A.st, 0.96));
+  for (const r of [0, PI]) { const g = a.sub(0, 0, r); g.plate(AW * 2 - 0.1, 0.085, 0.006, 0, AH + 0.1, AD - 0.01, GOLD); if (far) continue; for (let k = 0; k < 9; k++) { const x = -0.42 + k * 0.105; if (k % 2) g.add(new THREE.CircleGeometry(0.032, 8), x, AH + 0.142, AD - 0.002, k % 4 === 1 ? TEAM_A : TEAL); else { g.plate(0.05, 0.012, 0.004, x, AH + 0.15, AD - 0.004, dk(GOLD, 0.62)); g.plate(0.04, 0.012, 0.004, x, AH + 0.125, AD - 0.004, dk(GOLD, 0.62)); } } }
+  for (const r of [0, PI]) { const g = a.sub(0, 0, r); if (far) g.shell('bd', 1, 0.022, 0.012, 0, AH + 0.045, AD + 0.01, A.lit, true); else for (let k = 0; k < 11; k++) g.shell('bd', 0.03, 0.02, 0.02, -0.5 + k * 0.1, AH + 0.045, AD + 0.012, A.lit, true); }
+  if (!far) for (const s of [-1, 1]) for (const e of [-1, 1]) { const g = a.sub(s * 0.49, e * 0.16, e > 0 ? s * 0.4 : PI); g.shell('b', 0.07, 0.03, 0.07, 0, AH + 0.29, 0, A.st); g.wall(0.016, 0.028, 0.1, 6, 0, AH + 0.32, 0, A.pale); g.ball(0.02, 0, AH + 0.435, 0, A.pale); g.tube([0.034, AH + 0.32, 0.01], [0.034, AH + 0.48, 0.01], 0.004, GOLD, false, 3); }
+}
+/** Mât et drapeau : le nôtre (`ours`) ou celui de l'allié, à son liseré d'or */
+function pennant(K: ModelKit | null, f: Lean, x: number, z: number, ours: boolean, h = 0.62) {
+  f.wall(0.007, 0.01, h, 5, x, 0, z, 0xc8ccd2); f.ball(0.013, x, h + 0.01, z, GOLD); const piv = f.w(x, h - 0.06, z), g = K ? f.on(K.sway(piv, [0, 1, 0], 0.25, 0.7), piv) : f, q = g.sub(x, z, -0.45);
+  q.box(0.17, 0.11, 0.004, 0.09, h - 0.12, 0, ours ? TEAM_FLAG : TEAL); if (!ours) { q.box(0.17, 0.02, 0.006, 0.09, h - 0.118, 0, GOLD); q.box(0.036, 0.036, 0.007, 0.09, h - 0.078, 0, GOLD, false, 0.785); }
+}
+/** Massif rond bordé de buis, ses fleurs ; `eaten` : l'angle déjà brouté */
+function roundBed(f: Lean, x: number, z: number, r: number, c: number, n: number, eaten = -9) {
+  f.wall(r, r + 0.008, 0.035, 10, x, 0, z, 0x5f9a4e); f.add(new THREE.CircleGeometry(r, 10).rotateX(-PI / 2), x, 0.035, z, 0x7ab85c);
+  for (let k = 0; k < n; k++) { const a = k * 2.4, d = r * 0.86 * Math.sqrt((k + 0.5) / n), gone = Math.cos(a - eaten) > 0.55 && eaten > -9; if (gone) continue; f.add(new THREE.OctahedronGeometry(0.02, 0), x + Math.sin(a) * d, 0.056, z + Math.cos(a) * d, k % 3 ? c : 0xfff2e0); }
+}
+
+function age3(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), A: Arc = { st: [0xe2d6bc, 0xdcbc98, 0xc2c8d0][v], pale: [0xf5eee0, 0xf0d8ba, 0xdfe3e8][v], shade: [0xc8bca4, 0xc4a07c, 0xa4acb6][v], lit: 0xffd890 }, PAV = [0xe2d6bc, 0xdcc4a4, 0xc6c6c4][v], BL = [0xe04a5a, 0xf0a030, 0xb868d8][v], c = 0xf2c440;
+  f.box(1.5, 0.004, 1.42, 0, -0.008, 0, dk(PAV, 0.88)); cobbles(f, -0.74, 0.74, -0.7, 0.7, 9, 8, PAV, 61, 0.1); for (const s of [-1, 1]) f.box(0.4, 0.004, 0.28, 0, -0.0085, s * 0.84, dk(PAV, 0.84));
+  arch(f, A); const top = at(f, 0, TOP, 0, 0, 1.05), hand: V3 = [0.075, 0.16, 0.05]; quadriga(K, top, c, hand, 0.55);
+  // le quatrième cheval, dans le massif ; sa rêne remonte jusqu'à l'aurige, qui tire
+  const bx = 0.58, bz = 0.68; roundBed(f, bx, bz, 0.2, BL, 32, 0.9); { const g = at(f, bx + 0.18, 0, bz - 0.13, -0.95, 1.42); steed(g, c, 'broute'); const m = g.w(-0.018, 0.075, 0.14), e: V3 = [0.2, TOP - 0.02, AD + 0.03]; f.tube(top.w(0.115, 0.19, -0.1), e, 0.006, dk(c, 0.8), false, 4); f.tube(e, m, 0.006, dk(c, 0.8), false, 4); }
+  // l'enfant lui tend une fleur, le jardinier s'arrache les cheveux, sa brouette et son arrosoir par terre
+  folk(K, f, 0.6, 0.93, -2.9, 0xf2e6d0, { skirt: 0xe88aa4, long: true, hair: 0xc8863a, R: [0.03, 0.1, 0.075], work: { s: 1, amp: 0.12, freq: 1, tool: (h, a) => { h.tube(a, [a[0], a[1] + 0.03, a[2] + 0.02], 0.003, LEAF, false, 3); h.add(new THREE.OctahedronGeometry(0.018, 0), a[0], a[1] + 0.036, a[2] + 0.024, BL); } } });
+  folk(K, f, 0.33, 0.78, 1.2, 0x4a7a52, { legs: 0x6a5a44, apron: 0x8a6a44, hat: 'brim', hatColor: 0xe0c078, beard: [0xd8d0c4, 0.02], L: [-0.045, 0.2, 0.01], R: [0.045, 0.2, 0.01] });
+  { const g = f.sub(0.24, 0.94, -0.3); g.shell('tb', 0.12, 0.05, 0.09, 0, 0.045, 0, 0x4a7a52); g.shell('', 0.1, 0.02, 0.07, 0, 0.066, 0, 0x5a4030); g.add(new THREE.CylinderGeometry(0.03, 0.03, 0.014, 8).rotateX(PI / 2), 0.075, 0.03, 0, 0x33343a); for (const s of [-1, 1]) g.tube([0.0, 0.06, s * 0.04], [-0.15, 0.075, s * 0.045], 0.006, C.wood, false, 4); for (let k = 0; k < 3; k++) g.add(new THREE.OctahedronGeometry(0.022, 0), -0.03 + k * 0.03, 0.1, (k % 2) * 0.02 - 0.01, k % 2 ? BL : 0x7ab85c); }
+  // les trois autres massifs, les promeneurs : le vieux grognard qui raconte la guerre avec sa béquille, un couple et son ombrelle, un cocher de laiton
+  roundBed(f, -0.62, 0.66, 0.16, BL, 16); roundBed(f, -0.62, -0.66, 0.16, 0xf6d85a, 14); roundBed(f, 0.62, -0.66, 0.16, BL, 14);
+  { const g = f.sub(-0.66, 0.36, 1.9); g.shell('d', 0.24, 0.014, 0.06, 0, 0.055, 0, 0x5a7a5a); g.shell('d', 0.24, 0.06, 0.01, 0, 0.09, -0.03, 0x5a7a5a); for (const s of [-1, 1]) g.shell('tb', 0.014, 0.055, 0.05, s * 0.1, 0, 0, IRON); folk(K, g, -0.05, 0, 0, TEAM_A, { sit: true, y: 0.069, legs: 0xf0ece0, hat: 'top', hatColor: 0x2a2a32, beard: [0xe8e4dc, 0.03], L: [-0.05, 0.17, 0.05], R: [0.07, 0.21, 0.05], work: { s: 1, amp: 0.3, freq: 0.9, tool: (h, a) => h.tube([a[0] - 0.05, a[1] - 0.05, a[2]], [a[0] + 0.07, a[1] + 0.08, a[2]], 0.006, C.darkwood, false, 4) } }); folk(K, g, 0.065, 0, -0.3, 0x5a8ac0, { sit: true, y: 0.069, hat: 'cap', hatColor: 0x7a6a50, legs: 0x7a6a50 }); }
+  { const g = f.sub(-0.3, 0.8, 0.4); folk(K, g, 0.05, 0, 0, 0x3a3a46, { hat: 'top', hatColor: 0x22222a, step: 0.02 }); const q = folk(K, g, -0.04, 0, 0, 0xd8a0b8, { skirt: 0xd8a0b8, long: true, hair: 0x5a3a26, L: [-0.045, 0.13, 0.035] }); q.tube([-0.045, 0.1, 0.035], [-0.03, 0.26, 0.01], 0.004, C.wood, false, 3); q.cone(0.08, 0.04, 8, -0.03, 0.25, 0.01, 0xf8f0e8); }
+  // les réverbères de l'avenue, les drapeaux ; une calèche passe derrière ; les pigeons sur la corniche
+  for (const s of [-1, 1]) { for (const z of [-0.52, 0.52]) lampPost3(f, s * 0.26, z); pennant(null, f, s * 0.86, -0.86, s < 0); } pennant(K, f, -0.86, 0.88, true);
+  for (const [x, e] of [[-0.3, 1], [-0.24, -1], [0.44, 1]]) { f.ball(0.018, x, AY + AH + 0.07, AD + 0.02, 0x8a94a4, false, 1.3, 1, 1); f.ball(0.01, x + e * 0.02, AY + AH + 0.09, AD + 0.02, 0x6a7686); }
+  for (const s of [-1, 1]) { const g = f.sub(s * 0.84, 0, 0); g.shell('b', 0.07, 0.06, 0.6, 0, 0, 0, 0x5f9a4e); for (const z of [-0.3, 0.3]) g.ball(0.05, 0, 0.085, z, 0x6aa858); }
+  if (K.far) far3(new Lean(K.far()), A, PAV, BL, c);
+}
+/** Le réverbère à deux lanternes de l'avenue */
+function lampPost3(f: Lean, x: number, z: number, c = IRON, lit = LIT) { f.wall(0.007, 0.014, 0.36, 5, x, 0, z, c); f.box(0.13, 0.008, 0.008, x, 0.33, z, c); for (const s of [-1, 1]) { f.box(0.034, 0.042, 0.034, x + s * 0.06, 0.34, z, lit, true); f.wall(0, 0.028, 0.022, 4, x + s * 0.06, 0.382, z, c); } }
+/** Le char vu de loin : la caisse, l'aurige, trois chevaux */
+function farQuad(f: Lean, y: number, c: number) { f.shell('b', 0.15, 0.09, 0.1, 0, y + 0.03, -0.13, c); f.shell('b', 0.05, 0.2, 0.04, 0, y + 0.06, -0.13, c); for (const x of [-0.157, -0.052, 0.052]) { f.shell('b', 0.06, 0.07, 0.16, x, y + 0.085, 0.08, c); f.shell('tb', 0.03, 0.08, 0.1, x, y, 0.08, dk(c, 0.8)); f.box(0.036, 0.1, 0.05, x, y + 0.14, 0.17, c); } }
+function far3(f: Lean, A: Arc, PAV: number, BL: number, c: number) {
+  f.box(1.5, 0.004, 1.42, 0, -0.008, 0, PAV); arch(f, A, true); farQuad(f, TOP, c); { const g = f.sub(0.76, 0.55, -0.95); g.box(0.085, 0.1, 0.21, 0, 0.12, 0, c); g.box(0.06, 0.1, 0.09, 0, 0.05, 0.18, c); g.shell('tb', 0.07, 0.12, 0.16, 0, 0, 0, dk(c, 0.8)); } f.tube([0.2, TOP, AD + 0.03], [0.6, 0.12, 0.66], 0.008, dk(c, 0.8), false, 3);
+  for (const [x, z, k] of [[0.6, 0.66, BL], [-0.62, 0.66, BL], [-0.62, -0.66, 0xf6d85a], [0.62, -0.66, BL]]) { f.wall(0.17, 0.18, 0.035, 7, x, 0, z, 0x5f9a4e); f.add(new THREE.CircleGeometry(0.17, 7).rotateX(-PI / 2), x, 0.035, z, k); } for (const s of [-1, 1]) f.shell('b', 0.07, 0.06, 0.6, s * 0.84, 0, 0, 0x5f9a4e);
+  for (const [x, z, k] of [[0.6, 0.93, 0xe88aa4], [0.33, 0.78, 0x4a7a52], [-0.66, 0.4, 0x5a8ac0], [-0.26, 0.82, 0x3a3a46], [-0.34, 0.8, 0xd8a0b8]]) blob(f, x, z, 0.04, k); for (const s of [-1, 1]) for (const z of [-0.52, 0.52]) { f.shell('tb', 0.014, 0.34, 0.014, s * 0.26, 0, z, IRON); f.box(0.14, 0.04, 0.03, s * 0.26, 0.34, z, LIT, true); } pennant(null, f, 0.86, -0.86, false); pennant(null, f, -0.86, -0.86, true); f.shell('tb', 0.016, 0.6, 0.016, -0.86, 0, 0.88, 0xc8ccd2);
+}
+
+// ---------- Époque moderne : le rond-point ----------
+
+const RR = 0.785;
+/** Une voiture du rond-point, tournée vers +x local */
+function auto(g: Lean, c: number, taxi = false) {
+  g.shell('b', 0.18, 0.036, 0.086, 0, 0.018, 0, c); g.shell('tb', 0.1, 0.034, 0.078, -0.012, 0.054, 0, 0xf2dca0, true); g.shell('b', 0.086, 0.008, 0.08, -0.012, 0.086, 0, c); for (const x of [-0.055, 0.055]) g.shell('t', 0.036, 0.03, 0.094, x, 0, 0, 0x1e1e24);
+  for (const s of [-1, 1]) { g.shell('ltbfd', 0.002, 0.014, 0.018, 0.0905, 0.034, s * 0.028, 0xfff4c8, true); g.shell('rtbfd', 0.002, 0.012, 0.018, -0.0905, 0.034, s * 0.028, 0xff4a3a, 'neon'); } if (taxi) g.box(0.03, 0.016, 0.02, -0.012, 0.094, 0, 0xffe070, true);
+}
+/** Le camion de la famille qui tourne depuis des mois : le linge, le potager, le fauteuil du grand-père sur le toit */
+function camper(K: ModelKit, g: Lean, c: number) {
+  const q = { ...K, fan: undefined }; g.shell('b', 0.27, 0.06, 0.11, 0, 0.022, 0, c); g.shell('b', 0.27, 0.06, 0.11, 0, 0.082, 0, 0xf6f0e2); for (const x of [-0.085, 0.085]) g.shell('t', 0.05, 0.04, 0.12, x, 0, 0, 0x1e1e24);
+  for (const s of [0, PI]) { const h = g.sub(0, 0, s); for (const x of [-0.085, 0, 0.085]) { h.shell('rltbd', 0.06, 0.036, 0.003, x, 0.09, 0.056, 0xffd890, true); h.shell('rltbd', 0.02, 0.036, 0.003, x - 0.02, 0.09, 0.058, 0xe04a5a); } } g.shell('ltbfd', 0.003, 0.04, 0.09, 0.136, 0.09, 0, 0xffd890, true); for (const s of [-1, 1]) g.shell('ltbfd', 0.003, 0.018, 0.02, 0.136, 0.044, s * 0.036, 0xfff4c8, true);
+  g.shell('b', 0.28, 0.01, 0.12, 0, 0.142, 0, dk(c, 0.9)); g.shell('b', 0.06, 0.02, 0.09, 0.1, 0.152, 0, 0x8a5a34); for (let k = 0; k < 4; k++) { const z = -0.03 + k * 0.02; g.cone(0.016, 0.05, 4, 0.085 + (k % 2) * 0.03, 0.17, z, 0x4f9a3e); g.box(0.012, 0.012, 0.012, 0.09 + (k % 2) * 0.03, 0.182, z + 0.01, 0xe03a2a); }
+  g.shell('b', 0.05, 0.03, 0.05, 0.02, 0.152, 0, 0x9a3a4a); g.shell('b', 0.014, 0.07, 0.05, -0.008, 0.152, 0, 0x9a3a4a); folk(q, g, 0.022, 0, PI / 2, 0x5a7a9a, { sit: true, y: 0.17, bald: true, beard: [0xeae6de, 0.07], legs: 0x5a5a64, L: [-0.03, 0.12, 0.05], R: [0.03, 0.12, 0.05] });
+  for (const x of [-0.125, -0.035]) g.shell('tb', 0.007, 0.15, 0.007, x, 0.152, 0.035, 0xc8ccd2); g.box(0.09, 0.004, 0.004, -0.08, 0.29, 0.035, WHITE4); for (const [x, w, h, k] of [[-0.105, 0.03, 0.05, 0xf6f6f2], [-0.075, 0.026, 0.06, 0x4a8ac0], [-0.05, 0.02, 0.035, 0xf2b63a]]) g.box(w, h, 0.004, x, 0.288 - h, 0.035, k);
+}
+const WHITE4 = 0xf4f4f0;
+function age4(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), A: Arc = { st: [0xe4dac4, 0xdfc4a2, 0xc8ced6][v], pale: [0xf8f2e6, 0xf3dfc6, 0xe4e8ee][v], shade: [0xccc2ac, 0xc8a884, 0xaab2bc][v], lit: 0xffe0a0 }, PAV = [0xdcd6c8, 0xdccab0, 0xcccfd2][v], c = 0xf2c440, ROAD = 0x55565e;
+  // l'îlot pavé, la chaussée ronde et ses tirets, les passages pour piétons, les coins de gazon
+  f.add(new THREE.CircleGeometry(0.62, 30).rotateX(-PI / 2), 0, 0.004, 0, PAV); f.add(sector(0.6, 0.63, 0, 0.012, 0, PI * 2, 30, 'to'), 0, 0, 0, dk(PAV, 1.05)); f.add(sector(0.44, 0.46, 0, 0, 0, PI * 2, 24, 't'), 0, 0.006, 0, dk(PAV, 0.86)); f.add(sector(0.63, 0.95, 0, 0, 0, PI * 2, 34, 't'), 0, -0.001, 0, ROAD); f.add(sector(0.95, 0.975, 0, 0.012, 0, PI * 2, 34, 'ti'), 0, -0.003, 0, dk(PAV, 0.95));
+  for (let k = 0; k < 14; k++) { const a = ((k + 0.5) / 14) * PI * 2; if (Math.abs(Math.sin(a)) < 0.3) continue; f.add(sector(0.9, 0.912, 0, 0, a - 0.08, a + 0.08, 2, 't'), 0, 0.001, 0, 0xe8e4d8); } for (const s of [-1, 1]) for (let k = 0; k < 5; k++) f.box(0.034, 0.002, 0.3, -0.13 + k * 0.065, 0, s * RR, 0xf0ece2);
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const y = x * 0.85, w = z * 0.85; f.cyl(0.085, 0.09, 0.03, 8, y, 0, w, 0x7ab85c); }
+  arch(f, A); const top = at(f, 0, TOP, 0, 0, 1.05); quadriga(K, top, c, [0.05, 0.13, 0.07]);
+  // à la place du quatrième, on a attelé une bicyclette
+  { const g = top.sub(0.155, 0.08, -PI / 2, 1.5); bicycle(g, 0, 0, 0, 0xd8443a); top.tube([0.155, 0.13, 0.11], [0.05, 0.17, -0.06], 0.0035, dk(c, 0.84), false, 3); }
+  // la ronde sans fin : huit voitures, le camion de la famille, et le cheval au trot
+  {
+    const piv = f.w(0, 0, 0), G = f.on(K.turn(piv, [0, 1, 0], 0.22), piv), CO = [0xf2c02a, 0, 0xd8443a, 0x3a7ac0, 0xf4f2ea, 0, 0x4a9a6a, 0xe8843a, 0x6a5ab0, 0x7ac0d0];
+    CO.forEach((k, i) => { const a = (i / CO.length) * PI * 2 + 0.2, r = RR + (i % 2 ? 0.02 : -0.02) * (k ? 1 : 0), g = at(G, Math.sin(a) * r, 0.001, Math.cos(a) * r, a, 1.36); if (i === 1) camper(K, g, [0x4aa8a0, 0xe8843a, 0x5a8ac8][v]); else if (i === 5) steed(at(g, 0, 0, 0, PI / 2, 1.1), c); else auto(g, k, i === 0); });
+  }
+  // sur l'îlot : l'agent dépassé, les touristes qui attendent de traverser, dont un depuis très longtemps ; la statue du flot
+  folk(K, f, -0.3, 0.44, 0.2, 0x2c3a5e, { hat: 'cap', hatColor: 0x2c3a5e, L: [-0.05, 0.24, 0.02], R: [0.09, 0.17, 0.03], work: { s: 1, amp: 0.7, freq: 1.6, axis: [0, 1, 0], tool: (h, a) => h.box(0.014, 0.06, 0.014, a[0], a[1] - 0.01, a[2], WHITE4) } }).plate(0.062, 0.012, 0.004, 0, 0.1, 0.019, WHITE4);
+  folk(K, f, 0.27, 0.5, 0, 0x8a7a5a, { bald: true, beard: [0xf0ece4, 0.115, 0.036], L: [-0.03, 0.09, 0.04] }); for (let k = 0; k < 3; k++) tuft(f, 0.24 + k * 0.03, 0.52, k); folk(K, f, 0.37, 0.43, -0.2, 0xe86a8a, { long: true, hair: 0xe0b04a, hat: 'brim', hatColor: 0xf6eed8, R: [0.03, 0.18, 0.06] }); folk(K, f, 0.17, 0.4, 0.4, 0x4ab0a0, { hat: 'cap', hatColor: 0xd84a3a, L: [-0.02, 0.17, 0.05], R: [0.02, 0.17, 0.05] }).box(0.034, 0.024, 0.016, 0, 0.158, 0.056, 0x2a2a30);
+  // les projecteurs au pied des piles, les réverbères, les drapeaux, les bancs vides ; un car de touristes a renoncé
+  for (const s of [-1, 1]) for (const e of [-1, 1]) { const g = f.sub(s * 0.36, e * 0.36, e > 0 ? PI : 0); g.shell('b', 0.07, 0.03, 0.03, 0, 0, 0, 0x33343c); facet(g, [[-0.032, 0.03, 0.012], [0.032, 0.03, 0.012], [0.032, 0.036, -0.012], [-0.032, 0.036, -0.012]], 0xfff0c0, true); }
+  for (const s of [-1, 1]) { for (const z of [-0.42, 0.42]) if (s < 0 || z < 0) lampPost3(f, s * 0.48, z, 0x3c4650, 0xffe9b8); pennant(null, f, s * 0.86, -0.87, s < 0); } pennant(K, f, -0.86, 0.87, true); tree(f, 0.87, 0.87, 0.8, 0x7fb45e);
+  for (const [x, z] of [[-0.42, -0.36], [0.42, -0.36]]) { f.shell('', 0.14, 0.012, 0.045, x, 0.05, z - 0.03, 0x8a6a44); for (const s of [-1, 1]) f.shell('tb', 0.012, 0.05, 0.04, x + s * 0.055, 0, z - 0.03, IRON); }
+  if (K.far) far4(new Lean(K.far()), A, PAV, ROAD, c);
+}
+function far4(f: Lean, A: Arc, PAV: number, ROAD: number, c: number) {
+  f.add(new THREE.CircleGeometry(0.62, 14).rotateX(-PI / 2), 0, 0.006, 0, PAV); f.add(sector(0.61, 0.96, 0, 0, 0, PI * 2, 16, 't'), 0, 0.003, 0, ROAD); for (const s of [-1, 1]) f.box(0.3, 0.003, 0.14, 0, 0.003, s * RR, 0xb8b6b0); arch(f, A, true); farQuad(f, TOP, c); f.box(0.02, 0.08, 0.18, 0.163, TOP, 0.08, 0xd8443a);
+  for (const [x, z, k] of [[-0.3, 0.44, 0x2c3a5e], [0.27, 0.5, 0x8a7a5a], [0.37, 0.43, 0xe86a8a], [0.17, 0.4, 0x4ab0a0]]) blob(f, x, z, 0.04, k); for (const s of [-1, 1]) { for (const z of [-0.42, 0.42]) if (s < 0 || z < 0) { f.shell('tb', 0.014, 0.34, 0.014, s * 0.48, 0, z, 0x3c4650); f.box(0.14, 0.04, 0.03, s * 0.48, 0.34, z, LIT, true); } if (s < 0) f.shell('tb', 0.016, 0.6, 0.016, -0.86, 0, 0.87, 0xc8ccd2); pennant(null, f, s * 0.86, -0.87, s < 0); }
+}
+
+// ---------- Futur : le jeu du pont ----------
+
+/** Un géant : `s` -1 à gauche (le nôtre), 1 à droite (l'allié). Bien campé, il tend les deux bras par-dessus l'avenue */
+function giant(f: Lean, s: number, coat: number, body: number, NE: number, far = false) {
+  const N = 'neon' as const, seg = far ? 5 : 9, T = coat;
+  for (const e of [-1, 1]) {
+    f.shell('b', 0.16, 0.07, 0.11, s * 0.43, 0, e * 0.13, body); limb(f, [s * 0.45, 0.05, e * 0.125], [s * 0.47, 0.42, e * 0.075], 0.05, 0.072, body, far ? 4 : 7); if (!far) f.add(new THREE.TorusGeometry(0.056, 0.007, 3, 10).rotateX(PI / 2), s * 0.452, 0.09, e * 0.123, NE, N);
+    const sh: V3 = [s * 0.385, 0.83, e * 0.125], el: V3 = [s * 0.215, 1.0, e * 0.155], ha: V3 = [s * 0.035, 1.16, e * 0.11]; if (!far) f.ball(0.056, ...sh, T, false, 1, 1, 1, 1); limb(f, sh, el, 0.045, 0.037, T, far ? 4 : 7); limb(f, el, ha, 0.036, 0.028, body, far ? 4 : 7); if (!far) { f.ball(0.038, ...el, body); f.ball(0.042, ...ha, body, false, 1.1, 0.9, 1); f.tube(sh, el, 0.012, NE, N, 3); }
+  }
+  const c = f.sub(s * 0.47, 0); c.wall(0.12, 0.175, 0.17, seg, 0, 0.36, 0, T); limb(f, [s * 0.47, 0.5, 0], [s * 0.4, 0.86, 0], 0.118, 0.15, T, seg); f.add(new THREE.SphereGeometry(0.158, seg, 2, 0, PI * 2, 0, PI / 2).scale(1, 0.42, 1), s * 0.404, 0.836, 0, T); limb(f, [s * 0.4, 0.88, 0], [s * 0.4, 0.97, 0], 0.045, 0.042, body, far ? 4 : 6);
+  const h = at(f, s * 0.4, 0.95, 0, -s * 0.62); h.ball(0.115, 0, 0.1, 0, body, false, 0.94, 1.05, 0.95, 1); if (far) { h.ball(0.12, 0, 0.13, -0.03, s < 0 ? GOLD : 0x3a4a5c); return; }
+  c.wall(0.126, 0.13, 0.022, seg, 0, 0.515, 0, NE, N); c.wall(0.177, 0.18, 0.016, seg, 0, 0.362, 0, NE, N); f.add(new THREE.TorusGeometry(0.052, 0.008, 3, 9).rotateX(PI / 2), s * 0.4, 0.905, 0, NE, N); for (const a of [0.0, 2.1, -2.1]) f.tube([s * 0.47 + Math.sin(a) * 0.122, 0.54, Math.cos(a) * 0.122], [s * 0.404 + Math.sin(a) * 0.15, 0.83, Math.cos(a) * 0.15], 0.007, NE, N, 3);
+  // le visage : deux yeux de lumière et un grand sourire ; le casque au cimier d'or du nôtre, le chignon et la fleur de l'alliée
+  for (const e of [-1, 1]) h.add(new THREE.CircleGeometry(0.016, 7).scale(1, 1.4, 1).rotateY(e * 0.36), e * 0.04, 0.115, 0.105, NE, N); h.add(new THREE.CircleGeometry(0.036, 8, PI, PI).rotateX(0.2), 0, 0.066, 0.112, 0xb84a4a);
+  if (s < 0) { h.add(new THREE.SphereGeometry(0.122, 9, 3, 0, PI * 2, 0, PI * 0.42), 0, 0.108, -0.006, GOLD); for (let k = 0; k < 6; k++) { const a = -0.5 + k * 0.42; h.add(new THREE.BoxGeometry(0.03, 0.07, 0.072), 0, 0.106 + Math.cos(a) * 0.142, -0.006 - Math.sin(a) * 0.142, TEAM_A, false, 0, -a); } }
+  else { h.add(new THREE.SphereGeometry(0.121, 9, 3, 0, PI * 2, 0, PI * 0.45), 0, 0.108, -0.014, 0x3a4a5c); h.ball(0.055, 0, 0.235, -0.045, 0x3a4a5c); for (let k = 0; k < 5; k++) { const a = (k / 5) * PI * 2; h.ball(0.017, 0.092 + Math.cos(a) * 0.022, 0.185 + Math.sin(a) * 0.022, 0.045, 0xff8ab8); } h.ball(0.014, 0.098, 0.185, 0.056, 0xffd24a, N); }
+}
+function age5(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), N = 'neon' as const, BLUE = [0x5ab4ff, 0x9a8aff, 0x4fdcff][v], TEA = [0x4affd0, 0x7affa0, 0x5affc0][v], WARM = 0xffd27a, body = [0xf6f2ea, 0xeef0f8, 0xf8eee6][v], FL = [0xe2e6ee, 0xe6e2ee, 0xe0eae8][v], c = 0xf6ca48;
+  // la place ronde, notre moitié et la leur, l'avenue claire et ses chevrons de lumière
+  f.add(new THREE.CircleGeometry(0.93, 36).rotateX(-PI / 2), 0, 0, 0, FL); for (const s of [-1, 1]) { const a0 = s > 0 ? 0.32 : -PI + 0.32, a1 = s > 0 ? PI - 0.32 : -0.32, k = s > 0 ? TEA : BLUE; f.add(sector(0.9, 0.915, 0, 0, a0 - 0.1, a1 + 0.1, 20, 't'), 0, 0.004, 0, k, N); f.add(sector(0.62, 0.86, 0, 0, a0, a1, 16, 't'), 0, 0.002, 0, dk(FL, s > 0 ? 0.93 : 0.9)); f.box(0.2, 0.03, 0.42, s * 0.44, 0, 0, 0xf8fafc); f.shell('b', 0.22, 0.008, 0.44, s * 0.44, 0.002, 0, k, N); f.box(0.008, 0.003, 1.8, s * 0.17, 0.001, 0, k, N); }
+  for (const e of [-1, 1]) for (let k = 0; k < 3; k++) for (const s of [-1, 1]) f.box(0.07, 0.003, 0.012, s * 0.026, 0.001, e * (0.42 + k * 0.17), WARM, N, 0, s * 0.6);
+  giant(f, -1, TEAM_A, body, BLUE); giant(f, 1, TEAL, body, TEA);
+  // sur leurs mains, le char et ses trois chevaux ; le quatrième vole tout autour
+  f.shell('', 0.46, 0.022, 0.38, 0, 1.2, 0, 0xf8fafc); f.shell('tb', 0.47, 0.01, 0.39, 0, 1.205, 0, WARM, N); quadriga(K, at(f, 0, 1.222, -0.03), c, [0.06, 0.25, 0.02], 0.4);
+  {
+    const piv = f.w(0, 1.0, 0), G = f.on(K.turn(piv, [0, 1, 0], 0.5), piv), g = at(G, 0.72, 0.96, 0, PI, 1.25); steed(g, c, 'vole');
+    for (const s of [-1, 1]) { const w: V3[] = [[s * 0.03, 0.15, 0.05], [s * 0.16, 0.25, 0.02], [s * 0.2, 0.23, -0.05], [s * 0.12, 0.17, -0.07], [s * 0.03, 0.14, -0.03]]; facet(g, w, 0xfffaf0); facet(g, [...w].reverse(), 0xf0e4c8); g.tube([s * 0.03, 0.15, 0.05], [s * 0.16, 0.25, 0.02], 0.006, WARM, N, 3); }
+    for (let k = 0; k < 9; k++) { const a = PI / 2 - 0.22 - k * 0.1, q = 0.02 * (1 - k / 10); for (const [j, col] of [[-1, 0xff7ac0], [0, WARM], [1, 0x7ae0ff]] as const) G.box(0.05 * 1.3, q, 0.012, Math.sin(a) * (0.72 + j * 0.022), 1.06, Math.cos(a) * (0.72 + j * 0.022), col, N, 0, a); }
+  }
+  // au pied des géants, des enfants jouent au même jeu : deux qui font le pont, les autres passent dessous en file
+  {
+    const g = f.sub(-0.5, 0.56, 0.35), q = { ...K, fan: undefined }; folk(q, g, -0.1, 0, PI / 2, 0x5a9ae0, { L: [-0.02, 0.24, 0.085], R: [0.02, 0.24, 0.085] }); folk(q, g, 0.1, 0, -PI / 2, 0x3ab8a8, { long: true, hair: 0x5a3a26, L: [-0.02, 0.24, 0.085], R: [0.02, 0.24, 0.085] });
+    folk(K, at(g, 0, 0, 0.0, 0, 0.78), 0, 0, 0, 0xf2a03a, { step: 0.03, hat: 'cap', hatColor: 0xe04a5a, look: { amp: 0.4, freq: 0.7 } }); bot(at(g, 0.01, 0, -0.13, 0, 0.8), 0, 0, 0, 0, 0xf6f8fc, 0xff8ad0, { L: [-0.02, 0.1, 0.06], R: [0.02, 0.1, 0.06] }); folk(q, at(g, 0, 0, -0.25, 0, 0.78), 0, 0, 0, 0xd86ab0, { step: 0.03, long: true, hair: 0xe0a83a }); folk(q, at(g, 0.02, 0, 0.16, 0, 0.78), 0, 0, 0.3, 0x7ac05a, { step: 0.03 });
+  }
+  // les parents sur leur banc qui flotte, le photographe volant ; les arbres en bulle, les mâts
+  { const g = f.sub(0.56, 0.6, -0.35); g.shell('', 0.28, 0.02, 0.09, 0, 0.055, 0, 0xf8fafc); g.shell('', 0.24, 0.006, 0.06, 0, 0.04, 0, TEA, N); folk(K, g, -0.06, 0, 0, 0xb87ad0, { sit: true, y: 0.075, long: true, hair: 0xd8d4cc, L: [-0.03, 0.17, 0.06], R: [0.03, 0.17, 0.06] }).box(0.05, 0.034, 0.006, 0, 0.172, 0.064, BLUE, N); folk(K, g, 0.06, 0, 0.2, 0xe88a4a, { sit: true, y: 0.075, hair: 0x4a3426, R: [0.06, 0.22, 0.03], work: { s: 1, amp: 0.35, freq: 1.3, axis: [0, 0, 1] } }); }
+  { const g = at(f, 0.3, 0.42, 0.72, PI); g.ball(0.035, 0, 0, 0, 0xf6f8fc, false, 1, 0.8, 1); g.add(new THREE.CircleGeometry(0.018, 7), 0, 0, 0.034, BLUE, N); for (const s of [-1, 1]) { g.box(0.05, 0.005, 0.012, s * 0.055, 0.014, 0, 0x3a4256); g.cyl(0.026, 0.026, 0.003, 7, s * 0.08, 0.02, 0, 0xc8d0dc); } }
+  for (const [x, z, k] of [[-0.62, -0.56, 0x6ac8a0], [0.62, -0.56, 0x8ad86a]]) { f.cup(0.09, 0.06, 0.05, 9, x, 0, z, 0xf8fafc); f.wall(0.091, 0.091, 0.008, 9, x, 0.036, z, x < 0 ? BLUE : TEA, N); f.wall(0.012, 0.018, 0.14, 5, x, 0.04, z, C.darkwood); f.ball(0.12, x, 0.26, z, k, false, 1, 0.9, 1, 1); }
+  pennant(K, f, -0.8, 0.28, true, 0.7); pennant(null, f, 0.82, 0.28, false, 0.7); for (const [x, z] of [[-0.3, -0.76], [0.3, -0.76], [-0.24, 0.82], [0.24, 0.9]]) { f.wall(0.006, 0.012, 0.2, 5, x, 0, z, 0xf6f8fc); f.ball(0.026, x, 0.22, z, WARM, N); }
+  if (K.far) far5(new Lean(K.far()), body, FL, BLUE, TEA, WARM, c);
+}
+function far5(f: Lean, body: number, FL: number, BLUE: number, TEA: number, WARM: number, c: number) {
+  const N = 'neon' as const; f.add(new THREE.CircleGeometry(0.93, 16).rotateX(-PI / 2), 0, 0.003, 0, FL); for (const s of [-1, 1]) { f.add(sector(0.88, 0.915, 0, 0, s > 0 ? 0.22 : -PI + 0.22, s > 0 ? PI - 0.22 : -0.22, 8, 't'), 0, 0.006, 0, s > 0 ? TEA : BLUE, N); f.box(0.012, 0.003, 1.8, s * 0.17, 0.004, 0, s > 0 ? TEA : BLUE, N); f.box(0.22, 0.03, 0.44, s * 0.44, 0, 0, s > 0 ? TEA : BLUE, N); }
+  giant(f, -1, TEAM_A, body, BLUE, true); giant(f, 1, TEAL, body, TEA, true); f.shell('', 0.46, 0.03, 0.38, 0, 1.2, 0, WARM, N); farQuad(at(f, 0, 0, -0.03), 1.222, c);
+  for (const [x, z, k] of [[-0.6, 0.6, 0x5a9ae0], [-0.41, 0.53, 0x3ab8a8], [-0.5, 0.56, 0xf2a03a], [-0.55, 0.42, 0xf6f8fc], [0.5, 0.62, 0xb87ad0], [0.62, 0.58, 0xe88a4a]]) blob(f, x, z, 0.04, k); for (const [x, z, k] of [[-0.62, -0.56, 0x6ac8a0], [0.62, -0.56, 0x8ad86a]]) { f.shell('b', 0.14, 0.05, 0.14, x, 0, z, 0xf8fafc); f.ball(0.13, x, 0.22, z, k); } pennant(null, f, 0.82, 0.28, false, 0.7); f.shell('tb', 0.016, 0.7, 0.016, -0.8, 0, 0.28, 0xc8ccd2);
+}
+export function triumphModel(p: Parts, age: number, K: ModelKit, v: number) { [age2, age3, age4, age5][Math.max(2, Math.min(5, age)) - 2](p, K, v % 3); }

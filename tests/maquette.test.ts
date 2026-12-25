@@ -67,6 +67,9 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   ['acropolis', [1, 2, 3, 4, 5], 3, 9500],
   ['forum', [1, 2, 3, 4, 5], 3, 9500],
   // lot 14b : le pouvoir et les monuments
+  ['senate', [2, 3, 4, 5], 2],
+  ['triumph', [3, 4, 5], 2],
+  ['landmark', [2, 3, 4, 5], 2],
   // lot 14c : l’Antiquité, la forge et l’école
   ['workshop', [1, 2, 3], 2],
   ['school', [1, 2, 4], 2],
