@@ -6,12 +6,19 @@ import { Lean } from '../../../maquette';
 import { folk, type FolkO } from '../../../barber';
 import { beret, jeep, mast } from '../../../garrison';
 import { TEAM_A } from '../../../teamPaint';
-import { P0, P1, P3, P4, P5, cloth, dark } from '../kit';
-import { basket, carvedPost, chips, cocotier, facet, fern, gourd, hen, hullRoof, nacreShell, paepae, pig, pod, ribs, smokeAt, soil, solarSail, soup, starRing, tapaBand, tinRoof, up } from '../pieces';
+import { tilted } from '../../../stable';
+import { P0, P1, P2, P3, P4, P5, cloth, dark } from '../kit';
+import { basket, canoeHull, carvedPost, chips, cocoLamp, cocotier, facet, fern, gourd, hen, hullRoof, nacreShell, paepae, palmRoof, pig, pod, ribs, smokeAt, soil, solarSail, soup, starRing, stone, stump, tapaBand, tinRoof, torch, up } from '../pieces';
 import { BLACK, LIT, NIGHT, REDX, SAND, WOOD, colors, disc, gasLamp, half, kid, lamp4, lamp5, nut, rope, still, troop } from './frontForge';
+import { dot, elder } from './temple';
+import { LAGOON } from './well';
 
 /**
- * L'infirmerie du front des Mahina (2 × 2) façon maquette (lot 12c, 24 déc. 2026).
+ * L'infirmerie du front des Mahina (2 × 2) façon maquette (lot 12c, 24 déc. 2026 ; âge 2 : lot 13l, 25 déc. 2026).
+ * - Âge 2, le mal de terre : après des mois de mer, les marins ne dorment plus, la terre ne bouge pas assez. La guérisseuse a
+ *   posé leur fare sur deux grands patins (`berth`) et on le berce à la corde. Deux enfants agitent une étoffe pour faire les
+ *   vagues, un troisième fait la mouette, un autre jette l'eau au seau. Ceux qui attendent s'accrochent aux cocotiers. Tout se
+ *   balance ensemble (`ROCK`) ; les lampes pendent près du centre du balancement, elles ne bougent pas, comme à bord.
  * - Âge 3, le pansement sans fin : on bat l'écorce pour en faire de la bande, et la bande ne s'arrête plus. Elle monte sur
  *   cinq grands séchoirs, passe par-dessus la cour, s'enroule sur sa bobine et finit autour d'un soldat qui tourne sur son
  *   tabouret. Il avait mal au gros orteil, c'est la seule chose qui dépasse.
@@ -53,6 +60,75 @@ export function nurse(K: ModelKit, f: Lean, x: number, z: number, ry: number, o:
 }
 /** Brancard le long de z, à la hauteur `y`. 60 triangles */
 export function stretcher(f: Lean, y: number, len = 0.32) { for (const s of [-1, 1]) f.tube([s * 0.055, y, -len / 2 - 0.05], [s * 0.055, y, len / 2 + 0.05], 0.006, WOOD, false, 4); f.box(0.11, 0.007, len, 0, y - 0.001, 0, 0xf0e8d6); }
+
+// ---------- Âge 2 : le mal de terre ----------
+
+/** Le bercement : la place du fare, la hauteur du centre, l'amplitude, la fréquence, la phase */
+const ROCK = { x: -0.02, z: -0.36, y: 0.54, amp: 0.17, freq: 0.3, phase: 0.9 }, TAN = 0xa87850, SICK = 0xa9ad6c;
+/** Guerrier du pā : torse nu, pagne rouge, baudrier de tapa ; `skin: SICK` : les joues vertes de celui qui a le mal de terre */
+function warrior(K: ModelKit, f: Lean, x: number, z: number, ry: number, o: FolkO = {}): Lean {
+  const y = (o.y ?? 0) + (o.sit ? 0.012 : 0.07), g = folk(K, f, x, z, ry, TAN, { skirt: P2.lashRed, legs: TAN, ...o, skin: TAN }); if (o.skin === SICK) g.plate(0.034, 0.02, 0.003, 0, y + 0.069, 0.0185, SICK); g.box(0.012, 0.075, 0.042, 0, y + 0.002, 0, P0.tapa, false, 0.6); return g;
+}
+/** Dormeur sous son étoffe, la tête vers +z sur son appui de bois. 70 triangles */
+function sleeper(g: Lean, x: number, c: number, c2: number) {
+  g.box(0.13, 0.008, 0.36, x, 0, 0, P1.mat); g.box(0.1, 0.044, 0.23, x, 0.008, -0.045, c); g.box(0.103, 0.0445, 0.03, x, 0.009, 0.02, c2); g.box(0.103, 0.0445, 0.03, x, 0.009, -0.08, c2); for (const s of [-1, 1]) g.box(0.03, 0.03, 0.03, x + s * 0.02, 0.034, -0.15, TAN);
+  g.box(0.075, 0.022, 0.022, x, 0.008, 0.125, P0.postD); g.shell('b', 0.04, 0.036, 0.042, x, 0.03, 0.122, TAN); g.box(0.043, 0.02, 0.05, x, 0.026, 0.126, 0x2a221e); for (const s of [-1, 1]) g.box(0.011, 0.002, 0.003, x + s * 0.01, 0.066, 0.13, 0x2a221e); g.box(0.012, 0.002, 0.009, x, 0.066, 0.112, 0x7a2a22);
+}
+/** Le fare des malades sur ses deux patins, au repos ; `far` : de loin */
+function berth(g: Lean, far: boolean) {
+  const Y = ROCK.y, R = Y - 0.014, n = far ? 4 : 8, at = (t: number, q = R): [number, number] => [Math.sin(t) * q, Y - Math.cos(t) * q];
+  for (const z of [-0.19, 0.19]) { for (let i = 0; i < n; i++) { const a = at(-1.02 + (i / n) * 2.04), b = at(-1.02 + ((i + 1) / n) * 2.04); g.tube([...a, z], [...b, z], far ? 0.026 : 0.023, i % 2 ? P0.postD : P0.post, false, far ? 3 : 5); } if (!far) for (const s of [-1, 1]) { const e = at(s * 1.05); g.ball(0.026, e[0], e[1], z, P0.postD); for (const x of [0.12, 0.28]) { const y = Y - Math.sqrt(R * R - x * x); g.box(0.026, 0.2 - y, 0.026, s * x, y, z, P0.postD); } } }
+  g.box(0.86, 0.022, 0.5, 0, 0.195, 0, P0.bamboo); if (far) { palmRoof(g, 0, 0.52, 0, 0.36, 0.3, 0.3, { far: true }); g.box(0.6, 0.05, 0.26, 0, 0.217, 0.05, P1.ochre); for (const s of [-1, 1]) for (const e of [-1, 1]) g.box(0.03, 0.31, 0.03, s * 0.38, 0.215, e * 0.2, P0.post); cross(g, 0, 0.62, 0.3, 0.15); return; }
+  for (let k = 0; k < 9; k++) g.plate(0.004, 0.02, 0.003, -0.38 + k * 0.095, 0.196, 0.251, P0.postD); for (const s of [-1, 1]) { for (const z of [-0.21, 0.21]) carvedPost(g, s * 0.38, 0.217, z, 0.31, 0.016, { top: false }); g.tube([s * 0.38, 0.52, -0.25], [s * 0.38, 0.52, 0.25], 0.012, P0.postD, false, 4); g.tube([s * 0.38, 0.31, -0.21], [s * 0.38, 0.31, 0.21], 0.007, P0.bamboo, false, 3); }
+  g.tube([-0.42, 0.52, 0.21], [0.42, 0.52, 0.21], 0.012, P0.postD, false, 4); palmRoof(g, 0, 0.52, 0, 0.36, 0.3, 0.3, { rows: 4, lash: [P2.lashBlack, P2.lashRed] }); g.plate(0.8, 0.26, 0.004, 0, 0.24, -0.215, P1.mat); cross(g, 0, 0.61, 0.3, 0.15);
+  const u = up(g, 0.217); [[P1.ochre, P0.tapaBrown], [P0.tapa, P2.lashRed], [0x8e5a3a, P0.tapa], [P0.tapa, P0.tapaBrown]].forEach(([a, b], i) => sleeper(u.sub(0, 0.03), -0.27 + i * 0.18, a, b)); hen(up(g, 0.845), 0.1, 0, 0.3, 0xf2ece0);
+  for (let k = 0; k < 5; k++) { const x = -0.3 + k * 0.15; if (k !== 2) { g.tube([x, 0.52, 0.215], [x, 0.47, 0.215], 0.002, P0.sennit, false, 3); g.cone(0.012, 0.03, 4, x, 0.445, 0.215, k % 2 ? 0x7a9a4e : 0xd8a040); } }
+}
+/** L'étoffe qui fait la mer : une crête tous les 0,3, sa frange d'écume ; `h` : la hauteur des vagues */
+function waves(f: Lean, z: number, h: number, c: number, c2: number, ph: number, n = 14, foam = true) {
+  const P: V3[] = [], W: V3[] = [], F: V3[] = [], E: V3[] = []; for (let i = 0; i <= n; i++) { const x = -0.6 + (i / n) * 1.2, y = 0.05 + h * (0.5 + 0.5 * Math.cos(x * 20 + ph)); P.push([x, y, z]); W.push([0, 0.012, -0.05]); F.push([x, y - 0.016, z + 0.06]); E.push([0, 0.007, -0.012]); } strip(f, P, W, c, c2); if (foam) strip(f, F, E, 0xf6f3ec, 0xe4e6e4);
+}
+
+function landSick(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), { x: X, z: Z, y: Y, amp, freq, phase } = ROCK, sea = [P1.nightBlue, 0x3a5a78, 0x4a4a78][v], S = still(K);
+  soil(f, [[0, 0.3, 0.6], [-0.55, 0.45, 0.42], [0.55, 0.45, 0.42], [0, -0.4, 0.6]], P0.sand, 201); soil(f, [[X, 0.02, 0.34], [0.5, 0.66, 0.24]], dark(P0.sand, 0.9), 203);
+  // le fare qui se balance, tout entier ; ses lampes, posées à part (une pièce animée ne luit pas) au plus près du centre
+  { const draw = (q: Parts) => berth(f.on(q, [0, 0, 0]).sub(X, Z), false); if (K.fan) K.fan(draw, f.w(X, Y, Z), [0, 0, 1], amp, freq, phase); else draw(p); } for (const x of [-0.2, 0, 0.2]) { f.cup(0.027, 0.014, 0.022, 7, X + x, 0.4, Z + 0.24, 0x5a3a22); f.cone(0.019, 0.045, 5, X + x, 0.42, Z + 0.24, LIT, 'neon'); f.tube([X + x, 0.42, Z + 0.24], [X + x, 0.55, Z + 0.24], 0.0025, P0.sennit, false, 3); }
+  // les deux équipes à la corde : elles se penchent quand le plancher vient à elles
+  for (const s of [-1, 1]) {
+    const hx = X + s * 0.8, z = Z + 0.24, pull = (q: Parts) => { const g = f.on(q, [0, 0, 0]); g.tube([hx + s * 0.1, 0.11, z], [X + s * 0.36, 0.2, z], 0.007, P0.sennit, false, 4); }; if (K.fan) K.fan(pull, f.w(hx, 0.125, z), [0, 0, 1], -1.15 * amp, freq, phase); else pull(p);
+    for (const [k, d] of [[0, 0], [1, 0.13]]) { const x = hx - s * 0.06 + s * d, zz = z + (k ? -0.035 : 0.035), lean = (q: Parts) => tilted(f.on(q, [0, 0, 0]), x, 0, zz, s > 0 ? PI : 0, 0.2, (g) => { warrior(S, g, 0, 0, PI / 2, { step: 0.04, L: [-0.018, 0.115, 0.07], R: [0.018, 0.125, 0.075], hat: k ? undefined : 'brim' }); }); if (K.fan) K.fan(lean, f.w(x, 0, zz), [0, 0, 1], -0.16, freq, phase); else lean(p); }
+  }
+  // la mer : deux bandes d'étoffe à contretemps, un enfant à chaque bout
+  ([[-0.005, 0.075, dark(sea, 0.8), sea, 0, 0.0], [0.11, 0.045, sea, dark(sea, 1.35), 2.6, PI / 2]] as number[][]).forEach(([z, h, a, b, ph, t]) => { const draw = (q: Parts) => waves(f.on(q, [0, 0, 0]).sub(X, z), 0, h, a, b, ph, 14, z > 0.05); if (K.fan) K.fan(draw, f.w(X, 0.05, z), [1, 0, 0], 0.12, freq * 2, t, 0.02); else draw(p); });
+  f.box(1.18, 0.044, 0.21, X, 0.01, 0.035, dark(sea, 0.75)); for (const s of [-1, 1]) kid(K, f, X + s * 0.67, 0.06, (-s * PI) / 2, s > 0 ? P1.ochre : P0.tapa, { step: 0.03, L: [-0.05, 0.1, 0.06], R: [0.05, 0.1, 0.06], work: { s: s as 1 | -1, amp: 0.45, freq: freq * 2, phase: s } });
+  // la mouette : un enfant sur sa souche, des ailes de tapa au bout des bras
+  { const x = 0.64, z = 0.5, ry = -2.5; stump(f, x, z, 0.047, 0.21); const g = kid(S, up(f, 0.21), x, z, ry, P0.tapa, { L: [-0.04, 0.12, 0], R: [0.04, 0.12, 0], hair: 0x2a221e }); g.cone(0.014, 0.045, 4, 0, 0.17, 0.045, 0xe0a030); g.shell('b', 0.05, 0.02, 0.05, 0, 0.183, 0, 0xf6f3ec);
+    for (const s of [-1, 1]) { const wing = (q: Parts) => { const w = g.on(q, [0, 0, 0]); facet(w, [[s * 0.03, 0.135, 0.02], [s * 0.14, 0.18, 0.012], [s * 0.25, 0.165, 0], [s * 0.17, 0.115, -0.03], [s * 0.03, 0.075, -0.02]], 0xf6f3ec, true); facet(w, [[s * 0.2, 0.178, 0.008], [s * 0.285, 0.165, -0.004], [s * 0.2, 0.138, -0.02]], 0x3a3a40, true); }; if (K.fan) K.fan(wing, g.w(s * 0.03, 0.13, 0), [Math.sin(g.ry), 0, Math.cos(g.ry)], s * 0.5, 0.9, 0); else wing(p); } }
+  // le tambour qui donne la cadence, entre deux vagues
+  { const g = f.sub(0.24, 0.27, PI + 0.3); g.cup(0.05, 0.04, 0.085, 8, 0, 0, 0.09, P0.post); g.add(new THREE.CircleGeometry(0.048, 8).rotateX(-PI / 2), 0, 0.0865, 0.09, P0.tapa); g.wall(0.052, 0.049, 0.014, 8, 0, 0.062, 0.09, P2.lashRed); warrior(K, g, 0, 0, 0, { L: [-0.03, 0.115, 0.075], R: [0.03, 0.16, 0.075], hat: 'brim', work: { s: 1, amp: 0.4, freq: freq * 4, phase: 0.4 } }); }
+  // les embruns : la cuve d'eau de mer, le seau qui part, l'eau qui vole
+  { const g = f.sub(-0.52, 0.42, -0.58); g.cup(0.085, 0.07, 0.07, 9, -0.17, 0, 0.02, P0.post); g.add(new THREE.CircleGeometry(0.08, 9).rotateX(-PI / 2), -0.17, 0.0715, 0.02, LAGOON); kid(K, g, 0, 0, PI + 0.25, 0x8e5a3a, { step: 0.05, L: [-0.03, 0.14, 0.085], R: [0.03, 0.14, 0.085] }); g.add(new THREE.CylinderGeometry(0.032, 0.024, 0.045, 7, 1, true).rotateX(-1.2), -0.02, 0.115, -0.09, P0.tapaBrown); strip(g, [[-0.025, 0.125, -0.11], [-0.05, 0.2, -0.17], [-0.08, 0.235, -0.24], [-0.11, 0.22, -0.31]], [[0.015, 0, 0], [0.03, 0.006, 0], [0.04, -0.008, 0], [0.012, 0, 0]], 0xb8d4dc, 0xe4eef0); for (const [x, y, z] of [[-0.14, 0.25, -0.33], [-0.07, 0.27, -0.29], [-0.16, 0.19, -0.36], [-0.03, 0.22, -0.3]]) g.ball(0.009, x, y, z, 0xe4eef0); }
+  // la guérisseuse, sa marmite de bois et sa louche ; un verdâtre qui boit sa tisane, assis
+  { const g = f.sub(-0.02, 0.5); for (let k = 0; k < 7; k++) { const a = (k / 7) * PI * 2; stone(g, Math.cos(a) * 0.075, 0, Math.sin(a) * 0.075, 0.022, k % 2 ? P0.basalt : P0.basaltL, 211 + k); } g.cone(0.062, 0.085, 6, 0, 0.0, 0, 0xff8a2a, 'neon'); g.cone(0.03, 0.07, 4, 0.045, 0.0, 0.03, 0xffc860, 'neon'); g.cup(0.066, 0.04, 0.06, 8, 0, 0.05, 0, P0.basalt); g.add(new THREE.CircleGeometry(0.06, 8).rotateX(-PI / 2), 0, 0.1115, 0, 0xc89a3a);
+    elder(K, g, -0.13, 0.03, PI / 2 - 0.1, P1.ochre, { bun: true, skirt: P0.tapaBrown, long: true, L: [-0.045, 0.12, 0.05], R: [0.03, 0.15, 0.07], work: { s: 1, amp: 0.3, freq: 0.5, tool: (h, w) => { h.tube([w[0], w[1] + 0.02, w[2] - 0.01], [w[0], w[1] - 0.05, w[2] + 0.07], 0.005, P0.postD, false, 3); } } }); for (let k = 0; k < 3; k++) gourd(g, -0.12 + k * 0.05, 0, 0.17 - k * 0.012, 1.1, k % 2 ? 0xb0783a : 0x8a5a30); basket(g, -0.2, 0, 0.12, 0.034, 0xd8b04a);
+    const h = warrior(K, g, 0.17, 0.09, -PI / 2 - 0.5, { sit: true, skin: SICK, L: [-0.018, 0.115, 0.05], R: [0.018, 0.115, 0.05] }); half(h, 0, 0.112, 0.055, 1.2); }
+  // la file : le premier serre le cocotier, chacun serre le précédent, le dernier tient la queue du cochon
+  { const x = -0.78, z = 0.72, a = 1.36, at = (d: number): [number, number] => [x + Math.sin(a) * d, z + Math.cos(a) * d]; cocotier(f, x, z, 0.78, 205, { lean: 0.02, ry: 2.6, crown: 0.2 }); [0.056, 0.14, 0.222, 0.306].forEach((d, i) => { const [u, w] = at(d); warrior(K, f, u, w, a + PI, { skin: SICK, step: i % 2 ? 0.05 : -0.05, L: [-0.034, 0.125 - (i % 2) * 0.02, 0.085], R: [0.034, 0.12 - (i % 2) * 0.02, 0.085], hat: i === 2 ? 'brim' : undefined, look: { amp: 0.25, freq: 0.3, phase: i } }); }); const [u, w] = at(0.46); pig(f, u, 0, w, a - PI / 2, 0x4a3c36, 0.9); }
+  // un autre est monté plus haut ; un dernier se tient à l'herbe, à plat ventre ; le seul qui dort est dans sa pirogue
+  { const x = -0.88, z = -0.42; cocotier(f, x, z, 0.92, 207, { lean: 0.03, ry: PI, crown: 0.2 }); warrior(K, f, x + 0.052, z + 0.03, -PI / 2 - 0.5, { y: 0.26, skin: SICK, L: [-0.036, 0.4, 0.07], R: [0.036, 0.385, 0.07] }); }
+  tilted(f, 0.02, 0.03, 0.9, -0.1, -1.52, (g) => { warrior(S, g, 0, 0, PI / 2, { skin: SICK, L: [-0.05, 0.24, 0.02], R: [0.05, 0.235, 0.02] }); }); for (const s of [-1, 1]) fern(f, 0.27, 0.92 + s * 0.05, 0.05, 209 + s);
+  { const g = f.sub(0.66, 0.74, 0.3); canoeHull(g, 0, 0.015, 0, 0.5, 0.062, 0.075, 0x8e4a2e); for (const s of [-1, 1]) g.box(0.03, 0.03, 0.13, s * 0.13, 0, 0, P0.postD); tilted(g, 0.1, 0.055, 0, PI, -1.2, (h) => { warrior(S, h, 0, 0, PI / 2, { hat: 'brim', L: [-0.02, 0.12, 0.05], R: [0.02, 0.12, 0.05] }); }); g.tube([-0.05, 0.1, 0.07], [0.22, 0.02, 0.13], 0.006, P0.bamboo, false, 4); g.box(0.07, 0.006, 0.035, 0.24, 0.014, 0.135, P0.bamboo); }
+  cocoLamp(f, -0.3, 0.02, 0.66); cocoLamp(f, 0.36, 0.02, 0.62); cocoLamp(f, -0.5, 0.02, 0.86);
+  // la palissade du pā, les couleurs, les torches
+  for (let k = 0; k < 19; k++) { const x = -0.86 + k * 0.0955, h = 0.2 + ((k * 7) % 5) * 0.018; f.box(0.036, h, 0.036, x, 0, -0.93, k % 3 ? P2.palisade : dark(P2.palisade, 0.85)); f.cone(0.026, 0.05, 4, x, h, -0.93, dark(P2.palisade, 1.25)); } for (const y of [0.07, 0.15]) f.tube([-0.9, y, -0.905], [0.9, y, -0.905], 0.008, y > 0.1 ? P2.lashRed : P2.lashBlack, false, 3);
+  for (const s of [-1, 1]) { for (let k = 0; k < 4; k++) { const h = 0.2 + ((k * 3) % 4) * 0.02, z = -0.86 + k * 0.085; f.box(0.036, h, 0.036, s * 0.95, 0, z, k % 2 ? P2.palisade : dark(P2.palisade, 0.85)); f.cone(0.026, 0.05, 4, s * 0.95, h, z, dark(P2.palisade, 1.25)); } f.tube([s * 0.925, 0.11, -0.9], [s * 0.925, 0.11, -0.57], 0.008, P2.lashRed, false, 3); }
+  colors(f, 0.78, -0.72, 0.92, 2); torch(f, 0.93, 0, 0.32, 0.3); torch(f, -0.94, 0, 0.36, 0.3); torch(f, 0.52, 0, -0.72, 0.34); torch(f, -0.5, 0, -0.72, 0.34); fern(f, 0.93, 0.95, 0.07, 213); fern(f, -0.93, 0.95, 0.06, 215);
+  if (!K.far) return;
+  const Q = new Lean(K.far()); soil(Q, [[0, 0.3, 0.56], [-0.5, 0.42, 0.4], [0.5, 0.42, 0.4]], P0.sand, 201); tilted(Q, X, Y, Z, 0, amp * 0.8, (g) => berth(up(g, -Y), true)); waves(Q.sub(X, 0.05), 0, 0.07, sea, dark(sea, 1.3), 0, 8); Q.box(0.46, 0.03, 0.03, X, 0.4, Z + 0.24, LIT, 'neon');
+  for (const s of [-1, 1]) { for (const d of [0.74, 0.87]) dot(Q, X + s * d, 0, Z + 0.24, P2.lashRed, 0.15); Q.tube([X + s * 0.84, 0.12, Z + 0.24], [X + s * 0.4, 0.2 + s * 0.06, Z + 0.24], 0.012, P0.sennit, false, 3); } Q.cone(0.06, 0.1, 4, -0.02, 0, 0.5, 0xff9a3a, 'neon'); dot(Q, -0.15, 0, 0.53, P1.ochre); Q.box(0.1, 0.2, 0.1, 0.64, 0, 0.5, 0x8a7458); dot(Q, 0.64, 0.2, 0.5, 0xf6f3ec, 0.12); Q.box(0.36, 0.05, 0.03, 0.64, 0.28, 0.5, 0xf6f3ec, false, 0, 0.69); dot(Q, -0.52, 0, 0.42, 0x8e5a3a, 0.12); [0.06, 0.15, 0.24, 0.33].forEach((d) => dot(Q, -0.78 + 0.98 * d, 0, 0.72 + 0.21 * d, P2.lashRed, 0.14, SICK));
+  cocotier(Q, -0.78, 0.72, 0.78, 205, { lean: 0.02, crown: 0.16, far: true }); cocotier(Q, -0.85, -0.42, 0.92, 207, { lean: 0.02, crown: 0.14, far: true }); dot(Q, -0.83, 0.24, -0.39, P2.lashRed, 0.14, SICK); canoeHull(Q, 0.66, 0.015, 0.74, 0.5, 0.062, 0.09, 0x8e4a2e, { ry: 0.3, far: true }); Q.shell('b', 1.84, 0.24, 0.04, 0, 0, -0.92, P2.palisade); for (const s of [-1, 1]) Q.shell('b', 0.04, 0.24, 0.3, s * 0.95, 0, -0.74, P2.palisade); dot(Q, 0.24, 0, 0.27, P2.lashRed, 0.14); Q.box(1.18, 0.03, 0.14, X, 0.012, 0.05, dark(sea, 0.7)); mast(Q, 0.7, -0.72, 0.92, 0.24, 0.16, 0.02, P1.carved);
+}
 
 // ---------- Âge 3 : le pansement sans fin ----------
 
@@ -211,4 +287,4 @@ function valveUp(f: Lean, r: number, deep: number, open: number, c: number, inne
   if (n > 5) for (let i = 0; i < n; i++) f.tube(at(i, 1, -0.006), at(i + 1, 1, -0.006), 0.0055, P5.neon, 'neon', 3);
 }
 
-export const MODELS: MahinaMaquettes = { frontInfirmary: { size: 2, ages: { 3: endless, 4: guilty, 5: pearls } } };
+export const MODELS: MahinaMaquettes = { frontInfirmary: { size: 2, ages: { 2: landSick, 3: endless, 4: guilty, 5: pearls } } };
