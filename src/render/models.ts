@@ -13,8 +13,6 @@ import { hash2 } from '../core/rng';
 import { drawRocket } from './rocket';
 import { defBarracks, type DefKit } from './defenses';
 import { arena, type ArenaKit } from './arena';
-import { explorersHouse } from './explorers';
-import { cemetery } from './cemetery';
 import type { ModelKit } from './frame';
 import { quarryModel } from './quarry';
 import { sawmillModel } from './sawmill';
@@ -131,6 +129,8 @@ import { castleModel } from './castle';
 import { workshopModel } from './workshop';
 import { academyModel } from './academy';
 // façon maquette, lot 14d : le cimetière et les explorateurs
+import { cemeteryModel } from './cemetery';
+import { explorersModel } from './explorers';
 // façon maquette, lot 14e : la mer
 import { lighthouseModel, type BeaconKit } from './lighthouse';
 import { fishmarketModel } from './fishmarket';
@@ -3198,8 +3198,8 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'theater': playhouseModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'baths': bathsModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // façon maquette, lot 14d : le cimetière et les explorateurs
-    case 'cemetery': sink(0.012); cemetery(p, 5, ARENA_KIT); return true;
-    case 'explorers': sink(0.012); explorersHouse(p, 5, ARENA_KIT); return true;
+    case 'cemetery': cemeteryModel(p, 5, MAQUETTE_KIT, o.v); return true;
+    case 'explorers': explorersModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // façon maquette, lot 14e : la mer
     case 'lighthouse': lighthouseModel(p, 5, BEACON_KIT, o.v); return true;
     case 'fishmarket': fishmarketModel(p, 5, MAQUETTE_KIT, o.v); return true;
@@ -3741,8 +3741,8 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'theater': playhouseModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'baths': bathsModel(p, age, MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 14d : le cimetière et les explorateurs
-    case 'cemetery': sink(0.012); cemetery(p, age, ARENA_KIT); break;
-    case 'explorers': sink(0.012); explorersHouse(p, Math.max(2, age), ARENA_KIT); break;
+    case 'cemetery': cemeteryModel(p, age, MAQUETTE_KIT, o.v); break;
+    case 'explorers': explorersModel(p, age, MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 14e : la mer
     case 'lighthouse': lighthouseModel(p, Math.max(2, age), BEACON_KIT, o.v); break;
     case 'fishmarket': fishmarketModel(p, age, MAQUETTE_KIT, o.v); break;

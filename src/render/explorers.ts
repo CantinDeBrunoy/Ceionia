@@ -1,436 +1,279 @@
 import * as THREE from 'three';
-import { Parts } from './parts';
-import { Fr, ModelKit, PI, H, dk, lt, person, quad } from './frame';
+import type { Parts, Glow } from './parts';
+import { quad, type ModelKit, type V3, PI } from './frame';
+import { Lean, C, H, dk, tiledRoof, barrel, flowers, lantern, parasol, blob, ROPE, IRON } from './maquette';
+import { folk, type FolkO } from './barber';
+import { at, pony } from './temple';
+import { still } from './health';
+import { ground, paving } from './stable';
+import { limb, flames } from './fire';
+import { hound, lampPost } from './police';
+import { sector } from './senate';
+import { discWater } from './buildingWater';
+import { TEAM_FLAG } from './teamPaint';
 
 /**
- * La maison des explorateurs (2 × 2), à chaque âge dès le Médiéval. Même plan partout : le logis au fond à gauche, la tour de
- * guet à droite, la cour devant (face à +z) où l'on prépare les départs. Dans la cour : la table des cartes sous un auvent,
- * le grand globe qui tourne sur son pied, les malles cerclées, un canot ou un kayak sur ses tréteaux, la tente montée pour
- * l'essai, le mât au fanion, des explorateurs sac au dos.
- * Médiéval : rez-de-chaussée de pierre, étage à colombages, toit de tuiles pentu, lucarne, cheminée qui fume, porte cintrée
- * sous des bois de cerf, enseigne à la rose des vents ; tour ronde de pierre à toit conique et girouette, mule bâtée.
- * Industriel (Compagnie des explorateurs) : brique à chaînages de pierre blanche, deux étages de hautes fenêtres, corniche, toit
- * d'ardoise à la Mansart, fronton au globe doré ; tour à coupole de cuivre vert et sa sphère armillaire, réverbères, ballon
- * captif amarré.
- * Moderne (Club des explorateurs) : béton blanc et bardage de bois, grande baie vitrée, carte du monde peinte sur le pignon,
- * toit-terrasse, antenne parabolique ; tour métallique de guet et son mur d'escalade ; un 4 × 4 à tente de toit, des kayaks.
- * Futuriste (Base des explorateurs) : modules blancs arrondis à liserés lumineux, dôme de verre où tourne un globe holographique,
- * aire du drone d'éclaireur, rover à six roues
+ * La Maison des explorateurs (2 × 2) façon maquette (lot 14d, 25 déc. 2026) : quatre voyages, et ce qu'on en rapporte.
+ * - Moyen Âge, la girafe : on l'a logée dans la tour, elle a grandi. Le toit pointu lui est resté sur la tête.
+ * - Âge industriel, le tour du monde en fauteuil : un ballon peint en globe terrestre emporte le salon du Club. Dans la maison
+ *   de brique, il manque la pièce.
+ * - Époque moderne, le yéti : il est rentré avec eux. Il sert de mur d'escalade, et ça le chatouille.
+ * - Âge futuriste, la porte ouverte : un grand anneau donne sur une autre planète. Elle a une plage
  */
-const STONE = 0xcfc6b4, STONE_D = 0xa89f8e, TIMBER = 0x6a4a36, PLASTER = 0xf1e4c8, TILE = 0xc0705a, SLATE = 0x5f6a7e;
-const BRICK = 0xb5604c, WHITE_STONE = 0xece4d4, COPPER = 0x6fb59a, BRASS = 0xd9b04a, LEATHER = 0x8a5a36, CANVAS = 0xe2d4b0;
-const SEA = 0x3f7fb8, LAND = 0x8cbf6a, SAND = 0xd8c08a;
+const WHITE = 0xf6f3ea, GOLD = 0xe8b84a, LIT = 0xffdc98, STONE = 0xb0a692, DARK = 0x2e3238, STEEL = 0xb8c0c8, STRAW = 0xe0c078;
 
-/** Le globe terrestre : mer, continents en relief, méridien de laiton ; dessiné autour de (0, 0, 0) des pièces `q` */
-function globeAt(q: Parts, r: number, seed: number, neon = false) {
-  q.add(new THREE.IcosahedronGeometry(r, 2), 0, 0, 0, neon ? 0x3ab8ff : SEA, 0, neon ? 'neon' : false);
-  // des terres : amas de bosses aplaties sur la sphère
-  for (let i = 0; i < 16; i++) {
-    const lat = (H(i, seed) - 0.5) * 2.2, lon = H(i, seed + 1) * PI * 2, s = r * (0.22 + H(i, seed + 2) * 0.22);
-    const x = Math.cos(lat) * Math.cos(lon) * r * 0.93, y = Math.sin(lat) * r * 0.93, z = Math.cos(lat) * Math.sin(lon) * r * 0.93;
-    const g = new THREE.IcosahedronGeometry(s, 0).scale(1, 0.55, 1);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y, z).normalize()));
-    q.add(g, x, y, z, neon ? 0x9affd8 : i % 4 === 0 ? SAND : LAND, 0, neon ? 'neon' : false);
+/** Un drapeau du joueur sur sa hampe */
+function flag(f: Lean, x: number, y: number, z: number, h: number, c = C.darkwood, w = 0.17) { f.cyl(0.006, 0.008, h, 5, x, y, z, c); f.ball(0.012, x, y + h, z, GOLD); f.box(w, w * 0.62, 0.004, x + w / 2 + 0.005, y + h - w * 0.68, z, TEAM_FLAG); }
+/** Une malle, ses deux sangles */
+function trunk(f: Lean, x: number, y: number, z: number, ry: number, c: number, w = 0.1, h = 0.055, d = 0.06) { const g = at(f, x, y, z, ry); g.box(w, h, d, 0, 0, 0, c); for (const s of [-1, 1]) g.shell('b', w * 0.1, h + 0.004, d + 0.006, s * w * 0.27, 0, 0, dk(c, 0.6)); g.plate(0.012, 0.012, 0.003, 0, h * 0.6, d / 2 + 0.002, GOLD); }
+/** Un point de l'ellipsoïde (centre, demi-axes), à l'angle `a` (0 vers +z, vers +x) et à la hauteur d'angle `e` */
+const onBall = (c: V3, r: V3, a: number, e: number, k = 1): V3 => [c[0] + Math.sin(a) * Math.cos(e) * r[0] * k, c[1] + Math.sin(e) * r[1] * k, c[2] + Math.cos(a) * Math.cos(e) * r[2] * k];
+
+// ---------- Moyen Âge : la girafe ----------
+
+const TX = 0.42, TZ = -0.42, TR = 0.21, TOWER = 0.76, COAT = 0xf0c25c, SPOT = 0xa8622c;
+/** La girafe qui dépasse de la tour : le cou taché, la tête, et le toit de la tour en guise de chapeau */
+function giraffe(g: Lean, roof: number) {
+  const A = new THREE.Vector3(TX, TOWER - 0.06, TZ), B = new THREE.Vector3(TX + 0.03, TOWER + 0.44, TZ + 0.13), M = new THREE.Vector3(TX - 0.01, TOWER + 0.2, TZ + 0.015), n = 7;
+  const P = (t: number) => A.clone().multiplyScalar((1 - t) * (1 - t)).addScaledVector(M, 2 * t * (1 - t)).addScaledVector(B, t * t), R = (t: number) => 0.092 - t * 0.036, S = (t: number, a: number, k = 1): V3 => { const c = P(t), r = R(t) * k; return g.w(c.x + Math.sin(a) * r, c.y, c.z + Math.cos(a) * r); };
+  for (let i = 0; i < 4; i++) for (let k = 0; k < n; k++) { const a = (k / n) * PI * 2, b = ((k + 1) / n) * PI * 2, t = i / 4, u = (i + 1) / 4; quad(g.p, S(t, a), S(t, b), S(u, b), S(u, a), dk(COAT, 0.96 + H(k + i * 9, 2) * 0.08)); }
+  for (let i = 0; i < 7; i++) for (let k = 0; k < 5; k++) { const a = ((k + (i % 2) * 0.5) / 5) * PI * 2 + H(i * 5 + k, 4) * 0.2, t = 0.05 + i * 0.135, h = 0.045 + H(i + k * 7, 5) * 0.012, w = 0.44; quad(g.p, S(t + 0.012, a - w * 0.8, 1.05), S(t, a + w * 0.7, 1.05), S(t + h * 2, a + w * 0.6, 1.05), S(t + h * 1.9, a - w * 0.5, 1.05), SPOT); }
+  for (let i = 0; i < 6; i++) { const q = P(0.1 + i * 0.16); g.box(0.014, 0.075, 0.03, q.x, q.y - 0.03, q.z - R(0.1 + i * 0.16) - 0.004, 0x7a4420); }
+  // la tête, tournée vers le feuillage, la langue bleue dehors
+  const h = at(g, B.x, B.y - 0.02, B.z, 0.22, 1.3);
+  h.box(0.085, 0.08, 0.12, 0, 0, 0.02, COAT); h.add(new THREE.CylinderGeometry(0.036, 0.05, 0.12, 6).rotateX(PI / 2).scale(1, 0.85, 1), 0, 0.022, 0.13, 0xf6dfa8, false, 0, 0.14); h.shell('', 0.066, 0.045, 0.03, 0, -0.014, 0.185, 0xe8c890); for (const s of [-1, 1]) { h.plate(0.01, 0.01, 0.002, s * 0.017, 0.012, 0.2, 0x6a4a34); h.ball(0.02, s * 0.044, 0.056, 0.05, 0xffffff, false, 0.6, 1, 1); h.ball(0.012, s * 0.052, 0.056, 0.058, 0x1e1a18, false, 0.6, 1, 1); h.box(0.022, 0.006, 0.034, s * 0.049, 0.074, 0.05, 0x5a3418); h.add(new THREE.ConeGeometry(0.02, 0.085, 4).scale(1, 1, 0.5), s * 0.085, 0.052, -0.02, dk(COAT, 0.94), false, -s * 1.3); }
+  h.tube([0.01, -0.006, 0.19], [0.02, -0.03, 0.225], 0.008, 0x5a5a9a, false, 4);
+  // le toit de la tour, un peu de travers, sa girouette
+  const c = new THREE.Vector3(0, 0.1, -0.035), rx = -0.2, rz = 0.13; h.add(new THREE.ConeGeometry(0.17, 0.225, 10).translate(0, 0.112, 0), c.x, c.y - 0.012, c.z, roof, false, rz, rx); for (let k = 0; k < 2; k++) h.add(new THREE.CylinderGeometry(0.155 - k * 0.05, 0.17 - k * 0.05, 0.022, 10, 1, true).translate(0, 0.012 + k * 0.066, 0).scale(1.02, 1, 1.02), c.x, c.y - 0.012, c.z, dk(roof, 0.88), false, rz, rx);
+  h.add(new THREE.BoxGeometry(0.006, 0.08, 0.006).translate(0, 0.25, 0), c.x, c.y, c.z, IRON, false, rz, rx); h.add(new THREE.BoxGeometry(0.07, 0.018, 0.005).translate(0.006, 0.27, 0), c.x, c.y, c.z, GOLD, false, rz, rx);
+}
+/** La maison à colombages : le bas de pierre, l'étage en encorbellement, le grand toit de tuiles */
+function timbered(f: Lean, x: number, z: number, w: number, d: number, roof: number) {
+  const g = f.sub(x, z), P = 0xf2e6cc, B = 0x6a4630, F = d / 2, Y = 0.23; g.shell('bk', w, Y, d, 0, 0, 0, STONE); for (let k = 0; k < 16; k++) g.plate(0.06, 0.026, 0.004, -w / 2 + 0.05 + H(k, 1) * (w - 0.1), 0.015 + H(k, 2) * 0.17, F, dk(STONE, 0.86 + H(k, 3) * 0.26));
+  g.box(w + 0.05, 0.022, d + 0.06, 0, Y, 0, B); g.shell('bt', w + 0.04, 0.23, d + 0.05, 0, Y + 0.02, 0, P); const Z = F + 0.027;
+  for (let k = 0; k <= 5; k++) g.plate(0.018, 0.21, 0.006, -w / 2 + (k / 5) * w, Y + 0.02, Z, B); g.plate(w + 0.03, 0.018, 0.007, 0, Y + 0.13, Z, B); g.plate(w + 0.04, 0.02, 0.007, 0, Y + 0.23, Z, B); for (const k of [0, 2, 4]) g.plate(0.014, 0.14, 0.006, -w / 2 + ((k + 0.5) / 5) * w, Y + 0.008, Z, B, false, k === 2 ? -0.95 : 0.95);
+  const e = g.sub(w / 2 + 0.02, 0, PI / 2); for (const u of [-0.24, 0, 0.24]) e.plate(0.018, 0.21, 0.006, u * d * 1.9, Y + 0.02, 0, B); e.plate(d + 0.04, 0.018, 0.007, 0, Y + 0.13, 0, B);
+  tiledRoof(g.p, g.X(0, 0), g.base + Y + 0.25, g.Z(0, 0), w + 0.08, d + 0.1, 0.3, roof, P, g.ry, 5, 0.03); for (const k of [1, 3]) { const u = -w / 2 + ((k + 0.5) / 5) * w; g.plate(0.075, 0.08, 0.008, u, Y + 0.14, Z, B); g.plate(0.06, 0.066, 0.01, u, Y + 0.147, Z, LIT, true); g.plate(0.005, 0.066, 0.012, u, Y + 0.147, Z, B); flowers(g, u, Y + 0.135, Z + 0.014, 4, 0.08, k); }
+  g.plate(0.13, 0.17, 0.01, 0.03, 0, F, B); g.plate(0.1, 0.155, 0.014, 0.03, 0, F, 0x8a5a36); g.ball(0.007, 0.06, 0.075, F + 0.016, GOLD); for (const u of [-0.28, 0.28]) { g.plate(0.085, 0.09, 0.008, u, 0.09, F, B); g.plate(0.068, 0.074, 0.011, u, 0.098, F, LIT, true); g.plate(0.005, 0.074, 0.013, u, 0.098, F, B); }
+  { const b = g.sub(0, -F - 0.026, PI); for (let k = 0; k <= 4; k++) b.plate(0.018, 0.21, 0.006, -w / 2 + (k / 4) * w, Y + 0.02, 0, B); b.plate(w + 0.03, 0.018, 0.007, 0, Y + 0.13, 0, B); for (const u of [-0.24, 0.24]) { b.plate(0.08, 0.085, 0.009, u, Y + 0.14, 0, B); b.plate(0.062, 0.068, 0.011, u, Y + 0.148, 0, LIT, true); } b.plate(0.09, 0.14, 0.012, -0.1, 0, -0.026, B); }
+  g.box(0.075, 0.2, 0.075, -w * 0.3, Y + 0.42, -0.08, STONE); g.box(0.095, 0.02, 0.095, -w * 0.3, Y + 0.62, -0.08, dk(STONE, 0.85));
+}
+/** La rose des vents, l'enseigne des explorateurs */
+function compass(g: Lean, x: number, y: number, z: number, r: number, c: number, star: number, glow: Glow = false) { g.add(new THREE.CylinderGeometry(r, r, 0.012, 12).rotateX(PI / 2), x, y, z, c); g.add(new THREE.RingGeometry(r * 0.82, r * 0.94, 12), x, y, z + 0.0075, star, glow); for (let k = 0; k < 4; k++) { const a = (k * PI) / 2, s = Math.sin(a), o = Math.cos(a), L = r * 0.74, w = r * 0.17, V = (u: number, t: number): V3 => g.w(x + u * o + t * s, y + t * o - u * s, z + 0.008); quad(g.p, V(-w, w), V(0, 0), V(w, w), V(0, L), k % 2 ? dk(star, 0.8) : star, glow); } }
+function age2(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), ROOF = [0xd4663a, 0x4f6a8c, 0x6f8a4a][v], CLOTH = [0xb8342c, 0x2f6a9a, 0x3f7a4a][v];
+  ground(f, 0, 0.3, 0.72, 0.62, 0xc9ae82, 5, 0.001, 24, 2.6); paving(f, -0.3, 0.12, -0.2, 0.92, 4, 9, 0xb8ab94, 6);
+  timbered(f, -0.42, -0.5, 0.94, 0.5, ROOF); { const g = f.sub(-0.06, -0.21); g.box(0.012, 0.012, 0.14, 0, 0.43, 0.07, C.darkwood); compass(g.sub(0, 0.1, 0.5), 0, 0.33, 0, 0.055, 0x2f4a6a, GOLD); g.tube([0, 0.38, 0.1], [0, 0.43, 0.1], 0.003, IRON, false, 3); } lantern(p, -0.24, 0.215, -0.2); lantern(p, 0.02, 0.215, -0.2);
+  // la tour : elle y loge tout entière. En bas ses sabots, au milieu son flanc, derrière sa queue
+  f.wall(TR, TR * 1.12, TOWER, 11, TX, 0, TZ, STONE); f.add(new THREE.CircleGeometry(TR, 11).rotateX(-PI / 2), TX, TOWER - 0.03, TZ, 0x4a3a2c); f.add(sector(TR - 0.03, TR + 0.022, 0, 0.045, 0, PI * 2, 11), TX, TOWER - 0.02, TZ, dk(STONE, 0.9));
+  for (let k = 0; k < 9; k++) { const a = k * 0.698 + 0.2; if (k % 3 === 1) continue; f.box(0.05, 0.04 + H(k, 7) * 0.03, 0.035, TX + Math.sin(a) * (TR + 0.004), TOWER + 0.022, TZ + Math.cos(a) * (TR + 0.004), dk(STONE, 0.94 + H(k, 8) * 0.14), false, 0, a); }
+  for (const [a, r] of [[2.3, 0.5], [4.2, -0.4], [1.2, 0.3]]) f.tube([TX + Math.sin(a) * TR * 0.9, TOWER, TZ + Math.cos(a) * TR * 0.9], [TX + Math.sin(a) * (TR + 0.09), TOWER + 0.05 + r * 0.05, TZ + Math.cos(a) * (TR + 0.09)], 0.009, C.darkwood, false, 4);
+  for (let k = 0; k < 26; k++) { const a = -1.0 + H(k, 9) * 4.2, y = 0.03 + H(k, 10) * 0.66, r = TR * (1.12 - (y / TOWER) * 0.12); if (Math.abs(a - 0.45) < 0.42 && y < 0.56) continue; const g = f.sub(TX + Math.sin(a) * r * 0.985, TZ + Math.cos(a) * r * 0.985, a); g.plate(0.065, 0.034, 0.012, 0, y, 0, dk(STONE, 0.84 + H(k, 11) * 0.28)); }
+  { const a = 0.45, g = f.sub(TX + Math.sin(a) * TR * 0.985, TZ + Math.cos(a) * TR * 0.985, a), hole = (y: number, w: number, h: number) => { g.plate(w + 0.03, h, 0.05, 0, y, 0, dk(STONE, 0.8)); g.add(new THREE.CylinderGeometry(w / 2 + 0.015, w / 2 + 0.015, 0.05, 8, 1, false, 0, PI).rotateX(-PI / 2).rotateZ(-PI / 2), 0, y + h, 0, dk(STONE, 0.8)); g.plate(w, h, 0.054, 0, y, 0, 0x3a2a20); g.add(new THREE.CircleGeometry(w / 2, 8, 0, PI), 0, y + h, 0.0265, 0x3a2a20); };
+    hole(0, 0.16, 0.16); for (const s of [-1, 1]) { g.plate(0.032, 0.17, 0.058, s * 0.036, 0.018, 0, COAT); g.plate(0.024, 0.028, 0.06, s * 0.036, 0.1, 0, SPOT); g.plate(0.04, 0.024, 0.07, s * 0.036, 0, 0, 0x4a3020); }
+    hole(0.34, 0.13, 0.12); g.plate(0.13, 0.12, 0.056, 0, 0.34, 0, COAT); for (const [x, y, w, h] of [[-0.036, 0.36, 0.045, 0.036], [0.026, 0.35, 0.05, 0.03], [-0.02, 0.41, 0.05, 0.04], [0.04, 0.4, 0.035, 0.05]]) g.plate(w, h, 0.058, x, y, 0, SPOT, false, x * 3); }
+  { const a = 3.5, r = TR * 1.05, x = TX + Math.sin(a) * r, z = TZ + Math.cos(a) * r; f.sub(x, z, a).plate(0.08, 0.1, 0.01, 0, 0.36, 0, 0x3a2a20); f.tube([x, 0.42, z], [x + Math.sin(a) * 0.05, 0.3, z + Math.cos(a) * 0.05], 0.009, COAT, false, 4); f.ball(0.022, x + Math.sin(a) * 0.052, 0.28, z + Math.cos(a) * 0.052, 0x6a3a1c, false, 0.8, 1.5, 0.8); }
+  { const piv = f.w(TX, TOWER - 0.05, TZ); giraffe(f.on(K.sway(piv, [0.35, 0, 0.9], 0.045, 0.7), piv), ROOF); }
+  // sur l'échelle, on lui tend du feuillage au bout d'une perche
+  { const A: V3 = [0.62, 0, 0.16], B: V3 = [0.52, 0.5, -0.14]; for (const s of [-1, 1]) f.tube([A[0] + s * 0.03, 0, A[2]], [B[0] + s * 0.024, B[1], B[2]], 0.007, C.wood, false, 4); for (let k = 1; k < 9; k++) { const t = k / 9; f.box(0.058, 0.007, 0.007, A[0] + (B[0] - A[0]) * t, B[1] * t, A[2] + (B[2] - A[2]) * t, C.wood); }
+    const g = folk(K, at(f, 0.575, 0.28, 0.015, -2.85), 0, 0, 0, 0x4a7a5a, { legs: 0x6a5a44, hat: 'cap', hatColor: 0xb8443a, L: [-0.02, 0.2, 0.05], R: [0.02, 0.17, 0.055] }); const T: V3 = [0.03, 0.8, 0.02]; g.tube([0.02, 0.12, 0.06], T, 0.006, C.darkwood, false, 4); for (let k = 0; k < 8; k++) g.ball(0.034, T[0] + (H(k, 12) - 0.5) * 0.09, T[1] + (H(k, 13) - 0.4) * 0.08, T[2] + (H(k, 14) - 0.5) * 0.08, k % 2 ? 0x6a9a3a : 0x86b84c, false, 1, 0.6, 1); f.cup(0.06, 0.045, 0.05, 8, 0.8, 0, 0.12, 0xa8804c); for (let k = 0; k < 5; k++) f.ball(0.034, 0.8 + (H(k, 15) - 0.5) * 0.07, 0.06 + H(k, 16) * 0.03, 0.12 + (H(k, 17) - 0.5) * 0.07, k % 2 ? 0x6a9a3a : 0x86b84c, false, 1, 0.7, 1); }
+  // le moine la peint pour le bestiaire : une bête à cou de girafe et à corps de tour
+  { const g = f.sub(0.66, 0.5, 0.18); for (const s of [-1, 1]) g.tube([s * 0.11, 0, 0.02], [s * 0.04, 0.34, -0.03], 0.007, C.wood, false, 4); g.tube([0, 0, -0.13], [0, 0.32, -0.03], 0.007, C.wood, false, 4); g.box(0.24, 0.012, 0.04, 0, 0.09, 0.012, C.wood); const q = at(g, 0, 0.1, 0.012, 0); q.box(0.225, 0.25, 0.012, 0, 0, 0, 0xf4ead0); q.plate(0.07, 0.1, 0.004, 0.02, 0.03, 0.0075, STONE); q.plate(0.09, 0.014, 0.005, 0.02, 0.13, 0.0075, dk(STONE, 0.8)); for (const s of [-1, 1]) q.plate(0.012, 0.022, 0.004, 0.02 + s * 0.022, 0.01, 0.0075, SPOT); q.plate(0.022, 0.06, 0.004, 0.02, 0.14, 0.0075, COAT); q.plate(0.045, 0.02, 0.005, 0.008, 0.19, 0.0075, COAT); q.add(new THREE.CircleGeometry(0.026, 3), 0.02, 0.222, 0.0095, ROOF, false, PI / 2);
+    const m = folk(K, f, 0.58, 0.72, 2.75, 0x6a4a34, { skirt: 0x6a4a34, bald: true, hair: 0x8a6a44, L: [-0.05, 0.1, 0.03], R: [0.0, 0.17, 0.075] }); m.tube([0, 0.17, 0.07], [0.005, 0.2, 0.12], 0.004, GOLD, false, 3); m.cyl(0.035, 0.035, 0.006, 7, -0.055, 0.095, 0.045, C.wood); for (let k = 0; k < 3; k++) m.ball(0.008, -0.055 + Math.sin(k * 2.1) * 0.018, 0.104, 0.045 + Math.cos(k * 2.1) * 0.018, [0xd84a3e, GOLD, 0x3a7ab8][k]); }
+  // l'étal du voyage : les épices en montagnes sous l'auvent rayé, le perroquet dessus
+  { const g = f.sub(-0.66, 0.16, 0.35), w = 0.5, d = 0.3; for (const s of [-1, 1]) for (const u of [-1, 1]) g.box(0.014, u > 0 ? 0.27 : 0.34, 0.014, s * w * 0.47, 0, u * d * 0.45, C.darkwood); for (let k = 0; k < 8; k++) { const x0 = -w / 2 - 0.02 + (k * (w + 0.04)) / 8, x1 = x0 + (w + 0.04) / 8, c = k % 2 ? 0xf4ead4 : CLOTH; quad(p, g.w(x0, 0.27, d * 0.52), g.w(x1, 0.27, d * 0.52), g.w(x1, 0.345, -d * 0.5), g.w(x0, 0.345, -d * 0.5), c, false, true); quad(p, g.w(x0, 0.235, d * 0.525), g.w(x1, 0.235, d * 0.525), g.w(x1, 0.27, d * 0.52), g.w(x0, 0.27, d * 0.52), dk(c, 0.92), false, true); }
+    g.box(w * 0.9, 0.1, 0.12, 0, 0, 0.05, C.wood); g.box(w * 0.94, 0.012, 0.15, 0, 0.1, 0.05, dk(C.wood, 1.2)); [0xe8a02a, 0xc8402a, 0x8a9a3a, 0x7a4a2a, 0xe8d8a0].forEach((c, k) => { g.cup(0.034, 0.028, 0.016, 8, -0.17 + k * 0.085, 0.112, 0.05, 0xa8804c); g.cone(0.031, 0.045, 8, -0.17 + k * 0.085, 0.126, 0.05, c); });
+    folk(K, g, 0.02, -0.07, 0, 0x8a4a7a, { skirt: 0x8a4a7a, hat: 'cap', hatColor: 0xf0e8d8, beard: [0x3a2a20, 0.03], L: [-0.05, 0.13, 0.06], work: { s: 1, amp: 0.3, freq: 1.4 } }); folk(K, g, -0.1, 0.26, 2.9, 0x3a6a8a, { skirt: 0x5a8aa8, long: true, hair: 0x8a5a34, R: [0.03, 0.13, 0.07] }); const b = at(g, 0.17, 0.3, 0.02, 0.6); b.ball(0.022, 0, 0.026, 0, 0xd83a2a, false, 0.8, 1.3, 0.9); b.ball(0.015, 0, 0.056, 0.006, 0xe84a34); b.cone(0.007, 0.014, 4, 0, 0.045, 0.02, GOLD); b.box(0.01, 0.05, 0.012, 0, -0.022, -0.016, 0x3a7ab8); { const q = g.w(0.0, 0.25, d * 0.45); lantern(p, q[0], q[1], q[2]); } }
+  // l'explorateur rentre, sa mule chargée
+  { const g = f.sub(-0.16, 0.66, -0.25); pony(g, 0x8a6a4e, 0x4a3626); trunk(g, -0.01, 0.13, 0.055, 0, 0x9a5a34, 0.085, 0.05, 0.04); trunk(g, -0.01, 0.13, -0.055, 0, 0x9a5a34, 0.085, 0.05, 0.04); g.add(new THREE.CylinderGeometry(0.02, 0.02, 0.15, 7).rotateX(PI / 2), -0.01, 0.2, 0, 0xc8b07a); const m = folk(K, g, 0.22, 0.05, 1.35, 0xb88a4a, { hat: 'brim', hatColor: 0x8a5a34, beard: [0x6a4a30, 0.02], legs: 0x5a4a3a, step: 0.03, L: [-0.045, 0.1, -0.03], R: [0.045, 0.24, 0.05] }); m.box(0.05, 0.055, 0.03, 0, 0.08, -0.032, 0x5a7a4a); }
+  barrel(f, -0.93, 0, -0.18, 0.04, 0.09); trunk(f, 0.12, 0, -0.14, 0.2, 0x7a4a2c); trunk(f, 0.125, 0.055, -0.14, -0.1, 0x3a6a6a, 0.08, 0.045, 0.05); flag(f, -0.9, 0, 0.62, 0.52); hound(f, 0.3, 0.8, 1.9, 0xd8c8a8);
+  // deux enfants le nez en l'air, dont un monté sur l'autre avec une pomme ; le lierre, le massif, les lanternes sur pied
+  { const a = folk(K, f, 0.24, 0.3, 2.55, 0xd8a03a, { legs: 0x5a4a3a, hair: 0x7a4a2c, L: [-0.03, 0.17, 0.05], R: [0.03, 0.17, 0.05] }), b = folk(K, at(a, 0, 0.12, -0.012, 0, 0.8), 0, 0, 0, 0x4a8ab0, { sit: true, y: 0.07, legs: 0x6a4a34, hair: 0xd8a85a, L: [-0.05, 0.12, 0.03], R: [0.045, 0.27, 0.04] }); b.ball(0.016, 0.045, 0.285, 0.045, 0xd83a2a); }
+  for (let k = 0; k < 15; k++) { const a = 1.35 + H(k, 71) * 0.75, y = 0.02 + (k / 15) * 0.5, r = TR * (1.12 - (y / TOWER) * 0.12); f.ball(0.045 - k * 0.0014, TX + Math.sin(a) * r, y, TZ + Math.cos(a) * r, k % 3 ? 0x5f8a3a : 0x7aa348, false, 1, 1, 1, 0); }
+  f.box(0.46, 0.035, 0.05, -0.64, 0, -0.2, 0x6f8f3e); for (let k = 0; k < 4; k++) flowers(f, -0.8 + k * 0.11, 0.035, -0.2, 3, 0.09, k + 3); for (const [x, z] of [[-0.42, 0.86], [0.84, 0.3]]) { f.box(0.02, 0.3, 0.02, x, 0, z, C.darkwood); f.box(0.08, 0.014, 0.014, x + 0.03, 0.29, z, C.darkwood); lantern(p, x + 0.055, 0.27, z); }
+}
+
+// ---------- Âge industriel : le tour du monde en fauteuil ----------
+
+/** Les terres : [longitude, latitude, demi-largeur, demi-hauteur] en degrés */
+const LANDS = [[18, 4, 21, 32], [8, 22, 26, 13], [14, 50, 26, 12], [90, 52, 58, 20], [100, 32, 26, 16], [78, 18, 9, 13], [46, 24, 13, 12], [110, 8, 14, 9], [134, -25, 20, 12], [-100, 48, 33, 21], [-100, 24, 13, 12], [-61, -10, 18, 20], [-66, -36, 9, 20], [-42, 73, 16, 10]];
+/** Le ballon : une boule à facettes peinte en globe, l'Afrique vers la rue */
+function globe(f: Lean, x: number, y: number, z: number, r: number, detail: number, turn = 0.62) {
+  const src = new THREE.IcosahedronGeometry(1, detail).attributes.position, sets: number[][] = [[], [], [], [], []], cols = [0x3f8fca, 0x4a9ad4, 0x7eae48, 0xe0bd6a, 0xf4f6f6];
+  for (let i = 0; i + 2 < src.count; i += 3) {
+    const cx = (src.getX(i) + src.getX(i + 1) + src.getX(i + 2)) / 3, cy = (src.getY(i) + src.getY(i + 1) + src.getY(i + 2)) / 3, cz = (src.getZ(i) + src.getZ(i + 1) + src.getZ(i + 2)) / 3, lat = (Math.asin(cy / Math.hypot(cx, cy, cz)) * 180) / PI; let lon = ((Math.atan2(cx, cz) - turn) * 180) / PI + 18; while (lon < -180) lon += 360; while (lon > 180) lon -= 360;
+    const land = LANDS.some(([a, b, w, h]) => ((lon - a) / w) ** 2 + ((lat - b) / h) ** 2 < 1), k = lat < -70 || lat > 78 ? 4 : land ? ((lat > 14 && lat < 31 && lon > -18 && lon < 60) || (lat < -20 && lon > 118) ? 3 : 2) : i % 2; for (let j = 0; j < 3; j++) sets[k].push(src.getX(i + j) * r, src.getY(i + j) * r, src.getZ(i + j) * r);
+  }
+  sets.forEach((q, k) => { if (!q.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); f.add(g, x, y, z, cols[k]); });
+}
+/** Le fauteuil du Club, tourné vers +z local */
+function armchair(g: Lean, x: number, z: number, ry: number, c: number, y = 0) { const a = at(g, x, y, z, ry); a.box(0.11, 0.045, 0.09, 0, 0, 0, dk(c, 0.85)); a.box(0.11, 0.13, 0.028, 0, 0, -0.045, c); for (const s of [-1, 1]) a.box(0.024, 0.075, 0.095, s * 0.052, 0, 0.002, c); return a; }
+const SX = 0.36, SY = 0.72, SZ = -0.2;
+/** Le salon volant : trois murs de papier peint, le feu dans la cheminée qui gonfle le ballon, deux fauteuils, le majordome */
+function parlour(f: Lean, K: ModelKit, paper: number, chair: number) {
+  const g = at(f, SX, SY, SZ, 0.12), w = 0.6, h = 0.27, d = 0.38, X = w / 2, Z = d / 2, L = -X, B = -Z;
+  g.box(w, 0.03, d, 0, -0.03, 0, 0x8a5a36); g.box(w - 0.04, 0.004, d - 0.04, 0, 0, 0, 0xa8744a); g.add(new THREE.CircleGeometry(0.13, 10).rotateX(-PI / 2).scale(1.4, 1, 0.85), 0.04, 0.0065, 0.04, 0x2f5a7a); g.add(new THREE.CircleGeometry(0.1, 10).rotateX(-PI / 2).scale(1.4, 1, 0.85), 0.04, 0.0078, 0.04, 0xe0c890);
+  // les murs : brique dehors, papier rayé dedans, la corniche dorée
+  g.shell('bf', w, h, 0.02, 0, 0, B, 0xa84e38); g.plate(w - 0.02, h, 0.003, 0, 0, B + 0.01, paper); g.shell('br', 0.02, h, d, L, 0, 0, 0xa84e38); g.sub(L + 0.01, 0, PI / 2).plate(d - 0.01, h, 0.003, 0, 0, 0, dk(paper, 0.88)); for (let k = 0; k < 7; k++) g.plate(0.012, h, 0.004, L + 0.07 + k * 0.08, 0, B + 0.0115, dk(paper, 1.25)); g.box(w + 0.02, 0.018, 0.034, 0, h, B, GOLD); g.box(0.034, 0.018, d, L, h, 0, GOLD); for (const [x, z] of [[X, B], [L, Z]]) { g.box(0.022, h + 0.02, 0.022, x, 0, z, WHITE); g.ball(0.018, x, h + 0.03, z, GOLD); }
+  // dessous : les poutres arrachées, les briques qui pendent, la tuyauterie
+  for (let k = 0; k < 6; k++) g.box(0.026, 0.028, d + 0.03 + H(k, 21) * 0.05, L + 0.05 + k * 0.1, -0.058, (H(k, 22) - 0.5) * 0.04, C.darkwood); for (let k = 0; k < 13; k++) g.box(0.045, 0.024, 0.034, L + 0.03 + H(k, 23) * (w - 0.06), -0.055 - H(k, 24) * 0.045, B + 0.01 + (k % 2) * 0.012, dk(0xa84e38, 0.85 + H(k, 25) * 0.3)); g.tube([L + 0.08, -0.03, Z - 0.06], [L + 0.08, -0.15, Z - 0.06], 0.008, STEEL, false, 5); g.tube([L + 0.08, -0.15, Z - 0.06], [L + 0.14, -0.17, Z - 0.05], 0.008, STEEL, false, 5);
+  // la cheminée, son conduit qui souffle dans le ballon
+  { const x = -0.05; g.shell('bk', 0.17, 0.13, 0.05, x, 0, B + 0.035, WHITE); g.plate(0.1, 0.085, 0.004, x, 0, B + 0.061, 0x2a2220); flames(g, x, 0.004, B + 0.066, 0.42, 4, 3); g.box(0.2, 0.014, 0.065, x, 0.13, B + 0.04, dk(WHITE, 0.94)); g.shell('bk', 0.1, h - 0.1, 0.045, x, 0.14, B + 0.03, 0xa84e38); g.plate(0.07, 0.07, 0.006, x, 0.165, B + 0.053, GOLD); g.plate(0.055, 0.055, 0.008, x, 0.172, B + 0.053, 0x5a8aa8); g.box(0.014, 0.024, 0.012, x - 0.06, 0.144, B + 0.045, GOLD); g.box(0.09, 0.1, 0.07, x, h, B + 0.02, 0xa84e38); g.box(0.11, 0.016, 0.09, x, h + 0.1, B + 0.02, WHITE); }
+  { g.plate(0.075, 0.1, 0.006, 0.15, 0.1, B + 0.01, GOLD); g.plate(0.06, 0.085, 0.008, 0.15, 0.108, B + 0.01, 0xf2e2b8); g.plate(0.03, 0.02, 0.009, 0.145, 0.15, B + 0.01, 0x7eae48); g.plate(0.02, 0.03, 0.009, 0.16, 0.118, B + 0.01, 0xd84a3e, false, 0.6); }
+  const s = still(K); { const a = armchair(g, -0.19, 0.05, 0.85, chair); folk(s, a, 0, 0.005, 0, 0x3a4456, { sit: true, y: 0.045, hat: 'top', hatColor: DARK, beard: [0xd8d4cc, 0.02], L: [-0.03, 0.1, 0.05], R: [0.03, 0.17, 0.055] }).add(new THREE.CylinderGeometry(0.009, 0.013, 0.07, 6).rotateX(PI / 2), 0.022, 0.175, 0.075, GOLD, false, 0, -0.1); }
+  { const a = armchair(g, 0.12, 0.03, -0.1, chair); const m = folk(s, a, 0, 0.005, 0, 0x7a4a6a, { sit: true, y: 0.045, skirt: 0x7a4a6a, long: true, hair: 0xc8a060, L: [-0.03, 0.1, 0.05], R: [0.035, 0.15, 0.05] }); m.wall(0.012, 0.009, 0.014, 6, 0.035, 0.155, 0.055, WHITE); }
+  { const m = folk(s, g, 0.235, 0.1, -0.75, 0x24262c, { hair: 0xd8d4cc, bald: true, L: [-0.03, 0.12, 0.06], R: [0.06, 0.15, 0.03] }); m.plate(0.03, 0.05, 0.004, 0, 0.08, 0.021, WHITE); m.cyl(0.04, 0.04, 0.005, 8, 0.065, 0.158, 0.035, 0xd8dce0); m.ball(0.017, 0.06, 0.176, 0.035, 0xd8dce0); m.wall(0.009, 0.007, 0.012, 5, 0.085, 0.163, 0.045, WHITE); }
+  { g.cyl(0.006, 0.02, 0.17, 5, 0.255, 0, B + 0.05, GOLD); g.wall(0.022, 0.044, 0.045, 7, 0.255, 0.165, B + 0.05, 0xffd890, true); }
+  return { g, X, Z, L, B, h };
+}
+function age3(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), BRICK = [0xa84e38, 0xb46a48, 0x8f4a44][v], PAPER = [0xb83a44, 0x3f7a6a, 0x7a4a8a][v], CHAIR = [0x3f6a4a, 0x8a4a34, 0x2f5a7a][v], SLATE = 0x4e5868, CREAM = 0xf0e6d0, FZ = -0.36;
+  ground(f, 0.0, 0.34, 0.86, 0.58, 0xcbb996, 9, 0.001, 24, 3); paving(f, -0.36, -0.06, FZ + 0.08, 0.96, 3, 10, 0xe0d6c0, 4);
+  // la maison du Club : le corps, le dôme de cuivre à gauche ; à droite l'étage manque
+  { const h1 = 0.27, h2 = 0.25, x0 = -0.95, x1 = 0.12, xe = 0.66, d = 0.46, zc = FZ - d / 2, cx = (x0 + x1) / 2, w = x1 - x0; f.shell('b', xe - x0, h1, d, (x0 + xe) / 2, 0, zc, BRICK); f.shell('b', w, h2, d, cx, h1, zc, BRICK); f.box(xe - x0 + 0.03, 0.022, d + 0.03, (x0 + xe) / 2, h1 - 0.006, zc, CREAM); f.box(w + 0.05, 0.024, d + 0.05, cx, h1 + h2, zc, CREAM);
+    const r = new THREE.BufferGeometry(), A = [w / 2 + 0.01, d / 2 + 0.01], B = [w / 2 - 0.03, d / 2 - 0.1], y = 0.17, q: number[] = [], P = (s: number, t: number, u: number[], yy: number) => [s * u[0], yy, t * u[1]]; for (const [s0, t0, s1, t1] of [[-1, 1, 1, 1], [1, 1, 1, -1], [1, -1, -1, -1], [-1, -1, -1, 1]]) { const a = P(s0, t0, A, 0), b = P(s1, t1, A, 0), c = P(s1, t1, B, y), e = P(s0, t0, B, y); q.push(...a, ...b, ...c, ...a, ...c, ...e); } { const a = P(-1, 1, B, y), b = P(1, 1, B, y), c = P(1, -1, B, y), e = P(-1, -1, B, y); q.push(...a, ...b, ...c, ...a, ...c, ...e); } r.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); f.add(r, cx, h1 + h2 + 0.024, zc, SLATE);
+    const win = (x: number, y0: number, h = 0.12) => { f.plate(0.086, h + 0.03, 0.01, x, y0 - 0.012, FZ, CREAM); f.plate(0.062, h, 0.013, x, y0, FZ, LIT, true); f.plate(0.005, h, 0.016, x, y0, FZ, CREAM); f.plate(0.062, 0.005, 0.016, x, y0 + h * 0.55, FZ, CREAM); }; for (const x of [-0.5, -0.36, -0.06, 0.05]) win(x, h1 + 0.06); for (const x of [-0.5, -0.36, 0.02, 0.22, 0.4, 0.56]) win(x, 0.07);
+    { const b = f.sub(0, FZ - d, PI), at2 = (x: number, y0: number) => { b.plate(0.086, 0.15, 0.01, -x, y0 - 0.012, 0, CREAM); b.plate(0.062, 0.12, 0.013, -x, y0, 0, LIT, true); b.plate(0.005, 0.12, 0.015, -x, y0, 0, CREAM); }; for (const x of [-0.82, -0.6, -0.38, -0.1]) { at2(x, 0.07); at2(x, h1 + 0.06); } for (const x of [0.2, 0.48]) at2(x, 0.07); }
+    for (const x of [-0.42, -0.1]) { const g = f.sub(x, FZ - 0.02); g.box(0.08, 0.09, 0.08, 0, h1 + h2 + 0.03, 0, CREAM); g.plate(0.05, 0.06, 0.004, 0, h1 + h2 + 0.045, 0.04, LIT, true); g.gable(0.1, 0.045, 0.1, 0, h1 + h2 + 0.12, 0, SLATE); }
+    // le perron
+    f.box(0.2, 0.02, 0.1, -0.21, 0, FZ + 0.05, CREAM); for (const s of [-1, 1]) f.cyl(0.013, 0.015, 0.19, 7, -0.21 + s * 0.075, 0.02, FZ + 0.075, CREAM); f.box(0.2, 0.02, 0.11, -0.21, 0.21, FZ + 0.05, CREAM); f.gable(0.2, 0.05, 0.11, -0.21, 0.23, FZ + 0.05, CREAM); f.plate(0.085, 0.17, 0.008, -0.21, 0.02, FZ, 0x2f4a3a); compass(f, -0.21, 0.4, FZ + 0.012, 0.05, 0x2f4a6a, GOLD); lampPost(f, -0.4, 0.02, 0.3, DARK, LIT);
+    // le trou : la brique arrachée, le papier peint resté sur le mur, l'ombre claire du tableau, la porte sur le vide
+    const e = f.sub(x1, zc, PI / 2); e.plate(d - 0.05, h2 - 0.03, 0.006, 0, h1 + 0.014, 0, PAPER); for (let k = 0; k < 5; k++) e.plate(0.011, h2 - 0.03, 0.008, -0.17 + k * 0.085, h1 + 0.014, 0, dk(PAPER, 1.25)); e.plate(0.1, 0.17, 0.01, -0.1, h1 + 0.014, 0, CREAM); e.plate(0.078, 0.155, 0.012, -0.1, h1 + 0.014, 0, 0x7a4a2c); e.plate(0.075, 0.09, 0.01, 0.1, h1 + 0.09, 0, dk(PAPER, 1.6));
+    for (let k = 0; k < 24; k++) { const t = k / 23, edge = k % 3, x = edge === 0 ? x1 + 0.03 + t * 0.5 : edge === 1 ? xe - 0.02 : x1 + 0.03 + t * 0.5, z = edge === 0 ? FZ - 0.022 : edge === 1 ? FZ - 0.04 - t * (d - 0.08) : FZ - d + 0.022; f.box(0.05, 0.02 + H(k, 31) * 0.075, 0.04, x, h1 + 0.01, z, dk(BRICK, 0.85 + H(k, 32) * 0.3), false, 0, edge === 1 ? PI / 2 : 0); } for (let k = 0; k < 5; k++) f.box(0.024 + H(k, 34) * 0.1, 0.024, 0.024, x1 + 0.02, h1 + 0.03 + k * 0.045, FZ - 0.02 - (k % 2) * 0.01, dk(BRICK, 0.9 + (k % 2) * 0.2)); f.box(xe - x1 - 0.06, 0.004, d - 0.08, (x1 + xe) / 2, h1 + 0.014, zc, 0xa8744a);
+    // la femme de chambre, son balai, et la place vide du tapis
+    f.add(new THREE.CircleGeometry(0.11, 9).rotateX(-PI / 2).scale(1.4, 1, 0.8), 0.4, h1 + 0.0195, zc, 0xc08a5a); const m = folk(K, at(f, 0.24, h1 + 0.016, zc + 0.08, 0.7), 0, 0, 0, 0x2a2c34, { skirt: 0x2a2c34, apron: WHITE, long: true, hair: 0x7a4a2c, L: [-0.045, 0.12, 0.03], R: [0.04, 0.23, 0.04] }); m.tube([-0.045, 0.22, 0.03], [-0.06, 0.01, 0.05], 0.005, C.wood, false, 4); m.box(0.05, 0.03, 0.02, -0.06, 0, 0.05, STRAW); }
+  // la tour du dôme vert et sa sphère armillaire
+  { const x = -0.76, z = FZ - 0.03, g = f.sub(x, z); g.shell('b', 0.26, 0.66, 0.26, 0, 0, 0, dk(BRICK, 1.05)); for (const y of [0.27, 0.64]) g.box(0.3, 0.026, 0.3, 0, y, 0, CREAM); for (const y of [0.08, 0.38]) for (const a of [0, PI / 2]) { const q = g.sub(Math.sin(a) * 0.13, Math.cos(a) * 0.13, a); if (a && y < 0.3) continue; q.plate(0.1, 0.17, 0.008, 0, y - 0.01, 0, CREAM); q.plate(0.075, 0.15, 0.011, 0, y, 0, LIT, true); q.plate(0.005, 0.15, 0.013, 0, y, 0, CREAM); } g.cyl(0.115, 0.12, 0.06, 10, 0, 0.665, 0, CREAM); g.add(new THREE.SphereGeometry(0.125, 10, 4, 0, PI * 2, 0, PI / 2).scale(1, 1.05, 1), 0, 0.725, 0, 0x5aa884); g.cyl(0.02, 0.03, 0.04, 6, 0, 0.85, 0, GOLD);
+    const c: V3 = [0, 0.945, 0], piv = g.w(...c), q = g.on(K.turn(piv, [0.3, 1, 0], 0.4), piv); q.add(new THREE.TorusGeometry(0.062, 0.005, 4, 12), 0, 0.945, 0, GOLD); q.add(new THREE.TorusGeometry(0.062, 0.005, 4, 12).rotateY(PI / 2), 0, 0.945, 0, GOLD); q.add(new THREE.TorusGeometry(0.066, 0.006, 4, 12).rotateX(PI / 2 - 0.4), 0, 0.945, 0, dk(GOLD, 0.85)); q.ball(0.022, 0, 0.945, 0, 0x3f8fca); }
+  // le salon s'en va, pendu au globe
+  const S = parlour(f, K, PAPER, CHAIR), R = 0.41, by = SY + S.h + 0.2 + R, G = S.g; globe(f, SX, by, SZ, R, 6); f.add(new THREE.TorusGeometry(R * 1.006, 0.009, 4, 24).rotateX(PI / 2), SX, by, SZ, GOLD); f.wall(0.115, 0.085, 0.07, 10, SX, by - R - 0.045, SZ, GOLD); f.add(new THREE.TorusGeometry(0.087, 0.007, 4, 10).rotateX(PI / 2), SX, by - R - 0.045, SZ, C.darkwood);
+  for (const [x, z] of [[S.X, S.B], [S.L, S.Z], [S.X, S.Z], [S.L, S.B]]) { const A = G.w(x, x > 0 && z > 0 ? 0 : S.h + 0.03, z), dx = A[0] - SX, dz = A[2] - SZ, l = Math.hypot(dx, dz); const e = -0.42, o: V3 = [SX + (dx / l) * R * Math.cos(e) * 1.01, by + Math.sin(e) * R * 1.01, SZ + (dz / l) * R * Math.cos(e) * 1.01]; f.tube([A[0], A[1], A[2]], o, 0.005, ROPE, false, 4); f.tube(o, [SX + (dx / l) * R * 1.01, by, SZ + (dz / l) * R * 1.01], 0.005, ROPE, false, 4); }
+  flag(at(G, S.X, 0, S.B), 0, S.h + 0.03, 0, 0.2, DARK, 0.15); K.smoke(SX + 0.0, by + R + 0.02, SZ, 0);
+  // il a raté le départ : l'échelle de corde, la valise à la main ; ses malles et son chien restent en bas
+  { const P: V3 = [0.16, -0.03, S.Z + 0.01], piv = G.w(...P), g = G.on(K.sway(piv, [Math.cos(G.ry), 0, -Math.sin(G.ry)], 0.12, 0.9), piv); for (const s of [-1, 1]) g.tube([0.16 + s * 0.025, -0.03, S.Z + 0.01], [0.16 + s * 0.025, -0.47, S.Z + 0.01], 0.004, ROPE, false, 3); for (let k = 0; k < 9; k++) g.box(0.054, 0.007, 0.007, 0.16, -0.07 - k * 0.048, S.Z + 0.01, C.wood); const m = folk(still(K), at(g, 0.16, -0.45, S.Z + 0.035, PI), 0, 0, 0, 0x8a6a44, { hat: 'brim', hatColor: 0x6a4a30, legs: 0x4a4a52, L: [-0.025, 0.23, 0.03], R: [0.08, 0.08, 0.0] }); trunk(m, 0.085, 0.02, 0, 0, 0x9a5a34, 0.08, 0.055, 0.03); }
+  trunk(f, 0.52, 0, 0.3, 0.3, 0x7a4a2c, 0.14, 0.08, 0.09); trunk(f, 0.5, 0.08, 0.3, -0.1, 0x3a6a6a, 0.11, 0.06, 0.07); trunk(f, 0.66, 0, 0.36, -0.4, 0xa8743a, 0.11, 0.07, 0.07); f.cyl(0.05, 0.05, 0.05, 8, 0.505, 0.14, 0.3, 0xc83a4a); hound(f, 0.34, 0.36, 1.75, 0xe8dcc8);
+  // ceux qui agitent leur mouchoir ; la calèche des curieux : un gamin sur les épaules
+  const wave = (x: number, z: number, ry: number, c: number, o: FolkO, hk = WHITE) => { const g = folk(K, f, x, z, ry, c, { L: [-0.05, 0.26, 0.03], ...o }); quad(p, g.w(-0.055, 0.262, 0.03), g.w(-0.02, 0.27, 0.035), g.w(-0.025, 0.315, 0.03), g.w(-0.06, 0.305, 0.028), hk, false, true); return g; };
+  wave(-0.02, 0.42, 2.45, 0x6a4a8a, { skirt: 0x6a4a8a, long: true, hair: 0x5a3a24, hat: 'brim', hatColor: 0xe8d8b0 }); wave(0.13, 0.6, 2.75, 0x3a5a7a, { hat: 'top', hatColor: DARK, legs: 0x4a4a52 }); wave(-0.34, 0.62, 2.2, 0xc86a4a, { skirt: 0xd88a5a, long: true, hair: 0xd8a85a }); { const g = folk(K, f, 0.4, 0.74, -2.9, 0x5a7a5a, { hat: 'cap', hatColor: 0x3a3a3a, legs: 0x5a4a3a, L: [-0.03, 0.17, 0.05], R: [0.03, 0.17, 0.05] }); folk(K, at(g, 0, 0.13, -0.012, 0, 0.74), 0, 0, 0, 0xd84a3e, { sit: true, y: 0.07, legs: 0x3a4456, L: [-0.05, 0.26, 0.03], R: [0.05, 0.26, 0.03] }); }
+  // une longue-vue pour les suivre, le banc, les bacs taillés
+  { const g = f.sub(-0.66, 0.36, 0.9); for (let k = 0; k < 3; k++) g.tube([Math.sin(k * 2.1) * 0.06, 0, Math.cos(k * 2.1) * 0.06], [0, 0.14, 0], 0.006, C.darkwood, false, 4); g.add(new THREE.CylinderGeometry(0.02, 0.014, 0.17, 7).rotateX(PI / 2), 0, 0.17, 0.02, GOLD, false, 0, -0.6); folk(K, g, 0, -0.1, 0, 0x4a5a6a, { hat: 'top', hatColor: DARK, legs: 0x3a3a44, L: [-0.02, 0.13, 0.05], R: [0.02, 0.13, 0.05] }); }
+  for (const x of [-0.56, 0.86]) { f.box(0.09, 0.07, 0.09, x, 0, x < 0 ? -0.24 : -0.2, CREAM); f.ball(0.06, x, 0.12, x < 0 ? -0.24 : -0.2, 0x5f8a42, false, 1, 1.05, 1, 1); } lampPost(f, 0.86, 0.62, 0.32, DARK, LIT); lampPost(f, -0.86, 0.7, 0.32, DARK, LIT);
+}
+
+// ---------- Époque moderne : le yéti ----------
+
+const YX = 0.36, YZ = -0.2, FUR = [0xf6f8fa, 0xe6edf2, 0xd6e0e8], SKIN = 0x8fa8c0;
+/** Des mèches de poils pointées vers le bas, semées sur un ellipsoïde */
+function shag(g: Lean, c: V3, r: V3, rows: number, n: number, seed: number, e0 = -0.7, e1 = 1.1, L = 0.085, front = -1) {
+  for (let i = 0; i < rows; i++) for (let k = 0; k < n; k++) { const e = e0 + ((e1 - e0) * i) / (rows - 1), a = ((k + (i % 2) * 0.5) / n) * PI * 2, z = Math.abs(((a + PI) % (PI * 2)) - PI); if (z < front) continue; const w = 2.6 / n, A = onBall(c, r, a - w, e, 1.0), B = onBall(c, r, a + w, e, 1.0), T = onBall(c, r, a + (H(k + i * 13, seed) - 0.5) * 0.15, e - 0.1, 1.1); T[1] -= L * (0.6 + H(k + i * 7, seed + 1) * 0.5); quad(g.p, g.w(...T), g.w(...B), g.w(...A), g.w(...T), FUR[Math.floor(H(k + i * 11, seed + 2) * 3)]); }
+}
+/** Un membre poilu : une boule étirée de `a` à `b` */
+function fuzz(g: Lean, a: V3, b: V3, r: number, c: number, d: number) { const A = new THREE.Vector3(...a), D = new THREE.Vector3(...b).sub(A), l = D.length(), q = new THREE.IcosahedronGeometry(1, d).scale(r, l / 2 + r * 0.7, r); q.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.normalize())); g.add(q, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, c); }
+/** Le yéti assis, face à +z local : le ventre, la tête, le bonnet à pompon, les pieds dans le bassin. Il rit */
+const BELLY: V3 = [0, 0.33, 0], BR: V3 = [0.31, 0.35, 0.27], HEAD: V3 = [0, 0.8, 0.05], HR: V3 = [0.21, 0.2, 0.19];
+function yeti(g: Lean, hat: number, rich: boolean) {
+  const d = rich ? 1 : 0; g.ball(1, ...BELLY, FUR[1], false, ...BR, d); g.ball(1, ...HEAD, FUR[0], false, ...HR, d); if (rich) { shag(g, BELLY, BR, 5, 13, 3); shag(g, HEAD, HR, 3, 11, 6, -0.6, 0.3, 0.07, 0.95); }
+  // la figure bleue, les yeux plissés de rire, la bouche grande ouverte, deux dents
+  const F = at(g, HEAD[0], HEAD[1], HEAD[2], 0); F.add(new THREE.SphereGeometry(0.15, 10, 6).scale(1, 0.92, 0.42), 0, -0.02, 0.135, SKIN); F.ball(0.034, 0, -0.005, 0.2, dk(SKIN, 0.85), false, 1.25, 0.85, 0.8);
+  for (const s of [-1, 1]) for (const u of [-1, 1]) { const x = s * 0.062, z = 0.194 - Math.abs(u) * 0.004; quad(F.p, F.w(x + u * 0.03, 0.024, z - 0.004), F.w(x + u * 0.03, 0.036, z - 0.004), F.w(x, 0.056, z + 0.003), F.w(x, 0.042, z + 0.003), 0x1e222a, false, true); }
+  for (const s of [-1, 1]) F.ball(0.022, s * 0.1, -0.02, 0.175, 0xe89aa8, false, 1.1, 0.8, 0.5); F.add(new THREE.CircleGeometry(0.058, 10, PI, PI).scale(1.2, 1.15, 1), 0, -0.032, 0.206, 0x6a1e2a); F.add(new THREE.CircleGeometry(0.026, 8).scale(1.2, 0.7, 1), 0, -0.078, 0.208, 0xe87a8a); for (const s of [-1, 1]) F.plate(0.018, 0.016, 0.004, s * 0.024, -0.049, 0.206, WHITE);
+  // le bonnet et son pompon
+  F.add(new THREE.SphereGeometry(0.205, 11, 4, 0, PI * 2, 0, PI / 2).scale(1, 1.05, 0.98), 0, 0.07, -0.005, hat); F.add(new THREE.CylinderGeometry(0.214, 0.22, 0.055, 11, 1, true).scale(1, 1, 0.98), 0, 0.075, -0.005, 0xf6f0e0); if (rich) for (let k = 0; k < 11; k++) { const a = (k / 11) * PI * 2; F.sub(Math.sin(a) * 0.187, -0.005 + Math.cos(a) * 0.183, a).plate(0.04, 0.03, 0.004, 0, 0.125, 0, k % 2 ? 0xf6f0e0 : 0x3a6ab0, false, 0.785); } F.ball(0.062, 0, 0.315, -0.005, 0xfaf6ea, false, 1, 1, 1, d);
+  // les jambes, les grands pieds, les bras : une main sur la bouche, l'autre tient sa tasse
+  for (const s of [-1, 1]) { g.ball(0.13, s * 0.19, 0.13, 0.27, FUR[1], false, 1, 0.95, 1.5, d); g.ball(0.095, s * 0.2, 0.1, 0.46, FUR[0], false, 1, 1.15, 0.9, d); g.ball(0.085, s * 0.2, 0.145, 0.53, SKIN, false, 1, 1.35, 0.5, d); if (rich) for (let k = 0; k < 4; k++) g.ball(0.026 - k * 0.002, s * (0.142 + k * 0.038), 0.25 - k * 0.008, 0.545, dk(SKIN, 1.06)); }
+  fuzz(g, [-0.22, 0.56, 0.03], [-0.36, 0.42, 0.18], 0.1, FUR[1], d); fuzz(g, [-0.36, 0.42, 0.18], [-0.3, 0.44, 0.36], 0.08, FUR[0], d); g.ball(0.065, -0.29, 0.45, 0.4, SKIN, false, 1, 0.8, 1); fuzz(g, [0.22, 0.56, 0.03], [0.39, 0.37, 0.08], 0.1, FUR[1], d); fuzz(g, [0.39, 0.37, 0.08], [0.3, 0.26, 0.24], 0.08, FUR[0], d); g.ball(0.07, 0.27, 0.25, 0.27, SKIN, false, 1, 0.9, 0.8);
+  if (rich) { shag(g, [-0.31, 0.47, 0.13], [0.09, 0.12, 0.1], 2, 7, 11, 0, 0.7, 0.05); shag(g, [0.32, 0.45, 0.06], [0.1, 0.12, 0.085], 2, 7, 12, 0, 0.7, 0.05); }
+  g.cup(0.075, 0.066, 0.12, 9, -0.27, 0.49, 0.42, 0xd84a3e); g.add(new THREE.CircleGeometry(0.066, 9).rotateX(-PI / 2), -0.27, 0.6115, 0.42, 0x5a3420); g.add(new THREE.TorusGeometry(0.036, 0.011, 4, 8), -0.185, 0.55, 0.43, 0xd84a3e); if (rich) for (const [x, z] of [[-0.02, 0.01], [0.022, -0.015], [0.0, 0.03]]) g.box(0.024, 0.02, 0.024, -0.27 + x, 0.605, 0.42 + z, WHITE, false, 0, x * 40);
+}
+function age4(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), HAT = [0xf07a2a, 0x3a8ab8, 0xd8434a][v], WOOD = 0xb07a48, SUIT = [[0x3aa05a, 0xe0483a, 0xf2c23a], [0xe0483a, 0xf2c23a, 0x8a5ac8], [0x3a7ab8, 0x3aa05a, 0xf2c23a]][v];
+  ground(f, 0.05, 0.36, 0.86, 0.56, 0xc9bca6, 11, 0.001, 24, 3.2); paving(f, -0.62, -0.34, -0.26, 0.94, 3, 10, 0xe2dccf, 5);
+  // le club : bois et verre, sa terrasse sur le toit
+  { const x = -0.48, z = -0.62, w = 0.92, d = 0.52, F = d / 2, g = f.sub(x, z); g.shell('b', w, 0.2, d, 0, 0, 0, 0x6a7078); g.shell('b', w + 0.04, 0.16, d + 0.04, 0, 0.2, 0, WOOD); for (let k = 0; k < 15; k++) g.plate(0.008, 0.16, 0.004, -w / 2 + 0.03 + k * 0.062, 0.2, F + 0.02, dk(WOOD, 0.75)); g.box(w + 0.08, 0.024, d + 0.08, 0, 0.36, 0, 0x3a3e46); g.plate(w - 0.06, 0.165, 0.006, 0, 0.015, F, 0xffe2a8, true); for (let k = 0; k <= 7; k++) g.plate(0.012, 0.18, 0.012, -w / 2 + 0.03 + k * ((w - 0.06) / 7), 0.01, F, DARK); g.plate(w - 0.04, 0.012, 0.012, 0, 0.175, F, DARK); g.plate(0.34, 0.075, 0.008, 0.18, 0.24, F + 0.02, 0xffe2a8, true); compass(g, -0.27, 0.285, F + 0.026, 0.06, WHITE, 0xe0602a, 'neon'); const e = g.sub(w / 2 + 0.02, 0, PI / 2); for (let k = 0; k < 8; k++) e.plate(0.008, 0.16, 0.004, -0.24 + k * 0.068, 0.2, 0, dk(WOOD, 0.75)); e.plate(0.3, 0.13, 0.006, 0, 0.03, -0.02, 0xffe2a8, true); const b = g.sub(0, -F, PI); for (let k = 0; k < 14; k++) b.plate(0.008, 0.16, 0.004, -w / 2 + 0.05 + k * 0.063, 0.2, 0.02, dk(WOOD, 0.75)); for (const u of [-0.26, 0.1]) { b.plate(0.24, 0.075, 0.008, u, 0.24, 0.02, 0xffe2a8, true); } b.plate(0.11, 0.17, 0.006, 0.32, 0, 0, 0x3a3e46);
+    for (const [a, b, c, dd] of [[0, 1, w, 0], [1, 0, d, 1], [-1, 0, d, 1]]) { const q = dd ? g.sub(a * (w / 2 + 0.03), 0, PI / 2) : g.sub(0, b * (F + 0.03)); q.box(c + 0.04, 0.008, 0.008, 0, 0.45, 0, STEEL); q.box(c + 0.04, 0.045, 0.003, 0, 0.392, 0, 0xb8d8e2); } g.box(0.5, 0.008, 0.36, -0.1, 0.385, 0.03, dk(WOOD, 1.2)); parasol(at(g, -0.24, 0.39, 0.02), 0, 0, 0.2, 0.13, HAT, 0xf6f0e0); const t = folk(K, at(g, -0.06, 0.39, 0.17, 0.4), 0, 0, 0, 0x4a7a9a, { legs: 0x3a4456, R: [0.03, 0.16, 0.05], L: [-0.03, 0.16, 0.05] }); t.box(0.05, 0.03, 0.03, 0, 0.16, 0.065, DARK); for (const q of [0.24, 0.36]) { g.box(0.07, 0.05, 0.07, q, 0.385, 0.13, 0x8a9098); g.ball(0.05, q, 0.465, 0.13, 0x6f9a48, false, 1, 0.9, 1); } for (let k = 0; k < 3; k++) { const s = at(g, 0.2 + k * 0.1, 0.4, -0.12, 0); s.add(new THREE.BoxGeometry(0.085, 0.006, 0.15), 0, 0.03, 0, 0x24365a, false, 0, 0.35); } }
+  // l'hôte : il est rentré avec eux, il rit, et il a les pieds au frais
+  const y = f.sub(YX, YZ, 0.16); yeti(y, HAT, true); { const X = 0, Z = 0.5, R = 0.33; f.p.water(discWater(R, 14, 0.03), y.X(X, Z), y.base + 0.055, y.Z(X, Z), 0x5ab4d0, y.ry); for (const [h, c] of [[0.022, 0x3a9ad8], [0.055, 0xf6f3ea]] as const) y.add(new THREE.TorusGeometry(R, 0.025, 6, 16).rotateX(PI / 2), X, h, Z, c); for (const [u, w] of [[-0.02, 0.1], [0.06, 0.18], [-0.09, 0.2], [0.02, -0.12], [-0.24, 0.08], [0.25, 0.1]]) y.box(0.045, 0.035, 0.045, X + u, 0.045, Z + w, 0xdff2fa, false, u, u * 9); }
+  // les prises de couleur, la cordée qui monte, la corde
+  const hold = (a: number, e: number, k: number) => { const q = onBall(BELLY, BR, a, e, 1.1); y.ball(0.023, ...q, [0xe0483a, 0xf2c23a, 0x3a9ad8, 0x8a5ac8, 0x3aa05a][k % 5], false, 1.1, 0.8, 1, 0); }; for (let k = 0; k < 17; k++) hold(-0.75 + H(k, 41) * 1.75, -0.35 + H(k, 42) * 1.15, k);
+  const climb = (a: number, e: number, c: number, o: FolkO = {}, C0 = BELLY, R0 = BR, k = 1.14): V3 => { const q = onBall(C0, R0, a, e, k), m = folk(K, at(y, q[0], q[1] - 0.07, q[2], a + PI, 0.92), 0, 0, 0, c, { hat: 'helmet', hatColor: 0xf2c23a, legs: 0x3a4456, step: 0.03, L: [-0.05, 0.22, 0.045], R: [0.045, 0.16, 0.05], ...o }); m.box(0.05, 0.014, 0.034, 0, 0.066, 0, 0xf07a2a); return [q[0], q[1], q[2]]; };
+  const c1 = climb(0.15, 0.28, SUIT[0]), c2 = climb(0.92, -0.05, SUIT[1], { L: [-0.045, 0.16, 0.05], R: [0.05, 0.23, 0.045] });
+  { const m = folk(K, at(y, 0.09, HEAD[1] + 0.24, 0.05, 0.4), 0, 0, 0, SUIT[2], { hat: 'helmet', hatColor: 0xe0483a, legs: 0x3a4456, L: [-0.06, 0.22, 0.02], R: [0.06, 0.2, 0.03] }); m.tube([0.06, 0.04, 0.03], [0.06, 0.36, 0.03], 0.005, STEEL, false, 4); m.box(0.12, 0.075, 0.004, 0.122, 0.28, 0.03, TEAM_FLAG); }
+  { const b: V3 = [0.42, 0.14, 0.38], top: V3 = [0.15, HEAD[1] + 0.27, 0.13]; y.tube(top, [c1[0] + 0.02, c1[1] + 0.02, c1[2] + 0.03], 0.0045, 0xf07a2a, false, 4); y.tube([c1[0] + 0.02, c1[1] + 0.02, c1[2] + 0.03], [c2[0], c2[1] + 0.02, c2[2] + 0.03], 0.0045, 0xf07a2a, false, 4); y.tube([c2[0], c2[1] + 0.02, c2[2] + 0.03], b, 0.0045, 0xf07a2a, false, 4); folk(K, y, 0.46, 0.44, -2.5, 0xe89a3a, { hat: 'helmet', hatColor: WHITE, legs: 0x4a5a3a, L: [-0.02, 0.12, 0.06], R: [0.03, 0.16, 0.06] }); }
+  // elle le chatouille avec une plume, exprès
+  { const g = folk(K, f, 0.02, 0.3, 2.3, 0xd86a9a, { long: true, legs: 0x3a4a6a, hair: 0x5a3a24, L: [-0.05, 0.1, 0.02], R: [0.03, 0.17, 0.06] }); g.tube([0.03, 0.17, 0.06], [0.03, 0.22, 0.17], 0.004, WHITE, false, 3); g.add(new THREE.ConeGeometry(0.018, 0.09, 4).scale(1, 1, 0.3), 0.03, 0.235, 0.2, 0xf2c23a, false, 0, 1.1); }
+  // la jeep, la neige du sommet encore sur le toit, les skis ; la tente orange
+  { const g = f.sub(-0.74, 0.22, -0.35), G = 0x5a6a3a; for (const s of [-1, 1]) for (const u of [-0.105, 0.105]) { g.add(new THREE.CylinderGeometry(0.046, 0.046, 0.034, 9).rotateX(PI / 2), u, 0.046, s * 0.085, 0x24262a); g.add(new THREE.CircleGeometry(0.022, 7).rotateY(s > 0 ? 0 : PI), u, 0.046, s * 0.1025, STEEL); } g.box(0.33, 0.07, 0.17, 0, 0.055, 0, G); g.box(0.19, 0.085, 0.155, -0.055, 0.125, 0, dk(G, 1.12)); for (const s of [-1, 1]) g.sub(-0.055, s * 0.078, s > 0 ? 0 : PI).plate(0.15, 0.055, 0.003, 0, 0.138, 0, 0xbfe0ea); g.sub(0.041, 0, PI / 2).plate(0.13, 0.058, 0.003, 0, 0.138, 0, 0xbfe0ea); for (const s of [-1, 1]) g.sub(0.166, s * 0.055, PI / 2).plate(0.028, 0.028, 0.004, 0, 0.078, 0, 0xffe8a0, true); g.box(0.2, 0.022, 0.16, -0.055, 0.21, 0, WHITE); g.ball(0.05, -0.09, 0.23, 0.02, WHITE, false, 1.3, 0.5, 1); for (const s of [0, 1]) g.box(0.3, 0.006, 0.02, -0.03, 0.24, -0.045 + s * 0.03, [0xe0483a, 0x3a7ab8][s]); g.add(new THREE.CylinderGeometry(0.046, 0.046, 0.03, 9).rotateZ(PI / 2), -0.182, 0.11, 0, 0x24262a); }
+  { const g = f.sub(-0.74, 0.8, 0.5), O = 0xf08a34, V = (x: number, y2: number, z: number): V3 => g.w(x, y2, z), L = 0.12, W = 0.105, T = 0.15; quad(p, V(-W, 0, L), V(0, T, L), V(0, T, -L), V(-W, 0, -L), O, false, true); quad(p, V(W, 0, -L), V(0, T, -L), V(0, T, L), V(W, 0, L), dk(O, 1.08), false, true); quad(p, V(-W, 0, -L), V(0, T, -L), V(0, T, -L), V(W, 0, -L), dk(O, 0.85), false, true); quad(p, V(-W, 0, L - 0.004), V(W, 0, L - 0.004), V(0, T, L - 0.004), V(0, T, L - 0.004), 0xffd080, true, true); for (const s of [-1, 1]) quad(p, V(s * W, 0, L), V(s * 0.035, 0, L + 0.02), V(0, T, L), V(0, T, L), dk(O, 0.92), false, true); }
+  { const g = folk(K, f, -0.3, 0.52, 1.9, 0x5a8a9a, { hat: 'cap', hatColor: 0xe0483a, legs: 0x4a4a52, L: [-0.03, 0.15, 0.06], R: [0.03, 0.15, 0.06] }); g.box(0.05, 0.036, 0.03, 0, 0.145, 0.07, DARK); g.ball(0.014, 0, 0.163, 0.09, 0x6a9ac8); }
+  // les empreintes : il est venu à pied, par l'allée
+  for (const [x, z, t] of [[-0.12, 0.86, 2.5], [0.08, 0.78, 2.8], [0.0, 0.58, 2.5], [0.2, 0.68, 2.7]]) { const g = f.sub(x, z, t); g.add(new THREE.CircleGeometry(0.05, 8).rotateX(-PI / 2).scale(0.85, 1, 1.35), 0, 0.007, 0, 0x9c9080); for (let k = 0; k < 4; k++) g.add(new THREE.CircleGeometry(0.014, 5).rotateX(-PI / 2), -0.036 + k * 0.024, 0.007, 0.085 - Math.abs(k - 1.5) * 0.008, 0x9c9080); }
+  // la guirlande de la terrasse
+  for (let k = 0; k < 9; k++) { const t = k / 8; f.ball(0.013, -0.95 + t * 0.94, 0.475 - Math.sin(t * PI) * 0.012, -0.335, [0xffd070, 0xff8a6a, 0x8ae0c0][k % 3], 'neon', 1, 1, 1, 0); }
+  for (const [x, z] of [[-0.18, -0.06], [-0.44, 0.94], [0.94, 0.42], [0.5, 0.92]]) { f.box(0.02, 0.09, 0.02, x, 0, z, DARK); f.box(0.024, 0.02, 0.024, x, 0.09, z, LIT, true); } for (const [x, z, r] of [[-0.98 + 0.1, -0.22, 0.07], [0.88, -0.62, 0.1], [0.78, -0.74, 0.075]]) f.ball(r, x, r * 0.7, z, 0x6f9a48, false, 1, 0.9, 1, 1);
+}
+
+// ---------- Âge futuriste : la porte ouverte ----------
+
+const GX = 0.24, GZ = -0.36, GY = 0.53, GR = 0.52;
+/** L'autre côté : le ciel par bandes, les deux soleils, la géante et son anneau, la mer, le sable. Un seul plan, face à +z local */
+function beyond(g: Lean, S: { sky: number[]; sea: number; sand: number; sun: number; giant: number }, rich: boolean) {
+  const cut = (y0: number, y1: number, c: number, z: number, s = 1) => { const m = rich ? 6 : 2; for (let k = 0; k < m; k++) { const a = y0 + ((y1 - y0) * k) / m, b = y0 + ((y1 - y0) * (k + 1)) / m, A = Math.sqrt(Math.max(0, GR * GR - a * a)), B = Math.sqrt(Math.max(0, GR * GR - b * b)); quad(g.p, g.w(-A * s, GY + a, z * s), g.w(A * s, GY + a, z * s), g.w(B * s, GY + b, z * s), g.w(-B * s, GY + b, z * s), c, 'neon'); } };
+  const Y = [-GR, -0.3, -0.12, 0.02, 0.16, 0.32, GR]; cut(Y[0], Y[1], S.sand, 0); cut(Y[1], Y[2], S.sea, 0); for (let k = 0; k < 4; k++) cut(Y[2 + k], Y[3 + k], S.sky[k], 0);
+  g.add(new THREE.CircleGeometry(0.15, 14), 0.2, GY + 0.2, 0.004, S.giant, 'neon'); g.add(new THREE.CircleGeometry(0.15, 14, -0.35, 1.9), 0.2, GY + 0.2, 0.005, dk(S.giant, 1.2), 'neon'); g.add(new THREE.RingGeometry(0.19, 0.235, 18).scale(1, 0.24, 1), 0.2, GY + 0.2, 0.006, 0xfff0d0, 'neon', 0.35); g.add(new THREE.CircleGeometry(0.05, 10), -0.24, GY + 0.1, 0.004, S.sun, 'neon'); g.add(new THREE.CircleGeometry(0.028, 8), -0.12, GY + 0.22, 0.004, 0xffffff, 'neon');
+  if (rich) { for (let k = 0; k < 10; k++) { const y = GY - 0.14 - H(k, 51) * 0.14, x = (H(k, 52) - 0.5) * 0.8; g.plate(0.05 + H(k, 53) * 0.06, 0.006, 0.002, x, y, 0.004, k % 3 ? 0xd8fff4 : S.sun, 'neon'); } for (const [x, h, w] of [[-0.42, 0.09, 0.09], [-0.34, 0.14, 0.07], [0.38, 0.08, 0.1]]) { const V = (u: number, y: number): V3 => g.w(x + u, GY - 0.12 + y, 0.003); quad(g.p, V(-w, 0), V(w, 0), V(w * 0.3, h), V(-w * 0.2, h * 0.9), dk(S.sky[0], 0.6), 'neon'); } }
+}
+/** Un explorateur en combinaison : son casque rond, sa visière */
+function astro(K: ModelKit, f: Lean, x: number, z: number, ry: number, c: number, o: FolkO = {}): Lean { const g = folk(K, f, x, z, ry, c, { legs: c, ...o }), y = (o.y ?? 0) + (o.sit ? 0.105 : 0.165); g.ball(0.036, 0, y, 0, WHITE, false, 1, 1, 1); g.add(new THREE.SphereGeometry(0.037, 7, 4, -0.9, 1.8, 0.95, 1.1).rotateY(PI / 2 + PI), 0, y, 0.002, 0x2a5a7a); return g; }
+/** Un palmier d'ailleurs : tronc courbé, palmes violettes, fruits qui luisent */
+function palm(f: Lean, a: V3, b: V3, leaf: number) { const m: V3 = [(a[0] + b[0]) / 2 - 0.03, (a[1] + b[1]) / 2 + 0.05, (a[2] + b[2]) / 2]; limb(f, a, m, 0.028, 0.022, 0xc88a6a, 6); limb(f, m, b, 0.022, 0.016, 0xb87a5c, 6); for (let k = 0; k < 7; k++) { const t = (k / 7) * PI * 2, s = Math.sin(t), o = Math.cos(t), W = 0.03, V = (r: number, y: number, w: number): V3 => f.w(b[0] + s * r + o * w, b[1] + y, b[2] + o * r - s * w); quad(f.p, V(0, 0.01, -W * 0.4), V(0, 0.01, W * 0.4), V(0.1, 0.045, W), V(0.1, 0.045, -W), leaf, false, true); quad(f.p, V(0.1, 0.045, -W), V(0.1, 0.045, W), V(0.21, -0.04, 0.004), V(0.21, -0.04, -0.004), dk(leaf, 1.2), false, true); } for (let k = 0; k < 3; k++) f.ball(0.02, b[0] + Math.sin(k * 2.1) * 0.026, b[1] - 0.02, b[2] + Math.cos(k * 2.1) * 0.026, 0xffd24a, 'neon'); }
+function age5(p: Parts, K: ModelKit, v: number) {
+  const f = new Lean(p), TEAL = [0x4fe6e0, 0xffa24a, 0xc08aff][v], S = [{ sky: [0xffc27a, 0xff9a7a, 0xe0709a, 0x8a58b0], sea: 0x2fb8b4, sand: 0xffd9a0, sun: 0xfff3c0, giant: 0xf0a070 }, { sky: [0xffe6b0, 0xa8e8d0, 0x5ac0d0, 0x3a7ac0], sea: 0x4a78d8, sand: 0xf8c0b0, sun: 0xffffff, giant: 0xf2a0b8 }, { sky: [0xffb0a0, 0xe080b0, 0x9a60c0, 0x5a48a8], sea: 0x4ac8a0, sand: 0xffe0b8, sun: 0xffe08a, giant: 0x8ab8f0 }][v], PEARL = 0xf4f1ea, SAND = [0xffd296, 0xffc4b2, 0xffdcae][v];
+  ground(f, 0, 0.3, 0.92, 0.64, 0xd4d6d6, 13, 0.001, 24, 3.4); paving(f, -0.7, 0.7, 0.42, 0.92, 9, 4, 0xe6e6e2, 7);
+  // l'anneau : la couronne de nacre, ses neuf verrous allumés, son socle
+  const g = f.sub(GX, GZ, 0.2); beyond(g, S, true); { const back = f.sub(GX, GZ, 0.2 + PI); back.add(new THREE.CircleGeometry(GR, 22), 0, GY, 0.012, 0x2a2a5a, 'neon'); for (let k = 0; k < 22; k++) { const a = k * 2.4, r = GR * Math.sqrt((k + 0.5) / 22) * 0.94; back.add(new THREE.CircleGeometry(0.008 + H(k, 61) * 0.01, 4), Math.cos(a) * r, GY + Math.sin(a) * r, 0.015, k % 4 ? 0xffffff : TEAL, 'neon'); } }
+  g.add(new THREE.TorusGeometry(GR + 0.045, 0.058, 7, 26).scale(1, 1, 1.25), 0, GY, 0, PEARL); g.add(new THREE.TorusGeometry(GR + 0.004, 0.014, 5, 26), 0, GY, 0.045, TEAL, 'neon'); for (let k = 0; k < 9; k++) { const a = PI / 2 + (k * PI * 2) / 9, x = Math.cos(a) * (GR + 0.055), y = GY + Math.sin(a) * (GR + 0.055); if (y < 0.12) continue; g.add(new THREE.BoxGeometry(0.075, 0.075, 0.17), x, y, 0, 0x5a6472, false, a); g.add(new THREE.BoxGeometry(0.036, 0.04, 0.18), x, y, 0, TEAL, 'neon', a); }
+  for (const s of [-1, 1]) { const q = g.sub(s * 0.46, 0); q.box(0.2, 0.1, 0.3, 0, 0, 0, 0xc8ccd0); q.box(0.16, 0.06, 0.24, -s * 0.02, 0.1, 0, PEARL); q.plate(0.13, 0.014, 0.005, 0, 0.05, 0.15, TEAL, 'neon'); }
+  // le sable qui déborde, la vaguelette, les coquillages géants, le palmier qui a passé la porte
+  { const n = 14, pos: number[] = []; for (let k = 0; k < n; k++) { const V = (a: number, r: number, y: number) => [Math.sin(a) * 0.5 * r, y, 0.02 + Math.cos(a) * 0.62 * r], j = (i: number) => 0.9 + H(i, 62) * 0.16, a = -PI / 2 + (k / n) * PI, b = -PI / 2 + ((k + 1) / n) * PI; pos.push(...V(a, 0, 0.1), ...V(a, 0.55 * j(k), 0.055), ...V(b, 0.55 * j(k + 1), 0.055)); pos.push(...V(a, 0.55 * j(k), 0.055), ...V(a, j(k), 0), ...V(b, j(k + 1), 0), ...V(a, 0.55 * j(k), 0.055), ...V(b, j(k + 1), 0), ...V(b, 0.55 * j(k + 1), 0.055)); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.add(q, 0, 0, 0, SAND); g.p.water(discWater(0.2, 12, 0.02).scale(1.5, 1, 0.75), g.X(-0.1, 0.13), g.base + 0.098, g.Z(-0.1, 0.13), S.sea, g.ry); }
+  palm(g, [0.36, 0.06, 0.12], [0.43, 0.56, 0.3], 0x9a5ac0); const shell = (q: Lean, x: number, y: number, z: number, r: number, c: number) => { for (let k = 0; k < 6; k++) { const a = k * 0.95, s = r * (1 - k * 0.15); q.ball(s, x + Math.cos(a) * r * 0.5 * (1 - k * 0.12), y + s * 0.8 + k * r * 0.28, z + Math.sin(a) * r * 0.4 * (1 - k * 0.12), dk(c, 0.88 + k * 0.05), false, 1, 0.8, 1); } }; shell(g, -0.34, 0.03, 0.3, 0.062, 0xf6b8a0); g.ball(0.03, 0.2, 0.03, 0.5, 0xf6d8e0, false, 1.2, 0.5, 1);
+  // ils passent : l'un revient avec sa planche de surf, l'autre est encore à moitié là-bas
+  { const m = astro(K, at(g, 0.05, 0.065, 0.3, 0.3), 0, 0, 0, 0xf08a3a, { step: 0.035, L: [-0.05, 0.1, 0.02], R: [0.055, 0.12, 0.01] }); m.add(new THREE.SphereGeometry(1, 9, 5).scale(0.045, 0.19, 0.012), 0.075, 0.17, 0, 0x3ab8d8, false, 0.1, 0.2); m.add(new THREE.BoxGeometry(0.012, 0.32, 0.026), 0.075, 0.17, 0, WHITE, false, 0.1, 0.2); m.add(new THREE.TorusGeometry(0.034, 0.008, 4, 8).rotateX(PI / 2), 0, 0.135, 0, 0xff6a9a); }
+  { const m = astro(K, at(g, -0.2, 0.095, 0.012, PI), 0, 0, 0, 0xf2c23a, { step: 0.04, R: [0.05, 0.2, 0.0] }); m.add(new THREE.TorusGeometry(0.052, 0.017, 6, 10).rotateX(PI / 2), 0, 0.08, 0, 0xff7a9a); }
+  // une tortue à six pattes a suivi, la valise sur le dos, ses petits derrière
+  const beast = (x: number, z: number, ry: number, k: number, c: number, bag = false) => { const q = at(f, x, 0, z, ry, k); q.add(new THREE.SphereGeometry(0.1, 9, 4, 0, PI * 2, 0, PI / 2).scale(1, 0.85, 1.2), 0, 0.045, 0, c); for (let i = 0; i < 5; i++) q.ball(0.02, Math.sin(i * 1.26) * 0.06, 0.107, Math.cos(i * 1.26) * 0.07, 0xfff0a0, 'neon', 1, 0.5, 1); q.cup(0.1, 0.09, 0.024, 9, 0, 0.026, 0, dk(c, 0.7)); for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) q.box(0.03, 0.04, 0.03, s * 0.085, 0, -0.07 + i * 0.07, 0x5ab8a0); q.tube([s * 0.012, 0.09, 0.15], [s * 0.026, 0.145, 0.165], 0.005, 0x5ab8a0, false, 4); q.ball(0.013, s * 0.026, 0.15, 0.166, WHITE); q.ball(0.007, s * 0.027, 0.151, 0.176, DARK); } q.ball(0.042, 0, 0.066, 0.145, 0x6ac8b0, false, 1, 0.9, 1.15); if (bag) { trunk(q, 0, 0.128, -0.01, PI / 2, 0xd86a4a, 0.1, 0.05, 0.075); } };
+  beast(-0.12, 0.5, -0.5, 1, 0xc86a9a, true); beast(-0.02, 0.36, -0.6, 0.42, 0xe08ab0); beast(0.05, 0.3, -0.4, 0.36, 0xe08ab0);
+  // la cour est déjà en vacances : le chef dans son transat, le savant et ses mesures
+  { const q = f.sub(0.68, 0.46, -0.5); parasol(q, 0.1, -0.06, 0.32, 0.17, 0xff7a5a, 0xfff2dc); for (const s of [-1, 1]) { q.tube([s * 0.045, 0.05, 0.1], [s * 0.045, 0.16, -0.1], 0.006, C.wood, false, 4); q.tube([s * 0.045, 0, -0.03], [s * 0.045, 0.1, 0.03], 0.006, C.wood, false, 4); } quad(p, q.w(-0.045, 0.055, 0.1), q.w(0.045, 0.055, 0.1), q.w(0.045, 0.16, -0.1), q.w(-0.045, 0.16, -0.1), 0x3ab8d8, false, true); const m = folk(K, q, 0, 0.0, 0, 0xe0ac84, { sit: true, y: 0.075, legs: 0xe0ac84, L: [-0.05, 0.1, 0.04], R: [0.05, 0.15, 0.05] }); m.ball(0.036, 0, 0.18, 0, WHITE); m.plate(0.05, 0.022, 0.004, 0, 0.176, 0.035, DARK); m.wall(0.014, 0.009, 0.03, 6, 0.05, 0.155, 0.05, 0xffb84a); q.box(0.08, 0.05, 0.05, -0.13, 0, 0, 0x3a7ab8); q.box(0.084, 0.014, 0.054, -0.13, 0.05, 0, WHITE); }
+  { const m = folk(K, f, -0.42, 0.44, 0.9, WHITE, { skirt: WHITE, hair: 0x8a8a90, bald: true, legs: 0x4a4a52, L: [-0.03, 0.12, 0.05], work: { s: 1, amp: 0.3, freq: 3 } }); m.box(0.05, 0.065, 0.005, -0.02, 0.115, 0.062, TEAL, 'neon'); }
+  // les coupoles de la base : l'habitat, et la serre où l'on range les coquillages
+  { const x = -0.64, z = -0.52, q = f.sub(x, z); q.cup(0.31, 0.33, 0.2, 14, 0, 0, 0, PEARL); q.add(new THREE.SphereGeometry(0.31, 14, 5, 0, PI * 2, 0, PI / 2).scale(1, 0.62, 1), 0, 0.2, 0, 0xfbf9f4); q.wall(0.316, 0.316, 0.018, 14, 0, 0.19, 0, TEAL, 'neon'); q.cyl(0.07, 0.08, 0.03, 9, 0, 0.385, 0, 0xc8ccd0); q.cyl(0.004, 0.006, 0.16, 4, 0, 0.41, 0, STEEL); q.ball(0.013, 0, 0.58, 0, 0xff5a4a, 'neon'); for (const a of [0.15, 0.95, 1.7, -0.65]) { const w = q.sub(Math.sin(a) * 0.318, Math.cos(a) * 0.318, a); if (a === 0.15) { w.box(0.15, 0.17, 0.07, 0, 0, 0, 0xe0e2e2); w.plate(0.1, 0.14, 0.004, 0, 0, 0.035, 0xffe6b0, true); compass(w, 0, 0.205, 0.03, 0.036, 0x2f4a6a, TEAL, 'neon'); } else w.add(new THREE.CircleGeometry(0.04, 9), 0, 0.115, 0.006, 0xffe6b0, true); } }
+  { const x = -0.76, z = 0.1, r = 0.19, q = f.sub(x, z); q.cup(r, r + 0.02, 0.045, 12, 0, 0, 0, PEARL); q.wall(r + 0.002, r + 0.002, 0.012, 12, 0, 0.038, 0, TEAL, 'neon'); q.add(new THREE.CircleGeometry(r * 0.94, 12).rotateX(-PI / 2), 0, 0.047, 0, 0x7a9a5a); shell(q, -0.05, 0.045, 0.03, 0.055, 0xf6c8a0); shell(q, 0.075, 0.045, -0.04, 0.036, 0x9ac8f0); shell(q, 0.05, 0.045, 0.085, 0.028, 0xf0a0c0); for (let k = 0; k < 6; k++) { const a = (k / 6) * PI, s = Math.sin(a), o = Math.cos(a); for (let i = 0; i < 6; i++) { const b = (i / 6) * PI, e = ((i + 1) / 6) * PI, V = (t: number): V3 => [s * Math.cos(t) * r, 0.045 + Math.sin(t) * r * 0.95, o * Math.cos(t) * r]; q.tube(V(b), V(e), 0.0055, WHITE, false, 3); } } q.add(sector(r - 0.003, r + 0.005, 0, 0.01, 0, PI * 2, 12), 0, 0.12, 0, WHITE); }
+  // le rover, les affaires de plage sur le toit ; le drone et sa glacière
+  { const q = f.sub(-0.62, 0.76, -0.3); for (const s of [-1, 1]) for (const u of [-0.1, 0, 0.1]) { q.add(new THREE.CylinderGeometry(0.038, 0.038, 0.03, 8).rotateX(PI / 2), u, 0.038, s * 0.09, 0x3a3e46); q.tube([u, 0.04, s * 0.07], [u * 0.6, 0.085, s * 0.05], 0.006, STEEL, false, 4); } q.box(0.24, 0.06, 0.13, 0, 0.078, 0, WHITE); q.box(0.26, 0.012, 0.16, 0, 0.138, 0, 0x24365a); q.tube([0.09, 0.14, 0], [0.09, 0.22, 0], 0.006, STEEL, false, 4); q.box(0.04, 0.03, 0.05, 0.095, 0.22, 0, WHITE); for (const s of [-1, 1]) q.sub(0.116, s * 0.012, PI / 2).plate(0.016, 0.016, 0.003, 0, 0.227, 0, TEAL, 'neon'); q.add(new THREE.TorusGeometry(0.05, 0.018, 6, 10).rotateX(PI / 2), -0.05, 0.168, 0, 0xff7a9a); q.add(new THREE.CylinderGeometry(0.016, 0.016, 0.17, 6).rotateX(PI / 2), 0.03, 0.166, 0, 0xffd24a); q.ball(0.03, -0.05, 0.2, 0, 0xffffff); }
+  { const c: V3 = [-0.24, 0.78, 0.36], piv = f.w(...c), q = f.on(K.sway(piv, [0, 0, 1], 0.08, 1.1), piv); q.box(0.09, 0.034, 0.07, c[0], c[1], c[2], WHITE); for (const s of [-1, 1]) for (const u of [-1, 1]) { q.tube([c[0], c[1] + 0.02, c[2]], [c[0] + s * 0.08, c[1] + 0.03, c[2] + u * 0.07], 0.005, STEEL, false, 4); q.add(new THREE.CircleGeometry(0.036, 8).rotateX(-PI / 2), c[0] + s * 0.08, c[1] + 0.035, c[2] + u * 0.07, 0xbfeaf0); } for (const s of [-1, 1]) q.tube([c[0] + s * 0.02, c[1], c[2]], [c[0] + s * 0.02, c[1] - 0.09, c[2]], 0.003, DARK, false, 3); q.box(0.07, 0.045, 0.05, c[0], c[1] - 0.135, c[2], 0xff7a5a); q.box(0.074, 0.012, 0.054, c[0], c[1] - 0.09, c[2], WHITE); q.box(0.012, 0.012, 0.004, c[0], c[1] + 0.012, c[2] + 0.036, TEAL, 'neon'); }
+  flag(f, -0.95, 0, 0.42, 0.5, STEEL); for (const [x, z] of [[-0.36, 0.9], [0.42, 0.9], [0.93, 0.7], [0.03, 0.92]]) { f.cup(0.016, 0.02, 0.1, 6, x, 0, z, PEARL); f.ball(0.02, x, 0.112, z, 0xffe8b0, 'neon'); }
+}
+
+// ---------- De loin ----------
+
+function far(q: Parts, age: number, v: number) {
+  const f = new Lean(q), men = (P: [number, number, number][]) => P.forEach(([x, z, c]) => blob(f, x, z, 0, c));
+  if (age === 2) {
+    const R = [0xd4663a, 0x4f6a8c, 0x6f8a4a][v]; ground(f, 0, 0.3, 0.72, 0.62, 0xc9ae82, 5, 0.002, 10, 2.6); f.box(0.94, 0.24, 0.5, -0.42, 0, -0.5, STONE); f.box(0.98, 0.24, 0.54, -0.42, 0.24, -0.5, 0xe6d6b8); f.gable(1.04, 0.32, 0.64, -0.42, 0.48, -0.5, R); for (const x of [-0.7, -0.14]) for (const y of [0.09, 0.37]) f.plate(0.08, 0.08, 0.004, x, y, -0.225, LIT, true); f.box(0.08, 0.24, 0.08, -0.7, 0.62, -0.58, STONE); f.cyl(TR, TR * 1.12, TOWER, 8, TX, 0, TZ, STONE); f.sub(TX + 0.1, TZ + 0.19, 0.45).plate(0.14, 0.2, 0.03, 0, 0, 0, 0x5a4028);
+    const g = f.sub(-0.66, 0.16, 0.35); g.box(0.5, 0.1, 0.13, 0, 0, 0.05, C.wood); quad(q, g.w(-0.27, 0.27, 0.16), g.w(0.27, 0.27, 0.16), g.w(0.27, 0.345, -0.15), g.w(-0.27, 0.345, -0.15), [0xd0665c, 0x7a9ab4, 0x86a884][v], false, true); f.box(0.23, 0.26, 0.02, 0.66, 0.09, 0.5, 0xf4ead0, false, 0, 0.18); f.box(0.2, 0.12, 0.08, -0.16, 0.07, 0.66, 0x8a6a4e, false, 0, -0.25); men([[0.58, 0.72, 0x6a4a34], [0.06, 0.6, 0xb88a4a], [-0.7, 0.4, 0x3a6a8a]]); blob(f, 0.575, 0.015, 0.28, 0x4a7a5a);
+  } else if (age === 3) {
+    const B = [0xa84e38, 0xb46a48, 0x8f4a44][v], P = [0xb83a44, 0x3f7a6a, 0x7a4a8a][v], F = -0.36; ground(f, 0.0, 0.34, 0.86, 0.58, 0xcbb996, 9, 0.002, 10, 3); f.box(1.61, 0.27, 0.46, -0.145, 0, F - 0.23, B); f.box(1.07, 0.27, 0.46, -0.415, 0.27, F - 0.23, B); f.sub(0.12, F - 0.23, PI / 2).plate(0.41, 0.22, 0.006, 0, 0.28, 0, P); f.add(new THREE.CylinderGeometry(0.62, 0.74, 0.17, 4, 1).rotateY(PI / 4).scale(1, 1, 0.42), -0.415, 0.63, F - 0.23, 0x4e5868); for (const x of [-0.43, -0.0]) f.plate(0.2, 0.12, 0.004, x, 0.33, F, LIT, true); for (const x of [-0.43, 0.3]) f.plate(0.2, 0.12, 0.004, x, 0.07, F, LIT, true); f.box(0.26, 0.7, 0.26, -0.76, 0, F - 0.03, dk(B, 1.05)); f.add(new THREE.SphereGeometry(0.125, 7, 3, 0, PI * 2, 0, PI / 2), -0.76, 0.7, F - 0.03, 0x5aa884);
+    const g = at(f, SX, SY, SZ, 0.12); g.box(0.6, 0.05, 0.38, 0, -0.05, 0, 0x8a5a36); g.shell('b', 0.6, 0.28, 0.02, 0, 0, -0.19, P); g.shell('b', 0.02, 0.28, 0.38, -0.3, 0, 0, dk(P, 0.88)); f.cyl(0.012, 0.02, 0.1, 4, -0.76, 0.81, F - 0.03, GOLD); g.box(0.12, 0.14, 0.09, -0.04, 0, 0.02, [0x3f6a4a, 0x8a4a34, 0x2f5a7a][v]); g.box(0.12, 0.14, 0.09, 0.16, 0, 0, [0x3f6a4a, 0x8a4a34, 0x2f5a7a][v]); g.plate(0.09, 0.08, 0.01, -0.13, 0, -0.17, 0xffa040, true); globe(f, SX, SY + 0.88, SZ, 0.41, 2); for (const s of [-1, 1]) for (const u of [-1, 1]) g.tube([s * 0.3, 0.28, u * 0.19], [s * 0.27, 0.72, u * 0.2], 0.007, ROPE, false, 3); f.box(0.14, 0.14, 0.09, 0.52, 0, 0.3, 0x7a4a2c); men([[-0.02, 0.42, 0x6a4a8a], [0.13, 0.6, 0x3a5a7a], [-0.34, 0.62, 0xc86a4a], [0.4, 0.74, 0x5a7a5a]]);
+  } else if (age === 4) {
+    ground(f, 0.05, 0.36, 0.86, 0.56, 0xc9bca6, 11, 0.002, 10, 3.2); f.box(0.92, 0.2, 0.52, -0.48, 0, -0.62, 0x6a7078); f.box(0.96, 0.18, 0.56, -0.48, 0.2, -0.62, 0xb07a48); f.box(1.0, 0.02, 0.6, -0.48, 0.37, -0.62, 0x3a3e46); f.plate(0.86, 0.16, 0.006, -0.48, 0.015, -0.36, 0xffe2a8, true); f.cyl(0.006, 0.006, 0.16, 3, -0.72, 0.39, -0.6, WHITE); f.cone(0.13, 0.05, 6, -0.72, 0.55, -0.6, [0xf07a2a, 0x3a8ab8, 0xd8434a][v]); const y = f.sub(YX, YZ, 0.16); yeti(y, [0xf07a2a, 0x3a8ab8, 0xd8434a][v], false); y.cyl(0.34, 0.34, 0.06, 9, 0, 0, 0.5, 0x5ab4d0); blob(at(y, 0.09, 1.04, 0.05), 0, 0, 0, 0xf2c23a); blob(at(y, 0.05, 0.36, 0.3), 0, 0, 0, 0x3aa05a); blob(at(y, 0.27, 0.24, 0.17), 0, 0, 0, 0xe0483a);
+    const g = f.sub(-0.74, 0.22, -0.35); g.box(0.33, 0.09, 0.18, 0, 0.03, 0, 0x5a6a3a); g.box(0.2, 0.1, 0.16, -0.055, 0.12, 0, 0x64763f); g.box(0.2, 0.03, 0.16, -0.055, 0.21, 0, WHITE); f.sub(-0.74, 0.8, 0.5 + PI / 2).gable(0.24, 0.15, 0.21, 0, 0, 0, 0xf08a34); men([[0.02, 0.3, 0xd86a9a], [-0.3, 0.52, 0x5a8a9a]]);
+  } else {
+    const T = [0x4fe6e0, 0xffa24a, 0xc08aff][v], S = [{ sky: [0xffc27a, 0xff9a7a, 0xe0709a, 0x8a58b0], sea: 0x2fb8b4, sand: 0xffd9a0, sun: 0xfff3c0, giant: 0xf0a070 }, { sky: [0xffe6b0, 0xa8e8d0, 0x5ac0d0, 0x3a7ac0], sea: 0x4a78d8, sand: 0xf8c0b0, sun: 0xffffff, giant: 0xf2a0b8 }, { sky: [0xffb0a0, 0xe080b0, 0x9a60c0, 0x5a48a8], sea: 0x4ac8a0, sand: 0xffe0b8, sun: 0xffe08a, giant: 0x8ab8f0 }][v]; ground(f, 0, 0.3, 0.92, 0.64, 0xd4d6d6, 13, 0.002, 10, 3.4);
+    const g = f.sub(GX, GZ, 0.2); beyond(g, S, false); f.sub(GX, GZ, 0.2 + PI).add(new THREE.CircleGeometry(GR, 12), 0, GY, 0.012, 0x2a2a5a, 'neon'); g.add(new THREE.TorusGeometry(GR + 0.045, 0.06, 4, 14), 0, GY, 0, 0xf4f1ea); g.add(new THREE.RingGeometry(GR - 0.02, GR + 0.02, 14), 0, GY, 0.05, T, 'neon'); for (const s of [-1, 1]) g.box(0.2, 0.13, 0.3, s * 0.46, 0, 0, 0xc8ccd0); g.add(new THREE.ConeGeometry(0.5, 0.1, 9, 1, true).translate(0, 0.05, 0).scale(1, 1, 1.15), 0, 0, 0.08, [0xffd296, 0xffc4b2, 0xffdcae][v]); g.wall(0.016, 0.026, 0.46, 4, 0.4, 0.08, 0.22, 0xc88a6a); g.cone(0.17, 0.08, 6, 0.43, 0.52, 0.28, 0x9a5ac0);
+    f.cup(0.31, 0.33, 0.2, 9, -0.64, 0, -0.52, 0xf4f1ea); f.add(new THREE.SphereGeometry(0.31, 9, 3, 0, PI * 2, 0, PI / 2).scale(1, 0.62, 1), -0.64, 0.2, -0.52, 0xfbf9f4); f.plate(0.1, 0.14, 0.004, -0.59, 0, -0.18, 0xffe6b0, true); f.add(new THREE.SphereGeometry(0.19, 7, 3, 0, PI * 2, 0, PI / 2), -0.76, 0.03, 0.1, 0xcfe4e0); f.box(0.26, 0.12, 0.16, -0.62, 0.03, 0.76, WHITE, false, 0, -0.3); f.box(0.18, 0.11, 0.22, -0.12, 0, 0.5, 0xc86a9a, false, 0, -0.5); f.cyl(0.007, 0.007, 0.32, 3, 0.79, 0, 0.44, WHITE); f.cone(0.17, 0.06, 7, 0.79, 0.3, 0.44, 0xff7a5a); men([[0.68, 0.46, 0xe0ac84], [-0.42, 0.44, WHITE]]); blob(at(g, 0.05, 0.065, 0.3), 0, 0, 0, 0xf08a3a);
   }
 }
 
-/** Globe sur son pied, qui tourne lentement (`kit.turn`) */
-function globe(f: Fr, kit: ModelKit, x: number, z: number, r: number, foot: number, seed: number, neon = false) {
-  const top = foot + r + 0.02;
-  if (!neon) {
-    f.cyl(0.05, 0.065, 0.02, 10, x, 0, z, dk(LEATHER, 0.8));
-    f.cyl(0.012, 0.016, foot, 6, x, 0.02, z, dk(LEATHER, 0.7));
-    // le méridien de laiton, en demi-cercle autour du globe, et le cercle de l'horizon
-    f.add(new THREE.TorusGeometry(r + 0.012, 0.006, 4, 20, PI), x, top, z, BRASS, false, PI / 2 + 0.4, 0, PI / 2);
-    f.add(new THREE.TorusGeometry(r + 0.02, 0.007, 4, 24).rotateX(PI / 2), x, top, z, BRASS);
-    for (const s of [-1, 1]) f.cyl(0.007, 0.007, r * 0.9, 4, x + s * (r + 0.02), top - r * 0.9, z, BRASS);
-  }
-  const piv = f.w(x, top, z);
-  globeAt(kit.turn(piv, [0.2, 1, 0], neon ? 0.08 : 0.04), r * f.k, seed, neon);
-}
-
-/** Malle de voyage cerclée : coffre, couvercle bombé, cerclages et coins de laiton */
-function trunk(f: Fr, x: number, y: number, z: number, ry: number, c: number, s = 1) {
-  const g = f.sub(x, z, ry, s);
-  g.box(0.12, 0.06, 0.07, 0, y, 0, c);
-  g.add(new THREE.CylinderGeometry(0.035, 0.035, 0.12, 8, 1, false, 0, PI).rotateZ(PI / 2).scale(1, 0.55, 1), 0, y + 0.06, 0, dk(c, 1.12));
-  for (const dx of [-0.04, 0.04]) g.box(0.012, 0.082, 0.074, dx, y, 0, dk(c, 0.55));
-  g.box(0.018, 0.018, 0.006, 0, y + 0.04, 0.037, BRASS);
-}
-
-/** Canot (ou kayak, `kayak`) retourné à demi sur ses deux tréteaux */
-function canoe(f: Fr, x: number, z: number, ry: number, c: number, kayak = false) {
-  const g = f.sub(x, z, ry);
-  for (const dx of [-0.13, 0.13]) {
-    g.box(0.014, 0.08, 0.014, dx, 0, -0.04, 0x7a5a40, false, 0.25); g.box(0.014, 0.08, 0.014, dx, 0, 0.04, 0x7a5a40, false, -0.25);
-    g.box(0.016, 0.014, 0.1, dx, 0.075, 0, 0x7a5a40);
-  }
-  // la coque : un fuseau effilé aux deux bouts, le plat-bord clair, les bancs (canot) ou l'hiloire (kayak)
-  const sz = kayak ? 0.75 : 0.95;
-  g.add(new THREE.IcosahedronGeometry(0.05, 2).scale(4.4, kayak ? 0.9 : 1.1, sz), 0, 0.16, 0, c);
-  g.add(new THREE.CircleGeometry(0.046, 16).rotateX(-PI / 2).scale(4.3, 1, sz * 0.9), 0, 0.2, 0, dk(c, 0.5));
-  g.add(new THREE.TorusGeometry(0.047, 0.005, 3, 18).rotateX(PI / 2).scale(4.4, 1, sz), 0, 0.2, 0, lt(c, 0.35));
-  
-  if (kayak) { g.box(0.3, 0.006, 0.07, 0, 0.2, 0, lt(c, 0.15)); g.cyl(0.026, 0.026, 0.014, 10, 0, 0.2, 0, 0x2a2a30); }
-  else for (const dx of [-0.08, 0.08]) g.box(0.012, 0.008, 0.08, dx, 0.195, 0, lt(c, 0.2));
-  // la pagaie appuyée
-  g.tube([0.2, 0, 0.07], [0.12, 0.2, 0.07], 0.006, 0x9a7a50); g.ball(0.016, 0.2, 0.01, 0.07, 0x9a7a50, false, 0.6, 2, 0.3);
-}
-
-/** Tente de toile montée pour l'essai : deux pans, mâts, piquets, rabat ouvert */
-function tent(f: Fr, x: number, z: number, ry: number, c: number) {
-  const g = f.sub(x, z, ry);
-  g.gable(0.26, 0.15, 0.22, 0, 0, 0, c);
-  g.add(new THREE.ConeGeometry(0.05, 0.11, 3).rotateX(-0.2), 0.13, 0.05, 0.02, dk(c, 0.45), false, 0, 0, PI / 2);
-  for (const dx of [-0.135, 0.135]) g.cyl(0.004, 0.004, 0.17, 4, dx, 0, 0, 0x6a5a48);
-  for (const [dx, dz] of [[-0.18, 0.15], [0.18, 0.15], [-0.18, -0.15], [0.18, -0.15]]) { g.tube([dx * 0.72, 0.06, dz * 0.72], [dx, 0, dz], 0.002, 0xd8d0c0); g.box(0.008, 0.02, 0.008, dx, 0, dz, 0x5a4a38); }
-}
-
-/** Table des cartes : plateau, carte dépliée et ses tracés, compas, rouleaux, lanterne, deux tabourets */
-function mapTable(f: Fr, x: number, z: number, ry: number, wood: number, lamp: boolean) {
-  const g = f.sub(x, z, ry);
-  for (const [dx, dz] of [[-0.11, -0.06], [0.11, -0.06], [-0.11, 0.06], [0.11, 0.06]]) g.box(0.014, 0.08, 0.014, dx, 0, dz, dk(wood, 0.8));
-  g.box(0.26, 0.016, 0.16, 0, 0.08, 0, wood);
-  g.box(0.2, 0.003, 0.12, 0.01, 0.097, 0, 0xf2e6c4);
-  for (let i = 0; i < 5; i++) g.box(0.03 + H(i, 3) * 0.06, 0.002, 0.004, -0.06 + H(i, 4) * 0.12, 0.1, -0.04 + i * 0.02, i % 2 ? 0x3f7fb8 : 0x8a5a36);
-  g.ball(0.022, -0.04, 0.098, 0.02, 0x8cbf6a, false, 1.4, 0.08, 1);
-  g.cyl(0.014, 0.014, 0.004, 10, 0.07, 0.098, 0.03, BRASS);
-  for (const dz of [-0.05, -0.02]) g.add(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 6).rotateZ(PI / 2), -0.04, 0.104, dz - 0.03, 0xe8dcb8);
-  if (lamp) { g.box(0.02, 0.03, 0.02, 0.1, 0.096, -0.05, 0xffd27a, true); g.box(0.026, 0.006, 0.026, 0.1, 0.126, -0.05, 0x3a3a3a); }
-  for (const dz of [-0.13, 0.13]) { g.cyl(0.025, 0.025, 0.01, 7, 0, 0.05, dz, wood); g.cyl(0.006, 0.006, 0.05, 4, 0, 0, dz, dk(wood, 0.7)); }
-}
-
-/** Mât et fanion du club (`sway`), le blason dessus */
-function mast(f: Fr, kit: ModelKit, x: number, z: number, h: number, pole: number, cloth: number, emblem: number) {
-  f.cyl(0.007, 0.01, h, 6, x, 0, z, pole);
-  f.ball(0.012, x, h, z, BRASS);
-  const fl = kit.sway(f.w(x, h - 0.03, z), [0, 1, 0], 0.35, 0.5);
-  quad(fl, [0, 0, 0], [0.17, -0.01, 0], [0.17, -0.1, 0], [0, -0.1, 0], cloth, false, true);
-  quad(fl, [0.06, -0.03, 0.002], [0.11, -0.03, 0.002], [0.11, -0.075, 0.002], [0.06, -0.075, 0.002], emblem, false, true);
-}
-
-/** Rose des vents à plat (enseigne, pavé de la cour) dans le repère g, face à +z (debout) ou vers le ciel (`flat`) */
-function compassRose(g: Fr, x: number, y: number, z: number, r: number, c: number, star: number, flat = false) {
-  const rx = flat ? -PI / 2 : 0;
-  g.add(new THREE.CircleGeometry(r, 16), x, y, z, c, false, 0, rx);
-  for (let i = 0; i < 4; i++) g.add(new THREE.CircleGeometry(r * 0.9, 3).scale(0.28, 1, 1), x, y + (flat ? 0.001 : 0), z + (flat ? 0 : 0.001), star, false, (i * PI) / 2, rx);
-}
-
-/** Explorateur sac au dos, chapeau de brousse */
-function explorer(f: Fr, x: number, z: number, ry: number, coat: number, o: { arms?: 'down' | 'one' | 'front' | 'out'; hat?: 'brim' | 'cap' | 'helmet' | 'top'; pack?: number } = {}) {
-  person(f, x, z, ry, coat, { legs: 0x5a4e3a, hat: o.hat ?? 'brim', hatColor: o.hat === 'helmet' ? 0xf4f4f0 : 0x9a7a52, arms: o.arms ?? 'down', pack: o.pack ?? 0x6a7a4a });
-}
-
-/** Sol de la parcelle : terre battue, cour pavée devant le logis, bordures ; `pave` la couleur des dalles */
-function ground(f: Fr, dirt: number, pave: number, joints: number) {
-  f.box(1.96, 0.012, 1.96, 0, -0.012, 0, dirt);
-  f.box(1.86, 0.008, 0.98, 0, 0, 0.44, pave);
-  for (let i = 0; i < 9; i++) f.box(0.004, 0.002, 0.98, -0.84 + i * 0.21, 0.008, 0.44, joints);
-  for (let j = 0; j < 5; j++) f.box(1.86, 0.002, 0.004, 0, 0.008, -0.03 + j * 0.2, joints);
-}
-
-/** Buisson rond et touffes */
-function shrub(f: Fr, x: number, z: number, s: number, c: number) {
-  f.ball(0.07 * s, x, 0.04 * s, z, c, false, 1, 0.8, 1, 1);
-  f.ball(0.045 * s, x + 0.05 * s, 0.03 * s, z + 0.03 * s, lt(c, 0.12), false, 1, 0.8, 1);
-}
-
-// -------------------------------------------------------------- Médiéval
-function medieval(f: Fr, kit: ModelKit) {
-  ground(f, 0xb8a27e, 0xc8bca4, 0xa89c84);
-  // le logis : rez-de-chaussée de pierre, étage en encorbellement à colombages, toit de tuiles pentu
-  const cx = -0.3, cz = -0.48, W = 1.0, D = 0.66, zf = cz + D / 2;
-  f.box(W, 0.2, D, cx, 0, cz, STONE);
-  for (let i = 0; i < 26; i++) f.box(0.06 + H(i, 7) * 0.05, 0.035, 0.008, cx - W / 2 + 0.05 + H(i, 8) * (W - 0.1), 0.02 + (i % 5) * 0.036, zf + 0.002, dk(STONE, 0.82 + H(i, 9) * 0.14));
-  f.box(W + 0.06, 0.018, D + 0.06, cx, 0.2, cz, TIMBER);
-  f.box(W + 0.04, 0.2, D + 0.04, cx, 0.218, cz, PLASTER);
-  // les colombages : poteaux, sablières, croix de Saint-André
-  for (let i = 0; i <= 6; i++) f.box(0.018, 0.2, 0.008, cx - (W + 0.04) / 2 + 0.01 + i * ((W + 0.02) / 6), 0.218, zf + 0.024, TIMBER);
-  f.box(W + 0.04, 0.016, 0.008, cx, 0.4, zf + 0.024, TIMBER);
-  for (let i = 0; i < 6; i++) if (i !== 2 && i !== 3) {
-    const x0 = cx - (W + 0.04) / 2 + 0.02 + i * ((W + 0.02) / 6), x1 = x0 + (W + 0.02) / 6 - 0.02;
-    f.tube([x0, 0.225, zf + 0.026], [x1, 0.395, zf + 0.026], 0.006, TIMBER, false, 4); f.tube([x1, 0.225, zf + 0.026], [x0, 0.395, zf + 0.026], 0.006, TIMBER, false, 4);
-  }
-  // fenêtres à meneaux de l'étage, éclairées la nuit, et leurs volets
-  for (const wx of [cx - 0.07, cx + 0.07]) {
-    f.box(0.08, 0.09, 0.01, wx, 0.27, zf + 0.025, 0xffd890, true);
-    f.box(0.006, 0.09, 0.012, wx, 0.27, zf + 0.027, TIMBER); f.box(0.08, 0.006, 0.012, wx, 0.315, zf + 0.027, TIMBER);
-  }
-  f.gable(W + 0.16, 0.36, D + 0.16, cx, 0.418, cz, TILE);
-  for (let i = 0; i < 7; i++) f.box(W + 0.16, 0.006, 0.01, cx, 0.43 + i * 0.048, zf + 0.1 - i * 0.068, dk(TILE, 0.85));
-  // la lucarne, la cheminée qui fume
-  f.box(0.14, 0.1, 0.12, cx + 0.28, 0.5, zf - 0.02, PLASTER); f.gable(0.18, 0.08, 0.16, cx + 0.28, 0.6, zf - 0.02, TILE);
-  f.box(0.07, 0.06, 0.01, cx + 0.28, 0.52, zf + 0.04, 0xffd890, true);
-  f.box(0.09, 0.3, 0.09, cx - 0.34, 0.5, cz - 0.1, STONE_D); f.box(0.11, 0.02, 0.11, cx - 0.34, 0.8, cz - 0.1, dk(STONE_D, 0.8));
-  kit.smoke(f.X(cx - 0.34, cz - 0.1), f.base + 0.84, f.Z(cx - 0.34, cz - 0.1), 0);
-  // la porte cintrée, ses ferrures, les bois de cerf au-dessus, l'enseigne à la rose des vents
-  const dx = cx - 0.3;
-  f.box(0.1, 0.14, 0.01, dx, 0, zf + 0.004, 0x5a3a28); f.add(new THREE.CircleGeometry(0.05, 8, 0, PI), dx, 0.14, zf + 0.009, 0x5a3a28);
-  for (const y of [0.04, 0.1]) f.box(0.08, 0.008, 0.004, dx, y, zf + 0.011, 0x3a3a3a);
-  f.add(new THREE.CircleGeometry(0.066, 10, 0, PI), dx, 0.14, zf + 0.006, STONE_D);
-  for (const s of [-1, 1]) { f.tube([dx, 0.205, zf + 0.02], [dx + s * 0.05, 0.25, zf + 0.02], 0.005, 0xe8dcc0); f.tube([dx + s * 0.03, 0.225, zf + 0.02], [dx + s * 0.045, 0.255, zf + 0.02], 0.004, 0xe8dcc0); }
-  f.box(0.03, 0.03, 0.03, dx, 0.195, zf + 0.018, 0x7a5a40);
-  f.box(0.14, 0.008, 0.008, cx + 0.12, 0.17, zf + 0.06, 0x3a3a3a); f.box(0.008, 0.03, 0.06, cx + 0.06, 0.155, zf + 0.03, 0x3a3a3a);
-  f.box(0.1, 0.1, 0.012, cx + 0.14, 0.065, zf + 0.06, 0x8a5a36);
-  compassRose(f, cx + 0.14, 0.115, zf + 0.068, 0.04, 0xf2e6c4, 0xb8392c);
-  // fenêtres du bas, grillées
-  f.box(0.08, 0.07, 0.01, cx + 0.32, 0.08, zf + 0.004, 0xffd890, true);
-  for (let i = 0; i < 3; i++) f.box(0.005, 0.07, 0.012, cx + 0.3 + i * 0.02, 0.08, zf + 0.006, 0x3a3a3a);
-  // la tour de guet : ronde, pierre, meurtrières, toit conique, girouette
-  const tx = 0.58, tz = -0.5;
-  f.cyl(0.21, 0.23, 0.78, 12, tx, 0, tz, STONE);
-  for (let i = 0; i < 22; i++) { const a = H(i, 21) * PI * 2, y = 0.04 + H(i, 22) * 0.7; f.box(0.06, 0.03, 0.02, tx + Math.sin(a) * 0.222, y, tz + Math.cos(a) * 0.222, dk(STONE, 0.8 + H(i, 23) * 0.15), false, 0, a); }
-  for (const [a, y] of [[0.2, 0.25], [-0.4, 0.48], [0.5, 0.62]]) { f.box(0.02, 0.07, 0.03, tx + Math.sin(a) * 0.215, y, tz + Math.cos(a) * 0.215, 0x2a2420, false, 0, a); }
-  f.box(0.07, 0.06, 0.02, tx, 0.66, tz + 0.205, 0xffd890, true);
-  f.cyl(0.25, 0.25, 0.03, 12, tx, 0.78, tz, STONE_D);
-  f.cone(0.28, 0.36, 12, tx, 0.81, tz, TILE);
-  f.cyl(0.004, 0.004, 0.14, 4, tx, 1.15, tz, 0x3a3a3a);
-  const vane = kit.sway(f.w(tx, 1.27, tz), [0, 1, 0], 0.8, 0.2);
-  vane.box(0.1, 0.004, 0.004, 0.02, 0, 0, 0x3a3a3a); vane.add(new THREE.ConeGeometry(0.014, 0.03, 3).rotateZ(-PI / 2), 0.075, 0, 0, 0x3a3a3a); vane.box(0.03, 0.03, 0.002, -0.03, 0, 0, 0x3a3a3a);
-  for (const [dxx, dzz] of [[0.035, 0], [0, 0.035]]) f.box(dxx ? 0.09 : 0.003, 0.003, dzz ? 0.09 : 0.003, tx, 1.22, tz, 0x3a3a3a);
-  // la cour : table des cartes sous un auvent rayé, globe, malles, canot, tente, mule bâtée, explorateurs, mât
-  const aw = 0x8a3a2e;
-  for (const [x, z] of [[-0.75, 0.15], [-0.15, 0.15], [-0.75, 0.6], [-0.15, 0.6]]) f.cyl(0.008, 0.008, 0.3, 5, x, 0, z, 0x6a4a36);
-  for (let i = 0; i < 6; i++) f.add(new THREE.BoxGeometry(0.1, 0.006, 0.48), -0.7 + i * 0.1, 0.31, 0.375, i % 2 ? CANVAS : aw, false, 0, 0.08);
-  mapTable(f, -0.45, 0.38, 0, 0x9a7048, true);
-  explorer(f, -0.45, 0.22, 0, 0x6a7a4a, { arms: 'front' });
-  person(f, -0.6, 0.45, PI / 2 + 0.3, 0x7a3a3a, { hat: 'cap', hatColor: 0x3a2a2a, arms: 'front' });
-  globe(f, kit, 0.16, 0.36, 0.09, 0.12, 1);
-  trunk(f, -0.05, 0, 0.0, 0.2, LEATHER); trunk(f, -0.02, 0.09, -0.01, -0.1, dk(LEATHER, 0.8), 0.85); trunk(f, 0.12, 0, 0.06, 0.6, 0x6a4a3a);
-  canoe(f, 0.6, 0.22, 0.1, 0x3a7a5a);
-  // la réserve de bois et la carriole sous la tour, la lanterne au coin du logis, des jardinières à l'étage
-  for (let i = 0; i < 9; i++) f.add(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 6).rotateX(PI / 2), 0.3 + (i % 3) * 0.034 + (i > 5 ? 0.017 : 0), 0.016 + Math.floor(i / 3) * 0.028, -0.86, dk(0x9a7048, 0.85 + H(i, 31) * 0.2));
-  f.box(0.012, 0.1, 0.012, -0.84, 0.25, zf + 0.04, 0x3a3a3a); f.box(0.03, 0.04, 0.03, -0.84, 0.2, zf + 0.06, 0xffd27a, true);
-  for (const wx of [cx - 0.07, cx + 0.07]) { f.box(0.09, 0.025, 0.035, wx, 0.25, zf + 0.04, 0x8a5a36); for (let k = 0; k < 4; k++) f.ball(0.014, wx - 0.03 + k * 0.02, 0.28, zf + 0.04, k % 2 ? 0xd84a6a : 0xf2c23a); }
-  f.box(0.15, 0.1, 0.01, cx + 0.33, 0.235, zf + 0.026, 0xf2e6c4); for (let k = 0; k < 4; k++) f.box(0.1, 0.004, 0.004, cx + 0.33, 0.255 + k * 0.018, zf + 0.032, k % 2 ? 0x3f7fb8 : 0x8a5a36);
-  tent(f, 0.62, 0.72, -0.3, CANVAS);
-  // la mule bâtée et son guide
-  const m = f.sub(0.12, 0.76, PI / 2);
-  m.box(0.16, 0.07, 0.07, 0, 0.08, 0, 0x7a6a5a);
-  for (const [a, b] of [[-0.06, -0.025], [0.06, -0.025], [-0.06, 0.025], [0.06, 0.025]]) m.box(0.02, 0.08, 0.02, a, 0, b, 0x5a4e42);
-  m.box(0.06, 0.05, 0.04, 0.1, 0.13, 0, 0x7a6a5a); m.box(0.04, 0.03, 0.035, 0.14, 0.12, 0, 0x6a5a4a);
-  for (const s of [-1, 1]) { m.box(0.01, 0.05, 0.012, 0.1, 0.18, s * 0.012, 0x6a5a4a); m.box(0.1, 0.06, 0.03, 0, 0.11, s * 0.05, CANVAS); }
-  m.box(0.06, 0.04, 0.1, 0, 0.15, 0, LEATHER);
-  explorer(f, 0.32, 0.86, PI * 0.9, 0x4a5a7a, { arms: 'one' });
-  mast(f, kit, -0.86, 0.86, 0.7, 0x6a4a36, 0x2a5a9a, 0xe8c66a);
-  // muret de pierre sèche sur les côtés, barils, ballots de cordes, buissons
-  for (const x of [-0.95, 0.95]) for (let i = 0; i < 6; i++) f.box(0.07, 0.07, 0.15, x, 0, -0.85 + i * 0.17 + (i > 2 ? 0.02 : 0), dk(STONE, 0.85 + H(i, x > 0 ? 40 : 41) * 0.12));
-  for (const [x, z] of [[0.86, -0.08], [0.78, -0.12]]) { f.cyl(0.04, 0.035, 0.1, 8, x, 0, z, 0x8a6040); f.cyl(0.042, 0.042, 0.01, 8, x, 0.07, z, 0x3a3a3a); }
-  f.add(new THREE.TorusGeometry(0.035, 0.014, 4, 10).rotateX(PI / 2), 0.3, 0.014, 0.12, 0xc8b080);
-  shrub(f, -0.9, -0.05, 1, 0x7fae6a); shrub(f, 0.35, -0.08, 0.8, 0x8aba6e);
-}
-
-// -------------------------------------------------------------- Industriel
-function industrial(f: Fr, kit: ModelKit) {
-  ground(f, 0xb0a48e, 0xd2ccc0, 0xb0a99c);
-  const cx = -0.3, cz = -0.46, W = 1.04, D = 0.7, zf = cz + D / 2, H1 = 0.46;
-  // le corps de brique et ses chaînages de pierre blanche
-  f.box(W, H1, D, cx, 0, cz, BRICK);
-  f.box(W + 0.02, 0.05, D + 0.02, cx, 0, cz, WHITE_STONE);
-  for (const s of [-1, 1]) for (let i = 0; i < 8; i++) f.box(0.05, 0.03, 0.012, cx + s * (W / 2 - 0.02), 0.06 + i * 0.05, zf + 0.002, i % 2 ? WHITE_STONE : dk(WHITE_STONE, 0.92));
-  f.box(W + 0.04, 0.03, D + 0.04, cx, 0.23, cz, WHITE_STONE);
-  f.box(W + 0.06, 0.04, D + 0.06, cx, H1, cz, WHITE_STONE);
-  for (let i = 0; i < 14; i++) f.box(0.02, 0.02, 0.02, cx - W / 2 + 0.04 + i * ((W - 0.08) / 13), H1 - 0.02, zf + 0.02, dk(WHITE_STONE, 0.85));
-  // deux étages de hautes fenêtres à linteau, éclairées
-  for (const y of [0.08, 0.28]) for (const wx of [-0.38, -0.2, 0.2, 0.38]) {
-    f.box(0.08, 0.12, 0.01, cx + wx, y, zf + 0.003, 0xffe2a0, true);
-    f.box(0.005, 0.12, 0.012, cx + wx, y, zf + 0.005, 0xf4f0e8); f.box(0.08, 0.005, 0.012, cx + wx, y + 0.07, zf + 0.005, 0xf4f0e8);
-    f.box(0.1, 0.022, 0.016, cx + wx, y + 0.12, zf + 0.006, WHITE_STONE); f.box(0.1, 0.012, 0.03, cx + wx, y - 0.012, zf + 0.012, WHITE_STONE);
-  }
-  // l'entrée : perron, colonnes, porte à imposte, fronton et son globe doré
-  f.box(0.26, 0.03, 0.12, cx, 0, zf + 0.06, WHITE_STONE); f.box(0.22, 0.03, 0.08, cx, 0.03, zf + 0.04, lt(WHITE_STONE, 0.2));
-  for (const s of [-1, 1]) f.cyl(0.016, 0.018, 0.2, 8, cx + s * 0.09, 0.06, zf + 0.06, lt(WHITE_STONE, 0.3));
-  f.box(0.1, 0.16, 0.01, cx, 0.06, zf + 0.003, 0x4a2e22); f.add(new THREE.CircleGeometry(0.05, 8, 0, PI), cx, 0.22, zf + 0.004, 0xffe2a0, true);
-  f.box(0.24, 0.03, 0.1, cx, 0.26, zf + 0.05, WHITE_STONE);
-  f.add(new THREE.ConeGeometry(0.15, 0.08, 3).scale(1, 1, 0.25).rotateY(0), cx, 0.33, zf + 0.06, WHITE_STONE);
-  f.ball(0.022, cx, 0.315, zf + 0.085, BRASS);
-  // le toit à la Mansart : brisis d'ardoise, lucarnes, terrasson, cheminées
-  f.add(new THREE.CylinderGeometry(0.42, 0.6, 0.18, 4, 1).rotateY(PI / 4).scale(W / 0.86, 1, D / 0.86), cx, H1 + 0.04 + 0.09, cz, SLATE);
-  f.box(W * 0.66, 0.04, D * 0.62, cx, H1 + 0.22, cz, dk(SLATE, 0.8));
-  for (const wx of [-0.3, 0, 0.3]) { f.box(0.08, 0.08, 0.06, cx + wx, H1 + 0.08, zf - 0.04, WHITE_STONE); f.box(0.05, 0.05, 0.01, cx + wx, H1 + 0.09, zf - 0.008, 0xffe2a0, true); f.add(new THREE.CylinderGeometry(0.045, 0.045, 0.07, 8, 1, false, 0, PI).rotateZ(PI / 2).rotateY(PI / 2), cx + wx, H1 + 0.16, zf - 0.04, SLATE); }
-  for (const s of [-1, 1]) { f.box(0.07, 0.16, 0.07, cx + s * 0.4, H1 + 0.16, cz - 0.1, BRICK); f.box(0.09, 0.02, 0.09, cx + s * 0.4, H1 + 0.32, cz - 0.1, WHITE_STONE); }
-  kit.smoke(f.X(cx - 0.4, cz - 0.1), f.base + H1 + 0.36, f.Z(cx - 0.4, cz - 0.1), 0);
-  // la plaque de la société au-dessus de la porte
-  f.box(0.3, 0.04, 0.008, cx, 0.4, zf + 0.004, 0x2a3a5a); for (let i = 0; i < 7; i++) f.box(0.025, 0.014, 0.004, cx - 0.11 + i * 0.037, 0.413, zf + 0.009, BRASS);
-  // la tour à coupole de cuivre et sa sphère armillaire
-  const tx = 0.6, tz = -0.48;
-  f.box(0.36, 0.62, 0.36, tx, 0, tz, BRICK);
-  for (const y of [0, 0.3, 0.6]) f.box(0.38, 0.03, 0.38, tx, y, tz, WHITE_STONE);
-  for (const y of [0.1, 0.4]) { f.box(0.07, 0.14, 0.01, tx, y, tz + 0.182, 0xffe2a0, true); f.add(new THREE.CircleGeometry(0.035, 8, 0, PI), tx, y + 0.14, tz + 0.183, 0xffe2a0, true); }
-  f.cyl(0.17, 0.19, 0.12, 12, tx, 0.63, tz, WHITE_STONE);
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2; f.box(0.03, 0.08, 0.01, tx + Math.sin(a) * 0.18, 0.65, tz + Math.cos(a) * 0.18, 0xffe2a0, true, 0, a); }
-  f.add(new THREE.SphereGeometry(0.19, 12, 6, 0, PI * 2, 0, PI / 2), tx, 0.75, tz, COPPER);
-  for (let i = 0; i < 8; i++) f.add(new THREE.TorusGeometry(0.19, 0.004, 3, 12, PI / 2).rotateY((i / 8) * PI * 2), tx, 0.75, tz, dk(COPPER, 0.8), false, 0, 0);
-  f.cyl(0.012, 0.02, 0.1, 6, tx, 0.93, tz, BRASS);
-  const arm = kit.turn(f.w(tx, 1.08, tz), [0, 1, 0], 0.05);
-  for (const r of [0, PI / 2, PI / 4]) arm.add(new THREE.TorusGeometry(0.07, 0.005, 4, 18).rotateY(r), 0, 0, 0, BRASS);
-  arm.add(new THREE.TorusGeometry(0.07, 0.005, 4, 18).rotateX(PI / 2 - 0.4), 0, 0, 0, BRASS);
-  arm.add(new THREE.IcosahedronGeometry(0.022, 1), 0, 0, 0, SEA);
-  // la cour : réverbères, globe, table des cartes, malles, ballon captif, canot, explorateurs en casque colonial
-  for (const x of [-0.85, 0.25]) { f.cyl(0.008, 0.01, 0.4, 6, x, 0, 0.12, 0x2a2e34); f.box(0.04, 0.05, 0.04, x, 0.4, 0.12, 0xffe2a0, true); f.cone(0.035, 0.03, 4, x, 0.45, 0.12, 0x2a2e34); }
-  globe(f, kit, -0.6, 0.42, 0.1, 0.14, 2);
-  mapTable(f, -0.25, 0.45, 0.1, 0x6a4a36, false);
-  explorer(f, -0.25, 0.6, PI, 0xd8ccb0, { hat: 'helmet', arms: 'front' });
-  person(f, -0.1, 0.5, -PI / 2, 0x2a2a3a, { hat: 'top', arms: 'front' });
-  trunk(f, 0.12, 0, 0.12, 0, 0x5a4a6a); trunk(f, 0.15, 0.09, 0.12, 0.3, LEATHER, 0.9); trunk(f, 0.0, 0, 0.2, 1.2, 0x6a5040);
-  canoe(f, 0.6, 0.12, 0, 0x6a8a5a);
-  // le ballon captif : nacelle d'osier, filet, amarres
-  const bx = 0.6, bz = 0.66;
-  f.box(0.1, 0.07, 0.1, bx, 0, bz, 0xb08a58);
-  for (const [a, b] of [[-0.05, -0.05], [0.05, -0.05], [-0.05, 0.05], [0.05, 0.05]]) f.tube([bx + a, 0.07, bz + b], [bx + a * 1.6, 0.66, bz + b * 1.6], 0.002, 0x6a5a48);
-  const bal = kit.sway(f.w(bx, 0.86, bz), [1, 0, 0.3], 0.06, 0.25);
-  bal.add(new THREE.SphereGeometry(0.19, 12, 8), 0, 0, 0, 0xd8483a);
-  for (let i = 0; i < 6; i++) bal.add(new THREE.SphereGeometry(0.192, 2, 8, (i / 6) * PI * 2, 0.18), 0, 0, 0, 0xf4e8c8);
-  bal.add(new THREE.CylinderGeometry(0.04, 0.08, 0.06, 8), 0, -0.2, 0, 0xd8483a);
-  for (const s of [-1, 1]) { f.tube([bx + s * 0.22, 0, bz + 0.12], [bx + s * 0.04, 0.07, bz + 0.03], 0.002, 0x6a5a48); f.box(0.02, 0.03, 0.02, bx + s * 0.22, 0, bz + 0.12, 0x5a5a5a); }
-  for (let i = 0; i < 3; i++) f.box(0.04, 0.05, 0.03, bx - 0.03 + i * 0.03, 0.07, bz + 0.0, 0xc8b080);
-  mast(f, kit, 0.9, 0.9, 0.62, 0x2a2e34, 0x1f4a8a, 0xe8c66a);
-  // grille de fonte sur les côtés, massifs
-  for (const x of [-0.96, 0.96]) { f.box(0.012, 0.1, 1.9, x, 0, 0, 0x2a2e34); for (let i = 0; i < 16; i++) f.cyl(0.004, 0.004, 0.16, 4, x, 0, -0.92 + i * 0.122, 0x2a2e34); }
-  shrub(f, -0.85, -0.02, 0.9, 0x6fa85a); shrub(f, 0.3, -0.05, 0.8, 0x7fb87f);
-}
-
-// -------------------------------------------------------------- Moderne
-function modern(f: Fr, kit: ModelKit) {
-  ground(f, 0x9ab07a, 0xd4d2cc, 0xb8b6b0);
-  const cx = -0.3, cz = -0.46, W = 1.08, D = 0.72, zf = cz + D / 2, WOOD = 0xb07a4a, CONC = 0xeceae4;
-  // un bloc de béton blanc, l'étage en porte-à-faux bardé de bois, la grande baie vitrée
-  f.box(W, 0.24, D, cx, 0, cz, CONC);
-  f.box(W * 0.8, 0.18, 0.01, cx + 0.06, 0.03, zf + 0.002, 0x9fc8e0, true);
-  for (let i = 0; i <= 8; i++) f.box(0.008, 0.18, 0.014, cx - W * 0.34 + i * (W * 0.8 / 8), 0.03, zf + 0.004, 0x3a3e44);
-  f.box(W + 0.08, 0.22, D + 0.12, cx - 0.04, 0.24, cz + 0.06, WOOD);
-  for (let i = 0; i < 22; i++) f.box(0.006, 0.22, 0.008, cx - W / 2 - 0.07 + i * ((W + 0.08) / 21), 0.24, zf + 0.122, dk(WOOD, 0.8));
-  f.box(0.6, 0.1, 0.012, cx + 0.12, 0.3, zf + 0.126, 0x9fc8e0, true);
-  f.box(W + 0.12, 0.02, D + 0.16, cx - 0.04, 0.46, cz + 0.06, 0x5a5e64);
-  f.box(W + 0.08, 0.004, D + 0.12, cx - 0.04, 0.48, cz + 0.06, 0xc8c4b8);
-  f.box(0.5, 0.006, D * 0.55, cx + 0.12, 0.482, cz + 0.2, 0xb08a5a);
-  for (let i = 0; i < 10; i++) f.box(0.004, 0.003, D * 0.55, cx - 0.12 + i * 0.05, 0.488, cz + 0.2, dk(0xb08a5a, 0.8));
-  for (const [x, z] of [[cx - 0.5, cz + 0.36], [cx + 0.42, cz + 0.36], [cx + 0.42, cz - 0.04]]) { f.box(0.08, 0.05, 0.08, x, 0.48, z, 0x8a8f96); f.ball(0.05, x, 0.56, z, 0x6fa85a, false, 1, 0.9, 1, 1); }
-  for (const x of [cx - 0.02, cx + 0.2]) { f.box(0.12, 0.012, 0.05, x, 0.51, cz + 0.22, 0xf4f4f0); f.box(0.12, 0.03, 0.006, x, 0.51, cz + 0.2, 0xf4f4f0); }
-  // la carte du monde peinte sur le pignon de gauche
-  const mx = cx - W / 2 - 0.006;
-  f.box(0.004, 0.18, 0.5, mx, 0.03, cz, 0x3f7fb8);
-  for (let i = 0; i < 10; i++) f.box(0.006, 0.03 + H(i, 51) * 0.06, 0.04 + H(i, 52) * 0.08, mx - 0.001, 0.05 + H(i, 53) * 0.1, cz - 0.2 + H(i, 54) * 0.4, LAND);
-  // la terrasse du toit : garde-corps vitré, parasol, antenne parabolique, panneaux solaires
-  for (const s of [-1, 1]) f.box(W + 0.1, 0.06, 0.006, cx - 0.04, 0.48, cz + 0.06 + s * (D / 2 + 0.07), 0xbfe0ee);
-  f.add(new THREE.SphereGeometry(0.09, 12, 6, 0, PI * 2, 0, PI / 2).scale(1, 0.4, 1).rotateX(-0.6), cx + 0.3, 0.6, cz - 0.1, 0xf4f4f0);
-  f.cyl(0.008, 0.012, 0.12, 5, cx + 0.3, 0.48, cz - 0.1, 0x8a8f96);
-  for (let i = 0; i < 4; i++) for (const dz of [-0.16, -0.02]) { f.add(new THREE.BoxGeometry(0.15, 0.008, 0.11), cx - 0.5 + i * 0.17, 0.52, cz + dz, 0x2a3a6a, false, 0, -0.3); f.box(0.008, 0.04, 0.008, cx - 0.5 + i * 0.17, 0.48, cz + dz - 0.04, 0x8a8f96); }
-  f.cyl(0.004, 0.004, 0.14, 4, cx - 0.1, 0.48, cz + 0.2, 0x8a8f96); f.cone(0.12, 0.04, 8, cx - 0.1, 0.62, cz + 0.2, 0xe8642a);
-  person(f, cx + 0.05, cz + 0.28, PI, 0xe8642a, { y: 0.47 });
-  // l'entrée : auvent de béton, porte vitrée, enseigne à la rose des vents
-  f.box(0.3, 0.02, 0.16, cx - 0.33, 0.22, zf + 0.08, CONC);
-  f.box(0.12, 0.18, 0.01, cx - 0.33, 0.0, zf + 0.004, 0x5a7a8a, true);
-  f.box(0.16, 0.16, 0.012, cx - 0.33, 0.26, zf + 0.128, 0xf4f4f0);
-  compassRose(f, cx - 0.33, 0.34, zf + 0.136, 0.06, 0xe8642a, 0x2a3a5a);
-  // la tour de guet métallique et son mur d'escalade
-  const tx = 0.6, tz = -0.5, th = 0.9;
-  for (const [a, b] of [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]]) f.box(0.025, th, 0.025, tx + a, 0, tz + b, 0x3a4048);
-  for (let y = 0.15; y < th; y += 0.2) for (const s of [-1, 1]) { f.tube([tx - 0.14, y, tz + s * 0.14], [tx + 0.14, y + 0.2, tz + s * 0.14], 0.005, 0x3a4048); f.tube([tx + s * 0.14, y, tz - 0.14], [tx + s * 0.14, y + 0.2, tz + 0.14], 0.005, 0x3a4048); }
-  f.box(0.36, 0.02, 0.36, tx, th, tz, 0x5a5e64);
-  f.box(0.36, 0.14, 0.36, tx, th + 0.02, tz, WOOD); f.box(0.3, 0.06, 0.37, tx, th + 0.06, tz, 0x9fc8e0, true);
-  f.box(0.42, 0.02, 0.42, tx, th + 0.16, tz, 0x3a4048);
-  f.cyl(0.004, 0.004, 0.2, 4, tx + 0.12, th + 0.18, tz, 0x8a8f96); f.ball(0.01, tx + 0.12, th + 0.38, tz, 0xff4a3a, true);
-  // le mur d'escalade (face avant de la tour) : panneau, prises de couleur, un grimpeur et sa corde
-  f.box(0.3, th - 0.05, 0.016, tx, 0.0, tz + 0.16, 0xd8d4c8);
-  for (let i = 0; i < 24; i++) f.ball(0.012, tx - 0.13 + H(i, 61) * 0.26, 0.04 + H(i, 62) * (th - 0.12), tz + 0.172, [0xe8642a, 0x3ab84a, 0x3a6ab8, 0xf2c23a, 0xd83a8a][i % 5]);
-  f.tube([tx + 0.05, th, tz + 0.18], [tx + 0.05, 0.02, tz + 0.2], 0.002, 0xe8642a);
-  person(f, tx + 0.05, tz + 0.2, PI, 0x3ab84a, { y: 0.42, arms: 'up', hat: 'helmet', hatColor: 0xf2c23a });
-  person(f, tx - 0.05, tz + 0.3, PI, 0x3a6ab8, { arms: 'one', hat: 'none' });
-  // le 4 × 4 à tente de toit, les kayaks sur leur support, le globe, la table, les explorateurs
-  const v = f.sub(0.55, 0.42, -0.35);
-  v.box(0.36, 0.08, 0.17, 0, 0.04, 0, 0x5a6a3a);
-  v.box(0.22, 0.08, 0.16, -0.04, 0.12, 0, 0x5a6a3a); v.box(0.006, 0.06, 0.15, 0.075, 0.13, 0, 0x9fc8e0);
-  for (const s of [-1, 1]) v.box(0.18, 0.05, 0.004, -0.04, 0.14, s * 0.081, 0x9fc8e0);
-  for (const [a, b] of [[-0.11, -0.09], [0.11, -0.09], [-0.11, 0.09], [0.11, 0.09]]) v.add(new THREE.CylinderGeometry(0.045, 0.045, 0.035, 10).rotateX(PI / 2), a, 0.04, b, 0x2a2a2e);
-  v.box(0.2, 0.05, 0.17, -0.04, 0.2, 0, 0xe8a23a); v.box(0.06, 0.04, 0.008, 0.18, 0.06, 0, 0x2a2a2e); v.box(0.01, 0.1, 0.14, -0.19, 0.04, 0, 0x3a3a3e);
-  v.cyl(0.04, 0.04, 0.03, 10, -0.2, 0.08, 0, 0x2a2a2e);
-  for (const z of [-0.06, 0.06]) v.box(0.02, 0.02, 0.02, 0.18, 0.08, z, 0xfff1c9, true);
-  for (const [x, c] of [[-0.62, 0xe8642a], [-0.3, 0xf2c23a]] as [number, number][]) canoe(f, x, 0.82, 0, c, true);
-  // le râtelier des vélos tout-terrain, la borne de la carte des sentiers
-  for (let i = 0; i < 3; i++) { const bx = -0.9, bz = 0.1 + i * 0.12; for (const dz of [-0.045, 0.045]) f.add(new THREE.TorusGeometry(0.03, 0.006, 4, 12), bx, 0.036, bz + dz, 0x2a2a30, false, 0, 0, PI / 2); f.tube([bx, 0.036, bz - 0.045], [bx, 0.075, bz + 0.02], 0.005, [0x3ab84a, 0xe8642a, 0x3a6ab8][i]); f.tube([bx, 0.075, bz + 0.02], [bx, 0.036, bz + 0.045], 0.005, [0x3ab84a, 0xe8642a, 0x3a6ab8][i]); f.box(0.04, 0.006, 0.006, bx, 0.09, bz + 0.03, 0x2a2a30); }
-  f.box(0.012, 0.16, 0.012, -0.9, 0, 0.5, 0x3a4048); f.box(0.16, 0.11, 0.012, -0.9, 0.12, 0.5, 0x3a6a4a, false, 0, PI / 2); f.box(0.13, 0.08, 0.004, -0.893, 0.135, 0.5, 0xd8e8c0, false, 0, PI / 2);
-  globe(f, kit, -0.08, 0.3, 0.09, 0.13, 3);
-  mapTable(f, -0.55, 0.36, 0, 0xd8d4cc, false);
-  explorer(f, -0.55, 0.5, PI, 0xe8642a, { hat: 'cap', arms: 'front', pack: 0x3a6ab8 });
-  explorer(f, -0.38, 0.4, -PI / 2, 0x3a7a5a, { arms: 'front' });
-  trunk(f, 0.12, 0, 0.12, 0.2, 0x3a5a8a); trunk(f, 0.22, 0, 0.18, -0.4, 0xe8a23a, 0.9);
-  tent(f, 0.12, 0.78, 0.2, 0xe8642a);
-  mast(f, kit, 0.92, 0.92, 0.66, 0xc8ccd0, 0x1f4a8a, 0xf4f4f0);
-  for (const [x, z] of [[-0.9, -0.05], [0.3, -0.06], [0.9, 0.0]]) shrub(f, x, z, 0.85, 0x6fa85a);
-}
-
-// -------------------------------------------------------------- Futuriste
-function future(f: Fr, kit: ModelKit) {
-  ground(f, 0xc8ced4, 0xe2e6ea, 0xc8d0d8);
-  const W = 0xf2f4f6, NEON = 0x5ae0ff, PANEL = 0xdfe4ea;
-  // des allées lumineuses dans le dallage, vers l'entrée et l'aire du drone
-  f.box(0.03, 0.003, 0.9, -0.2, 0.008, 0.5, NEON, 'neon'); f.box(0.5, 0.003, 0.03, -0.45, 0.008, 0.45, NEON, 'neon');
-  // deux modules bas et larges : bandeau de hublots, liserés lumineux, coque à panneaux, reliés par un sas vitré
-  for (const [x, z, r, h] of [[-0.5, -0.5, 0.38, 0.26], [0.08, -0.66, 0.26, 0.22]] as [number, number, number, number][]) {
-    f.cyl(r, r + 0.03, h, 24, x, 0, z, W);
-    for (let k = 1; k < 3; k++) f.add(new THREE.TorusGeometry(r + 0.004 + 0.01 * (1 - k / 3), 0.003, 3, 24).rotateX(PI / 2), x, (h * k) / 3, z, PANEL);
-    f.add(new THREE.SphereGeometry(r, 24, 8, 0, PI * 2, 0, PI / 2).scale(1, 0.32, 1), x, h, z, lt(W, 0.3));
-    f.add(new THREE.TorusGeometry(r + 0.006, 0.007, 3, 24).rotateX(PI / 2), x, h, z, NEON, 'neon');
-    for (let i = 0; i < 6; i++) f.add(new THREE.TorusGeometry(r, 0.004, 3, 12, PI / 2).rotateY((i / 6) * PI * 2).scale(1, 0.32, 1), x, h, z, PANEL);
-    f.cyl(r * 0.16, r * 0.19, 0.03, 12, x - r * 0.1, h + r * 0.24, z - r * 0.5, PANEL); f.add(new THREE.TorusGeometry(r * 0.16, 0.004, 3, 12).rotateX(PI / 2), x - r * 0.1, h + r * 0.24 + 0.03, z - r * 0.5, NEON, 'neon');
-    f.add(new THREE.CylinderGeometry(r + 0.003, r + 0.008, 0.045, 24, 1, true, -1.2, 2.4), x, h * 0.45, z, 0x2a4a6a, true);
-    for (let i = 0; i < 7; i++) { const a = -1.15 + i * 0.38; f.box(0.006, 0.05, 0.012, x + Math.sin(a) * (r + 0.008), h * 0.45, z + Math.cos(a) * (r + 0.008), PANEL, false, 0, a); }
-    // sur le toit : une antenne, des cellules solaires
-    f.cyl(0.004, 0.006, 0.18, 4, x + r * 0.4, h + r * 0.25, z - r * 0.3, 0xc8ccd0); f.ball(0.01, x + r * 0.4, h + r * 0.25 + 0.18, z - r * 0.3, 0xff4a6a, true);
-    for (let i = 0; i < 3; i++) f.add(new THREE.BoxGeometry(0.1, 0.006, 0.07), x - r * 0.3 + i * 0.1, h + r * 0.3, z + r * 0.05, 0x2a3a6a, false, 0, -0.25);
-  }
-  f.add(new THREE.CylinderGeometry(0.075, 0.075, 0.26, 12).rotateZ(PI / 2), -0.2, 0.09, -0.6, 0xbfe8f8, true);
-  for (const x of [-0.27, -0.2, -0.13]) f.add(new THREE.TorusGeometry(0.078, 0.006, 3, 12).rotateY(PI / 2), x, 0.09, -0.6, PANEL);
-  // l'entrée : sas, porte coulissante, auvent courbe, plaque à la rose des vents
-  f.box(0.2, 0.17, 0.1, -0.5, 0, -0.1, W); f.box(0.12, 0.15, 0.006, -0.5, 0, -0.048, 0x3a6a8a, true);
-  f.add(new THREE.CylinderGeometry(0.14, 0.14, 0.24, 12, 1, true, -PI / 2, PI).rotateZ(PI / 2).scale(1, 0.35, 1), -0.5, 0.19, -0.04, PANEL);
-  f.box(0.2, 0.006, 0.006, -0.5, 0.168, -0.044, NEON, 'neon');
-  compassRose(f, -0.36, 0.11, -0.046, 0.035, 0x2a3a6a, NEON);
-  // le dôme ajouré : nervures, quelques pans de verre, et dedans le globe holographique qui tourne
-  const tx = 0.58, tz = -0.36;
-  f.cyl(0.3, 0.32, 0.08, 24, tx, 0, tz, W);
-  f.add(new THREE.TorusGeometry(0.31, 0.008, 3, 24).rotateX(PI / 2), tx, 0.08, tz, NEON, 'neon');
-  for (let i = 0; i < 8; i++) f.add(new THREE.TorusGeometry(0.28, 0.006, 3, 14, PI / 2).rotateY((i / 8) * PI * 2), tx, 0.08, tz, PANEL);
-  for (const y of [0.12, 0.2]) { const rr = Math.sqrt(0.28 * 0.28 - y * y); f.add(new THREE.TorusGeometry(rr, 0.005, 3, 20).rotateX(PI / 2), tx, 0.08 + y, tz, PANEL); }
-  f.add(new THREE.SphereGeometry(0.276, 16, 8, PI * 0.9, PI * 0.7, 0, PI / 2), tx, 0.08, tz, 0xbfe8f8, true);
-  f.cyl(0.05, 0.07, 0.07, 12, tx, 0.08, tz, 0x8a96a2);
-  f.add(new THREE.TorusGeometry(0.06, 0.006, 3, 16).rotateX(PI / 2), tx, 0.152, tz, NEON, 'neon');
-  globe(f, kit, tx, tz, 0.1, 0.17, 4, true);
-  // l'aire du drone d'éclaireur : plot, anneau, et le drone en vol stationnaire
-  f.cyl(0.17, 0.18, 0.025, 20, -0.55, 0, 0.45, 0x5a6068);
-  f.add(new THREE.TorusGeometry(0.14, 0.009, 3, 20).rotateX(PI / 2), -0.55, 0.027, 0.45, NEON, 'neon');
-  f.box(0.12, 0.003, 0.025, -0.55, 0.027, 0.45, 0xf2c23a); f.box(0.025, 0.003, 0.12, -0.55, 0.027, 0.45, 0xf2c23a);
-  const d = kit.sway(f.w(-0.55, 0.36, 0.45), [0, 0, 1], 0.08, 0.6);
-  d.box(0.1, 0.035, 0.1, 0, 0, 0, W); d.box(0.04, 0.025, 0.04, 0, -0.03, 0.02, 0x2a2e34); d.box(0.02, 0.02, 0.006, 0, -0.025, 0.043, 0x9fe8ff, 0, true);
-  for (const [a, b] of [[-0.09, -0.09], [0.09, -0.09], [-0.09, 0.09], [0.09, 0.09]]) {
-    d.box(0.11, 0.01, 0.014, a / 2, 0.012, b / 2, PANEL, -Math.atan2(b, a));
-    d.cyl(0.045, 0.045, 0.004, 12, a, 0.022, b, 0x8adfff, 'neon'); d.cyl(0.008, 0.008, 0.02, 5, a, 0.01, b, 0x5a6068);
-  }
-  // le rover à six roues, son mât de caméras, ses panneaux
-  const v = f.sub(0.38, 0.45, -0.4);
-  v.box(0.3, 0.07, 0.16, 0, 0.07, 0, W); v.box(0.14, 0.06, 0.14, 0.05, 0.14, 0, 0x9fe8ff, true);
-  for (const a of [-0.11, 0, 0.11]) for (const s of [-1, 1]) v.add(new THREE.CylinderGeometry(0.038, 0.038, 0.03, 10).rotateX(PI / 2), a, 0.038, s * 0.095, 0x3a3e44);
-  v.box(0.32, 0.006, 0.22, -0.03, 0.2, 0, 0x2a3a6a); v.cyl(0.006, 0.006, 0.12, 4, -0.1, 0.2, 0, 0xc8ccd0); v.box(0.04, 0.03, 0.03, -0.1, 0.32, 0, 0x2a2e34);
-  v.box(0.3, 0.006, 0.17, 0, 0.13, 0, NEON, 'neon');
-  // la table des cartes holographique, les explorateurs en combinaison, les caissons de matériel
-  f.cyl(0.05, 0.07, 0.09, 10, -0.05, 0, 0.3, W);
-  f.cyl(0.12, 0.12, 0.004, 16, -0.05, 0.1, 0.3, NEON, 'neon');
-  for (let i = 0; i < 5; i++) f.box(0.03 + H(i, 71) * 0.05, 0.03 + H(i, 72) * 0.06, 0.03, -0.1 + H(i, 73) * 0.1, 0.11, 0.26 + H(i, 74) * 0.08, 0x9affd8, 'neon');
-  for (const [x, z, ry] of [[-0.05, 0.48, PI], [0.1, 0.32, -PI / 2]] as [number, number, number][]) person(f, x, z, ry, W, { legs: 0xc8ccd0, hat: 'helmet', hatColor: PANEL, arms: 'front', pack: 0x8a96a2 });
-  person(f, 0.7, 0.05, -0.5, 0xe8642a, { legs: 0xc8ccd0, hat: 'none', arms: 'one' });
-  for (const [x, z] of [[0.14, -0.2], [0.26, -0.18], [0.2, -0.08]]) { f.box(0.1, 0.07, 0.07, x, 0, z, PANEL); f.box(0.1, 0.008, 0.072, x, 0.04, z, NEON, 'neon'); }
-  mast(f, kit, 0.92, 0.9, 0.7, PANEL, 0x2a3a6a, NEON);
-  for (const [x, z] of [[-0.92, 0.0], [0.92, 0.2], [-0.92, 0.85]]) { f.cyl(0.05, 0.06, 0.06, 10, x, 0, z, W); f.ball(0.06, x, 0.1, z, 0x7fb87f, false, 1, 0.9, 1, 1); }
-}
-
-/** La maison des explorateurs à l'âge `age` (2 à 5), sur sa parcelle de 2 × 2 */
-export function explorersHouse(p: Parts, age: number, kit: ModelKit) {
-  const f = new Fr(p);
-  if (age >= 5) future(f, kit);
-  else if (age === 4) modern(f, kit);
-  else if (age === 3) industrial(f, kit);
-  else medieval(f, kit);
-  // le seuil vers la rue (devant) : deux bornes
-  for (const s of [-1, 1]) f.cyl(0.02, 0.024, 0.06, 6, s * 0.2, 0, 0.96, age >= 5 ? 0xdfe4ea : dk(STONE, 0.9));
+export function explorersModel(p: Parts, age: number, K: ModelKit, v: number) {
+  const a = Math.max(2, Math.min(5, age)), k = v % 3; [age2, age3, age4, age5][a - 2](p, K, k); if (K.far) far(K.far(), a, k);
 }
