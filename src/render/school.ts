@@ -10,7 +10,7 @@ import { TEAM_FLAG } from './teamPaint';
 
 /**
  * L'école (2 × 2) façon maquette (chantier des bâtiments détaillés, lot 4, 24 déc. 2026), âges 0 et 3, de -1 à 1, façade vers
- * +z. L'académie, le monastère et le collège moderne restent dans models.ts (`school`), le campus futuriste dans `campus.ts`.
+ * +z. L'académie, le monastère et l'université sont dans `academy.ts`, le campus futuriste dans `campus.ts`.
  * `schoolSignParts` ajoute après le modèle son poteau peint ou son clocheton, en (0,68 ; -0,78) : ce coin reste libre.
  * - Préhistoire, l'école du clan : la paroi peinte qui sert de tableau, l'ancien et sa baguette, celui qui dort au dernier
  *   rang, la caricature du maître, la leçon de chasse sur un mammouth à pieds d'enfants, l'inventeur de la roue carrée.
@@ -110,7 +110,7 @@ function far0(q: Parts, ROCK: number, OC: number, OC2: number) {
   farSign(f, 0x6e4f33, 0);
 }
 /** De loin : le poteau ou le clocheton que `schoolSignParts` pose sur le modèle de près */
-function farSign(f: Lean, c: number, age: number) {
+export function farSign(f: Lean, c: number, age: number) {
   const x = 0.68, z = -0.78, BLUE = 0x4f6f96; if (!age) { f.wall(0.036, 0.05, 0.9, 5, x, 0, z, c); f.wall(0, 0.05, 0.09, 5, x, 0.89, z, 0x2e4668); f.box(0.2, 0.12, 0.012, x + 0.12, 0.65, z, 0x2f6fb5); f.box(0.1, 0.045, 0.016, x + 0.12, 0.69, z, 0xf4ecd8); return; }
   f.box(0.2, 0.68, 0.2, x, 0, z, c); f.box(0.22, 0.04, 0.22, x, 0.4, z, BLUE); f.box(0.16, 0.2, 0.16, x, 0.7, z, dk(c, 0.7)); f.add(new THREE.ConeGeometry(0.2, 0.2, 4, 1, true).rotateY(PI / 4), x, 1.0, z, BLUE); f.box(0.03, 0.3, 0.03, x, 1.09, z, 0x6e4f33); f.box(0.2, 0.12, 0.012, x + 0.11, 1.25, z, 0x2f6fb5); f.box(0.1, 0.045, 0.016, x + 0.11, 1.29, z, 0xf4ecd8);
 }
