@@ -64,6 +64,7 @@ const MAQUETTE: [KindId, number[], number, number?, number?][] = [['quarry', [1,
   // lot 11 : les maisons (de une à trois cents dans un village : plafond bas, version de loin très légère)
   ['house', [0, 1, 2, 3, 4, 5], 1, 3200], ['garrisonHouse', [4, 5], 1, 3200],
   // lot 14a : l’acropole et le forum
+  ['acropolis', [1, 2, 3, 4, 5], 3, 9500],
   // lot 14b : le pouvoir et les monuments
   // lot 14c : l’Antiquité, la forge et l’école
   // lot 14d : le cimetière et les explorateurs

@@ -126,6 +126,7 @@ import { timberHouse } from './timberhouse';
 import { heave, hutFar, hutPorch, hutScene, tipiDoor } from './hut';
 import { mirror } from './housekit';
 // façon maquette, lot 14a : l’acropole et le forum
+import { acropolisModel } from './acropolis';
 // façon maquette, lot 14b : le pouvoir et les monuments
 // façon maquette, lot 14c : l’Antiquité, la forge et l’école
 // façon maquette, lot 14d : le cimetière et les explorateurs
@@ -5254,25 +5255,6 @@ function bike(p: Parts, x: number, z: number, color: number, ry = 0, y = 0.012) 
 }
 
 /**
- * Temple grec de marbre posé à la hauteur y : soubassement à trois degrés, péristyle (nx colonnes sur les longs côtés, le long
- * de x ; nz en façade), cella, entablement à triglyphes, frontons et toit de tuiles ; faîtage le long de x
- */
-function greekTemple(p: Parts, x: number, y: number, z: number, w: number, d: number, h: number, nx: number, nz: number) {
-  const marble = 0xf2ead8, st = 0.025;
-  for (let k = 0; k < 3; k++) p.box(w + 0.1 - k * 0.04, st, d + 0.1 - k * 0.04, x, y + k * st, z, k % 2 ? 0xe9e2d4 : marble);
-  const y0 = y + 3 * st, r = Math.min(w / nx, d / nz) * 0.22, ix = w / 2 - r * 1.6, iz = d / 2 - r * 1.6;
-  for (let i = 0; i < nx; i++) for (const s of [-1, 1]) column(p, x - ix + (2 * ix * i) / (nx - 1), z + s * iz, h, y0, r);
-  for (let j = 1; j < nz - 1; j++) for (const s of [-1, 1]) column(p, x + s * ix, z - iz + (2 * iz * j) / (nz - 1), h, y0, r);
-  p.box(w * 0.66, h * 0.92, d * 0.5, x, y0, z, 0xe2d8c4);
-  p.box(w, 0.04, d, x, y0 + h, z, marble);
-  p.box(w, 0.035, d, x, y0 + h + 0.04, z, 0xe6dccb);
-  for (let i = 0; i < nx * 2; i++) for (const s of [-1, 1]) p.box(0.012, 0.03, 0.006, x - ix + (ix * i) / nx, y0 + h + 0.042, z + s * (d / 2 + 0.002), dark(0xe6dccb, 0.7));
-  const ty = y0 + h + 0.075;
-  roof(p, x, ty, z, { w, d, h: d * 0.26, color: C.terracotta, wall: marble, tiles: true, len: w + 0.04, ov: 0.03 });
-  for (const s of [-1, 1]) p.cone(0.022, 0.05, 5, x + s * (w / 2 + 0.01), ty + d * 0.26, z, marble);
-}
-
-/**
  * Théâtre antique (2 × 2) : gradins en demi-cercle, orchestre, scène à colonnes, acteurs masqués et public (âges 2 à 5 :
  * `playhouseModel`, façon maquette)
  */
@@ -5330,113 +5312,6 @@ function theater(p: Parts) {
   for (let i = 0; i < 5; i++) { const t = Math.PI * (0.1 + i * 0.2); actor(p, Math.cos(t) * 0.18, 0.036, cz + Math.sin(t) * 0.12, t, 0xf2ead8, 0xf2ead8); }
   p.box(0.12, 0.16, 0.012, 0, 0.02, 0.686, C.door);
   for (const [x, z] of [[-0.86, -0.84], [0.86, -0.84], [-0.86, 0.84], [0.86, 0.84]]) cypress(p, x, z, 0.3);
-}
-
-/**
- * Acropole (3 × 3) : le rocher calcaire et ses strates, buissons et éboulis au pied, oliviers ; le mur d'enceinte, l'escalier où
- * monte une procession, les propylées et leurs torches, le temple d'Athéna Niké sur son bastion ; le grand temple de marbre
- * (métopes peintes, frontons sculptés), l'Érechthéion et son portique des caryatides, l'olivier sacré, le grand autel et son
- * feu, Athéna Promachos, statues votives et visiteurs ; projecteurs la nuit à l'époque moderne
- */
-function acropolis(p: Parts, age: number) {
-  const rock = 0xc9b18a, rockDark = 0xa8906a, marble = 0xf2ead8, top = 0.34, cz = -0.05, bronze = 0x8a6a3a;
-  const robes = [0xf2ead8, 0xd8786c, 0x86c4b8, 0xe8c66a, 0xc8a0d8];
-  // tablier d'éboulis et de terre sèche au pied du rocher, cailloux, touffes et buissons
-  p.cyl(1.4, 1.4, 0.012, 18, 0, 0, 0, 0xbfae8a);
-  for (let i = 0; i < 26; i++) {
-    const a = (i / 26) * Math.PI * 2 + hash2(i, 1, 72) * 0.2, r = 1.33 + hash2(i, 2, 72) * 0.05;
-    if (Math.cos(a) > 0.86) continue;
-    p.add(new THREE.DodecahedronGeometry(0.025 + hash2(i, 3, 72) * 0.03, 0), Math.sin(a) * r, 0.012, Math.cos(a) * r, dark(rock, 0.8 + hash2(i, 4, 72) * 0.2), a);
-  }
-  // le rocher : socle plus large, flancs abrupts, une strate plus sombre, blocs éboulés (sauf devant l'escalier)
-  p.cyl(1.32, 1.38, 0.1, 13, 0, 0.012, cz, rockDark, false, 0.2);
-  p.cyl(1.2, 1.32, top - 0.1, 11, 0, 0.11, cz, rock);
-  p.cyl(1.285, 1.29, 0.03, 11, 0, 0.18, cz, dark(rock, 0.84));
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * Math.PI * 2 + 0.2, r = 1.3 + hash2(i, 3, 71) * 0.06;
-    if (Math.cos(a) > 0.8) continue;
-    p.add(new THREE.DodecahedronGeometry(0.1 + hash2(i, 5, 71) * 0.07, 0).scale(1, 0.75, 1), Math.sin(a) * r, 0.07, cz + Math.cos(a) * r, dark(rock, 0.86 + hash2(i, 7, 71) * 0.16), a);
-  }
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2 + 0.5, r = 1.27;
-    if (Math.cos(a) > 0.75) continue;
-    p.sphere(0.04 + hash2(i, 9, 73) * 0.03, Math.sin(a) * r, 0.22 + hash2(i, 8, 73) * 0.08, cz + Math.cos(a) * r, i % 2 ? 0x8aa86a : 0x9fb57a, 0, 0.75);
-  }
-  // oliviers et cyprès au pied du rocher
-  for (const [x, z] of [[-1.28, 1.15], [1.3, -1.25], [-1.32, -0.95]]) { p.add(new THREE.CylinderGeometry(0.014, 0.022, 0.12, 5), x, 0.07, z, C.wood, 0, false, 0.25); p.sphere(0.1, x + 0.03, 0.17, z, 0x9fb58a, 0, 0.65); p.sphere(0.06, x - 0.06, 0.15, z + 0.04, 0x8aa87a, 0, 0.7); }
-  for (const [x, z] of [[1.3, 1.25], [-1.3, -1.3], [-0.55, 1.33], [0.55, 1.33], [1.36, 0.3]]) cypress(p, x, z, 0.32);
-  // le dessus : dallage et ses joints
-  p.cyl(1.18, 1.18, 0.012, 11, 0, top + 0.012, cz, 0xe6dccb);
-  const py = top + 0.024;
-  for (let i = 0; i < 9; i++) { const z = -0.85 + i * 0.2, hw = Math.sqrt(Math.max(0, 1.08 * 1.08 - (z - cz) * (z - cz))); p.box(2 * hw, 0.003, 0.006, 0, py, z, 0xd6cab4); }
-  // le mur d'enceinte, ouvert devant les propylées
-  const ap = 1.18 * Math.cos(Math.PI / 11), len = 2 * 1.18 * Math.sin(Math.PI / 11);
-  for (let i = 0; i < 11; i++) {
-    const t = ((i + 0.5) / 11) * Math.PI * 2;
-    if (Math.cos(t) > 0.8) continue;
-    p.box(len * 1.02, 0.08, 0.05, Math.sin(t) * ap, top + 0.012, cz + Math.cos(t) * ap, 0xd8cdb8, t);
-    p.box(len * 1.02, 0.012, 0.06, Math.sin(t) * ap, top + 0.092, cz + Math.cos(t) * ap, 0xe9e2d4, t);
-  }
-  // l'escalier monumental et sa procession (porteurs d'offrandes, un bœuf blanc)
-  for (let k = 0; k < 8; k++) p.box(0.52, (k + 1) * 0.043, 0.06, 0, 0.012, 1.38 - k * 0.05, k % 2 ? 0xe0d6c4 : 0xe9e2d4);
-  for (const sd of [-1, 1]) p.box(0.04, 0.36, 0.42, sd * 0.28, 0.012, 1.2, 0xd8cdb8);
-  [[-0.1, 1], [0.08, 3], [-0.06, 5], [0.1, 6]].forEach(([x, k], i) => actor(p, x, 0.012 + (k + 1) * 0.043, 1.38 - k * 0.05, Math.PI, robes[i % robes.length]));
-  p.box(0.05, 0.05, 0.1, 0.1, 0.012 + 3 * 0.043, 1.27, C.white); p.box(0.03, 0.03, 0.03, 0.1, 0.052 + 3 * 0.043, 1.2, C.white);
-  // les propylées : six colonnes, fronton tourné vers la ville, deux ailes couvertes, torches de part et d'autre
-  for (let i = 0; i < 6; i++) column(p, -0.3 + i * 0.12, 0.95, 0.26, py, 0.022);
-  p.box(0.74, 0.04, 0.16, 0, py + 0.26, 0.92, marble);
-  p.gable(0.16, 0.08, 0.76, 0, py + 0.3, 0.92, marble, Math.PI / 2);
-  for (const sd of [-1, 1]) {
-    p.box(0.26, 0.22, 0.2, sd * 0.52, py, 0.86, 0xe9e2d4);
-    roof(p, sd * 0.52, py + 0.22, 0.86, { w: 0.26, d: 0.2, h: 0.06, color: C.terracotta, wall: marble, tiles: true, ov: 0.02 });
-    p.cyl(0.008, 0.01, 0.16, 5, sd * 0.36, py, 1.02, C.darkwood); p.cone(0.018, 0.04, 5, sd * 0.36, py + 0.16, 1.02, C.flame, true);
-  }
-  // le temple d'Athéna Niké, sur son bastion à droite des propylées
-  p.box(0.22, 0.03, 0.16, 0.7, py, 0.58, marble);
-  for (const x of [0.62, 0.67, 0.73, 0.78]) column(p, x, 0.65, 0.14, py + 0.03, 0.011);
-  p.box(0.16, 0.12, 0.1, 0.7, py + 0.03, 0.54, 0xe9e2d4);
-  roof(p, 0.7, py + 0.17, 0.57, { w: 0.15, d: 0.22, h: 0.05, color: C.terracotta, wall: marble, tiles: true, ry: Math.PI / 2, ov: 0.02 });
-  // le grand temple, long côté vers la ville : métopes peintes en bleu et rouge, frontons sculptés, porte de la cella
-  greekTemple(p, -0.2, py, -0.35, 1.2, 0.6, 0.3, 13, 6);
-  const fy = py + 0.075 + 0.3 + 0.042;
-  for (let i = 0; i < 24; i++) for (const sd of [-1, 1]) p.box(0.022, 0.024, 0.004, -0.73 + i * 0.046, fy, -0.35 + sd * 0.302, i % 2 ? 0x3a5a9a : 0xb8443a);
-  for (const sd of [-1, 1]) for (let i = 0; i < 5; i++) {
-    const zz = -0.35 + (i - 2) * 0.08, h = 0.06 - Math.abs(i - 2) * 0.017;
-    p.box(0.012, h, 0.03, -0.2 + sd * 0.605, fy + 0.04, zz, i === 2 ? C.gold : 0xf8f4ea);
-  }
-  p.box(0.012, 0.14, 0.08, 0.205, py + 0.075, -0.35, 0x4a3a2c);
-  // l'Érechthéion et son portique des caryatides
-  p.box(0.36, 0.22, 0.26, 0.72, py, -0.52, 0xe9e2d4);
-  roof(p, 0.72, py + 0.22, -0.52, { w: 0.38, d: 0.28, h: 0.07, color: C.terracotta, wall: marble, tiles: true, ov: 0.02 });
-  for (let i = 0; i < 4; i++) column(p, 0.94, -0.62 + i * 0.065, 0.22, py, 0.014);
-  p.box(0.2, 0.06, 0.1, 0.66, py, -0.33, marble);
-  for (let i = 0; i < 4; i++) {
-    const x = 0.6 + i * 0.04;
-    p.cyl(0.011, 0.016, 0.11, 6, x, py + 0.06, -0.31, marble);
-    p.sphere(0.012, x, py + 0.18, -0.31, marble);
-    p.box(0.026, 0.012, 0.026, x, py + 0.19, -0.31, 0xe6dccb);
-  }
-  p.box(0.22, 0.025, 0.12, 0.66, py + 0.2, -0.33, marble);
-  // l'olivier sacré, noueux
-  p.add(new THREE.CylinderGeometry(0.014, 0.022, 0.12, 5), 0.62, py + 0.06, -0.14, C.wood, 0, false, 0.2);
-  p.sphere(0.085, 0.64, py + 0.16, -0.14, 0x9fb58a, 0, 0.65); p.sphere(0.05, 0.57, py + 0.14, -0.1, 0x8aa87a, 0, 0.7);
-  // le grand autel, son feu, deux prêtres
-  p.box(0.16, 0.05, 0.1, 0.0, py, 0.22, marble); p.box(0.18, 0.012, 0.12, 0.0, py + 0.05, 0.22, 0xe6dccb);
-  p.cone(0.03, 0.06, 5, 0.0, py + 0.062, 0.22, C.flame, true); smoke(0, py + 0.14, 0.22, 1);
-  actor(p, -0.12, py, 0.24, Math.PI / 2, C.white, 0xe8b894); actor(p, 0.12, py, 0.2, -Math.PI / 2, 0xe8c66a, 0xe8b894);
-  // Athéna Promachos : bouclier, lance à pointe dorée, cimier rouge
-  p.box(0.1, 0.1, 0.1, 0.36, py, 0.4, marble);
-  p.cyl(0.02, 0.032, 0.2, 6, 0.36, py + 0.1, 0.4, bronze);
-  p.sphere(0.022, 0.36, py + 0.32, 0.4, bronze);
-  p.cone(0.012, 0.04, 4, 0.36, py + 0.34, 0.4, 0xd84a3e);
-  p.add(new THREE.CylinderGeometry(0.045, 0.045, 0.01, 10).rotateX(Math.PI / 2), 0.33, py + 0.2, 0.43, bronze);
-  p.cyl(0.004, 0.004, 0.36, 4, 0.4, py + 0.1, 0.4, bronze); p.cone(0.008, 0.03, 4, 0.4, py + 0.46, 0.4, C.gold);
-  // statues votives sur leurs socles, le long de la voie sacrée ; des visiteurs
-  for (const [x, z, c] of [[-0.35, 0.55, marble], [-0.55, 0.42, bronze], [0.2, 0.6, marble], [-0.75, 0.22, bronze]] as number[][]) {
-    p.box(0.06, 0.06, 0.06, x, py, z, 0xe6dccb); p.cyl(0.012, 0.018, 0.08, 6, x, py + 0.06, z, c); p.sphere(0.014, x, py + 0.155, z, c);
-  }
-  [[-0.1, 0.62, 0.3], [0.05, 0.45, 2.4], [-0.45, 0.15, 1.2], [0.5, 0.1, 3.6], [-0.95, 0.15, 0.8]].forEach(([x, z, r], i) => actor(p, x, py, z, r, robes[(i + 2) % robes.length]));
-  if (age >= 4) for (const [x, z] of [[-1.25, 0.6], [1.25, 0.6], [0, -1.38]]) floodlight(p, x, z, 0.12);
 }
 
 /** Étal de marché : table sur tréteaux, denrées de couleur dessus, marchand derrière (face à +z) */
@@ -6600,6 +6475,7 @@ function futureModel(p: Parts, kind: KindId, o: ModelOpts, size: number): boolea
     case 'well': wellModel(p, 5, MAQUETTE_KIT, o.v); return true;
     case 'watertower': watertowerModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // façon maquette, lot 14a : l’acropole et le forum
+    case 'acropolis': acropolisModel(p, 5, MAQUETTE_KIT, o.v); return true;
     // façon maquette, lot 14b : le pouvoir et les monuments
     // façon maquette, lot 14c : l’Antiquité, la forge et l’école
     case 'workshop': officeModel(p, 5, MAQUETTE_KIT, o.v, o.tier ?? 1); return true;
@@ -7585,7 +7461,7 @@ export function getModel(kind: KindId, age: number, o: ModelOpts): Model {
     case 'well': wellModel(p, age, MAQUETTE_KIT, o.v); break;
     case 'watertower': watertowerModel(p, age, MAQUETTE_KIT, o.v); break;
     // façon maquette, lot 14a : l’acropole et le forum
-    case 'acropolis': acropolis(p, age); break;
+    case 'acropolis': acropolisModel(p, Math.max(1, age), MAQUETTE_KIT, o.v); break;
     case 'forum': forum(p, Math.max(1, age)); break;
     // façon maquette, lot 14b : le pouvoir et les monuments
     case 'senate': if (age <= 1) senateModel(p, MAQUETTE_KIT, o.v); else senate(p, age); break;
