@@ -53,6 +53,7 @@ Rien de tout cela n'est en ligne, et l'auteur ne veut rien déployer pour l'inst
 - À alléger plutôt qu'à enrichir : le stade de football (52 000 triangles aux âges 4 et 5, compte du 22 déc.).
 
 ### Avant de mettre en ligne
+- **Images par seconde des lots 13f à 13m** : mesurées le 25 déc. à 13 h 30. Au plus 1 % de moins en Haute, jusqu'à 8 % de mieux en Réduite (détail à la fin de la rubrique « Lot 13m » de `docs/rendu-modeles.md`).
 - **Images par seconde des lots 12h, 13d et 13e** : mesurées le 24 déc. à 23 h. Au plus 4 % de moins en Haute, 3 à 10 % de mieux en Réduite, et 25 % de mieux dans une ville de 371 maisons mahina (détail à la fin de la rubrique « Lot 13e » de `docs/rendu-modeles.md`).
 - **Images par seconde des lots 9 à 13c** : mesurées le 24 déc. à 22 h. Pas de perte en Haute (au plus 1 % de moins), 2 à 7 % de mieux en Réduite, et 20 % de mieux dans une ville de 367 maisons (détail à la fin de la rubrique « Lot 11 » de `docs/rendu-modeles.md`). Batterie presque vide, une mesure ne vaut rien : à 19 %, le même code donnait 178 puis 126 images par seconde.
 - Mesurer les images par seconde sur une petite carte graphique, ou une carte ralentie.
@@ -72,7 +73,7 @@ Les 28 modèles sont refaits en trois lots (9a, 9b, 9c), dans les trois styles d
 
 Les huit modèles sont refaits : voir la rubrique « Lot 11 » de `docs/rendu-modeles.md`.
 
-### 12. Les Mahina (Polynésiens) : 64 sortes, 219 modèles à eux
+### 12. Les Mahina (Polynésiens) : 64 sortes, 219 modèles à eux, finis le 25 déc. 2026
 
 Compté le 24 déc. 2026 (`.claude/skills/batiment-maquette/outils/mahina.ts`), à la demande de l'auteur : la norme de détail vaut aussi pour eux. Les Mahina ont 219 modèles de bâtiments à eux, faits avant la norme, **aucun n'a de version de loin** (plus 38 décorations et remparts, qui restent). Pour les autres paires, ils prennent le modèle commun recoloré, donc déjà ceux du chantier.
 
@@ -123,7 +124,7 @@ Compté le 24 déc. 2026 (`.claude/skills/batiment-maquette/outils/mahina.ts`), 
 | Maison des danses (`theater`) | 2×2 | Fut. | 5476, 5132, 5323, 4498, 3946 |
 | Citerne de pierre (`well`) | 1×1 | Préh. | 2207, 3229, 3193 |
 
-Ensuite, les 142 autres, moins pressés : le reste des âges ci-dessus, et `acropolis`, `aerodrome`, `arcology`, `arena`, `barracks`, `carworks`, `cemetery`, `commonSchool`, `embassy`, `explorers`, `farm`, `fishmarket`, `fort`, `harbor`, `health`, `landmark`, `lighthouse`, `mill`, `pier`, `refinery`, `tradepost`, `triumph`.
+Ensuite, les 142 autres (lots 13a à 13m, finis le 25 déc.) : le reste des âges ci-dessus, et `acropolis`, `aerodrome`, `arcology`, `arena`, `barracks`, `carworks`, `cemetery`, `commonSchool`, `embassy`, `explorers`, `farm`, `fishmarket`, `fort`, `harbor`, `health`, `landmark`, `lighthouse`, `mill`, `pier`, `refinery`, `tradepost`, `triumph`.
 
 Le terrain est prêt (24 déc.) : un modèle refait est un fichier neuf de `src/render/models/mahina/maquette/`, chargé tout seul, avec sa version de loin, vérifié par `tests/maquetteMahina.test.ts`. Voir « Les bâtiments mahina façon maquette » dans `docs/rendu-modeles.md`. Les 77 en huit sessions :
 
