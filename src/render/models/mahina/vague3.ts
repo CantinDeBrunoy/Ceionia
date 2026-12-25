@@ -63,10 +63,6 @@ function bench(F: Fr, u: number, w: number, ry: number, c: number) {
   for (const s of [-1, 1]) G.box(0.012, 0.035, 0.04, s * 0.085, 0, 0, dark(c, 0.7));
 }
 
-// ---------- Le lieu de soins ----------
-
-// ---------- L'école ----------
-
 // ---------- La résidence du grand chef, qu'on garde à travers les âges ----------
 
 /** Les trois gradins de basalte de la résidence, l'escalier ; rend la hauteur du dessus */
@@ -428,5 +424,4 @@ export function draw(F: Fr, kind: KindId, age: number, o: ModelOpts, size: numbe
   }
   return false;
 }
-
 

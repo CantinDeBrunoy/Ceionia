@@ -29,8 +29,6 @@ function tapaSheet(F: Fr, u: number, w: number, wd: number, d: number, ry: numbe
   }
 }
 
-// ---------- Le lieu de culte ----------
-
 // ---------- L'atelier ----------
 
 function workshop1(F: Fr, o: ModelOpts) {
@@ -139,8 +137,6 @@ function workshop2(F: Fr, o: ModelOpts) {
   gourds(F, -0.38, 0.3, 3, seed);
   rolledMats(F.sub(0, 0.048, 0), 0.27, -0.1, Math.PI / 2, 3);
 }
-
-// ---------- Le champ ----------
 
 // ---------- Le point d'eau ----------
 

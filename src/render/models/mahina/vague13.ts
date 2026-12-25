@@ -15,9 +15,8 @@ import { BARS, GRASS, LEAF2, RAMP, type Sway, barrel, bigSail, butterfly, chimne
 /**
  * Vague 13 des Mahina : « le commun encore recoloré » (décision de l'auteur du 11 déc. 2026 : on le redessine avant d'ouvrir
  * le peuple). Ce qui gardait, recoloré, le dessin européen faute d'être jugé criard : l'usine automobile et la raffinerie
- * (âges 3 à 5), la concorde (2 à 5, depuis dans `maquette/`), la mine du Médiéval, le port, le phare et les remparts du Moderne, la tour de
- * l'ambassade (4), la caserne du Futuriste, le refuge et le château d'eau (4 et 5), la statue du Moderne. Mêmes emprises,
- * mêmes raccords (le port garde le plan de la vague 4, les remparts ceux de `ramparts.ts`), seuls les dessins changent.
+ * (âges 3 à 5), la mine du Médiéval, le phare et les remparts du Moderne, la caserne du Futuriste, le refuge et le château d'eau (4 et 5), la statue du Moderne. Mêmes emprises,
+ * mêmes raccords (les remparts, ceux de `ramparts.ts`), seuls les dessins changent.
  * Le Moderne : béton blanc, côtes de bois lamellé dressées (Tjibaou), toits en coque, brise-soleil, grands motifs de tapa.
  * Le Futuriste : nacre, verre perle, voiles, néon violet, jamais la pile de coques de la maison. Origine au centre du lot,
  * façade vers +z. Paires et noms : `src/civ-mahina/vague13.ts`
@@ -478,8 +477,6 @@ function refinery5(F: Fr, v: number) {
   palm(F, -1.35, 0.1, 0.64); palm(F, 1.36, 1.0, 0.6); palm(F, 1.36, -1.0, 0.66);
 }
 
-// ---------- La concorde (concord) ----------
-
 // ---------- La mine du Médiéval (mine) ----------
 
 /** Médiéval (pā) : la grotte aux herminettes, la falaise de basalte et sa bouche étayée de perches liées, les tailleurs sur leurs pierres, les meules et l'auge, le râtelier des lames, la maison du pā et le pātaka */
@@ -525,8 +522,6 @@ function mine2(F: Fr, v: number) {
   F.smoke(0.64, 0.3, 0.4, 1); F.flame(0.64, 0.02, 0.4, 0.6);
   palm(F, 0.9, -0.66, 0.56);
 }
-
-// ---------- Le port du Moderne (harbor) ----------
 
 // ---------- Le phare du Moderne (lighthouse) ----------
 
@@ -673,48 +668,6 @@ function gate4(G: Fr, S: Sway) {
   G.box(0.56, 0.006, 0.6, 0, 0, 0, P4.concreteD);
 }
 
-// ---------- La tour de l'ambassade du Moderne (embassy) ----------
-
-/** Moderne : la tour fine de béton blanc à lames de bois et bandes de vitres, couronnée d'un toit en coque comme un fale, la salle des assemblées ovale au pied, l'allée des drapeaux des peuples, le miroir d'eau */
-function embassy4(F: Fr, v: number) {
-  const seed = 14400 + v;
-  F.box(1.96, 0.012, 1.96, 0, 0, 0, GRASS);
-  F.box(1.7, 0.006, 1.4, 0, 0.012, 0.1, CONC);
-  F.box(1.5, 0.002, 0.13, 0, 0.0175, 0.63, P0.tapa);
-  for (let r = 0; r < 2; r++) for (let k = 0; k < 14; k++) F.add(new THREE.CircleGeometry(0.03, 3).rotateX(-PI / 2).rotateY(k % 2 ? 0 : PI), -0.7 + k * 0.105, 0.0195, 0.6 + r * 0.06, k % 2 ? P0.tapaBrown : P0.tapaBlack);
-  // la tour : socle, six étages de vitres, lames de bois lamellé sur la façade, motif de tapa au pied, couronne en coque
-  const X = -0.36, Z = -0.42, W = 0.5, D = 0.36, H = 1.5;
-  F.box(W + 0.08, 0.05, D + 0.08, X, 0.012, Z, P0.basalt);
-  F.box(W, H, D, X, 0.06, Z, P4.concrete);
-  for (let f = 0; f < 7; f++) { const y = 0.26 + f * 0.18; glassBand(F, X, y, Z + D / 2 + 0.002, W - 0.06, 0.09); for (const s of [-1, 1]) glassBand(F.sub(X, 0, Z, s * PI / 2), 0, y, W / 2 + 0.002, D - 0.06, 0.09, 0, false); }
-  fins(F, X, 0.26, Z + D / 2 + 0.03, W, H - 0.24, 10);
-  tapaPanel(F, X, 0.07, Z + D / 2 + 0.004, W - 0.1, 0.15);
-  F.box(W + 0.03, 0.03, D + 0.03, X, H + 0.06, Z, P4.concreteD);
-  hullRoof(F, X, H + 0.09, Z, 0.2, 0.28, 0.24, P4.glulam, P4.glulamD);
-  for (let k = 0; k < 5; k++) F.add(new THREE.TorusGeometry(0.27, 0.006, 3, 8, PI).scale(1, 0.85, 1).rotateY(PI / 2), X - 0.1 + k * 0.05, H + 0.095, Z, P4.glulamD);
-  F.cyl(0.004, 0.004, 0.3, 3, X + 0.1, H + 0.3, Z, P4.steel); F.sphere(0.01, X + 0.1, H + 0.6, Z, 0xff6a5a, 1);
-  F.box(0.12, 0.2, 0.012, X, 0.06, Z + D / 2 + 0.006, P4.glass, 0, true); F.box(0.3, 0.012, 0.12, X, 0.27, Z + D / 2 + 0.06, P4.glulamD);
-  // la salle des assemblées : mur ovale de verre sur béton, grand toit en coque de lattes, les côtes dressées à l'entrée
-  const AX = 0.48, AZ = -0.28;
-  shell(F, AX, 0.012, AZ, 0.22, [[0.3, 0], [0.3, 0.05]], P4.concrete, { segs: 5 });
-  shell(F, AX, 0.062, AZ, 0.22, [[0.28, 0], [0.28, 0.16]], P4.glass, { segs: 5, glow: true });
-  hullRoof(F, AX, 0.22, AZ, 0.22, 0.36, 0.24, P4.glulam, P4.glulamD);
-  staves(F, AX, AZ, 0.42, 0.6, PI * 0.2, PI * 0.8, 6);
-  // l'allée des drapeaux des peuples, le miroir d'eau, les bancs, les lampadaires
-  const C = [TEAM_FLAG, P1.nightBlue, P3.paintRust, 0xe0b04a, P3.paintGreen, 0xf4f0e8, 0xd8786c];
-  for (let k = 0; k < 7; k++) steelFlag(F, null, -0.72 + k * 0.24, 0.012, 0.36, 0.56, C[k]);
-  F.box(0.6, 0.03, 0.24, 0.3, 0.012, 0.08, P0.basalt); F.box(0.56, 0.006, 0.2, 0.3, 0.04, 0.08, WATER);
-  for (const x of [-0.8, 0.8]) modernLamp(F, x, 0.1, 0.38);
-  for (const [x, r] of [[-0.12, PI], [0.72, PI]] as number[][]) seat(F, x, 0.82, r, P4.glulam, 0.2);
-  // la voiture officielle et son chauffeur, les délégations, les gardes, le jardin
-  car(F, -0.6, 0.72, PI / 2, 0x2a2826); F.fig(-0.46, 0.78, cloth(4, 5), -1.2);
-  for (const [x, z, k, r, sit] of [[-0.24, 0.0, 0, 0.3, 0], [-0.14, 0.06, 1, -2.4, 0], [0.1, 0.5, 2, PI, 0], [0.22, 0.52, 3, -2.8, 0], [0.64, 0.3, 4, 0.6, 0], [-0.14, 0.86, 2, PI, 1]] as number[][]) F.fig(x, z, cloth(4, k), r, !!sit);
-  for (const s of [-1, 1]) F.fig(X + s * 0.14, Z + D / 2 + 0.12, P1.nightBlue, 0);
-  palm(F, -0.92, -0.9, 0.66); palm(F, 0.92, 0.6, 0.62); palm(F, 0.9, -0.88, 0.58);
-  cordylines(F, -0.5, 0.94, 0.8, seed); cordylines(F, 0.5, 0.94, 0.8, seed + 1);
-  bush(F, -0.84, 0.24, 1, 0xf4f0e8); bush(F, -0.84, 0.4, 0.9);
-}
-
 // ---------- La base de défense du Futuriste (barracks) ----------
 
 /** Futuriste : la base de défense, le hangar en voûte tressée et son portail de lumière, le quartier en coque basse sur pilotis, le mât de veille à la nacelle-lentille et sa voile, l'anneau d'exercice cerclé de néon, l'aire des aéroglisseurs */
@@ -808,8 +761,6 @@ function alpine4(F: Fr, v: number) {
   palm(F, -0.88, 0.88, 0.64); modernLamp(F, 0.36, 0.2, 0.3);
 }
 
-// ---------- Le château d'eau (watertower) ----------
-
 // ---------- La sculpture du Moderne (statue) ----------
 
 /** Moderne : la grande sculpture de bois lamellé et de basalte, une proue de pirogue stylisée qui se relève comme une vague, sur son socle de béton à frise de tapa, le bassin, les bancs, les promeneurs */
@@ -851,7 +802,6 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
   lighthouse: { 4: (F, o) => lighthouse4(F, o.v % 3) },
   wall: { 4: (F, o) => rampWall(F.p, o.mask ?? 0, 4) },
   gate: { 4: (F, o) => rampGate(F.p, o.mask ?? 0, 4) },
-  embassy: { 4: (F, o) => embassy4(F, o.v % 3) },
   barracks: { 5: (F, o) => barracks5(F, o.v % 3) },
   alpine: { 4: (F, o) => alpine4(F, o.v % 3) },
   statue: { 4: (F, o) => statue4(F, o.v % 3) },
@@ -859,7 +809,7 @@ const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) 
 
 /** La taille pour laquelle chaque sorte est dessinée (une ancienne restée plus petite garde le modèle commun recoloré) */
 const SIZE: Partial<Record<KindId, number>> = {
-  carworks: 2, refinery: 3, mine: 2, lighthouse: 2, wall: 1, gate: 1, embassy: 2, barracks: 2, alpine: 2, statue: 1,
+  carworks: 2, refinery: 3, mine: 2, lighthouse: 2, wall: 1, gate: 1, barracks: 2, alpine: 2, statue: 1,
 };
 
 /** Dessine la paire si elle est de cette vague */

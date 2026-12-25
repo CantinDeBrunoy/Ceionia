@@ -975,10 +975,6 @@ function arcology5(F: Fr, v: number) {
   for (const s of [-1, 1]) for (const t of [-1, 1]) F.cyl(0.012, 0.012, 0.003, 8, -0.9 + s * 0.03, 1.01, 0.2 + t * 0.03, P5.neon, 'neon');
 }
 
-// ---------- L'institut de recherche (2 × 2) ----------
-
-// ---------- La ferme marine (3 × 3) ----------
-
 // ---------- L'aiguillage de la vague ----------
 
 const DRAW: Partial<Record<KindId, Partial<Record<number, (F: Fr, o: ModelOpts) => void>>>> = {

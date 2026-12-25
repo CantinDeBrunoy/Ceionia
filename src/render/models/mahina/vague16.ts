@@ -169,8 +169,6 @@ function stores(F: Fr, u: number, w: number, a: number, seed: number) {
   for (let k = 0; k < 3; k++) { F.sphere(0.035, u + k * 0.07, 0.03, w + (k % 2) * 0.04, k % 2 ? P5.shell : P5.weave, 0.8); F.box(0.03, 0.004, 0.004, u + k * 0.07, 0.054, w + (k % 2) * 0.04 + 0.03, P5.neon, 0, 'neon'); }
 }
 
-// ---------- La tour (1 × 1) ----------
-
 // ---------- L'infirmerie de campagne (2 × 2) ----------
 
 function infirmary(F: Fr, a: number) {
@@ -212,8 +210,6 @@ function infirmary(F: Fr, a: number) {
   bush(F, 0.55, 0.75, 1, a >= 5 ? 0xf4f0e8 : 0xd8484a); bush(F, -0.62, 0.3, 0.9, 0xf4f0e8);
   stores(F, -0.82, 0.32, a, seed);
 }
-
-// ---------- La forge du front (2 × 2) ----------
 
 // ---------- Le fort (6 × 6) ----------
 
@@ -307,8 +303,6 @@ function fort(F: Fr, a: number) {
   if (a <= 3) warCanoe(F, -2.2, -2.6, 0.2, 0.9);
 }
 
-// ---------- La batterie côtière (2 × 2) ----------
-
 // ---------- La caserne de la garnison (2 × 2) ----------
 
 function garrison(F: Fr, a: number) {
@@ -368,14 +362,6 @@ function hospital(F: Fr, a: number) {
   for (const [u, w, h] of [[-0.9, -0.9, 0.62], [0.9, 0.85, 0.5], [-0.92, 0.2, 0.52]] as V3[]) F.palm(u, w, h);
 }
 function solarAt4(F: Fr, u: number, v: number, w: number) { const [x, z] = F.at(u, w); K.solar(F.p, x, F.y + v, z, 3, 0.14, 0.1); }
-
-// ---------- Le foyer du soldat (2 × 2) ----------
-
-// ---------- La maison de la garnison (1 × 1, douze variantes) ----------
-
-// ---------- L'héliport (2 × 2) ----------
-
-// ---------- La station radar (2 × 2) ----------
 
 // ---------- L'aiguillage ----------
 
