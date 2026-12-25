@@ -181,7 +181,8 @@ export function expandWorld(old: any, map: number, seed: number, kind: IsleKind 
     cleared: list(old.cleared, neu.cleared),
     rift: list(old.rift, neu.rift),
     decor: 1,
-    buildings: (old.buildings ?? []).map((b: any[]) => [b[0], b[1] + f.x, b[2] + f.z, ...b.slice(3)]),
+    // (la pose libre aussi, 10e et 11e cases : son centre au centième ; oublié, le bâtiment revenait sur la grille)
+    buildings: (old.buildings ?? []).map((b: any[]) => [b[0], b[1] + f.x, b[2] + f.z, ...b.slice(3).map((v, i) => (i === 6 ? v + f.x * 100 : i === 7 ? v + f.z * 100 : v))]),
     torches: list(old.torches, []),
     basalt: pairs(old.basalt, neu.basalt),
     ash: list(old.ash, neu.ash),

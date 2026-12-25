@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { World } from '../world/world';
-import { sizeOf } from '../build/catalog';
+import { type Building, isFree, midX, midZ, sizeOf, yawOf } from '../build/catalog';
+import { poseOf, toWorld } from '../build/pose';
 import { Puffs } from './particles';
 
 const MAX = 480;
@@ -37,19 +38,19 @@ export class RepairsView {
   /** Échafaudages à refaire quand la liste des bâtiments abîmés change (ou qu'ils bougent) ; `dt` : la poussière */
   update(dt: number) {
     const w = this.world, list = [...w.damaged.keys()].map((id) => w.buildings.get(id)).filter((b) => !!b);
-    const key = list.map((b) => `${b!.id}:${b!.x},${b!.z},${b!.age}`).join('|');
+    const key = list.map((b) => `${b!.id}:${midX(b!)},${midZ(b!)},${yawOf(b!)},${b!.age}`).join('|');
     if (key !== this.key) {
       this.key = key;
       const d = this.dummy;
       let p = 0, s = 0;
       for (const b of list) {
-        const sz = sizeOf(b!), x0 = b!.x, z0 = b!.z, g = w.h(x0, z0), top = Math.max(g + 0.35, Math.min(g + 1.6, this.top?.(b!.id) ?? g + 0.6));
+        const sz = sizeOf(b!), x0 = -sz / 2, z0 = -sz / 2, at = this.frame(b!), g = w.groundOf(b!), top = Math.max(g + 0.35, Math.min(g + 1.6, this.top?.(b!.id) ?? g + 0.6));
         const h = top - g, side = (b!.id % 4), seed = b!.id * 7.13;
         // l'échafaudage sur un côté : trois perches, deux planches en travers, une échelle de perches en biais
         const along = side % 2 === 0, out = side < 2 ? -0.06 : sz + 0.06;
         const put = (m: THREE.InstancedMesh, i: number, x: number, y: number, z: number, sx: number, sy: number, sz2: number, rz: number, col: THREE.Color) => {
-          d.position.set(x, y, z); d.rotation.set(0, 0, 0); d.scale.set(sx, sy, sz2);
-          if (along) d.rotation.z = rz; else d.rotation.x = rz;
+          const [X, Z] = toWorld(at, x, z);
+          d.position.set(X, y, Z); d.rotation.set(along ? 0 : rz, at.yaw, along ? rz : 0, 'YXZ'); d.scale.set(sx, sy, sz2);
           d.updateMatrix(); m.setMatrixAt(i, d.matrix); m.setColorAt(i, col);
         };
         for (let i = 0; i < 3 && p < MAX - 6; i++) {
@@ -64,8 +65,9 @@ export class RepairsView {
         // les gravats au pied du mur d'en face
         for (let i = 0; i < 4 && s < MAX; i++) {
           const a = seed + i * 1.9, r = 0.05 + 0.04 * ((i * 37) % 3);
-          d.position.set(x0 + sz / 2 + Math.cos(a) * (sz * 0.55), g + r * 0.4, z0 + sz / 2 + Math.sin(a) * (sz * 0.55));
-          d.rotation.set(a, a * 2, 0); d.scale.set(r * 2, r * 1.3, r * 1.7); d.updateMatrix();
+          const [X, Z] = toWorld(at, Math.cos(a) * (sz * 0.55), Math.sin(a) * (sz * 0.55));
+          d.position.set(X, g + r * 0.4, Z);
+          d.rotation.set(a, a * 2, 0, 'XYZ'); d.scale.set(r * 2, r * 1.3, r * 1.7); d.updateMatrix();
           this.stones.setMatrixAt(s, d.matrix); this.stones.setColorAt(s++, RUBBLE);
         }
       }
@@ -75,11 +77,14 @@ export class RepairsView {
     // la poussière des travaux
     for (const b of list) {
       if (Math.random() > dt * 0.8) continue;
-      const sz = sizeOf(b!), g = w.groundOf(b!);
-      this.dust.spawn(b!.x + Math.random() * sz, g + 0.1, b!.z + Math.random() * sz, 0, 0.25, 0, 0.12, 2.2, DUST, 0, { grow: 2.6, drag: 0.4, wind: 0.3, alpha: 0.5 });
+      const sz = sizeOf(b!), g = w.groundOf(b!), [X, Z] = toWorld(this.frame(b!), (Math.random() - 0.5) * sz, (Math.random() - 0.5) * sz);
+      this.dust.spawn(X, g + 0.1, Z, 0, 0.25, 0, 0.12, 2.2, DUST, 0, { grow: 2.6, drag: 0.4, wind: 0.3, alpha: 0.5 });
     }
     this.dust.update(dt);
   }
+
+  /** Le repère des travaux : le carré du bâtiment, tourné avec lui s'il est posé librement (sur la grille, les axes de la carte) */
+  private frame(b: Building) { return { ...poseOf(b), yaw: isFree(b) ? b.yaw! : 0 }; }
 
   /** Un nuage de poussière d'un coup autour d'un bâtiment (séisme, l'eau qui le frappe) */
   burst(x: number, z: number, s: number, col = DUST) {

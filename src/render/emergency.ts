@@ -1060,7 +1060,7 @@ export class Emergencies {
             // portée, de préférence dans sa moitié extérieure (là où elle étend la zone protégée)
             const roads: number[] = [], far: number[] = [];
             if (u.round) {
-              const R = rangeOf(u.station, guardReach(w)), h = sizeOf(u.station) / 2, cx = u.station.x + h, cz = u.station.z + h, rc = Math.ceil(R);
+              const R = rangeOf(u.station, guardReach(w)), cx = midX(u.station), cz = midZ(u.station), rc = Math.ceil(R);
               for (let z = Math.floor(cz) - rc; z <= Math.floor(cz) + rc; z++) for (let x = Math.floor(cx) - rc; x <= Math.floor(cx) + rc; x++) {
                 if (!w.inCells(x, z) || !w.road[w.ci(x, z)] || this.avoid.has(w.ci(x, z))) continue;
                 const d = Math.hypot(x + 0.5 - cx, z + 0.5 - cz);

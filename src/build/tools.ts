@@ -1092,7 +1092,8 @@ export class ToolController implements ToolInput {
     this.moveOrigin = null;
     if (!o) return;
     const w = this.h.world;
-    if (w.canPlace(o.kind, o.x, o.z, o.small ? smallSize(o.kind) : undefined, o.free) !== null) return;
+    // (posé librement, il revient d'où il vient même si une neuve ne s'y poserait plus : une rue a pu passer tout près depuis)
+    if (w.canPlace(o.kind, o.x, o.z, o.small ? smallSize(o.kind) : undefined, o.free) !== null && !(o.free && w.fitsBack(o.free))) return;
     const b = w.place(o.kind, o.x, o.z, o.rot, o.auto, this.h.getAge(), false, o.small, o.free);
     // (ses patrouilles le suivent)
     if (b && o.patrols) b.patrols = o.patrols;

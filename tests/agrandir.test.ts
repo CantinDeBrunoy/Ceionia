@@ -4,6 +4,7 @@ import { newWorld, CONTINENT } from '../src/world/mapgen';
 import { GEN, GEN_ARCH, GEN_FIXED, GEN_PLAN, GEN_VAR } from '../src/world/continent';
 import { ARCH_N, MAIN_N, archLayout } from '../src/world/archipelago';
 import { expandWorld, canExpand } from '../src/world/expand';
+import { isFree } from '../src/build/catalog';
 
 const SEED = 4242;
 
@@ -25,6 +26,21 @@ function village(gen = GEN) {
 
 describe('le monde s’agrandit : une partie de 192 passe sur l’archipel', () => {
   afterAll(() => setMapSize(192));
+
+  it('un bâtiment posé librement garde sa pose : même cap, même écart à sa rue', () => {
+    const w = village(), [sx, sz] = w.startSpot(), poses: { cx: number; cz: number; yaw: number; s: number }[] = [];
+    for (let i = 0; i < 40 && poses.length < 5; i++) {
+      const p = { cx: sx + 9.37 + (i % 8) * 1.7, cz: sz + 5.61 + Math.floor(i / 8) * 1.9, yaw: 0.4 + i * 0.31, s: 1 };
+      if (w.canPlace('house', 0, 0, 1, p) === null) { w.place('house', 0, 0, 0, false, 0, false, false, p); poses.push(p); }
+    }
+    expect(poses.length).toBeGreaterThan(2);
+    const f = archLayout(SEED, ARCH_N).main, d = expandWorld(JSON.parse(JSON.stringify(w.toJSON())), CONTINENT, SEED), e = new World();
+    e.seed = SEED;
+    e.fromJSON(JSON.parse(JSON.stringify(d)));
+    const free = (v: World) => [...v.buildings.values()].filter(isFree);
+    expect(free(e).length).toBe(poses.length);
+    free(e).forEach((b, i) => { const o = free(w)[i]; expect(b.px! - f.x).toBeCloseTo(o.px!, 2); expect(b.pz! - f.z).toBeCloseTo(o.pz!, 2); expect(b.yaw).toBeCloseTo(o.yaw!, 3); });
+  });
 
   it.each([['5', GEN], ['3', GEN_VAR], ['2', GEN_PLAN], ['1', GEN_FIXED]])('version %s : le village est intact, décalé dans le cadre de l’île principale, et les îles rivales l’entourent', (_, gen) => {
     const w = village(gen), old = JSON.parse(JSON.stringify(w.toJSON()));

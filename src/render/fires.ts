@@ -77,7 +77,7 @@ export class Fires {
   /** Feu le plus proche d'un point (0 loin … 1 tout près), pour le crépitement */
   nearness(x: number, z: number) {
     let d = Infinity;
-    for (const f of this.list) d = Math.min(d, Math.hypot(f.b.x + 0.5 - x, f.b.z + 0.5 - z));
+    for (const f of this.list) d = Math.min(d, Math.hypot(midX(f.b) - x, midZ(f.b) - z));
     return Math.max(0, 1 - d / 10);
   }
 

@@ -1,4 +1,4 @@
-import { KINDS, Building, sizeOf } from '../build/catalog';
+import { KINDS, Building, midX, midZ } from '../build/catalog';
 import { tr } from '../i18n';
 
 /**
@@ -30,10 +30,8 @@ export const patrolsOf = (b: { kind: string; patrols?: number }) => (b.kind === 
  * Le poste `s` dessert-il le bâtiment `h` ? Distance de centre à centre, à la portée du poste : une seule règle pour la jauge,
  * les pompiers qui éteignent (`Fires`) et les véhicules envoyés (`Emergencies`, portée `fallback` pour un service sans portée)
  */
-export const reaches = (s: Building, h: Building, fallback = 0, guard = 0) => {
-  const ms = sizeOf(s) / 2, mh = sizeOf(h) / 2;
-  return Math.hypot(s.x + ms - h.x - mh, s.z + ms - h.z - mh) <= (rangeOf(s, guard) || fallback);
-};
+export const reaches = (s: Building, h: Building, fallback = 0, guard = 0) =>
+  Math.hypot(midX(s) - midX(h), midZ(s) - midZ(h)) <= (rangeOf(s, guard) || fallback);
 
 /** Bien-être par habitation couverte par les deux services, et plafond (léger : le village ne dépend pas de la sécurité) */
 export const COVER_JOY = 0.04;

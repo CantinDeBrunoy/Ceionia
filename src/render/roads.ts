@@ -197,7 +197,6 @@ function walkSdf(sides: number, quads: number) {
   };
 }
 
-/** Distance signée à une réunion de rectangles (x0, z0, x1, z1), coordonnées locales */
 /** Dalle devant la façade d'un bâtiment posé librement, dans son repère : demi-largeur `u`, de `v0` (sous le mur) à `v1` (la rue) */
 interface Pad { p: Pose; u: number; v0: number; v1: number }
 /** Distance signée au bord des dalles (en coordonnées du monde ; 9 sans dalle) */
@@ -212,6 +211,7 @@ function padSdf(pads: Pad[] | undefined) {
     return d;
   };
 }
+/** Distance signée à une réunion de rectangles (x0, z0, x1, z1), coordonnées locales */
 function rectSdf(rects: number[][]) {
   return (x: number, z: number) => {
     let d = 9;

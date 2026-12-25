@@ -3,6 +3,7 @@ import { World, N, STREET_MIN, STREET_NEAR, VEG_FOREST } from '../src/world/worl
 import { KINDS, KindId, Building, isFree, midX, midZ, sizeOf, yawOf } from '../src/build/catalog';
 import { Pose, beforeDoor, cellsDeep, cellsUnder, distTo, gapBetween, gridPose, overlaps, poseOf, vertsUnder } from '../src/build/pose';
 import { sampleCurve } from '../src/world/curves';
+import { rangeOf, reaches } from '../src/sim/coverage';
 
 /** Une plaine sans rien, à un de hauteur */
 function plain(): World {
@@ -151,6 +152,54 @@ describe('un bâtiment posé librement', () => {
     expect(f.kind).toBe('forum');
     expect(yawOf(f)).toBeCloseTo(0.4, 2);
     expect(Math.hypot(beforeDoor(poseOf(f), 0)[0] - front[0], beforeDoor(poseOf(f), 0)[1] - front[1])).toBeLessThan(0.05);
+  });
+});
+
+describe('autour d’un bâtiment libre', () => {
+  it('ramassé puis lâché, il revient à sa place, même si une rue passe maintenant tout près', () => {
+    const w = plain(), b = put(w, 'house', 40.5, 40.5, 0.3), p = poseOf(b);
+    // une rue droite à 0,36 de son mur du fond : permise à une rue, trop près pour une pose neuve
+    const back = (u: number) => { const d = 0.5 + 0.36; return [p.cx - Math.sin(p.yaw) * d + Math.cos(p.yaw) * u, p.cz - Math.cos(p.yaw) * d - Math.sin(p.yaw) * u]; };
+    w.addCurve([-4, -2, 0, 2, 4].flatMap(back));
+    w.removeBuilding(b.id);
+    expect(w.roadGap(p)).toBeGreaterThan(STREET_MIN);
+    expect(w.roadGap(p)).toBeLessThan(STREET_NEAR);
+    expect(w.canPlace('house', 0, 0, 1, p)).not.toBeNull();
+    expect(w.fitsBack(p)).toBe(true);
+    // la place prise entre-temps, il ne revient pas
+    w.place('house', 40, 40, 0, false, 0, false);
+    expect(w.fitsBack(p)).toBe(false);
+  });
+
+  it('deux portes face à face : l’un démoli, la case devant l’autre reste gardée', () => {
+    const w = plain(), a = put(w, 'house', 40.5, 40.5, 0.02), k = w.doorCellOf(a);
+    const c = put(w, 'house', 40.5, 42.55, Math.PI + 0.02);
+    expect(w.doorCellOf(c)).toBe(k);
+    w.removeBuilding(c.id);
+    expect(w.doorOf(k % N, Math.floor(k / N))?.id).toBe(a.id);
+    w.removeBuilding(a.id);
+    expect(w.doorOf(k % N, Math.floor(k / N))).toBeUndefined();
+  });
+
+  it('le port est à la hauteur de son quai, tourné d’un côté ou de l’autre, et n’abaisse pas ses voisins', () => {
+    for (const rot of [0, 1, 2, 3]) {
+      const w = plain();
+      // (la mer du côté où regarde le quai)
+      const f = [[0, 1], [1, 0], [0, -1], [-1, 0]][rot];
+      for (let z = 0; z <= N; z++) for (let x = 0; x <= N; x++) { const d = (x - 41.5) * f[0] + (z - 41.5) * f[1]; w.heights[z * (N + 1) + x] = d > 1 ? -0.6 : 0.3; }
+      w.updateVis();
+      const b = w.place('harbor', 40, 40, rot, false, 0, false);
+      expect(w.groundOf(b)).toBeCloseTo(Math.max(...w.footHeights(b)), 5);
+      expect(w.groundOf(b)).toBeGreaterThan(0);
+    }
+  });
+
+  it('la portée d’un poste se compte de centre à centre, comme son cercle', () => {
+    const w = plain(), s = put(w, 'fire', 40.4, 40.4, 0.4), h = put(w, 'house', 46.3, 40.6, 1.1), d = Math.hypot(midX(s) - midX(h), midZ(s) - midZ(h));
+    expect(reaches(s, h)).toBe(d <= rangeOf(s));
+    const r = rangeOf(s), far = put(w, 'house', 40.4 + r + 0.02, 40.4, 0.2), near = { ...far, px: 40.4 + r - 0.02 };
+    expect(reaches(s, far)).toBe(false);
+    expect(reaches(s, near)).toBe(true);
   });
 });
 

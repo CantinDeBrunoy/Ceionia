@@ -282,7 +282,7 @@ export function impacts(w: World, harm: 'none' | 'light' | 'full', rnd = Math.ra
   const homes = [...w.buildings.values()].filter((b) => !isDecor(b.kind));
   for (let i = 0; i < n; i++) {
     if (harm === 'full' && homes.length && rnd() < METEOR_VILLAGE) {
-      const b = homes[Math.floor(rnd() * homes.length)]; 
+      const b = homes[Math.floor(rnd() * homes.length)];
       out.push({ x: midX(b), z: midZ(b), hit: b.id, iron: false });
       continue;
     }

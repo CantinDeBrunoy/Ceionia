@@ -31,7 +31,12 @@ Demande de l'auteur, 24 déc. 2026 : « tout est un peu cubique ». Un bâtiment
 - Seul `world.ts` écrit `occ` et `foot`, toujours ensemble (`occupy`, `vacate`). Un test qui pose un bâtiment à la main doit remplir les deux.
 - Ne jamais écrire `b.x + taille / 2`, `b.rot * Math.PI / 2` ou `FRONT[b.rot]` pour un bâtiment quelconque : c'est faux dès qu'il est libre.
 - Après un chargement, les cases `occ` d'un bâtiment libre peuvent différer d'une ou deux si un voisin a disparu entre-temps. Rien ne doit en dépendre.
-- Une ligne de sauvegarde dont la pose est abîmée revient sur la grille (`readFree`).
+- Une ligne de sauvegarde dont la pose est abîmée revient sur la grille (`readFree`). Tout ce qui décale les bâtiments d'une sauvegarde décale donc aussi `px` et `pz` : « Explorer le monde » (`expandWorld`) l'oubliait, et toutes les poses libres étaient perdues (corrigé le 25 déc. 2026).
+- Une rue passe jusqu'à 0,3 d'un mur, une pose neuve en veut 0,42 : un bâtiment ramassé puis lâché (Échap) revient par `fitsBack`, pas par `canPlace`, sinon il disparaissait.
+- Le port descend au fond de son bassin d'un côté : `groundOf` rend la hauteur de son quai, et `besideLevels` l'ignore.
+- `freeDoor` garde une liste par case : deux portes face à face donnent sur la même.
+- Connu, sans gravité : sur une pente, un bâtiment libre peut changer un peu de hauteur au premier rechargement (17 sur 805 dans un essai, 0,19 au pire), puis plus jamais (`repairFootprints`).
+- Connu : une maison libre a plus souvent un voisin trop près pour devenir manoir (un tiers des cas dans des villages tirés au hasard, un dixième sur la grille). À trancher avec l'auteur s'il s'en plaint.
 
 - Une petite maison à cheval sur quatre cases n'en prend qu'une dans `occ` (`lastCell`) : jamais celle de sa porte, sinon aucune route n'y arriverait.
 - Un point au bord d'une case peut en changer une fois arrondi au centième : les lignes se vérifient sur les points arrondis, ceux que garde `addCurve`.

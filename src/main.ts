@@ -837,7 +837,7 @@ class Game implements UIHost {
       banner: (t, sub) => this.ui.banner(t, sub),
       goTo: (x, z, d) => { this.follow(null); this.cam.goTo(x, z, d); },
       tilt: (p) => this.cam.tiltTo(p),
-      feast: (b) => this.fest.start(0, 0, this.sim.age, { x0: b.x, z0: b.z, size: sizeOf(b), fire: b.age === 0 }),
+      feast: (b) => this.fest.start(0, 0, this.sim.age, { x0: midX(b) - sizeOf(b) / 2, z0: midZ(b) - sizeOf(b) / 2, size: sizeOf(b), fire: b.age === 0 }),
     });
     this.alpine = new AlpineView(w, this.buildings);
     this.emergencies = new Emergencies(w, this.fires, this.roads.islands);
@@ -3892,7 +3892,7 @@ class Game implements UIHost {
   /** La fête du village : sur la grande place s'il y en a une (et au feu du clan, à la Préhistoire), sinon près de (x, z) */
   festAt(x: number, z: number) {
     const b = this.plazaNear(x, z);
-    this.fest.start(x, z, this.sim.age, b ? { x0: b.x, z0: b.z, size: sizeOf(b), fire: b.age === 0 } : null);
+    this.fest.start(x, z, this.sim.age, b ? { x0: midX(b) - sizeOf(b) / 2, z0: midZ(b) - sizeOf(b) / 2, size: sizeOf(b), fire: b.age === 0 } : null);
   }
 
   /** La vue s'est éloignée du cœur du village, où la ramène « Retourner au village » (en surface seulement) */

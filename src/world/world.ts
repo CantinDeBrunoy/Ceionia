@@ -1393,7 +1393,7 @@ export class World {
   /** Par case, les bâtiments libres qui la touchent ; par bâtiment libre, les cases qu'il tient dans `occ` ; par case, celui dont la porte y donne */
   private freeAt = new Map<number, number[]>();
   private freeCells = new Map<number, number[]>();
-  private freeDoor = new Map<number, number>();
+  private freeDoor = new Map<number, number[]>();
 
   /**
    * Inscrit le bâtiment dans les cases. Sur la grille, son carré ; libre, les cases où il est pour de bon (`cellsDeep`), hors des
@@ -1416,7 +1416,7 @@ export class World {
     }
     for (const k of mine) this.occ[k] = b.id;
     this.freeCells.set(b.id, mine);
-    if (hasDoor(b.kind)) { const k = this.doorCellOf(b); if (k >= 0) this.freeDoor.set(k, b.id); }
+    if (hasDoor(b.kind)) { const k = this.doorCellOf(b); if (k >= 0) this.freeDoor.set(k, [...(this.freeDoor.get(k) ?? []), b.id]); }
   }
 
   /**
@@ -1446,7 +1446,8 @@ export class World {
     }
     for (const k of this.freeCells.get(b.id) ?? []) this.occ[k] = 0;
     this.freeCells.delete(b.id);
-    for (const [k, id] of this.freeDoor) if (id === b.id) this.freeDoor.delete(k);
+    // (deux portes face à face donnent sur la même case : celle de l'autre reste gardée)
+    for (const [k, ids] of this.freeDoor) if (ids.includes(b.id)) { const l = ids.filter((id) => id !== b.id); if (l.length) this.freeDoor.set(k, l); else this.freeDoor.delete(k); }
   }
 
   private square(x: number, z: number, s: number): [number, number][] {
@@ -1484,6 +1485,8 @@ export class World {
 
   /** Hauteur du sol que le bâtiment a aplani */
   groundOf(b: Building): number {
+    // (le port : la hauteur de son quai, un de ses bords descend au fond du bassin)
+    if (b.kind === 'harbor') return Math.max(...this.footHeights(b));
     if (!isFree(b)) return this.h(b.x, b.z);
     // (posé librement, un de ses sommets peut être tenu par un voisin plus haut ou plus bas : la médiane, comme à l'affichage)
     const hs = this.footHeights(b).sort((p, q) => p - q), m = hs.length >> 1;
@@ -1596,6 +1599,11 @@ export class World {
   }
   /** La place est-elle prise ? (`freeWhy`, sans regarder le sol) */
   crowded(p: Pose) { return this.freeWhy(p) !== null; }
+  /**
+   * Un bâtiment ramassé puis lâché peut-il revenir à cette pose, d'où il vient ? Plus large que `canPlace` : une rue a pu passer
+   * depuis à `STREET_MIN` de ses murs, plus près qu'on ne pose un neuf. Seuls comptent un mur ou une rue à sa place même
+   */
+  fitsBack(p: Pose) { return !this.neighbours(p, -0.05).length && this.roadGap(p) > 0 && this.cellsFor(p); }
   /** Le bâtiment aurait-il au moins une case à lui ? (sinon, personne ne pourrait y entrer) */
   private cellsFor(p: Pose) {
     return cellsDeep(p).some(([x, z]) => this.inCells(x, z) && !this.occ[this.ci(x, z)] && !this.road[this.ci(x, z)]) || this.lastCell(p) >= 0;
@@ -1859,7 +1867,7 @@ export class World {
   /** Bâtiment dont la porte donne sur cette case (sur sa façade ; à l'arrière, côté terre, pour le ponton et le port) */
   doorOf(cx: number, cz: number): Building | undefined {
     const free = this.freeDoor.get(cz * N + cx);
-    if (free !== undefined) return this.buildings.get(free);
+    if (free) return this.buildings.get(free[0]);
     for (let r = 0; r < 4; r++) {
       // la case est du côté r du bâtiment qui la touche, au rang i le long de ce côté
       const o = this.buildingAt(cx - FRONT[r][0], cz - FRONT[r][1]);
@@ -1889,10 +1897,10 @@ export class World {
     return sum / verts.length;
   }
 
-  /** Les sommets du relief qu'un bâtiment aplanit : les coins de ses cases, ou, posé librement, ceux de son carré et de ses abords */
-  /** Niveaux des bâtiments que touche presque une pose libre (moins de `TOUCH`) */
-  private besideLevels(free: Pose) { return this.neighbours(free, TOUCH).filter((b) => !isDecor(b.kind)).map((b) => this.groundOf(b)); }
+  /** Niveaux des bâtiments que touche presque une pose libre (moins de `TOUCH`), sauf le port, au ras de l'eau */
+  private besideLevels(free: Pose) { return this.neighbours(free, TOUCH).filter((b) => !isDecor(b.kind) && b.kind !== 'harbor').map((b) => this.groundOf(b)); }
 
+  /** Les sommets du relief qu'un bâtiment aplanit : les coins de ses cases, ou, posé librement, ceux de son carré et de ses abords */
   private vertsOf(x: number, z: number, s: number, free?: Pose): [number, number][] {
     if (free) return vertsUnder(free).filter(([vx, vz]) => vx >= 0 && vz >= 0 && vx <= N && vz <= N);
     return this.square(x, z, s + 1);
